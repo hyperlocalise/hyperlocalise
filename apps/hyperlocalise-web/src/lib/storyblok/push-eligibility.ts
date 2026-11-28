@@ -26,8 +26,10 @@ import {
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 import { sourceKeysMissingApprovedTranslations } from "@/lib/sanity/push-sanity-translations";
 
+import { getStoryblokConnection } from "./connections";
 import { parseStoryblokTranslationMapJson } from "./document-json";
 import { isStoryblokJsonSourcePath, type StoryblokPushItem } from "./storyblok-push-item";
+import { isCurrentStoryblokPushSpace } from "./storyblok-sync-space";
 
 export { isStoryblokJsonSourcePath, type StoryblokPushItem };
 
@@ -82,7 +84,15 @@ export async function getStoryblokPushEligibility(input: {
   const jobTargetLocales =
     storyblok.targetLocales.length > 0 ? [...storyblok.targetLocales] : projectTargetLocales;
 
-  if (jobTargetLocales.length === 0) {
+  if (jobTargetLocales.length === 0 || !storyblok.connectionId) {
+    return EMPTY_STORYBLOK_PUSH_ELIGIBILITY;
+  }
+
+  const connection = await getStoryblokConnection({
+    organizationId: input.organizationId,
+    connectionId: storyblok.connectionId,
+  });
+  if (!connection) {
     return EMPTY_STORYBLOK_PUSH_ELIGIBILITY;
   }
 
@@ -102,6 +112,9 @@ export async function getStoryblokPushEligibility(input: {
   const items: StoryblokPushItem[] = [];
 
   for (const syncState of syncStates) {
+    if (!isCurrentStoryblokPushSpace(syncState.spaceId, connection.spaceId)) {
+      continue;
+    }
     const sourcePath = syncState.sourcePath;
 
     const latest = await getLatestRepositorySourceFileVersion({

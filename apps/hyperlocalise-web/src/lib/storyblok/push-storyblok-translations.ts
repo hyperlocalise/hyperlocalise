@@ -32,6 +32,7 @@ import {
 } from "./document-json";
 import { loadStoryblokClientForConnection } from "./storyblok-connection-access";
 import { mapProjectLocalesToStoryblok } from "./storyblok-locale";
+import { isCurrentStoryblokPushSpace } from "./storyblok-sync-space";
 
 const logger = createLogger("push-storyblok-translations");
 
@@ -160,6 +161,13 @@ export async function runPushStoryblokTranslations(input: {
   };
 
   await mapWithConcurrency(syncStates, STORYBLOK_PUSH_CONCURRENCY, async (syncState) => {
+    if (!isCurrentStoryblokPushSpace(syncState.spaceId, connection.spaceId)) {
+      for (const target of localeMapping.targets) {
+        recordOutcome(syncState.storyId, target.projectLocale, "skipped", "space_changed");
+      }
+      return;
+    }
+
     const latestVersion = await getLatestRepositorySourceFileVersion({
       organizationId: input.organizationId,
       projectId,
