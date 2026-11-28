@@ -12,7 +12,12 @@
  */
 import type { Metadata } from "next";
 
+import {
+  buildIntegrationsIndexBreadcrumbJsonLd,
+  buildIntegrationsIndexJsonLd,
+} from "@/components/marketing/integrations/integration-detail-json-ld";
 import { IntegrationsIndexPage } from "@/components/marketing/integrations/integrations-index-page";
+import { JsonLd } from "@/components/seo/json-ld";
 import {
   getIntegrationCategoryLabels,
   getMarketingIntegrations,
@@ -48,12 +53,17 @@ export async function generateMetadata({ params }: IntegrationsRouteProps): Prom
 export default async function IntegrationsRoutePage({ params }: IntegrationsRouteProps) {
   const { lang } = await params;
   const locale = normalizeAppLocale(lang) ?? DEFAULT_APP_LOCALE;
+  const integrations = getMarketingIntegrations(locale);
 
   return (
-    <IntegrationsIndexPage
-      categoryLabels={getIntegrationCategoryLabels(locale)}
-      integrations={getMarketingIntegrations(locale)}
-      lang={locale}
-    />
+    <>
+      <JsonLd data={buildIntegrationsIndexJsonLd(locale, integrations)} />
+      <JsonLd data={buildIntegrationsIndexBreadcrumbJsonLd(locale)} />
+      <IntegrationsIndexPage
+        categoryLabels={getIntegrationCategoryLabels(locale)}
+        integrations={integrations}
+        lang={locale}
+      />
+    </>
   );
 }

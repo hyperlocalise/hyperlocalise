@@ -17,6 +17,7 @@ import type { MarketingIntegration } from "@/components/marketing/integrations/i
 import {
   getIntegrationCtaCopy,
   getIntegrationDetailCopy,
+  getIntegrationDocsLinkLabel,
   getRelatedIntegrations,
   getRelatedUseCaseLink,
 } from "@/components/marketing/integrations/integrations-page-content";
@@ -33,6 +34,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   TypographyH1,
   TypographyH2,
+  TypographyH3,
   TypographyMuted,
   TypographyP,
 } from "@/components/ui/typography";
@@ -90,7 +92,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
     : null;
   const isComingSoon = integration.status === "coming-soon";
   const canSignIn = integration.status === "available" || integration.status === "native";
-  const primaryWorkflow = integration.workflows[0];
+  const hasMultipleWorkflows = integration.workflows.length > 1;
 
   return (
     <Box background="canvas" width="full">
@@ -167,26 +169,43 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                         rel="noopener noreferrer"
                         target="_blank"
                       >
-                        {copy.docsLink}
+                        {getIntegrationDocsLinkLabel(locale, integration.name)}
                         <ArrowUpRightIcon className="size-3.5" />
                       </a>
                     ) : null}
                   </Rows>
                 </Rows>
 
-                {primaryWorkflow ? (
+                {integration.overview.length > 0 ? (
+                  <Rows spacing="2u">
+                    {integration.overview.map((paragraph) => (
+                      <TypographyP key={paragraph}>{paragraph}</TypographyP>
+                    ))}
+                  </Rows>
+                ) : null}
+
+                {integration.workflows.length > 0 ? (
                   <Rows spacing="3u">
                     <SectionHeading>{copy.workflowsHeading}</SectionHeading>
-                    <ol className="list-none p-0">
-                      {primaryWorkflow.steps.map((step, index) => (
-                        <NumberedStep
-                          key={step.label}
-                          description={step.description}
-                          index={index}
-                          title={step.label}
-                        />
+                    <Rows spacing="6u">
+                      {integration.workflows.map((workflow) => (
+                        <Rows key={workflow.title} spacing="2u">
+                          {hasMultipleWorkflows ? (
+                            <TypographyH3 size="small">{workflow.title}</TypographyH3>
+                          ) : null}
+                          <ol className="list-none p-0">
+                            {workflow.steps.map((step, index) => (
+                              <NumberedStep
+                                key={step.label}
+                                description={step.description}
+                                index={index}
+                                title={step.label}
+                              />
+                            ))}
+                          </ol>
+                        </Rows>
                       ))}
-                    </ol>
+                    </Rows>
                   </Rows>
                 ) : null}
 

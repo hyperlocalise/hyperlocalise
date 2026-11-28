@@ -49,11 +49,23 @@ describe("IntegrationDetailPage", () => {
     expect(screen.getByRole("heading", { name: "What you get" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Questions" })).toBeInTheDocument();
     expect(screen.getByText("PR opened on GitHub")).toBeInTheDocument();
-    expect(screen.queryByText("Catch missing translations before merge")).not.toBeInTheDocument();
     expect(
-      screen.queryByText("Ship localization fixes from review findings"),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("Sync release branches to your TMS")).not.toBeInTheDocument();
+      screen.getByText(
+        "Connect GitHub so Hyperlocalise can inspect localized strings in your repositories, review merge requests, and open localization fixes without leaving your workflow.",
+      ),
+    ).toBeInTheDocument();
+    for (const workflowTitle of [
+      "Catch missing translations before merge",
+      "Ship localization fixes from review findings",
+      "Sync release branches to your TMS",
+    ]) {
+      expect(screen.getByRole("heading", { level: 3, name: workflowTitle })).toBeInTheDocument();
+    }
+    expect(screen.getByText("Strings exported to Crowdin")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "GitHub setup guide" })).toHaveAttribute(
+      "href",
+      "https://hyperlocalise.dev/platform/connections/github",
+    );
     expect(
       screen.getByRole("link", { name: "See how localisation runs in pull requests" }),
     ).toHaveAttribute("href", "/en/use-cases/github-release-localisation");

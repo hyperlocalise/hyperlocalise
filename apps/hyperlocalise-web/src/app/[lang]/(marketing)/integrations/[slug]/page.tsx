@@ -17,6 +17,7 @@ import { IntegrationDetailPage } from "@/components/marketing/integrations/integ
 import {
   buildIntegrationBreadcrumbJsonLd,
   buildIntegrationFaqJsonLd,
+  buildIntegrationWebPageJsonLd,
 } from "@/components/marketing/integrations/integration-detail-json-ld";
 import {
   getMarketingIntegrationBySlug,
@@ -82,9 +83,11 @@ export default async function IntegrationRoutePage({ params }: IntegrationRouteP
 
   const faqJsonLd = buildIntegrationFaqJsonLd(locale, integration);
   const breadcrumbJsonLd = buildIntegrationBreadcrumbJsonLd(locale, integration);
+  const webPageJsonLd = buildIntegrationWebPageJsonLd(locale, integration);
 
   return (
     <>
+      <JsonLd data={webPageJsonLd} />
       {faqJsonLd ? <JsonLd data={faqJsonLd} /> : null}
       <JsonLd data={breadcrumbJsonLd} />
       <IntegrationDetailPage integration={integration} locale={locale} />
