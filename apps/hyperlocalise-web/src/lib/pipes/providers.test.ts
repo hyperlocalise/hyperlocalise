@@ -42,7 +42,9 @@ describe("pipes providers", () => {
         "sendgrid",
       ]),
     );
-    expect(pipesProvidersForCategory("cms")).toEqual(expect.arrayContaining(["sanity", "webflow"]));
+    expect(pipesProvidersForCategory("cms")).toEqual(
+      expect.arrayContaining(["sanity", "storyblok", "webflow"]),
+    );
     expect(pipesProvidersForCategory("guidelines")).toEqual(["google-drive", "notion"]);
     expect(pipesProvidersForCategory("collaboration")).toEqual(["atlassian", "linear"]);
     expect(pipesProvidersForCategory("source-control")).toEqual(["bitbucket", "gitlab"]);

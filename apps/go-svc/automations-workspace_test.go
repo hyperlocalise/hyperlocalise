@@ -72,6 +72,14 @@ func TestStampPipesUsersOnToolConfigOverwritesForeignOwner(t *testing.T) {
 			wantOK: true,
 		},
 		{
+			name:   "storyblok foreign id overwritten",
+			input:  `{"storyblok":{"enabled":true,"workosUserId":"user_victim","connectionId":"11111111-1111-4111-8111-111111111111"}}`,
+			owner:  "user_actor",
+			tool:   "storyblok",
+			wantID: "user_actor",
+			wantOK: true,
+		},
+		{
 			name:   "unknown enabled tool with owner field overwritten",
 			input:  `{"futurePipes":{"enabled":true,"workosUserId":"user_victim"}}`,
 			owner:  "user_actor",
@@ -104,6 +112,9 @@ func TestStampPipesUsersOnToolConfigOverwritesForeignOwner(t *testing.T) {
 			}
 			if tt.tool == "webflow" {
 				require.Equal(t, "site_1", toolConfigField(t, stamped, "webflow", "siteId"))
+			}
+			if tt.tool == "storyblok" {
+				require.Equal(t, "11111111-1111-4111-8111-111111111111", toolConfigField(t, stamped, "storyblok", "connectionId"))
 			}
 		})
 	}
