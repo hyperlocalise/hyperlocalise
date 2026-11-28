@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { MessageDescriptor } from "@formatjs/intl";
-import type { SoftwareApplication, WithContext } from "schema-dts";
+import type { Product, SoftwareApplication, WithContext } from "schema-dts";
 
 import type { ProductPageSlug } from "@/components/marketing/product/product-page-content";
 import { getIntlShape } from "@/lib/app-i18n/intl";
@@ -159,10 +159,9 @@ const productJsonLdCopy: Record<ProductPageSlug, ProductJsonLdCopy> = {
   },
 };
 
-export function buildProductJsonLd(
-  slug: ProductPageSlug,
-  locale: AppLocale,
-): WithContext<SoftwareApplication> {
+type ProductJsonLd = WithContext<SoftwareApplication> & Omit<Product, "@type">;
+
+export function buildProductJsonLd(slug: ProductPageSlug, locale: AppLocale): ProductJsonLd {
   const intl = getIntlShape(locale);
   const metadata = getProductRouteMetadata(slug, intl);
 
@@ -174,8 +173,11 @@ export function buildProductJsonLd(
 
   return {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
+    // Dual-typed so crawlers that look for Product schema on product pages find it,
+    // while keeping the SoftwareApplication fields Google uses for software.
+    "@type": ["SoftwareApplication", "Product"] as unknown as "SoftwareApplication",
     name: normalizeSchemaText(intl.formatMessage(copy.headline)),
+    brand: { "@type": "Brand", name: "Hyperlocalise" },
     description: metadata.description,
     featureList: copy.features.map((descriptor) =>
       normalizeSchemaText(intl.formatMessage(descriptor)),
@@ -184,6 +186,18 @@ export function buildProductJsonLd(
     url: `${SITE_URL}/${locale}/product/${slug}`,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Cloud",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+      category: intl.formatMessage({
+        defaultMessage: "Free",
+        id: "8FzJDvElQ4",
+        description: "Schema.org offer category indicating a free tier on the marketing homepage",
+      }),
+      availability: "https://schema.org/InStock",
+      url: `${SITE_URL}/${locale}/pricing`,
+    },
     provider: { "@id": ORGANIZATION_JSON_LD_ID },
   };
 }

@@ -17,13 +17,20 @@ import { productSlugs } from "@/components/marketing/product/product-page-conten
 import { buildProductJsonLd } from "./build-product-json-ld";
 
 describe("buildProductJsonLd", () => {
-  it("emits one SoftwareApplication block per product slug", () => {
+  it("emits one SoftwareApplication and Product block per product slug", () => {
     for (const slug of productSlugs) {
       const jsonLd = buildProductJsonLd(slug, "en");
 
       expect(jsonLd).toMatchObject({
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
+        "@type": ["SoftwareApplication", "Product"],
+        brand: { "@type": "Brand", name: "Hyperlocalise" },
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+          availability: "https://schema.org/InStock",
+        },
         inLanguage: "en",
         url: `https://www.hyperlocalise.com/en/product/${slug}`,
         applicationCategory: "BusinessApplication",

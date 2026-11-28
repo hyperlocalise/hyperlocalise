@@ -34,6 +34,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { buildBreadcrumbJsonLd, stripBrandTitleSuffix } from "@/lib/seo/breadcrumb-json-ld";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
+import { buildUseCaseArticleJsonLd } from "./build-use-case-article-json-ld";
 import { getUseCaseRouteMetadata } from "./use-case-route-metadata";
 
 type UseCaseRouteParams = {
@@ -102,9 +103,19 @@ export default async function UseCaseRoutePage({ params }: UseCaseRouteProps) {
         { name: stripBrandTitleSuffix(metadata.title), path: `/use-cases/${slug}` },
       ])
     : null;
+  const articleJsonLd = metadata
+    ? buildUseCaseArticleJsonLd({
+        slug,
+        locale,
+        title: metadata.title,
+        description: metadata.description,
+        keywords: content.keywords,
+      })
+    : null;
 
   return (
     <>
+      {articleJsonLd ? <JsonLd data={articleJsonLd} /> : null}
       {breadcrumbJsonLd ? <JsonLd data={breadcrumbJsonLd} /> : null}
       <UseCasePage
         page={content}
