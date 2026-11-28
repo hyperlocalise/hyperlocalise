@@ -1,0 +1,400 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import {
+  COMPARE_PILLAR_ORDER,
+  COMPARE_PILLAR_ROWS,
+  compareCategoryCopy,
+  compareCompetitorCopy,
+  comparePillarCopy,
+  compareRowCopy,
+  compareTogetherSteps,
+  type CompareCategory,
+  type ComparePillarKey,
+  type CompareRowKey,
+  type CompareSlug,
+} from "@/components/marketing/compare/compare-page-content.copy";
+import { getIntlShape } from "@/lib/app-i18n/intl";
+
+export type { CompareCategory, ComparePillarKey, CompareRowKey, CompareSlug };
+
+/** When the claims about other products were last checked against their public sites. */
+export const COMPARE_REVIEWED_ON = "2026-11-29";
+
+type CompareEntry = {
+  slug: CompareSlug;
+  /** Product names are brands and are not translated. */
+  competitorName: string;
+  category: CompareCategory;
+  websiteUrl: string;
+  logoSrc?: string;
+  /** The integration page for this product, when Hyperlocalise connects to it. */
+  integrationSlug?: string;
+  keywords: readonly string[];
+};
+
+const compareEntries: readonly CompareEntry[] = [
+  {
+    slug: "crowdin",
+    competitorName: "Crowdin",
+    category: "tms",
+    websiteUrl: "https://crowdin.com",
+    logoSrc: "/images/tms/crowdin.png",
+    integrationSlug: "crowdin",
+    keywords: ["Crowdin alternative", "Hyperlocalise vs Crowdin", "Crowdin vs Hyperlocalise"],
+  },
+  {
+    slug: "lokalise",
+    competitorName: "Lokalise",
+    category: "tms",
+    websiteUrl: "https://lokalise.com",
+    logoSrc: "/images/tms/lokalise.webp",
+    integrationSlug: "lokalise",
+    keywords: ["Lokalise alternative", "Hyperlocalise vs Lokalise", "Lokalise vs Hyperlocalise"],
+  },
+  {
+    slug: "phrase",
+    competitorName: "Phrase",
+    category: "tms",
+    websiteUrl: "https://phrase.com",
+    logoSrc: "/images/tms/phrase.png",
+    integrationSlug: "phrase",
+    keywords: ["Phrase alternative", "Phrase TMS alternative", "Hyperlocalise vs Phrase"],
+  },
+  {
+    slug: "smartling",
+    competitorName: "Smartling",
+    category: "tms",
+    websiteUrl: "https://www.smartling.com",
+    logoSrc: "/images/tms/smartling.png",
+    integrationSlug: "smartling",
+    keywords: ["Smartling alternative", "Hyperlocalise vs Smartling", "Smartling vs Hyperlocalise"],
+  },
+  {
+    slug: "deepl",
+    competitorName: "DeepL",
+    category: "machine-translation",
+    websiteUrl: "https://www.deepl.com",
+    keywords: ["DeepL alternative", "Hyperlocalise vs DeepL", "DeepL for business localisation"],
+  },
+];
+
+export const compareSlugs: readonly CompareSlug[] = compareEntries.map((entry) => entry.slug);
+
+export const COMPARE_CATEGORY_ORDER: readonly CompareCategory[] = ["tms", "machine-translation"];
+
+export type CompareRow = {
+  key: CompareRowKey;
+  label: string;
+  hyperlocalise: string;
+  competitor: string;
+};
+
+export type ComparePillar = {
+  key: ComparePillarKey;
+  title: string;
+  summary: string;
+  rows: CompareRow[];
+};
+
+export type ComparePage = {
+  slug: CompareSlug;
+  competitorName: string;
+  category: CompareCategory;
+  categoryLabel: string;
+  websiteUrl: string;
+  logoSrc?: string;
+  integrationSlug?: string;
+  headline: string;
+  subhead: string;
+  cardSummary: string;
+  shortAnswer: string[];
+  pillars: ComparePillar[];
+  chooseCompetitor: string[];
+  chooseHyperlocalise: string[];
+  /** How Hyperlocalise runs on top of this product. Empty when there is no integration. */
+  togetherSteps: { title: string; description: string }[];
+  faqs: { question: string; answer: string }[];
+  metadata: { title: string; description: string; keywords: string[] };
+};
+
+function isCompareSlug(slug: string): slug is CompareSlug {
+  return (compareSlugs as readonly string[]).includes(slug);
+}
+
+function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
+  const intl = getIntlShape(locale);
+  const competitorCopy = compareCompetitorCopy[entry.slug];
+  const categoryCopy = compareCategoryCopy[entry.category];
+  const values = { competitor: entry.competitorName };
+
+  const pillars = COMPARE_PILLAR_ORDER.map((pillarKey) => ({
+    key: pillarKey,
+    title: intl.formatMessage(comparePillarCopy[pillarKey].title),
+    summary: intl.formatMessage(comparePillarCopy[pillarKey].summary),
+    rows: COMPARE_PILLAR_ROWS[pillarKey].map((rowKey) => ({
+      key: rowKey,
+      label: intl.formatMessage(compareRowCopy[rowKey].label),
+      hyperlocalise: intl.formatMessage(compareRowCopy[rowKey].hyperlocalise),
+      competitor: intl.formatMessage(competitorCopy.cells[rowKey]),
+    })),
+  }));
+
+  return {
+    slug: entry.slug,
+    competitorName: entry.competitorName,
+    category: entry.category,
+    categoryLabel: intl.formatMessage(categoryCopy.label),
+    websiteUrl: entry.websiteUrl,
+    logoSrc: entry.logoSrc,
+    integrationSlug: entry.integrationSlug,
+    headline: intl.formatMessage(
+      {
+        defaultMessage: "Hyperlocalise vs {competitor}",
+        id: "qKxbR7actS",
+        description: "Compare page main headline. {competitor} is the other product's name",
+      },
+      values,
+    ),
+    subhead: intl.formatMessage(categoryCopy.subhead, values),
+    cardSummary: intl.formatMessage(competitorCopy.cardSummary),
+    shortAnswer: competitorCopy.shortAnswer.map((paragraph) => intl.formatMessage(paragraph)),
+    pillars,
+    chooseCompetitor: competitorCopy.chooseCompetitor.map((item) => intl.formatMessage(item)),
+    chooseHyperlocalise: categoryCopy.chooseHyperlocalise.map((item) =>
+      intl.formatMessage(item, values),
+    ),
+    togetherSteps: entry.integrationSlug
+      ? compareTogetherSteps.map((step) => ({
+          title: intl.formatMessage(step.title, values),
+          description: intl.formatMessage(step.description, values),
+        }))
+      : [],
+    faqs: competitorCopy.faqs.map((faq) => ({
+      question: intl.formatMessage(faq.question),
+      answer: intl.formatMessage(faq.answer),
+    })),
+    metadata: {
+      title: intl.formatMessage(categoryCopy.metadataTitle, values),
+      description: intl.formatMessage(categoryCopy.metadataDescription, values),
+      keywords: [...entry.keywords],
+    },
+  };
+}
+
+export function getComparePages(locale: string): ComparePage[] {
+  return compareEntries.map((entry) => resolveEntry(locale, entry));
+}
+
+export function getComparePageBySlug(locale: string, slug: string): ComparePage | null {
+  if (!isCompareSlug(slug)) {
+    return null;
+  }
+
+  const entry = compareEntries.find((candidate) => candidate.slug === slug);
+  return entry ? resolveEntry(locale, entry) : null;
+}
+
+export function getRelatedComparePages(locale: string, page: ComparePage): ComparePage[] {
+  return getComparePages(locale).filter((candidate) => candidate.slug !== page.slug);
+}
+
+/** Section headings and labels on a single comparison page. */
+export function getCompareDetailCopy(locale: string, competitorName: string) {
+  const intl = getIntlShape(locale);
+  const values = { competitor: competitorName };
+
+  return {
+    backToCompare: intl.formatMessage({
+      defaultMessage: "Compare",
+      id: "fxnQQRZxY3",
+      description: "Breadcrumb link back to the compare index page",
+    }),
+    shortAnswerHeading: intl.formatMessage({
+      defaultMessage: "The short answer",
+      id: "w+DEY7hKlE",
+      description: "Heading for the answer-first summary on a compare page",
+    }),
+    comparisonHeading: intl.formatMessage({
+      defaultMessage: "Language, culture and regulation, side by side",
+      id: "+yjaGWjAmF",
+      description: "Heading for the feature comparison tables on a compare page",
+    }),
+    comparisonIntro: intl.formatMessage(
+      {
+        defaultMessage:
+          "Entering a market takes more than translated words. Here's how Hyperlocalise and {competitor} handle each part.",
+        id: "dfGoKl7DNV",
+        description: "Intro under the comparison heading. {competitor} is the other product",
+      },
+      values,
+    ),
+    capabilityColumn: intl.formatMessage({
+      defaultMessage: "What you need",
+      id: "167k2KtB/o",
+      description: "Compare table header for the capability column",
+    }),
+    togetherHeading: intl.formatMessage(
+      {
+        defaultMessage: "Use Hyperlocalise with {competitor}",
+        id: "3KzqMvYPCh",
+        description:
+          "Heading for the section on running Hyperlocalise on top of a TMS. {competitor} is the TMS",
+      },
+      values,
+    ),
+    togetherIntro: intl.formatMessage(
+      {
+        defaultMessage:
+          "You don't have to switch. Hyperlocalise runs on top of {competitor}, so translators keep their workflow and you add what a market launch needs.",
+        id: "lBvzgAJE4t",
+        description:
+          "Intro for the section on running Hyperlocalise on top of a TMS. {competitor} is the TMS",
+      },
+      values,
+    ),
+    integrationLink: intl.formatMessage(
+      {
+        defaultMessage: "See the {competitor} integration",
+        id: "XV62JwO7mR",
+        description: "Link from a compare page to the matching integration page",
+      },
+      values,
+    ),
+    chooseCompetitorHeading: intl.formatMessage(
+      {
+        defaultMessage: "{competitor} on its own fits when",
+        id: "y5Ck+D9Sqx",
+        description: "Heading for the list of situations where the other product alone is enough",
+      },
+      values,
+    ),
+    chooseHyperlocaliseHeading: intl.formatMessage({
+      defaultMessage: "Hyperlocalise fits when",
+      id: "THpTDXFV2z",
+      description: "Heading for the list of situations where Hyperlocalise is the better fit",
+    }),
+    irisLink: intl.formatMessage({
+      defaultMessage: "Meet Iris, for images, video and voice",
+      id: "NsH5i5ZWRS",
+      description: "Link from a compare page to the Iris product page",
+    }),
+    faqHeading: intl.formatMessage({
+      defaultMessage: "Questions",
+      id: "joF0RnwLgV",
+      description: "Heading for the FAQ section on a compare page",
+    }),
+    relatedHeading: intl.formatMessage({
+      defaultMessage: "More comparisons",
+      id: "uYUyWUnKoa",
+      description: "Heading for links to other compare pages",
+    }),
+    reviewedNote: intl.formatMessage(
+      {
+        defaultMessage:
+          "Based on public product information, reviewed {date}. {competitor} is a trademark of its owner.",
+        id: "ZLnStxd+Wr",
+        description:
+          "Note at the end of a compare page. {date} is the review date, {competitor} the other product",
+      },
+      {
+        ...values,
+        date: intl.formatDate(COMPARE_REVIEWED_ON, {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          timeZone: "UTC",
+        }),
+      },
+    ),
+    correctionLink: intl.formatMessage({
+      defaultMessage: "Spotted something out of date? Tell us.",
+      id: "TAZHwB45oC",
+      description: "Link at the end of a compare page asking readers to report outdated claims",
+    }),
+    requestDemoCta: intl.formatMessage({
+      defaultMessage: "Book a demo",
+      id: "b+y4nkFNcL",
+      description: "Primary call to action in the compare page hero",
+    }),
+  };
+}
+
+export function getCompareIndexCopy(locale: string) {
+  const intl = getIntlShape(locale);
+
+  return {
+    headline: intl.formatMessage({
+      defaultMessage: "How Hyperlocalise compares",
+      id: "/+1AnuLDZq",
+      description: "Headline on the compare index page",
+    }),
+    subcopy: intl.formatMessage({
+      defaultMessage:
+        "Translation tools handle language. Entering a market also takes culture and regulation. See how Hyperlocalise compares, and where it runs on top of the tools you already use.",
+      id: "dEyotZy7+v",
+      description: "Intro under the compare index headline",
+    }),
+    pillarsHeading: intl.formatMessage({
+      defaultMessage: "What every comparison covers",
+      id: "rtJ09Cuqk2",
+      description:
+        "Heading above the language, culture and regulation summary on the compare index",
+    }),
+    pillars: COMPARE_PILLAR_ORDER.map((pillarKey) => ({
+      key: pillarKey,
+      title: intl.formatMessage(comparePillarCopy[pillarKey].title),
+      summary: intl.formatMessage(comparePillarCopy[pillarKey].summary),
+    })),
+    worksWithBadge: intl.formatMessage({
+      defaultMessage: "Works with Hyperlocalise",
+      id: "NdxF6lcNWb",
+      description: "Badge on a compare index card when Hyperlocalise connects to that product",
+    }),
+    metadata: {
+      title: intl.formatMessage({
+        defaultMessage: "Compare Hyperlocalise with TMS and machine translation | Hyperlocalise",
+        id: "gB2EEgmaZX",
+        description: "Meta title for the compare index page",
+      }),
+      description: intl.formatMessage({
+        defaultMessage:
+          "Compare Hyperlocalise with Crowdin, Lokalise, Phrase, Smartling and DeepL on language, culture and regulation, and see where it runs on top of your TMS.",
+        id: "RnOw1D8AT1",
+        description: "Meta description for the compare index page",
+      }),
+    },
+  };
+}
+
+export function getCompareCtaCopy(locale: string) {
+  const intl = getIntlShape(locale);
+
+  return {
+    headline: intl.formatMessage({
+      defaultMessage: "Plan your next market launch with us",
+      id: "J3iBgQkjdJ",
+      description: "Closing call-to-action headline on compare pages",
+    }),
+    description: intl.formatMessage({
+      defaultMessage:
+        "See how Hyperlocalise handles language, culture and regulation for the markets you're entering, with or without your current TMS.",
+      id: "Cm0EO5gIc0",
+      description: "Closing call-to-action description on compare pages",
+    }),
+    primaryCtaLabel: intl.formatMessage({
+      defaultMessage: "Book a demo",
+      id: "4ypuXI4sMF",
+      description: "Closing call-to-action button on compare pages",
+    }),
+  };
+}

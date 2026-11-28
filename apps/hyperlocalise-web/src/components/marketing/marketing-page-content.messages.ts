@@ -115,6 +115,11 @@ export const marketingPageMessages = defineMessages({
     id: "qgNLOHiYyJ",
     description: "Marketing footer resource link label for the company page",
   },
+  footerCompare: {
+    defaultMessage: "Compare",
+    id: "ooiw35Ukww",
+    description: "Marketing footer resource link label for the compare pages",
+  },
   footerLocalisationAudit: {
     defaultMessage: "Localisation audit",
     id: "dsSZ7Ag4+b",

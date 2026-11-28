@@ -1,0 +1,84 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  compareSlugs,
+  getComparePageBySlug,
+  getComparePages,
+  getRelatedComparePages,
+} from "@/components/marketing/compare/compare-page-content";
+import { integrationSlugs } from "@/components/marketing/integrations/integrations-page-content";
+import { SUPPORTED_APP_LOCALES } from "@/lib/app-i18n/locales";
+
+describe("compare-page-content", () => {
+  it("resolves a page for every slug", () => {
+    expect(getComparePages("en").map((page) => page.slug)).toEqual([...compareSlugs]);
+  });
+
+  it("returns null for unknown slugs", () => {
+    expect(getComparePageBySlug("en", "not-a-product")).toBeNull();
+  });
+
+  it("groups every comparison into language, culture and regulation", () => {
+    for (const page of getComparePages("en")) {
+      expect(page.pillars.map((pillar) => pillar.key)).toEqual([
+        "language",
+        "culture",
+        "regulation",
+      ]);
+      for (const pillar of page.pillars) {
+        expect(pillar.rows.length).toBeGreaterThan(0);
+        for (const row of pillar.rows) {
+          expect(row.label).not.toBe("");
+          expect(row.hyperlocalise).not.toBe("");
+          expect(row.competitor).not.toBe("");
+        }
+      }
+    }
+  });
+
+  it("shows how to run on top of a TMS only when the integration exists", () => {
+    for (const page of getComparePages("en")) {
+      if (page.integrationSlug) {
+        expect(integrationSlugs).toContain(page.integrationSlug);
+        expect(page.togetherSteps.length).toBeGreaterThan(0);
+        expect(page.togetherSteps[0]?.title).toContain(page.competitorName);
+      } else {
+        expect(page.togetherSteps).toEqual([]);
+      }
+    }
+  });
+
+  it("fills the competitor name into shared copy", () => {
+    const page = getComparePageBySlug("en", "crowdin");
+
+    expect(page?.headline).toBe("Hyperlocalise vs Crowdin");
+    expect(page?.metadata.title).toBe("Crowdin alternative for global expansion | Hyperlocalise");
+    expect(page?.subhead).not.toContain("{competitor}");
+  });
+
+  it("links to every other comparison", () => {
+    const page = getComparePageBySlug("en", "deepl")!;
+    const related = getRelatedComparePages("en", page).map((candidate) => candidate.slug);
+
+    expect(related).not.toContain("deepl");
+    expect(related).toHaveLength(compareSlugs.length - 1);
+  });
+
+  it("resolves in every supported locale", () => {
+    for (const locale of SUPPORTED_APP_LOCALES) {
+      expect(getComparePages(locale)).toHaveLength(compareSlugs.length);
+    }
+  });
+});

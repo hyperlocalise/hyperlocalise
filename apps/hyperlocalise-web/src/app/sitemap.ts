@@ -12,6 +12,7 @@
  */
 import { MetadataRoute } from "next";
 
+import { compareSlugs } from "@/components/marketing/compare/compare-page-content";
 import { productSlugs } from "@/components/marketing/product/product-page-content";
 import { integrationSlugs } from "@/components/marketing/integrations/integrations-page-content";
 import { useCaseSlugs } from "@/components/marketing/use-case/use-case-page-content";
@@ -70,6 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/iris", changeFrequency: "weekly", priority: 0.85 },
     { path: "/localisation-audit", changeFrequency: "weekly", priority: 0.85 },
     { path: "/integrations", changeFrequency: "monthly", priority: 0.8 },
+    { path: "/compare", changeFrequency: "monthly", priority: 0.8 },
     { path: "/terms", changeFrequency: "monthly", priority: 0.5 },
     { path: "/privacy", changeFrequency: "monthly", priority: 0.5 },
   ];
@@ -118,6 +120,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: getMarketingSectionLastModified("integration", slug),
         changeFrequency: "monthly",
         priority: 0.75,
+      }),
+    ),
+  );
+
+  const compareEntries: MetadataRoute.Sitemap = SUPPORTED_APP_LOCALES.flatMap((locale) =>
+    compareSlugs.map((slug) =>
+      localizedSitemapEntry({
+        locale,
+        path: `/compare/${slug}`,
+        lastModified: getMarketingSectionLastModified("compare", slug),
+        changeFrequency: "monthly",
+        priority: 0.8,
       }),
     ),
   );
@@ -201,6 +215,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...productEntries,
     ...useCaseEntries,
     ...integrationEntries,
+    ...compareEntries,
     ...blogIndexEntries,
     ...blogPostEntries,
     ...auditEntries,
