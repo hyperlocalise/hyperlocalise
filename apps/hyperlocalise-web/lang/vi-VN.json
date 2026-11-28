@@ -662,6 +662,9 @@
   "+ufsbqnrz9": {
     "defaultMessage": "Hoạt động của tác nhân"
   },
+  "+vOb5y92d4": {
+    "defaultMessage": "Không gian này chưa có ngôn ngữ dịch nào. Hãy thêm ngôn ngữ trong Storyblok tại Cài đặt → Quốc tế hóa."
+  },
   "+vyGacg35N": {
     "defaultMessage": "Dịch AI + xem xét"
   },
@@ -998,6 +1001,9 @@
   "/N1uuYCyos": {
     "defaultMessage": "Yêu cầu ngữ cảnh"
   },
+  "/NAL9lHNAV": {
+    "defaultMessage": "Kết nối Bitbucket trong mục Tích hợp để chọn kho lưu trữ."
+  },
   "/O//bHFSie": {
     "defaultMessage": "Văn bản thuần túy"
   },
@@ -1132,6 +1138,9 @@
   },
   "/Y9GJUEqGi": {
     "defaultMessage": "Trích xuất văn bản tại đầu phát"
+  },
+  "/YJ7SRIxSt": {
+    "defaultMessage": "Không thể ngắt kết nối Bitbucket. Vui lòng thử lại."
   },
   "/YdY1bOwtr": {
     "defaultMessage": "Nhập dữ liệu"
@@ -2206,6 +2215,9 @@
   },
   "0yxQlY4DWe": {
     "defaultMessage": "feature/pricing-labels"
+  },
+  "0z0VW5nvlL": {
+    "defaultMessage": "Không thể liệt kê các kho lưu trữ Bitbucket. Hãy kiểm tra kết nối trong mục Tích hợp."
   },
   "0zS1uyDfjF": {
     "defaultMessage": "@Hyperlocalise điều gì đang cản trở đợt phát hành mùa xuân?"
@@ -3944,6 +3956,9 @@
   "3UVVqU60g6": {
     "defaultMessage": "Ahrefs"
   },
+  "3UiqM/Asqu": {
+    "defaultMessage": "Automation"
+  },
   "3UkcudWLuJ": {
     "defaultMessage": "Không có bản dịch"
   },
@@ -3961,6 +3976,9 @@
   },
   "3VvPI125F/": {
     "defaultMessage": "Mục nhập đã được cập nhật"
+  },
+  "3VvnGM3Q62": {
+    "defaultMessage": "Đã xóa kết nối Storyblok."
   },
   "3W0VCaMyWO": {
     "defaultMessage": "Tạo sự cố"
@@ -4499,6 +4517,9 @@
   "4FiXJbyF1T": {
     "defaultMessage": "Lưu bản nháp"
   },
+  "4GcT6yvYDX": {
+    "defaultMessage": "Không thể kết nối với Bitbucket. Hãy thử lại hoặc kiểm tra kết nối trong mục Tích hợp."
+  },
   "4Gs0swvUKr": {
     "defaultMessage": "Đang chờ xác minh"
   },
@@ -4513,6 +4534,9 @@
   },
   "4HQ7im6sof": {
     "defaultMessage": "Chỉ xem trước. Các thay đổi chỉ có hiệu lực cho đến khi bạn tải lại trang và sẽ không được lưu vào không gian làm việc của bạn."
+  },
+  "4HUdoLH/wM": {
+    "defaultMessage": "Không thể bắt đầu đăng nhập Bitbucket. Vui lòng thử lại."
   },
   "4HX2beF1U5": {
     "defaultMessage": "trình kích hoạt"
@@ -5147,6 +5171,9 @@
   "59Yvx3B9My": {
     "defaultMessage": "Cờ khi các bản dịch lệch khỏi thuật ngữ đã được phê duyệt hoặc khi chuỗi nguồn thay đổi mà không cập nhật ngôn ngữ."
   },
+  "59k1Oji7ES": {
+    "defaultMessage": "Kết nối GitLab hoặc Bitbucket trong mục Tích hợp để đồng bộ dự án này. Kho lưu trữ GitHub được đồng bộ từ phần cài đặt Tự động hóa của kho lưu trữ đó."
+  },
   "5A/N2rMBQL": {
     "defaultMessage": "Bật token {providerName}"
   },
@@ -5398,6 +5425,9 @@
   },
   "5XGfxQ1JbC": {
     "defaultMessage": "Nhập khẩu"
+  },
+  "5XPryAfAvG": {
+    "defaultMessage": "Khu vực nơi không gian Storyblok của bạn được tạo."
   },
   "5XYzcl7mI9": {
     "defaultMessage": "Edit"
@@ -6038,6 +6068,9 @@
   "6TxlE4k/RL": {
     "defaultMessage": "Dùng Sonnet cho các bản nháp dài hơn và ghi chú đánh giá. Tính năng này có trong các gói trả phí, và mức sử dụng sẽ được trừ vào hạn mức AI hằng tháng của bạn. Kết nối khóa Anthropic của riêng bạn nếu bạn muốn Anthropic tính phí riêng cho việc sử dụng mô hình này."
   },
+  "6UMF+SVEkB": {
+    "defaultMessage": "Bitbucket đã bị ngắt kết nối. Các dự án sử dụng Bitbucket sẽ ngừng đồng bộ cho đến khi kết nối lại."
+  },
   "6V7dDBU2jk": {
     "defaultMessage": "Đã lưu khái niệm"
   },
@@ -6646,6 +6679,9 @@
   },
   "7MzARgc1Gh": {
     "defaultMessage": "Đọc các hướng dẫn bạn đã có"
+  },
+  "7NaqKqiaSL": {
+    "defaultMessage": "Hoa Kỳ"
   },
   "7OEl2Ch1Rv": {
     "defaultMessage": "Cập nhật, tư duy về sản phẩm và những bài học từ việc xây dựng các quy trình bản địa hóa tích hợp tác nhân."
@@ -7478,6 +7514,9 @@
   "8b+fesnjeu": {
     "defaultMessage": "Kind"
   },
+  "8bHw8mNhtI": {
+    "defaultMessage": "Ngắt kết nối"
+  },
   "8bSWL8zHiO": {
     "defaultMessage": "Xem xét & phê duyệt"
   },
@@ -7675,6 +7714,9 @@
   },
   "8rEgGjdW4Y": {
     "defaultMessage": "Phát hiện thay đổi"
+  },
+  "8rGGckkgct": {
+    "defaultMessage": "Gói dịch vụ của không gian này không bao gồm tính năng xuất và nhập bản dịch, nên không thể kết nối."
   },
   "8rJlIWqu54": {
     "defaultMessage": "Chỉnh sửa liên kết"
@@ -8032,6 +8074,9 @@
   },
   "9LhH/qmimS": {
     "defaultMessage": "{card} · giá ngày {date}"
+  },
+  "9LtFG+rOJD": {
+    "defaultMessage": "Chọn nội dung đã nhập cần cập nhật. Các bản dịch được phê duyệt sẽ được lưu ở cấp trường. Nội dung sẽ không được xuất bản."
   },
   "9M6xjAhsYc": {
     "defaultMessage": "Xem qua tất cả các mô hình hoặc xóa nội dung tìm kiếm."
@@ -8539,6 +8584,9 @@
   },
   "A5Dlc8pBMa": {
     "defaultMessage": "Công việc đã hoàn thành theo bậc hậu biên tập"
+  },
+  "A5c1wg40CQ": {
+    "defaultMessage": "Mã token {suffix}"
   },
   "A5nEPUdqlo": {
     "defaultMessage": "Bản địa hóa yêu cầu kéo"
@@ -9455,6 +9503,9 @@
   "BRAwhI1ueW": {
     "defaultMessage": "Địa phương"
   },
+  "BRe6NIwj7J": {
+    "defaultMessage": "Không thể tải trạng thái của Bitbucket. Hãy làm mới trang để thử lại."
+  },
   "BRhb3j8GLb": {
     "defaultMessage": "Tự động định tuyến công việc"
   },
@@ -10223,6 +10274,9 @@
   "CXZaVZ1tZ8": {
     "defaultMessage": "Vẫn còn hai cờ đang mở trên bản nháp này"
   },
+  "CXhmOtzwtQ": {
+    "defaultMessage": "Không thể tải các kết nối Storyblok."
+  },
   "CXxeX4tNjR": {
     "defaultMessage": "Đẩy nguồn"
   },
@@ -10916,6 +10970,9 @@
   "DR8B4GRFYT": {
     "defaultMessage": "Hướng dẫn chung về giọng điệu, thuật ngữ, định dạng và bối cảnh sản phẩm."
   },
+  "DRBCBNJfgl": {
+    "defaultMessage": "Đã kết nối với toàn bộ không gian làm việc bằng tài khoản {account}."
+  },
   "DREQo1UjtT": {
     "defaultMessage": "Khóa chuỗi"
   },
@@ -11225,6 +11282,9 @@
   "DvvgU2P+3/": {
     "defaultMessage": "Tạo văn bản từ các chuỗi cố định và đầu vào có tên, được định kiểu."
   },
+  "DwC1To3cUZ": {
+    "defaultMessage": "Đã kết nối cho toàn bộ không gian làm việc."
+  },
   "DwOm/o1t0O": {
     "defaultMessage": "Sắp ra mắt"
   },
@@ -11320,6 +11380,9 @@
   },
   "E2040akAix": {
     "defaultMessage": "Project"
+  },
+  "E29VWroPvd": {
+    "defaultMessage": "Bitbucket không cho phép Hyperlocalise chạy lượt đồng bộ này khi có push. Tài khoản Bitbucket đã kết nối cần có quyền quản trị viên đối với kho lưu trữ; hãy tắt Đồng bộ khi push để lưu mà không cần quyền này."
   },
   "E2gAmHwHN8": {
     "defaultMessage": "Gửi email cho các thông báo chưa đọc trong Hộp thư đến về những vấn đề bạn đăng ký theo dõi."
@@ -11497,6 +11560,9 @@
   },
   "EK98wA5/s7": {
     "defaultMessage": "Thêm endpoint webhook"
+  },
+  "EKQP/VhEKR": {
+    "defaultMessage": "Trung Quốc"
   },
   "EKVrW1yga/": {
     "defaultMessage": "Chạy thử nghiệm thị trường và hiển thị các tính năng khác nhau theo từng quốc gia. Hyperlab cho bạn biết điều gì hiệu quả, sau đó bạn triển khai phiên bản đó ở mọi nơi."
@@ -12503,6 +12569,9 @@
   "FiNdNgLOfB": {
     "defaultMessage": "Vì mỗi ngôn ngữ là một cơ hội khác để kết nối mọi người."
   },
+  "FiX+C2m3fm": {
+    "defaultMessage": "Chọn không gian"
+  },
   "FjC75ZSZ0M": {
     "defaultMessage": "Dịch trước bằng Crowdin"
   },
@@ -12524,6 +12593,9 @@
   "Fkgfxe1y6x": {
     "defaultMessage": "translation"
   },
+  "Fl6k6C/K/M": {
+    "defaultMessage": "Các bước Bitbucket trong quy trình tự động hóa"
+  },
   "FlKUTB/6A0": {
     "defaultMessage": "Chưa được giao ai"
   },
@@ -12532,6 +12604,9 @@
   },
   "FlXBmFercA": {
     "defaultMessage": "Xóa các quy trình đồng bộ GitHub"
+  },
+  "FlnUu+fgEO": {
+    "defaultMessage": "Không thể đưa lệnh đẩy Storyblok vào hàng đợi."
   },
   "FlwYDfCvTq": {
     "defaultMessage": "{count} đã đạt"
@@ -13682,6 +13757,9 @@
   "HTSRjgYv0v": {
     "defaultMessage": "Các bảng thuật ngữ và cơ sở thuật ngữ của {provider} sẽ xuất hiện ở đây sau khi đồng bộ. Hãy kết nối hoặc đồng bộ lại từ mục Tích hợp nếu bạn mong đợi thấy bảng thuật ngữ ở đây."
   },
+  "HTnAdmO5ZW": {
+    "defaultMessage": "Tạo một mã trong Storyblok tại Tài khoản của tôi → Mã truy cập cá nhân. Mã này cần có quyền truy cập vào space bạn muốn dịch. Gói của space phải bao gồm tính năng xuất và nhập bản dịch."
+  },
   "HTsdqd2HP4": {
     "defaultMessage": "Bắt đầu từ một quy trình làm việc được tuyển chọn. Các mẫu sẽ điền sẵn biểu mẫu tạo với hướng dẫn, trình kích hoạt và công cụ."
   },
@@ -13837,6 +13915,9 @@
   },
   "HiMjguB4KA": {
     "defaultMessage": "Tạo token cho CLI, CI và các hoạt động tích hợp. Token hoạt động với quyền truy cập không gian làm việc hiện tại của bạn và sẽ ngừng hoạt động nếu bạn rời khỏi tổ chức."
+  },
+  "HiZ3zFIgSF": {
+    "defaultMessage": "Đã đưa yêu cầu đẩy Storyblok vào hàng đợi"
   },
   "HizH8Sur70": {
     "defaultMessage": "From"
@@ -13996,6 +14077,9 @@
   },
   "HtmL7NfR7y": {
     "defaultMessage": "Miền nội dung"
+  },
+  "Huf0QjYPX1": {
+    "defaultMessage": "Tên hiển thị"
   },
   "Hv8dudDiIO": {
     "defaultMessage": "Trò chuyện, dịch thuật và lập trình"
@@ -15485,6 +15569,9 @@
   "K99IJACIpb": {
     "defaultMessage": "Các phần còn lại của không gian làm việc vẫn khả dụng. Hãy thử tải lại cuộc trò chuyện này."
   },
+  "K9L977Zxv6": {
+    "defaultMessage": "Đẩy {count, plural, one {# bài viết} other {# bài viết}}"
+  },
   "K9rOL1CMkZ": {
     "defaultMessage": "Mọi thị trường đều có cùng một trang, được xây dựng cho thị trường nội địa của bạn."
   },
@@ -15539,6 +15626,9 @@
   "KEApTsZDLT": {
     "defaultMessage": "Đã tạo dự án"
   },
+  "KEkaqxy1+/": {
+    "defaultMessage": "Tìm kiếm bài viết"
+  },
   "KFoEqCEp2d": {
     "defaultMessage": "{actor} đã hủy phân công"
   },
@@ -15550,6 +15640,9 @@
   },
   "KGh/pkMCst": {
     "defaultMessage": "Dịch máy"
+  },
+  "KHA0X60qT6": {
+    "defaultMessage": "Bạn đã đạt giới hạn tích hợp của gói. Hãy gỡ bỏ một tích hợp khác hoặc nâng cấp để kết nối Storyblok."
   },
   "KHXRS/XkKV": {
     "defaultMessage": "Bao gồm trong các gói Growth và Enterprise. Nhận câu trả lời rõ ràng về nội dung, ngữ cảnh giao diện người dùng và quy trình bản địa hóa của bạn."
@@ -16679,6 +16772,9 @@
   "M0cRkUTb0F": {
     "defaultMessage": "Tự động hóa này đã có số lượng tệp kiến thức tối đa."
   },
+  "M0gpS5u6yZ": {
+    "defaultMessage": "Tài khoản Bitbucket được kết nối với không gian làm việc này không thể xem kho lưu trữ này. Hãy chọn lại."
+  },
   "M0znNdV8EN": {
     "defaultMessage": "Tìm kiếm AI không có khối Câu hỏi thường gặp để trích dẫn từ trang này."
   },
@@ -17096,6 +17192,9 @@
   "MZotM1J5qc": {
     "defaultMessage": "{enabledCount} trong số {totalCount} kho lưu trữ đã được bật."
   },
+  "Ma7ERYjIOT": {
+    "defaultMessage": "Ngắt kết nối"
+  },
   "MaPGsx9bEV": {
     "defaultMessage": "Đẩy lên Braze"
   },
@@ -17146,6 +17245,9 @@
   },
   "MfVWtzqnIQ": {
     "defaultMessage": "Có kết quả trong 1–3 phút."
+  },
+  "Mg+PtIeObo": {
+    "defaultMessage": "Chỉ nhập nội dung từ các thư mục này. Bỏ chọn tất cả để nhập mọi nội dung."
   },
   "MgM7OBu7rL": {
     "defaultMessage": "—"
@@ -18140,6 +18242,9 @@
   "O3OXLAres/": {
     "defaultMessage": "Văn bản nguồn"
   },
+  "O3i4OwJY2O": {
+    "defaultMessage": "Thư mục"
+  },
   "O3nJ0XBCbB": {
     "defaultMessage": "Thứ tự tệp"
   },
@@ -18506,6 +18611,9 @@
   "ObwCSlFgt9": {
     "defaultMessage": "Truy vấn dữ liệu SEO và lưu lượng truy cập Semrush thông qua khóa API đã kết nối của bạn."
   },
+  "OcHjEY/Ksm": {
+    "defaultMessage": "Chạy đồng bộ mỗi khi có thay đổi được đẩy lên nhánh. Tài khoản Bitbucket đã kết nối cần có quyền quản trị kho lưu trữ."
+  },
   "OcLmphgOVD": {
     "defaultMessage": "Agent"
   },
@@ -18562,6 +18670,9 @@
   },
   "OhpM+OYfcF": {
     "defaultMessage": "Overview"
+  },
+  "OhuQSgXqhd": {
+    "defaultMessage": "Chọn một không gian."
   },
   "OiFub+Q+VA": {
     "defaultMessage": "Sao chép nhân đôi"
@@ -18680,6 +18791,9 @@
   "OtoAcs/psJ": {
     "defaultMessage": "Đăng nhập một lần (SSO) / SAML"
   },
+  "OttlAapcwh": {
+    "defaultMessage": "Đồng bộ tệp trong kho lưu trữ với các dự án của bạn. Quản trị viên chỉ cần kết nối một lần cho toàn bộ không gian làm việc."
+  },
   "Ou1XbnhiV6": {
     "defaultMessage": "Giới tính"
   },
@@ -18709,6 +18823,9 @@
   },
   "OwqU6nfgnC": {
     "defaultMessage": "Kiểm tra chất lượng"
+  },
+  "Ox+z02eprO": {
+    "defaultMessage": "Lưu kết nối"
   },
   "OxbEfuCKvL": {
     "defaultMessage": "Không thể tải cài đặt dự án."
@@ -20527,6 +20644,9 @@
   },
   "RcXQkSHSjo": {
     "defaultMessage": "Tải xuống"
+  },
+  "RcaQCWz4GM": {
+    "defaultMessage": "Đồng bộ khi đẩy lên"
   },
   "RcyYRYcusK": {
     "defaultMessage": "Sẵn sàng mô phỏng quy trình chiến dịch"
@@ -23111,6 +23231,9 @@
   "VDktuK9D7C": {
     "defaultMessage": "Provider"
   },
+  "VDqO0OE3Hj": {
+    "defaultMessage": "Kết nối Bitbucket trong mục Tích hợp để đồng bộ từ Bitbucket."
+  },
   "VDvLBw/7C6": {
     "defaultMessage": "Thêm văn bản theo cách thủ công"
   },
@@ -23233,6 +23356,9 @@
   },
   "VO5BaUGRxq": {
     "defaultMessage": "Back"
+  },
+  "VOHjKf9pLF": {
+    "defaultMessage": "Bitbucket"
   },
   "VOOik2hgSb": {
     "defaultMessage": "Đồng bộ với TMS của bạn thay vì thay thế nó"
@@ -23435,6 +23561,9 @@
   "VlxPeS1msU": {
     "defaultMessage": "SharePoint · 9 quy tắc"
   },
+  "Vm/01gnOo4": {
+    "defaultMessage": "Đẩy lên Storyblok"
+  },
   "Vm0vUMTtIL": {
     "defaultMessage": "Phím tắt Canvas"
   },
@@ -23614,6 +23743,9 @@
   },
   "W+Q3zuZLIK": {
     "defaultMessage": "Phân loại các vấn đề bản địa hóa cho dự án này."
+  },
+  "W+QeODx8EP": {
+    "defaultMessage": "Canada"
   },
   "W+njj3/ewh": {
     "defaultMessage": "Bản nháp được tạo dựa trên ngữ cảnh sản phẩm và thuật ngữ đã được phê duyệt."
@@ -23908,6 +24040,9 @@
   },
   "WS2bWPiAho": {
     "defaultMessage": "Tất cả ngôn ngữ địa phương"
+  },
+  "WSDHK7T+R3": {
+    "defaultMessage": "Chưa có nội dung nào được nhập"
   },
   "WSFk5OnR7q": {
     "defaultMessage": "Tự kiểm tra trang web của bạn"
@@ -25330,6 +25465,9 @@
   },
   "YSEvWFKZ+S": {
     "defaultMessage": "Không có ảnh chụp màn hình nào được đính kèm với chuỗi này."
+  },
+  "YSJXvZU9UJ": {
+    "defaultMessage": "Đang ngắt kết nối…"
   },
   "YSNcbNZ9DI": {
     "defaultMessage": "proofread"
@@ -27077,6 +27215,9 @@
   "azYeK5p8pM": {
     "defaultMessage": "Không thể tải trạng thái kết nối Sanity."
   },
+  "b+VZtbWKyH": {
+    "defaultMessage": "Hủy"
+  },
   "b+el1VIvgt": {
     "defaultMessage": "Chạy {count, plural, one {# tệp} other {# tệp}}"
   },
@@ -27605,6 +27746,9 @@
   "bgORmzhoWV": {
     "defaultMessage": "Các đề xuất trong tương lai có thể bắt đầu từ những gì nhóm đã phê duyệt thay vì phải hỏi lại."
   },
+  "bgbvTDFx0f": {
+    "defaultMessage": "Mã thông báo truy cập cá nhân"
+  },
   "bh+4Gvynlp": {
     "defaultMessage": "Send"
   },
@@ -27832,6 +27976,9 @@
   },
   "c1bHcKNVvJ": {
     "defaultMessage": "Bảng"
+  },
+  "c1kHhl0GZ4": {
+    "defaultMessage": "Mọi lần đồng bộ dự án trong không gian làm việc này đều sử dụng tài khoản Bitbucket này và có thể truy cập các kho lưu trữ mà tài khoản này nhìn thấy. Hãy dùng một tài khoản chỉ thuộc về các kho lưu trữ bạn đồng bộ."
   },
   "c2AEweY0yB": {
     "defaultMessage": "Truy vấn"
@@ -28253,6 +28400,9 @@
   "cgdeN4r2SO": {
     "defaultMessage": "Chưa được kiểm tra. Hãy chạy quét để đánh giá chất lượng bản dịch."
   },
+  "cgfcUojHJf": {
+    "defaultMessage": "Cho phép cửa sổ bật lên trên trang web này để đăng nhập vào Bitbucket."
+  },
   "cgtFQ4wcV0": {
     "defaultMessage": "Khóa và ẩn"
   },
@@ -28543,6 +28693,9 @@
   },
   "d55NFCjisC": {
     "defaultMessage": "Bắt đầu với đợt kiểm tra bản địa hóa miễn phí, sau đó biến những gì bạn học được thành nội dung."
+  },
+  "d5HQ4rkEPj": {
+    "defaultMessage": "Bitbucket"
   },
   "d5JCHvYpif": {
     "defaultMessage": "Toàn bộ dự án"
@@ -28975,6 +29128,9 @@
   },
   "ddoWNAQtXz": {
     "defaultMessage": "Xem thêm"
+  },
+  "de7OvnQtF+": {
+    "defaultMessage": "Khi đẩy lên"
   },
   "deAxZHDk25": {
     "defaultMessage": "Bắt đầu dùng thử miễn phí"
@@ -29449,6 +29605,9 @@
   },
   "eDulz6dgTa": {
     "defaultMessage": "Không. Việc dịch và đánh giá được thực hiện trong không gian làm việc bằng các mô hình, nhà cung cấp và người đánh giá mà bạn chọn. CLI và API dùng để chuyển tệp vào và ra."
+  },
+  "eDxCB+Kz/L": {
+    "defaultMessage": "Không thể lưu kết nối Storyblok."
   },
   "eE0tsyfxal": {
     "defaultMessage": "Bộ nhớ dịch thuật"
@@ -30551,6 +30710,9 @@
   "fkMZfbcJqG": {
     "defaultMessage": "ID biến thể"
   },
+  "fkalHdpgw/": {
+    "defaultMessage": "Chọn tất cả"
+  },
   "fkrYmhHuuT": {
     "defaultMessage": "Không thể tải danh sách kho lưu trữ. Hãy tải lại trang để thử lại."
   },
@@ -30685,6 +30847,9 @@
   },
   "fwQli2dKJa": {
     "defaultMessage": "Bình luận PR của Hyperlocalise"
+  },
+  "fwR5UPPKjG": {
+    "defaultMessage": "Cần kết nối lại Bitbucket trong mục Tích hợp trước khi có thể đồng bộ dự án này."
   },
   "fwRsrXyIL0": {
     "defaultMessage": "Lần chạy gần nhất · 2 ngày trước · đã thu thập dữ liệu 842 trang"
@@ -30976,6 +31141,9 @@
   },
   "gJQpfiFRZW": {
     "defaultMessage": "Đẩy {count, plural, one {# bài viết} other {# bài viết}}"
+  },
+  "gJin7Ln/KQ": {
+    "defaultMessage": "Ngôn ngữ: {languages}"
   },
   "gKJKlsBj8H": {
     "defaultMessage": "Đặt tên ngắn cho phiên bản này, sau đó đính kèm các thay đổi trên trang web mà phiên bản này sẽ hiển thị."
@@ -32294,6 +32462,9 @@
   "iBvzNp8B3k": {
     "defaultMessage": "Hoàn tất hoặc chủ động hủy quy trình làm việc này."
   },
+  "iBzYrQs7X5": {
+    "defaultMessage": "Châu Âu"
+  },
   "iC/MBnVVSN": {
     "defaultMessage": "New Request"
   },
@@ -33290,6 +33461,9 @@
   "jal4p9crNk": {
     "defaultMessage": "Mở trong Scira"
   },
+  "jauIrloLXZ": {
+    "defaultMessage": "Tìm kiếm nội dung"
+  },
   "jbR5Ki+T75": {
     "defaultMessage": "Lắp ráp ngữ cảnh"
   },
@@ -34253,6 +34427,9 @@
   "kvuiTkSvGX": {
     "defaultMessage": "Không thể tải cài đặt tự động hóa."
   },
+  "kvvnfTxT7q": {
+    "defaultMessage": "Đang tải các bài viết"
+  },
   "kw52i77eD3": {
     "defaultMessage": "Tất cả ngôn ngữ địa phương"
   },
@@ -34420,6 +34597,9 @@
   },
   "l8JOw0VDJ/": {
     "defaultMessage": "Truy cập cho đến {date}"
+  },
+  "l8KAREfmsp": {
+    "defaultMessage": "Để trống để giữ nguyên token hiện tại"
   },
   "l8ozXVAWsC": {
     "defaultMessage": "Không thể lưu quyết định phê duyệt."
@@ -35255,6 +35435,9 @@
   "mIBUfamIaw": {
     "defaultMessage": "Revoked"
   },
+  "mIVet/CyFm": {
+    "defaultMessage": "Cần kết nối lại Bitbucket trước khi có thể đồng bộ hóa dự án."
+  },
   "mIfS2KCWEo": {
     "defaultMessage": "Thêm một từ được chấp nhận"
   },
@@ -35416,6 +35599,9 @@
   },
   "mVt29nZn4/": {
     "defaultMessage": "Tích hợp đã ngắt kết nối"
+  },
+  "mVzj5NvU0Q": {
+    "defaultMessage": "Tài khoản Bitbucket được kết nối với không gian làm việc này không thể đọc kho lưu trữ nào. Hãy kết nối tài khoản có thể xem các kho lưu trữ để đồng bộ."
   },
   "mWEB+wjuUJ": {
     "defaultMessage": "Không tìm thấy thành viên nào."
@@ -35734,6 +35920,9 @@
   },
   "n+AIAUMlWH": {
     "defaultMessage": "Người trên màn hình phải nghe giống chính họ ở mọi thị trường."
+  },
+  "n+MZmNWhL2": {
+    "defaultMessage": "Không tìm thấy câu chuyện phù hợp"
   },
   "n+YVQESgnK": {
     "defaultMessage": "Cập nhật tên hoặc slug của nhóm được sử dụng trong toàn bộ không gian làm việc."
@@ -36581,6 +36770,9 @@
   "oGqbKb18Lb": {
     "defaultMessage": "Đóng trợ lý"
   },
+  "oGwbbTEW21": {
+    "defaultMessage": "Không gian"
+  },
   "oH8Qd1zr0u": {
     "defaultMessage": "Không đạt ngưỡng chất lượng — đồng bộ hóa TMS bị chặn."
   },
@@ -37072,6 +37264,9 @@
   },
   "owWio6fQLv": {
     "defaultMessage": "Xem xét các bản nhập và thay đổi trong bảng thuật ngữ này."
+  },
+  "owvs5sOUYa": {
+    "defaultMessage": "Khu vực không gian"
   },
   "oxzB/oMCuE": {
     "defaultMessage": "Chọn một dự án"
@@ -37855,6 +38050,9 @@
   },
   "q0VCKEK9WI": {
     "defaultMessage": "Thiết lập ví dụ"
+  },
+  "q0t9uRfu4z": {
+    "defaultMessage": "Trước tiên, hãy kết nối Bitbucket trong mục Tích hợp."
   },
   "q0vQCpRAVI": {
     "defaultMessage": "Không có tệp nào khớp với tìm kiếm này."
@@ -39686,6 +39884,9 @@
   "saPv7ubPZq": {
     "defaultMessage": "Sẵn sàng hợp nhất"
   },
+  "saan9//3+L": {
+    "defaultMessage": "Lần đẩy trước không thành công"
+  },
   "sbFxGzM9M2": {
     "defaultMessage": "Lượt nhấp"
   },
@@ -40055,6 +40256,9 @@
   "t54W8pdyKg": {
     "defaultMessage": "Các kiểm tra này không đạt. Nếu có kiểm tra nào báo sai, bạn vẫn có thể lưu. Các vấn đề sẽ vẫn hiển thị trong bảng QA."
   },
+  "t56OK53cmU": {
+    "defaultMessage": "Rõ ràng"
+  },
   "t5xBIlTLwl": {
     "defaultMessage": "ngắt kết nối các bước"
   },
@@ -40379,6 +40583,9 @@
   "tXZ8YklgV8": {
     "defaultMessage": "Những gì bạn nhận được"
   },
+  "tY/EOkL8C4": {
+    "defaultMessage": "Không thể xóa kết nối Storyblok."
+  },
   "tYBVGxIBlg": {
     "defaultMessage": "Cú pháp"
   },
@@ -40534,6 +40741,9 @@
   },
   "toROT17dSP": {
     "defaultMessage": "Không thể cập nhật phát hiện này. Vui lòng thử lại."
+  },
+  "toTUd2mhoh": {
+    "defaultMessage": "Đã lưu kết nối Storyblok."
   },
   "toaWaws2L2": {
     "defaultMessage": "Hiển thị mã thông báo"
@@ -40751,6 +40961,9 @@
   "u8fmrg2kzX": {
     "defaultMessage": "Kết nối với bộ công cụ bạn đang sử dụng"
   },
+  "u9NLbk5cd6": {
+    "defaultMessage": "Không thể tải các không gian Storyblok cho token này."
+  },
   "u9Qg5J09WM": {
     "defaultMessage": "Không có trường nào từ các bước trước."
   },
@@ -40768,6 +40981,9 @@
   },
   "uBFnquvWXR": {
     "defaultMessage": "Thông báo đẩy Customer.io đã được đưa vào hàng đợi"
+  },
+  "uBQoDAnFtM": {
+    "defaultMessage": "Quá trình đồng bộ với Bitbucket đọc kho mã nguồn thông qua API, ẩn các khóa đã bị xóa khỏi kho và gửi bản dịch đã duyệt trở lại trong một pull request."
   },
   "uBd8YwvQLl": {
     "defaultMessage": "Đang tải toàn bộ kết quả…"
@@ -41185,6 +41401,9 @@
   },
   "umK6yIapNV": {
     "defaultMessage": "Giá trị"
+  },
+  "umXkHgL0Fa": {
+    "defaultMessage": "Tải không gian"
   },
   "umeLBPBh+u": {
     "defaultMessage": "Đồng bộ nội dung"
@@ -42161,6 +42380,9 @@
   "w5hte8URsL": {
     "defaultMessage": "Claude Code"
   },
+  "w5tiCWLnlv": {
+    "defaultMessage": "Úc"
+  },
   "w69BfzSUw0": {
     "defaultMessage": "Đã nhập {count, plural, one {# thuật ngữ} other {# thuật ngữ}}"
   },
@@ -42551,6 +42773,9 @@
   "wgVc9diqXQ": {
     "defaultMessage": "Phê duyệt có sự tham gia của con người"
   },
+  "wgncY8vQLm": {
+    "defaultMessage": "Đẩy lên Storyblok"
+  },
   "wgpJwxQgNi": {
     "defaultMessage": "Đang tải mức sử dụng gói cước"
   },
@@ -42697,6 +42922,9 @@
   },
   "wufZJk5FA/": {
     "defaultMessage": "Hướng dẫn"
+  },
+  "wuzkTh2mjI": {
+    "defaultMessage": "Quản trị viên đã kết nối Bitbucket không còn là thành viên của không gian làm việc này. Hãy kết nối lại để quá trình đồng bộ dự án tiếp tục hoạt động."
   },
   "wv0BYwWOsy": {
     "defaultMessage": "Đã xóa dữ liệu mẫu"
@@ -43337,6 +43565,9 @@
   "xiUq3JN/5o": {
     "defaultMessage": "Lỗi"
   },
+  "xisOV3z/p5": {
+    "defaultMessage": "Dán token truy cập cá nhân của Storyblok."
+  },
   "xixmTqHWvz": {
     "defaultMessage": "Mở"
   },
@@ -43438,6 +43669,9 @@
   },
   "xqyGtroaKn": {
     "defaultMessage": "Chọn {key}, {locale}, {check}"
+  },
+  "xrLyh3cy4/": {
+    "defaultMessage": "Storyblok"
   },
   "xrjRwFNsAt": {
     "defaultMessage": "Từ việc chuyển đổi ngữ cảnh đến việc hỏi tác nhân AI của bạn"
@@ -43714,6 +43948,9 @@
   },
   "yCJFX2pnZO": {
     "defaultMessage": "Tourfinder homepage localised in Vietnamese with Japan travel campaigns"
+  },
+  "yCWzSAZpGe": {
+    "defaultMessage": "Không thể tải các story."
   },
   "yD2L9eM3l9": {
     "defaultMessage": "Chọn tất cả các vấn đề đã tải"

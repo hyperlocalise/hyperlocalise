@@ -9299,6 +9299,10 @@
     "defaultMessage": "Finished work by post-edit band",
     "description": "Accessible label for the post-edit bands table"
   },
+  "A5c1wg40CQ": {
+    "defaultMessage": "Token {suffix}",
+    "description": "Shows the last characters of the saved Storyblok token"
+  },
   "A5nEPUdqlo": {
     "defaultMessage": "Pull request localisation",
     "description": "Name of the pull-request localisation use case for developers"
@@ -16766,6 +16770,10 @@
   "K99IJACIpb": {
     "defaultMessage": "The rest of your workspace is still available. Try loading this chat again.",
     "description": "Description shown when the chat dock panel fails to render"
+  },
+  "K9L977Zxv6": {
+    "defaultMessage": "Push {count, plural, one {# story} other {# stories}}",
+    "description": "Confirm pushing the selected Storyblok stories as field-level translations"
   },
   "K9rOL1CMkZ": {
     "defaultMessage": "Every market gets the same page, built for your home market.",
@@ -33595,6 +33603,10 @@
     "defaultMessage": "Push {count, plural, one {# article} other {# articles}}",
     "description": "Confirm pushing the selected Intercom articles as drafts"
   },
+  "gJin7Ln/KQ": {
+    "defaultMessage": "Languages: {languages}",
+    "description": "Lists the translation languages configured on the Storyblok space"
+  },
   "gKJKlsBj8H": {
     "defaultMessage": "Give this version a short name, then attach the site changes it should show.",
     "description": "Dialog description for adding a variant"
@@ -35474,14 +35486,6 @@
   "inRpXeF/YP": {
     "defaultMessage": "Add term",
     "description": "Button to add a new glossary term"
-  },
-  "intStoryblokName": {
-    "defaultMessage": "Storyblok",
-    "description": "Storyblok integration name on the integrations page"
-  },
-  "intStoryblokTagline": {
-    "defaultMessage": "Localize Storyblok stories with field-level translations.",
-    "description": "Storyblok integration description on the integrations page"
   },
   "inv55FPnya": {
     "defaultMessage": "Delete team...",

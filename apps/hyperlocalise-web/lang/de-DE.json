@@ -662,6 +662,9 @@
   "+ufsbqnrz9": {
     "defaultMessage": "Agentenaktivität"
   },
+  "+vOb5y92d4": {
+    "defaultMessage": "Für diesen Space sind noch keine Übersetzungssprachen eingerichtet. Fügen Sie diese in Storyblok unter Einstellungen → Internationalisierung hinzu."
+  },
   "+vyGacg35N": {
     "defaultMessage": "KI-Übersetzung + Überprüfung"
   },
@@ -998,6 +1001,9 @@
   "/N1uuYCyos": {
     "defaultMessage": "Kontextanfrage"
   },
+  "/NAL9lHNAV": {
+    "defaultMessage": "Verbinden Sie Bitbucket unter Integrationen, um ein Repository auszuwählen."
+  },
   "/O//bHFSie": {
     "defaultMessage": "Einfach"
   },
@@ -1132,6 +1138,9 @@
   },
   "/Y9GJUEqGi": {
     "defaultMessage": "Text am Abspielkopf extrahieren"
+  },
+  "/YJ7SRIxSt": {
+    "defaultMessage": "Bitbucket konnte nicht getrennt werden. Bitte versuchen Sie es erneut."
   },
   "/YdY1bOwtr": {
     "defaultMessage": "Importieren"
@@ -2206,6 +2215,9 @@
   },
   "0yxQlY4DWe": {
     "defaultMessage": "feature/preiskennzeichnungen"
+  },
+  "0z0VW5nvlL": {
+    "defaultMessage": "Die Bitbucket-Repositories können nicht aufgelistet werden. Überprüfe die Verbindung unter „Integrationen“."
   },
   "0zS1uyDfjF": {
     "defaultMessage": "@Hyperlocalise Was blockiert die Frühjahrsveröffentlichung?"
@@ -3944,6 +3956,9 @@
   "3UVVqU60g6": {
     "defaultMessage": "Ahrefs"
   },
+  "3UiqM/Asqu": {
+    "defaultMessage": "Automatisierung"
+  },
   "3UkcudWLuJ": {
     "defaultMessage": "Keine Übersetzung"
   },
@@ -3961,6 +3976,9 @@
   },
   "3VvPI125F/": {
     "defaultMessage": "Eintrag aktualisiert"
+  },
+  "3VvnGM3Q62": {
+    "defaultMessage": "Storyblok-Verbindung entfernt."
   },
   "3W0VCaMyWO": {
     "defaultMessage": "Issue erstellen"
@@ -4499,6 +4517,9 @@
   "4FiXJbyF1T": {
     "defaultMessage": "Entwurf speichern"
   },
+  "4GcT6yvYDX": {
+    "defaultMessage": "Bitbucket konnte nicht erreicht werden. Versuchen Sie es erneut oder überprüfen Sie die Verbindung unter Integrationen."
+  },
   "4Gs0swvUKr": {
     "defaultMessage": "Ausstehende Verifizierung"
   },
@@ -4513,6 +4534,9 @@
   },
   "4HQ7im6sof": {
     "defaultMessage": "Nur Vorschau. Änderungen bleiben bis zum Neuladen bestehen und werden nicht in Ihrem Arbeitsbereich gespeichert."
+  },
+  "4HUdoLH/wM": {
+    "defaultMessage": "Die Bitbucket-Anmeldung konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
   },
   "4HX2beF1U5": {
     "defaultMessage": "der Auslöser"
@@ -5147,6 +5171,9 @@
   "59Yvx3B9My": {
     "defaultMessage": "Markieren, wenn Übersetzungen von der freigegebenen Terminologie abweichen oder wenn sich Quellstrings ändern, ohne dass Lokalisierungsaktualisierungen erfolgen."
   },
+  "59k1Oji7ES": {
+    "defaultMessage": "Verbinden Sie GitLab oder Bitbucket unter „Integrationen“, um dieses Projekt zu synchronisieren. Ein GitHub-Repository wird über seine Automatisierungseinstellungen synchronisiert."
+  },
   "5A/N2rMBQL": {
     "defaultMessage": "{providerName}-Tokens aktivieren"
   },
@@ -5398,6 +5425,9 @@
   },
   "5XGfxQ1JbC": {
     "defaultMessage": "Importieren"
+  },
+  "5XPryAfAvG": {
+    "defaultMessage": "Die Region, in der Ihr Storyblok-Space erstellt wurde."
   },
   "5XYzcl7mI9": {
     "defaultMessage": "Bearbeiten"
@@ -6038,6 +6068,9 @@
   "6TxlE4k/RL": {
     "defaultMessage": "Nutzen Sie Sonnet für längere Entwürfe und Überarbeitungsnotizen. In kostenpflichtigen Tarifen enthalten; die Nutzung wird von Ihrem monatlichen KI-Guthaben abgezogen. Verbinden Sie Ihren eigenen Anthropic-Schlüssel, wenn Anthropic dieses Modell stattdessen abrechnen soll."
   },
+  "6UMF+SVEkB": {
+    "defaultMessage": "Die Verbindung zu Bitbucket wurde getrennt. Projektsynchronisierungen, die Bitbucket verwenden, werden angehalten, bis die Verbindung wiederhergestellt ist."
+  },
   "6V7dDBU2jk": {
     "defaultMessage": "Konzept gespeichert"
   },
@@ -6646,6 +6679,9 @@
   },
   "7MzARgc1Gh": {
     "defaultMessage": "Liest die Richtlinien, die du bereits hast"
+  },
+  "7NaqKqiaSL": {
+    "defaultMessage": "Vereinigte Staaten"
   },
   "7OEl2Ch1Rv": {
     "defaultMessage": "Updates, Produktdenken und Erkenntnisse aus dem Aufbau agenten-nativer Lokalisierungs-Workflows."
@@ -7478,6 +7514,9 @@
   "8b+fesnjeu": {
     "defaultMessage": "Art"
   },
+  "8bHw8mNhtI": {
+    "defaultMessage": "Trennen"
+  },
   "8bSWL8zHiO": {
     "defaultMessage": "Überprüfung & Genehmigung"
   },
@@ -7675,6 +7714,9 @@
   },
   "8rEgGjdW4Y": {
     "defaultMessage": "Erkenne die Änderung"
+  },
+  "8rGGckkgct": {
+    "defaultMessage": "Der Tarif für diesen Space umfasst keinen Export und Import von Übersetzungen. Daher kann dieser Space nicht verbunden werden."
   },
   "8rJlIWqu54": {
     "defaultMessage": "Link bearbeiten"
@@ -8032,6 +8074,9 @@
   },
   "9LhH/qmimS": {
     "defaultMessage": "{card} · Preise vom {date}"
+  },
+  "9LtFG+rOJD": {
+    "defaultMessage": "Wählen Sie aus, welche importierten Stories aktualisiert werden sollen. Genehmigte Übersetzungen werden als Übersetzungen auf Feldebene gespeichert. Stories werden nicht veröffentlicht."
   },
   "9M6xjAhsYc": {
     "defaultMessage": "Sieh dir alle Modelle an oder lösche die Suche."
@@ -8539,6 +8584,9 @@
   },
   "A5Dlc8pBMa": {
     "defaultMessage": "Abgeschlossene Arbeit nach Post-Edit-Stufe"
+  },
+  "A5c1wg40CQ": {
+    "defaultMessage": "Token {suffix}"
   },
   "A5nEPUdqlo": {
     "defaultMessage": "Lokalisierung von Pull Requests"
@@ -9455,6 +9503,9 @@
   "BRAwhI1ueW": {
     "defaultMessage": "Gebiet"
   },
+  "BRe6NIwj7J": {
+    "defaultMessage": "Der Status von Bitbucket konnte nicht geladen werden. Aktualisieren Sie die Seite, um es erneut zu versuchen."
+  },
   "BRhb3j8GLb": {
     "defaultMessage": "Arbeit automatisch weiterleiten"
   },
@@ -10223,6 +10274,9 @@
   "CXZaVZ1tZ8": {
     "defaultMessage": "Zwei Punkte sind in diesem Entwurf noch offen"
   },
+  "CXhmOtzwtQ": {
+    "defaultMessage": "Storyblok-Verbindungen konnten nicht geladen werden."
+  },
   "CXxeX4tNjR": {
     "defaultMessage": "Push-Quelle"
   },
@@ -10916,6 +10970,9 @@
   "DR8B4GRFYT": {
     "defaultMessage": "Gemeinsame Anweisungen zu Tonalität, Terminologie, Formatierung und Produktkontext."
   },
+  "DRBCBNJfgl": {
+    "defaultMessage": "Für den gesamten Workspace als {account} verbunden."
+  },
   "DREQo1UjtT": {
     "defaultMessage": "String sperren"
   },
@@ -11225,6 +11282,9 @@
   "DvvgU2P+3/": {
     "defaultMessage": "Text aus Literalen und benannten typisierten Eingaben erstellen."
   },
+  "DwC1To3cUZ": {
+    "defaultMessage": "Für den gesamten Arbeitsbereich verbunden."
+  },
   "DwOm/o1t0O": {
     "defaultMessage": "Demnächst verfügbar"
   },
@@ -11320,6 +11380,9 @@
   },
   "E2040akAix": {
     "defaultMessage": "Projekt"
+  },
+  "E29VWroPvd": {
+    "defaultMessage": "Bitbucket hat Hyperlocalise daran gehindert, diese Synchronisierung bei einem Push auszuführen. Das verbundene Bitbucket-Konto benötigt Administratorrechte für das Repository. Deaktivieren Sie „Synchronisierung bei Push“, um ohne diese Rechte zu speichern."
   },
   "E2gAmHwHN8": {
     "defaultMessage": "E-Mail für ungelesene Posteingangsbenachrichtigungen zu Issues senden, die du abonniert hast."
@@ -11497,6 +11560,9 @@
   },
   "EK98wA5/s7": {
     "defaultMessage": "Webhook-Endpunkt hinzufügen"
+  },
+  "EKQP/VhEKR": {
+    "defaultMessage": "China"
   },
   "EKVrW1yga/": {
     "defaultMessage": "Führe Markt-Experimente durch und zeige je nach Land unterschiedliche Funktionen. Hyperlab zeigt dir, was funktioniert, und dann führst du diese Version überall ein."
@@ -12503,6 +12569,9 @@
   "FiNdNgLOfB": {
     "defaultMessage": "Weil jede Sprache eine weitere Möglichkeit bietet, Menschen miteinander zu verbinden."
   },
+  "FiX+C2m3fm": {
+    "defaultMessage": "Space auswählen"
+  },
   "FjC75ZSZ0M": {
     "defaultMessage": "Crowdin-Vorübersetzung"
   },
@@ -12524,6 +12593,9 @@
   "Fkgfxe1y6x": {
     "defaultMessage": "Übersetzung"
   },
+  "Fl6k6C/K/M": {
+    "defaultMessage": "Bitbucket-Schritte für Automatisierungen"
+  },
   "FlKUTB/6A0": {
     "defaultMessage": "Nicht zugewiesen"
   },
@@ -12532,6 +12604,9 @@
   },
   "FlXBmFercA": {
     "defaultMessage": "GitHub-Synchronisierungsworkflows entfernen"
+  },
+  "FlnUu+fgEO": {
+    "defaultMessage": "Der Storyblok-Push konnte nicht in die Warteschlange eingereiht werden."
   },
   "FlwYDfCvTq": {
     "defaultMessage": "{count} bestanden"
@@ -13682,6 +13757,9 @@
   "HTSRjgYv0v": {
     "defaultMessage": "{provider}-Glossare und Terminologiedatenbanken werden nach der Synchronisierung hier angezeigt. Stelle unter Integrationen eine Verbindung her oder synchronisiere erneut, wenn du davon ausgegangen bist, dass hier welche angezeigt werden."
   },
+  "HTnAdmO5ZW": {
+    "defaultMessage": "Erstellen Sie einen unter „Mein Konto“ → „Persönliche Zugriffstoken“ in Storyblok. Er benötigt Zugriff auf den Space, den Sie übersetzen möchten. Der Tarif des Space muss den Export und Import von Übersetzungen enthalten."
+  },
   "HTsdqd2HP4": {
     "defaultMessage": "Beginnen Sie mit einem kuratierten Workflow. Vorlagen füllen das Erstellungsformular mit Anweisungen, Triggern und Tools vorab aus."
   },
@@ -13837,6 +13915,9 @@
   },
   "HiMjguB4KA": {
     "defaultMessage": "Erstellen Sie Tokens für die CLI, CI und Integrationen. Ein Token verwendet Ihre aktuellen Workspace-Berechtigungen und funktioniert nicht mehr, wenn Sie die Organisation verlassen."
+  },
+  "HiZ3zFIgSF": {
+    "defaultMessage": "Storyblok-Push in die Warteschlange gestellt"
   },
   "HizH8Sur70": {
     "defaultMessage": "Von"
@@ -13996,6 +14077,9 @@
   },
   "HtmL7NfR7y": {
     "defaultMessage": "Inhaltsbereich"
+  },
+  "Huf0QjYPX1": {
+    "defaultMessage": "Anzeigename"
   },
   "Hv8dudDiIO": {
     "defaultMessage": "Chat, Übersetzung und Programmierung"
@@ -15485,6 +15569,9 @@
   "K99IJACIpb": {
     "defaultMessage": "Der Rest deines Arbeitsbereichs ist weiterhin verfügbar. Versuche, diesen Chat erneut zu laden."
   },
+  "K9L977Zxv6": {
+    "defaultMessage": "Übertrage {count, plural, one {# Story} other {# Storys}}"
+  },
   "K9rOL1CMkZ": {
     "defaultMessage": "Jeder Markt erhält dieselbe Seite, die für Ihren Heimatmarkt erstellt wurde."
   },
@@ -15539,6 +15626,9 @@
   "KEApTsZDLT": {
     "defaultMessage": "Projekt erstellt"
   },
+  "KEkaqxy1+/": {
+    "defaultMessage": "Stories suchen"
+  },
   "KFoEqCEp2d": {
     "defaultMessage": "{actor} hat die Zuweisung aufgehoben"
   },
@@ -15550,6 +15640,9 @@
   },
   "KGh/pkMCst": {
     "defaultMessage": "Maschinelle Übersetzung"
+  },
+  "KHA0X60qT6": {
+    "defaultMessage": "Das Integrationslimit Ihres Tarifs ist erreicht. Entfernen Sie eine andere Integration oder führen Sie ein Upgrade durch, um Storyblok zu verbinden."
   },
   "KHXRS/XkKV": {
     "defaultMessage": "In Growth und Enterprise enthalten. Klare Antworten zu deinen Texten, UI-Kontext und Lokalisierungs-Workflow."
@@ -16679,6 +16772,9 @@
   "M0cRkUTb0F": {
     "defaultMessage": "Diese Automatisierung hat bereits die maximale Anzahl an Wissensdateien erreicht."
   },
+  "M0gpS5u6yZ": {
+    "defaultMessage": "Das mit diesem Workspace verbundene Bitbucket-Konto hat keinen Zugriff auf dieses Repository. Wählen Sie es erneut aus."
+  },
   "M0znNdV8EN": {
     "defaultMessage": "Die KI-Suche kann aus dieser Seite keinen FAQ-Block zitieren."
   },
@@ -17096,6 +17192,9 @@
   "MZotM1J5qc": {
     "defaultMessage": "{enabledCount} von {totalCount} Repositories aktiviert."
   },
+  "Ma7ERYjIOT": {
+    "defaultMessage": "Trennen"
+  },
   "MaPGsx9bEV": {
     "defaultMessage": "An Braze übertragen"
   },
@@ -17146,6 +17245,9 @@
   },
   "MfVWtzqnIQ": {
     "defaultMessage": "Ergebnisse in 1–3 Minuten"
+  },
+  "Mg+PtIeObo": {
+    "defaultMessage": "Importieren Sie Stories nur aus diesen Ordnern. Lassen Sie alle Kontrollkästchen deaktiviert, um alle Stories zu importieren."
   },
   "MgM7OBu7rL": {
     "defaultMessage": "—"
@@ -18140,6 +18242,9 @@
   "O3OXLAres/": {
     "defaultMessage": "Quelltext"
   },
+  "O3i4OwJY2O": {
+    "defaultMessage": "Ordner"
+  },
   "O3nJ0XBCbB": {
     "defaultMessage": "Dateireihenfolge"
   },
@@ -18506,6 +18611,9 @@
   "ObwCSlFgt9": {
     "defaultMessage": "Fragen Sie SEO- und Traffic-Daten von Semrush über Ihren verbundenen API-Schlüssel ab."
   },
+  "OcHjEY/Ksm": {
+    "defaultMessage": "Führt die Synchronisierung bei jedem Push auf den Branch aus. Für das verbundene Bitbucket-Konto ist Administratorzugriff auf das Repository erforderlich."
+  },
   "OcLmphgOVD": {
     "defaultMessage": "Agent"
   },
@@ -18562,6 +18670,9 @@
   },
   "OhpM+OYfcF": {
     "defaultMessage": "Übersicht"
+  },
+  "OhuQSgXqhd": {
+    "defaultMessage": "Wählen Sie einen Space aus."
   },
   "OiFub+Q+VA": {
     "defaultMessage": "Duplizieren"
@@ -18680,6 +18791,9 @@
   "OtoAcs/psJ": {
     "defaultMessage": "SSO / SAML"
   },
+  "OttlAapcwh": {
+    "defaultMessage": "Synchronisieren Sie Repository-Dateien mit Ihren Projekten. Ein Administrator verbindet Bitbucket einmalig für den gesamten Arbeitsbereich."
+  },
   "Ou1XbnhiV6": {
     "defaultMessage": "Geschlecht"
   },
@@ -18709,6 +18823,9 @@
   },
   "OwqU6nfgnC": {
     "defaultMessage": "QA-Prüfungen"
+  },
+  "Ox+z02eprO": {
+    "defaultMessage": "Verbindung speichern"
   },
   "OxbEfuCKvL": {
     "defaultMessage": "Projekteinstellungen konnten nicht geladen werden."
@@ -20527,6 +20644,9 @@
   },
   "RcXQkSHSjo": {
     "defaultMessage": "Herunterladen"
+  },
+  "RcaQCWz4GM": {
+    "defaultMessage": "Bei jedem Push synchronisieren"
   },
   "RcyYRYcusK": {
     "defaultMessage": "Bereit, den Kampagnen-Workflow zu simulieren."
@@ -23111,6 +23231,9 @@
   "VDktuK9D7C": {
     "defaultMessage": "Anbieter"
   },
+  "VDqO0OE3Hj": {
+    "defaultMessage": "Verbinde Bitbucket unter „Integrationen“, um Inhalte aus Bitbucket zu synchronisieren."
+  },
   "VDvLBw/7C6": {
     "defaultMessage": "Text manuell hinzufügen"
   },
@@ -23233,6 +23356,9 @@
   },
   "VO5BaUGRxq": {
     "defaultMessage": "Zurück"
+  },
+  "VOHjKf9pLF": {
+    "defaultMessage": "Bitbucket"
   },
   "VOOik2hgSb": {
     "defaultMessage": "Mit Ihrem TMS synchronisieren, anstatt es zu ersetzen"
@@ -23435,6 +23561,9 @@
   "VlxPeS1msU": {
     "defaultMessage": "SharePoint · 9 Regeln"
   },
+  "Vm/01gnOo4": {
+    "defaultMessage": "An Storyblok übertragen"
+  },
   "Vm0vUMTtIL": {
     "defaultMessage": "Canvas-Tastenkombinationen"
   },
@@ -23614,6 +23743,9 @@
   },
   "W+Q3zuZLIK": {
     "defaultMessage": "Lokalisierungsprobleme für dieses Projekt priorisieren."
+  },
+  "W+QeODx8EP": {
+    "defaultMessage": "Kanada"
   },
   "W+njj3/ewh": {
     "defaultMessage": "Entwürfe werden mit Produktkontext und freigegebener Terminologie erstellt."
@@ -23908,6 +24040,9 @@
   },
   "WS2bWPiAho": {
     "defaultMessage": "Alle Regionen"
+  },
+  "WSDHK7T+R3": {
+    "defaultMessage": "Keine Stories importiert"
   },
   "WSFk5OnR7q": {
     "defaultMessage": "Überprüfen Sie Ihre Website selbst"
@@ -25330,6 +25465,9 @@
   },
   "YSEvWFKZ+S": {
     "defaultMessage": "An diese Zeichenfolge sind keine Screenshots angehängt."
+  },
+  "YSJXvZU9UJ": {
+    "defaultMessage": "Trennen…"
   },
   "YSNcbNZ9DI": {
     "defaultMessage": "Korrekturlesen"
@@ -27077,6 +27215,9 @@
   "azYeK5p8pM": {
     "defaultMessage": "Der Status der Sanity-Verbindung konnte nicht geladen werden."
   },
+  "b+VZtbWKyH": {
+    "defaultMessage": "Abbrechen"
+  },
   "b+el1VIvgt": {
     "defaultMessage": "Ausführen: {count, plural, one {# Datei} other {# Dateien}}"
   },
@@ -27605,6 +27746,9 @@
   "bgORmzhoWV": {
     "defaultMessage": "Zukünftige Vorschläge können auf dem aufbauen, was das Team bereits genehmigt hat, anstatt erneut zu fragen."
   },
+  "bgbvTDFx0f": {
+    "defaultMessage": "Persönliches Zugriffstoken"
+  },
   "bh+4Gvynlp": {
     "defaultMessage": "Senden"
   },
@@ -27832,6 +27976,9 @@
   },
   "c1bHcKNVvJ": {
     "defaultMessage": "Tabelle"
+  },
+  "c1kHhl0GZ4": {
+    "defaultMessage": "Jede Projektsynchronisierung in diesem Workspace verwendet dieses Bitbucket-Konto und kann auf die Repositories zugreifen, die für das Konto sichtbar sind. Verwenden Sie ein Konto, das ausschließlich Zugriff auf die Repositories hat, die Sie synchronisieren."
   },
   "c2AEweY0yB": {
     "defaultMessage": "Abfragen"
@@ -28253,6 +28400,9 @@
   "cgdeN4r2SO": {
     "defaultMessage": "Noch nicht geprüft. Führen Sie einen Scan durch, um die Übersetzungsqualität zu überprüfen."
   },
+  "cgfcUojHJf": {
+    "defaultMessage": "Erlauben Sie Pop-ups für diese Website, um sich bei Bitbucket anzumelden."
+  },
   "cgtFQ4wcV0": {
     "defaultMessage": "Sperren und Ausblenden"
   },
@@ -28543,6 +28693,9 @@
   },
   "d55NFCjisC": {
     "defaultMessage": "Beginnen Sie mit dem kostenlosen Lokalisierungs-Audit und verwandeln Sie anschließend Ihre Erkenntnisse in Inhalte."
+  },
+  "d5HQ4rkEPj": {
+    "defaultMessage": "Bitbucket"
   },
   "d5JCHvYpif": {
     "defaultMessage": "Das gesamte Projekt"
@@ -28975,6 +29128,9 @@
   },
   "ddoWNAQtXz": {
     "defaultMessage": "Mehr anzeigen"
+  },
+  "de7OvnQtF+": {
+    "defaultMessage": "Bei Push"
   },
   "deAxZHDk25": {
     "defaultMessage": "Kostenlose Testversion starten"
@@ -29449,6 +29605,9 @@
   },
   "eDulz6dgTa": {
     "defaultMessage": "Nein. Übersetzung und Prüfung erfolgen im Arbeitsbereich mit den Modellen, Anbietern und Prüfern Ihrer Wahl. CLI und API übertragen Dateien hinein und hinaus."
+  },
+  "eDxCB+Kz/L": {
+    "defaultMessage": "Die Storyblok-Verbindung konnte nicht gespeichert werden."
   },
   "eE0tsyfxal": {
     "defaultMessage": "Übersetzungsspeicher"
@@ -30551,6 +30710,9 @@
   "fkMZfbcJqG": {
     "defaultMessage": "Varianten-ID"
   },
+  "fkalHdpgw/": {
+    "defaultMessage": "Alle auswählen"
+  },
   "fkrYmhHuuT": {
     "defaultMessage": "Die Repositories konnten nicht geladen werden. Lade die Seite neu und versuche es erneut."
   },
@@ -30685,6 +30847,9 @@
   },
   "fwQli2dKJa": {
     "defaultMessage": "Hyperlocalise-PR-Kommentar"
+  },
+  "fwR5UPPKjG": {
+    "defaultMessage": "Bitbucket muss unter „Integrationen“ erneut verbunden werden, bevor dieses Projekt synchronisiert werden kann."
   },
   "fwRsrXyIL0": {
     "defaultMessage": "Letzter Lauf · vor 2 Tagen · 842 Seiten gecrawlt"
@@ -30976,6 +31141,9 @@
   },
   "gJQpfiFRZW": {
     "defaultMessage": "{count, plural, one {# Artikel} other {# Artikel}}"
+  },
+  "gJin7Ln/KQ": {
+    "defaultMessage": "Sprachen: {languages}"
   },
   "gKJKlsBj8H": {
     "defaultMessage": "Geben Sie dieser Version einen kurzen Namen und fügen Sie anschließend die Website-Änderungen hinzu, die sie anzeigen soll."
@@ -32294,6 +32462,9 @@
   "iBvzNp8B3k": {
     "defaultMessage": "Schließen Sie diesen Workflow ab oder brechen Sie ihn absichtlich ab."
   },
+  "iBzYrQs7X5": {
+    "defaultMessage": "Europa"
+  },
   "iC/MBnVVSN": {
     "defaultMessage": "Neue Anfrage"
   },
@@ -33290,6 +33461,9 @@
   "jal4p9crNk": {
     "defaultMessage": "In Scira öffnen"
   },
+  "jauIrloLXZ": {
+    "defaultMessage": "Stories suchen"
+  },
   "jbR5Ki+T75": {
     "defaultMessage": "Kontextzusammenstellung"
   },
@@ -34253,6 +34427,9 @@
   "kvuiTkSvGX": {
     "defaultMessage": "Automatisierungseinstellungen konnten nicht geladen werden."
   },
+  "kvvnfTxT7q": {
+    "defaultMessage": "Stories werden geladen"
+  },
   "kw52i77eD3": {
     "defaultMessage": "Alle Locales"
   },
@@ -34420,6 +34597,9 @@
   },
   "l8JOw0VDJ/": {
     "defaultMessage": "Zugriff bis {date}"
+  },
+  "l8KAREfmsp": {
+    "defaultMessage": "Leer lassen, um das aktuelle Token beizubehalten."
   },
   "l8ozXVAWsC": {
     "defaultMessage": "Die Genehmigungsentscheidung konnte nicht gespeichert werden."
@@ -35255,6 +35435,9 @@
   "mIBUfamIaw": {
     "defaultMessage": "Widerrufen"
   },
+  "mIVet/CyFm": {
+    "defaultMessage": "Bitbucket muss erneut verbunden werden, bevor Projekte synchronisiert werden können."
+  },
   "mIfS2KCWEo": {
     "defaultMessage": "Akzeptiertes Wort hinzufügen"
   },
@@ -35416,6 +35599,9 @@
   },
   "mVt29nZn4/": {
     "defaultMessage": "Integration getrennt"
+  },
+  "mVzj5NvU0Q": {
+    "defaultMessage": "Das mit diesem Workspace verbundene Bitbucket-Konto kann keine Repositories lesen. Verbinde ein Konto, das die Repositories sehen kann, um sie zu synchronisieren."
   },
   "mWEB+wjuUJ": {
     "defaultMessage": "Keine Mitglieder gefunden."
@@ -35734,6 +35920,9 @@
   },
   "n+AIAUMlWH": {
     "defaultMessage": "Menschen auf dem Bildschirm sollten in jedem Markt so klingen wie sie selbst."
+  },
+  "n+MZmNWhL2": {
+    "defaultMessage": "Keine passenden Stories"
   },
   "n+YVQESgnK": {
     "defaultMessage": "Aktualisieren Sie den Teamnamen oder den im gesamten Workspace verwendeten Slug."
@@ -36581,6 +36770,9 @@
   "oGqbKb18Lb": {
     "defaultMessage": "Assistent schließen"
   },
+  "oGwbbTEW21": {
+    "defaultMessage": "Bereich"
+  },
   "oH8Qd1zr0u": {
     "defaultMessage": "Qualitätsschwelle nicht erreicht — TMS-Synchronisierung ist blockiert."
   },
@@ -37072,6 +37264,9 @@
   },
   "owWio6fQLv": {
     "defaultMessage": "Überprüfen Sie Importe und Änderungen in diesem Glossar."
+  },
+  "owvs5sOUYa": {
+    "defaultMessage": "Space-Region"
   },
   "oxzB/oMCuE": {
     "defaultMessage": "Projekt auswählen"
@@ -37855,6 +38050,9 @@
   },
   "q0VCKEK9WI": {
     "defaultMessage": "Beispieleinrichtung"
+  },
+  "q0t9uRfu4z": {
+    "defaultMessage": "Verbinde zuerst Bitbucket unter „Integrationen“."
   },
   "q0vQCpRAVI": {
     "defaultMessage": "Keine Dateien entsprechen dieser Suche."
@@ -39686,6 +39884,9 @@
   "saPv7ubPZq": {
     "defaultMessage": "Bereit zum Zusammenführen"
   },
+  "saan9//3+L": {
+    "defaultMessage": "Der letzte Push ist fehlgeschlagen."
+  },
   "sbFxGzM9M2": {
     "defaultMessage": "Klicks"
   },
@@ -40055,6 +40256,9 @@
   "t54W8pdyKg": {
     "defaultMessage": "Diese Prüfungen sind fehlgeschlagen. Wenn eine Prüfung falsch ist, kannst du trotzdem speichern. Die Probleme bleiben im QA-Bereich."
   },
+  "t56OK53cmU": {
+    "defaultMessage": "Klar"
+  },
   "t5xBIlTLwl": {
     "defaultMessage": "Schritte trennen"
   },
@@ -40379,6 +40583,9 @@
   "tXZ8YklgV8": {
     "defaultMessage": "Das bekommen Sie"
   },
+  "tY/EOkL8C4": {
+    "defaultMessage": "Die Storyblok-Verbindung konnte nicht entfernt werden."
+  },
   "tYBVGxIBlg": {
     "defaultMessage": "Syntax"
   },
@@ -40534,6 +40741,9 @@
   },
   "toROT17dSP": {
     "defaultMessage": "Dieser Befund konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut."
+  },
+  "toTUd2mhoh": {
+    "defaultMessage": "Storyblok-Verbindung gespeichert."
   },
   "toaWaws2L2": {
     "defaultMessage": "Token anzeigen"
@@ -40751,6 +40961,9 @@
   "u8fmrg2kzX": {
     "defaultMessage": "Verbindet sich mit dem Technologie-Stack, den Sie bereits nutzen"
   },
+  "u9NLbk5cd6": {
+    "defaultMessage": "Die Storyblok-Spaces für dieses Token konnten nicht geladen werden."
+  },
   "u9Qg5J09WM": {
     "defaultMessage": "Keine Felder aus vorherigen Schritten."
   },
@@ -40768,6 +40981,9 @@
   },
   "uBFnquvWXR": {
     "defaultMessage": "Customer.io-Push in die Warteschlange gestellt"
+  },
+  "uBQoDAnFtM": {
+    "defaultMessage": "Ein Bitbucket-Sync liest das Repository über seine API aus, blendet Schlüssel aus, die aus dem Repository entfernt wurden, und sendet freigegebene Übersetzungen in einem Pull Request zurück."
   },
   "uBd8YwvQLl": {
     "defaultMessage": "Vollständiges Ergebnis wird geladen…"
@@ -41185,6 +41401,9 @@
   },
   "umK6yIapNV": {
     "defaultMessage": "Wert"
+  },
+  "umXkHgL0Fa": {
+    "defaultMessage": "Spaces laden"
   },
   "umeLBPBh+u": {
     "defaultMessage": "Inhalts-Synchronisierung"
@@ -42161,6 +42380,9 @@
   "w5hte8URsL": {
     "defaultMessage": "Claude Code"
   },
+  "w5tiCWLnlv": {
+    "defaultMessage": "Australien"
+  },
   "w69BfzSUw0": {
     "defaultMessage": "{count, plural, one {# Begriff} other {# Begriffe}} importiert"
   },
@@ -42551,6 +42773,9 @@
   "wgVc9diqXQ": {
     "defaultMessage": "Human-in-the-loop-Freigaben"
   },
+  "wgncY8vQLm": {
+    "defaultMessage": "In Storyblok übertragen"
+  },
   "wgpJwxQgNi": {
     "defaultMessage": "Plan-Nutzung wird geladen"
   },
@@ -42697,6 +42922,9 @@
   },
   "wufZJk5FA/": {
     "defaultMessage": "Richtlinie"
+  },
+  "wuzkTh2mjI": {
+    "defaultMessage": "Der Administrator, der Bitbucket verbunden hat, hat diesen Workspace verlassen. Verbinden Sie Bitbucket erneut, damit die Projektsynchronisierungen weiterlaufen."
   },
   "wv0BYwWOsy": {
     "defaultMessage": "Beispieldaten entfernt"
@@ -43337,6 +43565,9 @@
   "xiUq3JN/5o": {
     "defaultMessage": "Fehler"
   },
+  "xisOV3z/p5": {
+    "defaultMessage": "Fügen Sie ein persönliches Storyblok-Zugriffstoken ein."
+  },
   "xixmTqHWvz": {
     "defaultMessage": "Öffnen"
   },
@@ -43438,6 +43669,9 @@
   },
   "xqyGtroaKn": {
     "defaultMessage": "Wählen Sie {key}, {locale}, {check}"
+  },
+  "xrLyh3cy4/": {
+    "defaultMessage": "Storyblok"
   },
   "xrjRwFNsAt": {
     "defaultMessage": "Vom Kontextwechsel zum Fragen deines Agents"
@@ -43714,6 +43948,9 @@
   },
   "yCJFX2pnZO": {
     "defaultMessage": "Tourfinder-Startseite auf Vietnamesisch lokalisiert mit Japan-Reisekampagnen"
+  },
+  "yCWzSAZpGe": {
+    "defaultMessage": "Stories konnten nicht geladen werden."
   },
   "yD2L9eM3l9": {
     "defaultMessage": "Alle geladenen Issues auswählen"

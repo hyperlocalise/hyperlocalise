@@ -662,6 +662,9 @@
   "+ufsbqnrz9": {
     "defaultMessage": "智能体活动"
   },
+  "+vOb5y92d4": {
+    "defaultMessage": "此空间尚未设置翻译语言。请在 Storyblok 的“设置 → 国际化”中添加语言。"
+  },
   "+vyGacg35N": {
     "defaultMessage": "AI 翻译 + 审核"
   },
@@ -998,6 +1001,9 @@
   "/N1uuYCyos": {
     "defaultMessage": "上下文请求"
   },
+  "/NAL9lHNAV": {
+    "defaultMessage": "在集成中连接 Bitbucket 以选择存储库。"
+  },
   "/O//bHFSie": {
     "defaultMessage": "纯文本"
   },
@@ -1132,6 +1138,9 @@
   },
   "/Y9GJUEqGi": {
     "defaultMessage": "提取播放头处的文本"
+  },
+  "/YJ7SRIxSt": {
+    "defaultMessage": "无法断开与 Bitbucket 的连接。请重试。"
   },
   "/YdY1bOwtr": {
     "defaultMessage": "导入"
@@ -2206,6 +2215,9 @@
   },
   "0yxQlY4DWe": {
     "defaultMessage": "feature/pricing-labels"
+  },
+  "0z0VW5nvlL": {
+    "defaultMessage": "无法列出 Bitbucket 存储库。请在“集成”中检查连接。"
   },
   "0zS1uyDfjF": {
     "defaultMessage": "@Hyperlocalise 是什么阻碍了春季版本的发布？"
@@ -3944,6 +3956,9 @@
   "3UVVqU60g6": {
     "defaultMessage": "Ahrefs"
   },
+  "3UiqM/Asqu": {
+    "defaultMessage": "Automation"
+  },
   "3UkcudWLuJ": {
     "defaultMessage": "无翻译内容"
   },
@@ -3961,6 +3976,9 @@
   },
   "3VvPI125F/": {
     "defaultMessage": "条目已更新"
+  },
+  "3VvnGM3Q62": {
+    "defaultMessage": "已移除 Storyblok 连接。"
   },
   "3W0VCaMyWO": {
     "defaultMessage": "创建问题"
@@ -4499,6 +4517,9 @@
   "4FiXJbyF1T": {
     "defaultMessage": "保存草稿"
   },
+  "4GcT6yvYDX": {
+    "defaultMessage": "无法连接到 Bitbucket。请重试，或在“集成”中检查连接。"
+  },
   "4Gs0swvUKr": {
     "defaultMessage": "待验证"
   },
@@ -4513,6 +4534,9 @@
   },
   "4HQ7im6sof": {
     "defaultMessage": "仅供预览。更改将在您重新加载页面前保留，且不会保存到您的工作区。"
+  },
+  "4HUdoLH/wM": {
+    "defaultMessage": "无法启动 Bitbucket 登录。请重试。"
   },
   "4HX2beF1U5": {
     "defaultMessage": "触发器"
@@ -5147,6 +5171,9 @@
   "59Yvx3B9My": {
     "defaultMessage": "当翻译与已批准术语不一致，或源字符串更改但未更新对应语言环境时进行标记。"
   },
+  "59k1Oji7ES": {
+    "defaultMessage": "请在“集成”中连接 GitLab 或 Bitbucket，以同步此项目。GitHub 仓库则需在其“自动化”设置中同步。"
+  },
   "5A/N2rMBQL": {
     "defaultMessage": "启用 {providerName} 令牌"
   },
@@ -5398,6 +5425,9 @@
   },
   "5XGfxQ1JbC": {
     "defaultMessage": "导入"
+  },
+  "5XPryAfAvG": {
+    "defaultMessage": "创建 Storyblok 空间时所在的区域。"
   },
   "5XYzcl7mI9": {
     "defaultMessage": "Edit"
@@ -6038,6 +6068,9 @@
   "6TxlE4k/RL": {
     "defaultMessage": "较长的草稿和审核意见请使用 Sonnet。付费套餐包含此功能，使用量将从您的每月 AI 额度中扣除。如果您希望由 Anthropic 向您收取此模型的费用，可以连接自己的 Anthropic 密钥。"
   },
+  "6UMF+SVEkB": {
+    "defaultMessage": "Bitbucket 已断开连接。使用它的项目同步将停止，直到重新连接。"
+  },
   "6V7dDBU2jk": {
     "defaultMessage": "概念已保存"
   },
@@ -6646,6 +6679,9 @@
   },
   "7MzARgc1Gh": {
     "defaultMessage": "读取您已有的指南"
+  },
+  "7NaqKqiaSL": {
+    "defaultMessage": "美国"
   },
   "7OEl2Ch1Rv": {
     "defaultMessage": "更新、产品思考以及构建面向智能体原生的本地化工作流的经验教训。"
@@ -7478,6 +7514,9 @@
   "8b+fesnjeu": {
     "defaultMessage": "Kind"
   },
+  "8bHw8mNhtI": {
+    "defaultMessage": "断开连接"
+  },
   "8bSWL8zHiO": {
     "defaultMessage": "审核与批准"
   },
@@ -7675,6 +7714,9 @@
   },
   "8rEgGjdW4Y": {
     "defaultMessage": "检测到变更"
+  },
+  "8rGGckkgct": {
+    "defaultMessage": "此空间的套餐不包含翻译导出和导入功能，因此无法连接。"
   },
   "8rJlIWqu54": {
     "defaultMessage": "编辑链接"
@@ -8032,6 +8074,9 @@
   },
   "9LhH/qmimS": {
     "defaultMessage": "{card} · {date} 的价格"
+  },
+  "9LtFG+rOJD": {
+    "defaultMessage": "选择要更新的已导入故事。已批准的翻译将以字段级翻译的形式写入。故事不会发布。"
   },
   "9M6xjAhsYc": {
     "defaultMessage": "查看所有模型，或清除搜索内容。"
@@ -8539,6 +8584,9 @@
   },
   "A5Dlc8pBMa": {
     "defaultMessage": "按后期编辑等级划分的已完成工作量"
+  },
+  "A5c1wg40CQ": {
+    "defaultMessage": "令牌 {suffix}"
   },
   "A5nEPUdqlo": {
     "defaultMessage": "拉取请求本地化"
@@ -9455,6 +9503,9 @@
   "BRAwhI1ueW": {
     "defaultMessage": "区域"
   },
+  "BRe6NIwj7J": {
+    "defaultMessage": "无法加载 Bitbucket 的状态。请刷新页面重试。"
+  },
   "BRhb3j8GLb": {
     "defaultMessage": "自动分配工作"
   },
@@ -10223,6 +10274,9 @@
   "CXZaVZ1tZ8": {
     "defaultMessage": "这份草稿仍有两个标记未处理"
   },
+  "CXhmOtzwtQ": {
+    "defaultMessage": "无法加载 Storyblok 连接。"
+  },
   "CXxeX4tNjR": {
     "defaultMessage": "推送源"
   },
@@ -10916,6 +10970,9 @@
   "DR8B4GRFYT": {
     "defaultMessage": "关于语气、术语、格式和产品背景的通用说明。"
   },
+  "DRBCBNJfgl": {
+    "defaultMessage": "已通过 {account} 连接整个工作区。"
+  },
   "DREQo1UjtT": {
     "defaultMessage": "锁定字符串"
   },
@@ -11225,6 +11282,9 @@
   "DvvgU2P+3/": {
     "defaultMessage": "使用字面量和命名的类型化输入构建文本。"
   },
+  "DwC1To3cUZ": {
+    "defaultMessage": "已连接到整个工作区。"
+  },
   "DwOm/o1t0O": {
     "defaultMessage": "即将推出"
   },
@@ -11320,6 +11380,9 @@
   },
   "E2040akAix": {
     "defaultMessage": "项目"
+  },
+  "E29VWroPvd": {
+    "defaultMessage": "Bitbucket 不允许 Hyperlocalise 在推送时运行此同步。连接的 Bitbucket 账户需要拥有此代码库的管理员权限；关闭“推送时同步”即可在没有该权限的情况下保存。"
   },
   "E2gAmHwHN8": {
     "defaultMessage": "为您订阅的问题中的未读收件箱通知发送电子邮件。"
@@ -11497,6 +11560,9 @@
   },
   "EK98wA5/s7": {
     "defaultMessage": "添加 Webhook 端点"
+  },
+  "EKQP/VhEKR": {
+    "defaultMessage": "中国"
   },
   "EKVrW1yga/": {
     "defaultMessage": "开展市场实验，按国家展示不同功能。Hyperlab 会告诉你哪些方案有效，然后你将该版本推广到各地。"
@@ -12503,6 +12569,9 @@
   "FiNdNgLOfB": {
     "defaultMessage": "因为每一种语言都是连接人们的另一个机会。"
   },
+  "FiX+C2m3fm": {
+    "defaultMessage": "选择一个空间"
+  },
   "FjC75ZSZ0M": {
     "defaultMessage": "Crowdin 预翻译"
   },
@@ -12524,6 +12593,9 @@
   "Fkgfxe1y6x": {
     "defaultMessage": "translation"
   },
+  "Fl6k6C/K/M": {
+    "defaultMessage": "自动化 Bitbucket 步骤"
+  },
   "FlKUTB/6A0": {
     "defaultMessage": "未分配"
   },
@@ -12532,6 +12604,9 @@
   },
   "FlXBmFercA": {
     "defaultMessage": "移除 GitHub 同步工作流"
+  },
+  "FlnUu+fgEO": {
+    "defaultMessage": "无法将 Storyblok 推送任务加入队列"
   },
   "FlwYDfCvTq": {
     "defaultMessage": "{count} 已通过"
@@ -13682,6 +13757,9 @@
   "HTSRjgYv0v": {
     "defaultMessage": "同步后，{provider} 的术语表和术语库会显示在这里。如果你原本以为这里会显示术语表或术语库，请前往“集成”进行连接或重新同步。"
   },
+  "HTnAdmO5ZW": {
+    "defaultMessage": "在 Storyblok 的“我的账户”→“个人访问令牌”下创建一个令牌。该令牌需要有权访问您要翻译的空间。该空间的套餐必须包含翻译导出和导入功能。"
+  },
   "HTsdqd2HP4": {
     "defaultMessage": "从精选工作流开始。模板会预先填写创建表单中的说明、触发器和工具。"
   },
@@ -13837,6 +13915,9 @@
   },
   "HiMjguB4KA": {
     "defaultMessage": "为 CLI、CI 和集成创建令牌。令牌会使用您当前的工作区访问权限，并且在您离开组织后停止工作。"
+  },
+  "HiZ3zFIgSF": {
+    "defaultMessage": "Storyblok 推送已加入队列"
   },
   "HizH8Sur70": {
     "defaultMessage": "From"
@@ -13996,6 +14077,9 @@
   },
   "HtmL7NfR7y": {
     "defaultMessage": "内容域"
+  },
+  "Huf0QjYPX1": {
+    "defaultMessage": "显示名称"
   },
   "Hv8dudDiIO": {
     "defaultMessage": "聊天、翻译和编程"
@@ -15485,6 +15569,9 @@
   "K99IJACIpb": {
     "defaultMessage": "您的工作区其他部分仍然可用。请尝试重新加载此聊天。"
   },
+  "K9L977Zxv6": {
+    "defaultMessage": "推送{count, plural, one {# 篇故事} other {# 篇故事}}"
+  },
   "K9rOL1CMkZ": {
     "defaultMessage": "每个市场都使用同一个页面，而这个页面是为您的本土市场打造的。"
   },
@@ -15539,6 +15626,9 @@
   "KEApTsZDLT": {
     "defaultMessage": "项目已创建"
   },
+  "KEkaqxy1+/": {
+    "defaultMessage": "搜索故事"
+  },
   "KFoEqCEp2d": {
     "defaultMessage": "{actor} 取消了分配"
   },
@@ -15550,6 +15640,9 @@
   },
   "KGh/pkMCst": {
     "defaultMessage": "机器翻译"
+  },
+  "KHA0X60qT6": {
+    "defaultMessage": "您的套餐已达到集成数量上限。请移除其他集成或升级套餐，以连接 Storyblok。"
   },
   "KHXRS/XkKV": {
     "defaultMessage": "Growth 和 Enterprise 方案包含此功能。为您的文案、UI 上下文和本地化工作流程提供清晰的答案。"
@@ -16679,6 +16772,9 @@
   "M0cRkUTb0F": {
     "defaultMessage": "此自动化已达到知识文件数量上限。"
   },
+  "M0gpS5u6yZ": {
+    "defaultMessage": "此工作区关联的 Bitbucket 帐户无法访问此存储库。请重新选择。"
+  },
   "M0znNdV8EN": {
     "defaultMessage": "AI 搜索无法从此页面引用 FAQ 区块。"
   },
@@ -17096,6 +17192,9 @@
   "MZotM1J5qc": {
     "defaultMessage": "{enabledCount} 个仓库已启用，共 {totalCount} 个。"
   },
+  "Ma7ERYjIOT": {
+    "defaultMessage": "断开连接"
+  },
   "MaPGsx9bEV": {
     "defaultMessage": "推送到 Braze"
   },
@@ -17146,6 +17245,9 @@
   },
   "MfVWtzqnIQ": {
     "defaultMessage": "结果将在 1–3 分钟内生成。"
+  },
+  "Mg+PtIeObo": {
+    "defaultMessage": "仅从这些文件夹导入故事。取消勾选所有选项可导入所有故事。"
   },
   "MgM7OBu7rL": {
     "defaultMessage": "—"
@@ -18140,6 +18242,9 @@
   "O3OXLAres/": {
     "defaultMessage": "源文本"
   },
+  "O3i4OwJY2O": {
+    "defaultMessage": "文件夹"
+  },
   "O3nJ0XBCbB": {
     "defaultMessage": "文件顺序"
   },
@@ -18506,6 +18611,9 @@
   "ObwCSlFgt9": {
     "defaultMessage": "通过已连接的 API 密钥查询 Semrush SEO 和流量数据。"
   },
+  "OcHjEY/Ksm": {
+    "defaultMessage": "每次向该分支推送代码时都会运行同步。连接的 Bitbucket 帐户需要拥有该存储库的管理员权限。"
+  },
   "OcLmphgOVD": {
     "defaultMessage": "Agent"
   },
@@ -18562,6 +18670,9 @@
   },
   "OhpM+OYfcF": {
     "defaultMessage": "Overview"
+  },
+  "OhuQSgXqhd": {
+    "defaultMessage": "选择一个空间。"
   },
   "OiFub+Q+VA": {
     "defaultMessage": "复制"
@@ -18680,6 +18791,9 @@
   "OtoAcs/psJ": {
     "defaultMessage": "单点登录（SSO）/ SAML"
   },
+  "OttlAapcwh": {
+    "defaultMessage": "将存储库文件与您的项目同步。管理员只需连接一次，即可供整个工作区使用。"
+  },
   "Ou1XbnhiV6": {
     "defaultMessage": "性别"
   },
@@ -18709,6 +18823,9 @@
   },
   "OwqU6nfgnC": {
     "defaultMessage": "质量检查"
+  },
+  "Ox+z02eprO": {
+    "defaultMessage": "保存连接"
   },
   "OxbEfuCKvL": {
     "defaultMessage": "加载项目设置失败。"
@@ -20527,6 +20644,9 @@
   },
   "RcXQkSHSjo": {
     "defaultMessage": "下载"
+  },
+  "RcaQCWz4GM": {
+    "defaultMessage": "推送时同步"
   },
   "RcyYRYcusK": {
     "defaultMessage": "准备好模拟营销活动工作流程了"
@@ -23111,6 +23231,9 @@
   "VDktuK9D7C": {
     "defaultMessage": "Provider"
   },
+  "VDqO0OE3Hj": {
+    "defaultMessage": "请在“集成”中连接 Bitbucket，以便从 Bitbucket 同步。"
+  },
   "VDvLBw/7C6": {
     "defaultMessage": "手动添加文本"
   },
@@ -23233,6 +23356,9 @@
   },
   "VO5BaUGRxq": {
     "defaultMessage": "Back"
+  },
+  "VOHjKf9pLF": {
+    "defaultMessage": "Bitbucket"
   },
   "VOOik2hgSb": {
     "defaultMessage": "与您的 TMS 同步，而不是取代它"
@@ -23435,6 +23561,9 @@
   "VlxPeS1msU": {
     "defaultMessage": "SharePoint · 9 条规则"
   },
+  "Vm/01gnOo4": {
+    "defaultMessage": "推送到 Storyblok"
+  },
   "Vm0vUMTtIL": {
     "defaultMessage": "画布快捷键"
   },
@@ -23614,6 +23743,9 @@
   },
   "W+Q3zuZLIK": {
     "defaultMessage": "对该项目的本地化问题进行分类处理。"
+  },
+  "W+QeODx8EP": {
+    "defaultMessage": "加拿大"
   },
   "W+njj3/ewh": {
     "defaultMessage": "草稿会根据产品上下文和已批准的术语生成。"
@@ -23908,6 +24040,9 @@
   },
   "WS2bWPiAho": {
     "defaultMessage": "所有语言环境"
+  },
+  "WSDHK7T+R3": {
+    "defaultMessage": "尚未导入任何故事"
   },
   "WSFk5OnR7q": {
     "defaultMessage": "审核您的网站"
@@ -25330,6 +25465,9 @@
   },
   "YSEvWFKZ+S": {
     "defaultMessage": "此字符串未附带任何屏幕截图。"
+  },
+  "YSJXvZU9UJ": {
+    "defaultMessage": "正在断开连接…"
   },
   "YSNcbNZ9DI": {
     "defaultMessage": "proofread"
@@ -27077,6 +27215,9 @@
   "azYeK5p8pM": {
     "defaultMessage": "无法加载 Sanity 连接状态。"
   },
+  "b+VZtbWKyH": {
+    "defaultMessage": "取消"
+  },
   "b+el1VIvgt": {
     "defaultMessage": "运行 {count, plural, one {# 个文件} other {# 个文件}}"
   },
@@ -27605,6 +27746,9 @@
   "bgORmzhoWV": {
     "defaultMessage": "未来的建议可以从团队已经批准的内容开始，而不是再次询问。"
   },
+  "bgbvTDFx0f": {
+    "defaultMessage": "个人访问令牌"
+  },
   "bh+4Gvynlp": {
     "defaultMessage": "Send"
   },
@@ -27832,6 +27976,9 @@
   },
   "c1bHcKNVvJ": {
     "defaultMessage": "表格"
+  },
+  "c1kHhl0GZ4": {
+    "defaultMessage": "此工作区中的每次项目同步都会使用此 Bitbucket 帐户，并访问该帐户有权查看的代码库。请使用仅有权访问您要同步的代码库的帐户。"
   },
   "c2AEweY0yB": {
     "defaultMessage": "查询"
@@ -28253,6 +28400,9 @@
   "cgdeN4r2SO": {
     "defaultMessage": "尚未检查。请运行扫描以检查翻译质量。"
   },
+  "cgfcUojHJf": {
+    "defaultMessage": "允许此网站弹出窗口，以登录 Bitbucket。"
+  },
   "cgtFQ4wcV0": {
     "defaultMessage": "锁定和隐藏"
   },
@@ -28543,6 +28693,9 @@
   },
   "d55NFCjisC": {
     "defaultMessage": "先从免费的本地化审计开始，然后将所学内容转化为内容。"
+  },
+  "d5HQ4rkEPj": {
+    "defaultMessage": "Bitbucket"
   },
   "d5JCHvYpif": {
     "defaultMessage": "整个项目"
@@ -28975,6 +29128,9 @@
   },
   "ddoWNAQtXz": {
     "defaultMessage": "显示更多"
+  },
+  "de7OvnQtF+": {
+    "defaultMessage": "在推送时"
   },
   "deAxZHDk25": {
     "defaultMessage": "开始免费试用"
@@ -29449,6 +29605,9 @@
   },
   "eDulz6dgTa": {
     "defaultMessage": "不。翻译和审校都在工作区中进行，使用您选择的模型、供应商和审校人员。CLI 和 API 负责文件的导入和导出。"
+  },
+  "eDxCB+Kz/L": {
+    "defaultMessage": "无法保存 Storyblok 连接。"
   },
   "eE0tsyfxal": {
     "defaultMessage": "翻译记忆"
@@ -30551,6 +30710,9 @@
   "fkMZfbcJqG": {
     "defaultMessage": "变体 ID"
   },
+  "fkalHdpgw/": {
+    "defaultMessage": "全选"
+  },
   "fkrYmhHuuT": {
     "defaultMessage": "无法加载仓库。请重新加载页面再试一次。"
   },
@@ -30685,6 +30847,9 @@
   },
   "fwQli2dKJa": {
     "defaultMessage": "Hyperlocalise PR 评论"
+  },
+  "fwR5UPPKjG": {
+    "defaultMessage": "要同步此项目，请先在“集成”中重新连接 Bitbucket。"
   },
   "fwRsrXyIL0": {
     "defaultMessage": "上次运行 · 2 天前 · 已抓取 842 个页面"
@@ -30976,6 +31141,9 @@
   },
   "gJQpfiFRZW": {
     "defaultMessage": "推送 {count, plural, one {# 篇文章} other {# 篇文章}}"
+  },
+  "gJin7Ln/KQ": {
+    "defaultMessage": "语言：{languages}"
   },
   "gKJKlsBj8H": {
     "defaultMessage": "为此版本命名，然后附加它应显示的网站更改。"
@@ -32294,6 +32462,9 @@
   "iBvzNp8B3k": {
     "defaultMessage": "完成此工作流或主动取消此工作流。"
   },
+  "iBzYrQs7X5": {
+    "defaultMessage": "欧洲"
+  },
   "iC/MBnVVSN": {
     "defaultMessage": "新请求"
   },
@@ -33290,6 +33461,9 @@
   "jal4p9crNk": {
     "defaultMessage": "在 Scira 中打开"
   },
+  "jauIrloLXZ": {
+    "defaultMessage": "搜索故事"
+  },
   "jbR5Ki+T75": {
     "defaultMessage": "上下文组装"
   },
@@ -34253,6 +34427,9 @@
   "kvuiTkSvGX": {
     "defaultMessage": "无法加载自动化设置。"
   },
+  "kvvnfTxT7q": {
+    "defaultMessage": "正在加载故事"
+  },
   "kw52i77eD3": {
     "defaultMessage": "所有语言环境"
   },
@@ -34420,6 +34597,9 @@
   },
   "l8JOw0VDJ/": {
     "defaultMessage": "可访问至 {date}"
+  },
+  "l8KAREfmsp": {
+    "defaultMessage": "留空即可保留当前令牌"
   },
   "l8ozXVAWsC": {
     "defaultMessage": "无法保存审批决定。"
@@ -35255,6 +35435,9 @@
   "mIBUfamIaw": {
     "defaultMessage": "Revoked"
   },
+  "mIVet/CyFm": {
+    "defaultMessage": "必须重新连接 Bitbucket，项目同步才能运行。"
+  },
   "mIfS2KCWEo": {
     "defaultMessage": "添加一个认可的单词"
   },
@@ -35416,6 +35599,9 @@
   },
   "mVt29nZn4/": {
     "defaultMessage": "集成已断开"
+  },
+  "mVzj5NvU0Q": {
+    "defaultMessage": "当前工作区连接的 Bitbucket 账户无法读取任何仓库。请连接有权查看这些仓库的账户以进行同步。"
   },
   "mWEB+wjuUJ": {
     "defaultMessage": "未找到成员。"
@@ -35734,6 +35920,9 @@
   },
   "n+AIAUMlWH": {
     "defaultMessage": "屏幕中的人物在每个市场都应保持自己的声音风格。"
+  },
+  "n+MZmNWhL2": {
+    "defaultMessage": "未找到匹配的故事"
   },
   "n+YVQESgnK": {
     "defaultMessage": "更新在整个工作区中使用的团队名称或 slug。"
@@ -36581,6 +36770,9 @@
   "oGqbKb18Lb": {
     "defaultMessage": "关闭助手"
   },
+  "oGwbbTEW21": {
+    "defaultMessage": "空间"
+  },
   "oH8Qd1zr0u": {
     "defaultMessage": "质量未达标 — TMS 同步已被阻止。"
   },
@@ -37072,6 +37264,9 @@
   },
   "owWio6fQLv": {
     "defaultMessage": "查看此术语表中的导入和更改。"
+  },
+  "owvs5sOUYa": {
+    "defaultMessage": "空间区域"
   },
   "oxzB/oMCuE": {
     "defaultMessage": "选择一个项目"
@@ -37855,6 +38050,9 @@
   },
   "q0VCKEK9WI": {
     "defaultMessage": "示例设置"
+  },
+  "q0t9uRfu4z": {
+    "defaultMessage": "请先在“集成”中连接 Bitbucket。"
   },
   "q0vQCpRAVI": {
     "defaultMessage": "没有文件匹配此搜索。"
@@ -39686,6 +39884,9 @@
   "saPv7ubPZq": {
     "defaultMessage": "已准备好合并"
   },
+  "saan9//3+L": {
+    "defaultMessage": "上次推送失败了"
+  },
   "sbFxGzM9M2": {
     "defaultMessage": "点击量"
   },
@@ -40055,6 +40256,9 @@
   "t54W8pdyKg": {
     "defaultMessage": "这些检查未通过。如果某项检查有误，您仍可以保存。问题会保留在 QA 面板中。"
   },
+  "t56OK53cmU": {
+    "defaultMessage": "清除"
+  },
   "t5xBIlTLwl": {
     "defaultMessage": "断开步骤连接"
   },
@@ -40379,6 +40583,9 @@
   "tXZ8YklgV8": {
     "defaultMessage": "您将获得的内容"
   },
+  "tY/EOkL8C4": {
+    "defaultMessage": "无法移除 Storyblok 连接。"
+  },
   "tYBVGxIBlg": {
     "defaultMessage": "语法"
   },
@@ -40534,6 +40741,9 @@
   },
   "toROT17dSP": {
     "defaultMessage": "无法更新此发现。请重试。"
+  },
+  "toTUd2mhoh": {
+    "defaultMessage": "Storyblok 连接已保存。"
   },
   "toaWaws2L2": {
     "defaultMessage": "显示令牌"
@@ -40751,6 +40961,9 @@
   "u8fmrg2kzX": {
     "defaultMessage": "连接到您当前使用的技术栈"
   },
+  "u9NLbk5cd6": {
+    "defaultMessage": "无法加载此令牌对应的 Storyblok 空间。"
+  },
   "u9Qg5J09WM": {
     "defaultMessage": "之前的步骤中没有字段。"
   },
@@ -40768,6 +40981,9 @@
   },
   "uBFnquvWXR": {
     "defaultMessage": "Customer.io 推送已加入队列。"
+  },
+  "uBQoDAnFtM": {
+    "defaultMessage": "Bitbucket 同步会通过其 API 读取代码库，隐藏代码库中已删除的键，并通过拉取请求将已批准的翻译发送回去。"
   },
   "uBd8YwvQLl": {
     "defaultMessage": "正在加载完整结果…"
@@ -41185,6 +41401,9 @@
   },
   "umK6yIapNV": {
     "defaultMessage": "值"
+  },
+  "umXkHgL0Fa": {
+    "defaultMessage": "加载空间"
   },
   "umeLBPBh+u": {
     "defaultMessage": "内容同步"
@@ -42161,6 +42380,9 @@
   "w5hte8URsL": {
     "defaultMessage": "Claude Code"
   },
+  "w5tiCWLnlv": {
+    "defaultMessage": "澳大利亚"
+  },
   "w69BfzSUw0": {
     "defaultMessage": "已导入 {count, plural, one {# 个术语} other {# 个术语}}"
   },
@@ -42551,6 +42773,9 @@
   "wgVc9diqXQ": {
     "defaultMessage": "人工审核批准"
   },
+  "wgncY8vQLm": {
+    "defaultMessage": "推送到 Storyblok"
+  },
   "wgpJwxQgNi": {
     "defaultMessage": "正在加载套餐使用情况"
   },
@@ -42697,6 +42922,9 @@
   },
   "wufZJk5FA/": {
     "defaultMessage": "指南"
+  },
+  "wuzkTh2mjI": {
+    "defaultMessage": "连接 Bitbucket 的管理员已离开此工作区。请重新连接，以确保项目同步继续运行。"
   },
   "wv0BYwWOsy": {
     "defaultMessage": "示例数据已删除"
@@ -43337,6 +43565,9 @@
   "xiUq3JN/5o": {
     "defaultMessage": "错误"
   },
+  "xisOV3z/p5": {
+    "defaultMessage": "粘贴 Storyblok 个人访问令牌。"
+  },
   "xixmTqHWvz": {
     "defaultMessage": "打开"
   },
@@ -43438,6 +43669,9 @@
   },
   "xqyGtroaKn": {
     "defaultMessage": "选择 {key}、{locale}、{check}"
+  },
+  "xrLyh3cy4/": {
+    "defaultMessage": "Storyblok"
   },
   "xrjRwFNsAt": {
     "defaultMessage": "从上下文切换到向你的智能体提问"
@@ -43714,6 +43948,9 @@
   },
   "yCJFX2pnZO": {
     "defaultMessage": "Tourfinder homepage localised in Vietnamese with Japan travel campaigns"
+  },
+  "yCWzSAZpGe": {
+    "defaultMessage": "无法加载故事。"
   },
   "yD2L9eM3l9": {
     "defaultMessage": "选择所有已加载的问题"
