@@ -12,8 +12,21 @@
  */
 import type { AppLocale } from "@/lib/app-i18n/locales";
 
-/** Canonical BCP 47 tag for `html lang` and JSON-LD `inLanguage`. */
+/**
+ * SEO validators (hreflang, `html lang`) only accept ISO 639-1 language codes, so
+ * locales with a three-letter language subtag map to the closest two-letter
+ * equivalent. Using the same tag everywhere keeps `html lang` and hreflang in sync.
+ */
+const LANGUAGE_TAG_OVERRIDES: Partial<Record<AppLocale, string>> = {
+  "fil-PH": "tl-PH",
+};
+
+/** BCP 47 tag for `html lang` and JSON-LD `inLanguage`. */
 export function appLocaleToBcp47Tag(locale: AppLocale): string {
+  const override = LANGUAGE_TAG_OVERRIDES[locale];
+  if (override) {
+    return override;
+  }
   try {
     return Intl.getCanonicalLocales(locale)[0] ?? locale;
   } catch {
@@ -25,15 +38,7 @@ export function appLocaleToBcp47Tag(locale: AppLocale): string {
   }
 }
 
-/**
- * hreflang only accepts ISO 639-1 language codes, so locales with a three-letter
- * language subtag map to the closest two-letter equivalent.
- */
-const HREFLANG_TAG_OVERRIDES: Partial<Record<AppLocale, string>> = {
-  "fil-PH": "tl-PH",
-};
-
 /** Tag for hreflang alternates (HTML `<link>` and sitemap). */
 export function appLocaleToHreflangTag(locale: AppLocale): string {
-  return HREFLANG_TAG_OVERRIDES[locale] ?? appLocaleToBcp47Tag(locale);
+  return appLocaleToBcp47Tag(locale);
 }

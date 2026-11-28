@@ -27,7 +27,7 @@ describe("appLocaleToBcp47Tag", () => {
 describe("appLocaleToHreflangTag", () => {
   it("maps fil-PH to tl-PH", () => {
     expect(appLocaleToHreflangTag("fil-PH")).toBe("tl-PH");
-    expect(appLocaleToBcp47Tag("fil-PH")).toBe("fil-PH");
+    expect(appLocaleToBcp47Tag("fil-PH")).toBe("tl-PH");
   });
 
   it("keeps other locales unchanged", () => {
