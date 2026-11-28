@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { defineMessage } from "@formatjs/intl";
 import type { IntegrationCatalogSlug } from "@/lib/integrations/integration-catalog.copy";
 import type { IntegrationDetailCopyDescriptors } from "@/lib/integrations/integration-catalog.types";
 
@@ -17,3259 +18,3259 @@ export const integrationDetailCopy = {
   github: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Repository sync",
-          id: "intGitHubCapRepoTitle",
+          id: "G3lA/DnI4l",
           description: "GitHub capability title for repository sync",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Connect repositories and branches so Hyperlocalise always works from the code your team is shipping.",
-          id: "intGitHubCapRepoDesc",
+          id: "2QJlZI/R3w",
           description: "GitHub capability description for repository sync",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localisation-aware PR review",
-          id: "intGitHubCapPrTitle",
+          id: "2qDlUVWkjL",
           description: "GitHub capability title for PR review",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Inspect string changes in pull requests and flag missing translations before code merges.",
-          id: "intGitHubCapPrDesc",
+          id: "Y2JcN2A3je",
           description: "GitHub capability description for PR review",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Agent fix proposals",
-          id: "intGitHubCapAgentTitle",
+          id: "vEkHJ8imQe",
           description: "GitHub capability title for agent fixes",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Let agents propose localisation fixes and open pull requests directly from review findings.",
-          id: "intGitHubCapAgentDesc",
+          id: "4Te2BC2r84",
           description: "GitHub capability description for agent fixes",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Automation triggers",
-          id: "intGitHubCapAutoTitle",
+          id: "0Wn1HN8sQL",
           description: "GitHub capability title for automation triggers",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Kick off translation workflows when branches are pushed or pull requests are opened.",
-          id: "intGitHubCapAutoDesc",
+          id: "GuHsO2NJOe",
           description: "GitHub capability description for automation triggers",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Catch missing translations before merge",
-          id: "intGitHubWf1Title",
+          id: "IJ9QVzobC7",
           description: "GitHub workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "PR opened on GitHub",
-              id: "intGitHubWf1Step1",
+              id: "gGwf7w6rV9",
               description: "GitHub workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Hyperlocalise scans strings",
-              id: "intGitHubWf1Step2",
+              id: "4hZBCnQwiW",
               description: "GitHub workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Reviewer notified in Slack",
-              id: "intGitHubWf1Step3",
+              id: "jHhVeO4xHc",
               description: "GitHub workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Ship localization fixes from review findings",
-          id: "intGitHubWf2Title",
+          id: "RuC0kQ52+W",
           description: "GitHub workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Agent flags untranslated keys",
-              id: "intGitHubWf2Step1",
+              id: "tL99mlte21",
               description: "GitHub workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translations drafted in Hyperlocalise",
-              id: "intGitHubWf2Step2",
+              id: "CuJ5FsFA43",
               description: "GitHub workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Fix PR opened on GitHub",
-              id: "intGitHubWf2Step3",
+              id: "EVpUqBSq1H",
               description: "GitHub workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Sync release branches to your TMS",
-          id: "intGitHubWf3Title",
+          id: "fAhBavqqLy",
           description: "GitHub workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Release branch pushed",
-              id: "intGitHubWf3Step1",
+              id: "BsKeaWPUHv",
               description: "GitHub workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Strings exported to Crowdin",
-              id: "intGitHubWf3Step2",
+              id: "KZCWeMu0L9",
               description: "GitHub workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Locale files updated via PR",
-              id: "intGitHubWf3Step3",
+              id: "D+OwGS2mkH",
               description: "GitHub workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Install the GitHub App",
-          id: "intGitHubSetup1Title",
+          id: "JzG+vsPhMT",
           description: "GitHub setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "After a demo or sign-in, install the Hyperlocalise GitHub App on the organization that owns your repos.",
-          id: "intGitHubSetup1Desc",
+          id: "73h+d+jnss",
           description: "GitHub setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select repositories and branches",
-          id: "intGitHubSetup2Title",
+          id: "tYF4CBzUcj",
           description: "GitHub setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Choose which repositories Hyperlocalise can access and set the default branch for each repo.",
-          id: "intGitHubSetup2Desc",
+          id: "A2I7EiMmB2",
           description: "GitHub setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Enable automation triggers",
-          id: "intGitHubSetup3Title",
+          id: "lc2CIEBjD2",
           description: "GitHub setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Turn on pull request and push triggers so missing translations surface before merge.",
-          id: "intGitHubSetup3Desc",
+          id: "MS+pVDT76W",
           description: "GitHub setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Repository connections",
-          id: "intGitHubProd1Name",
+          id: "Ooo7Q2qO2x",
           description: "GitHub product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Sync repos, branches, and file context for agent-native localization.",
-          id: "intGitHubProd1Desc",
+          id: "9s8GrjKI0b",
           description: "GitHub product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "PR review",
-          id: "intGitHubProd2Name",
+          id: "CnJaADpNtP",
           description: "GitHub product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Surface string changes and translation gaps inside merge request workflows.",
-          id: "intGitHubProd2Desc",
+          id: "kAB5fkkN71",
           description: "GitHub product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Agent fix PRs",
-          id: "intGitHubProd3Name",
+          id: "ypEsH3f1GM",
           description: "GitHub product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Open pull requests with proposed localization fixes from agent review.",
-          id: "intGitHubProd3Desc",
+          id: "kiAZNPJ+ce",
           description: "GitHub product description",
-        },
+        }),
       },
     ],
   },
   gitlab: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Merge request review",
-          id: "intGitLabCapMrTitle",
+          id: "EwE+Ttm/U2",
           description: "GitLab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Review localized strings inside GitLab merge requests without switching tools.",
-          id: "intGitLabCapMrDesc",
+          id: "VxDneDVNZJ",
           description: "GitLab capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Repository context",
-          id: "intGitLabCapRepoTitle",
+          id: "1Ybz8OXsZ7",
           description: "GitLab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Give agents product context from GitLab repos so translation work stays tied to code.",
-          id: "intGitLabCapRepoDesc",
+          id: "y0+ycqfUcj",
           description: "GitLab capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localization fix proposals",
-          id: "intGitLabCapFixTitle",
+          id: "EvE7Yhctum",
           description: "GitLab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Propose and open merge requests with localization fixes from Hyperlocalise reviews.",
-          id: "intGitLabCapFixDesc",
+          id: "B9/Tn/LHWw",
           description: "GitLab capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "CI/CD integration",
-          id: "intGitLabCapCiTitle",
+          id: "PPi2II2k5w",
           description: "GitLab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Trigger localization checks and translation workflows from GitLab pipeline events.",
-          id: "intGitLabCapCiDesc",
+          id: "Yod6BB7mRJ",
           description: "GitLab capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Block releases with missing translations",
-          id: "intGitLabWf1Title",
+          id: "C9yN8cW5Ez",
           description: "GitLab workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "MR updated on GitLab",
-              id: "intGitLabWf1Step1",
+              id: "oZo0feDFoo",
               description: "GitLab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Hyperlocalise checks locales",
-              id: "intGitLabWf1Step2",
+              id: "EXSlkKgpb6",
               description: "GitLab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Blocker posted to MR",
-              id: "intGitLabWf1Step3",
+              id: "kUn9NuBfs7",
               description: "GitLab workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Route review blockers to Jira",
-          id: "intGitLabWf2Title",
+          id: "0bTGyKD+wv",
           description: "GitLab workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translation gap found",
-              id: "intGitLabWf2Step1",
+              id: "hMz80z6YLe",
               description: "GitLab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Jira issue created",
-              id: "intGitLabWf2Step2",
+              id: "rY5eNDhubr",
               description: "GitLab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Fix MR linked to issue",
-              id: "intGitLabWf2Step3",
+              id: "wBbpkSsdpW",
               description: "GitLab workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect your GitLab group",
-          id: "intGitLabSetup1Title",
+          id: "fwJ3raum+E",
           description: "GitLab setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your GitLab group or namespace from workspace Integrations.",
-          id: "intGitLabSetup1Desc",
+          id: "1pSPEgUxyQ",
           description: "GitLab setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select projects",
-          id: "intGitLabSetup2Title",
+          id: "L0PjH1mfUd",
           description: "GitLab setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Choose which projects to sync and set the default branch for localization context.",
-          id: "intGitLabSetup2Desc",
+          id: "EnCRI8W5Qd",
           description: "GitLab setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Project sync",
-          id: "intGitLabProd1Name",
+          id: "RIXeMDU5jk",
           description: "GitLab product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Connect GitLab projects and branches for localization-aware development.",
-          id: "intGitLabProd1Desc",
+          id: "NNI3hIZTus",
           description: "GitLab product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "MR review",
-          id: "intGitLabProd2Name",
+          id: "ZA66x9W2rL",
           description: "GitLab product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Inspect string changes and flag translation gaps in merge requests.",
-          id: "intGitLabProd2Desc",
+          id: "kXOxxb9nWH",
           description: "GitLab product description",
-        },
+        }),
       },
     ],
   },
   bitbucket: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Repository file sync",
-          id: "intBitbucketCapSyncTitle",
+          id: "lBmxekac7K",
           description: "Bitbucket capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Pull source language files from a Bitbucket branch into a project, on demand or on a schedule.",
-          id: "intBitbucketCapSyncDesc",
+          id: "2P5g9GAZ4b",
           description: "Bitbucket capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Translation pull requests",
-          id: "intBitbucketCapPrTitle",
+          id: "Gjx6IQuX8l",
           description: "Bitbucket capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Send approved translations back as one pull request per sync, in the repository's own file shapes.",
-          id: "intBitbucketCapPrDesc",
+          id: "WnZEKKcbBf",
           description: "Bitbucket capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "One workspace connection",
-          id: "intBitbucketCapConnTitle",
+          id: "Q5K0waga7c",
           description: "Bitbucket capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "An admin connects Bitbucket once, and scheduled syncs keep running without anyone signed in.",
-          id: "intBitbucketCapConnDesc",
+          id: "nzL3quSARW",
           description: "Bitbucket capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Keep locale files current",
-          id: "intBitbucketWf1Title",
+          id: "ycz2VCFPdo",
           description: "Bitbucket workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Source file changes on Bitbucket",
-              id: "intBitbucketWf1Step1",
+              id: "OFZoTGQLF5",
               description: "Bitbucket workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Hyperlocalise syncs the project",
-              id: "intBitbucketWf1Step2",
+              id: "4W+Vh6QLxc",
               description: "Bitbucket workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translations open a pull request",
-              id: "intBitbucketWf1Step3",
+              id: "Ys9rNHOLpW",
               description: "Bitbucket workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Bitbucket",
-          id: "intBitbucketSetup1Title",
+          id: "0N4BLJfDH1",
           description: "Bitbucket setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "An admin signs in to Bitbucket once from workspace Integrations.",
-          id: "intBitbucketSetup1Desc",
+          id: "CPY+xYgijd",
           description: "Bitbucket setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Choose a repository",
-          id: "intBitbucketSetup2Title",
+          id: "K39ESVKzE4",
           description: "Bitbucket setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "In a project's Sync settings, pick the repository, branch and where each language's files live.",
-          id: "intBitbucketSetup2Desc",
+          id: "5WsOMY7E7b",
           description: "Bitbucket setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Project sync",
-          id: "intBitbucketProd1Name",
+          id: "tLZxhOicPB",
           description: "Bitbucket product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Sync Bitbucket locale files with Hyperlocalise projects and review translations before they merge.",
-          id: "intBitbucketProd1Desc",
+          id: "0GDDgXxeT0",
           description: "Bitbucket product description",
-        },
+        }),
       },
     ],
   },
   slack: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Review notifications",
-          id: "intSlackCapNotifyTitle",
+          id: "COOnyA0jv2",
           description: "Slack capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Route translation review requests and status updates to the channels that own the work.",
-          id: "intSlackCapNotifyDesc",
+          id: "5Fov4V323r",
           description: "Slack capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Thread-based coordination",
-          id: "intSlackCapThreadTitle",
+          id: "fyIjUnvFG3",
           description: "Slack capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Discuss string changes, approve translations, and resolve blockers without leaving Slack.",
-          id: "intSlackCapThreadDesc",
+          id: "h3IqmYAkzV",
           description: "Slack capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch alerts",
-          id: "intSlackCapAlertTitle",
+          id: "ZmUwCfLkel",
           description: "Slack capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Get notified when locales are ready, blockers appear, or launch deadlines approach.",
-          id: "intSlackCapAlertDesc",
+          id: "bqz1xLE6qh",
           description: "Slack capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Agent mentions",
-          id: "intSlackCapAgentTitle",
+          id: "ltlusSHh9X",
           description: "Slack capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Mention the localisation bot to ask about project status, string context, or review queues.",
-          id: "intSlackCapAgentDesc",
+          id: "oX6io5JYh2",
           description: "Slack capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Notify reviewers when strings change",
-          id: "intSlackWf1Title",
+          id: "Iy5KYlRHEK",
           description: "Slack workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "New strings submitted",
-              id: "intSlackWf1Step1",
+              id: "lYestEu9h1",
               description: "Slack workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Review posted to #localization",
-              id: "intSlackWf1Step2",
+              id: "skfQm7mGop",
               description: "Slack workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Reviewer approves in thread",
-              id: "intSlackWf1Step3",
+              id: "yqmhYScgFk",
               description: "Slack workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Escalate launch blockers",
-          id: "intSlackWf2Title",
+          id: "ZlP+04K0El",
           description: "Slack workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Locale fails QA check",
-              id: "intSlackWf2Step1",
+              id: "QEYs+4IKQU",
               description: "Slack workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Alert sent to #launch",
-              id: "intSlackWf2Step2",
+              id: "67EFGqA+/q",
               description: "Slack workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Owner assigned in thread",
-              id: "intSlackWf2Step3",
+              id: "tGPiw75ViN",
               description: "Slack workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Celebrate locale launches",
-          id: "intSlackWf3Title",
+          id: "ZtjeJYQKeY",
           description: "Slack workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "All locales approved",
-              id: "intSlackWf3Step1",
+              id: "VwFatfCrVo",
               description: "Slack workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Launch summary posted",
-              id: "intSlackWf3Step2",
+              id: "kETV5gBJ4s",
               description: "Slack workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Team notified in channel",
-              id: "intSlackWf3Step3",
+              id: "q18lx9lmpv",
               description: "Slack workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Install the Slack app",
-          id: "intSlackSetup1Title",
+          id: "8LoLPmBDES",
           description: "Slack setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "After a demo or sign-in, connect Slack and authorize the workspace that should receive review requests.",
-          id: "intSlackSetup1Desc",
+          id: "JaRpAwGuh2",
           description: "Slack setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Choose notification channels",
-          id: "intSlackSetup2Title",
+          id: "x4Y7AfweaV",
           description: "Slack setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Select which channels receive review requests, launch alerts, and agent notifications.",
-          id: "intSlackSetup2Desc",
+          id: "YbdxmGfWg5",
           description: "Slack setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Configure automations",
-          id: "intSlackSetup3Title",
+          id: "bamw0yrkEa",
           description: "Slack setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Set up Automations to post to Slack when translation events occur in your projects.",
-          id: "intSlackSetup3Desc",
+          id: "PnyRRl2p0i",
           description: "Slack setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Channel notifications",
-          id: "intSlackProd1Name",
+          id: "4Jugy83x5L",
           description: "Slack product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Post review requests and status updates to team channels.",
-          id: "intSlackProd1Desc",
+          id: "k5fuw2NuvQ",
           description: "Slack product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Thread reviews",
-          id: "intSlackProd2Name",
+          id: "OX4sS3L/nn",
           description: "Slack product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Approve translations and resolve blockers directly in Slack threads.",
-          id: "intSlackProd2Desc",
+          id: "ZdNu7JT6mP",
           description: "Slack product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Localization bot",
-          id: "intSlackProd3Name",
+          id: "/VfInx9nmv",
           description: "Slack product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Ask the bot about project status, string context, and review queues.",
-          id: "intSlackProd3Desc",
+          id: "p/jL8CDwdo",
           description: "Slack product description",
-        },
+        }),
       },
     ],
   },
   crowdin: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Live project browsing",
-          id: "intCrowdinCapBrowseTitle",
+          id: "XUIEL2srGi",
           description: "Crowdin capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Browse Crowdin projects, jobs, and translation data alongside native Hyperlocalise work.",
-          id: "intCrowdinCapBrowseDesc",
+          id: "UQDNb+a2jz",
           description: "Crowdin capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "OAuth and PAT setup",
-          id: "intCrowdinCapAuthTitle",
+          id: "Wqf1WOuwWI",
           description: "Crowdin capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Connect with user OAuth or personal access tokens depending on your team's security policy.",
-          id: "intCrowdinCapAuthDesc",
+          id: "gO4FHs1nJJ",
           description: "Crowdin capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Agent TMS context",
-          id: "intCrowdinCapAgentTitle",
+          id: "azwKo9V4eD",
           description: "Crowdin capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Give agents access to Crowdin project structure, strings, and job status for smarter workflows.",
-          id: "intCrowdinCapAgentDesc",
+          id: "Wzrc6vJs55",
           description: "Crowdin capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Bidirectional sync",
-          id: "intCrowdinCapSyncTitle",
+          id: "UpGnf003vw",
           description: "Crowdin capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Keep Hyperlocalise and Crowdin aligned so translation work does not drift between systems.",
-          id: "intCrowdinCapSyncDesc",
+          id: "CLLUeCSlP1",
           description: "Crowdin capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Pull latest strings from Crowdin",
-          id: "intCrowdinWf1Title",
+          id: "UErdTCK1X8",
           description: "Crowdin workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Crowdin job completed",
-              id: "intCrowdinWf1Step1",
+              id: "C0UMYSb3f1",
               description: "Crowdin workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Strings synced to Hyperlocalise",
-              id: "intCrowdinWf1Step2",
+              id: "tipgfW4tCH",
               description: "Crowdin workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Review queue updated",
-              id: "intCrowdinWf1Step3",
+              id: "Me6E3oC1/j",
               description: "Crowdin workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Push approved translations back",
-          id: "intCrowdinWf2Title",
+          id: "pf5FGP9vS5",
           description: "Crowdin workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translations approved",
-              id: "intCrowdinWf2Step1",
+              id: "ztp6SALphZ",
               description: "Crowdin workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Strings pushed to Crowdin",
-              id: "intCrowdinWf2Step2",
+              id: "upuBNzn91D",
               description: "Crowdin workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "GitHub PR opened with locale files",
-              id: "intCrowdinWf2Step3",
+              id: "gFGTS6Ys58",
               description: "Crowdin workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Crowdin",
-          id: "intCrowdinSetup1Title",
+          id: "ZEIofoQQY6",
           description: "Crowdin setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Open Integrations, find Crowdin, and connect with OAuth or a personal access token.",
-          id: "intCrowdinSetup1Desc",
+          id: "AmKReBYfVz",
           description: "Crowdin setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select projects",
-          id: "intCrowdinSetup2Title",
+          id: "jrmCNhxLBE",
           description: "Crowdin setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Choose which Crowdin projects to link so agents and reviewers can browse live TMS data.",
-          id: "intCrowdinSetup2Desc",
+          id: "2F8kvUcqNv",
           description: "Crowdin setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Project browser",
-          id: "intCrowdinProd1Name",
+          id: "S7bDomKEVL",
           description: "Crowdin product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Browse Crowdin projects, files, and jobs from Hyperlocalise.",
-          id: "intCrowdinProd1Desc",
+          id: "ZVG+nC6O+B",
           description: "Crowdin product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "String sync",
-          id: "intCrowdinProd2Name",
+          id: "gCRpfMoylb",
           description: "Crowdin product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Import and export translation data between Crowdin and your workspace.",
-          id: "intCrowdinProd2Desc",
+          id: "LMxFa0p+Ae",
           description: "Crowdin product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Agent context",
-          id: "intCrowdinProd3Name",
+          id: "tEfsLBCXzx",
           description: "Crowdin product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Give localization agents live TMS context for smarter translation work.",
-          id: "intCrowdinProd3Desc",
+          id: "3VicCSPAQQ",
           description: "Crowdin product description",
-        },
+        }),
       },
     ],
   },
   lokalise: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "OAuth project access",
-          id: "intLokaliseCapOAuthTitle",
+          id: "/zwD2H/kbB",
           description: "Lokalise capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Connect with user OAuth to browse Lokalise projects, tasks, and linguistic assets securely.",
-          id: "intLokaliseCapOAuthDesc",
+          id: "P51am+znDh",
           description: "Lokalise capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Glossary and TM access",
-          id: "intLokaliseCapGlossaryTitle",
+          id: "gdIk2cmO33",
           description: "Lokalise capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Surface glossaries and translation memories so agents apply consistent terminology.",
-          id: "intLokaliseCapGlossaryDesc",
+          id: "Hk9S/IjIPU",
           description: "Lokalise capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Task visibility",
-          id: "intLokaliseCapTaskTitle",
+          id: "pvrTg8Za7G",
           description: "Lokalise capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "See Lokalise tasks and assignment status alongside Hyperlocalise review workflows.",
-          id: "intLokaliseCapTaskDesc",
+          id: "q1zyF3ol9z",
           description: "Lokalise capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Hybrid TMS workflows",
-          id: "intLokaliseCapHybridTitle",
+          id: "PxK0hf78Nu",
           description: "Lokalise capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Run agent-native localization on top of Lokalise without forcing teams to switch tools.",
-          id: "intLokaliseCapHybridDesc",
+          id: "j6gowDXQLA",
           description: "Lokalise capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Assign Lokalise tasks from agent review",
-          id: "intLokaliseWf1Title",
+          id: "B/62vmOdpq",
           description: "Lokalise workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Agent flags terminology issue",
-              id: "intLokaliseWf1Step1",
+              id: "twZq+24b4L",
               description: "Lokalise workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Lokalise task created",
-              id: "intLokaliseWf1Step2",
+              id: "wWSoY3cEcI",
               description: "Lokalise workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translator notified",
-              id: "intLokaliseWf1Step3",
+              id: "y/f8CytnaL",
               description: "Lokalise workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Import glossary for agent context",
-          id: "intLokaliseWf2Title",
+          id: "4BBq6zfXKu",
           description: "Lokalise workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Glossary updated in Lokalise",
-              id: "intLokaliseWf2Step1",
+              id: "t3CMFBUcJv",
               description: "Lokalise workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Terms synced to Hyperlocalise",
-              id: "intLokaliseWf2Step2",
+              id: "z4kTCke007",
               description: "Lokalise workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Agents apply brand terms",
-              id: "intLokaliseWf2Step3",
+              id: "p+2NjvdufM",
               description: "Lokalise workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Authorize with OAuth",
-          id: "intLokaliseSetup1Title",
+          id: "H9VFcbnk9E",
           description: "Lokalise setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Connect Lokalise from workspace Integrations using your Lokalise account OAuth flow.",
-          id: "intLokaliseSetup1Desc",
+          id: "5bL/PKm6pZ",
           description: "Lokalise setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Link projects",
-          id: "intLokaliseSetup2Title",
+          id: "fDCPSvfLDw",
           description: "Lokalise setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Select Lokalise projects to expose in Hyperlocalise for browsing and agent workflows.",
-          id: "intLokaliseSetup2Desc",
+          id: "pW124gxXs3",
           description: "Lokalise setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Project browser",
-          id: "intLokaliseProd1Name",
+          id: "Jincdzl9Pd",
           description: "Lokalise product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Browse Lokalise projects, keys, and tasks from your workspace.",
-          id: "intLokaliseProd1Desc",
+          id: "FaCn6ane76",
           description: "Lokalise product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Linguistic assets",
-          id: "intLokaliseProd2Name",
+          id: "MZMsqqVuVH",
           description: "Lokalise product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Access glossaries and translation memories for consistent agent output.",
-          id: "intLokaliseProd2Desc",
+          id: "HtRybHiamP",
           description: "Lokalise product description",
-        },
+        }),
       },
     ],
   },
   phrase: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Enterprise project access",
-          id: "intPhraseCapProjectTitle",
+          id: "CqF4RX3i1k",
           description: "Phrase capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Browse Phrase projects and jobs with OAuth-backed access for enterprise TMS programs.",
-          id: "intPhraseCapProjectDesc",
+          id: "sPdpUzyqJ+",
           description: "Phrase capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Job status visibility",
-          id: "intPhraseCapJobTitle",
+          id: "rg9QPT5CYV",
           description: "Phrase capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "See translation job progress and assignment status inside Hyperlocalise launch workflows.",
-          id: "intPhraseCapJobDesc",
+          id: "7l/eubskv6",
           description: "Phrase capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Agent TMS context",
-          id: "intPhraseCapAgentTitle",
+          id: "GheMNRzjsa",
           description: "Phrase capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Give agents Phrase project structure and string data for context-aware translation.",
-          id: "intPhraseCapAgentDesc",
+          id: "AATk+OKtWM",
           description: "Phrase capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch coordination",
-          id: "intPhraseCapLaunchTitle",
+          id: "E/tbzQlD1j",
           description: "Phrase capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Coordinate enterprise localization launches with Phrase jobs visible to your whole team.",
-          id: "intPhraseCapLaunchDesc",
+          id: "RlRUjspMMP",
           description: "Phrase capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Track Phrase job completion",
-          id: "intPhraseWf1Title",
+          id: "4yb/mciSk3",
           description: "Phrase workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Phrase job assigned",
-              id: "intPhraseWf1Step1",
+              id: "AzDXA6znnV",
               description: "Phrase workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Progress synced to Hyperlocalise",
-              id: "intPhraseWf1Step2",
+              id: "lZ+z6sgo3b",
               description: "Phrase workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Launch owner notified",
-              id: "intPhraseWf1Step3",
+              id: "voBHSa+uS1",
               description: "Phrase workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Route blockers to Slack",
-          id: "intPhraseWf2Title",
+          id: "OuNwp8+AiL",
           description: "Phrase workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Phrase job overdue",
-              id: "intPhraseWf2Step1",
+              id: "OReg6GVERD",
               description: "Phrase workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Alert posted to Slack",
-              id: "intPhraseWf2Step2",
+              id: "xda+du+vNI",
               description: "Phrase workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "PM escalates in thread",
-              id: "intPhraseWf2Step3",
+              id: "4vdE74QUB5",
               description: "Phrase workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect with OAuth",
-          id: "intPhraseSetup1Title",
+          id: "ma1QLjr5wA",
           description: "Phrase setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your Phrase account from workspace Integrations.",
-          id: "intPhraseSetup1Desc",
+          id: "PT1CByVjlf",
           description: "Phrase setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select projects and jobs",
-          id: "intPhraseSetup2Title",
+          id: "kaephEvFdS",
           description: "Phrase setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Link Phrase projects so job status and string data appear in your localization workspace.",
-          id: "intPhraseSetup2Desc",
+          id: "iEOLi+OKaR",
           description: "Phrase setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Project browser",
-          id: "intPhraseProd1Name",
+          id: "M18NmWoW3V",
           description: "Phrase product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Browse Phrase projects and localization jobs from Hyperlocalise.",
-          id: "intPhraseProd1Desc",
+          id: "++q8fdWczb",
           description: "Phrase product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Job tracking",
-          id: "intPhraseProd2Name",
+          id: "5PHDLVSeAW",
           description: "Phrase product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Monitor translation job progress alongside launch workflows.",
-          id: "intPhraseProd2Desc",
+          id: "bjvQkKOYG8",
           description: "Phrase product description",
-        },
+        }),
       },
     ],
   },
   smartling: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Enterprise program visibility",
-          id: "intSmartlingCapProgramTitle",
+          id: "tKCDv3SbkJ",
           description: "Smartling capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Bring large-scale Smartling programs into the same workspace your launch team uses.",
-          id: "intSmartlingCapProgramDesc",
+          id: "/1BJUFsWtx",
           description: "Smartling capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Agent workflows on TMS data",
-          id: "intSmartlingCapAgentTitle",
+          id: "w0AX3KINzB",
           description: "Smartling capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Run agent-native localization reviews on top of existing Smartling infrastructure.",
-          id: "intSmartlingCapAgentDesc",
+          id: "pDuEiMmy7N",
           description: "Smartling capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch coordination",
-          id: "intSmartlingCapLaunchTitle",
+          id: "21oD2GxvVz",
           description: "Smartling capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Coordinate multi-locale launches with Smartling job status visible to stakeholders.",
-          id: "intSmartlingCapLaunchDesc",
+          id: "rIl7LS4CEv",
           description: "Smartling capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Review layer",
-          id: "intSmartlingCapReviewTitle",
+          id: "C/AC7psi/V",
           description: "Smartling capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Add Hyperlocalise review and QA on top of Smartling translation output.",
-          id: "intSmartlingCapReviewDesc",
+          id: "u54Vr4WKCY",
           description: "Smartling capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "QA Smartling output before launch",
-          id: "intSmartlingWf1Title",
+          id: "HUjnNVC1+f",
           description: "Smartling workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Smartling job completed",
-              id: "intSmartlingWf1Step1",
+              id: "Nph1y9sEjz",
               description: "Smartling workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Strings imported for review",
-              id: "intSmartlingWf1Step2",
+              id: "a1XHV6psrV",
               description: "Smartling workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "QA findings routed to reviewers",
-              id: "intSmartlingWf1Step3",
+              id: "jbCgBOb+TM",
               description: "Smartling workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Smartling",
-          id: "intSmartlingSetup1Title",
+          id: "8qB9rXoVnh",
           description: "Smartling setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Link your Smartling account from workspace Integrations to enable program visibility.",
-          id: "intSmartlingSetup1Desc",
+          id: "EUtd4wTlOK",
           description: "Smartling setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Program browser",
-          id: "intSmartlingProd1Name",
+          id: "GvO8amhaNi",
           description: "Smartling product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Browse Smartling projects and jobs from your Hyperlocalise workspace.",
-          id: "intSmartlingProd1Desc",
+          id: "1JVV5jsn7X",
           description: "Smartling product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Review layer",
-          id: "intSmartlingProd2Name",
+          id: "uTvnPE4eRG",
           description: "Smartling product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Add agent-native QA and review on top of Smartling translations.",
-          id: "intSmartlingProd2Desc",
+          id: "A1e35JfKUW",
           description: "Smartling product description",
-        },
+        }),
       },
     ],
   },
   contentful: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Space and environment targeting",
-          id: "intContentfulCapSpaceTitle",
+          id: "X1TT1B3IZK",
           description: "Contentful capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Connect specific Contentful spaces and environments for precise content localization.",
-          id: "intContentfulCapSpaceDesc",
+          id: "YLeO9LmkzC",
           description: "Contentful capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Agentic article translation",
-          id: "intContentfulCapAgentTitle",
+          id: "eW1vhViWgD",
           description: "Contentful capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Let agents translate structured content entries while preserving field types and relationships.",
-          id: "intContentfulCapAgentDesc",
+          id: "YxWn1g8jNy",
           description: "Contentful capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Draft writeback",
-          id: "intContentfulCapWritebackTitle",
+          id: "jO26J8UIQX",
           description: "Contentful capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Write localized drafts back to Contentful so editors can review before publishing.",
-          id: "intContentfulCapWritebackDesc",
+          id: "GSS6cu1YtT",
           description: "Contentful capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Content-type aware",
-          id: "intContentfulCapTypeTitle",
+          id: "HPwF3Yy9mH",
           description: "Contentful capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Target specific content types so agents only translate the fields that need localization.",
-          id: "intContentfulCapTypeDesc",
+          id: "CVlvtRXv6E",
           description: "Contentful capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Translate blog posts to new locales",
-          id: "intContentfulWf1Title",
+          id: "N2We5fPLw6",
           description: "Contentful workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Article published in English",
-              id: "intContentfulWf1Step1",
+              id: "yTZquu5m0A",
               description: "Contentful workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Agent drafts German version",
-              id: "intContentfulWf1Step2",
+              id: "04ptXjx0R3",
               description: "Contentful workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Draft saved to Contentful",
-              id: "intContentfulWf1Step3",
+              id: "OkcrE6wYa8",
               description: "Contentful workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localize product pages for launch",
-          id: "intContentfulWf2Title",
+          id: "1W+na9JAlr",
           description: "Contentful workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "New product entry created",
-              id: "intContentfulWf2Step1",
+              id: "lZ3usILQyF",
               description: "Contentful workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translations drafted for 5 locales",
-              id: "intContentfulWf2Step2",
+              id: "uwYFgFtfpi",
               description: "Contentful workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Editor reviews drafts in Contentful",
-              id: "intContentfulWf2Step3",
+              id: "8Vlggrf/fY",
               description: "Contentful workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Keep SEO metadata localized",
-          id: "intContentfulWf3Title",
+          id: "9lQXJPWyFS",
           description: "Contentful workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "SEO fields updated",
-              id: "intContentfulWf3Step1",
+              id: "bSkCRyyvwP",
               description: "Contentful workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Ahrefs keywords applied per locale",
-              id: "intContentfulWf3Step2",
+              id: "D/p8AApnX8",
               description: "Contentful workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Localized meta written back",
-              id: "intContentfulWf3Step3",
+              id: "vJoU96aFiv",
               description: "Contentful workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect your space",
-          id: "intContentfulSetup1Title",
+          id: "8XypIR1YYV",
           description: "Contentful setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your Contentful space from workspace Integrations.",
-          id: "intContentfulSetup1Desc",
+          id: "x/8ycEH29R",
           description: "Contentful setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select environment and content types",
-          id: "intContentfulSetup2Title",
+          id: "0RHJsOjFjO",
           description: "Contentful setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Choose the environment and content types agents should translate and write back to.",
-          id: "intContentfulSetup2Desc",
+          id: "LW5Ho15iv6",
           description: "Contentful setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Configure writeback",
-          id: "intContentfulSetup3Title",
+          id: "eC0By87m3W",
           description: "Contentful setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Set whether agents write drafts or published entries, and which locales to target.",
-          id: "intContentfulSetup3Desc",
+          id: "7VkylDg0PN",
           description: "Contentful setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Space connections",
-          id: "intContentfulProd1Name",
+          id: "jlmGDWpFbk",
           description: "Contentful product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Link Contentful spaces and environments for targeted localization.",
-          id: "intContentfulProd1Desc",
+          id: "0A+sIkrjkw",
           description: "Contentful product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Entry translation",
-          id: "intContentfulProd2Name",
+          id: "YycS8o5r8f",
           description: "Contentful product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Translate structured entries while preserving field types and links.",
-          id: "intContentfulProd2Desc",
+          id: "Ye72MgSgGI",
           description: "Contentful product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Draft writeback",
-          id: "intContentfulProd3Name",
+          id: "IMvEGkX565",
           description: "Contentful product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Write localized drafts back for editor review before publishing.",
-          id: "intContentfulProd3Desc",
+          id: "dX6wqb7l3p",
           description: "Contentful product description",
-        },
+        }),
       },
     ],
   },
   canva: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Design asset localization",
-          id: "intCanvaCapAssetTitle",
+          id: "jAq8Tw1YKc",
           description: "Canva capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Localize text layers and campaign creative in Canva designs without rebuilding layouts.",
-          id: "intCanvaCapAssetDesc",
+          id: "wBTqrGxknl",
           description: "Canva capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Campaign creative workflows",
-          id: "intCanvaCapCampaignTitle",
+          id: "nuYixNm0aI",
           description: "Canva capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Adapt marketing campaigns for new markets while keeping brand visuals consistent.",
-          id: "intCanvaCapCampaignDesc",
+          id: "GCkeFH+bCY",
           description: "Canva capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Brand consistency",
-          id: "intCanvaCapBrandTitle",
+          id: "8xvVUtIIt9",
           description: "Canva capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Apply glossary and style guide terms to design copy for on-brand localized creative.",
-          id: "intCanvaCapBrandDesc",
+          id: "oIdKCidGc3",
           description: "Canva capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Visual launch coordination",
-          id: "intCanvaCapLaunchTitle",
+          id: "8JXDeVgoeu",
           description: "Canva capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Keep visual launch assets in the same localization operating system as product copy.",
-          id: "intCanvaCapLaunchDesc",
+          id: "aeAMRxuQHx",
           description: "Canva capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localize campaign banners for new markets",
-          id: "intCanvaWf1Title",
+          id: "Mp0UAG+wyt",
           description: "Canva workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Campaign design approved",
-              id: "intCanvaWf1Step1",
+              id: "eYPOholm3K",
               description: "Canva workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Text layers translated per locale",
-              id: "intCanvaWf1Step2",
+              id: "0QtZn7X/AE",
               description: "Canva workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Localized versions saved in Canva",
-              id: "intCanvaWf1Step3",
+              id: "WNLdK2aoHq",
               description: "Canva workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Adapt social posts for regional launch",
-          id: "intCanvaWf2Title",
+          id: "lbM5jauvyK",
           description: "Canva workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Social template selected",
-              id: "intCanvaWf2Step1",
+              id: "uE8A4ckrD3",
               description: "Canva workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Copy localized with brand glossary",
-              id: "intCanvaWf2Step2",
+              id: "3XuC0y19/o",
               description: "Canva workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Regional variants ready to publish",
-              id: "intCanvaWf2Step3",
+              id: "91r386WS8S",
               description: "Canva workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Canva",
-          id: "intCanvaSetup1Title",
+          id: "r8kGyHmuDX",
           description: "Canva setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your Canva account from workspace Integrations.",
-          id: "intCanvaSetup1Desc",
+          id: "bjw9gGDYhX",
           description: "Canva setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select brand kits and folders",
-          id: "intCanvaSetup2Title",
+          id: "1KW/2bdU4U",
           description: "Canva setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Choose which Canva brand kits and design folders to include in localization workflows.",
-          id: "intCanvaSetup2Desc",
+          id: "i76Ht6whS5",
           description: "Canva setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Design localization",
-          id: "intCanvaProd1Name",
+          id: "20BVg5axLf",
           description: "Canva product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Translate text layers in Canva designs for market-specific creative.",
-          id: "intCanvaProd1Desc",
+          id: "dgG/p5JM7R",
           description: "Canva product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Campaign adaptation",
-          id: "intCanvaProd2Name",
+          id: "Q+/EcMeZ7c",
           description: "Canva product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Adapt marketing campaigns for new locales while preserving brand visuals.",
-          id: "intCanvaProd2Desc",
+          id: "AT8j6PY7rC",
           description: "Canva product description",
-        },
+        }),
       },
     ],
   },
   intercom: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Help center localization",
-          id: "intIntercomCapHelpTitle",
+          id: "NPcYucT1Y8",
           description: "Intercom capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Translate support articles and help center content for global customer bases.",
-          id: "intIntercomCapHelpDesc",
+          id: "Ns/D790J4F",
           description: "Intercom capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "In-product messaging",
-          id: "intIntercomCapMessageTitle",
+          id: "bj+UD0u/G/",
           description: "Intercom capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Localize tours, banners, and in-app messages so onboarding feels native in every market.",
-          id: "intIntercomCapMessageDesc",
+          id: "3NIljhCmVy",
           description: "Intercom capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Consistent review process",
-          id: "intIntercomCapReviewTitle",
+          id: "SxrwNdB+r9",
           description: "Intercom capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Run support content through the same review workflow as product strings.",
-          id: "intIntercomCapReviewDesc",
+          id: "2zsptsyKJp",
           description: "Intercom capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch alignment",
-          id: "intIntercomCapLaunchTitle",
+          id: "F79rt1uW41",
           description: "Intercom capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Ship localized support content alongside product launches in new markets.",
-          id: "intIntercomCapLaunchDesc",
+          id: "gjN5gUW9xj",
           description: "Intercom capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localize help articles for market launch",
-          id: "intIntercomWf1Title",
+          id: "7DIJT6B2aM",
           description: "Intercom workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "New feature ships",
-              id: "intIntercomWf1Step1",
+              id: "bkYCHr5JDl",
               description: "Intercom workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Help articles drafted in 4 locales",
-              id: "intIntercomWf1Step2",
+              id: "zCrPVra9V8",
               description: "Intercom workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Articles published in Intercom",
-              id: "intIntercomWf1Step3",
+              id: "n6sXcwuCiu",
               description: "Intercom workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Translate onboarding tours",
-          id: "intIntercomWf2Title",
+          id: "aO2fDDXBVP",
           description: "Intercom workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Tour copy updated in English",
-              id: "intIntercomWf2Step1",
+              id: "TAPePxputA",
               description: "Intercom workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translations reviewed in Hyperlocalise",
-              id: "intIntercomWf2Step2",
+              id: "ziOhKfv0vI",
               description: "Intercom workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Localized tour pushed to Intercom",
-              id: "intIntercomWf2Step3",
+              id: "C0kY4H+TkG",
               description: "Intercom workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Intercom",
-          id: "intIntercomSetup1Title",
+          id: "wBokkssfh4",
           description: "Intercom setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your Intercom workspace from Integrations.",
-          id: "intIntercomSetup1Desc",
+          id: "dvocfMDNqE",
           description: "Intercom setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select content types",
-          id: "intIntercomSetup2Title",
+          id: "AN4bIgReLo",
           description: "Intercom setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Choose which Intercom content types to localize: articles, messages, or tours.",
-          id: "intIntercomSetup2Desc",
+          id: "bI/iRi65Ys",
           description: "Intercom setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Help center",
-          id: "intIntercomProd1Name",
+          id: "JR1gSnxn+S",
           description: "Intercom product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Translate support articles and documentation for global customers.",
-          id: "intIntercomProd1Desc",
+          id: "P34LWKNYe+",
           description: "Intercom product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "In-product messaging",
-          id: "intIntercomProd2Name",
+          id: "ChFRfTR60m",
           description: "Intercom product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Localize tours, banners, and onboarding messages per market.",
-          id: "intIntercomProd2Desc",
+          id: "tnfvMZ5m7h",
           description: "Intercom product description",
-        },
+        }),
       },
     ],
   },
   ahrefs: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Keyword research per locale",
-          id: "intAhrefsCapKeywordTitle",
+          id: "jdmF7x0/Tk",
           description: "Ahrefs capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Feed locale-specific keyword data into content planning and translation prioritization.",
-          id: "intAhrefsCapKeywordDesc",
+          id: "e2qtcwab5D",
           description: "Ahrefs capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Ranking context",
-          id: "intAhrefsCapRankTitle",
+          id: "ScPgzxG6kk",
           description: "Ahrefs capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "See how pages rank in target markets to prioritize which content to localize first.",
-          id: "intAhrefsCapRankDesc",
+          id: "KfQFl1PqGw",
           description: "Ahrefs capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Content planning",
-          id: "intAhrefsCapPlanTitle",
+          id: "U8thnxbwvJ",
           description: "Ahrefs capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Use search data to decide which pages and topics deserve localization investment.",
-          id: "intAhrefsCapPlanDesc",
+          id: "FKvNhUFjk6",
           description: "Ahrefs capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "SEO-informed translation",
-          id: "intAhrefsCapTranslateTitle",
+          id: "FfxemNl+kd",
           description: "Ahrefs capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Give agents keyword context so localized content targets real search intent.",
-          id: "intAhrefsCapTranslateDesc",
+          id: "o1rWCe/fUL",
           description: "Ahrefs capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Prioritize pages for localization",
-          id: "intAhrefsWf1Title",
+          id: "oeGzK91BcZ",
           description: "Ahrefs workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Ahrefs ranking data imported",
-              id: "intAhrefsWf1Step1",
+              id: "QsuaNo2jF/",
               description: "Ahrefs workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "High-traffic pages flagged",
-              id: "intAhrefsWf1Step2",
+              id: "4F1BRzNN6T",
               description: "Ahrefs workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Localization queue prioritized",
-              id: "intAhrefsWf1Step3",
+              id: "XmU4CaA6mz",
               description: "Ahrefs workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Optimize localized meta descriptions",
-          id: "intAhrefsWf2Title",
+          id: "4bKD/HqDOQ",
           description: "Ahrefs workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Target keywords identified",
-              id: "intAhrefsWf2Step1",
+              id: "iYqSESVg/T",
               description: "Ahrefs workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Agent drafts SEO-aware copy",
-              id: "intAhrefsWf2Step2",
+              id: "szGV7PpoUz",
               description: "Ahrefs workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Meta written to Contentful",
-              id: "intAhrefsWf2Step3",
+              id: "8zC+xyTY6B",
               description: "Ahrefs workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Ahrefs",
-          id: "intAhrefsSetup1Title",
+          id: "hRakD+W9XO",
           description: "Ahrefs setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Link your Ahrefs account from workspace Integrations to import keyword and ranking data.",
-          id: "intAhrefsSetup1Desc",
+          id: "0wm6q6N7XX",
           description: "Ahrefs setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select target markets",
-          id: "intAhrefsSetup2Title",
+          id: "uxsMsRqQek",
           description: "Ahrefs setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Choose which country and language combinations to pull search data for.",
-          id: "intAhrefsSetup2Desc",
+          id: "ygtQsxXpHP",
           description: "Ahrefs setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Keyword research",
-          id: "intAhrefsProd1Name",
+          id: "E3qpyKes/O",
           description: "Ahrefs product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Import locale-specific keyword data for content planning.",
-          id: "intAhrefsProd1Desc",
+          id: "gd+I6fsu/z",
           description: "Ahrefs product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Ranking insights",
-          id: "intAhrefsProd2Name",
+          id: "1BxZtCqull",
           description: "Ahrefs product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "See page rankings per market to prioritize localization work.",
-          id: "intAhrefsProd2Desc",
+          id: "lIo3+2Dl2D",
           description: "Ahrefs product description",
-        },
+        }),
       },
     ],
   },
   semrush: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Competitive research",
-          id: "intSemrushCapCompTitle",
+          id: "f4qLxqGRc7",
           description: "Semrush capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Understand competitor content strategies in target markets before localizing.",
-          id: "intSemrushCapCompDesc",
+          id: "HKmpvVvZa9",
           description: "Semrush capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Keyword intelligence",
-          id: "intSemrushCapKeywordTitle",
+          id: "JAUGLMtQHg",
           description: "Semrush capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Pull keyword and ranking data into Hyperlocalise for search-informed translation.",
-          id: "intSemrushCapKeywordDesc",
+          id: "FvzjIqLNGL",
           description: "Semrush capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Market prioritization",
-          id: "intSemrushCapMarketTitle",
+          id: "x3IuYM1sci",
           description: "Semrush capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Use SEO signals to decide which markets and pages to localize first.",
-          id: "intSemrushCapMarketDesc",
+          id: "E1yU2j34T9",
           description: "Semrush capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Content optimization",
-          id: "intSemrushCapOptimizeTitle",
+          id: "0TFTfvn3s3",
           description: "Semrush capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Optimize localized content for search intent in each target language.",
-          id: "intSemrushCapOptimizeDesc",
+          id: "aymg70TtHh",
           description: "Semrush capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Plan multilingual content calendar",
-          id: "intSemrushWf1Title",
+          id: "M3x98PSb20",
           description: "Semrush workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Semrush keyword gaps identified",
-              id: "intSemrushWf1Step1",
+              id: "Iwa4rseRZg",
               description: "Semrush workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Content briefs created per locale",
-              id: "intSemrushWf1Step2",
+              id: "pOSkzAzaOW",
               description: "Semrush workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translation queue populated",
-              id: "intSemrushWf1Step3",
+              id: "6JSWzJZRzD",
               description: "Semrush workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Benchmark competitor localization",
-          id: "intSemrushWf2Title",
+          id: "MHkMRufC6G",
           description: "Semrush workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Competitor pages analyzed",
-              id: "intSemrushWf2Step1",
+              id: "5WyP7WWhWk",
               description: "Semrush workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Gap report generated",
-              id: "intSemrushWf2Step2",
+              id: "YCdeU2iTLF",
               description: "Semrush workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Priority pages added to queue",
-              id: "intSemrushWf2Step3",
+              id: "xBscGGDXuO",
               description: "Semrush workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Semrush",
-          id: "intSemrushSetup1Title",
+          id: "CI+r83b03E",
           description: "Semrush setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Link your Semrush account from workspace Integrations to import SEO intelligence.",
-          id: "intSemrushSetup1Desc",
+          id: "bGUc/hDnqo",
           description: "Semrush setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Keyword intelligence",
-          id: "intSemrushProd1Name",
+          id: "6bj15dVKaJ",
           description: "Semrush product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Import keyword and ranking data for locale-aware content planning.",
-          id: "intSemrushProd1Desc",
+          id: "1lofHH4j7R",
           description: "Semrush product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Competitive analysis",
-          id: "intSemrushProd2Name",
+          id: "D+51MTRm9W",
           description: "Semrush product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Benchmark competitor content strategies in target markets.",
-          id: "intSemrushProd2Desc",
+          id: "wHz891eEpW",
           description: "Semrush product description",
-        },
+        }),
       },
     ],
   },
   zernio: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Cross-platform ads",
-          id: "intZernioCapAdsTitle",
+          id: "GBKBJKkpNl",
           description: "Zernio capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Create campaigns on Meta, Google Ads, TikTok, LinkedIn, Pinterest, X, and OpenAI Ads from one API key.",
-          id: "intZernioCapAdsDesc",
+          id: "8OSyPgsGW+",
           description: "Zernio capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localized creative",
-          id: "intZernioCapCopyTitle",
+          id: "MzTgbgvzaj",
           description: "Zernio capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Push translated headlines, bodies, and landing URLs into live ads after a Hyperlocalise job finishes.",
-          id: "intZernioCapCopyDesc",
+          id: "zHQ3YHahAW",
           description: "Zernio capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Agent tools",
-          id: "intZernioCapToolsTitle",
+          id: "zHalvSOJDk",
           description: "Zernio capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Automations and inbound MCP agents can list accounts, inspect the ads tree, and create ads or campaigns.",
-          id: "intZernioCapToolsDesc",
+          id: "ZLzz9IvUdj",
           description: "Zernio capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localize then launch ads",
-          id: "intZernioWf1Title",
+          id: "PvAPdfzcyw",
           description: "Zernio workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translate ad copy in Hyperlocalise",
-              id: "intZernioWf1Step1",
+              id: "hqAN5tPFwJ",
               description: "Zernio workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Automation calls Zernio with account and creative",
-              id: "intZernioWf1Step2",
+              id: "RbbnuPTEE8",
               description: "Zernio workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Campaign created paused on the target platform",
-              id: "intZernioWf1Step3",
+              id: "8y6WWEQ2Cb",
               description: "Zernio workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Create a Zernio API key",
-          id: "intZernioSetup1Title",
+          id: "E7n+51EVQM",
           description: "Zernio setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Sign in to Zernio, open API keys, and copy a new sk_ key.",
-          id: "intZernioSetup1Desc",
+          id: "ofh3pXADO3",
           description: "Zernio setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect the key",
-          id: "intZernioSetup2Title",
+          id: "QTycGRDsjb",
           description: "Zernio setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Paste the key under Integrations → Zernio. Hyperlocalise validates it against GET /v1/accounts.",
-          id: "intZernioSetup2Desc",
+          id: "tQKKK0k51o",
           description: "Zernio setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Add the ads tool",
-          id: "intZernioSetup3Title",
+          id: "oN0rWnaGHv",
           description: "Zernio setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Enable Zernio on an automation, or call zernio_* tools from the hosted MCP server.",
-          id: "intZernioSetup3Desc",
+          id: "0UofvDO5st",
           description: "Zernio setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Standalone ads",
-          id: "intZernioProd1Name",
+          id: "H5OJPiUIvL",
           description: "Zernio product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Create campaign, ad set, and creative in one POST /v1/ads/create call.",
-          id: "intZernioProd1Desc",
+          id: "qU3YRIeOVE",
           description: "Zernio product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Campaign shells",
-          id: "intZernioProd2Name",
+          id: "vU8MUZlPYN",
           description: "Zernio product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Provision an empty campaign, then attach later ads with existingCampaignId.",
-          id: "intZernioProd2Desc",
+          id: "9GuDGtzRP1",
           description: "Zernio product description",
-        },
+        }),
       },
     ],
   },
   hyperlab: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Controlled experiments",
-          id: "intHyperlabCapExperimentTitle",
+          id: "JaN3TPFGsU",
           description: "Hyperlab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Test localized copy, layouts, or market-specific variants with a subset of users first.",
-          id: "intHyperlabCapExperimentDesc",
+          id: "Ws7DRLg9Bm",
           description: "Hyperlab capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "No separate feature flags",
-          id: "intHyperlabCapFlagsTitle",
+          id: "/udcP/eaiB",
           description: "Hyperlab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Run experiments inside Hyperlocalise without bolting on a separate feature-flag stack.",
-          id: "intHyperlabCapFlagsDesc",
+          id: "+gSR5+JdwO",
           description: "Hyperlab capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Locale-aware variants",
-          id: "intHyperlabCapLocaleTitle",
+          id: "sK5lAi2Rxm",
           description: "Hyperlab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Test different translations or market-specific messaging before global rollout.",
-          id: "intHyperlabCapLocaleDesc",
+          id: "E03pcB7RV3",
           description: "Hyperlab capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch confidence",
-          id: "intHyperlabCapLaunchTitle",
+          id: "gHDx/fkK1l",
           description: "Hyperlab capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Validate localized experiences with real users before committing to a full market launch.",
-          id: "intHyperlabCapLaunchDesc",
+          id: "3TPu69i52J",
           description: "Hyperlab capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "A/B test translated headlines",
-          id: "intHyperlabWf1Title",
+          id: "A8Qk8KhovH",
           description: "Hyperlab workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Two headline variants created",
-              id: "intHyperlabWf1Step1",
+              id: "BqOC/IyewM",
               description: "Hyperlab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Experiment shown to 10% of users",
-              id: "intHyperlabWf1Step2",
+              id: "4Wm3wxxZGl",
               description: "Hyperlab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Winning variant rolled out",
-              id: "intHyperlabWf1Step3",
+              id: "3rHgtpwBWE",
               description: "Hyperlab workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Validate new market copy before launch",
-          id: "intHyperlabWf2Title",
+          id: "QhlNVfjFkP",
           description: "Hyperlab workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "German copy drafted",
-              id: "intHyperlabWf2Step1",
+              id: "QUUqKJJH5G",
               description: "Hyperlab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Shown to German beta users",
-              id: "intHyperlabWf2Step2",
+              id: "6eEPm/8A08",
               description: "Hyperlab workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Full DE launch approved",
-              id: "intHyperlabWf2Step3",
+              id: "1z+LB/h5Og",
               description: "Hyperlab workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Enable Hyperlab",
-          id: "intHyperlabSetup1Title",
+          id: "OPGah8Ams9",
           description: "Hyperlab setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Hyperlab is included with Hyperlocalise. Enable it from your workspace Experiments settings.",
-          id: "intHyperlabSetup1Desc",
+          id: "cxZSS1cTQ6",
           description: "Hyperlab setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Create your first experiment",
-          id: "intHyperlabSetup2Title",
+          id: "aCSx1DToA1",
           description: "Hyperlab setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Define variants, set audience targeting, and choose which localized content to test.",
-          id: "intHyperlabSetup2Desc",
+          id: "FH1NcO8iE4",
           description: "Hyperlab setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "A/B experiments",
-          id: "intHyperlabProd1Name",
+          id: "Z7xqmIPvM2",
           description: "Hyperlab product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Test localized copy and layouts with a subset of users before rollout.",
-          id: "intHyperlabProd1Desc",
+          id: "kXgBgJici1",
           description: "Hyperlab product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Market validation",
-          id: "intHyperlabProd2Name",
+          id: "5lrKKN5F2r",
           description: "Hyperlab product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Validate new market experiences with real users before full launch.",
-          id: "intHyperlabProd2Desc",
+          id: "89WeUgQB3c",
           description: "Hyperlab product description",
-        },
+        }),
       },
     ],
   },
   jira: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Issue creation from blockers",
-          id: "intJiraCapIssueTitle",
+          id: "U1RWEKGF8z",
           description: "Jira capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Turn translation blockers into Jira issues so engineering can track and resolve them.",
-          id: "intJiraCapIssueDesc",
+          id: "yyXFzQXMPL",
           description: "Jira capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Workflow sync",
-          id: "intJiraCapSyncTitle",
+          id: "Hwhw6CkHL9",
           description: "Jira capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Keep localization tasks synchronized with your existing Jira boards and sprints.",
-          id: "intJiraCapSyncDesc",
+          id: "fYSMRQdEKp",
           description: "Jira capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch tracking",
-          id: "intJiraCapLaunchTitle",
+          id: "ks6DCDIClD",
           description: "Jira capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Track locale launch milestones alongside engineering deliverables in Jira.",
-          id: "intJiraCapLaunchDesc",
+          id: "Fk1asq9DJx",
           description: "Jira capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Cross-team visibility",
-          id: "intJiraCapVisibilityTitle",
+          id: "slCQW1u3w1",
           description: "Jira capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Give product and engineering teams visibility into localization blockers.",
-          id: "intJiraCapVisibilityDesc",
+          id: "XAe8CMjY7Y",
           description: "Jira capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Create Jira ticket from translation blocker",
-          id: "intJiraWf1Title",
+          id: "cwJOm3WhFY",
           description: "Jira workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Missing string flagged",
-              id: "intJiraWf1Step1",
+              id: "m1E2413TtH",
               description: "Jira workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Jira issue auto-created",
-              id: "intJiraWf1Step2",
+              id: "rVspYOvHCe",
               description: "Jira workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Engineer assigned and notified",
-              id: "intJiraWf1Step3",
+              id: "2NHiZh4kBu",
               description: "Jira workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Track locale launch in sprint",
-          id: "intJiraWf2Title",
+          id: "mSHMoHI6r2",
           description: "Jira workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Launch epic created",
-              id: "intJiraWf2Step1",
+              id: "Tp0v9xHiwu",
               description: "Jira workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Locale tasks added to sprint",
-              id: "intJiraWf2Step2",
+              id: "x0aS1sST/D",
               description: "Jira workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Progress synced to Hyperlocalise",
-              id: "intJiraWf2Step3",
+              id: "82Md+49TbG",
               description: "Jira workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Jira",
-          id: "intJiraSetup1Title",
+          id: "OpRhHu5DFo",
           description: "Jira setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your Jira workspace from Integrations.",
-          id: "intJiraSetup1Desc",
+          id: "L9kAPKbMeV",
           description: "Jira setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Map projects and issue types",
-          id: "intJiraSetup2Title",
+          id: "VKIEqiYYWr",
           description: "Jira setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Select which Jira projects and issue types to use for localization blockers.",
-          id: "intJiraSetup2Desc",
+          id: "5QM3qrZuAE",
           description: "Jira setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Issue creation",
-          id: "intJiraProd1Name",
+          id: "KzPJ87tMTo",
           description: "Jira product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Create Jira issues automatically from translation blockers.",
-          id: "intJiraProd1Desc",
+          id: "96uDPR9JEm",
           description: "Jira product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Workflow sync",
-          id: "intJiraProd2Name",
+          id: "d0XtdX5QLK",
           description: "Jira product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Keep localization tasks synchronized with Jira boards and sprints.",
-          id: "intJiraProd2Desc",
+          id: "DaJTZzDi8i",
           description: "Jira product description",
-        },
+        }),
       },
     ],
   },
   linear: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Issue sync",
-          id: "intLinearCapIssueTitle",
+          id: "XPv9ct1FRK",
           description: "Linear capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Turn translation blockers into Linear issues without losing product context.",
-          id: "intLinearCapIssueDesc",
+          id: "yzS0Qhm6cY",
           description: "Linear capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch coordination",
-          id: "intLinearCapLaunchTitle",
+          id: "+QWHgPwrdz",
           description: "Linear capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Track localization launch tasks alongside product delivery in Linear.",
-          id: "intLinearCapLaunchDesc",
+          id: "VErEd/QwZE",
           description: "Linear capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Team visibility",
-          id: "intLinearCapVisibilityTitle",
+          id: "Ys2w+nUszx",
           description: "Linear capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Give product teams visibility into localization blockers in their existing workflow.",
-          id: "intLinearCapVisibilityDesc",
+          id: "nPCvrd6gLU",
           description: "Linear capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Fast issue creation",
-          id: "intLinearCapFastTitle",
+          id: "o117lbuqdp",
           description: "Linear capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Create Linear issues from review findings with one click from Hyperlocalise.",
-          id: "intLinearCapFastDesc",
+          id: "B92LRZ4nlj",
           description: "Linear capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "File Linear issue from review finding",
-          id: "intLinearWf1Title",
+          id: "QgEk8TF/Fr",
           description: "Linear workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "QA issue found in review",
-              id: "intLinearWf1Step1",
+              id: "P87rDiKn/W",
               description: "Linear workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Linear issue created",
-              id: "intLinearWf1Step2",
+              id: "jckUF1wthf",
               description: "Linear workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Owner notified in Linear",
-              id: "intLinearWf1Step3",
+              id: "1XtIVO0iWw",
               description: "Linear workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Linear",
-          id: "intLinearSetup1Title",
+          id: "pEDTIy/DS3",
           description: "Linear setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your Linear workspace from Integrations.",
-          id: "intLinearSetup1Desc",
+          id: "u+M/t8h593",
           description: "Linear setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Issue creation",
-          id: "intLinearProd1Name",
+          id: "P1UyLogVit",
           description: "Linear product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Create Linear issues from translation blockers and review findings.",
-          id: "intLinearProd1Desc",
+          id: "IWNqAnwqRY",
           description: "Linear product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Launch tracking",
-          id: "intLinearProd2Name",
+          id: "f+7hW6044t",
           description: "Linear product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Track localization launch tasks in your product delivery pipeline.",
-          id: "intLinearProd2Desc",
+          id: "1DLOCpSAwA",
           description: "Linear product description",
-        },
+        }),
       },
     ],
   },
   notion: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Style guide import",
-          id: "intNotionCapStyleTitle",
+          id: "/YY5ryoPke",
           description: "Notion capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Import brand style guides and writing rules from Notion for agent context.",
-          id: "intNotionCapStyleDesc",
+          id: "Nf3mKbeWj1",
           description: "Notion capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Glossary sync",
-          id: "intNotionCapGlossaryTitle",
+          id: "xDq7YhVRbo",
           description: "Notion capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Pull glossary terms and market notes from Notion so agents apply consistent terminology.",
-          id: "intNotionCapGlossaryDesc",
+          id: "E67QfSoBAt",
           description: "Notion capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Market guidance",
-          id: "intNotionCapMarketTitle",
+          id: "MWO5GekfcF",
           description: "Notion capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Give agents locale-specific market notes and cultural guidance from your knowledge base.",
-          id: "intNotionCapMarketDesc",
+          id: "EmcCJwsnGY",
           description: "Notion capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Living documentation",
-          id: "intNotionCapDocsTitle",
+          id: "LaePE4Nuvs",
           description: "Notion capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Keep agent context in sync with your team's living docs without manual copy-paste.",
-          id: "intNotionCapDocsDesc",
+          id: "Ohl6zxCQzQ",
           description: "Notion capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Sync brand glossary to agents",
-          id: "intNotionWf1Title",
+          id: "iJYkjvkm92",
           description: "Notion workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Glossary updated in Notion",
-              id: "intNotionWf1Step1",
+              id: "90eNrIziHG",
               description: "Notion workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Terms synced to Hyperlocalise",
-              id: "intNotionWf1Step2",
+              id: "oHF0jK8yhn",
               description: "Notion workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Agents apply brand terms",
-              id: "intNotionWf1Step3",
+              id: "DcupKNsvs8",
               description: "Notion workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Import market launch briefs",
-          id: "intNotionWf2Title",
+          id: "XTuyqcZ1QK",
           description: "Notion workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Launch brief published in Notion",
-              id: "intNotionWf2Step1",
+              id: "mBdTI9DGj+",
               description: "Notion workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Context imported for agents",
-              id: "intNotionWf2Step2",
+              id: "0nbGYp98XL",
               description: "Notion workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translations follow market guidance",
-              id: "intNotionWf2Step3",
+              id: "ZqLFJCctnx",
               description: "Notion workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Notion",
-          id: "intNotionSetup1Title",
+          id: "XeHolCho6S",
           description: "Notion setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Authorize Hyperlocalise to access your Notion workspace from Integrations.",
-          id: "intNotionSetup1Desc",
+          id: "JQxwujv5Mq",
           description: "Notion setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Select pages to import",
-          id: "intNotionSetup2Title",
+          id: "dwKAHTiZKp",
           description: "Notion setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Choose which Notion pages contain style guides, glossaries, or market notes.",
-          id: "intNotionSetup2Desc",
+          id: "iwCtwmxMzR",
           description: "Notion setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Style guide import",
-          id: "intNotionProd1Name",
+          id: "FKvWfHYP0t",
           description: "Notion product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Import brand and writing guidelines from Notion for agent context.",
-          id: "intNotionProd1Desc",
+          id: "HewFE+/xUY",
           description: "Notion product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Glossary sync",
-          id: "intNotionProd2Name",
+          id: "duXieChdUP",
           description: "Notion product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Keep glossary terms in sync between Notion and Hyperlocalise.",
-          id: "intNotionProd2Desc",
+          id: "A1e6xhjoKj",
           description: "Notion product description",
-        },
+        }),
       },
     ],
   },
   resend: {
     capabilities: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Transactional email localization",
-          id: "intResendCapEmailTitle",
+          id: "LVFXa0t2ia",
           description: "Resend capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Send localized transactional emails from the same workspace where copy is reviewed.",
-          id: "intResendCapEmailDesc",
+          id: "HYdf10Ge1q",
           description: "Resend capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Template management",
-          id: "intResendCapTemplateTitle",
+          id: "z9yEZpMmE4",
           description: "Resend capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Manage email templates per locale with translation memory and review history behind them.",
-          id: "intResendCapTemplateDesc",
+          id: "7ggMSZS4Zd",
           description: "Resend capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Launch-ready emails",
-          id: "intResendCapLaunchTitle",
+          id: "63l+kt3nIv",
           description: "Resend capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Ship localized welcome, reset, and notification emails alongside product launches.",
-          id: "intResendCapLaunchDesc",
+          id: "Edan1BsO4x",
           description: "Resend capability description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Review before send",
-          id: "intResendCapReviewTitle",
+          id: "heyZSY50+R",
           description: "Resend capability title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Run email copy through the same review process as product strings before sending.",
-          id: "intResendCapReviewDesc",
+          id: "ZZsEHOX9ix",
           description: "Resend capability description",
-        },
+        }),
       },
     ],
     workflows: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Localize welcome email for new market",
-          id: "intResendWf1Title",
+          id: "kZ08c9e5CX",
           description: "Resend workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Welcome template drafted",
-              id: "intResendWf1Step1",
+              id: "Hm+hwgqeN+",
               description: "Resend workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Translated and reviewed",
-              id: "intResendWf1Step2",
+              id: "HnQQbU5/6u",
               description: "Resend workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Sent via Resend per locale",
-              id: "intResendWf1Step3",
+              id: "/1Fds8EZ+j",
               description: "Resend workflow step label",
-            },
+            }),
           },
         ],
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Update password reset copy globally",
-          id: "intResendWf2Title",
+          id: "uK8coQTxVH",
           description: "Resend workflow example title",
-        },
+        }),
         steps: [
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Reset email copy updated",
-              id: "intResendWf2Step1",
+              id: "WjtqOy6eYb",
               description: "Resend workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "All locale variants synced",
-              id: "intResendWf2Step2",
+              id: "HZGQbjb7wh",
               description: "Resend workflow step label",
-            },
+            }),
           },
           {
-            label: {
+            label: defineMessage({
               defaultMessage: "Templates pushed to Resend",
-              id: "intResendWf2Step3",
+              id: "s0GRT0+u1o",
               description: "Resend workflow step label",
-            },
+            }),
           },
         ],
       },
     ],
     setupSteps: [
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Connect Resend",
-          id: "intResendSetup1Title",
+          id: "oBEJkgj8Fc",
           description: "Resend setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Add your Resend API key from workspace Integrations to enable email delivery.",
-          id: "intResendSetup1Desc",
+          id: "lCN2dCQ7Ti",
           description: "Resend setup step description",
-        },
+        }),
       },
       {
-        title: {
+        title: defineMessage({
           defaultMessage: "Configure email templates",
-          id: "intResendSetup2Title",
+          id: "xFCz5NJq0a",
           description: "Resend setup step title",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage:
             "Set up email templates per locale and link them to your localization projects.",
-          id: "intResendSetup2Desc",
+          id: "Iz6UPTEe6+",
           description: "Resend setup step description",
-        },
+        }),
       },
     ],
     products: [
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Transactional email",
-          id: "intResendProd1Name",
+          id: "pPNpY2b/IH",
           description: "Resend product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Send localized transactional emails through Resend.",
-          id: "intResendProd1Desc",
+          id: "pwa6ejiKvl",
           description: "Resend product description",
-        },
+        }),
       },
       {
-        name: {
+        name: defineMessage({
           defaultMessage: "Template localization",
-          id: "intResendProd2Name",
+          id: "SzvmQ3dkMa",
           description: "Resend product name",
-        },
-        description: {
+        }),
+        description: defineMessage({
           defaultMessage: "Manage and review email templates per locale before sending.",
-          id: "intResendProd2Desc",
+          id: "UOVH4xm1Xi",
           description: "Resend product description",
-        },
+        }),
       },
     ],
   },

@@ -10,1336 +10,1337 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { defineMessage } from "@formatjs/intl";
 import type { IntegrationCopyDescriptors } from "@/lib/integrations/integration-catalog.types";
 
 export const integrationCatalogCopy = {
   github: {
-    name: {
+    name: defineMessage({
       defaultMessage: "GitHub",
-      id: "intGitHubName",
+      id: "nfT8bjMy/y",
       description: "GitHub integration name",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Scan string changes in pull requests, flag missing translations, and open a fix PR.",
-      id: "intGitHubTagline",
+      id: "rOaswWH78H",
       description: "GitHub integration short description",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Catch missing translations before the GitHub PR merges",
-      id: "intGitHubHeadline",
+      id: "3OrBbXW9b+",
       description: "GitHub integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect GitHub so Hyperlocalise can inspect localized strings in your repositories, review merge requests, and open localization fixes without leaving your workflow.",
-        id: "intGitHubOverview0",
+        id: "ab92TVAPLu",
         description: "GitHub integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Agents can trace product context from code, propose translation updates, and keep launch work tied to the branches your team already ships from.",
-        id: "intGitHubOverview1",
+        id: "AtKc65O9SO",
         description: "GitHub integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "GitHub",
-      id: "intGitHubProductName",
+      id: "jO+ClUkLw4",
       description: "GitHub integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage:
         "Repository sync, localization-aware reviews, and agent-driven fix proposals.",
-      id: "intGitHubProductDescription",
+      id: "ChlCneXgIb",
       description: "GitHub integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage:
         "GitHub localization: catch missing translations before merge | Hyperlocalise",
-      id: "intGitHubMetaTitle",
+      id: "UiyJbg7UfB",
       description: "GitHub integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Scan GitHub pull requests for string changes, flag missing translations, and open localisation fix PRs without leaving your repo.",
-      id: "intGitHubMetaDescription",
+      id: "cy6gCHqR4B",
       description: "GitHub integration marketing page meta description",
-    },
+    }),
   },
   gitlab: {
-    name: {
+    name: defineMessage({
       defaultMessage: "GitLab",
       id: "ufjLSLmtEV",
       description: "GitLab integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Scan GitLab.com projects for string changes and keep locale files on the branch you merge.",
-      id: "ezhaX1jR0b",
+      id: "5HHNFAwA7G",
       description: "GitLab integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Catch missing translations before the GitLab merge request lands",
-      id: "intGitLabHeadline",
+      id: "vpjAyC8z6D",
       description: "GitLab integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "GitLab support lets Hyperlocalise inspect localized strings from GitLab.com projects in chat and automations.",
-        id: "intGitLabOverview0",
+        id: "LFgGU3vsZp",
         description: "GitLab integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Connect GitLab.com so Hyperlocalise can list your projects and clone them.",
-        id: "intGitLabOverview1",
+        id: "9fXiOLt6ec",
         description: "GitLab integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "GitLab",
-      id: "intGitLabProductName",
+      id: "dISZOvfUvu",
       description: "GitLab integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Repository sync and localization-aware reviews for GitLab projects.",
-      id: "intGitLabProductDescription",
+      id: "I0nHQkXg1u",
       description: "GitLab integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "GitLab localization for merge requests | Hyperlocalise",
-      id: "intGitLabMetaTitle",
+      id: "jauo0VBGr9",
       description: "GitLab integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Inspect GitLab.com projects for string changes, flag missing translations, and keep locale files on the branch you merge.",
-      id: "intGitLabMetaDescription",
+      id: "pbVX5Edffu",
       description: "GitLab integration marketing page meta description",
-    },
+    }),
   },
   bitbucket: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Bitbucket",
-      id: "intBitbucketName",
+      id: "b9zvtNGNC3",
       description: "Bitbucket integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Sync Bitbucket Cloud locale files with your projects and get translations back as a pull request.",
-      id: "intBitbucketTagline",
+      id: "xmryfZ+pUp",
       description: "Bitbucket integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Keep Bitbucket locale files in step with your translations",
-      id: "intBitbucketHeadline",
+      id: "GvU4sJZxm7",
       description: "Bitbucket integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Bitbucket Cloud once for your workspace, then choose a repository in any project's Sync settings. Hyperlocalise pulls the source language files from the branch you choose.",
-        id: "intBitbucketOverview0",
+        id: "7EePDoDufO",
         description: "Bitbucket integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Approved translations go back as one pull request per sync, written in the same file shapes and language codes your repository already uses.",
-        id: "intBitbucketOverview1",
+        id: "ATp7lNBIyI",
         description: "Bitbucket integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Bitbucket",
-      id: "intBitbucketProductName",
+      id: "+R6sND1nNA",
       description: "Bitbucket integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Repository file sync and translation pull requests for Bitbucket Cloud.",
-      id: "intBitbucketProductDescription",
+      id: "Sm9k2LX9zg",
       description: "Bitbucket integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Bitbucket localization with translation pull requests | Hyperlocalise",
-      id: "intBitbucketMetaTitle",
+      id: "lpAkBuMmtm",
       description: "Bitbucket integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Sync Bitbucket Cloud locale files with Hyperlocalise projects and send approved translations back as a pull request.",
-      id: "intBitbucketMetaDescription",
+      id: "f5OUBYCgDX",
       description: "Bitbucket integration marketing page meta description",
-    },
+    }),
   },
   slack: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Slack",
-      id: "intSlackName",
+      id: "+/1g3fl+RL",
       description: "Slack integration name",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Send review requests and launch blockers to the channel that owns the work.",
-      id: "intSlackTagline",
+      id: "BwkmZvxgCd",
       description: "Slack integration short description",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Review translations in the Slack thread that owns the launch",
-      id: "intSlackHeadline",
+      id: "9Du0XtBmrI",
       description: "Slack integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Slack so reviewers can respond to localization work where your team already collaborates.",
-        id: "intSlackOverview0",
+        id: "KSwsYEQDAU",
         description: "Slack integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Hyperlocalise can route review requests, status updates, and launch blockers into the channels that own the work.",
-        id: "intSlackOverview1",
+        id: "/XkEaAtkHL",
         description: "Slack integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Slack",
-      id: "intSlackProductName",
+      id: "aA2kB2OtiY",
       description: "Slack integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Review notifications, thread-based coordination, and workspace alerts.",
-      id: "intSlackProductDescription",
+      id: "rkFXYacQ39",
       description: "Slack integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Slack localization reviews | Hyperlocalise",
-      id: "intSlackMetaTitle",
+      id: "wD/LnxBnNk",
       description: "Slack integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Route localisation review requests, approvals, and launch blockers to the Slack channels that already own the work, without context switching.",
-      id: "intSlackMetaDescription",
+      id: "0MYqCSvf+O",
       description: "Slack integration marketing page meta description",
-    },
+    }),
   },
   crowdin: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Crowdin",
       id: "b1aqjjuIqX",
       description: "Crowdin TMS integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Browse Crowdin projects live. Reviewers and agents work from the current TMS state.",
-      id: "F63lYTb8dq",
+      id: "ML1dWj1JQA",
       description: "Crowdin TMS integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Keep Crowdin as your TMS. Review and launch in Hyperlocalise.",
-      id: "intCrowdinHeadline",
+      id: "PfVfey3YZP",
       description: "Crowdin integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Crowdin to browse projects, jobs, and translation data alongside native Hyperlocalise work.",
-        id: "intCrowdinOverview0",
+        id: "giaMFUqx9S",
         description: "Crowdin integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Project and job data is read live from Crowdin when you open it, so agents and reviewers always work from the latest source of truth.",
-        id: "intCrowdinOverview1",
+        id: "E1Ya6QN7ef",
         description: "Crowdin integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Crowdin",
-      id: "intCrowdinProductName",
+      id: "XRNI4Dorum",
       description: "Crowdin integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Live TMS project browsing, OAuth connections, and PAT-based setup.",
-      id: "intCrowdinProductDescription",
+      id: "pdm1AlnHJA",
       description: "Crowdin integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Crowdin integration for localization review | Hyperlocalise",
-      id: "intCrowdinMetaTitle",
+      id: "hpcyTZu9/Y",
       description: "Crowdin integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Keep Crowdin as your TMS. Hyperlocalise reads projects live and adds review, context, and GitHub or Slack launch workflows.",
-      id: "intCrowdinMetaDescription",
+      id: "r3oSwbd71i",
       description: "Crowdin integration marketing page meta description",
-    },
+    }),
   },
   lokalise: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Lokalise",
       id: "7bhDbepHzq",
       description: "Lokalise TMS integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "OAuth into Lokalise so projects, tasks, glossaries, and memories stay in view.",
-      id: "KsWSfbuaLd",
+      id: "qPBWqW8lPo",
       description: "Lokalise TMS integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Keep Lokalise. Add review, context, and launch tools on top.",
-      id: "intLokaliseHeadline",
+      id: "6sK66Lhx5K",
       description: "Lokalise integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Lokalise with user OAuth to browse projects, tasks, glossaries, and translation memories from Hyperlocalise.",
-        id: "intLokaliseOverview0",
+        id: "35XnJ41FFI",
         description: "Lokalise integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Keep external TMS context available to agents without forcing teams to abandon the tools they already use.",
-        id: "intLokaliseOverview1",
+        id: "9t0m9MvRHf",
         description: "Lokalise integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Lokalise",
-      id: "intLokaliseProductName",
+      id: "FG5D8mAHN2",
       description: "Lokalise integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "OAuth-backed TMS browsing for projects, tasks, and linguistic assets.",
-      id: "intLokaliseProductDescription",
+      id: "RZB90YddKz",
       description: "Lokalise integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Lokalise integration for localization workflows | Hyperlocalise",
-      id: "intLokaliseMetaTitle",
+      id: "f74EauXx1y",
       description: "Lokalise integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Keep Lokalise as your TMS. Connect with OAuth to browse projects, glossaries, and memories while review happens in Hyperlocalise.",
-      id: "intLokaliseMetaDescription",
+      id: "j6mGl2bs7Q",
       description: "Lokalise integration marketing page meta description",
-    },
+    }),
   },
   phrase: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Phrase",
       id: "PNU13RfDla",
       description: "Phrase TMS integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Connect Phrase with OAuth and browse projects and jobs from one place.",
-      id: "HsI1Rbh6Cp",
+      id: "lAVCRyjVJ+",
       description: "Phrase TMS integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Keep Phrase. Coordinate review without leaving Hyperlocalise.",
-      id: "intPhraseHeadline",
+      id: "NZwRWGRcPA",
       description: "Phrase integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Phrase to browse projects and jobs from Hyperlocalise using user OAuth.",
-        id: "intPhraseOverview0",
+        id: "DmbddKVG82",
         description: "Phrase integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Bring enterprise TMS structure into the same workspace where agents, reviewers, and launch owners coordinate work.",
-        id: "intPhraseOverview1",
+        id: "GTskRjLujU",
         description: "Phrase integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Phrase",
-      id: "intPhraseProductName",
+      id: "JuZuxsWpgz",
       description: "Phrase integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "OAuth-backed access to Phrase projects and localization jobs.",
-      id: "intPhraseProductDescription",
+      id: "kN3DYAl5oF",
       description: "Phrase integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Phrase TMS integration | Hyperlocalise",
-      id: "intPhraseMetaTitle",
+      id: "PviOg+fneJ",
       description: "Phrase integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Keep Phrase as your TMS. Connect with OAuth to browse projects and jobs while review and launch work happen in Hyperlocalise.",
-      id: "intPhraseMetaDescription",
+      id: "LywjSWRGm4",
       description: "Phrase integration marketing page meta description",
-    },
+    }),
   },
   smartling: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Smartling",
       id: "7nMUUnudcv",
       description: "Smartling TMS integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Give launch owners visibility on Smartling work without replacing the TMS.",
-      id: "4HsCO20k/1",
+      id: "eizudWzj+u",
       description: "Smartling TMS integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Keep Smartling for enterprise translation. Run review here.",
-      id: "intSmartlingHeadline",
+      id: "8DbMAdoChr",
       description: "Smartling integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Smartling support is designed for enterprise localization programs that need Hyperlocalise agents and review workflows on top of existing TMS infrastructure.",
-        id: "intSmartlingOverview0",
+        id: "lxbb8BpqGK",
         description: "Smartling integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Connect Smartling to keep large-scale translation operations visible inside the same workspace your launch team uses.",
-        id: "intSmartlingOverview1",
+        id: "8wCUwcIpZi",
         description: "Smartling integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Smartling",
-      id: "intSmartlingProductName",
+      id: "WfKqMVqayN",
       description: "Smartling integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Enterprise TMS connectivity for programs managed in Smartling.",
-      id: "intSmartlingProductDescription",
+      id: "5/1W4wa/pH",
       description: "Smartling integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Smartling enterprise localization integration | Hyperlocalise",
-      id: "intSmartlingMetaTitle",
+      id: "WO8ri0gDT+",
       description: "Smartling integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Keep Smartling as your enterprise TMS. Hyperlocalise adds AI review, product context, and launch visibility on top of the workflows you run.",
-      id: "intSmartlingMetaDescription",
+      id: "eXW1cHu3zH",
       description: "Smartling integration marketing page meta description",
-    },
+    }),
   },
   contentful: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Contentful",
       id: "msm7HmNNfJ",
       description: "Contentful CMS integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Connect a space so article translation stays tied to the entries you publish.",
-      id: "YrDOYyksrv",
+      id: "oYRnzf99bS",
       description: "Contentful CMS integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Translate Contentful entries and write drafts back",
-      id: "intContentfulHeadline",
+      id: "tx5sOiEB6m",
       description: "Contentful integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "The Contentful connector lets Hyperlocalise agents translate structured content and write drafts back into your space.",
-        id: "intContentfulOverview0",
+        id: "8Ml1kiEFp7",
         description: "Contentful integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Connect a space and environment so localization work stays tied to the CMS entries your marketing and product teams publish.",
-        id: "intContentfulOverview1",
+        id: "tM8WQRHyiR",
         description: "Contentful integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Contentful",
-      id: "intContentfulProductName",
+      id: "td+Jox9whZ",
       description: "Contentful integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Space connections, content-type targeting, and draft writeback.",
-      id: "intContentfulProductDescription",
+      id: "VP1/8+JnmY",
       description: "Contentful integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Contentful localization connector | Hyperlocalise",
-      id: "intContentfulMetaTitle",
+      id: "NK4veBOlNv",
       description: "Contentful integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Translate Contentful entries with review in Hyperlocalise, then write drafts back to the space you publish from.",
-      id: "intContentfulMetaDescription",
+      id: "eGynmzbOXu",
       description: "Contentful integration marketing page meta description",
-    },
+    }),
   },
   canva: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Canva",
-      id: "intCanvaName",
+      id: "yRmb8C+2a8",
       description: "Canva integration name",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Keep campaign visuals on the same review path as product copy.",
-      id: "intCanvaTagline",
+      id: "HSxDXLW4bX",
       description: "Canva integration short description",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Localise Canva creative without rebuilding the layout",
-      id: "intCanvaHeadline",
+      id: "T9ANM0G41m",
       description: "Canva integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Canva so Hyperlocalise can help teams localize design assets and campaign creative without rebuilding layouts from scratch.",
-        id: "intCanvaOverview0",
+        id: "EoPcCMifg0",
         description: "Canva integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Keep visual launch work inside the same localization operating system as your product copy and support content.",
-        id: "intCanvaOverview1",
+        id: "4rG+4/riKC",
         description: "Canva integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Canva",
-      id: "intCanvaProductName",
+      id: "fGiVrib2E/",
       description: "Canva integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Design asset localization and creative workflow connections.",
-      id: "intCanvaProductDescription",
+      id: "+/p5lS8LQI",
       description: "Canva integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Canva design localization | Hyperlocalise",
-      id: "intCanvaMetaTitle",
+      id: "WELB0mveDz",
       description: "Canva integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Localise Canva designs and campaign creative without rebuilding layouts, with the same review path as product copy.",
-      id: "intCanvaMetaDescription",
+      id: "QX8ce9HG+M",
       description: "Canva integration marketing page meta description",
-    },
+    }),
   },
   intercom: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Intercom",
-      id: "intIntercomName",
+      id: "P3fQ9FW/Lf",
       description: "Intercom integration name",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Localise articles and in-product messaging with the same review process as product strings.",
-      id: "intIntercomTagline",
+      id: "u3MusTo8jZ",
       description: "Intercom integration short description",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Keep help content current in every Intercom locale",
-      id: "intIntercomHeadline",
+      id: "I0I+NbN7mq",
       description: "Intercom integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Intercom so Hyperlocalise can help teams localize support articles, in-product messaging, and customer-facing content.",
-        id: "intIntercomOverview0",
+        id: "knVizFpJwY",
         description: "Intercom integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Keep customer experience work aligned with the same review and launch process used for product strings.",
-        id: "intIntercomOverview1",
+        id: "wVl/uQz8av",
         description: "Intercom integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Intercom",
-      id: "intIntercomProductName",
+      id: "sGWljZDBrt",
       description: "Intercom integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Support content localization and customer messaging workflows.",
-      id: "intIntercomProductDescription",
+      id: "JWMyOny/w6",
       description: "Intercom integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Intercom help center localization | Hyperlocalise",
-      id: "intIntercomMetaTitle",
+      id: "gv2+ZOPDv+",
       description: "Intercom integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Localise Intercom help articles and in-product messages with the same glossary, review, and publishing workflow as your product strings.",
-      id: "intIntercomMetaDescription",
+      id: "mQJwTeyUXY",
       description: "Intercom integration marketing page meta description",
-    },
+    }),
   },
   ahrefs: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Ahrefs",
-      id: "intAhrefsName",
+      id: "VK71rJ+LIG",
       description: "Ahrefs integration name",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Feed keyword and ranking context into locale-aware content planning.",
-      id: "intAhrefsTagline",
+      id: "V/C/cnwTIo",
       description: "Ahrefs integration short description",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Prioritise markets with Ahrefs search data, then localise",
-      id: "intAhrefsHeadline",
+      id: "SWxWCOHaDy",
       description: "Ahrefs integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Ahrefs to feed keyword research and ranking context into Hyperlocalise SEO workflows.",
-        id: "intAhrefsOverview0",
+        id: "vJ7bwLnPwB",
         description: "Ahrefs integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Help content and localization teams prioritize market-specific pages with real search data instead of guesswork.",
-        id: "intAhrefsOverview1",
+        id: "mrdExku23M",
         description: "Ahrefs integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Ahrefs",
-      id: "intAhrefsProductName",
+      id: "T4FOyHapvv",
       description: "Ahrefs integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "SEO research connections for locale-aware content planning.",
-      id: "intAhrefsProductDescription",
+      id: "CCFeyBfVhL",
       description: "Ahrefs integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Ahrefs SEO localization workflow | Hyperlocalise",
-      id: "intAhrefsMetaTitle",
+      id: "820HoYxyFv",
       description: "Ahrefs integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Use Ahrefs keyword and ranking data to choose which pages to localise first, then translate and review them for each market in Hyperlocalise.",
-      id: "intAhrefsMetaDescription",
+      id: "hl/wFeZdQ2",
       description: "Ahrefs integration marketing page meta description",
-    },
+    }),
   },
   semrush: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Semrush",
-      id: "intSemrushName",
+      id: "eKOzzKPAcM",
       description: "Semrush integration name",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Use keyword and competitive research to choose markets before translation starts.",
-      id: "intSemrushTagline",
+      id: "rwIwJbZFBf",
       description: "Semrush integration short description",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Localise the pages Semrush shows you are worth winning",
-      id: "intSemrushHeadline",
+      id: "NdI6By+WIp",
       description: "Semrush integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Semrush connections bring keyword, ranking, and competitive research into Hyperlocalise so launch teams can localize with search intent in mind.",
-        id: "intSemrushOverview0",
+        id: "nzcmXViOnc",
         description: "Semrush integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Use SEO signals to prioritize markets, pages, and content updates before translation work begins.",
-        id: "intSemrushOverview1",
+        id: "ZJ+xKL9d83",
         description: "Semrush integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Semrush",
-      id: "intSemrushProductName",
+      id: "WulLJunH0P",
       description: "Semrush integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "SEO intelligence for multilingual content planning and optimization.",
-      id: "intSemrushProductDescription",
+      id: "kvZcTnKeS0",
       description: "Semrush integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Semrush SEO localization workflow | Hyperlocalise",
-      id: "intSemrushMetaTitle",
+      id: "UHfy9Ji/Hm",
       description: "Semrush integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Use Semrush keyword and competitive research to pick the markets and pages worth localising, then translate and review them in Hyperlocalise.",
-      id: "intSemrushMetaDescription",
+      id: "CgfJ9tcZFO",
       description: "Semrush integration marketing page meta description",
-    },
+    }),
   },
   zernio: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Zernio",
-      id: "intZernioName",
+      id: "dhc916SFQ4",
       description: "Zernio integration name",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "After translation, create paid ads from one API instead of rebuilding campaigns per market.",
-      id: "intZernioTagline",
+      id: "N8YEormwaj",
       description: "Zernio integration short description",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Turn localised copy into ads across Meta, Google, and TikTok",
-      id: "intZernioHeadline",
+      id: "ryICg/TPBf",
       description: "Zernio integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Zernio connections let Hyperlocalise automations and agents create paid ads after translation, using one API for Meta, Google Ads, TikTok, LinkedIn, Pinterest, X, and OpenAI Ads.",
-        id: "intZernioOverview0",
+        id: "Z6e0MN7dHa",
         description: "Zernio integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Store an API key in Integrations, then add the Zernio tool on an automation or call zernio_* tools from the hosted MCP server.",
-        id: "intZernioOverview1",
+        id: "qBQ4HqxTC5",
         description: "Zernio integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Zernio",
-      id: "intZernioProductName",
+      id: "sar1sJNqd3",
       description: "Zernio integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Cross-platform ads creation for localized campaigns.",
-      id: "intZernioProductDescription",
+      id: "C2p8A96Oc/",
       description: "Zernio integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Zernio ads localization | Hyperlocalise",
-      id: "intZernioMetaTitle",
+      id: "n12NHj6jUE",
       description: "Zernio integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "After localisation, publish paid ads for every market across Meta, Google Ads, TikTok, LinkedIn, and more from one Zernio API connection.",
-      id: "intZernioMetaDescription",
+      id: "sgrZDaWSkj",
       description: "Zernio integration marketing page meta description",
-    },
+    }),
   },
   hyperlab: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Hyperlab",
       id: "dj/oJykkFj",
       description: "Built-in market experiments product name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Run copy and layout experiments per market without a separate feature-flag stack.",
-      id: "Rk8U85urY5",
+      id: "vF0CCPd1o4",
       description: "Built-in experiments product description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Test a locale change with some users before everyone sees it",
-      id: "intHyperlabHeadline",
+      id: "TRH8elK679",
       description: "Hyperlab integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Hyperlab is Hyperlocalise's built-in experimentation layer for testing localized experiences before full rollout.",
-        id: "intHyperlabOverview0",
+        id: "0QAU1caM3w",
         description: "Hyperlab integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Run controlled experiments on copy, layout, or market-specific variants without bolting on a separate feature-flag stack.",
-        id: "intHyperlabOverview1",
+        id: "YtKkE0ibCf",
         description: "Hyperlab integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Hyperlab",
-      id: "intHyperlabProductName",
+      id: "vsjngx8JmF",
       description: "Hyperlab integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Built-in experiments for localized product and content changes.",
-      id: "intHyperlabProductDescription",
+      id: "4nMnuwdJpC",
       description: "Hyperlab integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Hyperlab localization experiments | Hyperlocalise",
-      id: "intHyperlabMetaTitle",
+      id: "/ULZF9zmPr",
       description: "Hyperlab integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Test a localised change with a share of users before everyone sees it, then roll out the winner with Hyperlab, built into Hyperlocalise.",
-      id: "intHyperlabMetaDescription",
+      id: "meLcsEUrD0",
       description: "Hyperlab integration marketing page meta description",
-    },
+    }),
   },
   statsig: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Statsig",
-      id: "intStatsigName",
+      id: "Nn8RT2N7/e",
       description: "Statsig integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Run locale experiments and feature gates without leaving Hyperlocalise.",
-      id: "intStatsigTagline",
+      id: "pX9h9ckbAi",
       description: "Statsig integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Ship localised copy behind Statsig flags",
-      id: "intStatsigHeadline",
+      id: "yg2VtqjypI",
       description: "Statsig integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Statsig support will let teams run localized experiments and ship copy behind feature flags without leaving Hyperlocalise.",
-        id: "intStatsigOverview0",
+        id: "uyqM2ncba2",
         description: "Statsig integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "This connector is planned for teams that use Statsig for feature gates and A/B tests.",
-        id: "intStatsigOverview1",
+        id: "1W/e6zuJEa",
         description: "Statsig integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Statsig",
-      id: "intStatsigProductName",
+      id: "JAOooIFSVb",
       description: "Statsig integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Feature flags and experiment targeting for localized copy.",
-      id: "intStatsigProductDescription",
+      id: "Jwp8GnZ9g7",
       description: "Statsig integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Statsig localization experiments | Hyperlocalise",
-      id: "intStatsigMetaTitle",
+      id: "g7QVYg7sPN",
       description: "Statsig integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Coming soon: ship localised copy behind Statsig feature flags and experiments from Hyperlocalise, and measure how each market responds.",
-      id: "intStatsigMetaDescription",
+      id: "dBQYV6S9rF",
       description: "Statsig integration marketing page meta description",
-    },
+    }),
   },
   jira: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Jira",
       id: "i8B+GP5gs5",
       description: "Jira integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Keep localisation work visible next to the engineering tickets that block release.",
-      id: "jEkf8VDO5/",
+      id: "sqp2//GGpD",
       description: "Jira integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Turn translation blockers into Jira issues",
-      id: "intJiraHeadline",
+      id: "xPklzryTwd",
       description: "Jira integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Jira support will let teams create issues from translation blockers and keep localization tasks synchronized with engineering workflows.",
-        id: "intJiraOverview0",
+        id: "842hUmS9Rt",
         description: "Jira integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "This connector is planned for teams that coordinate launches through Atlassian.",
-        id: "intJiraOverview1",
+        id: "NH9okOB03a",
         description: "Jira integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Jira",
-      id: "intJiraProductName",
+      id: "jVf2IOmznI",
       description: "Jira integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Issue creation and workflow sync for localization blockers.",
-      id: "intJiraProductDescription",
+      id: "a1wSC0FKG9",
       description: "Jira integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Jira localization issue tracking | Hyperlocalise",
-      id: "intJiraMetaTitle",
+      id: "2SvRw0YeMm",
       description: "Jira integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Coming soon: create Jira issues from translation blockers so localisation work sits next to the tickets that block release.",
-      id: "intJiraMetaDescription",
+      id: "prsk8zzU8S",
       description: "Jira integration marketing page meta description",
-    },
+    }),
   },
   linear: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Linear",
       id: "NJJU5P3v/j",
       description: "Linear integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Keep launch work beside the rest of your product pipeline.",
-      id: "rponYzKMZ3",
+      id: "K/RE570kd/",
       description: "Linear integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Turn translation blockers into Linear issues",
-      id: "intLinearHeadline",
+      id: "ElILpHhT9z",
       description: "Linear integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Connect Linear so teams can turn translation blockers into tracked issues without losing product context.",
-        id: "intLinearOverview0",
+        id: "9/BGuE9sIG",
         description: "Linear integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Keep localization launch work visible beside the rest of your product delivery pipeline.",
-        id: "intLinearOverview1",
+        id: "77E4iyg5ow",
         description: "Linear integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Linear",
-      id: "intLinearProductName",
+      id: "tVGCUUFrcO",
       description: "Linear integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Issue sync for localization blockers and launch coordination.",
-      id: "intLinearProductDescription",
+      id: "gEfvCcgY+1",
       description: "Linear integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Linear localization issue tracking | Hyperlocalise",
-      id: "intLinearMetaTitle",
+      id: "tjz9+wGrCO",
       description: "Linear integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Turn translation blockers and review feedback into Linear issues so localisation work stays beside the rest of your product pipeline.",
-      id: "intLinearMetaDescription",
+      id: "yjH/kYkBqE",
       description: "Linear integration marketing page meta description",
-    },
+    }),
   },
   notion: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Notion",
       id: "geRgaRor6g",
       description: "Notion integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Import brand and market notes so drafts follow the docs your team already keeps.",
-      id: "m9ESiA+Ppw",
+      id: "9+Zl0o/z/c",
       description: "Notion integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Give agents your Notion style guides",
-      id: "intNotionHeadline",
+      id: "+SoSXgdk9p",
       description: "Notion integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Notion support will let Hyperlocalise import style guides, glossary notes, and market guidance directly from your team's knowledge base.",
-        id: "intNotionOverview0",
+        id: "Xbj9kdF3Ho",
         description: "Notion integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Give agents the brand and market context they need without copying docs into yet another system.",
-        id: "intNotionOverview1",
+        id: "9+aQ0tQHVp",
         description: "Notion integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Notion",
-      id: "intNotionProductName",
+      id: "X9LUUmYqLK",
       description: "Notion integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Guideline and knowledge imports for agent context.",
-      id: "intNotionProductDescription",
+      id: "d5w0xpPvM7",
       description: "Notion integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Notion style guide import for localization | Hyperlocalise",
-      id: "intNotionMetaTitle",
+      id: "Ml2QPuP0Ub",
       description: "Notion integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Import Notion style guides, glossaries, and market notes so every localisation draft follows the documentation your team already keeps.",
-      id: "intNotionMetaDescription",
+      id: "0D9HzL56E9",
       description: "Notion integration marketing page meta description",
-    },
+    }),
   },
   resend: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Resend",
       id: "mP2HNF+0n+",
       description: "Resend integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Keep transactional email on the translation memory and review history behind it.",
-      id: "HYHV9OorEn",
+      id: "+6gcDbrgXi",
       description: "Resend integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Send reviewed copy through Resend",
-      id: "intResendHeadline",
+      id: "JQBMUvJ47N",
       description: "Resend integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Resend support will let teams send localized transactional email from the same workspace where copy is reviewed and approved.",
-        id: "intResendOverview0",
+        id: "L7RK+vOCAe",
         description: "Resend integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "Keep email launch work connected to the translation memory and review history behind it.",
-        id: "intResendOverview1",
+        id: "U/KCTSgTdo",
         description: "Resend integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Resend",
-      id: "intResendProductName",
+      id: "yQmsspgIs4",
       description: "Resend integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Localized transactional email delivery.",
-      id: "intResendProductDescription",
+      id: "k0SsILDpzM",
       description: "Resend integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Resend transactional email localization | Hyperlocalise",
-      id: "intResendMetaTitle",
+      id: "fyjdKMkcoc",
       description: "Resend integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Send reviewed, localised transactional email through Resend from the same workspace that holds memory and glossary.",
-      id: "intResendMetaDescription",
+      id: "ms8MEN2lBb",
       description: "Resend integration marketing page meta description",
-    },
+    }),
   },
   "projects-files": {
-    name: {
+    name: defineMessage({
       defaultMessage: "Projects & files",
       id: "sPnHTuWYkS",
       description: "Built-in translation workspace name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Manage translations, jobs, and memories in Hyperlocalise without an external TMS.",
       id: "M+1IVHnYL6",
       description: "Built-in translation workspace description on the integrations page",
-    },
+    }),
   },
   "microsoft-teams": {
-    name: {
+    name: defineMessage({
       defaultMessage: "Microsoft Teams",
       id: "Brot+npjjF",
       description: "Microsoft Teams integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Coordinate localization reviews from Microsoft Teams workspaces.",
       id: "hMoO98tftt",
       description: "Microsoft Teams integration description on the integrations page",
-    },
+    }),
   },
   "google-drive": {
-    name: {
+    name: defineMessage({
       defaultMessage: "Google Drive",
       id: "EQ48eGG7/X",
       description: "Google Drive integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Import brand guidelines and style docs from Google Drive.",
       id: "EgJBlBjf3r",
       description: "Google Drive integration description on the integrations page",
-    },
+    }),
   },
   sharepoint: {
-    name: {
+    name: defineMessage({
       defaultMessage: "SharePoint",
       id: "LxzxKCrG8Q",
       description: "SharePoint integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Import localization guidance from SharePoint.",
       id: "YgXBEI+WDA",
       description: "SharePoint integration description on the integrations page",
-    },
+    }),
   },
   braze: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Braze",
       id: "xbozAAPBGJ",
       description: "Braze integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Localize Braze email templates and Content Blocks. Campaigns and Canvas are upcoming.",
-      id: "eENPAn2kRY",
+      id: "Yb4Y1JetMA",
       description: "Braze integration description on the integrations page",
-    },
+    }),
   },
   iterable: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Iterable",
       id: "RG2VP91ErR",
       description: "Iterable integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Localize Iterable email, in-app, push, and SMS templates plus snippets.",
-      id: "SO48T+V4po",
+      id: "mmB4B2qHuo",
       description: "Iterable integration description on the integrations page",
-    },
+    }),
   },
   "customer-io": {
-    name: {
+    name: defineMessage({
       defaultMessage: "Customer.io",
       id: "UI13YDnUPd",
       description: "Customer.io integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Localize behavioral email and in-app messages in Customer.io.",
       id: "qCIzGw7LDA",
       description: "Customer.io integration description on the integrations page",
-    },
+    }),
   },
   hubspot: {
-    name: {
+    name: defineMessage({
       defaultMessage: "HubSpot",
       id: "KxUwuBv/S/",
       description: "HubSpot integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Localize emails, forms, blog posts, landing pages, and website pages in HubSpot.",
       id: "bfBd1OoAHf",
       description: "HubSpot integration description on the integrations page",
-    },
+    }),
   },
   mailchimp: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Mailchimp",
       id: "VNOmqIMmQh",
       description: "Mailchimp integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Localize Mailchimp campaigns and code-your-own HTML templates.",
-      id: "uzxy3XOTGJ",
+      id: "kRqXYaQzci",
       description: "Mailchimp integration description on the integrations page",
-    },
+    }),
   },
   loops: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Loops",
       id: "YCRoGFQJBc",
       description: "Loops integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Localize product emails and customer messaging in Loops.",
       id: "/I4cav3gE2",
       description: "Loops integration description on the integrations page",
-    },
+    }),
   },
   sendgrid: {
-    name: {
+    name: defineMessage({
       defaultMessage: "SendGrid",
       id: "RrWEsf3aht",
       description: "SendGrid integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Send localized transactional email through SendGrid.",
       id: "YoR3hQqYL1",
       description: "SendGrid integration description on the integrations page",
-    },
+    }),
   },
   atlassian: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Atlassian",
-      id: "intAtlassianName",
+      id: "vE6lC1BxCX",
       description: "Atlassian integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Connect Jira, Confluence, and other Atlassian Cloud APIs.",
-      id: "intAtlassianTagline",
+      id: "nXDAf5NgvO",
       description: "Atlassian integration description on the integrations page",
-    },
+    }),
   },
   webflow: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Webflow",
-      id: "intWebflowName",
+      id: "RAw6urbwKQ",
       description: "Webflow integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Localize Webflow sites, CMS collections, and published pages.",
-      id: "intWebflowTagline",
+      id: "13Hx3/giu2",
       description: "Webflow integration description on the integrations page",
-    },
+    }),
   },
   storyblok: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Storyblok",
-      id: "intStoryblokName",
+      id: "OcDYLLIJfK",
       description: "Storyblok integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Localize Storyblok stories with field-level translations.",
-      id: "intStoryblokTagline",
+      id: "XZbfIiLtye",
       description: "Storyblok integration description on the integrations page",
-    },
+    }),
   },
   sanity: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Sanity",
-      id: "intSanityName",
+      id: "NIJzyoV/zv",
       description: "Sanity integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Localize Sanity documents, datasets, and content models.",
-      id: "intSanityTagline",
+      id: "fw2eQs/lEU",
       description: "Sanity integration description on the integrations page",
-    },
-    headline: {
+    }),
+    headline: defineMessage({
       defaultMessage: "Translate Sanity documents and write locale drafts back",
-      id: "intSanityHeadline",
+      id: "K8a10YRAPE",
       description: "Sanity integration marketing page headline",
-    },
+    }),
     overview: [
-      {
+      defineMessage({
         defaultMessage:
           "Editors translate the open document or a selection of documents from Sanity Studio with the Hyperlocalise plugin, then apply the locale drafts.",
-        id: "intSanityOverview0",
+        id: "IicWTqLNE2",
         description: "Sanity integration marketing overview paragraph",
-      },
-      {
+      }),
+      defineMessage({
         defaultMessage:
           "For bulk work, an automation imports the document types you choose from a dataset. Your team translates and reviews them in Hyperlocalise, then pushes approved translations back as drafts.",
-        id: "intSanityOverview1",
+        id: "oU+yqcVIo2",
         description: "Sanity integration marketing overview paragraph",
-      },
+      }),
     ],
-    productName: {
+    productName: defineMessage({
       defaultMessage: "Sanity",
-      id: "intSanityProductName",
+      id: "d58QPqwYPj",
       description: "Sanity integration product name on marketing detail page",
-    },
-    productDescription: {
+    }),
+    productDescription: defineMessage({
       defaultMessage: "Studio plugin, dataset imports, and locale draft writeback.",
-      id: "intSanityProductDescription",
+      id: "EvosppVkdU",
       description: "Sanity integration product description on marketing detail page",
-    },
-    metadataTitle: {
+    }),
+    metadataTitle: defineMessage({
       defaultMessage: "Sanity localization plugin and connector | Hyperlocalise",
-      id: "intSanityMetaTitle",
+      id: "xLk1ibnRGY",
       description: "Sanity integration marketing page meta title",
-    },
-    metadataDescription: {
+    }),
+    metadataDescription: defineMessage({
       defaultMessage:
         "Translate Sanity documents from Studio or in bulk with review in Hyperlocalise, then write locale drafts back to your dataset.",
-      id: "intSanityMetaDescription",
+      id: "uJVPf2x2Ze",
       description: "Sanity integration marketing page meta description",
-    },
+    }),
   },
   similarweb: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Similarweb",
-      id: "intSimilarwebName",
+      id: "2Qgl4NGNg8",
       description: "Similarweb integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Bring market and traffic research into locale-aware SEO workflows.",
-      id: "intSimilarwebTagline",
+      id: "CDuRVKoSsA",
       description: "Similarweb integration description on the integrations page",
-    },
+    }),
   },
   "google-search-console": {
-    name: {
+    name: defineMessage({
       defaultMessage: "Google Search Console",
-      id: "intGoogleSearchConsoleName",
+      id: "1SCGSV+4tg",
       description: "Google Search Console integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Connect Search Console to import clicks, impressions, and queries for claimed domains.",
-      id: "intGoogleSearchConsoleTagline",
+      id: "iJafNKgVVz",
       description: "Google Search Console integration description on the integrations page",
-    },
+    }),
   },
   pages: {
-    name: {
+    name: defineMessage({
       defaultMessage: "Pages",
       id: "WYPwI9kUrL",
       description: "Built-in pages integration name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage: "Create, edit, and publish localized pages from Hyperlocalise.",
       id: "ZQP7LGFxPh",
       description: "Built-in content integration description on the integrations page",
-    },
+    }),
   },
   hyperseo: {
-    name: {
+    name: defineMessage({
       defaultMessage: "HyperSEO",
       id: "l2rdlltKQu",
       description: "Built-in SEO product name on the integrations page",
-    },
-    tagline: {
+    }),
+    tagline: defineMessage({
       defaultMessage:
         "Keyword research, rankings, technical SEO, content optimization, and locale-aware audits built into Hyperlocalise.",
       id: "1VHN7KiWQG",
       description: "Built-in SEO product description on the integrations page",
-    },
+    }),
   },
 } as const satisfies Record<string, IntegrationCopyDescriptors>;
 

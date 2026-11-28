@@ -61,15 +61,16 @@ export function getIntegrationsIndexCopy(locale: string) {
 
   return {
     headline: intl.formatMessage({
-      defaultMessage: "Integrations",
-      id: "62OptINLHU",
+      defaultMessage: "Localization integrations for your code, TMS, and content stack",
+      id: "YFVrNBSl45",
       description: "Primary headline on the marketing integrations marketplace index",
     }),
     subcopy: intl.formatMessage({
       defaultMessage:
-        "Discover, connect, and manage the systems your team uses for source content, translation, and launch workflows.",
-      id: "OsicY6Olwf",
-      description: "Supporting copy under the integrations marketplace headline",
+        "Hyperlocalise connects to the repositories, translation management systems, CMSs, and team tools you already use. It checks string changes before release, keeps your TMS as the system of record, and sends review work to the people who own it.",
+      id: "CulkPJ0SoU",
+      description:
+        "Answer-first intro under the integrations marketplace headline explaining where Hyperlocalise fits in the stack",
     }),
     searchPlaceholder: intl.formatMessage({
       defaultMessage: "Search integrations",
@@ -93,14 +94,14 @@ export function getIntegrationsIndexCopy(locale: string) {
     }),
     metadata: {
       title: intl.formatMessage({
-        defaultMessage: "Integrations | Hyperlocalise",
-        id: "d4hAcq1zeS",
+        defaultMessage: "Localization integrations for code, TMS and CMS | Hyperlocalise",
+        id: "5lPtGa9LdG",
         description: "Meta title for the marketing integrations marketplace index",
       }),
       description: intl.formatMessage({
         defaultMessage:
-          "Connect GitHub, Slack, Crowdin, Contentful, and more to Hyperlocalise for agent-native localisation workflows.",
-        id: "Y6emDnJZjf",
+          "Connect Hyperlocalise to GitHub, GitLab, Slack, Crowdin, Lokalise, Contentful, and Sanity. Keep your TMS and catch missing translations before release.",
+        id: "CB9pLq7u66",
         description: "Meta description for the marketing integrations marketplace index",
       }),
     },
@@ -217,11 +218,6 @@ export function getIntegrationDetailCopy(locale: string) {
       id: "MvleTlgom0",
       description: "Heading for related integrations on the detail page",
     }),
-    docsLink: intl.formatMessage({
-      defaultMessage: "Documentation",
-      id: "rEDnl3jroe",
-      description: "External link label to integration documentation",
-    }),
     comingSoonLabel: intl.formatMessage({
       defaultMessage: "Coming soon",
       id: "lgEi9eqa79",
@@ -276,4 +272,16 @@ export function getIntegrationCtaCopy(locale: string, integrationName?: string) 
     primaryCtaLabel: copy.requestDemoCta,
     secondaryCtaLabel: copy.finalCtaSecondaryLabel,
   };
+}
+
+export function getIntegrationDocsLinkLabel(locale: string, integrationName: string) {
+  return getIntlShape(locale).formatMessage(
+    {
+      defaultMessage: "{integrationName} setup guide",
+      id: "tui0WvBHVy",
+      description:
+        "External link label from an integration marketing page to its documentation, for example 'GitHub setup guide'",
+    },
+    { integrationName },
+  );
 }
