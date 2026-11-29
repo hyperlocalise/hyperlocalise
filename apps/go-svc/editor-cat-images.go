@@ -985,14 +985,14 @@ func (api *editorCatAPI) readEditorCatStoredFile(ctx context.Context, organizati
 		}
 		return nil, "", "", err
 	}
-	if api.objects == nil {
-		return nil, "", "", editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
-	}
-	store, err := api.objects.Resolve(location)
+	store, err := api.resolveStoredFileStore(location)
 	if err != nil {
 		return nil, "", "", err
 	}
 	body, _, err := store.Get(ctx, key)
+	if errors.Is(err, objectstore.ErrNotFound) {
+		return nil, "", "", editorCatFailure(404, "file_not_found", "File not found")
+	}
 	if err != nil {
 		return nil, "", "", editorCatFailure(400, "source_bytes_missing", "Source image bytes are missing")
 	}

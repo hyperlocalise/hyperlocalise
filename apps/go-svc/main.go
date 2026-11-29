@@ -19,6 +19,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/workos/workos-go/v10"
@@ -245,6 +246,15 @@ func main() {
 	h.glossaries.objects = h.objects
 	h.memories.objects = h.objects
 	h.contentEditor.objects = h.objects
+	blobs, blobErr := vercelblob.FromEnv()
+	if blobErr != nil {
+		log.Fatalf("configure Vercel Blob: %v", blobErr)
+	}
+	if blobs != nil {
+		h.contentEditor.blobs = blobs
+	} else {
+		slog.Warn("vercel blob reads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+	}
 	h.contentEditor.ai = h.irisGeneration
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {

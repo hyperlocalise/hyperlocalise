@@ -34,6 +34,8 @@ type editorCatAPI struct {
 	pool       dictionaryPool
 	membership func(context.Context, string) (*workos.UserOrganizationMembership, error)
 	objects    *objectstore.Registry
+	// blobs reads stored_files the web app wrote to Vercel Blob (storage_provider vercel_blob).
+	blobs objectstore.Store
 	// ai serves the text model, AI feature gating, and usage metering for the
 	// native recommendation route. Nil in tests that do not touch it.
 	ai *irisGenerationAPI
