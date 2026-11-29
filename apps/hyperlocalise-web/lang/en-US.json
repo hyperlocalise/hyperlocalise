@@ -4075,6 +4075,10 @@
     "defaultMessage": "Manage billing",
     "description": "Permission row for managing billing"
   },
+  "2mQtp6qhAf": {
+    "defaultMessage": "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and MQM quality scoring. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Smartling page"
+  },
   "2mcGAlQ7te": {
     "defaultMessage": "No pending actions right now. Start a new request or browse projects when you’re ready to continue.",
     "description": "Dashboard hero description when there are no pending actions"
@@ -4694,10 +4698,6 @@
   "3XuC0y19/o": {
     "defaultMessage": "Copy localized with brand glossary",
     "description": "Canva workflow step label"
-  },
-  "3YA67FR379": {
-    "defaultMessage": "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment gets an AI quality estimate, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page"
   },
   "3YLVJ7RPgz": {
     "defaultMessage": "Languages",
@@ -19179,6 +19179,10 @@
     "defaultMessage": "Could not update watch settings",
     "description": "Toast shown when watch or unwatch fails"
   },
+  "L+EF93kisd": {
+    "defaultMessage": "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment is scored with MQM: AI marks each error by type and severity, and reviewers can add or reclassify errors. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page"
+  },
   "L+YqXrfYaG": {
     "defaultMessage": "Overwrite Sanity drafts when the remote target is newer.",
     "description": "Explains the selected automation overwrites newer Sanity drafts on push"
@@ -23030,10 +23034,6 @@
   "PVGWkq3I0n": {
     "defaultMessage": "Copy from",
     "description": "Label for the branch to clone from"
-  },
-  "PVPfNtHcQQ": {
-    "defaultMessage": "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an AI quality estimate, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the DeepL page"
   },
   "PVV5kzeiKe": {
     "defaultMessage": "Chat string translation",
@@ -29315,10 +29315,6 @@
     "defaultMessage": "Give product and engineering teams visibility into localization blockers.",
     "description": "Jira capability description"
   },
-  "XAoJ4OX+Hl": {
-    "defaultMessage": "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and AI quality estimates. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Smartling page"
-  },
   "XAv/tvkT+9": {
     "defaultMessage": "Customer engagement",
     "description": "Integrations page section heading for customer engagement tools"
@@ -30226,10 +30222,6 @@
   "YDpITGOpDT": {
     "defaultMessage": "Unassigned",
     "description": "Assignee picker option to clear the assignee"
-  },
-  "YDrQ3rX2+0": {
-    "defaultMessage": "Projects, an editor, translation memory, glossaries, branches, AI quality estimates, review tasks, vendor access and rate cards.",
-    "description": "Compare page description of the complete TMS strength on TMS pages"
   },
   "YEHmCLlYeR": {
     "defaultMessage": "AI Engine",
@@ -33971,6 +33963,10 @@
     "defaultMessage": "Start your team in minutes. No credit card required.",
     "description": "Guideline mock UI after copy example"
   },
+  "cqX4+FFwAl": {
+    "defaultMessage": "Projects, an editor, translation memory, glossaries, branches, MQM quality scoring, review tasks, vendor access and rate cards.",
+    "description": "Compare page description of the complete TMS strength on TMS pages"
+  },
   "cqaNRGucU0": {
     "defaultMessage": "Activity could not be loaded.",
     "description": "Activity load error"
@@ -36447,6 +36443,10 @@
     "defaultMessage": "No saved versions yet. Versions are kept from the next save onward.",
     "description": "Shown when a translation has no saved versions"
   },
+  "fYLIlUXdTG": {
+    "defaultMessage": "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment is scored with MQM, with errors marked by AI and reviewers, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page"
+  },
   "fYLfw9YZEc": {
     "defaultMessage": "Archive",
     "description": "Button to archive an experiment"
@@ -36734,6 +36734,10 @@
   "fut6xXSrSN": {
     "defaultMessage": "Push {count, plural, one {# template} other {# templates}}",
     "description": "Confirm pushing the selected Braze templates as locale copies"
+  },
+  "fvRjv17RlA": {
+    "defaultMessage": "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an MQM quality score from AI-marked errors, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the DeepL page"
   },
   "fvXYWA/jR+": {
     "defaultMessage": "Task description preview",
@@ -38202,10 +38206,6 @@
   "hcruMp/+is": {
     "defaultMessage": "Connect {integration} in <link>Integrations</link>",
     "description": "A still-needed step: an integration a skill needs is not connected"
-  },
-  "hctHzaELU6": {
-    "defaultMessage": "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment gets an AI quality estimate. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page"
   },
   "hd2FQfv1tG": {
     "defaultMessage": "Run first scan",
@@ -40735,6 +40735,10 @@
     "defaultMessage": "Create team",
     "description": "Button to open the create team dialog"
   },
+  "kfFa2w5AUa": {
+    "defaultMessage": "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, MQM quality scoring, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Phrase page"
+  },
   "kfPXpCYidI": {
     "defaultMessage": "Bold, stylised images",
     "description": "Card summary for the Grok Imagine 2.0 image model on the pricing page"
@@ -41982,10 +41986,6 @@
   "m872VstnSl": {
     "defaultMessage": "Redid the latest change",
     "description": "Notice after an undone step was put back when nothing is known about it"
-  },
-  "m8DjFtqfAI": {
-    "defaultMessage": "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, AI quality estimates, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Phrase page"
   },
   "m8NpAC200k": {
     "defaultMessage": "QA reports run on native projects. Provider jobs are not scanned here.",
@@ -49579,10 +49579,6 @@
     "defaultMessage": "Every locale is live",
     "description": "help-center-localisation use case page: scenario › events › #4 › title"
   },
-  "v7i4pUBGx0": {
-    "defaultMessage": "Rule-based QA plus an AI quality estimate for every segment, with findings you review and turn into issues.",
-    "description": "Compare table Hyperlocalise cell for quality checks and scoring"
-  },
   "v8/Eb3C3P6": {
     "defaultMessage": "Iris is free to download and install. Generating images, video and audio uses AI credit, which paid plans include from $20 a month. The pricing page lists the rate for every model.",
     "description": "Iris page FAQ answer about price"
@@ -51182,6 +51178,10 @@
   "wz/8hP0meZ": {
     "defaultMessage": "Hide selected",
     "description": "Bulk action to hide selected native CAT source strings from translation jobs"
+  },
+  "wzPJWqUJTS": {
+    "defaultMessage": "Rule-based QA plus MQM scoring. AI marks each error by type and severity, reviewers add or reclassify errors, and the score updates as you review.",
+    "description": "Compare table Hyperlocalise cell for quality checks and scoring"
   },
   "wzRJGWlWN6": {
     "defaultMessage": "Locales",
