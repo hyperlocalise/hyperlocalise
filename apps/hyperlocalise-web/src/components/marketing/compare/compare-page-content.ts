@@ -12,17 +12,21 @@
  */
 import {
   COMPARE_PILLAR_ORDER,
-  COMPARE_PILLAR_ROWS,
   compareCategoryCopy,
   compareCompetitorCopy,
   comparePillarCopy,
-  compareRowCopy,
   compareTogetherSteps,
   type CompareCategory,
   type ComparePillarKey,
-  type CompareRowKey,
   type CompareSlug,
 } from "@/components/marketing/compare/compare-page-content.copy";
+import {
+  COMPARE_PILLAR_ROWS,
+  compareCompetitorCells,
+  compareRowCopy,
+  type CompareRowKey,
+  type CompareSupport,
+} from "@/components/marketing/compare/compare-page-rows.copy";
 import {
   compareCategoryDiscussion,
   compareCompetitorDiscussion,
@@ -31,7 +35,7 @@ import type { MessageDescriptor } from "@formatjs/intl";
 
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
-export type { CompareCategory, ComparePillarKey, CompareRowKey, CompareSlug };
+export type { CompareCategory, ComparePillarKey, CompareRowKey, CompareSlug, CompareSupport };
 
 /** When the claims about other products were last checked against their public sites. */
 export const COMPARE_REVIEWED_ON = "2026-11-29";
@@ -103,6 +107,7 @@ export type CompareRow = {
   label: string;
   hyperlocalise: string;
   competitor: string;
+  competitorSupport: CompareSupport;
 };
 
 export type ComparePillar = {
@@ -180,7 +185,8 @@ function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
       key: rowKey,
       label: intl.formatMessage(compareRowCopy[rowKey].label),
       hyperlocalise: intl.formatMessage(compareRowCopy[rowKey].hyperlocalise),
-      competitor: intl.formatMessage(competitorCopy.cells[rowKey]),
+      competitor: intl.formatMessage(compareCompetitorCells[entry.slug][rowKey].note),
+      competitorSupport: compareCompetitorCells[entry.slug][rowKey].support,
     })),
   }));
 
@@ -403,6 +409,26 @@ export function getCompareDetailCopy(locale: string, competitorName: string) {
       id: "GzpX7W3AI7",
       description: "Label above the paragraph describing the Hyperlocalise approach in one pillar",
     }),
+    supportLabels: {
+      yes: intl.formatMessage({
+        defaultMessage: "Yes",
+        id: "wMBzZ1391i",
+        description:
+          "Accessible label for a compare table cell where the product covers the feature",
+      }),
+      partial: intl.formatMessage({
+        defaultMessage: "Partly",
+        id: "zAAFcXnuSB",
+        description:
+          "Accessible label for a compare table cell where the product partly covers the feature",
+      }),
+      no: intl.formatMessage({
+        defaultMessage: "Not listed",
+        id: "3TmQkI/Dh2",
+        description:
+          "Accessible label for a compare table cell where the feature isn't listed for the product",
+      }),
+    } satisfies Record<CompareSupport, string>,
     takeawayLabel: intl.formatMessage({
       defaultMessage: "Takeaway",
       id: "rUSBAl+/yI",

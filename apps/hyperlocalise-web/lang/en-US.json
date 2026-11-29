@@ -11,10 +11,6 @@
     "defaultMessage": "No description",
     "description": "Empty state message when a markdown description preview has no content"
   },
-  "++HhsPw6xA": {
-    "defaultMessage": "Hyperlocalise checks drafts against your legal and compliance documents with citations, blocks publishing until owners resolve critical findings, and routes regulated copy to the right reviewers by market.",
-    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Phrase page"
-  },
   "++MP4qRhvG": {
     "defaultMessage": "Download the Iris file, open it from your Downloads folder, then drag Iris into Applications. Iris updates itself when a new version ships.",
     "description": "Iris page FAQ answer about installing the Mac app"
@@ -59,13 +55,13 @@
     "defaultMessage": "Settings",
     "description": "Tab label for automation settings"
   },
+  "+0eFGBvsDG": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Crowdin cell for presets for regulated content"
+  },
   "+0iMxWNkSS": {
     "defaultMessage": "Language",
     "description": "Row label for the Crowdin language on a provider job"
-  },
-  "+1DJwb9wqf": {
-    "defaultMessage": "Smartling's linguists work with style guides and visual context, so cultural judgement comes from the people doing the translation and from your reviewers.",
-    "description": "Compare page discussion of how Smartling handles cultural adaptation"
   },
   "+1MdqtQjmp": {
     "defaultMessage": "Choose a REST cluster",
@@ -155,10 +151,6 @@
     "defaultMessage": "Reason for ignoring",
     "description": "QA review: reason"
   },
-  "+644xmFLH1": {
-    "defaultMessage": "Yes. Hyperlocalise is a full TMS with projects, a translation editor, translation memory and glossaries. Move translation over in one go, or connect Crowdin first and switch when you're ready.",
-    "description": "Compare page FAQ answer for Hyperlocalise vs Crowdin"
-  },
   "+67AlzLOTA": {
     "defaultMessage": "Flow",
     "description": "Node picker category for looping and flow nodes"
@@ -170,10 +162,6 @@
   "+6gcDbrgXi": {
     "defaultMessage": "Keep transactional email on the translation memory and review history behind it.",
     "description": "Resend integration description on the integrations page"
-  },
-  "+76TIS7XeF": {
-    "defaultMessage": "Hyperlocalise gives you a full TMS plus campaigns, creative and legal review for every market, so product and marketing launch together. Use it as your TMS, or connect Lokalise and add the market layer on top.",
-    "description": "Compare page verdict paragraph on the Lokalise page"
   },
   "+7Ium7kICt": {
     "defaultMessage": "Zernio connection saved.",
@@ -195,6 +183,10 @@
     "defaultMessage": "{input} input · {output} output · {other} cache and reasoning",
     "description": "Detail under the tokens card: the token counts, already formatted"
   },
+  "+970pfpcNm": {
+    "defaultMessage": "Multilingual SEO is sold as a service.",
+    "description": "Compare table Smartling cell for search research for each market"
+  },
   "+A4wJ1M5iF": {
     "defaultMessage": "Which words",
     "description": "Accessible name of the switch between words that arrived and words finished"
@@ -210,10 +202,6 @@
   "+CRu8NfvtB": {
     "defaultMessage": "JSON",
     "description": "JSON format option for a CDN distribution"
-  },
-  "+DZhTMjFxR": {
-    "defaultMessage": "Adapting creative to a market is left to translators and reviewers.",
-    "description": "Compare table Lokalise cell for adapting creative for each market"
   },
   "+Dso3VFqcL": {
     "defaultMessage": "A few things\nyou might ask.",
@@ -346,10 +334,6 @@
   "+NsjaCC9pk": {
     "defaultMessage": "Start a free workspace or book a demo, and see your next article update reach every locale in hours instead of weeks.",
     "description": "help-center-localisation use case page: cta › body"
-  },
-  "+OGYfEDRjr": {
-    "defaultMessage": "Hyperlocalise checks drafts against your legal and compliance documents, cites the source for each finding, routes regulated copy to reviewers and blocks publishing until issues are resolved.",
-    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the DeepL page"
   },
   "+PjGZL4Kq1": {
     "defaultMessage": "Ignore because",
@@ -543,6 +527,10 @@
     "defaultMessage": "Search or paste a REST endpoint",
     "description": "Search field placeholder for filtering Braze REST clusters by key or URL"
   },
+  "+agqEG7T3i": {
+    "defaultMessage": "Tasks with review steps, and vendor teams.",
+    "description": "Compare table Lokalise cell for review workflow and vendors"
+  },
   "+auDy+Mwce": {
     "defaultMessage": "—",
     "description": "Placeholder when a usage feature has no reset date"
@@ -663,10 +651,6 @@
     "defaultMessage": "Hour (in the schedule's time zone)",
     "description": "Label for schedule hour field; the hour is read in the time zone picked below it"
   },
-  "+j6tBqbNWE": {
-    "defaultMessage": "QA checks cover placeholders, length and consistency. Checking against your own legal documents isn't a core feature.",
-    "description": "Compare table Crowdin cell for checks against legal documents"
-  },
   "+jUwPCSypy": {
     "defaultMessage": "{count} of {maxLength} characters used",
     "description": "Accessible label for the CAT target translation character counter"
@@ -754,6 +738,10 @@
   "+rmN8L+YLt": {
     "defaultMessage": "Open in {providerKind}",
     "description": "Link label to open the job in the external TMS provider"
+  },
+  "+rt+dY7w3h": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for scheduled compliance audits"
   },
   "+sdjaNzt1g": {
     "defaultMessage": "Export",
@@ -902,10 +890,6 @@
   "/0FWG2SoFG": {
     "defaultMessage": "{displayName} saved. Connect your Crowdin token to continue.",
     "description": "Toast after saving Crowdin PAT settings when user token is still required"
-  },
-  "/0W4wSwqfY": {
-    "defaultMessage": "Crowdin is strong on language. Translators get a capable editor with translation memory, glossaries, and machine and AI translation, and Crowdin connects to a wide range of repositories, CMSs and design tools. Its community features also make it a popular choice for open-source projects that translate with volunteers.",
-    "description": "Compare page discussion of how Crowdin handles language work"
   },
   "/0aHJPSP9g": {
     "defaultMessage": "Actions for {projectName}",
@@ -1139,10 +1123,6 @@
     "defaultMessage": "Warnings",
     "description": "QA findings severity filter option for warnings"
   },
-  "/HyW+zOEzy": {
-    "defaultMessage": "Style guides, visual context and comments for translators.",
-    "description": "Compare table Smartling cell for market context in every draft"
-  },
   "/I4cav3gE2": {
     "defaultMessage": "Localize product emails and customer messaging in Loops.",
     "description": "Loops integration description on the integrations page"
@@ -1170,6 +1150,10 @@
   "/Kp0jW/NO6": {
     "defaultMessage": "Error",
     "description": "Section heading for tool error output"
+  },
+  "/LCgit067k": {
+    "defaultMessage": "A full TMS like Lokalise, plus repo-aware AI, market research, compliance checks and native creative localisation.",
+    "description": "Compare index card summary for Hyperlocalise vs Lokalise"
   },
   "/LUmtjuJsT": {
     "defaultMessage": "Yes. Schedule a daily Automation to check product copy and live pages against the connected guideline files. Reviewers see the flags in the morning.",
@@ -1306,6 +1290,10 @@
   "/UqhyMEBOR": {
     "defaultMessage": "Error banner",
     "description": "Segment context label for error banner strings in the CAT mock"
+  },
+  "/V+pwbP4s9": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Crowdin cell for the live-site localisation audit"
   },
   "/VCDNxDquX": {
     "defaultMessage": "Save",
@@ -1618,10 +1606,6 @@
   "/v8UgBZCqG": {
     "defaultMessage": "Spanish (Argentina)",
     "description": "Display name for BCP-47 locale es-AR"
-  },
-  "/vk4oZ1rpZ": {
-    "defaultMessage": "Automated quality checks and scoring help large teams keep translation quality consistent.",
-    "description": "Compare page description of a Phrase strength"
   },
   "/vkBLbtzp+": {
     "defaultMessage": "Fixed fee (USD)",
@@ -1946,6 +1930,10 @@
   "0JaRog7D2n": {
     "defaultMessage": "Non-breaking space",
     "description": "QA review: visible non-breaking space mark"
+  },
+  "0JeXu7apa4": {
+    "defaultMessage": "A full TMS around the translation: memory, glossary, QA scoring, review tasks and delivery.",
+    "description": "Compare page description of a Hyperlocalise strength on machine translation pages"
   },
   "0Jtniw8gvd": {
     "defaultMessage": "Try refreshing the page.",
@@ -2683,6 +2671,10 @@
     "defaultMessage": "What you need",
     "description": "Compare table header for the capability column"
   },
+  "16RLOUd9ss": {
+    "defaultMessage": "Mentions market compliance rules. Checks against your own policy files aren't listed.",
+    "description": "Compare table Phrase cell for checks against your own policies"
+  },
   "16Sso7esDq": {
     "defaultMessage": "Heavily edited",
     "description": "Column heading: units whose given text the person changed so much it matched under 75%"
@@ -2799,10 +2791,6 @@
     "defaultMessage": "{count} matching",
     "description": "Badge showing filtered matching issue count on the Issue Sheet page"
   },
-  "1HOfaEI+A6": {
-    "defaultMessage": "Covers web, app and document content. Self-serve video dubbing and voice aren't core features.",
-    "description": "Compare table Smartling cell for images, video and voice"
-  },
   "1Hzp15bVmL": {
     "defaultMessage": "Guidelines that travel with the work.",
     "description": "Headline for the Guidelines connected-products section"
@@ -2874,10 +2862,6 @@
   "1N8A6OFNKq": {
     "defaultMessage": "{finished} words finished from {from} to {to}, {people} of them by people, by where the text came from",
     "description": "Accessible description of the finished words chart"
-  },
-  "1NIg2+aRQW": {
-    "defaultMessage": "Both manage strings well. Hyperlocalise also covers creative formats and release checks, in one place.",
-    "description": "Compare page takeaway for the language section on the Lokalise page"
   },
   "1NKpna4SEO": {
     "defaultMessage": "Step",
@@ -2954,10 +2938,6 @@
   "1UF6LNQQqI": {
     "defaultMessage": "Hero fit",
     "description": "Format check label for hero layout fit in the hero CAT mock"
-  },
-  "1UqSgAmVhM": {
-    "defaultMessage": "Adapting creative to a market is left to translators and reviewers.",
-    "description": "Compare table Crowdin cell for adapting creative for each market"
   },
   "1V22/7VZBT": {
     "defaultMessage": "Daily",
@@ -3078,10 +3058,6 @@
   "1bOOZkuWJJ": {
     "defaultMessage": "Illustrative product preview",
     "description": "Marketing homepage preview"
-  },
-  "1bVCdTP8XS": {
-    "defaultMessage": "Keep Smartling for translation and add the cultural and legal checks a market launch needs.",
-    "description": "Compare index card summary for Hyperlocalise vs Smartling"
   },
   "1blE2PsDHD": {
     "defaultMessage": "Yes. AI visibility shows how AI engines describe and recommend your brand in each market, so you can track it alongside classic search rankings.",
@@ -3239,6 +3215,10 @@
     "defaultMessage": "The file was saved, but its edits could not be written back to segments.",
     "description": "Toast when the edited document could not be parsed back into segments"
   },
+  "1leEwwgjQ2": {
+    "defaultMessage": "Smartling sells market work as a service. Hyperlocalise gives your team the tools to do it.",
+    "description": "Compare page takeaway for the culture section on the Smartling page"
+  },
   "1lkpRyh3Xt": {
     "defaultMessage": "Signals captured from approved work",
     "description": "Knowledge product visual mock card subtitle"
@@ -3286,6 +3266,10 @@
   "1qmea9tlQm": {
     "defaultMessage": "Delete experiment",
     "description": "Confirm button to delete an experiment"
+  },
+  "1qs2SpLI5Y": {
+    "defaultMessage": "Quality checks and scoring",
+    "description": "Compare table row label under Language"
   },
   "1r8n45NXR9": {
     "defaultMessage": "Matches work due within this many hours, or overdue. Work without a due date does not match.",
@@ -3530,6 +3514,10 @@
   "24tcVtmHO9": {
     "defaultMessage": "No localized video yet",
     "description": "Empty state when the CAT target video has not been created"
+  },
+  "255bCOVs8S": {
+    "defaultMessage": "Proofreading and tasks. Multi-step workflows and vendors are on Enterprise.",
+    "description": "Compare table Crowdin cell for review workflow and vendors"
   },
   "25lMTlAxGm": {
     "defaultMessage": "{conflicted, plural, one {# conflicted} other {# conflicted}}",
@@ -3807,10 +3795,6 @@
     "defaultMessage": "I",
     "description": "Visible abbreviation on the italic formatting toolbar button"
   },
-  "2QYm98vUMF": {
-    "defaultMessage": "Phrase supports translators with style guides, context and comments, and its workflows can include review by local linguists. Cultural adaptation depends on those people and the guidance you give them.",
-    "description": "Compare page discussion of how Phrase handles cultural adaptation"
-  },
   "2Qgl4NGNg8": {
     "defaultMessage": "Similarweb",
     "description": "Similarweb integration name on the integrations page"
@@ -4003,6 +3987,10 @@
     "defaultMessage": "Job Cancelled",
     "description": "Activity log event type label for job cancellation"
   },
+  "2gcdeu1WJm": {
+    "defaultMessage": "A full TMS with branches, webhooks and OTA, plus self-serve market research and compliance checks.",
+    "description": "Compare index card summary for Hyperlocalise vs Smartling"
+  },
   "2hGlbn4iZa": {
     "defaultMessage": "Create",
     "description": "Button that creates a team glossary from CAT"
@@ -4014,6 +4002,10 @@
   "2he28Pg1K2": {
     "defaultMessage": "Agent Runs",
     "description": "App shell breadcrumb title for the agent runs page"
+  },
+  "2jIB5wMsaT": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Smartling cell for scheduled compliance audits"
   },
   "2jbudFIi5U": {
     "defaultMessage": "Load more",
@@ -4106,10 +4098,6 @@
   "2p0kb15yT7": {
     "defaultMessage": "Failed to delete job ({status})",
     "description": "Error when deleting a Crowdin task fails with a status code"
-  },
-  "2p4NAC7r4e": {
-    "defaultMessage": "Smartling can supply translators. Hyperlocalise gives the translators you choose a full TMS, plus creative formats and release checks.",
-    "description": "Compare page takeaway for the language section on the Smartling page"
   },
   "2pYLMiqFxT": {
     "defaultMessage": "Numbered list",
@@ -4375,10 +4363,6 @@
     "defaultMessage": "{count} in progress",
     "description": "Badge showing in-progress issue count on the Issue Sheet page"
   },
-  "38JQbstUB1": {
-    "defaultMessage": "Hyperlocalise is a complete TMS too: projects, a translation editor, translation memory, glossaries, branches and QA, with AI drafting that follows your terminology. It adds pull request checks that catch missing strings before release, and Iris carries the same quality into images, subtitles and voiceovers. Already on Crowdin? Connect it and keep working there.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page"
-  },
   "39chaNGnWU": {
     "defaultMessage": "Explain",
     "description": "Button to ask Luna why a classifier guideline finding was flagged"
@@ -4531,6 +4515,10 @@
     "defaultMessage": "Localize tours, banners, and in-app messages so onboarding feels native in every market.",
     "description": "Intercom capability description"
   },
+  "3NNIIgGO12": {
+    "defaultMessage": "Projects, an editor, translation memory and glossaries, across 50 formats.",
+    "description": "Compare table Crowdin cell for full translation management"
+  },
   "3NV0GFE6VT": {
     "defaultMessage": "Speaker notes, slide {number}",
     "description": "Group heading for paragraphs in PowerPoint speaker notes"
@@ -4607,6 +4595,10 @@
     "defaultMessage": "Validate localized experiences with real users before committing to a full market launch.",
     "description": "Hyperlab capability description"
   },
+  "3TmQkI/Dh2": {
+    "defaultMessage": "Not listed",
+    "description": "Accessible label for a compare table cell where the feature isn't listed for the product"
+  },
   "3U55zi8ElG": {
     "defaultMessage": "Markets",
     "description": "Knowledge mock UI memory item tag"
@@ -4675,6 +4667,10 @@
     "defaultMessage": "Copy localized with brand glossary",
     "description": "Canva workflow step label"
   },
+  "3YA67FR379": {
+    "defaultMessage": "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment gets an AI quality estimate, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page"
+  },
   "3YLVJ7RPgz": {
     "defaultMessage": "Languages",
     "description": "Label for the languages filter"
@@ -4706,6 +4702,10 @@
   "3Ze8wX3xRS": {
     "defaultMessage": "This source file is not linked to the task anymore.",
     "description": "Empty state when the requested CAT source file is missing from the job"
+  },
+  "3ZgOHszGWN": {
+    "defaultMessage": "Both are full TMSs. Hyperlocalise includes AI quality scoring, review workflows and vendor access on every plan, plus an AI that knows your code.",
+    "description": "Compare page takeaway for the language section on the Crowdin page"
   },
   "3Zjg+fxxP+": {
     "defaultMessage": "Integrations",
@@ -4858,10 +4858,6 @@
   "3ltZugBCYh": {
     "defaultMessage": "{source} · {glossaryName} · {status}",
     "description": "Badge label summarizing a glossary match source, glossary, and term status"
-  },
-  "3luQvZq64m": {
-    "defaultMessage": "Workflow steps assign linguists and reviewers by language.",
-    "description": "Compare table Phrase cell for routing regulated copy"
   },
   "3ml8Juvu7i": {
     "defaultMessage": "GitHub disconnected",
@@ -5551,6 +5547,10 @@
     "defaultMessage": "Yesterday",
     "description": "Knowledge mock UI relative timestamp"
   },
+  "4YSvx9wxE1": {
+    "defaultMessage": "Checks against your own policies",
+    "description": "Compare table row label under Regulation"
+  },
   "4YZHJp3TTf": {
     "defaultMessage": "Reports",
     "description": "Reports mock UI eyebrow label"
@@ -5755,6 +5755,10 @@
     "defaultMessage": "Workspace creation isn't available right now. Contact support if this continues.",
     "description": "Error when WorkOS organization management is not configured"
   },
+  "4oleNytQRb": {
+    "defaultMessage": "Smartling has quality checks, review steps and a long list of security certifications, and suggests its human services for regulated content. Checks against your own legal documents aren't listed.",
+    "description": "Compare page discussion of how Smartling handles regulation and compliance"
+  },
   "4p/SsmkJuR": {
     "defaultMessage": "Check this German launch line against Brand-claims-policy.pdf: \"Unsere einzigartige KI-Plattform ist klinisch erwiesen.\"",
     "description": "User prompt in the guidelines board chat"
@@ -5843,6 +5847,10 @@
     "defaultMessage": "PM escalates in thread",
     "description": "Phrase workflow step label"
   },
+  "4vqHpt6Y1U": {
+    "defaultMessage": "Smartling handles culture through style rules, regional adaptation and services: transcreation, multilingual SEO, subtitling and voice-over are sold as human services.",
+    "description": "Compare page discussion of how Smartling handles cultural adaptation"
+  },
   "4w/GI31xOr": {
     "defaultMessage": "No prompt sampled yet",
     "description": "Empty prompt explorer title"
@@ -5882,6 +5890,10 @@
   "4yb/mciSk3": {
     "defaultMessage": "Track Phrase job completion",
     "description": "Phrase workflow example title"
+  },
+  "4ykqO/QTAM": {
+    "defaultMessage": "Phrase adapts tone. Hyperlocalise tells you what the market searches for and checks what you ship.",
+    "description": "Compare page takeaway for the culture section on the Phrase page"
   },
   "4ypuXI4sMF": {
     "defaultMessage": "Book a demo",
@@ -6022,6 +6034,10 @@
   "57DpzgJvLI": {
     "defaultMessage": "No issues for \"{source}\"",
     "description": "Empty-state title naming the CAT source text when the segment has no linked issues"
+  },
+  "57XefZ3h4U": {
+    "defaultMessage": "Hyperlocalise has presets for medical, legal and financial content. A changed dose, defined term or amount counts as severe, the score bar rises, and results go to a human. Every draft is checked against the policy documents legal already keeps, with the passage cited. Automations re-audit your product and site on a schedule, and publishing waits until an owner resolves critical findings.",
+    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Crowdin page"
   },
   "57tEfCkZq/": {
     "defaultMessage": "Subtitle and adapt product videos and video ads for each market without going back to the edit suite.",
@@ -6227,6 +6243,10 @@
     "defaultMessage": "Remove Zernio tool",
     "description": "Accessible label to remove the Zernio tool"
   },
+  "5JuIidjZAu": {
+    "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Iris. Already on Crowdin? Connect it instead of migrating.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Crowdin"
+  },
   "5KdZWVlAAs": {
     "defaultMessage": "Last delivery: {timestamp}",
     "description": "Shows when the Contentful webhook last delivered an event"
@@ -6282,6 +6302,10 @@
   "5PHDLVSeAW": {
     "defaultMessage": "Job tracking",
     "description": "Phrase product name"
+  },
+  "5PQv1NwdB8": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Crowdin cell for market experiments"
   },
   "5PgTvcChVL": {
     "defaultMessage": "Open",
@@ -6847,10 +6871,6 @@
     "defaultMessage": "Approved",
     "description": "Badge on a translation variant whose occurrences are all approved"
   },
-  "63xZKEzhjb": {
-    "defaultMessage": "Configurable workflow steps for review and approval.",
-    "description": "Compare table Smartling cell for stopping non-compliant copy"
-  },
   "64ML6tGnxx": {
     "defaultMessage": "How your score is built",
     "description": "Heading for the score breakdown section on a localisation audit result page"
@@ -6919,6 +6939,10 @@
     "defaultMessage": "No file selected",
     "description": "Placeholder when no translation file has been chosen for import"
   },
+  "6BRIA8dBnx": {
+    "defaultMessage": "Hyperlocalise covers all of it in one product: a full TMS, market research, compliance checks with citations, and creative localisation with no Studio add-on. Run everything in Hyperlocalise, or connect Phrase and add the market layer without a migration project.",
+    "description": "Compare page verdict paragraph on the Phrase page"
+  },
   "6CddYQ5t2q": {
     "defaultMessage": "Scroll to bottom",
     "description": "Accessible label and tooltip for scrolling to the latest message"
@@ -6951,6 +6975,10 @@
     "defaultMessage": "Webhook",
     "description": "Heading for Contentful webhook status section"
   },
+  "6E4INkEgt1": {
+    "defaultMessage": "Reads market notes and brand rules from Google Drive, Notion or SharePoint, and checks copy against them before it ships.",
+    "description": "Compare table Hyperlocalise cell for guidelines from existing docs"
+  },
   "6E7bAH/1Ep": {
     "defaultMessage": "Select a project above to load live translation memories from your connected provider.",
     "description": "Description prompting the user to select a TMS project for live memories"
@@ -6966,6 +6994,10 @@
   "6F6TSGIXMs": {
     "defaultMessage": "The file must be publicly reachable at the exact path.",
     "description": "File verification help"
+  },
+  "6G8buDpVq3": {
+    "defaultMessage": "Phrase offers automated quality checks, QPS scoring, role-based access and audit logs. Its platform page mentions market compliance rules, but doesn't name them or describe checks against your own policies.",
+    "description": "Compare page discussion of how Phrase handles regulation and compliance"
   },
   "6GXoIJydEr": {
     "defaultMessage": "Comment",
@@ -7170,6 +7202,10 @@
   "6X53WIktqO": {
     "defaultMessage": "See the platform in action",
     "description": "Title for the product walkthrough video on use case pages"
+  },
+  "6XkJOaVaum": {
+    "defaultMessage": "Rule-based QA plus QPS, an AI score for each segment based on MQM.",
+    "description": "Compare table Phrase cell for quality checks and scoring"
   },
   "6YovIP6EMt": {
     "defaultMessage": "Full findings",
@@ -7390,14 +7426,6 @@
   "6q041SWXrc": {
     "defaultMessage": "Create quote",
     "description": "Button on the Cost estimate tab that opens the quote dialog"
-  },
-  "6qHp8R7bw2": {
-    "defaultMessage": "Not a focus.",
-    "description": "Compare table Smartling cell for testing what lands in a market"
-  },
-  "6qSGYSUdvs": {
-    "defaultMessage": "Adapting creative to a market is left to linguists and reviewers.",
-    "description": "Compare table Phrase cell for adapting creative for each market"
   },
   "6qYMXPCPow": {
     "defaultMessage": "Workspace",
@@ -7771,6 +7799,10 @@
     "defaultMessage": "The same idea is adapted for Korea and launched as a new test, with no new engineering work.",
     "description": "market-experimentation use case page: scenario › events › #4 › body"
   },
+  "7G/k0sxykb": {
+    "defaultMessage": "Hyperlocalise is a full TMS with what Smartling doesn't list: version branches, signed webhooks and web OTA. Its AI reads your repository to answer translator questions. The culture and compliance work Smartling sells as services is self-serve here, including market research, live-site audits, regulated-content presets and policy checks. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Smartling"
+  },
   "7GK/dF2FBE": {
     "defaultMessage": "Dictionaries",
     "description": "Accessible label for the dictionaries list section"
@@ -7951,6 +7983,10 @@
     "defaultMessage": "Create job",
     "description": "Button on project overview to open the create job dialog"
   },
+  "7WdI4K6lLx": {
+    "defaultMessage": "Market research, live-site audits, regulated-content presets and checks against your own policies, in one workspace.",
+    "description": "Compare page description of a Hyperlocalise strength on machine translation pages"
+  },
   "7WssYa0TO4": {
     "defaultMessage": "Move {label} down",
     "description": "Accessible label for moving a text entry down"
@@ -8050,6 +8086,10 @@
   "7cvqogiF4e": {
     "defaultMessage": "{count, plural, one {# missing} other {# missing}}",
     "description": "Locale readiness summary segment for missing or stale locales"
+  },
+  "7e0W7WcbvZ": {
+    "defaultMessage": "Hyperlocalise researches each market before you write. Domains shows search terms, rankings and AI visibility per market, and the audit checks your live site for cultural and layout misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris rewrites image copy and dubs video without an add-on, and Hyperlab tests a feature in one market first.",
+    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Phrase page"
   },
   "7eZfUxSh+m": {
     "defaultMessage": "Each item",
@@ -8335,9 +8375,17 @@
     "defaultMessage": "No proposals match the current filters.",
     "description": "Empty state when proposal filters hide all items"
   },
+  "8/N5MIvq9w": {
+    "defaultMessage": "Both manage strings well. Hyperlocalise adds AI quality scoring and an assistant that knows your code.",
+    "description": "Compare page takeaway for the language section on the Lokalise page"
+  },
   "807Zi+p+pS": {
     "defaultMessage": "Back to glossary",
     "description": "Link back to the glossary detail page"
+  },
+  "80q2Tu4cAP": {
+    "defaultMessage": "Project branching with merge.",
+    "description": "Compare table Lokalise cell for version branches"
   },
   "81G0AUQjbU": {
     "defaultMessage": "Clear",
@@ -8462,6 +8510,10 @@
   "89WyBBZY4w": {
     "defaultMessage": "No content yet",
     "description": "Title when a guideline document has no preview text"
+  },
+  "89nTHWt4qP": {
+    "defaultMessage": "Style guides and AI style rules kept inside Smartling.",
+    "description": "Compare table Smartling cell for guidelines from existing docs"
   },
   "8A2COHLrSi": {
     "defaultMessage": "Translated text is only the start, and you need cultural and legal fit checked before launch.",
@@ -8626,6 +8678,10 @@
   "8L0EFFuXJa": {
     "defaultMessage": "{count} jobs created",
     "description": "Toast when multiple jobs are created successfully"
+  },
+  "8LSn/806wV": {
+    "defaultMessage": "Translate, proofread and post-edit tasks that run in order, translator queries, an issue board, and vendors limited to their own languages.",
+    "description": "Compare table Hyperlocalise cell for review workflow and vendors"
   },
   "8LTNP8LHac": {
     "defaultMessage": "People",
@@ -8815,6 +8871,10 @@
     "defaultMessage": "Working as a Localisation Engineer at Canva — a product used by millions around the world — Minh saw firsthand that localisation wasn't simply about translating software. It was one of the highest-leverage investments a company could make. Every new language unlocked new customers, stronger engagement, and deeper trust. More importantly, it allowed people to use technology in a language and culture that felt like home.",
     "description": "Second paragraph of the founders note on the company page"
   },
+  "8YN7sKwtsY": {
+    "defaultMessage": "Not listed. Its website proxy translates pages rather than auditing them.",
+    "description": "Compare table Smartling cell for the live-site localisation audit"
+  },
   "8YTMjuiNpw": {
     "defaultMessage": "Read Queries issues for the selected project during this automation.",
     "description": "Description for the List issues automation tool"
@@ -8939,13 +8999,13 @@
     "defaultMessage": "Glossary history",
     "description": "App shell breadcrumb title for the glossary history page"
   },
+  "8gpVEAY09s": {
+    "defaultMessage": "Images are imported as files. Dubbing comes through third-party marketplace apps.",
+    "description": "Compare table Crowdin cell for images, video and voice"
+  },
   "8h06kh0ScV": {
     "defaultMessage": "Won’t fix",
     "description": "Issue status filter option when an issue will not be fixed"
-  },
-  "8ht0wOMwQh": {
-    "defaultMessage": "Repository and CI integrations sync locale files.",
-    "description": "Compare table Phrase cell for catching gaps before release"
   },
   "8hvKYJwbIf": {
     "defaultMessage": "Stop editing here",
@@ -9303,10 +9363,6 @@
     "defaultMessage": "Failed to update workspace",
     "description": "Fallback error when updating workspace name or slug fails"
   },
-  "94TvTcmUVv": {
-    "defaultMessage": "Keep Lokalise for product strings and add market fit, compliance checks and creative localisation.",
-    "description": "Compare index card summary for Hyperlocalise vs Lokalise"
-  },
   "94Z/BEkYHW": {
     "defaultMessage": "Reload",
     "description": "Toast action that reloads the visual workflow after a conflicting save"
@@ -9538,6 +9594,10 @@
   "9O5X8+eR3t": {
     "defaultMessage": "Could not finish domain setup.",
     "description": "Domain setup error"
+  },
+  "9OGxdNM8MA": {
+    "defaultMessage": "Real-time QA checks plus an AI quality agent that scores against MQM.",
+    "description": "Compare table Smartling cell for quality checks and scoring"
   },
   "9OTiPECmGp": {
     "defaultMessage": "Hourly work on a task with no time estimate is left out of the cost.",
@@ -9774,10 +9834,6 @@
   "9gSVnFD8Pb": {
     "defaultMessage": "{count, plural, one {# page sampled} other {# pages sampled}}",
     "description": "Live count of sampled pages while an audit runs on a localisation audit result page"
-  },
-  "9gVmc37VoY": {
-    "defaultMessage": "Crowdin manages translation. Hyperlocalise also checks drafts against your market notes and legal documents, holds publishing until critical issues clear, and localises images, video and voice with Iris.",
-    "description": "Compare page FAQ answer for Hyperlocalise vs Crowdin"
   },
   "9glYgHRgqB": {
     "defaultMessage": "Integrations",
@@ -10171,10 +10227,6 @@
     "defaultMessage": "Format",
     "description": "Filter option for format warnings"
   },
-  "A7sHvOxqiq": {
-    "defaultMessage": "Market context in every draft",
-    "description": "Compare table row label under Culture"
-  },
   "A7wtt7iAbG": {
     "defaultMessage": "Control how source strings are organized in the Content Editor, and what source text changes do to approved translations.",
     "description": "Content Editor settings section description"
@@ -10342,10 +10394,6 @@
   "AJdf6PzoHW": {
     "defaultMessage": "Unable to load the style guide.",
     "description": "Error state when the content editor style guide fails to load"
-  },
-  "AJvjYmO7bi": {
-    "defaultMessage": "Both manage translation well. Hyperlocalise covers more of the launch, from release checks to creative, with or without Crowdin.",
-    "description": "Compare page takeaway for the language section on the Crowdin page"
   },
   "AK+FWYZO89": {
     "defaultMessage": "MCP server connection saved.",
@@ -10863,10 +10911,6 @@
     "defaultMessage": "Check",
     "description": "QA review: check"
   },
-  "B/3kHlzEDc": {
-    "defaultMessage": "An API you wire into your own pipeline.",
-    "description": "Compare table DeepL cell for catching gaps before release"
-  },
   "B/62vmOdpq": {
     "defaultMessage": "Assign Lokalise tasks from agent review",
     "description": "Lokalise workflow example title"
@@ -10902,6 +10946,10 @@
   "B3BorgouDo": {
     "defaultMessage": "Export the numbers finance and vendors already ask for",
     "description": "Feature teaser benefit for reports"
+  },
+  "B3H9IjjePO": {
+    "defaultMessage": "Hyperlocalise gives you a full TMS plus market research, creative localisation and legal review for every market, so product and marketing launch together. Use it as your TMS, or connect Lokalise and add the market layer on top.",
+    "description": "Compare page verdict paragraph on the Lokalise page"
   },
   "B3O6RmNRrM": {
     "defaultMessage": "What each check result means",
@@ -11095,6 +11143,10 @@
     "defaultMessage": "Translatable",
     "description": "Label for the concept translatable toggle"
   },
+  "BEgYM3yo9I": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Phrase cell for presets for regulated content"
+  },
   "BEyFxTibmH": {
     "defaultMessage": "Sanity API token saved.",
     "description": "Toast after Sanity API token save succeeds"
@@ -11102,6 +11154,10 @@
   "BFGbjLDQqh": {
     "defaultMessage": "Events",
     "description": "Label for GitHub events on trigger node"
+  },
+  "BGPNfgj46o": {
+    "defaultMessage": "Translators ask what a string means, and the AI reads your GitHub, GitLab or Bitbucket repository to explain where and how it's used.",
+    "description": "Compare page description of the code-aware AI strength on TMS pages"
   },
   "BGQKZth3v0": {
     "defaultMessage": "String editing is only available for supported provider task files.",
@@ -11363,6 +11419,10 @@
     "defaultMessage": "This file format already has its own segments or cannot use SRX.",
     "description": "Shown when the selected file cannot use custom segmentation"
   },
+  "BdxNK9Z6Ta": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Crowdin cell for AI visibility in each market"
+  },
   "BeHj7U26Ab": {
     "defaultMessage": "No data",
     "description": "Title shown when a report has no rows"
@@ -11386,6 +11446,14 @@
   "Bfwle3X1Yy": {
     "defaultMessage": "Connect {provider} to view provider {resource}.",
     "description": "Error heading when TMS provider data cannot load because the user has not connected their account"
+  },
+  "BgXPuTvy6Z": {
+    "defaultMessage": "Audit logging and login history.",
+    "description": "Compare table Phrase cell for audit trail"
+  },
+  "Bge+NKaxJL": {
+    "defaultMessage": "Images, video and voice",
+    "description": "Compare table row label under Culture"
   },
   "BgwxUGlOoU": {
     "defaultMessage": "System",
@@ -11430,6 +11498,10 @@
   "BicOZ7c8PB": {
     "defaultMessage": "Authorize Figma",
     "description": "Authorize the pending Figma app claim"
+  },
+  "BikZtX8jpt": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Phrase cell for search research for each market"
   },
   "BivThxcMGF": {
     "defaultMessage": "Lifecycle · 6 locales",
@@ -11859,10 +11931,6 @@
     "defaultMessage": "Pull source files into a project and push ready translations back.",
     "description": "Catalog description for the content sync action node"
   },
-  "CC//SRPK8P": {
-    "defaultMessage": "Crowdin's QA checks catch technical issues such as broken placeholders, length limits and inconsistent terms, and workflow steps let you add proofreading or approval. Checking copy against your own legal or regulatory documents isn't something it's built for.",
-    "description": "Compare page discussion of how Crowdin handles regulation and compliance"
-  },
   "CCFKG/rZtI": {
     "defaultMessage": "No dictionaries match your search.",
     "description": "Empty search state for dictionaries"
@@ -11906,10 +11974,6 @@
   "CEaPOoMSXx": {
     "defaultMessage": "Delete",
     "description": "Bulk action that deletes selected translation memory entries"
-  },
-  "CEaWNW0p0d": {
-    "defaultMessage": "Connect the policy library legal already keeps in Google Drive, Notion or SharePoint. Agents check every draft against it, cite the passage they flag, and hold publishing until an owner signs off.",
-    "description": "Compare page FAQ answer for Hyperlocalise vs Phrase"
   },
   "CEvOadGE6K": {
     "defaultMessage": "Remove",
@@ -12102,10 +12166,6 @@
   "CSpuSDILYV": {
     "defaultMessage": "How do Guidelines work with Content Studio?",
     "description": "Guidelines FAQ question about Content Studio"
-  },
-  "CSr2CUqONH": {
-    "defaultMessage": "Catching gaps before release",
-    "description": "Compare table row label under Language"
   },
   "CT9/X7v9OM": {
     "defaultMessage": "Link",
@@ -12399,6 +12459,10 @@
     "defaultMessage": "Canceling",
     "description": "Badge when the subscription is scheduled to cancel"
   },
+  "Cor2JeZEG7": {
+    "defaultMessage": "Certifications",
+    "description": "Compare page title of a Smartling strength"
+  },
   "Cow2splN/1": {
     "defaultMessage": "Type",
     "description": "Label for issue type field"
@@ -12487,10 +12551,6 @@
     "defaultMessage": "Hyperlocalise connects to the repositories, translation management systems, CMSs, and team tools you already use. It checks string changes before release, keeps your TMS as the system of record, and sends review work to the people who own it.",
     "description": "Answer-first intro under the integrations marketplace headline explaining where Hyperlocalise fits in the stack"
   },
-  "Cv2XS7uAL6": {
-    "defaultMessage": "Hyperlocalise puts market guidance into every draft. Agents read the market notes your teams maintain and flag copy that doesn't fit, Iris adapts creative, and you can test messages in a market before launch.",
-    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Phrase page"
-  },
   "Cv5dtJ6iTe": {
     "defaultMessage": "Saturday",
     "description": "Weekday option for scheduled automation"
@@ -12518,6 +12578,10 @@
   "CwUciV9/fZ": {
     "defaultMessage": "{count, plural, one {Required for skill} other {Required for # skills}}",
     "description": "Badge on a tool row that one or more attached skills need"
+  },
+  "CwVV+5M1if": {
+    "defaultMessage": "Crowdin is strong on language. Translators get a capable editor with translation memory, glossaries, branches, 50+ automated QA checks and AI translation through many model providers. It supports 50 file formats and mobile OTA SDKs. Some depth sits behind Enterprise or the marketplace: multi-step workflows, vendors and custom QA need Enterprise, and MQM scoring comes from a marketplace app.",
+    "description": "Compare page discussion of how Crowdin handles language work"
   },
   "Cx/AirNdqn": {
     "defaultMessage": "Prompts",
@@ -12611,6 +12675,10 @@
     "defaultMessage": "Automation assistant",
     "description": "AI feature: the assistant that helps build automations"
   },
+  "D24Wd1WJmm": {
+    "defaultMessage": "Usage reporting for the API and team accounts.",
+    "description": "Compare table DeepL cell for cost and vendor reports"
+  },
   "D25ih6b6HA": {
     "defaultMessage": "What people see",
     "description": "Eyebrow for the Domains search snippet section"
@@ -12690,10 +12758,6 @@
   "D852bi6LKr": {
     "defaultMessage": "Verdict",
     "description": "URL inspection verdict label"
-  },
-  "D88k/q41Qh": {
-    "defaultMessage": "Hyperlocalise is a full TMS that also covers what a market launch needs beyond translation: drafts that respect local culture, checks against each market's legal rules, and ads and video adapted with Iris. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
-    "description": "Compare page short answer paragraph for Hyperlocalise vs Lokalise"
   },
   "D8eMH5CIKZ": {
     "defaultMessage": "Unable to add the concept to the glossary",
@@ -13183,6 +13247,10 @@
     "defaultMessage": "Use an inline default when this value is missing",
     "description": "Coalesce inline default toggle"
   },
+  "DoWb078iPW": {
+    "defaultMessage": "A full TMS like Crowdin, plus repo-aware AI, market research, compliance checks and native creative localisation.",
+    "description": "Compare index card summary for Hyperlocalise vs Crowdin"
+  },
   "DoXSBl+jxH": {
     "defaultMessage": "Linguistic",
     "description": "Title of the linguistic dimension on the localisation audit landing page methodology"
@@ -13258,6 +13326,10 @@
   "Dtr9SPmsqm": {
     "defaultMessage": "Done",
     "description": "Dismiss Figma token dialog button"
+  },
+  "DtvlXhon9N": {
+    "defaultMessage": "Phrase supports translators with style guides, quality profiles and screenshots, and Auto Adapt adjusts tone for an audience. Market research, live-site audits and market experiments aren't listed.",
+    "description": "Compare page discussion of how Phrase handles cultural adaptation"
   },
   "Dtz2jDuBau": {
     "defaultMessage": "Nothing slips through",
@@ -13467,10 +13539,6 @@
     "defaultMessage": "Failed to start agent run",
     "description": "Toast and error fallback when starting an agent run fails"
   },
-  "E8gyPnmVoH": {
-    "defaultMessage": "Every draft is checked against the policy files legal already maintains, with a citation to the source.",
-    "description": "Compare table Hyperlocalise cell for checks against legal documents"
-  },
   "E8rEmEqTpX": {
     "defaultMessage": "Resolving…",
     "description": "Button label while a Crowdin issue is being resolved"
@@ -13498,6 +13566,10 @@
   "EAcDwSK8G7": {
     "defaultMessage": "{provider} logo",
     "description": "Alt text for a model provider logo image"
+  },
+  "EB1JpdZ6ap": {
+    "defaultMessage": "Hyperlocalise gives you a full TMS with branches, webhooks and OTA, plus self-serve market research and compliance checks, with the translators you choose. Use it on its own, or connect Smartling and add the market layer on top.",
+    "description": "Compare page verdict paragraph on the Smartling page"
   },
   "EBejRBqSw6": {
     "defaultMessage": "Free includes 1 project and 1 seat so you can evaluate the workspace. Starter and Growth add integrations, AI credit, and higher workspace limits.",
@@ -13598,6 +13670,10 @@
   "EJHq4HC1h1": {
     "defaultMessage": "Security review assistance",
     "description": "Pricing matrix row label for security review assistance"
+  },
+  "EJcvzBEuJ+": {
+    "defaultMessage": "Broad QA and mobile delivery",
+    "description": "Compare page title of a Crowdin strength"
   },
   "EJdAEUdkMf": {
     "defaultMessage": "Popular",
@@ -14263,6 +14339,10 @@
     "defaultMessage": "Notify #content when drafts land in CMS.",
     "description": "Slack tool description in SEO agent setup mock"
   },
+  "F4KVVOC5JT": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Phrase cell for scheduled compliance audits"
+  },
   "F4v+IVXT0a": {
     "defaultMessage": "Admin",
     "description": "Organization membership role label for admins"
@@ -14298,10 +14378,6 @@
   "F79rt1uW41": {
     "defaultMessage": "Launch alignment",
     "description": "Intercom capability title"
-  },
-  "F7GfydJsgl": {
-    "defaultMessage": "Market notes and legal documents are checked on every draft, not left to reviewers' memory.",
-    "description": "Compare page description of a Hyperlocalise strength on TMS pages"
   },
   "F7I6G7lNye": {
     "defaultMessage": "Unable to load project files.",
@@ -14727,6 +14803,10 @@
     "defaultMessage": "A page can be live and still be invisible. Domains shows the gaps in each language, in search, and in AI answers.",
     "description": "Body copy for the Domains solutions section"
   },
+  "FaT8iwYWcg": {
+    "defaultMessage": "API, CLI, webhooks, and OTA for mobile and web in Phrase Strings.",
+    "description": "Compare table Phrase cell for developer workflow and delivery"
+  },
   "FamtHptssa": {
     "defaultMessage": "Figma connection deleted.",
     "description": "Toast when Figma connection is deleted"
@@ -14786,6 +14866,10 @@
   "FeSwhvOicU": {
     "defaultMessage": "Thursday 11:00",
     "description": "localisation-quality-monitoring use case page: scenario › events › #4 › time"
+  },
+  "FeU+u9Hk19": {
+    "defaultMessage": "Crowdin helps translators understand the string. Hyperlocalise shows the team what each market needs, then checks the result.",
+    "description": "Compare page takeaway for the culture section on the Crowdin page"
   },
   "FewX0sf1is": {
     "defaultMessage": "AI credit usage resets each billing cycle. Seats, projects, automations, and integrations are workspace limits.",
@@ -14955,10 +15039,6 @@
     "defaultMessage": "Adapted, not just translated",
     "description": "marketing-localisation use case page: capabilities › items › #2 › title"
   },
-  "FrkTlQvKjt": {
-    "defaultMessage": "Hyperlocalise brings each market's context into the draft. Agents read the market notes and cultural guidance your team maintains, Iris adapts ads and visuals so they look made for the market, and market experiments let you test before you commit.",
-    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Lokalise page"
-  },
   "FrlMkt20b4": {
     "defaultMessage": "Updated",
     "description": "Flags table column for updated date"
@@ -15014,6 +15094,10 @@
   "FxqkXT7ENB": {
     "defaultMessage": "Approved",
     "description": "Multilingual table approved label"
+  },
+  "FyP95wQkCF": {
+    "defaultMessage": "Smartling pairs a translation platform with human translation services. It offers a CAT tool with visual context, an AI hub with 20+ engines, an AI quality agent that scores against MQM, and a website proxy. Version branches, webhooks and OTA delivery aren't listed, and memory is kept for 180 days on the Core plan.",
+    "description": "Compare page discussion of how Smartling handles language work"
   },
   "Fz6zuA10PF": {
     "defaultMessage": "Use fallback",
@@ -15103,6 +15187,10 @@
     "defaultMessage": "Reviewed",
     "description": "Label for the reviewed actor and timestamp"
   },
+  "G4WJ0yYBEM": {
+    "defaultMessage": "Translators can ask AI that reads your repository what a string means. You get search and AI-visibility research for each market, a live-site localisation audit, market experiments, regulated-content presets, and checks against your own policy documents. Vendors can be paid by post-edit distance, and Iris handles images, subtitles and dubbing natively.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Crowdin"
+  },
   "G4hd1copw0": {
     "defaultMessage": "Scroll to end",
     "description": "Accessible label for the message scroller jump-to-end control"
@@ -15170,6 +15258,10 @@
   "G9eQqJWzlH": {
     "defaultMessage": "Sanity",
     "description": "Name of the Sanity integration in the hint on a skill that needs it connected"
+  },
+  "G9wAZ+12JK": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Smartling cell for checks against your own policies"
   },
   "GA/at1eIok": {
     "defaultMessage": "Close",
@@ -15258,6 +15350,10 @@
   "GIxSgtFW2B": {
     "defaultMessage": "Found the web app project",
     "description": "localisation-for-ai-coding-agents use case page: hero › visual › primary › tools › #1 › detail"
+  },
+  "GJ6v0l+DaJ": {
+    "defaultMessage": "Developer workflow and delivery",
+    "description": "Compare table row label under Language"
   },
   "GJZJnd3J8t": {
     "defaultMessage": "Get meaning, where it appears in the product, and how to translate it.",
@@ -15383,10 +15479,6 @@
     "defaultMessage": "Could not attach the project.",
     "description": "Project attachment error"
   },
-  "GSxPoQwfvI": {
-    "defaultMessage": "Screenshots and comments show translators where a string appears.",
-    "description": "Compare table Crowdin cell for market context in every draft"
-  },
   "GSz/D4JeXe": {
     "defaultMessage": "Browse templates",
     "description": "Link from the empty automations page to the page with templates and build options"
@@ -15434,6 +15526,10 @@
   "GYOEi48Bxv": {
     "defaultMessage": "Header name",
     "description": "HTTP node api key header name label"
+  },
+  "GYW+xcIv0o": {
+    "defaultMessage": "Translates text in documents and images, and live speech with DeepL Voice. Dubbing isn't listed.",
+    "description": "Compare table DeepL cell for images, video and voice"
   },
   "GYiDdOqYU0": {
     "defaultMessage": "Could not load the translated file",
@@ -15575,10 +15671,6 @@
     "defaultMessage": "Attach product context",
     "description": "Automation product visual agent task item"
   },
-  "GiAEXvKW0G": {
-    "defaultMessage": "Hyperlocalise makes cultural guidance part of the workflow. Agents read your market notes before drafting, Iris adapts creative for each market, and you can test messaging before a full launch.",
-    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Smartling page"
-  },
   "GiGN7P8XzB": {
     "defaultMessage": "Tuesday 11:00",
     "description": "github-release-localisation use case page: scenario › events › #1 › time"
@@ -15703,10 +15795,6 @@
     "defaultMessage": "Remove connection",
     "description": "Button that removes a GitLab connection after confirmation"
   },
-  "GrRtTQLUJk": {
-    "defaultMessage": "Smartling pairs a translation platform with optional human translation services. It offers translation memory, glossaries and AI translation, connectors for websites, apps and CMSs, and can deliver translated websites without heavy engineering work.",
-    "description": "Compare page discussion of how Smartling handles language work"
-  },
   "GrzwClf/Cc": {
     "defaultMessage": "Which agents are supported?",
     "description": "localisation-for-ai-coding-agents use case FAQ question 1"
@@ -15714,6 +15802,10 @@
   "Gs4Pgl/iTx": {
     "defaultMessage": "Optional. Extra localisation review instructions for this workspace.",
     "description": "Placeholder for the Auto-review additional prompt textarea"
+  },
+  "GsAIULtxKF": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for AI visibility in each market"
   },
   "Gsz+RNFKoM": {
     "defaultMessage": "Connect GitHub in <link>Integrations</link> to comment on pull requests.",
@@ -15875,10 +15967,6 @@
     "defaultMessage": "Ticked memories are attached to each new project in the order you tick them. With none, each project gets its own memory.",
     "description": "Hint for choosing translation memories in a project template"
   },
-  "H/pqs0yDH7": {
-    "defaultMessage": "Iris adapts banners, ads and videos per market and catches truncated text and broken layouts.",
-    "description": "Compare table Hyperlocalise cell for adapting creative for each market"
-  },
   "H/zIVmChfF": {
     "defaultMessage": "{actor} changed assignee on {issueTitle}",
     "description": "Inbox notification preview for an assignee change"
@@ -16030,6 +16118,10 @@
   "HCZzZ6mMQr": {
     "defaultMessage": "AI Context",
     "description": "Button in file view header to open the AI Context drawer"
+  },
+  "HCf9e2zjMd": {
+    "defaultMessage": "Hyperlocalise has medical, legal and financial presets that send work to human review. It checks drafts against the compliance files your team keeps in Google Drive, Notion or SharePoint, cites the source for every finding, re-audits on a schedule, and blocks publishing until critical findings are resolved.",
+    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Lokalise page"
   },
   "HCpKchokfS": {
     "defaultMessage": "Fail on HTTP error status",
@@ -16206,10 +16298,6 @@
   "HU7m4FhTH/": {
     "defaultMessage": "Cost estimate",
     "description": "Reports tab: what chosen tasks will cost"
-  },
-  "HUbE+yTLHK": {
-    "defaultMessage": "Hyperlocalise is built for entering new markets. It is a full TMS that also checks drafts against your market notes and legal documents and localises ads and video with Iris. Teams already on Crowdin can connect it instead of migrating.",
-    "description": "Compare page short answer paragraph for Hyperlocalise vs Crowdin"
   },
   "HUjnNVC1+f": {
     "defaultMessage": "QA Smartling output before launch",
@@ -16523,6 +16611,10 @@
     "defaultMessage": "Connect your OpenAI account",
     "description": "OpenAI BYOK provider description on the AI Engine page"
   },
+  "HqbH6ipzkZ": {
+    "defaultMessage": "API, CLI, MCP server, pull request checks, signed webhooks, and a web OTA SDK served from our CDN or your own S3 bucket.",
+    "description": "Compare table Hyperlocalise cell for developer workflow and delivery"
+  },
   "Hr/JQvzLiZ": {
     "defaultMessage": "AI translate",
     "description": "Step in a featured workflow's flow: the file is translated with AI"
@@ -16639,10 +16731,6 @@
     "defaultMessage": "changed linked domain markets",
     "description": "Action for a linked domain market change activity"
   },
-  "HzYUKcN/6K": {
-    "defaultMessage": "Not in scope.",
-    "description": "Compare table DeepL cell for testing what lands in a market"
-  },
   "HzfHGExF2v": {
     "defaultMessage": "{actor} · {date}",
     "description": "Import actor and timestamp"
@@ -16699,6 +16787,10 @@
     "defaultMessage": "Link URL",
     "description": "Document editor: prompt for a link address"
   },
+  "I3R57Zy/GW": {
+    "defaultMessage": "Scheduled compliance audits",
+    "description": "Compare table row label under Regulation"
+  },
   "I3W7KYKnta": {
     "defaultMessage": "Failed to generate AI recommendation",
     "description": "Fallback error when AI translation recommendation generation fails"
@@ -16739,10 +16831,6 @@
     "defaultMessage": "Automations",
     "description": "App shell breadcrumb title for the automations page"
   },
-  "I5tnvExNRg": {
-    "defaultMessage": "Iris rewrites the copy inside images, subtitles video and dubs voiceovers.",
-    "description": "Compare table Hyperlocalise cell for images, video and voice"
-  },
   "I6/kYi4M/3": {
     "defaultMessage": "Loading workspace…",
     "description": "Loading state while the job CAT workspace is preparing"
@@ -16766,10 +16854,6 @@
   "I7cGK7f56O": {
     "defaultMessage": "Import website",
     "description": "Button to import knowledge from a website"
-  },
-  "I9G1LN7/rO": {
-    "defaultMessage": "Iris localises images, video and voice, so campaigns don't need a separate tool.",
-    "description": "Compare page description of a Hyperlocalise strength on TMS pages"
   },
   "I9H84YoLOE": {
     "defaultMessage": "Enable Auto-review",
@@ -16899,10 +16983,6 @@
     "defaultMessage": "Untranslatable",
     "description": "Status badge for a glossary concept marked as untranslatable"
   },
-  "IKfzbpQWUl": {
-    "defaultMessage": "Drafts go through your glossary, review routing and publish gates before they ship.",
-    "description": "Compare page description of a Hyperlocalise strength on machine translation pages"
-  },
   "IKolF7Cd7w": {
     "defaultMessage": "Projects list",
     "description": "Segment context label for projects list strings in the CAT mock"
@@ -17018,6 +17098,10 @@
   "IWTpyHvJes": {
     "defaultMessage": "Use Opus when the wording needs extra attention. Included on paid plans, and usage comes out of your monthly AI credit. Connect your own Anthropic key if you want Anthropic to bill this model instead.",
     "description": "Story for Claude Opus on the pricing page"
+  },
+  "IXBhWaOf0Y": {
+    "defaultMessage": "String history and activity reports.",
+    "description": "Compare table Crowdin cell for audit trail"
   },
   "IZNNOIJHQD": {
     "defaultMessage": "Search tasks",
@@ -17243,6 +17327,10 @@
     "defaultMessage": "Backed by",
     "description": "Heading above investor logos on the company page"
   },
+  "IqMg2t+f0f": {
+    "defaultMessage": "A fast translation API. No CDN or OTA delivery.",
+    "description": "Compare table DeepL cell for developer workflow and delivery"
+  },
   "IqfvPpBfRa": {
     "defaultMessage": "Choose a workspace API key with files and jobs read/write access.",
     "description": "Help text for the Canva API key picker"
@@ -17298,6 +17386,10 @@
   "IsR/ITp9/m": {
     "defaultMessage": "Do I need to replace my CMS?",
     "description": "Hyperlab FAQ question about CMS replacement"
+  },
+  "It+3+kkOdk": {
+    "defaultMessage": "Both draft translations with AI. Hyperlocalise also reads your repository to answer translator questions, reads market notes and legal documents from Drive, Notion or SharePoint before it drafts, and flags anything that conflicts with them, citing the source.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Lokalise"
   },
   "ItrnRpF69X": {
     "defaultMessage": "Failed to load projects",
@@ -17427,6 +17519,10 @@
     "defaultMessage": "Web chat",
     "description": "Trigger label for a web chat automation in the list"
   },
+  "J3+Nl8EaXA": {
+    "defaultMessage": "Translation history for each key.",
+    "description": "Compare table Lokalise cell for audit trail"
+  },
   "J3KlN+W33c": {
     "defaultMessage": "Waiting for the first pages…",
     "description": "Live crawl summary before any page is sampled on a localisation audit result page"
@@ -17459,6 +17555,10 @@
     "defaultMessage": "Workflows",
     "description": "Section heading for automation workflow toggles"
   },
+  "J5S2vClPuD": {
+    "defaultMessage": "Hyperlocalise has medical, legal and financial presets, checks drafts against your legal and compliance documents with citations, routes regulated copy to reviewers, and blocks publishing until issues are resolved.",
+    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the DeepL page"
+  },
   "J5c/CjjG4+": {
     "defaultMessage": "Save",
     "description": "Button to save the Braze API key and REST cluster"
@@ -17478,6 +17578,10 @@
   "J6dpkmdNHF": {
     "defaultMessage": "potential gain",
     "description": "Caption under the points a fix would add on a localisation audit result page"
+  },
+  "J6hM1xxJng": {
+    "defaultMessage": "Visual context previews. Reading your code isn't listed.",
+    "description": "Compare table Smartling cell for asking about a string with code context"
   },
   "J7LEq6sUbI": {
     "defaultMessage": "Costs you points. Fix these first.",
@@ -17943,6 +18047,10 @@
     "defaultMessage": "Workspace Archived",
     "description": "Activity log event type label for archived workspaces"
   },
+  "JgqwchmgRt": {
+    "defaultMessage": "Style guides kept inside Crowdin. Docs in Drive or Notion aren't read.",
+    "description": "Compare table Crowdin cell for guidelines from existing docs"
+  },
   "Jh6eXznG+8": {
     "defaultMessage": "Export as TBX",
     "description": "Glossary action to export all concepts as TBX"
@@ -18007,6 +18115,10 @@
     "defaultMessage": "• {cost}",
     "description": "Suffix showing estimated cost next to a token count"
   },
+  "JmQcGELejY": {
+    "defaultMessage": "Ship a different feature or flow to one market with Hyperlab, measure it, then roll it out.",
+    "description": "Compare table Hyperlocalise cell for market experiments"
+  },
   "JmcxiTldDn": {
     "defaultMessage": "Reopen finding",
     "description": "QA review: undo"
@@ -18055,10 +18167,6 @@
     "defaultMessage": "{count, plural, one {# not recorded} other {# not recorded}}",
     "description": "Under an AI credit amount: how many runs, images or videos have no credit recorded by billing"
   },
-  "JqOTDt7Glq": {
-    "defaultMessage": "DeepL translates text. Hyperlocalise checks cultural and legal fit and localises creative for each market.",
-    "description": "Compare index card summary for Hyperlocalise vs DeepL"
-  },
   "JqY1haoiM+": {
     "defaultMessage": "Regional marketers review in context. Two headlines are adjusted for local idioms.",
     "description": "marketing-localisation use case page: scenario › events › #3 › body"
@@ -18090,10 +18198,6 @@
   "JrJci92i6o": {
     "defaultMessage": "One brief",
     "description": "marketing-localisation use case page: scenario › events › #1 › title"
-  },
-  "JrzoY8pUNT": {
-    "defaultMessage": "Hyperlocalise gives you a full TMS plus the culture and regulation work Crowdin leaves to people, so every market gets copy that is translated, adapted and compliant. Starting fresh, run it all in Hyperlocalise. Already invested in Crowdin, connect it and add the rest on top, with no migration.",
-    "description": "Compare page verdict paragraph on the Crowdin page"
   },
   "Js/YC1WiM0": {
     "defaultMessage": "Yes. A typical loop is: branch push or PR, strings exported to Crowdin, translations reviewed, locale files returned as a PR.",
@@ -18158,6 +18262,10 @@
   "JyAN3jZyUj": {
     "defaultMessage": "Task pricing by step",
     "description": "Accessible name of the task pricing table"
+  },
+  "JyowdqgABo": {
+    "defaultMessage": "Hyperlocalise names its rules. Medical, legal and financial presets treat changed doses, terms and amounts as severe and send results to human review. Drafts are checked against your own legal documents with citations, automations re-audit on a schedule, and publishing waits for an owner.",
+    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Phrase page"
   },
   "JzG+vsPhMT": {
     "defaultMessage": "Install the GitHub App",
@@ -18371,10 +18479,6 @@
     "defaultMessage": "GitHub push",
     "description": "Mock trigger name"
   },
-  "KCd8Kyh+hA": {
-    "defaultMessage": "Assign reviewers by language and project.",
-    "description": "Compare table Lokalise cell for routing regulated copy"
-  },
   "KCxDd2SVw7": {
     "defaultMessage": "Take a winning version to the next market without rebuilding it.",
     "description": "market-experimentation use case page: capabilities › items › #6 › body"
@@ -18434,10 +18538,6 @@
   "KJHAVDuUjG": {
     "defaultMessage": "Priority: {value}",
     "description": "Active issue filter chip showing the selected priority"
-  },
-  "KKUDC12Q6g": {
-    "defaultMessage": "Smartling has quality checks and configurable workflow steps for review and approval. Checking copy against your own legal or regulatory documents isn't a core feature.",
-    "description": "Compare page discussion of how Smartling handles regulation and compliance"
   },
   "KKUxl6AuoX": {
     "defaultMessage": "Result file",
@@ -18602,6 +18702,10 @@
   "KWq7zvli4J": {
     "defaultMessage": "Add a workspace allow-list. You can import words and attach projects next.",
     "description": "Description of the create dictionary dialog"
+  },
+  "KX2sg1Vg+7": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Lokalise cell for scheduled compliance audits"
   },
   "KX9N4t2DlB": {
     "defaultMessage": "{created, number} created · {updated, number} updated · {failed, number} failed",
@@ -19011,6 +19115,14 @@
     "defaultMessage": "Unable to load task files",
     "description": "Fallback error when task files fail to load without an Error message"
   },
+  "L8FZEwA9Vx": {
+    "defaultMessage": "API, CLI, webhooks, and OTA SDKs for iOS and Android.",
+    "description": "Compare table Crowdin cell for developer workflow and delivery"
+  },
+  "L8eNSGa0D8": {
+    "defaultMessage": "AI flags harmful content on Enterprise. Checks against your own policy files aren't listed.",
+    "description": "Compare table Crowdin cell for checks against your own policies"
+  },
   "L8o2cpm67y": {
     "defaultMessage": "No member",
     "description": "AI usage group: calls no member asked for, such as automations"
@@ -19111,6 +19223,10 @@
     "defaultMessage": "Translation mistake in checkout",
     "description": "Issue row title in content ops mock"
   },
+  "LEc+VOx5cP": {
+    "defaultMessage": "Style guides and descriptions kept inside Lokalise.",
+    "description": "Compare table Lokalise cell for guidelines from existing docs"
+  },
   "LEmGTbo93A": {
     "defaultMessage": "Market",
     "description": "Market field on the seed keywords dialog"
@@ -19138,6 +19254,10 @@
   "LGcKkLmwVD": {
     "defaultMessage": "Default",
     "description": "Badge on the default native version branch"
+  },
+  "LGrzkkYeHf": {
+    "defaultMessage": "Phrase TMS and Phrase Strings: a CAT editor, translation memory and term bases, across 50+ formats.",
+    "description": "Compare table Phrase cell for full translation management"
   },
   "LGsstatwcF": {
     "defaultMessage": "Pro · 12k strings remaining",
@@ -19683,10 +19803,6 @@
     "defaultMessage": "Import/export history",
     "description": "Menu item that opens translation memory import and export history"
   },
-  "LvxJVdUSQ1": {
-    "defaultMessage": "Translators and vendors get a dedicated editor, so it works well as the everyday tool for linguists.",
-    "description": "Compare page description of a Crowdin strength"
-  },
   "Lx93ycVSAl": {
     "defaultMessage": "Translating",
     "description": "Task run stage: the AI translating each language"
@@ -19711,6 +19827,10 @@
     "defaultMessage": "Keep Phrase as your TMS. Connect with OAuth to browse projects and jobs while review and launch work happen in Hyperlocalise.",
     "description": "Phrase integration marketing page meta description"
   },
+  "Lz8HpsrX1z": {
+    "defaultMessage": "Strings and documents, a full CAT editor, vendor bidding, custom MT training and deep analytics.",
+    "description": "Compare page description of a Phrase strength"
+  },
   "LzY4RMClnF": {
     "defaultMessage": "Generating images, video and audio draws on AI credit. Paid plans include monthly credit, starting at $20 a month.",
     "description": "Iris page detail body explaining that generating assets uses AI credit"
@@ -19722,10 +19842,6 @@
   "LzpAaA7wng": {
     "defaultMessage": "Approve saves the current target text.",
     "description": "Reviewer preference note when approve saves translations for a native project"
-  },
-  "LzpKJ1b77O": {
-    "defaultMessage": "Translation editor with translation memory, glossaries, machine and AI translation, plus community or vendor translators.",
-    "description": "Compare table Crowdin cell for translating strings and documents"
   },
   "M++zkzakx8": {
     "defaultMessage": "Hide API key",
@@ -19810,10 +19926,6 @@
   "M30SNTxWXn": {
     "defaultMessage": "Title is required",
     "description": "Toast when saving a job with an empty title"
-  },
-  "M3HfCcKS4g": {
-    "defaultMessage": "Send legal copy to in-house reviewers by market and content type, with sign-off recorded.",
-    "description": "Compare table Hyperlocalise cell for routing regulated copy"
   },
   "M3bbV5wmi2": {
     "defaultMessage": "Manage access on GitHub",
@@ -20659,6 +20771,10 @@
     "defaultMessage": "Approved work happens",
     "description": "Knowledge mock UI stage 1 title"
   },
+  "N20qXYVAnr": {
+    "defaultMessage": "Issue tracking and reporting. Audit logs aren't listed.",
+    "description": "Compare table Smartling cell for audit trail"
+  },
   "N25DNkeGO9": {
     "defaultMessage": "{count, plural, one {# event type} other {# event types}}",
     "description": "Trigger label showing how many activity log event types are selected"
@@ -21031,10 +21147,6 @@
     "defaultMessage": "Client",
     "description": "Label of the field for who the quote is for"
   },
-  "NRpFwr5ULf": {
-    "defaultMessage": "Run Hyperlocalise on top of Phrase to check cultural and legal fit for every market.",
-    "description": "Compare index card summary for Hyperlocalise vs Phrase"
-  },
   "NSI7HOMKgo": {
     "defaultMessage": "Connections you add here are shared by everyone in the workspace: chat and automations use the default one, and each project's Sync settings pick one. Each reaches whatever its token can reach. Once one exists, members' own GitLab.com sign-ins are no longer used.",
     "description": "Explains the effect of connecting GitLab for the workspace"
@@ -21042,6 +21154,10 @@
   "NSbs2IoiBz": {
     "defaultMessage": "Your agent is ready",
     "description": "Step 5 title"
+  },
+  "NTpgmSoZI7": {
+    "defaultMessage": "Keys, an editor, translation memory, glossaries and AI translation.",
+    "description": "Compare table Lokalise cell for full translation management"
   },
   "NTrz53RFvO": {
     "defaultMessage": "Japan · 1 rule",
@@ -21398,10 +21514,6 @@
   "NsRFCasvcn": {
     "defaultMessage": "Filters",
     "description": "Button to open the concept filters dialog"
-  },
-  "NtHxN5nVQa": {
-    "defaultMessage": "Cultural adaptation comes from linguists and your reviewers.",
-    "description": "Compare table Smartling cell for adapting creative for each market"
   },
   "NtW3KnFblK": {
     "defaultMessage": "String Status Changed",
@@ -21779,13 +21891,13 @@
     "defaultMessage": "Timezone",
     "description": "Accessible label for the timezone combobox"
   },
-  "ONxNYAoqIH": {
-    "defaultMessage": "Adapting creative to a market is up to your team.",
-    "description": "Compare table DeepL cell for adapting creative for each market"
-  },
   "OOGPf6At4J": {
     "defaultMessage": "Post-edit",
     "description": "Job kind checkbox on the job changed trigger: a post-edit task for a person"
+  },
+  "OOlG2swleR": {
+    "defaultMessage": "API, CLI, webhooks and OTA SDKs for mobile.",
+    "description": "Compare table Lokalise cell for developer workflow and delivery"
   },
   "OPGah8Ams9": {
     "defaultMessage": "Enable Hyperlab",
@@ -22003,6 +22115,10 @@
     "defaultMessage": "New task",
     "description": "Tab for creating a new task from the ticked strings"
   },
+  "OeAnMUXiSx": {
+    "defaultMessage": "QA checks for placeholders, spelling and length.",
+    "description": "Compare table Lokalise cell for quality checks and scoring"
+  },
   "OebStHzX3X": {
     "defaultMessage": "Daylight journal",
     "description": "Sample article category in the Domains live preview"
@@ -22178,6 +22294,10 @@
   "OscDGYHTPM": {
     "defaultMessage": "Disconnecting…",
     "description": "Disconnect button label while Customer.io is being disconnected"
+  },
+  "OtEc1KRK1p": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Crowdin cell for search research for each market"
   },
   "OtMLs9Sjwt": {
     "defaultMessage": "Info",
@@ -22435,10 +22555,6 @@
     "defaultMessage": "API keys",
     "description": "Accessible label for the API keys list section"
   },
-  "P8xcypuH6V": {
-    "defaultMessage": "Not in scope.",
-    "description": "Compare table DeepL cell for routing regulated copy"
-  },
   "P95aBR9JKj": {
     "defaultMessage": "Manual trigger",
     "description": "Catalog title for the manual trigger node"
@@ -22510,6 +22626,10 @@
   "PDQi8zzuSM": {
     "defaultMessage": "Explore Automations",
     "description": "Link from Guidelines to the Automations product page"
+  },
+  "PDbQ5/rWzb": {
+    "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and AI visibility, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Iris. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Lokalise"
   },
   "PDhvQYumrb": {
     "defaultMessage": "Compare original",
@@ -22594,10 +22714,6 @@
   "PJPr/v4DPe": {
     "defaultMessage": "Issue creation will be tied to review findings you can inspect. Agents draft; humans decide what becomes a ticket.",
     "description": "Linear integration FAQ answer about agents"
-  },
-  "PJVHr/EIQ7": {
-    "defaultMessage": "Phrase offers automated quality checks and quality scoring, and configurable workflows can add review and approval steps. Checking copy against your own legal library isn't a core feature.",
-    "description": "Compare page discussion of how Phrase handles regulation and compliance"
   },
   "PJb5ZQPovA": {
     "defaultMessage": "Create a REST API key in Braze Settings → APIs and Identifiers. The key needs campaigns, Canvas, Content Blocks, email, and templates.",
@@ -22707,6 +22823,10 @@
     "defaultMessage": "Authorize Hyperlocalise to access your Phrase account from workspace Integrations.",
     "description": "Phrase setup step description"
   },
+  "PTvjwEY4zi": {
+    "defaultMessage": "Yes. Hyperlocalise is a full TMS with projects, an editor, translation memory, glossaries, branches, QA scoring, workflows and reports in one product, plus culture and regulation features Phrase doesn't list. If you've invested heavily in Phrase, connect it instead and move over when you're ready.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Phrase"
+  },
   "PUFdzvzYEk": {
     "defaultMessage": "Adjust for language coverage",
     "description": "Title of scoring step three on the localisation audit landing page"
@@ -22719,6 +22839,10 @@
     "defaultMessage": "Copy from",
     "description": "Label for the branch to clone from"
   },
+  "PVPfNtHcQQ": {
+    "defaultMessage": "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an AI quality estimate, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the DeepL page"
+  },
   "PVV5kzeiKe": {
     "defaultMessage": "Chat string translation",
     "description": "AI feature: strings the chat assistants translate"
@@ -22730,6 +22854,10 @@
   "PVpHHcgxIZ": {
     "defaultMessage": "{actor} changed status of {issueTitle}",
     "description": "Inbox notification preview for an issue status change"
+  },
+  "PWCNw/zCAk": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Lokalise cell for AI visibility in each market"
   },
   "PWQmkLvVV5": {
     "defaultMessage": "Tuesday 11:03",
@@ -22859,6 +22987,10 @@
     "defaultMessage": "Name it after the site or environment, like Production website.",
     "description": "Dialog description for creating a client key"
   },
+  "PjqA3xH6SI": {
+    "defaultMessage": "Works with your existing TMS",
+    "description": "Compare table row label under Language"
+  },
   "PjwQHAKIyC": {
     "defaultMessage": "Select a bar to filter the findings, or a scan to open it.",
     "description": "Project QA hint that chart bars filter findings or open a scan"
@@ -22934,10 +23066,6 @@
   "PozUnU6K5l": {
     "defaultMessage": "Ingest with automation",
     "description": "Title of the dialog for choosing which automation to ingest"
-  },
-  "Pp/jbInUBg": {
-    "defaultMessage": "TMS with translation memory, glossaries, AI translation and an editor for product and marketing teams.",
-    "description": "Compare table Lokalise cell for translating strings and documents"
   },
   "PpSfg17tvU": {
     "defaultMessage": "#spring-launch",
@@ -23279,10 +23407,6 @@
     "defaultMessage": "Locale fails QA check",
     "description": "Slack workflow step label"
   },
-  "QEkbxi/NXo": {
-    "defaultMessage": "Glossaries and formality settings. Deeper market guidance stays outside the tool.",
-    "description": "Compare table DeepL cell for market context in every draft"
-  },
   "QFfnQnu5uG": {
     "defaultMessage": "Add terms manually or import CSV/TBX files.",
     "description": "Section description for glossary terms"
@@ -23303,10 +23427,6 @@
     "defaultMessage": "Sync",
     "description": "Project settings nav item for syncing files with a repository"
   },
-  "QGJXlO6w3L": {
-    "defaultMessage": "Not in scope. It translates rather than controls publishing.",
-    "description": "Compare table DeepL cell for stopping non-compliant copy"
-  },
   "QGaxqP2Jqi": {
     "defaultMessage": "No. Hyperlab works with the site and content you already have. It decides which version each visitor sees.",
     "description": "Hyperlab FAQ answer about CMS replacement"
@@ -23318,6 +23438,10 @@
   "QHSMConoTh": {
     "defaultMessage": "Refresh the page to try again.",
     "description": "Fallback error when teams fail to load without a message"
+  },
+  "QHms2fj719": {
+    "defaultMessage": "Available as an engine inside most TMSs, including Hyperlocalise.",
+    "description": "Compare table DeepL cell for working with an existing TMS"
   },
   "QHtSzYH7Cr": {
     "defaultMessage": "This audit was cancelled before it finished.",
@@ -23363,6 +23487,10 @@
     "defaultMessage": "AI suggestion",
     "description": "Document editor: assistant section heading"
   },
+  "QK+L1X00eN": {
+    "defaultMessage": "QPS scores every segment against MQM, and 30+ MT engines are available with automatic selection.",
+    "description": "Compare page description of a Phrase strength"
+  },
   "QKWLDi+L9H": {
     "defaultMessage": "Issue",
     "description": "Button to open the create issue dialog on the workspace issues page"
@@ -23383,6 +23511,10 @@
     "defaultMessage": "Match UI labels and product terms so instructions line up with the app.",
     "description": "help-center-localisation use case page: capabilities › items › #3 › body"
   },
+  "QN7obkkWAy": {
+    "defaultMessage": "Projects, an editor, translation memory, glossaries, spellcheck and project templates, across 39 file formats plus Office and PDF.",
+    "description": "Compare table Hyperlocalise cell for full translation management"
+  },
   "QNHryjPIoo": {
     "defaultMessage": "Select all",
     "description": "Select every project target locale in the create translation job dialog"
@@ -23394,6 +23526,10 @@
   "QNkL8EdZgQ": {
     "defaultMessage": "Active",
     "description": "Inbox conversation status badge when the conversation is active"
+  },
+  "QO1DkK5BJT": {
+    "defaultMessage": "Replaces your current TMS rather than working on top of it.",
+    "description": "Compare table Lokalise cell for working with an existing TMS"
   },
   "QO4Q6r8vEP": {
     "defaultMessage": "Compare search volume and intent across locales.",
@@ -23578,10 +23714,6 @@
   "QdCjMPan2W": {
     "defaultMessage": "View translation",
     "description": "Expand translation loaded from the editor"
-  },
-  "QdHBub54A7": {
-    "defaultMessage": "Critical findings block publish steps until an owner fixes them or approves an exception.",
-    "description": "Compare table Hyperlocalise cell for stopping non-compliant copy"
   },
   "QdkLc6mHaX": {
     "defaultMessage": "Start a free workspace or book a demo, and take your next brief to every market with your brand voice intact.",
@@ -23795,10 +23927,6 @@
     "defaultMessage": "Ask Hyperlocalise…",
     "description": "Default placeholder for the inbox reply composer textarea"
   },
-  "QsIxxQPCEe": {
-    "defaultMessage": "Smartling can publish translated websites with little engineering work.",
-    "description": "Compare page description of a Smartling strength"
-  },
   "QsPTtPId+V": {
     "defaultMessage": "Export report",
     "description": "Translation memory export report page title"
@@ -23866,14 +23994,6 @@
   "Qy7zjlJucR": {
     "defaultMessage": "Read the repository and follow your instructions. GitLab skills apply automatically.",
     "description": "Description for the GitLab agent repository tool"
-  },
-  "QyIVeiv4Os": {
-    "defaultMessage": "A full translator workspace",
-    "description": "Compare page title of a Crowdin strength"
-  },
-  "QyaP87H2HY": {
-    "defaultMessage": "Hyperlocalise brings market knowledge in. Agents read the cultural guidance your team keeps before drafting, Iris adapts creative, and you can test messages in a market before you launch.",
-    "description": "Compare page discussion of how Hyperlocalise handles culture, on the DeepL page"
   },
   "QzVVoUN1T8": {
     "defaultMessage": "Open link",
@@ -24627,6 +24747,10 @@
     "defaultMessage": "Ship localization fixes from review findings",
     "description": "GitHub workflow example title"
   },
+  "RuI5g1dhbW": {
+    "defaultMessage": "An AI that knows your code",
+    "description": "Compare page title of a Hyperlocalise strength on TMS pages"
+  },
   "RuN49xBd1k": {
     "defaultMessage": "Target includes {tokens} that is not in the source string.",
     "description": "CAT format check message listing extra placeholders in the target"
@@ -24750,10 +24874,6 @@
   "S3rzRkCgSF": {
     "defaultMessage": "Turn one brief into copy, landing pages, emails, and creative for every region. Brand rules and local reviewers are built in, so every market launches together.",
     "description": "marketing-localisation use case page: hero › body"
-  },
-  "S3wautVroz": {
-    "defaultMessage": "Hyperlocalise is a full TMS focused on whether content is ready for a market: culturally right, legally compliant and complete before release, with Iris for ads and video. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
-    "description": "Compare page short answer paragraph for Hyperlocalise vs Smartling"
   },
   "S45cMpoL/R": {
     "defaultMessage": "How are audiences defined?",
@@ -24899,6 +25019,10 @@
     "defaultMessage": "Blog | Hyperlocalise",
     "description": "Meta title for the marketing blog index page"
   },
+  "SGw0weKVAb": {
+    "defaultMessage": "Activity logs, revision history and segment locks show who changed what, and when.",
+    "description": "Compare table Hyperlocalise cell for audit trail"
+  },
   "SH/3azga8A": {
     "defaultMessage": "Quick, low-cost voice-over",
     "description": "Card summary for the Gemini 3.8 Flash TTS voice model on the pricing page"
@@ -24930,6 +25054,10 @@
   "SJA7gyKsZV": {
     "defaultMessage": "Use project default",
     "description": "Reset personal grouping preference"
+  },
+  "SKL7KHCO5T": {
+    "defaultMessage": "Its website proxy publishes translated sites with little engineering work.",
+    "description": "Compare page description of a Smartling strength"
   },
   "SKW9qV8rtN": {
     "defaultMessage": "No TMS jobs found for this project.",
@@ -24986,10 +25114,6 @@
   "SP5RujLemP": {
     "defaultMessage": "Localized image generation and regeneration for campaign assets.",
     "description": "Hyperlocalise Agent image generation capability description"
-  },
-  "SPDPogDutv": {
-    "defaultMessage": "QA checks cover placeholders, spelling and length. Checking against your own legal documents isn't a core feature.",
-    "description": "Compare table Lokalise cell for checks against legal documents"
   },
   "SPhzpW162o": {
     "defaultMessage": "Works with your TMS",
@@ -25138,10 +25262,6 @@
   "Sc1cRdhWAf": {
     "defaultMessage": "Save credentials to connect {providerName}. The secret is encrypted at rest and used for live API calls to projects, files, and jobs.",
     "description": "Intro text before saving API token credentials for a TMS provider"
-  },
-  "Sc8YYPHE3p": {
-    "defaultMessage": "{competitor} manages translation. Hyperlocalise is a complete TMS plus the culture and regulation work a market launch needs. Switch to it, or run it on top of {competitor}.",
-    "description": "Compare page subheading for a translation management system competitor. {competitor} is its name"
   },
   "ScCeTTRmLH": {
     "defaultMessage": "Open in provider",
@@ -25331,6 +25451,10 @@
     "defaultMessage": "Paid at for {band}",
     "description": "Accessible name of a band's percentage field"
   },
+  "SrFUY3Zdjn": {
+    "defaultMessage": "Branch any project for a release line, then sync, merge and protect it. Each branch is served over the CDN.",
+    "description": "Compare table Hyperlocalise cell for version branches"
+  },
   "SrKX6ML4pu": {
     "defaultMessage": "Title",
     "description": "Label for the guideline title field"
@@ -25338,6 +25462,10 @@
   "SrLx97k5Qr": {
     "defaultMessage": "Saving...",
     "description": "Submit button label while a project is being saved"
+  },
+  "SrpEqloLh0": {
+    "defaultMessage": "Replaces your current TMS rather than working on top of it.",
+    "description": "Compare table Smartling cell for working with an existing TMS"
   },
   "SsNN583gG5": {
     "defaultMessage": "It replaced the version {person} uploaded on {date}.",
@@ -25654,6 +25782,10 @@
   "TEhuWyiC97": {
     "defaultMessage": "None",
     "description": "Shown when a project has no open jobs"
+  },
+  "TEj0Lz/u96": {
+    "defaultMessage": "Critical findings hold publishing until an owner resolves them. Only the roles you choose can approve.",
+    "description": "Compare table Hyperlocalise cell for approval gates"
   },
   "TEuqfRTlCy": {
     "defaultMessage": "Source ({locale})",
@@ -25979,10 +26111,6 @@
     "defaultMessage": "Tracked keywords",
     "description": "Metric label for tracked keywords"
   },
-  "TaEJoYtyfI": {
-    "defaultMessage": "Routing regulated copy to the right reviewer",
-    "description": "Compare table row label under Regulation"
-  },
   "TaVUffauIB": {
     "defaultMessage": "Translation QA",
     "description": "Project QA page title"
@@ -26002,10 +26130,6 @@
   "TbfAHmBI7l": {
     "defaultMessage": "Log out",
     "description": "Sign-out action in the user account menu"
-  },
-  "TbpD8GgcEO": {
-    "defaultMessage": "Agents read the market notes and cultural guidance your team keeps for each market before they draft, and Iris adapts images and video so each variant reads as if it was made locally.",
-    "description": "Compare page FAQ answer for Hyperlocalise vs Smartling"
   },
   "TcPLZlmUn0": {
     "defaultMessage": "No plans are configured in Autumn yet.",
@@ -26102,6 +26226,10 @@
   "Tji75UVkKX": {
     "defaultMessage": "Rates",
     "description": "Title of the rates panel for people who can only read it"
+  },
+  "Tk1aHRURhZ": {
+    "defaultMessage": "DeepL translates text. Hyperlocalise is the TMS, market research and compliance workflow around it.",
+    "description": "Compare index card summary for Hyperlocalise vs DeepL"
   },
   "Tkf+LdCpRA": {
     "defaultMessage": "Paste a source string",
@@ -26391,6 +26519,10 @@
     "defaultMessage": "Up to date",
     "description": "help-center-localisation use case page: hero › visual › primary › locales › #2 › note"
   },
+  "U6XSr0QOWz": {
+    "defaultMessage": "Hyperlocalise makes the same work self-serve. Domains researches search terms, rankings and AI visibility per market, the audit checks your live site, guidelines carry market notes into every draft, Iris adapts images and dubs video, and Hyperlab tests features one market at a time.",
+    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Smartling page"
+  },
   "U6kaIagNF5": {
     "defaultMessage": "Log time",
     "description": "Button that opens the dialog for logging time on the task"
@@ -26479,6 +26611,10 @@
     "defaultMessage": "No entries match this search.",
     "description": "Empty state when translation memory entry search returns no rows"
   },
+  "UBWIDq1vXb": {
+    "defaultMessage": "Replaces your current TMS rather than working on top of it.",
+    "description": "Compare table Phrase cell for working with an existing TMS"
+  },
   "UBgmYJVhxF": {
     "defaultMessage": "Open workspace guideline",
     "description": "Link from the editor guideline sheet to workspace guidelines"
@@ -26510,10 +26646,6 @@
   "UCuOOluaJU": {
     "defaultMessage": "Keep editing",
     "description": "Button that closes the QA override dialog without saving"
-  },
-  "UDT/0IHWoA": {
-    "defaultMessage": "Stopping non-compliant copy from shipping",
-    "description": "Compare table row label under Regulation"
   },
   "UDTP3K5J0j": {
     "defaultMessage": "Create a key in Zernio under API keys. Automations authenticate with Authorization: Bearer.",
@@ -26582,6 +26714,10 @@
   "UIHEuHtLtb": {
     "defaultMessage": "Show Germany a new headline. Keep the rest of the world on the current one. Ship the version people actually use.",
     "description": "Proof point 2 body for the Hyperlab product page"
+  },
+  "UIVDFeShi4": {
+    "defaultMessage": "Branching in Phrase Strings, on Business plans and above.",
+    "description": "Compare table Phrase cell for version branches"
   },
   "UIoMT+lEyM": {
     "defaultMessage": "Iris, our AI localisation engine for multilingual assets, transcreates ad creative, images and video. It rewrites on-screen copy, adds subtitles and dubbing, and checks the layout in every language. Iris is in early access.",
@@ -26807,6 +26943,10 @@
     "defaultMessage": "Source locale",
     "description": "Label for the project source locale picker"
   },
+  "UaWnQvLuHn": {
+    "defaultMessage": "Cost estimates and contributor reports. Paying by edit distance isn't listed.",
+    "description": "Compare table Crowdin cell for cost and vendor reports"
+  },
   "UaufkeyA3n": {
     "defaultMessage": "Delete",
     "description": "Generic delete button"
@@ -26883,6 +27023,10 @@
     "defaultMessage": "Brand-claims-policy.pdf",
     "description": "Context chip in the guidelines board composer"
   },
+  "UgYPHikYr8": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Crowdin cell for scheduled compliance audits"
+  },
   "UgpzwX+27K": {
     "defaultMessage": "Error",
     "description": "QA review: error"
@@ -26890,10 +27034,6 @@
   "UhABVcjd+v": {
     "defaultMessage": "Braze disconnected.",
     "description": "Toast after Braze is disconnected"
-  },
-  "UhNbVPnYek": {
-    "defaultMessage": "Adapting creative for each market",
-    "description": "Compare table row label under Culture"
   },
   "UhcD2CtYRf": {
     "defaultMessage": "How a test usually goes",
@@ -27042,6 +27182,10 @@
   "UsLxkyzDYE": {
     "defaultMessage": "The automation goes back to how it was last saved. Your unsaved changes will be lost.",
     "description": "Body of the dialog that confirms throwing away unsaved automation changes"
+  },
+  "UsR7fJkjne": {
+    "defaultMessage": "Translators ask the AI what a string means. It reads your GitHub, GitLab or Bitbucket repository to explain where and how the string is used.",
+    "description": "Compare table Hyperlocalise cell for asking about a string with code context"
   },
   "UsjppO5ENO": {
     "defaultMessage": "Lead with trust signals and social proof. Do not use aggressive discount language or urgency tactics.",
@@ -27563,6 +27707,10 @@
     "defaultMessage": "Type",
     "description": "Accessible label of the type filter on the automations list"
   },
+  "VQCooX94Bi": {
+    "defaultMessage": "Guidelines from the docs you already have",
+    "description": "Compare table row label under Culture"
+  },
   "VQnDEkq3vd": {
     "defaultMessage": "Retry",
     "description": "Retry loading translation variants"
@@ -27627,10 +27775,6 @@
     "defaultMessage": "Choose the country and what to change: a headline, how prices display, a checkout step, or a whole flow.",
     "description": "market-experimentation use case page: guide › steps › #1 › body"
   },
-  "VVSXs0yj05": {
-    "defaultMessage": "High-quality machine translation for text and documents, with glossaries and formality settings.",
-    "description": "Compare table DeepL cell for translating strings and documents"
-  },
   "VVZYa9dYk2": {
     "defaultMessage": "Unable to load the TM segment",
     "description": "Error when the edit TM segment dialog cannot load locale variants"
@@ -27650,6 +27794,10 @@
   "VYNLQ4kVv7": {
     "defaultMessage": "AI translation of {count, plural, one {# string} other {# strings}}",
     "description": "Title given to the job that translates the ticked strings with AI"
+  },
+  "VYeHKH8Fkt": {
+    "defaultMessage": "Review workflow and vendors",
+    "description": "Compare table row label under Language"
   },
   "VYl6cpU8IR": {
     "defaultMessage": "Transcreate campaign messaging, landing pages and lifecycle emails, connected to Braze, HubSpot, Mailchimp and Customer.io.",
@@ -27731,6 +27879,10 @@
     "defaultMessage": "A studio connected to the bigger picture.",
     "description": "Headline for the Content Studio connected-products section"
   },
+  "VgAxqMVcbt": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for audit trail"
+  },
   "VgCXgTumiw": {
     "defaultMessage": "Read projects, source files, and translation keys from the workspace.",
     "description": "localisation-for-ai-coding-agents use case page: capabilities › items › #3 › body"
@@ -27738,10 +27890,6 @@
   "VgCemC5cLg": {
     "defaultMessage": "Close panel",
     "description": "Accessible label for closing an editor mock footer panel"
-  },
-  "VgLq7qADfM": {
-    "defaultMessage": "Hyperlocalise is a full TMS that works at the market level. It checks that content fits each market's culture and regulations, localises creative with Iris, and catches gaps before release. Teams invested in Phrase can connect it and add all of this on top.",
-    "description": "Compare page short answer paragraph for Hyperlocalise vs Phrase"
   },
   "Vgaq960mDR": {
     "defaultMessage": "Yes. It follows the brand guide, uses the approved product name, and fits the length limit. Kenji in Tokyo has the review link.",
@@ -27790,6 +27938,10 @@
   "VlxPeS1msU": {
     "defaultMessage": "SharePoint · 9 rules",
     "description": "localisation-quality-monitoring use case page: guide › steps › #1 › visual › items › #3 › meta"
+  },
+  "Vlzz9eu5Qq": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for search research for each market"
   },
   "Vm/01gnOo4": {
     "defaultMessage": "Push to Storyblok",
@@ -28143,6 +28295,10 @@
     "defaultMessage": "Errors",
     "description": "Heading for import preview errors"
   },
+  "WBCZib1G4g": {
+    "defaultMessage": "Hyperlocalise gives you a full TMS with an AI that reads your code, plus market research, live-site audits, compliance checks and creative localisation, without marketplace add-ons. Starting fresh, run it all in Hyperlocalise. Already invested in Crowdin, connect it and add the rest on top, with no migration.",
+    "description": "Compare page verdict paragraph on the Crowdin page"
+  },
   "WBb1kW3Nz2": {
     "defaultMessage": "The scan stopped responding before it finished.",
     "description": "QA scan timed out"
@@ -28350,10 +28506,6 @@
   "WTS9c0ZlMB": {
     "defaultMessage": "Could not save notification preferences.",
     "description": "Toast when notification preferences fail to save"
-  },
-  "WTnbeVzgo2": {
-    "defaultMessage": "Smartling relies on skilled linguists. Hyperlocalise gives every draft the same market context, whoever writes it.",
-    "description": "Compare page takeaway for the culture section on the Smartling page"
   },
   "WUFTI428rT": {
     "defaultMessage": "Manual",
@@ -28915,6 +29067,10 @@
     "defaultMessage": "Give product and engineering teams visibility into localization blockers.",
     "description": "Jira capability description"
   },
+  "XAoJ4OX+Hl": {
+    "defaultMessage": "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and AI quality estimates. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Smartling page"
+  },
   "XAv/tvkT+9": {
     "defaultMessage": "Customer engagement",
     "description": "Integrations page section heading for customer engagement tools"
@@ -29095,6 +29251,10 @@
     "defaultMessage": "Issue sync",
     "description": "Linear capability title"
   },
+  "XPy6cCIKZa": {
+    "defaultMessage": "Full translation management",
+    "description": "Compare table row label under Language"
+  },
   "XQHjNKbGQ9": {
     "defaultMessage": "Walk through how your stack, reviewers, and launch checks fit together. No workspace required to start.",
     "description": "Supporting copy for the bottom CTA on integration pages"
@@ -29150,6 +29310,10 @@
   "XUGFGcmuvI": {
     "defaultMessage": "Loading segments",
     "description": "Accessible label while the CAT segment queue skeleton is shown"
+  },
+  "XUHwwWGd5C": {
+    "defaultMessage": "Version branches",
+    "description": "Compare table row label under Language"
   },
   "XUIEL2srGi": {
     "defaultMessage": "Live project browsing",
@@ -29358,6 +29522,10 @@
   "XiZ3CdNBSX": {
     "defaultMessage": "Projects",
     "description": "Toolbar button that opens assigned projects for a translation memory"
+  },
+  "XitB5CV12a": {
+    "defaultMessage": "{competitor} manages translation. Hyperlocalise is a complete TMS with AI that reads your code, plus market research, cultural checks and compliance built in. Switch to it, or run it on top of {competitor}.",
+    "description": "Compare page subheading for a translation management system competitor. {competitor} is its name"
   },
   "Xj/aHe1rki": {
     "defaultMessage": "Create a quote",
@@ -29803,6 +29971,10 @@
     "defaultMessage": "Unassigned",
     "description": "Assignee picker option to clear the assignee"
   },
+  "YDrQ3rX2+0": {
+    "defaultMessage": "Projects, an editor, translation memory, glossaries, branches, AI quality estimates, review tasks, vendor access and rate cards.",
+    "description": "Compare page description of the complete TMS strength on TMS pages"
+  },
   "YEHmCLlYeR": {
     "defaultMessage": "AI Engine",
     "description": "AI Engine page heading"
@@ -30231,6 +30403,10 @@
     "defaultMessage": "Use a Content Management API personal access token from Contentful Settings → Content management tokens. Do not use Content Delivery or Preview API keys — those are read-only and cannot write draft translations or register webhooks.",
     "description": "Guidance for choosing a Contentful Management API token"
   },
+  "Yo1it6uVBH": {
+    "defaultMessage": "Approval steps and roles. Custom workflows are on Enterprise.",
+    "description": "Compare table Crowdin cell for approval gates"
+  },
   "Yo96f8fXbJ": {
     "defaultMessage": "Daylight",
     "description": "Preferred glossary term in editor mock footer panel"
@@ -30259,9 +30435,17 @@
     "defaultMessage": "What is AEO?",
     "description": "Domains FAQ question about AEO"
   },
+  "Yq6t3ilpG+": {
+    "defaultMessage": "Every draft is checked against the policy files legal already keeps, with the passage behind each finding.",
+    "description": "Compare table Hyperlocalise cell for checks against your own policies"
+  },
   "YrDOYyksrv": {
     "defaultMessage": "CMS connector for agentic article translation and draft writeback.",
     "description": "Contentful CMS integration description on the integrations page"
+  },
+  "YrElvKZJJV": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Lokalise cell for the live-site localisation audit"
   },
   "YreYFnwbaP": {
     "defaultMessage": "Duplicates",
@@ -30398,6 +30582,10 @@
   "Z/7R8tGL/5": {
     "defaultMessage": "Deleted {name}",
     "description": "Toast after deleting a version branch"
+  },
+  "Z/7Vqyo67D": {
+    "defaultMessage": "50+ automated QA checks out of the box, plus OTA SDKs for iOS and Android.",
+    "description": "Compare page description of a Crowdin strength"
   },
   "Z/xptRbaiC": {
     "defaultMessage": "Content Editor",
@@ -30799,6 +30987,10 @@
     "defaultMessage": "Project",
     "description": "Label for the optional webhook endpoint project filter"
   },
+  "ZY/UZS43S3": {
+    "defaultMessage": "Both run serious translation programmes. Hyperlocalise does it in one product, with code-aware AI.",
+    "description": "Compare page takeaway for the language section on the Phrase page"
+  },
   "ZYJ/Beaygk": {
     "defaultMessage": "Customer.io connection saved.",
     "description": "Toast after the Customer.io API key and region are saved"
@@ -30822,6 +31014,10 @@
   "ZaGIQ3cs1k": {
     "defaultMessage": "Can we localise Canva designs without rebuilding layouts?",
     "description": "Canva integration FAQ about layouts"
+  },
+  "ZaJNHlo0t0": {
+    "defaultMessage": "Smartling can supply translators. Hyperlocalise gives the translators you choose a full TMS with a better developer workflow.",
+    "description": "Compare page takeaway for the language section on the Smartling page"
   },
   "Zb22wxn7AC": {
     "defaultMessage": "Undo this change everywhere",
@@ -31215,6 +31411,10 @@
     "defaultMessage": "Get started",
     "description": "Sample button A in the Hyperlab comparison mock"
   },
+  "a/+dadHTfX": {
+    "defaultMessage": "Mark a project as medical, legal or financial, and changed doses, defined terms or amounts count as severe and everything goes to human review. Connect the policy library legal keeps in Google Drive, Notion or SharePoint, and every draft is checked against it, with publishing held until an owner signs off.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Phrase"
+  },
   "a/ZzE1agR3": {
     "defaultMessage": "Create issues for this page",
     "description": "Create issues for all findings on the current page"
@@ -31375,6 +31575,10 @@
     "defaultMessage": "Send documents, spreadsheets, JSON, text files, or images with a target language. Source language is optional, and style notes apply to file translations.",
     "description": "Instructions in the email agent settings panel"
   },
+  "a9FmM9DKyu": {
+    "defaultMessage": "Style guides and quality profiles kept inside Phrase.",
+    "description": "Compare table Phrase cell for guidelines from existing docs"
+  },
   "a9LRHeifdU": {
     "defaultMessage": "Close",
     "description": "Label and tooltip for the sheet close control"
@@ -31503,6 +31707,10 @@
     "defaultMessage": "Glossary",
     "description": "Format check label for glossary alignment in the hero CAT mock"
   },
+  "aJn2l8YIF4": {
+    "defaultMessage": "Live-site localisation audit",
+    "description": "Compare table row label under Culture"
+  },
   "aKIe8yWjB3": {
     "defaultMessage": "TMS",
     "description": "Fallback label when no TMS provider name is available"
@@ -31547,6 +31755,10 @@
     "defaultMessage": "Translate onboarding tours",
     "description": "Intercom workflow example title"
   },
+  "aOEtKu9kX1": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Phrase cell for the live-site localisation audit"
+  },
   "aONT/Ovdyv": {
     "defaultMessage": "Load more",
     "description": "Button to load the next page of dictionary words"
@@ -31558,10 +31770,6 @@
   "aPMGeoHLo1": {
     "defaultMessage": "Works with {competitor}",
     "description": "Compare page title of a Hyperlocalise strength on TMS pages. {competitor} is the TMS"
-  },
-  "aPWHseQZgu": {
-    "defaultMessage": "Both draft translations with AI. Hyperlocalise agents also read your market notes and legal documents before they draft, then flag anything that conflicts with them and cite the source.",
-    "description": "Compare page FAQ answer for Hyperlocalise vs Lokalise"
   },
   "aQCAPll/8g": {
     "defaultMessage": "Work",
@@ -31602,6 +31810,10 @@
   "aSYebYY/zD": {
     "defaultMessage": "Share of visitors",
     "description": "Label for rollout percentage"
+  },
+  "aSbWUydH7e": {
+    "defaultMessage": "Hyperlocalise builds it into the product. Medical, legal and financial presets raise the score bar and force human review. Every draft is checked against the policy files legal maintains, automations re-audit on a schedule, and publishing waits until critical issues are fixed or approved.",
+    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Smartling page"
   },
   "aTMMaZ/NIC": {
     "defaultMessage": "See localisation operations",
@@ -31898,6 +32110,10 @@
   "av7mTiSfb9": {
     "defaultMessage": "View last completed scan",
     "description": "Project QA action after a failed scan"
+  },
+  "avGbes68sd": {
+    "defaultMessage": "Replaces your current TMS rather than working on top of it.",
+    "description": "Compare table Crowdin cell for working with an existing TMS"
   },
   "avLrxSZyM6": {
     "defaultMessage": "Audience, tone, product terms, and anything else translators should know",
@@ -32491,10 +32707,6 @@
     "defaultMessage": "Connect Slack, Notion, Contentful, and the rest. Then let the next campaign follow the same path.",
     "description": "Bottom CTA description for the agents automation product page"
   },
-  "bYEI3x3lue": {
-    "defaultMessage": "Automated quality checks and scoring on translations. Checking against your own legal documents isn't a core feature.",
-    "description": "Compare table Phrase cell for checks against legal documents"
-  },
   "bYcdZbeKnZ": {
     "defaultMessage": "Remove mapping",
     "description": "Remove languagemap row"
@@ -32550,6 +32762,10 @@
   "bc/4smjeQZ": {
     "defaultMessage": "Add column",
     "description": "Button to add a custom issue column"
+  },
+  "bcP3Vc3lOc": {
+    "defaultMessage": "Not part of a translation engine.",
+    "description": "Compare table DeepL cell for approval gates"
   },
   "bdFq+TlEbd": {
     "defaultMessage": "This page has changes that are not saved. If you leave now, they will be lost.",
@@ -32907,6 +33123,10 @@
     "defaultMessage": "Queries",
     "description": "Activity log event type group for Queries"
   },
+  "c2NagBKRZD": {
+    "defaultMessage": "SOC 2, ISO 27001, HITRUST and medical-device ISO certifications suit heavily regulated buyers.",
+    "description": "Compare page description of a Smartling strength"
+  },
   "c2QYSQJf6k": {
     "defaultMessage": "File activity",
     "description": "Overflow menu item that opens the file activity log"
@@ -32946,6 +33166,10 @@
   "c5EgJTB1mI": {
     "defaultMessage": "Failed to create translation job",
     "description": "Fallback error when creating a translation job fails"
+  },
+  "c5YesoDtMy": {
+    "defaultMessage": "Connect Crowdin, Lokalise, Phrase or Smartling and work in Hyperlocalise on top, with no migration.",
+    "description": "Compare table Hyperlocalise cell for working with an existing TMS"
   },
   "c5du4mwELJ": {
     "defaultMessage": "Your site. Ready for every market.",
@@ -33086,6 +33310,10 @@
   "cIUvYdnnCL": {
     "defaultMessage": "Raise issue",
     "description": "Button to submit a new Crowdin issue on the current segment"
+  },
+  "cJ5qVD9Wq2": {
+    "defaultMessage": "Crowdin gives translators context through screenshots, comments, in-context editing and style guides. Transcreation and dubbing are available as marketplace apps. Market research, live-site audits and market experiments aren't listed.",
+    "description": "Compare page discussion of how Crowdin handles cultural adaptation"
   },
   "cJkL1hLn1z": {
     "defaultMessage": "Check settings saved. Run a new scan to apply them to existing translations.",
@@ -33231,10 +33459,6 @@
     "defaultMessage": "Which Phrase projects can we see?",
     "description": "Phrase integration FAQ about projects"
   },
-  "cWD+Ag+ERU": {
-    "defaultMessage": "Enterprise suite for software strings and documents, with translation memory, termbases and machine translation.",
-    "description": "Compare table Phrase cell for translating strings and documents"
-  },
   "cXM/74jMXc": {
     "defaultMessage": "How voice-overs say it, e.g. hyper-LOW-ka-lize",
     "description": "Placeholder for a glossary term's pronunciation, used by text-to-speech and dubbing"
@@ -33342,10 +33566,6 @@
   "ch9kNq8+UC": {
     "defaultMessage": "Unknown size",
     "description": "Fallback file size label when byte size is unavailable"
-  },
-  "chAUT4yPYw": {
-    "defaultMessage": "Repository integrations sync source and translation files.",
-    "description": "Compare table Crowdin cell for catching gaps before release"
   },
   "chTXcZSMoe": {
     "defaultMessage": "From policy libraries to pre-publish checks",
@@ -34187,10 +34407,6 @@
     "defaultMessage": "Score {score} out of 100",
     "description": "Accessible label for a localisation audit leaderboard score bar"
   },
-  "dby+Yaw+ME": {
-    "defaultMessage": "Hyperlocalise checks drafts against the compliance files your team keeps in Google Drive, Notion or SharePoint, cites the source for every finding, and blocks publishing until critical findings are resolved.",
-    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Lokalise page"
-  },
   "dcbWLpn6f2": {
     "defaultMessage": "Updated date unavailable",
     "description": "Fallback when a project has no usable updated timestamp"
@@ -34615,9 +34831,17 @@
     "defaultMessage": "Assignee",
     "description": "Label for issue assignee field"
   },
+  "e1dhzn7JhH": {
+    "defaultMessage": "Iris rewrites copy in images, subtitles and dubs video, and makes creative for each market. No add-on needed.",
+    "description": "Compare table Hyperlocalise cell for images, video and voice"
+  },
   "e20COVbVmV": {
     "defaultMessage": "{name} retried the job",
     "description": "Job activity row when a user retries the job"
+  },
+  "e296qwjEWW": {
+    "defaultMessage": "Dashboards for cost, savings and leverage. Exporting to a data warehouse is an add-on.",
+    "description": "Compare table Phrase cell for cost and vendor reports"
   },
   "e2GH/61cB8": {
     "defaultMessage": "Target locale cannot match the source locale.",
@@ -34634,10 +34858,6 @@
   "e3Ri2dN99z": {
     "defaultMessage": "Australia and New Zealand's leading startup accelerator.",
     "description": "Short description under the Startmate name"
-  },
-  "e3Y0nAJEpS": {
-    "defaultMessage": "Crowdin gives translators context through screenshots, comments and in-context editing, which helps them choose the right words. Deciding whether a message, image or offer suits a market is left to your translators and reviewers.",
-    "description": "Compare page discussion of how Crowdin handles cultural adaptation"
   },
   "e3gMYEHqTG": {
     "defaultMessage": "{count, plural, one {# dictionary} other {# dictionaries}}",
@@ -34775,6 +34995,10 @@
     "defaultMessage": "deleted a query",
     "description": "Action for deleting a Query"
   },
+  "eDKhBXtZ7g": {
+    "defaultMessage": "Screenshots and design tool context. Reading your code isn't listed.",
+    "description": "Compare table Lokalise cell for asking about a string with code context"
+  },
   "eDTK5TLRPI": {
     "defaultMessage": "From the first draft to the final review.",
     "description": "Caption under the Content Studio preview"
@@ -34879,6 +35103,10 @@
     "defaultMessage": "Source files",
     "description": "Label for the source files checklist in the download dialog"
   },
+  "eKnRyo86h9": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for presets for regulated content"
+  },
   "eL6tF0+mE9": {
     "defaultMessage": "Your launches include ads, video and voice as well as product strings.",
     "description": "Compare page bullet: when to choose Hyperlocalise over a TMS"
@@ -34938,10 +35166,6 @@
   "eQIxzTUwry": {
     "defaultMessage": "Ahrefs",
     "description": "Ahrefs tool chip in content ops terminal mock"
-  },
-  "eQgnhFhsj2": {
-    "defaultMessage": "Screenshots, design context and comments help translators.",
-    "description": "Compare table Lokalise cell for market context in every draft"
   },
   "eR+n3IPBGs": {
     "defaultMessage": "Loading items",
@@ -35110,10 +35334,6 @@
   "ed4/NRs4Oy": {
     "defaultMessage": "Img",
     "description": "Visible abbreviation on the image toolbar button"
-  },
-  "ee1ctl0HrO": {
-    "defaultMessage": "Enterprise platform with translation memory, glossaries, AI translation and optional human translation services.",
-    "description": "Compare table Smartling cell for translating strings and documents"
   },
   "ee60kiAN7Z": {
     "defaultMessage": "Glossary guidance",
@@ -35299,10 +35519,6 @@
     "defaultMessage": "Install the CLI and localise a JSON file in a few commands.",
     "description": "Marketing homepage guideCliBody"
   },
-  "et9CeAGcXA": {
-    "defaultMessage": "Projects, a translation editor, translation memory, glossaries, branches and QA, with AI drafting built in.",
-    "description": "Compare page description of the complete TMS strength on TMS pages"
-  },
   "etGrrE3iiC": {
     "defaultMessage": "The Contentful connection no longer sends {types}.",
     "description": "Notice under the Contentful trigger listing saved content types the connection has stopped sending"
@@ -35374,6 +35590,10 @@
   "extNy23p4p": {
     "defaultMessage": "Search key, source, or translation…",
     "description": "Placeholder for CAT queue search input"
+  },
+  "extxz4pls8": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for asking about a string with code context"
   },
   "ey4FPcP+AI": {
     "defaultMessage": "API key ending in {suffix}",
@@ -35711,6 +35931,10 @@
     "defaultMessage": "Team",
     "description": "Label for the team new projects from a template belong to"
   },
+  "fI6ezhpbbd": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Lokalise cell for search research for each market"
+  },
   "fIEJlT0DzN": {
     "defaultMessage": "You",
     "description": "Label for visitor messages in public web chat"
@@ -35730,6 +35954,10 @@
   "fJelvAjMT1": {
     "defaultMessage": "The agent signs in with OAuth and gets a token scoped to one organization and your current role. It cannot do anything your account cannot do.",
     "description": "localisation-for-ai-coding-agents use case FAQ answer 4"
+  },
+  "fJsJ6erjDq": {
+    "defaultMessage": "Subtitling and voice-over are human services. Adobe and Figma connectors handle design files.",
+    "description": "Compare table Smartling cell for images, video and voice"
   },
   "fKmUmenDYW": {
     "defaultMessage": "File Translations Imported",
@@ -35770,6 +35998,10 @@
   "fNECwAHlp0": {
     "defaultMessage": "Yes. Ask Hyperlocalise in Slack, Teams or GitHub, or connect it through MCP in Claude, Codex and Cursor. Agents handle the repeatable work while your team reviews and approves.",
     "description": "Homepage FAQ answer 10"
+  },
+  "fNEwAIoRFl": {
+    "defaultMessage": "AI visibility in each market",
+    "description": "Compare table row label under Culture"
   },
   "fNe2j52ZZs": {
     "defaultMessage": "Save description",
@@ -35959,6 +36191,10 @@
     "defaultMessage": "Choose projects",
     "description": "Projects pill value when Selected scope has no projects yet"
   },
+  "fbDRVz3ymz": {
+    "defaultMessage": "Returns translations without QA checks or a quality score.",
+    "description": "Compare table DeepL cell for quality checks and scoring"
+  },
   "fbw3y8puRl": {
     "defaultMessage": "Unknown",
     "description": "Fallback citation trigger label when no source URL is available"
@@ -36070,6 +36306,10 @@
   "fmDOQaEtb/": {
     "defaultMessage": "Document",
     "description": "Group heading for paragraphs in the body of a Word document"
+  },
+  "fmDdmXhZwH": {
+    "defaultMessage": "One product instead of a suite: a full TMS plus market research, compliance checks, dubbing and image localisation.",
+    "description": "Compare index card summary for Hyperlocalise vs Phrase"
   },
   "fmHJLMYbQV": {
     "defaultMessage": "Keyboard shortcuts",
@@ -36383,6 +36623,10 @@
     "defaultMessage": "Push to HubSpot",
     "description": "Title of the Content editor dialog for choosing HubSpot items to push"
   },
+  "g5NhKKeEVm": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Phrase cell for AI visibility in each market"
+  },
   "g5OYzJZ1DT": {
     "defaultMessage": "Chat URL",
     "description": "Prose before the public web chat URL field"
@@ -36394,6 +36638,10 @@
   "g5f066LmY+": {
     "defaultMessage": "Move while the opportunity is open",
     "description": "Story beat title: scale into markets while timing favors you"
+  },
+  "g5les1dFC8": {
+    "defaultMessage": "Iris rewrites image copy, subtitles and dubs video, and makes market creative, so campaigns don't need an add-on.",
+    "description": "Compare page description of a Hyperlocalise strength on TMS pages"
   },
   "g61fLD4F1a": {
     "defaultMessage": "Send to Linear",
@@ -36931,10 +37179,6 @@
     "defaultMessage": "changing a step's settings",
     "description": "What an undo step did, after 'Undo' or 'Redo': a node's settings were changed"
   },
-  "glLxm+wfQE": {
-    "defaultMessage": "Not in scope. Your team checks translated copy against local rules.",
-    "description": "Compare table DeepL cell for checks against legal documents"
-  },
   "glSxg8oQcE": {
     "defaultMessage": "That GitHub installation is already linked to another Hyperlocalise organization.",
     "description": "GitHub connect error when installation is linked to another organization"
@@ -37067,10 +37311,6 @@
     "defaultMessage": "Show this list",
     "description": "Shortcut label for opening the shortcuts dialog"
   },
-  "gxWwIwuY0/": {
-    "defaultMessage": "Configurable workflows and connectors suit large organisations with many teams.",
-    "description": "Compare page description of a Smartling strength"
-  },
   "gyDBGtZej3": {
     "defaultMessage": "Automation Crowdin suggestions",
     "description": "AI feature: suggestions an automation makes for Crowdin strings"
@@ -37118,6 +37358,10 @@
   "h//olRg5WR": {
     "defaultMessage": "Volume over time",
     "description": "Title of the chart of words over time on the Word counts tab"
+  },
+  "h/KluNeqKq": {
+    "defaultMessage": "Search research for each market",
+    "description": "Compare table row label under Culture"
   },
   "h/TaCp7kf5": {
     "defaultMessage": "The connected file is the source of truth. When Drive or SharePoint changes, the next check uses the updated wording.",
@@ -37250,10 +37494,6 @@
   "h8XP6tYan4": {
     "defaultMessage": "Approved translations publish back to your help center. The freshness view flags any locale that falls behind.",
     "description": "help-center-localisation use case page: guide › steps › #4 › body"
-  },
-  "h8r8Nun9e4": {
-    "defaultMessage": "Not a focus.",
-    "description": "Compare table Crowdin cell for testing what lands in a market"
   },
   "h8tdXE4S08": {
     "defaultMessage": "Score {score}",
@@ -37499,10 +37739,6 @@
     "defaultMessage": "Lokalise is a translation management system for product and marketing teams. It manages strings and documents, offers AI translation, and connects to design tools and repositories.",
     "description": "Compare page short answer paragraph for Hyperlocalise vs Lokalise"
   },
-  "hRr95EiWWQ": {
-    "defaultMessage": "Agents read your market notes and cultural guidance from Google Drive, Notion or SharePoint before they draft.",
-    "description": "Compare table Hyperlocalise cell for market context in every draft"
-  },
   "hSHhxI/mnH": {
     "defaultMessage": "Try it now",
     "description": "Opens the feature described in the product update announcement card"
@@ -37631,6 +37867,10 @@
     "defaultMessage": "Of the words that arrived in these dates",
     "description": "Detail under the progress card"
   },
+  "hbaIlBY7cG": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Phrase cell for market experiments"
+  },
   "hcZfaMjHXW": {
     "defaultMessage": "Current translation on this occurrence",
     "description": "Translation may have changed since this edit"
@@ -37638,6 +37878,10 @@
   "hcruMp/+is": {
     "defaultMessage": "Connect {integration} in <link>Integrations</link>",
     "description": "A still-needed step: an integration a skill needs is not connected"
+  },
+  "hctHzaELU6": {
+    "defaultMessage": "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment gets an AI quality estimate. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page"
   },
   "hd2FQfv1tG": {
     "defaultMessage": "Run first scan",
@@ -37682,6 +37926,10 @@
   "hfzLE9ZrP4": {
     "defaultMessage": "Connect a provider",
     "description": "Button linking to integrations to connect a TMS provider"
+  },
+  "hgGTRV1TBj": {
+    "defaultMessage": "50+ rule-based checks. MQM scoring needs the LQA marketplace app.",
+    "description": "Compare table Crowdin cell for quality checks and scoring"
   },
   "hgHlEGxrrX": {
     "defaultMessage": "Upload files",
@@ -37966,10 +38214,6 @@
   "i/I7Lluh9S": {
     "defaultMessage": "That each language has a page, and that the links between those pages are correct, so French visitors do not land on English.",
     "description": "Domains FAQ answer about localisation audits"
-  },
-  "i073+zRPRW": {
-    "defaultMessage": "Images, video and voice",
-    "description": "Compare table row label under Language"
   },
   "i0E55OlP+S": {
     "defaultMessage": "Help center · English",
@@ -38639,6 +38883,10 @@
     "defaultMessage": "No priority",
     "description": "Inbox priority filter for issues without a priority"
   },
+  "iplL7N7Khr": {
+    "defaultMessage": "Review tasks and roles.",
+    "description": "Compare table Lokalise cell for approval gates"
+  },
   "iqtybHn407": {
     "defaultMessage": "Video",
     "description": "Content Studio format tab for video"
@@ -38802,14 +39050,6 @@
   "j28e0kftL8": {
     "defaultMessage": "{count} columns",
     "description": "Badge showing how many CSV columns were detected"
-  },
-  "j2aOeJ8bnU": {
-    "defaultMessage": "Hyperlocalise gives you a full TMS plus culture and regulation handled the same way in every market, with the translators you choose. Use it on its own, or connect Smartling and add the market layer on top.",
-    "description": "Compare page verdict paragraph on the Smartling page"
-  },
-  "j2jcBl8LJG": {
-    "defaultMessage": "Focused on strings, documents and design files. Video dubbing and voice aren't core features.",
-    "description": "Compare table Lokalise cell for images, video and voice"
   },
   "j3NSWZrB6O": {
     "defaultMessage": "Export as CSV",
@@ -39035,10 +39275,6 @@
     "defaultMessage": "Clear selection",
     "description": "Bulk action to clear the current issue selection"
   },
-  "jNFHp9GBDp": {
-    "defaultMessage": "Flags missing translations in pull requests and opens a fix.",
-    "description": "Compare table Hyperlocalise cell for catching gaps before release"
-  },
   "jNNp9OLKEA": {
     "defaultMessage": "TMS projects",
     "description": "Section title prompting the user to connect a TMS provider"
@@ -39179,10 +39415,6 @@
     "defaultMessage": "Failed to upload {sourcePath}",
     "description": "Fallback API error when a specific source file upload fails"
   },
-  "jW9q+a/R6G": {
-    "defaultMessage": "Both run serious translation programmes. Hyperlocalise adds AI-first drafting, creative formats and release checks.",
-    "description": "Compare page takeaway for the language section on the Phrase page"
-  },
   "jWbeH4RHvb": {
     "defaultMessage": "Get field",
     "description": "Catalog title for the select path node"
@@ -39194,6 +39426,10 @@
   "jX3Wpfqfza": {
     "defaultMessage": "Content Editor behavior updated",
     "description": "Content Editor behavior save success"
+  },
+  "jXMpujpnlZ": {
+    "defaultMessage": "Standard workflows on Core. Custom workflows and your own translators are on Enterprise.",
+    "description": "Compare table Smartling cell for review workflow and vendors"
   },
   "jYA+KoUGAs": {
     "defaultMessage": "View generated XML",
@@ -39583,10 +39819,6 @@
     "defaultMessage": "Search templates",
     "description": "Accessible label for the Braze template search field"
   },
-  "k0nJ9nIKIk": {
-    "defaultMessage": "A full TMS with projects, an editor, translation memory and glossaries, plus AI drafting. Or connect your existing TMS.",
-    "description": "Compare table Hyperlocalise cell for translating strings and documents"
-  },
   "k0oDzsZOu6": {
     "defaultMessage": "Settings unavailable",
     "description": "Slack agent panel title when settings failed to load"
@@ -39630,6 +39862,10 @@
   "k4mOocaHXm": {
     "defaultMessage": "Hide deliveries",
     "description": "Button that hides the recent deliveries of a webhook endpoint"
+  },
+  "k5DqDzZ/V3": {
+    "defaultMessage": "Not part of a translation engine.",
+    "description": "Compare table DeepL cell for version branches"
   },
   "k5QjkRGl89": {
     "defaultMessage": "Task",
@@ -40111,6 +40347,10 @@
     "defaultMessage": "Undo",
     "description": "Shortcut label for undo on an automation or visual workflow"
   },
+  "kc6CYEleqs": {
+    "defaultMessage": "Workflow speed, memory savings and cost estimates.",
+    "description": "Compare table Smartling cell for cost and vendor reports"
+  },
   "kcZeR4Ub6N": {
     "defaultMessage": "Sync",
     "description": "Job task type label for sync jobs"
@@ -40130,10 +40370,6 @@
   "kdGPpCpall": {
     "defaultMessage": "1 Jul – 30 Sep",
     "description": "Reports mock UI date range label"
-  },
-  "kdtVpTsLKO": {
-    "defaultMessage": "Focused on strings and files. Video dubbing and voice aren't core features.",
-    "description": "Compare table Crowdin cell for images, video and voice"
   },
   "ke25Z8UYMw": {
     "defaultMessage": "Members",
@@ -40406,6 +40642,10 @@
   "kzwi13YrTF": {
     "defaultMessage": "Optional. Add anything specific to your team: tone, report format, what to ignore.",
     "description": "Placeholder for the automation instructions textarea when a skill is attached"
+  },
+  "l+7NlLyT9G": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Smartling cell for market experiments"
   },
   "l+ic10z8k+": {
     "defaultMessage": "Every file starts the workflow. Add a pattern to run only for some files.",
@@ -40963,10 +41203,6 @@
     "defaultMessage": "AI Engine",
     "description": "App shell breadcrumb title for the AI Engine page"
   },
-  "lfbO4UFaOG": {
-    "defaultMessage": "Crowdin has been around for years and connects to a long list of repositories, CMSs and design tools.",
-    "description": "Compare page description of a Crowdin strength"
-  },
   "lg/OPVxZqL": {
     "defaultMessage": "HTML file",
     "description": "Verification method"
@@ -41054,6 +41290,10 @@
   "lmNMhLYtR0": {
     "defaultMessage": "Go back",
     "description": "Cancel workflow retry"
+  },
+  "lmVyC3xsy3": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Smartling cell for version branches"
   },
   "lmhT0/1nH6": {
     "defaultMessage": "A string in more than one task counts in each.",
@@ -41315,6 +41555,10 @@
     "defaultMessage": "Preparing",
     "description": "Progress step label when a localisation audit is preparing"
   },
+  "m4bPLwPU5r": {
+    "defaultMessage": "Standard roles on Core. Fully custom roles are on Enterprise.",
+    "description": "Compare table Smartling cell for approval gates"
+  },
   "m4iVRIAaW3": {
     "defaultMessage": "The folder in the repository that holds the source files, for example locales.",
     "description": "Help text for the repository folder field in the project Sync panel"
@@ -41370,6 +41614,10 @@
   "m872VstnSl": {
     "defaultMessage": "Redid the latest change",
     "description": "Notice after an undone step was put back when nothing is known about it"
+  },
+  "m8DjFtqfAI": {
+    "defaultMessage": "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, AI quality estimates, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Phrase page"
   },
   "m8NpAC200k": {
     "defaultMessage": "QA reports run on native projects. Provider jobs are not scanned here.",
@@ -41454,6 +41702,10 @@
   "mDQhaViqkQ": {
     "defaultMessage": "Automations with the Translate Sanity documents skill use this connection to read and write drafts.",
     "description": "Body copy for connected Sanity panel"
+  },
+  "mDXBFEUSHi": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Smartling cell for AI visibility in each market"
   },
   "mDY8Zlbd4D": {
     "defaultMessage": "cancelled a job",
@@ -41687,10 +41939,6 @@
     "defaultMessage": "Zoom out",
     "description": "Accessible label for zooming out within the image lightbox"
   },
-  "mSxNqxkXOi": {
-    "defaultMessage": "Crowdin helps translators understand the string. Hyperlocalise helps the team adapt the message.",
-    "description": "Compare page takeaway for the culture section on the Crowdin page"
-  },
   "mTTUgqB18+": {
     "defaultMessage": "Guideline retrieval failed.",
     "description": "Job activity step when guideline retrieval fails"
@@ -41898,10 +42146,6 @@
   "mhtqPj5f5v": {
     "defaultMessage": "Test settings",
     "description": "Name of the button and popover beside Test workflow that holds the live test switch"
-  },
-  "mi2+4HxqxV": {
-    "defaultMessage": "Hyperlocalise is a complete TMS with projects, a translation editor, translation memory, glossaries and QA, and AI drafting that follows your terminology. Your own agencies and reviewers work in it directly. It adds release checks in pull requests and Iris for images, video subtitles and voiceovers, and connects to Smartling if you already use it.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Smartling page"
   },
   "mi29vosn6Y": {
     "defaultMessage": "Select a supported provider.",
@@ -42175,6 +42419,10 @@
     "defaultMessage": "Failed to load glossaries ({status})",
     "description": "Error when workspace glossaries fail to load"
   },
+  "n1M6Sk3Nqd": {
+    "defaultMessage": "Screenshots and in-context editing. Developers can add code context with the CLI and coding agents.",
+    "description": "Compare table Crowdin cell for asking about a string with code context"
+  },
   "n3G74L1ESt": {
     "defaultMessage": "This audit looks stuck",
     "description": "Title when a public localisation audit appears stalled"
@@ -42335,10 +42583,6 @@
     "defaultMessage": "Leave blank to translate automatically.",
     "description": "Video refinement workspace: replacementHint"
   },
-  "nHhlY26O8c": {
-    "defaultMessage": "Quality checks on translations. Checking against your own legal documents isn't a core feature.",
-    "description": "Compare table Smartling cell for checks against legal documents"
-  },
   "nHm2321vb2": {
     "defaultMessage": "e.g. Keep the logo visible and match the original pacing and tone.",
     "description": "Placeholder for AI prompt when generating a translated video in CAT file view"
@@ -42458,6 +42702,10 @@
   "nQ1pOfqJLC": {
     "defaultMessage": "Protect",
     "description": "Switch label that blocks writes to a version branch"
+  },
+  "nQJgQf1U1u": {
+    "defaultMessage": "Machine translation, glossaries and document translation. No projects, memory or review workflow.",
+    "description": "Compare table DeepL cell for full translation management"
   },
   "nQSI1fGvRy": {
     "defaultMessage": "GitHub",
@@ -42611,9 +42859,9 @@
     "defaultMessage": "Rewrite",
     "description": "Selected text AI action: rewrite"
   },
-  "ndLmUGO0bb": {
-    "defaultMessage": "Testing what lands in a market",
-    "description": "Compare table row label under Culture"
+  "nclJzSwdH2": {
+    "defaultMessage": "Medical, legal and financial presets treat changed doses, terms and amounts as severe, raise the score bar, and send results to human review.",
+    "description": "Compare table Hyperlocalise cell for presets for regulated content"
   },
   "ne00IJ9KEp": {
     "defaultMessage": "Could not add that word to the dictionary.",
@@ -42622,6 +42870,10 @@
   "ne4Ygl2/V7": {
     "defaultMessage": "No comments yet.",
     "description": "Empty state when a task has no comments"
+  },
+  "neWkpSwiZQ": {
+    "defaultMessage": "Branches and string version history.",
+    "description": "Compare table Crowdin cell for version branches"
   },
   "nefEZhjUv2": {
     "defaultMessage": "Project",
@@ -42683,6 +42935,10 @@
     "defaultMessage": "Name",
     "description": "Label for an audience name field"
   },
+  "nhJ7xjMr8G": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Lokalise cell for market experiments"
+  },
   "nhWapFT3IJ": {
     "defaultMessage": "Next",
     "description": "market-experimentation use case page: guide › steps › #4 › visual › locales › #3 › note"
@@ -42735,6 +42991,10 @@
     "defaultMessage": "Keywords",
     "description": "Metric label for ranking keywords"
   },
+  "nlK/tu0yaB": {
+    "defaultMessage": "Checks your live site in a real browser for right-to-left layout, CJK typography, text overflow, local formats and cultural misses.",
+    "description": "Compare table Hyperlocalise cell for the live-site localisation audit"
+  },
   "nlurA4/IRm": {
     "defaultMessage": "Pulling search volume for core product terms",
     "description": "SEO blog mock step 1"
@@ -42754,6 +43014,10 @@
   "nmjSOLrqQz": {
     "defaultMessage": "Ready to publish",
     "description": "Third step in the AI controls illustration"
+  },
+  "nmlvgGq05l": {
+    "defaultMessage": "Design tool plugins. Video and voice aren't listed.",
+    "description": "Compare table Lokalise cell for images, video and voice"
   },
   "nmng5/nBX4": {
     "defaultMessage": "Ready to publish",
@@ -43495,6 +43759,10 @@
     "defaultMessage": "Slack · 18 slides",
     "description": "localisation-operations use case page: guide › steps › #1 › visual › items › #3 › meta"
   },
+  "oiq2dXqQ20": {
+    "defaultMessage": "Hyperlocalise is one product: a full TMS with native branches, AI quality scoring, workflows and reports, plus the market work Phrase doesn't list. That means search and AI-visibility research for each market, live-site audits, regulated-content presets, checks against your own policies, and image and dubbing work without a Studio add-on. Teams invested in Phrase can connect it and add all of this on top.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Phrase"
+  },
   "oiv9XDlV5Q": {
     "defaultMessage": "Remove {label} filter",
     "description": "Accessible label for removing an active translation memory entry filter chip"
@@ -43611,10 +43879,6 @@
     "defaultMessage": "Your score",
     "description": "Final row of the score breakdown on a localisation audit result page"
   },
-  "oqKyrmZCcH": {
-    "defaultMessage": "Repository integrations and a CLI sync locale files.",
-    "description": "Compare table Lokalise cell for catching gaps before release"
-  },
   "oqYxa7H8HM": {
     "defaultMessage": "Example workflow",
     "description": "Eyebrow for the example timeline on use case pages"
@@ -43663,6 +43927,10 @@
     "defaultMessage": "Chat, translation, and coding",
     "description": "Summary for the default writing model on the pricing page"
   },
+  "owPtD7mb83": {
+    "defaultMessage": "Word counts, memory match bands, time and AI spend, with rate cards that can pay vendors by how much they edited.",
+    "description": "Compare table Hyperlocalise cell for cost and vendor reports"
+  },
   "owWio6fQLv": {
     "defaultMessage": "Review imports and changes across this glossary.",
     "description": "Glossary history page description"
@@ -43674,6 +43942,14 @@
   "oxzB/oMCuE": {
     "defaultMessage": "Choose a project",
     "description": "Placeholder of the project picker that fills a step's project setting"
+  },
+  "oyUDGg0ikO": {
+    "defaultMessage": "API, SDKs and a CLI. Webhooks and OTA delivery aren't listed.",
+    "description": "Compare table Smartling cell for developer workflow and delivery"
+  },
+  "oyjndEHhzt": {
+    "defaultMessage": "Not part of a translation engine.",
+    "description": "Compare table DeepL cell for review workflow and vendors"
   },
   "oyu4JeYlD+": {
     "defaultMessage": "Know the intent",
@@ -43962,10 +44238,6 @@
   "pH1V0RSYlu": {
     "defaultMessage": "Machine, post-edited",
     "description": "Translation origin: machine translation that a person then changed"
-  },
-  "pH27O7lRoR": {
-    "defaultMessage": "Run market experiments before you commit to a full launch.",
-    "description": "Compare table Hyperlocalise cell for testing what lands in a market"
   },
   "pHD22l59Uc": {
     "defaultMessage": "Product name should stay untranslated",
@@ -44295,6 +44567,10 @@
     "defaultMessage": "All tasks",
     "description": "Task filter option for every task"
   },
+  "pdgsQMYtxg": {
+    "defaultMessage": "Hyperlocalise treats culture as something to research and check. Domains shows the words each market searches for, where you rank, and how AI assistants describe you there. The audit flags right-to-left, CJK, overflow and cultural misses on your live site. Guidelines from Drive, Notion or SharePoint shape every draft. Hyperlab tests a feature in one market before you roll it out, and Iris adapts images and dubs video natively.",
+    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Crowdin page"
+  },
   "pdm1AlnHJA": {
     "defaultMessage": "Live TMS project browsing, OAuth connections, and PAT-based setup.",
     "description": "Crowdin integration product description on marketing detail page"
@@ -44354,6 +44630,10 @@
   "pgWGvAMQcI": {
     "defaultMessage": "A regular expression tested against the whole path, ignoring case, such as ^locales/en/.*\\.json$.",
     "description": "How regex patterns work, under the Source upload path filter"
+  },
+  "pgX6tOMdWt": {
+    "defaultMessage": "Hyperlocalise is the full TMS around translation: projects, translation memory, QA scoring, review workflow and delivery. It adds market research, live-site audits and checks against your own policies, and creative is adapted with Iris. You can still use DeepL as an engine inside it.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs DeepL"
   },
   "pgj0hoaJ/o": {
     "defaultMessage": "Coverage",
@@ -44534,6 +44814,10 @@
   "pvRSTX9opI": {
     "defaultMessage": "Less than or equal",
     "description": "Less than or equal operator"
+  },
+  "pvn9n3RsYF": {
+    "defaultMessage": "Glossaries and formality settings. Docs in Drive or Notion aren't read.",
+    "description": "Compare table DeepL cell for guidelines from existing docs"
   },
   "pvrTg8Za7G": {
     "defaultMessage": "Task visibility",
@@ -44775,10 +45059,6 @@
     "defaultMessage": "Choose which automation should import its configured set now.",
     "description": "Description of the ingest automation picker"
   },
-  "qA84s0j1td": {
-    "defaultMessage": "Assign proofreaders by language and project.",
-    "description": "Compare table Crowdin cell for routing regulated copy"
-  },
   "qABPUMMqNa": {
     "defaultMessage": "Bangla (Bangladesh)",
     "description": "Display name for BCP-47 locale bn-BD"
@@ -44894,6 +45174,10 @@
   "qIu/YA1mT+": {
     "defaultMessage": "Link copied",
     "description": "Confirmation after copying a localisation audit report link"
+  },
+  "qJSRQEx3zu": {
+    "defaultMessage": "Regulated content is handled through its human translation services.",
+    "description": "Compare table Smartling cell for presets for regulated content"
   },
   "qJSt/PSXpn": {
     "defaultMessage": "Retry this run?",
@@ -45239,6 +45523,10 @@
     "defaultMessage": "Search locales…",
     "description": "Search placeholder for the target locale multi-select"
   },
+  "qkSHe1NL5k": {
+    "defaultMessage": "Yes. Hyperlocalise is a full TMS with projects, an editor, translation memory, glossaries, branches, QA scoring, review tasks, vendor access and OTA delivery. Copy your glossaries and memories across in one go, or connect Crowdin first and switch when you're ready.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Crowdin"
+  },
   "qkSeIqaeSL": {
     "defaultMessage": "{count, plural, =0 {No languages} one {# language} other {# languages}}",
     "description": "Number of languages in the coverage factor table on the localisation audit landing page"
@@ -45266,6 +45554,10 @@
   "qm69Nmggik": {
     "defaultMessage": "{step} (logged)",
     "description": "A step whose time people logged"
+  },
+  "qmG3DpLGwn": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for the live-site localisation audit"
   },
   "qmb/TOVO4K": {
     "defaultMessage": "Images have different proportions. Use the original pane to compare them.",
@@ -45434,6 +45726,10 @@
   "r+3AMnmO7l": {
     "defaultMessage": "Crowdin is a solid choice for translating product strings, especially with a volunteer community. But translation is only the first step of entering a market.",
     "description": "Compare page verdict paragraph on the Crowdin page"
+  },
+  "r+tNI1zCc2": {
+    "defaultMessage": "Automations audit your product and website on a schedule and raise an issue for anything off-policy.",
+    "description": "Compare table Hyperlocalise cell for scheduled compliance audits"
   },
   "r+yexMeuDZ": {
     "defaultMessage": "This file appears to be damaged.",
@@ -45775,13 +46071,13 @@
     "defaultMessage": "{count}+ files",
     "description": "Count when more project files are available beyond the loaded page"
   },
-  "rLozr1DAMM": {
-    "defaultMessage": "Not a focus.",
-    "description": "Compare table Lokalise cell for testing what lands in a market"
-  },
   "rM9rHeG5oE": {
     "defaultMessage": "Workflows come with a higher plan.",
     "description": "Note on the workflow card when the plan does not include workflows"
+  },
+  "rMW2QLhEnY": {
+    "defaultMessage": "Presets for regulated content",
+    "description": "Compare table row label under Regulation"
   },
   "rO1dVLIBD9": {
     "defaultMessage": "CTAs: verb-first, max 3 words",
@@ -45858,10 +46154,6 @@
   "rTGqnQxehS": {
     "defaultMessage": "DeepL gives you a translation. Hyperlocalise gives you one that is ready to launch: on-brand, checked and approved.",
     "description": "Compare page takeaway for the language section on the DeepL page"
-  },
-  "rUHEgyGoSp": {
-    "defaultMessage": "Hyperlocalise runs the whole market launch around translation. Drafts follow your glossary and market notes, get checked against each market's legal rules, go to the right reviewers, and creative is adapted with Iris.",
-    "description": "Compare page short answer paragraph for Hyperlocalise vs DeepL"
   },
   "rUIfR5O8Wi": {
     "defaultMessage": "Publish",
@@ -46138,10 +46430,6 @@
   "rn73xYsyFw": {
     "defaultMessage": "The document changed. Select the passage again before applying a suggestion.",
     "description": "Document selection AI: stale"
-  },
-  "rnqko/DNe0": {
-    "defaultMessage": "Review tasks and workflow steps before content ships.",
-    "description": "Compare table Lokalise cell for stopping non-compliant copy"
   },
   "roHaMHNwoS": {
     "defaultMessage": "Image",
@@ -46511,6 +46799,10 @@
     "defaultMessage": "Show API key",
     "description": "Aria label for revealing the Iterable API key field"
   },
+  "sGNWu5zADO": {
+    "defaultMessage": "Hyperlocalise brings market knowledge in. Domains researches search terms and AI visibility per market, the audit checks your live site, guidelines shape every draft, Iris adapts creative, and Hyperlab tests a feature in one market first.",
+    "description": "Compare page discussion of how Hyperlocalise handles culture, on the DeepL page"
+  },
   "sGWljZDBrt": {
     "defaultMessage": "Intercom",
     "description": "Intercom integration product name on marketing detail page"
@@ -46551,6 +46843,10 @@
     "defaultMessage": "Up {change}",
     "description": "Positive change in a domain metric"
   },
+  "sILRUvEv5r": {
+    "defaultMessage": "See how AI assistants answer questions about you in each market, and turn the gaps into guidance.",
+    "description": "Compare table Hyperlocalise cell for AI visibility in each market"
+  },
   "sIUuNmLPbN": {
     "defaultMessage": "A few things\nyou might ask.",
     "description": "FAQ heading on the market-experimentation use case page"
@@ -46562,10 +46858,6 @@
   "sKaaLQUNWs": {
     "defaultMessage": "Title is required",
     "description": "Validation error when creating an issue without a title"
-  },
-  "sL5kLEIiZy": {
-    "defaultMessage": "Covers software and document formats. Video dubbing and voice aren't core features.",
-    "description": "Compare table Phrase cell for images, video and voice"
   },
   "sLEdMYz0jq": {
     "defaultMessage": "Minimum difficulty",
@@ -46799,10 +47091,6 @@
     "defaultMessage": "Remove",
     "description": "Button to remove a flag from a variant"
   },
-  "seLRfdb2iy": {
-    "defaultMessage": "Yes. Hyperlocalise is a full TMS with projects, a translation editor, translation memory and glossaries, plus culture and regulation checks Phrase doesn't offer. If you've invested heavily in Phrase, connect it instead and move over when you're ready.",
-    "description": "Compare page FAQ answer for Hyperlocalise vs Phrase"
-  },
   "seYyiQfs+8": {
     "defaultMessage": "Leave empty to fail the step instead, so an error branch can handle it.",
     "description": "Help text under the pick assignee fallback people"
@@ -46898,6 +47186,10 @@
   "slYILV02yb": {
     "defaultMessage": "Preview",
     "description": "Badge shown on feature teaser pages and gated navigation items"
+  },
+  "slo7A5XdiF": {
+    "defaultMessage": "Keyword research, rank tracking and Search Console for every target market. Use the words people actually search for in your glossary.",
+    "description": "Compare table Hyperlocalise cell for search research for each market"
   },
   "smAw7U0xZ+": {
     "defaultMessage": "Change role",
@@ -47015,6 +47307,10 @@
     "defaultMessage": "Stop guessing\nwhat each market wants.",
     "description": "Bottom CTA headline on the Hyperlab product page"
   },
+  "swtPSt+Psk": {
+    "defaultMessage": "Crowdin's marketplace lists 700+ apps and integrations, from repositories and CMSs to model providers.",
+    "description": "Compare page description of a Crowdin strength"
+  },
   "swxYu1FPby": {
     "defaultMessage": "Hosted MCP server",
     "description": "localisation-for-ai-coding-agents use case page: capabilities › items › #1 › title"
@@ -47063,6 +47359,10 @@
     "defaultMessage": "brand-voice-style-guide.pdf",
     "description": "Filename for uploaded PDF in brand mock"
   },
+  "szsmmWAdEC": {
+    "defaultMessage": "Phrase is one of the most complete language platforms, sold as a suite. Phrase Strings covers software, Phrase TMS covers documents with a full CAT editor, and Orchestrator automates workflows. QPS scores each segment against MQM, and 30+ MT engines are available with automatic selection. Some pieces have their own limits or add-ons: branching is in Strings on Business and above, and Studio for dubbing and Phrase Data are paid extras.",
+    "description": "Compare page discussion of how Phrase handles language work"
+  },
   "sztfnPs5zo": {
     "defaultMessage": "Dismiss",
     "description": "Document selection AI: dismiss"
@@ -47090,10 +47390,6 @@
   "t0biooOCbM": {
     "defaultMessage": "French page is missing a language link",
     "description": "Localisation issue in the Domains live preview"
-  },
-  "t0qbhPWYuj": {
-    "defaultMessage": "Keep Crowdin for translation and add culture, regulation and creative localisation on top.",
-    "description": "Compare index card summary for Hyperlocalise vs Crowdin"
   },
   "t11/mMIbiZ": {
     "defaultMessage": "Translate detected Contentful fields, run QA, and write drafts back for review.",
@@ -47415,10 +47711,6 @@
     "defaultMessage": "Account",
     "description": "App shell breadcrumb title for the account settings page"
   },
-  "tMSi5ewvsx": {
-    "defaultMessage": "Hyperlocalise covers all of it: a full TMS, market context in every draft, compliance checks with citations, and creative localisation. Run everything in Hyperlocalise, or connect Phrase and add the market layer without a migration project.",
-    "description": "Compare page verdict paragraph on the Phrase page"
-  },
   "tMUuz8k4Pc": {
     "defaultMessage": "Progress",
     "description": "Task report card: the share of the task's units finished in the chosen step"
@@ -47442,10 +47734,6 @@
   "tP1cicvIzZ": {
     "defaultMessage": "Linguistic notes",
     "description": "Heading for linguistic notes on a localisation audit result"
-  },
-  "tQA+gCR0f8": {
-    "defaultMessage": "Translates text and documents. Localising ads, video and dubbing isn't the focus.",
-    "description": "Compare table DeepL cell for images, video and voice"
   },
   "tQKKK0k51o": {
     "defaultMessage": "Paste the key under Integrations → Zernio. Hyperlocalise validates it against GET /v1/accounts.",
@@ -47655,6 +47943,10 @@
     "defaultMessage": "Which Macs can run Iris?",
     "description": "Iris page FAQ question about supported Macs"
   },
+  "tgs0qbPMcK": {
+    "defaultMessage": "Ask about any string, with code context",
+    "description": "Compare table row label under Language"
+  },
   "thEFPkPaJE": {
     "defaultMessage": "Remove sample data",
     "description": "Button that deletes the sample projects and resources"
@@ -47682,10 +47974,6 @@
   "tjz9+wGrCO": {
     "defaultMessage": "Linear localization issue tracking | Hyperlocalise",
     "description": "Linear integration marketing page meta title"
-  },
-  "tkGQUPdFpA": {
-    "defaultMessage": "Every draft is checked against your market notes and legal documents before anyone approves it.",
-    "description": "Compare page description of a Hyperlocalise strength on machine translation pages"
   },
   "tkQdxeGO1o": {
     "defaultMessage": "No research locales yet",
@@ -47726,6 +48014,10 @@
   "tnfvMZ5m7h": {
     "defaultMessage": "Localize tours, banners, and onboarding messages per market.",
     "description": "Intercom product description"
+  },
+  "toQDkX+Zy1": {
+    "defaultMessage": "It's self-serve, not a service. Domains shows the words each market actually searches for and how AI assistants describe you there. The audit flags cultural misses on your live site, guidelines carry each market's notes into every draft, and Iris adapts images and video for each market.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Smartling"
   },
   "toQvY0saVD": {
     "defaultMessage": "Sound effects on demand",
@@ -47906,6 +48198,10 @@
   "u/hjHG6ZCw": {
     "defaultMessage": "Sent here automatically from {project} on {date}.",
     "description": "Tooltip line on a file in the files list: a workflow sent the file's newest version here by itself from the named project at this date and time"
+  },
+  "u/rAFnngqs": {
+    "defaultMessage": "Role-based access, review steps and QPS score thresholds.",
+    "description": "Compare table Phrase cell for approval gates"
   },
   "u0JPXvQtPf": {
     "defaultMessage": "Provider supplied",
@@ -48263,6 +48559,10 @@
     "defaultMessage": "Translation Intelligence",
     "description": "Heading for the CAT translation intelligence side panel"
   },
+  "uRi7n3pQPc": {
+    "defaultMessage": "Hyperlocalise brings each market's context into the work. Domains researches search terms, rankings and AI visibility for each market. The audit checks your live site for layout and cultural misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris adapts ads and dubs video, and Hyperlab tests a feature in one market first.",
+    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Lokalise page"
+  },
   "uRizX81sIF": {
     "defaultMessage": "Show secondary task properties",
     "description": "Accessible label when secondary job properties are collapsed"
@@ -48278,10 +48578,6 @@
   "uSp36HVYw0": {
     "defaultMessage": "Loading domains…",
     "description": "Loading state for the workspace domains list"
-  },
-  "uSrnU9jTsC": {
-    "defaultMessage": "Hyperlocalise handles language as part of a workflow. Drafts follow your glossary, translation memory and brand voice, sync with your TMS or Hyperlocalise projects, get checked in pull requests, and extend to images, video and voice through Iris.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the DeepL page"
   },
   "uT4xUx84dP": {
     "defaultMessage": "Customer.io disconnected.",
@@ -48851,6 +49147,10 @@
     "defaultMessage": "Every locale is live",
     "description": "help-center-localisation use case page: scenario › events › #4 › title"
   },
+  "v7i4pUBGx0": {
+    "defaultMessage": "Rule-based QA plus an AI quality estimate for every segment, with findings you review and turn into issues.",
+    "description": "Compare table Hyperlocalise cell for quality checks and scoring"
+  },
   "v8/Eb3C3P6": {
     "defaultMessage": "Iris is free to download and install. Generating images, video and audio uses AI credit, which paid plans include from $20 a month. The pricing page lists the rate for every model.",
     "description": "Iris page FAQ answer about price"
@@ -49083,6 +49383,10 @@
     "defaultMessage": "What is left before the settings page is fully translated?",
     "description": "localisation-for-ai-coding-agents use case page: guide › steps › #4 › visual › messages › #1 › text"
   },
+  "vRvhe9jCjZ": {
+    "defaultMessage": "Custom workflows, vendor management and job bidding.",
+    "description": "Compare table Phrase cell for review workflow and vendors"
+  },
   "vRzaf+T+4c": {
     "defaultMessage": "Generating localized landing page drafts...",
     "description": "Automations mock UI GTM publishing step 2"
@@ -49122,10 +49426,6 @@
   "vTHCl13pkg": {
     "defaultMessage": "Set pricing for the {step} step",
     "description": "Accessible name of the set pricing button for one step"
-  },
-  "vTzAsQn/vB": {
-    "defaultMessage": "Hyperlocalise checks every draft against the policy files legal maintains, cites the source behind each finding, and holds publishing until critical issues are fixed or approved.",
-    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Smartling page"
   },
   "vU8MUZlPYN": {
     "defaultMessage": "Campaign shells",
@@ -49291,10 +49591,6 @@
     "defaultMessage": "Dictionary Imported",
     "description": "Activity log event type label for dictionary word imports"
   },
-  "vdiTREMHq/": {
-    "defaultMessage": "Hyperlocalise is a complete TMS with projects, a translation editor, translation memory, glossaries, branches, vendor tracking and QA, and AI drafting built in rather than bolted on. It adds pull request checks before release and Iris for images, video and voice. Teams with years of work in Phrase can connect it and keep it running underneath.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Phrase page"
-  },
   "ve3WtEiiGs": {
     "defaultMessage": "Last 3 months",
     "description": "Search Console last 3 months range"
@@ -49302,6 +49598,10 @@
   "veSeQbmJ++": {
     "defaultMessage": "Tell us the market. We will help you get there.",
     "description": "Marketing homepage finalBody"
+  },
+  "veervHDXqT": {
+    "defaultMessage": "Usage and contributor statistics.",
+    "description": "Compare table Lokalise cell for cost and vendor reports"
   },
   "vf2HgEHa0O": {
     "defaultMessage": "Resume demo rotation",
@@ -49395,6 +49695,10 @@
     "defaultMessage": "All locales",
     "description": "Label when a guideline document applies to every locale"
   },
+  "vnzuIxwAXx": {
+    "defaultMessage": "Screenshots and in-context preview. Reading your code isn't listed.",
+    "description": "Compare table Phrase cell for asking about a string with code context"
+  },
   "voBHSa+uS1": {
     "defaultMessage": "Launch owner notified",
     "description": "Phrase workflow step label"
@@ -49415,10 +49719,6 @@
     "defaultMessage": "Market experiments",
     "description": "Name of the market-experimentation use case"
   },
-  "vpUWjnY37T": {
-    "defaultMessage": "Hyperlocalise is a complete TMS as well, with projects, a translation editor, translation memory, glossaries, branches and QA, and AI drafting built in. It checks pull requests for missing translations before release, and Iris handles the copy inside images, video subtitles and voiceovers. If your strings already live in Lokalise, connect it instead of migrating.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page"
-  },
   "vpjAyC8z6D": {
     "defaultMessage": "Catch missing translations before the GitLab merge request lands",
     "description": "GitLab integration marketing page headline"
@@ -49434,6 +49734,10 @@
   "vqmXbSZwqU": {
     "defaultMessage": "Create an issue to track work on this string.",
     "description": "Empty-state description when the CAT segment has no linked issues"
+  },
+  "vr8B8+a4/h": {
+    "defaultMessage": "Crowdin's QA checks catch technical issues such as broken placeholders, length limits and inconsistent terms. On Enterprise, AI can flag harmful content, and a marketplace app can detect personal data. Checks against your own legal documents and presets for regulated content aren't listed.",
+    "description": "Compare page discussion of how Crowdin handles regulation and compliance"
   },
   "vrYsk4CDa0": {
     "defaultMessage": "Delete task",
@@ -49511,10 +49815,6 @@
     "defaultMessage": "No. GitLab stays the source of code. Hyperlocalise can still send strings to Crowdin, Lokalise, or Phrase and bring translations back as a merge request.",
     "description": "GitLab integration FAQ answer about TMS"
   },
-  "vw+CX+G71n": {
-    "defaultMessage": "Hyperlocalise treats culture as something to check, not only something translators remember. Agents read the market notes and cultural guidance your team keeps before they draft, Iris adapts creative for each market, and you can test messaging in a market before a full launch.",
-    "description": "Compare page discussion of how Hyperlocalise handles culture, on the Crowdin page"
-  },
   "vwPIIQYtBh": {
     "defaultMessage": "Edit options",
     "description": "Title for edit select options dialog"
@@ -49578,10 +49878,6 @@
   "w+R782P14M": {
     "defaultMessage": "Ignore finding",
     "description": "QA review: saveIgnore"
-  },
-  "w+TAux6/zN": {
-    "defaultMessage": "Phrase organises the people who adapt content. Hyperlocalise gives them, and the AI, the market context.",
-    "description": "Compare page takeaway for the culture section on the Phrase page"
   },
   "w+f2l71Bsn": {
     "defaultMessage": "Requests from Slack, GitHub, and your CMS land in one queue with source files, context, and target locales attached.",
@@ -49883,6 +50179,14 @@
     "defaultMessage": "Unassign",
     "description": "Unassign a project from this guideline"
   },
+  "wMBzZ1391i": {
+    "defaultMessage": "Yes",
+    "description": "Accessible label for a compare table cell where the product covers the feature"
+  },
+  "wMa2S70Sx8": {
+    "defaultMessage": "Cost and vendor reports",
+    "description": "Compare table row label under Language"
+  },
   "wMco7sbdHi": {
     "defaultMessage": "the status",
     "description": "What an undo step changed, used in 'Undo {change}' and 'Undid {change}'"
@@ -50019,6 +50323,10 @@
     "defaultMessage": "Hyperlocalise logo",
     "description": "Alt text for the Hyperlocalise logo in the marketing footer"
   },
+  "wUoXbOnY9u": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for checks against your own policies"
+  },
   "wVJMgYMlXo": {
     "defaultMessage": "Live run",
     "description": "Live execution panel label in content ops agent mock"
@@ -50115,6 +50423,10 @@
     "defaultMessage": "Manage terms and assign this glossary to projects.",
     "description": "Fallback description when a glossary has no description"
   },
+  "weZLX6e0Gt": {
+    "defaultMessage": "Approval gates",
+    "description": "Compare table row label under Regulation"
+  },
   "wem2T5DJ9n": {
     "defaultMessage": "Only PNG, JPEG, and WebP images are supported.",
     "description": "Toast when an unsupported image type is uploaded"
@@ -50178,6 +50490,10 @@
   "wjwkosgezu": {
     "defaultMessage": "Release v2.4",
     "description": "Release name shown in the Translation pipeline illustration on the marketing homepage language section"
+  },
+  "wk0IYo8oA7": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Lokalise cell for checks against your own policies"
   },
   "wk3PSCT0hz": {
     "defaultMessage": "Status",
@@ -50403,6 +50719,10 @@
     "defaultMessage": "Pause on a frame with text, then extract the elements you want to refine.",
     "description": "Video refinement workspace: textHint"
   },
+  "wyQwcLJqbm": {
+    "defaultMessage": "Market experiments",
+    "description": "Compare table row label under Culture"
+  },
   "wz/8hP0meZ": {
     "defaultMessage": "Hide selected",
     "description": "Bulk action to hide selected native CAT source strings from translation jobs"
@@ -50587,6 +50907,10 @@
     "defaultMessage": "Search event details",
     "description": "Glossary history search input placeholder"
   },
+  "x9Q8Ink2Bq": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table DeepL cell for market experiments"
+  },
   "x9bd7qMA5t": {
     "defaultMessage": "Team slug is required.",
     "description": "Validation error when the team slug is empty"
@@ -50666,10 +50990,6 @@
   "xDu/Ojv5YK": {
     "defaultMessage": "{count, plural, one {# set up} other {# set up}}",
     "description": "Count of resources on a Hyperlab home card"
-  },
-  "xDwqGsKabQ": {
-    "defaultMessage": "Enterprise workflows",
-    "description": "Compare page title of a Smartling strength"
   },
   "xDzNX/iyQu": {
     "defaultMessage": "Move rule {number} up",
@@ -51271,6 +51591,10 @@
     "defaultMessage": "Go to dashboard",
     "description": "Primary call-to-action on the marketing homepage hero when the user is signed in"
   },
+  "xvAdba/xmd": {
+    "defaultMessage": "Search and AI-visibility research per market, live-site audits, regulated-content presets and checks against your own policies.",
+    "description": "Compare page description of a Hyperlocalise strength on TMS pages"
+  },
   "xwWdFnLM37": {
     "defaultMessage": "Yes. Hyperlocalise is a full TMS with translation memory, glossaries, a CAT editor and review workflows. Import your translation memory and glossaries to move over, or connect your current TMS to start right away and migrate at your own pace.",
     "description": "Homepage FAQ answer 3"
@@ -51290,10 +51614,6 @@
   "xxQx2WVSK6": {
     "defaultMessage": "{amount} still to come",
     "description": "Detail under the estimated cost card: what the unfinished work will still cost"
-  },
-  "xxlY9Gbv1T": {
-    "defaultMessage": "Workflow steps assign translators, editors and reviewers.",
-    "description": "Compare table Smartling cell for routing regulated copy"
   },
   "xxyyEzwt/Q": {
     "defaultMessage": "Bring your existing TMX or CSV so every translation starts from what you already have.",
@@ -51495,10 +51815,6 @@
     "defaultMessage": "Start from the brief",
     "description": "marketing-localisation use case page: guide › steps › #1 › title"
   },
-  "y70XOenRoo": {
-    "defaultMessage": "Repository and CMS connectors sync content.",
-    "description": "Compare table Smartling cell for catching gaps before release"
-  },
   "y7TyDgtZHB": {
     "defaultMessage": "https://api.lokalise.com/api2",
     "description": "Example placeholder for the Lokalise API base URL field"
@@ -51663,10 +51979,6 @@
     "defaultMessage": "Technical",
     "description": "Marketing homepage auditTechnicalTitle"
   },
-  "yJnjr2ic04": {
-    "defaultMessage": "Workflow steps and approvals can hold a translation before export.",
-    "description": "Compare table Crowdin cell for stopping non-compliant copy"
-  },
   "yJtQmL9RYq": {
     "defaultMessage": "Used by {count, plural, one {# project sync} other {# project syncs}}.",
     "description": "How many project syncs run with a GitLab connection"
@@ -51774,10 +52086,6 @@
   "yTZquu5m0A": {
     "defaultMessage": "Article published in English",
     "description": "Contentful workflow step label"
-  },
-  "yTmzczSCPi": {
-    "defaultMessage": "Phrase is one of the most complete language platforms. Phrase Strings covers software localisation, Phrase TMS covers documents with a full CAT editor, and both share translation memory, termbases and machine translation. Vendor management and reporting suit large programmes.",
-    "description": "Compare page discussion of how Phrase handles language work"
   },
   "yUJq1o3T8y": {
     "defaultMessage": "No template",
@@ -52031,10 +52339,6 @@
     "defaultMessage": "Daily",
     "description": "Daily schedule cadence option"
   },
-  "yoy48q+CVp": {
-    "defaultMessage": "Hyperlocalise checks every draft against the policy documents legal already maintains, cites the passage behind each finding, and holds publishing until an owner resolves critical issues. Regulated copy can go to in-house reviewers by market.",
-    "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Crowdin page"
-  },
   "yoyVExO9DC": {
     "defaultMessage": "Language",
     "description": "Label of the language filter"
@@ -52046,6 +52350,10 @@
   "ypEsH3f1GM": {
     "defaultMessage": "Agent fix PRs",
     "description": "GitHub product name"
+  },
+  "ypjSNIJ6Gu": {
+    "defaultMessage": "Subtitles and AI dubbing in Phrase Studio, a paid add-on. Image localisation isn't listed.",
+    "description": "Compare table Phrase cell for images, video and voice"
   },
   "yppbhxn60H": {
     "defaultMessage": "Activity",
@@ -52143,10 +52451,6 @@
     "defaultMessage": "Help center freshness",
     "description": "help-center-localisation use case page: guide › steps › #4 › visual › title"
   },
-  "z+dBvxcVLm": {
-    "defaultMessage": "Not a focus.",
-    "description": "Compare table Phrase cell for testing what lands in a market"
-  },
   "z+yNDK6TMM": {
     "defaultMessage": "Comfortable",
     "description": "CAT workspace view mode with queue, editor, and intelligence panels"
@@ -52158,10 +52462,6 @@
   "z0PDxHZG+8": {
     "defaultMessage": "Localisation audit",
     "description": "Domains mock UI localisation audit use case title"
-  },
-  "z0jZLzs9Wf": {
-    "defaultMessage": "Configurable workflows with review and approval steps.",
-    "description": "Compare table Phrase cell for stopping non-compliant copy"
   },
   "z0l+gEjl9l": {
     "defaultMessage": "Not applicable ({count})",
@@ -52186,10 +52486,6 @@
   "z2bAu9ByVm": {
     "defaultMessage": "Verification method",
     "description": "Verification method label"
-  },
-  "z2jp93Njud": {
-    "defaultMessage": "Translating strings and documents",
-    "description": "Compare table row label under Language"
   },
   "z3GhOmYfP8": {
     "defaultMessage": "Cancel",
@@ -52319,6 +52615,10 @@
     "defaultMessage": "Where this glossary should be used",
     "description": "Placeholder for the glossary description field"
   },
+  "zAAFcXnuSB": {
+    "defaultMessage": "Partly",
+    "description": "Accessible label for a compare table cell where the product partly covers the feature"
+  },
   "zAG4SwPTRF": {
     "defaultMessage": "Source edits are kept when files are imported again.",
     "description": "Hint for the source text editing setting in a project template"
@@ -52370,6 +52670,10 @@
   "zEEmo95qSa": {
     "defaultMessage": "Use an address starting with https:// or http://.",
     "description": "Error when a design link is not an http or https address"
+  },
+  "zEU4pogVWw": {
+    "defaultMessage": "Audit trail",
+    "description": "Compare table row label under Regulation"
   },
   "zEYxUcr2AM": {
     "defaultMessage": "No description",
@@ -52439,10 +52743,6 @@
     "defaultMessage": "File actions",
     "description": "Supplementary document actions menu"
   },
-  "zJtKkaJ8Uv": {
-    "defaultMessage": "Style guides, context and comments support translators.",
-    "description": "Compare table Phrase cell for market context in every draft"
-  },
   "zJxOt74NmI": {
     "defaultMessage": "Check",
     "description": "QA findings table check column"
@@ -52502,10 +52802,6 @@
   "zN4XlAxGFa": {
     "defaultMessage": "GPT-6.1 Sol (Fast)",
     "description": "Label for the OpenAI GPT-6.1 Sol fast automation model"
-  },
-  "zN6+137t1w": {
-    "defaultMessage": "Strings and documents, a full CAT editor, vendor management and reporting in one suite.",
-    "description": "Compare page description of a Phrase strength"
   },
   "zNif9FKga+": {
     "defaultMessage": "Languages",
@@ -52579,6 +52875,10 @@
     "defaultMessage": "Imported",
     "description": "Label for the imported actor and timestamp"
   },
+  "zTBpH29pk9": {
+    "defaultMessage": "A CAT tool, translation memory and glossary. Memory is kept for 180 days on the Core plan.",
+    "description": "Compare table Smartling cell for full translation management"
+  },
   "zTWXM5pXic": {
     "defaultMessage": "Drag a file here",
     "description": "Idle label for the upload dropzone"
@@ -52606,10 +52906,6 @@
   "zVk2EFJa3O": {
     "defaultMessage": "Required tokens",
     "description": "Label for required ICU and placeholder tokens below the CAT target editor"
-  },
-  "zWD5bgcPDR": {
-    "defaultMessage": "Checks against your legal documents",
-    "description": "Compare table row label under Regulation"
   },
   "zWF8Xri9PZ": {
     "defaultMessage": "Before break (regex)",
@@ -52910,6 +53206,10 @@
   "zwxg8T8BIz": {
     "defaultMessage": "Source control",
     "description": "Marketing integrations marketplace category label for source control"
+  },
+  "zxfci5tamc": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Lokalise cell for presets for regulated content"
   },
   "zyDpy3oZz4": {
     "defaultMessage": "Inspect provenance, variants, and change history before editing.",

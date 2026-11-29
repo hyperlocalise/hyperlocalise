@@ -51,56 +51,56 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       language: {
         competitor: defineMessage({
           defaultMessage:
-            "Crowdin is strong on language. Translators get a capable editor with translation memory, glossaries, and machine and AI translation, and Crowdin connects to a wide range of repositories, CMSs and design tools. Its community features also make it a popular choice for open-source projects that translate with volunteers.",
-          id: "/0W4wSwqfY",
+            "Crowdin is strong on language. Translators get a capable editor with translation memory, glossaries, branches, 50+ automated QA checks and AI translation through many model providers. It supports 50 file formats and mobile OTA SDKs. Some depth sits behind Enterprise or the marketplace: multi-step workflows, vendors and custom QA need Enterprise, and MQM scoring comes from a marketplace app.",
+          id: "CwVV+5M1if",
           description: "Compare page discussion of how Crowdin handles language work",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is a complete TMS too: projects, a translation editor, translation memory, glossaries, branches and QA, with AI drafting that follows your terminology. It adds pull request checks that catch missing strings before release, and Iris carries the same quality into images, subtitles and voiceovers. Already on Crowdin? Connect it and keep working there.",
-          id: "38JQbstUB1",
+            "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment gets an AI quality estimate. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
+          id: "hctHzaELU6",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page",
         }),
         takeaway: defineMessage({
           defaultMessage:
-            "Both manage translation well. Hyperlocalise covers more of the launch, from release checks to creative, with or without Crowdin.",
-          id: "AJvjYmO7bi",
+            "Both are full TMSs. Hyperlocalise includes AI quality scoring, review workflows and vendor access on every plan, plus an AI that knows your code.",
+          id: "3ZgOHszGWN",
           description: "Compare page takeaway for the language section on the Crowdin page",
         }),
       },
       culture: {
         competitor: defineMessage({
           defaultMessage:
-            "Crowdin gives translators context through screenshots, comments and in-context editing, which helps them choose the right words. Deciding whether a message, image or offer suits a market is left to your translators and reviewers.",
-          id: "e3Y0nAJEpS",
+            "Crowdin gives translators context through screenshots, comments, in-context editing and style guides. Transcreation and dubbing are available as marketplace apps. Market research, live-site audits and market experiments aren't listed.",
+          id: "cJ5qVD9Wq2",
           description: "Compare page discussion of how Crowdin handles cultural adaptation",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise treats culture as something to check, not only something translators remember. Agents read the market notes and cultural guidance your team keeps before they draft, Iris adapts creative for each market, and you can test messaging in a market before a full launch.",
-          id: "vw+CX+G71n",
+            "Hyperlocalise treats culture as something to research and check. Domains shows the words each market searches for, where you rank, and how AI assistants describe you there. The audit flags right-to-left, CJK, overflow and cultural misses on your live site. Guidelines from Drive, Notion or SharePoint shape every draft. Hyperlab tests a feature in one market before you roll it out, and Iris adapts images and dubs video natively.",
+          id: "pdgsQMYtxg",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Crowdin page",
         }),
         takeaway: defineMessage({
           defaultMessage:
-            "Crowdin helps translators understand the string. Hyperlocalise helps the team adapt the message.",
-          id: "mSxNqxkXOi",
+            "Crowdin helps translators understand the string. Hyperlocalise shows the team what each market needs, then checks the result.",
+          id: "FeU+u9Hk19",
           description: "Compare page takeaway for the culture section on the Crowdin page",
         }),
       },
       regulation: {
         competitor: defineMessage({
           defaultMessage:
-            "Crowdin's QA checks catch technical issues such as broken placeholders, length limits and inconsistent terms, and workflow steps let you add proofreading or approval. Checking copy against your own legal or regulatory documents isn't something it's built for.",
-          id: "CC//SRPK8P",
+            "Crowdin's QA checks catch technical issues such as broken placeholders, length limits and inconsistent terms. On Enterprise, AI can flag harmful content, and a marketplace app can detect personal data. Checks against your own legal documents and presets for regulated content aren't listed.",
+          id: "vr8B8+a4/h",
           description: "Compare page discussion of how Crowdin handles regulation and compliance",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise checks every draft against the policy documents legal already maintains, cites the passage behind each finding, and holds publishing until an owner resolves critical issues. Regulated copy can go to in-house reviewers by market.",
-          id: "yoy48q+CVp",
+            "Hyperlocalise has presets for medical, legal and financial content. A changed dose, defined term or amount counts as severe, the score bar rises, and results go to a human. Every draft is checked against the policy documents legal already keeps, with the passage cited. Automations re-audit your product and site on a schedule, and publishing waits until an owner resolves critical findings.",
+          id: "57XefZ3h4U",
           description:
             "Compare page discussion of how Hyperlocalise handles regulation, on the Crowdin page",
         }),
@@ -121,8 +121,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         description: defineMessage({
           defaultMessage:
-            "Crowdin has been around for years and connects to a long list of repositories, CMSs and design tools.",
-          id: "lfbO4UFaOG",
+            "Crowdin's marketplace lists 700+ apps and integrations, from repositories and CMSs to model providers.",
+          id: "swtPSt+Psk",
           description: "Compare page description of a Crowdin strength",
         }),
       },
@@ -141,14 +141,14 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       },
       {
         title: defineMessage({
-          defaultMessage: "A full translator workspace",
-          id: "QyIVeiv4Os",
+          defaultMessage: "Broad QA and mobile delivery",
+          id: "EJcvzBEuJ+",
           description: "Compare page title of a Crowdin strength",
         }),
         description: defineMessage({
           defaultMessage:
-            "Translators and vendors get a dedicated editor, so it works well as the everyday tool for linguists.",
-          id: "LvxJVdUSQ1",
+            "50+ automated QA checks out of the box, plus OTA SDKs for iOS and Android.",
+          id: "Z/7Vqyo67D",
           description: "Compare page description of a Crowdin strength",
         }),
       },
@@ -162,8 +162,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise gives you a full TMS plus the culture and regulation work Crowdin leaves to people, so every market gets copy that is translated, adapted and compliant. Starting fresh, run it all in Hyperlocalise. Already invested in Crowdin, connect it and add the rest on top, with no migration.",
-        id: "JrzoY8pUNT",
+          "Hyperlocalise gives you a full TMS with an AI that reads your code, plus market research, live-site audits, compliance checks and creative localisation, without marketplace add-ons. Starting fresh, run it all in Hyperlocalise. Already invested in Crowdin, connect it and add the rest on top, with no migration.",
+        id: "WBCZib1G4g",
         description: "Compare page verdict paragraph on the Crowdin page",
       }),
     ],
@@ -185,15 +185,15 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is a complete TMS as well, with projects, a translation editor, translation memory, glossaries, branches and QA, and AI drafting built in. It checks pull requests for missing translations before release, and Iris handles the copy inside images, video subtitles and voiceovers. If your strings already live in Lokalise, connect it instead of migrating.",
-          id: "vpUWjnY37T",
+            "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment gets an AI quality estimate, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
+          id: "3YA67FR379",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page",
         }),
         takeaway: defineMessage({
           defaultMessage:
-            "Both manage strings well. Hyperlocalise also covers creative formats and release checks, in one place.",
-          id: "1NIg2+aRQW",
+            "Both manage strings well. Hyperlocalise adds AI quality scoring and an assistant that knows your code.",
+          id: "8/N5MIvq9w",
           description: "Compare page takeaway for the language section on the Lokalise page",
         }),
       },
@@ -206,8 +206,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise brings each market's context into the draft. Agents read the market notes and cultural guidance your team maintains, Iris adapts ads and visuals so they look made for the market, and market experiments let you test before you commit.",
-          id: "FrkTlQvKjt",
+            "Hyperlocalise brings each market's context into the work. Domains researches search terms, rankings and AI visibility for each market. The audit checks your live site for layout and cultural misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris adapts ads and dubs video, and Hyperlab tests a feature in one market first.",
+          id: "uRi7n3pQPc",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Lokalise page",
         }),
@@ -227,8 +227,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise checks drafts against the compliance files your team keeps in Google Drive, Notion or SharePoint, cites the source for every finding, and blocks publishing until critical findings are resolved.",
-          id: "dby+Yaw+ME",
+            "Hyperlocalise has medical, legal and financial presets that send work to human review. It checks drafts against the compliance files your team keeps in Google Drive, Notion or SharePoint, cites the source for every finding, re-audits on a schedule, and blocks publishing until critical findings are resolved.",
+          id: "HCf9e2zjMd",
           description:
             "Compare page discussion of how Hyperlocalise handles regulation, on the Lokalise page",
         }),
@@ -290,8 +290,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise gives you a full TMS plus campaigns, creative and legal review for every market, so product and marketing launch together. Use it as your TMS, or connect Lokalise and add the market layer on top.",
-        id: "+76TIS7XeF",
+          "Hyperlocalise gives you a full TMS plus market research, creative localisation and legal review for every market, so product and marketing launch together. Use it as your TMS, or connect Lokalise and add the market layer on top.",
+        id: "B3H9IjjePO",
         description: "Compare page verdict paragraph on the Lokalise page",
       }),
     ],
@@ -307,56 +307,56 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       language: {
         competitor: defineMessage({
           defaultMessage:
-            "Phrase is one of the most complete language platforms. Phrase Strings covers software localisation, Phrase TMS covers documents with a full CAT editor, and both share translation memory, termbases and machine translation. Vendor management and reporting suit large programmes.",
-          id: "yTmzczSCPi",
+            "Phrase is one of the most complete language platforms, sold as a suite. Phrase Strings covers software, Phrase TMS covers documents with a full CAT editor, and Orchestrator automates workflows. QPS scores each segment against MQM, and 30+ MT engines are available with automatic selection. Some pieces have their own limits or add-ons: branching is in Strings on Business and above, and Studio for dubbing and Phrase Data are paid extras.",
+          id: "szsmmWAdEC",
           description: "Compare page discussion of how Phrase handles language work",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is a complete TMS with projects, a translation editor, translation memory, glossaries, branches, vendor tracking and QA, and AI drafting built in rather than bolted on. It adds pull request checks before release and Iris for images, video and voice. Teams with years of work in Phrase can connect it and keep it running underneath.",
-          id: "vdiTREMHq/",
+            "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, AI quality estimates, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
+          id: "m8DjFtqfAI",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Phrase page",
         }),
         takeaway: defineMessage({
           defaultMessage:
-            "Both run serious translation programmes. Hyperlocalise adds AI-first drafting, creative formats and release checks.",
-          id: "jW9q+a/R6G",
+            "Both run serious translation programmes. Hyperlocalise does it in one product, with code-aware AI.",
+          id: "ZY/UZS43S3",
           description: "Compare page takeaway for the language section on the Phrase page",
         }),
       },
       culture: {
         competitor: defineMessage({
           defaultMessage:
-            "Phrase supports translators with style guides, context and comments, and its workflows can include review by local linguists. Cultural adaptation depends on those people and the guidance you give them.",
-          id: "2QYm98vUMF",
+            "Phrase supports translators with style guides, quality profiles and screenshots, and Auto Adapt adjusts tone for an audience. Market research, live-site audits and market experiments aren't listed.",
+          id: "DtvlXhon9N",
           description: "Compare page discussion of how Phrase handles cultural adaptation",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise puts market guidance into every draft. Agents read the market notes your teams maintain and flag copy that doesn't fit, Iris adapts creative, and you can test messages in a market before launch.",
-          id: "Cv2XS7uAL6",
+            "Hyperlocalise researches each market before you write. Domains shows search terms, rankings and AI visibility per market, and the audit checks your live site for cultural and layout misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris rewrites image copy and dubs video without an add-on, and Hyperlab tests a feature in one market first.",
+          id: "7e0W7WcbvZ",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Phrase page",
         }),
         takeaway: defineMessage({
           defaultMessage:
-            "Phrase organises the people who adapt content. Hyperlocalise gives them, and the AI, the market context.",
-          id: "w+TAux6/zN",
+            "Phrase adapts tone. Hyperlocalise tells you what the market searches for and checks what you ship.",
+          id: "4ykqO/QTAM",
           description: "Compare page takeaway for the culture section on the Phrase page",
         }),
       },
       regulation: {
         competitor: defineMessage({
           defaultMessage:
-            "Phrase offers automated quality checks and quality scoring, and configurable workflows can add review and approval steps. Checking copy against your own legal library isn't a core feature.",
-          id: "PJVHr/EIQ7",
+            "Phrase offers automated quality checks, QPS scoring, role-based access and audit logs. Its platform page mentions market compliance rules, but doesn't name them or describe checks against your own policies.",
+          id: "6G8buDpVq3",
           description: "Compare page discussion of how Phrase handles regulation and compliance",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise checks drafts against your legal and compliance documents with citations, blocks publishing until owners resolve critical findings, and routes regulated copy to the right reviewers by market.",
-          id: "++HhsPw6xA",
+            "Hyperlocalise names its rules. Medical, legal and financial presets treat changed doses, terms and amounts as severe and send results to human review. Drafts are checked against your own legal documents with citations, automations re-audit on a schedule, and publishing waits for an owner.",
+          id: "JyowdqgABo",
           description:
             "Compare page discussion of how Hyperlocalise handles regulation, on the Phrase page",
         }),
@@ -377,8 +377,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         description: defineMessage({
           defaultMessage:
-            "Strings and documents, a full CAT editor, vendor management and reporting in one suite.",
-          id: "zN6+137t1w",
+            "Strings and documents, a full CAT editor, vendor bidding, custom MT training and deep analytics.",
+          id: "Lz8HpsrX1z",
           description: "Compare page description of a Phrase strength",
         }),
       },
@@ -403,8 +403,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         description: defineMessage({
           defaultMessage:
-            "Automated quality checks and scoring help large teams keep translation quality consistent.",
-          id: "/vk4oZ1rpZ",
+            "QPS scores every segment against MQM, and 30+ MT engines are available with automatic selection.",
+          id: "QK+L1X00eN",
           description: "Compare page description of a Phrase strength",
         }),
       },
@@ -418,8 +418,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise covers all of it: a full TMS, market context in every draft, compliance checks with citations, and creative localisation. Run everything in Hyperlocalise, or connect Phrase and add the market layer without a migration project.",
-        id: "tMSi5ewvsx",
+          "Hyperlocalise covers all of it in one product: a full TMS, market research, compliance checks with citations, and creative localisation with no Studio add-on. Run everything in Hyperlocalise, or connect Phrase and add the market layer without a migration project.",
+        id: "6BRIA8dBnx",
         description: "Compare page verdict paragraph on the Phrase page",
       }),
     ],
@@ -435,56 +435,56 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       language: {
         competitor: defineMessage({
           defaultMessage:
-            "Smartling pairs a translation platform with optional human translation services. It offers translation memory, glossaries and AI translation, connectors for websites, apps and CMSs, and can deliver translated websites without heavy engineering work.",
-          id: "GrRtTQLUJk",
+            "Smartling pairs a translation platform with human translation services. It offers a CAT tool with visual context, an AI hub with 20+ engines, an AI quality agent that scores against MQM, and a website proxy. Version branches, webhooks and OTA delivery aren't listed, and memory is kept for 180 days on the Core plan.",
+          id: "FyP95wQkCF",
           description: "Compare page discussion of how Smartling handles language work",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is a complete TMS with projects, a translation editor, translation memory, glossaries and QA, and AI drafting that follows your terminology. Your own agencies and reviewers work in it directly. It adds release checks in pull requests and Iris for images, video subtitles and voiceovers, and connects to Smartling if you already use it.",
-          id: "mi2+4HxqxV",
+            "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and AI quality estimates. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
+          id: "XAoJ4OX+Hl",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Smartling page",
         }),
         takeaway: defineMessage({
           defaultMessage:
-            "Smartling can supply translators. Hyperlocalise gives the translators you choose a full TMS, plus creative formats and release checks.",
-          id: "2p4NAC7r4e",
+            "Smartling can supply translators. Hyperlocalise gives the translators you choose a full TMS with a better developer workflow.",
+          id: "ZaJNHlo0t0",
           description: "Compare page takeaway for the language section on the Smartling page",
         }),
       },
       culture: {
         competitor: defineMessage({
           defaultMessage:
-            "Smartling's linguists work with style guides and visual context, so cultural judgement comes from the people doing the translation and from your reviewers.",
-          id: "+1DJwb9wqf",
+            "Smartling handles culture through style rules, regional adaptation and services: transcreation, multilingual SEO, subtitling and voice-over are sold as human services.",
+          id: "4vqHpt6Y1U",
           description: "Compare page discussion of how Smartling handles cultural adaptation",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise makes cultural guidance part of the workflow. Agents read your market notes before drafting, Iris adapts creative for each market, and you can test messaging before a full launch.",
-          id: "GiAEXvKW0G",
+            "Hyperlocalise makes the same work self-serve. Domains researches search terms, rankings and AI visibility per market, the audit checks your live site, guidelines carry market notes into every draft, Iris adapts images and dubs video, and Hyperlab tests features one market at a time.",
+          id: "U6XSr0QOWz",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Smartling page",
         }),
         takeaway: defineMessage({
           defaultMessage:
-            "Smartling relies on skilled linguists. Hyperlocalise gives every draft the same market context, whoever writes it.",
-          id: "WTnbeVzgo2",
+            "Smartling sells market work as a service. Hyperlocalise gives your team the tools to do it.",
+          id: "1leEwwgjQ2",
           description: "Compare page takeaway for the culture section on the Smartling page",
         }),
       },
       regulation: {
         competitor: defineMessage({
           defaultMessage:
-            "Smartling has quality checks and configurable workflow steps for review and approval. Checking copy against your own legal or regulatory documents isn't a core feature.",
-          id: "KKUDC12Q6g",
+            "Smartling has quality checks, review steps and a long list of security certifications, and suggests its human services for regulated content. Checks against your own legal documents aren't listed.",
+          id: "4oleNytQRb",
           description: "Compare page discussion of how Smartling handles regulation and compliance",
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise checks every draft against the policy files legal maintains, cites the source behind each finding, and holds publishing until critical issues are fixed or approved.",
-          id: "vTzAsQn/vB",
+            "Hyperlocalise builds it into the product. Medical, legal and financial presets raise the score bar and force human review. Every draft is checked against the policy files legal maintains, automations re-audit on a schedule, and publishing waits until critical issues are fixed or approved.",
+          id: "aSbWUydH7e",
           description:
             "Compare page discussion of how Hyperlocalise handles regulation, on the Smartling page",
         }),
@@ -516,21 +516,22 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
           description: "Compare page title of a Smartling strength",
         }),
         description: defineMessage({
-          defaultMessage: "Smartling can publish translated websites with little engineering work.",
-          id: "QsIxxQPCEe",
+          defaultMessage:
+            "Its website proxy publishes translated sites with little engineering work.",
+          id: "SKL7KHCO5T",
           description: "Compare page description of a Smartling strength",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Enterprise workflows",
-          id: "xDwqGsKabQ",
+          defaultMessage: "Certifications",
+          id: "Cor2JeZEG7",
           description: "Compare page title of a Smartling strength",
         }),
         description: defineMessage({
           defaultMessage:
-            "Configurable workflows and connectors suit large organisations with many teams.",
-          id: "gxWwIwuY0/",
+            "SOC 2, ISO 27001, HITRUST and medical-device ISO certifications suit heavily regulated buyers.",
+          id: "c2NagBKRZD",
           description: "Compare page description of a Smartling strength",
         }),
       },
@@ -544,8 +545,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise gives you a full TMS plus culture and regulation handled the same way in every market, with the translators you choose. Use it on its own, or connect Smartling and add the market layer on top.",
-        id: "j2aOeJ8bnU",
+          "Hyperlocalise gives you a full TMS with branches, webhooks and OTA, plus self-serve market research and compliance checks, with the translators you choose. Use it on its own, or connect Smartling and add the market layer on top.",
+        id: "EB1JpdZ6ap",
         description: "Compare page verdict paragraph on the Smartling page",
       }),
     ],
@@ -566,8 +567,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise handles language as part of a workflow. Drafts follow your glossary, translation memory and brand voice, sync with your TMS or Hyperlocalise projects, get checked in pull requests, and extend to images, video and voice through Iris.",
-          id: "uSrnU9jTsC",
+            "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an AI quality estimate, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
+          id: "PVPfNtHcQQ",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the DeepL page",
         }),
@@ -587,8 +588,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise brings market knowledge in. Agents read the cultural guidance your team keeps before drafting, Iris adapts creative, and you can test messages in a market before you launch.",
-          id: "QyaP87H2HY",
+            "Hyperlocalise brings market knowledge in. Domains researches search terms and AI visibility per market, the audit checks your live site, guidelines shape every draft, Iris adapts creative, and Hyperlab tests a feature in one market first.",
+          id: "sGNWu5zADO",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the DeepL page",
         }),
@@ -608,8 +609,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise checks drafts against your legal and compliance documents, cites the source for each finding, routes regulated copy to reviewers and blocks publishing until issues are resolved.",
-          id: "+OGYfEDRjr",
+            "Hyperlocalise has medical, legal and financial presets, checks drafts against your legal and compliance documents with citations, routes regulated copy to reviewers, and blocks publishing until issues are resolved.",
+          id: "J5S2vClPuD",
           description:
             "Compare page discussion of how Hyperlocalise handles regulation, on the DeepL page",
         }),
@@ -704,9 +705,22 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
         }),
         description: defineMessage({
           defaultMessage:
-            "Projects, a translation editor, translation memory, glossaries, branches and QA, with AI drafting built in.",
-          id: "et9CeAGcXA",
+            "Projects, an editor, translation memory, glossaries, branches, AI quality estimates, review tasks, vendor access and rate cards.",
+          id: "YDrQ3rX2+0",
           description: "Compare page description of the complete TMS strength on TMS pages",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "An AI that knows your code",
+          id: "RuI5g1dhbW",
+          description: "Compare page title of a Hyperlocalise strength on TMS pages",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Translators ask what a string means, and the AI reads your GitHub, GitLab or Bitbucket repository to explain where and how it's used.",
+          id: "BGPNfgj46o",
+          description: "Compare page description of the code-aware AI strength on TMS pages",
         }),
       },
       {
@@ -717,8 +731,8 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
         }),
         description: defineMessage({
           defaultMessage:
-            "Market notes and legal documents are checked on every draft, not left to reviewers' memory.",
-          id: "F7GfydJsgl",
+            "Search and AI-visibility research per market, live-site audits, regulated-content presets and checks against your own policies.",
+          id: "xvAdba/xmd",
           description: "Compare page description of a Hyperlocalise strength on TMS pages",
         }),
       },
@@ -730,8 +744,8 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
         }),
         description: defineMessage({
           defaultMessage:
-            "Iris localises images, video and voice, so campaigns don't need a separate tool.",
-          id: "I9G1LN7/rO",
+            "Iris rewrites image copy, subtitles and dubs video, and makes market creative, so campaigns don't need an add-on.",
+          id: "g5les1dFC8",
           description: "Compare page description of a Hyperlocalise strength on TMS pages",
         }),
       },
@@ -870,8 +884,8 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
         }),
         description: defineMessage({
           defaultMessage:
-            "Every draft is checked against your market notes and legal documents before anyone approves it.",
-          id: "tkGQUPdFpA",
+            "Market research, live-site audits, regulated-content presets and checks against your own policies, in one workspace.",
+          id: "7WdI4K6lLx",
           description:
             "Compare page description of a Hyperlocalise strength on machine translation pages",
         }),
@@ -885,8 +899,8 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
         }),
         description: defineMessage({
           defaultMessage:
-            "Drafts go through your glossary, review routing and publish gates before they ship.",
-          id: "IKfzbpQWUl",
+            "A full TMS around the translation: memory, glossary, QA scoring, review tasks and delivery.",
+          id: "0JeXu7apa4",
           description:
             "Compare page description of a Hyperlocalise strength on machine translation pages",
         }),

@@ -48,6 +48,23 @@ describe("compare-page-content", () => {
     }
   });
 
+  it("marks how fully each competitor covers every row", () => {
+    const crowdin = getComparePageBySlug("en", "crowdin")!;
+    const rowsByKey = new Map(
+      crowdin.pillars.flatMap((pillar) => pillar.rows).map((row) => [row.key, row]),
+    );
+
+    expect(rowsByKey.get("repoContext")?.hyperlocalise).toContain("repository");
+    expect(rowsByKey.get("worksOnTop")?.competitorSupport).toBe("no");
+    expect(rowsByKey.get("fullTms")?.competitorSupport).toBe("yes");
+
+    for (const page of getComparePages("en")) {
+      for (const row of page.pillars.flatMap((pillar) => pillar.rows)) {
+        expect(["yes", "partial", "no"]).toContain(row.competitorSupport);
+      }
+    }
+  });
+
   it("shows how to run on top of a TMS only when the integration exists", () => {
     for (const page of getComparePages("en")) {
       if (page.integrationSlug) {

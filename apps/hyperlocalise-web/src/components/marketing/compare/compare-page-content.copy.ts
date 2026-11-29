@@ -23,23 +23,6 @@ import { defineMessage, type MessageDescriptor } from "@formatjs/intl";
 
 export type ComparePillarKey = "language" | "culture" | "regulation";
 
-export type CompareRowKey =
-  | "translation"
-  | "creative"
-  | "release"
-  | "marketContext"
-  | "creativeAdaptation"
-  | "experiments"
-  | "legalChecks"
-  | "publishGates"
-  | "reviewRouting";
-
-export const COMPARE_PILLAR_ROWS: Record<ComparePillarKey, readonly CompareRowKey[]> = {
-  language: ["translation", "creative", "release"],
-  culture: ["marketContext", "creativeAdaptation", "experiments"],
-  regulation: ["legalChecks", "publishGates", "reviewRouting"],
-};
-
 export const COMPARE_PILLAR_ORDER: readonly ComparePillarKey[] = [
   "language",
   "culture",
@@ -89,127 +72,6 @@ export const comparePillarCopy: Record<
   },
 };
 
-/** Row labels and the Hyperlocalise column. The same on every comparison. */
-export const compareRowCopy: Record<
-  CompareRowKey,
-  { label: MessageDescriptor; hyperlocalise: MessageDescriptor }
-> = {
-  translation: {
-    label: defineMessage({
-      defaultMessage: "Translating strings and documents",
-      id: "z2jp93Njud",
-      description: "Compare table row label under Language",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage:
-        "A full TMS with projects, an editor, translation memory and glossaries, plus AI drafting. Or connect your existing TMS.",
-      id: "k0nJ9nIKIk",
-      description: "Compare table Hyperlocalise cell for translating strings and documents",
-    }),
-  },
-  creative: {
-    label: defineMessage({
-      defaultMessage: "Images, video and voice",
-      id: "i073+zRPRW",
-      description: "Compare table row label under Language",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage: "Iris rewrites the copy inside images, subtitles video and dubs voiceovers.",
-      id: "I5tnvExNRg",
-      description: "Compare table Hyperlocalise cell for images, video and voice",
-    }),
-  },
-  release: {
-    label: defineMessage({
-      defaultMessage: "Catching gaps before release",
-      id: "CSr2CUqONH",
-      description: "Compare table row label under Language",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage: "Flags missing translations in pull requests and opens a fix.",
-      id: "jNFHp9GBDp",
-      description: "Compare table Hyperlocalise cell for catching gaps before release",
-    }),
-  },
-  marketContext: {
-    label: defineMessage({
-      defaultMessage: "Market context in every draft",
-      id: "A7sHvOxqiq",
-      description: "Compare table row label under Culture",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage:
-        "Agents read your market notes and cultural guidance from Google Drive, Notion or SharePoint before they draft.",
-      id: "hRr95EiWWQ",
-      description: "Compare table Hyperlocalise cell for market context in every draft",
-    }),
-  },
-  creativeAdaptation: {
-    label: defineMessage({
-      defaultMessage: "Adapting creative for each market",
-      id: "UhNbVPnYek",
-      description: "Compare table row label under Culture",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage:
-        "Iris adapts banners, ads and videos per market and catches truncated text and broken layouts.",
-      id: "H/pqs0yDH7",
-      description: "Compare table Hyperlocalise cell for adapting creative for each market",
-    }),
-  },
-  experiments: {
-    label: defineMessage({
-      defaultMessage: "Testing what lands in a market",
-      id: "ndLmUGO0bb",
-      description: "Compare table row label under Culture",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage: "Run market experiments before you commit to a full launch.",
-      id: "pH27O7lRoR",
-      description: "Compare table Hyperlocalise cell for testing what lands in a market",
-    }),
-  },
-  legalChecks: {
-    label: defineMessage({
-      defaultMessage: "Checks against your legal documents",
-      id: "zWD5bgcPDR",
-      description: "Compare table row label under Regulation",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage:
-        "Every draft is checked against the policy files legal already maintains, with a citation to the source.",
-      id: "E8gyPnmVoH",
-      description: "Compare table Hyperlocalise cell for checks against legal documents",
-    }),
-  },
-  publishGates: {
-    label: defineMessage({
-      defaultMessage: "Stopping non-compliant copy from shipping",
-      id: "UDT/0IHWoA",
-      description: "Compare table row label under Regulation",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage:
-        "Critical findings block publish steps until an owner fixes them or approves an exception.",
-      id: "QdHBub54A7",
-      description: "Compare table Hyperlocalise cell for stopping non-compliant copy",
-    }),
-  },
-  reviewRouting: {
-    label: defineMessage({
-      defaultMessage: "Routing regulated copy to the right reviewer",
-      id: "TaEJoYtyfI",
-      description: "Compare table row label under Regulation",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage:
-        "Send legal copy to in-house reviewers by market and content type, with sign-off recorded.",
-      id: "M3HfCcKS4g",
-      description: "Compare table Hyperlocalise cell for routing regulated copy",
-    }),
-  },
-};
-
 export type CompareCategory = "tms" | "machine-translation";
 
 /** Copy shared by every page in a category. `{competitor}` is the other product's name. */
@@ -231,8 +93,8 @@ export const compareCategoryCopy: Record<
     }),
     subhead: defineMessage({
       defaultMessage:
-        "{competitor} manages translation. Hyperlocalise is a complete TMS plus the culture and regulation work a market launch needs. Switch to it, or run it on top of {competitor}.",
-      id: "Sc8YYPHE3p",
+        "{competitor} manages translation. Hyperlocalise is a complete TMS with AI that reads your code, plus market research, cultural checks and compliance built in. Switch to it, or run it on top of {competitor}.",
+      id: "XitB5CV12a",
       description:
         "Compare page subheading for a translation management system competitor. {competitor} is its name",
     }),
@@ -369,7 +231,6 @@ export const compareTogetherSteps: readonly {
 export type CompareCompetitorCopy = {
   cardSummary: MessageDescriptor;
   shortAnswer: readonly MessageDescriptor[];
-  cells: Record<CompareRowKey, MessageDescriptor>;
   chooseCompetitor: readonly MessageDescriptor[];
   faqs: readonly { question: MessageDescriptor; answer: MessageDescriptor }[];
 };
@@ -380,8 +241,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
   crowdin: {
     cardSummary: defineMessage({
       defaultMessage:
-        "Keep Crowdin for translation and add culture, regulation and creative localisation on top.",
-      id: "t0qbhPWYuj",
+        "A full TMS like Crowdin, plus repo-aware AI, market research, compliance checks and native creative localisation.",
+      id: "DoWb078iPW",
       description: "Compare index card summary for Hyperlocalise vs Crowdin",
     }),
     shortAnswer: [
@@ -393,61 +254,11 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is built for entering new markets. It is a full TMS that also checks drafts against your market notes and legal documents and localises ads and video with Iris. Teams already on Crowdin can connect it instead of migrating.",
-        id: "HUbE+yTLHK",
+          "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Iris. Already on Crowdin? Connect it instead of migrating.",
+        id: "5JuIidjZAu",
         description: "Compare page short answer paragraph for Hyperlocalise vs Crowdin",
       }),
     ],
-    cells: {
-      translation: defineMessage({
-        defaultMessage:
-          "Translation editor with translation memory, glossaries, machine and AI translation, plus community or vendor translators.",
-        id: "LzpKJ1b77O",
-        description: "Compare table Crowdin cell for translating strings and documents",
-      }),
-      creative: defineMessage({
-        defaultMessage:
-          "Focused on strings and files. Video dubbing and voice aren't core features.",
-        id: "kdtVpTsLKO",
-        description: "Compare table Crowdin cell for images, video and voice",
-      }),
-      release: defineMessage({
-        defaultMessage: "Repository integrations sync source and translation files.",
-        id: "chAUT4yPYw",
-        description: "Compare table Crowdin cell for catching gaps before release",
-      }),
-      marketContext: defineMessage({
-        defaultMessage: "Screenshots and comments show translators where a string appears.",
-        id: "GSxPoQwfvI",
-        description: "Compare table Crowdin cell for market context in every draft",
-      }),
-      creativeAdaptation: defineMessage({
-        defaultMessage: "Adapting creative to a market is left to translators and reviewers.",
-        id: "1UqSgAmVhM",
-        description: "Compare table Crowdin cell for adapting creative for each market",
-      }),
-      experiments: defineMessage({
-        defaultMessage: "Not a focus.",
-        id: "h8r8Nun9e4",
-        description: "Compare table Crowdin cell for testing what lands in a market",
-      }),
-      legalChecks: defineMessage({
-        defaultMessage:
-          "QA checks cover placeholders, length and consistency. Checking against your own legal documents isn't a core feature.",
-        id: "+j6tBqbNWE",
-        description: "Compare table Crowdin cell for checks against legal documents",
-      }),
-      publishGates: defineMessage({
-        defaultMessage: "Workflow steps and approvals can hold a translation before export.",
-        id: "yJnjr2ic04",
-        description: "Compare table Crowdin cell for stopping non-compliant copy",
-      }),
-      reviewRouting: defineMessage({
-        defaultMessage: "Assign proofreaders by language and project.",
-        id: "qA84s0j1td",
-        description: "Compare table Crowdin cell for routing regulated copy",
-      }),
-    },
     chooseCompetitor: [
       defineMessage({
         defaultMessage:
@@ -484,8 +295,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Crowdin manages translation. Hyperlocalise also checks drafts against your market notes and legal documents, holds publishing until critical issues clear, and localises images, video and voice with Iris.",
-          id: "9gVmc37VoY",
+            "Translators can ask AI that reads your repository what a string means. You get search and AI-visibility research for each market, a live-site localisation audit, market experiments, regulated-content presets, and checks against your own policy documents. Vendors can be paid by post-edit distance, and Iris handles images, subtitles and dubbing natively.",
+          id: "G4WJ0yYBEM",
           description: "Compare page FAQ answer for Hyperlocalise vs Crowdin",
         }),
       },
@@ -497,8 +308,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Yes. Hyperlocalise is a full TMS with projects, a translation editor, translation memory and glossaries. Move translation over in one go, or connect Crowdin first and switch when you're ready.",
-          id: "+644xmFLH1",
+            "Yes. Hyperlocalise is a full TMS with projects, an editor, translation memory, glossaries, branches, QA scoring, review tasks, vendor access and OTA delivery. Copy your glossaries and memories across in one go, or connect Crowdin first and switch when you're ready.",
+          id: "qkSHe1NL5k",
           description: "Compare page FAQ answer for Hyperlocalise vs Crowdin",
         }),
       },
@@ -507,8 +318,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
   lokalise: {
     cardSummary: defineMessage({
       defaultMessage:
-        "Keep Lokalise for product strings and add market fit, compliance checks and creative localisation.",
-      id: "94TvTcmUVv",
+        "A full TMS like Lokalise, plus repo-aware AI, market research, compliance checks and native creative localisation.",
+      id: "/LCgit067k",
       description: "Compare index card summary for Hyperlocalise vs Lokalise",
     }),
     shortAnswer: [
@@ -520,61 +331,11 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS that also covers what a market launch needs beyond translation: drafts that respect local culture, checks against each market's legal rules, and ads and video adapted with Iris. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
-        id: "D88k/q41Qh",
+          "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and AI visibility, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Iris. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
+        id: "PDbQ5/rWzb",
         description: "Compare page short answer paragraph for Hyperlocalise vs Lokalise",
       }),
     ],
-    cells: {
-      translation: defineMessage({
-        defaultMessage:
-          "TMS with translation memory, glossaries, AI translation and an editor for product and marketing teams.",
-        id: "Pp/jbInUBg",
-        description: "Compare table Lokalise cell for translating strings and documents",
-      }),
-      creative: defineMessage({
-        defaultMessage:
-          "Focused on strings, documents and design files. Video dubbing and voice aren't core features.",
-        id: "j2jcBl8LJG",
-        description: "Compare table Lokalise cell for images, video and voice",
-      }),
-      release: defineMessage({
-        defaultMessage: "Repository integrations and a CLI sync locale files.",
-        id: "oqKyrmZCcH",
-        description: "Compare table Lokalise cell for catching gaps before release",
-      }),
-      marketContext: defineMessage({
-        defaultMessage: "Screenshots, design context and comments help translators.",
-        id: "eQgnhFhsj2",
-        description: "Compare table Lokalise cell for market context in every draft",
-      }),
-      creativeAdaptation: defineMessage({
-        defaultMessage: "Adapting creative to a market is left to translators and reviewers.",
-        id: "+DZhTMjFxR",
-        description: "Compare table Lokalise cell for adapting creative for each market",
-      }),
-      experiments: defineMessage({
-        defaultMessage: "Not a focus.",
-        id: "rLozr1DAMM",
-        description: "Compare table Lokalise cell for testing what lands in a market",
-      }),
-      legalChecks: defineMessage({
-        defaultMessage:
-          "QA checks cover placeholders, spelling and length. Checking against your own legal documents isn't a core feature.",
-        id: "SPDPogDutv",
-        description: "Compare table Lokalise cell for checks against legal documents",
-      }),
-      publishGates: defineMessage({
-        defaultMessage: "Review tasks and workflow steps before content ships.",
-        id: "rnqko/DNe0",
-        description: "Compare table Lokalise cell for stopping non-compliant copy",
-      }),
-      reviewRouting: defineMessage({
-        defaultMessage: "Assign reviewers by language and project.",
-        id: "KCd8Kyh+hA",
-        description: "Compare table Lokalise cell for routing regulated copy",
-      }),
-    },
     chooseCompetitor: [
       defineMessage({
         defaultMessage: "You mainly need to keep app and web strings translated as you ship.",
@@ -610,8 +371,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Both draft translations with AI. Hyperlocalise agents also read your market notes and legal documents before they draft, then flag anything that conflicts with them and cite the source.",
-          id: "aPWHseQZgu",
+            "Both draft translations with AI. Hyperlocalise also reads your repository to answer translator questions, reads market notes and legal documents from Drive, Notion or SharePoint before it drafts, and flags anything that conflicts with them, citing the source.",
+          id: "It+3+kkOdk",
           description: "Compare page FAQ answer for Hyperlocalise vs Lokalise",
         }),
       },
@@ -633,8 +394,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
   phrase: {
     cardSummary: defineMessage({
       defaultMessage:
-        "Run Hyperlocalise on top of Phrase to check cultural and legal fit for every market.",
-      id: "NRpFwr5ULf",
+        "One product instead of a suite: a full TMS plus market research, compliance checks, dubbing and image localisation.",
+      id: "fmDdmXhZwH",
       description: "Compare index card summary for Hyperlocalise vs Phrase",
     }),
     shortAnswer: [
@@ -646,61 +407,11 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS that works at the market level. It checks that content fits each market's culture and regulations, localises creative with Iris, and catches gaps before release. Teams invested in Phrase can connect it and add all of this on top.",
-        id: "VgLq7qADfM",
+          "Hyperlocalise is one product: a full TMS with native branches, AI quality scoring, workflows and reports, plus the market work Phrase doesn't list. That means search and AI-visibility research for each market, live-site audits, regulated-content presets, checks against your own policies, and image and dubbing work without a Studio add-on. Teams invested in Phrase can connect it and add all of this on top.",
+        id: "oiq2dXqQ20",
         description: "Compare page short answer paragraph for Hyperlocalise vs Phrase",
       }),
     ],
-    cells: {
-      translation: defineMessage({
-        defaultMessage:
-          "Enterprise suite for software strings and documents, with translation memory, termbases and machine translation.",
-        id: "cWD+Ag+ERU",
-        description: "Compare table Phrase cell for translating strings and documents",
-      }),
-      creative: defineMessage({
-        defaultMessage:
-          "Covers software and document formats. Video dubbing and voice aren't core features.",
-        id: "sL5kLEIiZy",
-        description: "Compare table Phrase cell for images, video and voice",
-      }),
-      release: defineMessage({
-        defaultMessage: "Repository and CI integrations sync locale files.",
-        id: "8ht0wOMwQh",
-        description: "Compare table Phrase cell for catching gaps before release",
-      }),
-      marketContext: defineMessage({
-        defaultMessage: "Style guides, context and comments support translators.",
-        id: "zJtKkaJ8Uv",
-        description: "Compare table Phrase cell for market context in every draft",
-      }),
-      creativeAdaptation: defineMessage({
-        defaultMessage: "Adapting creative to a market is left to linguists and reviewers.",
-        id: "6qSGYSUdvs",
-        description: "Compare table Phrase cell for adapting creative for each market",
-      }),
-      experiments: defineMessage({
-        defaultMessage: "Not a focus.",
-        id: "z+dBvxcVLm",
-        description: "Compare table Phrase cell for testing what lands in a market",
-      }),
-      legalChecks: defineMessage({
-        defaultMessage:
-          "Automated quality checks and scoring on translations. Checking against your own legal documents isn't a core feature.",
-        id: "bYEI3x3lue",
-        description: "Compare table Phrase cell for checks against legal documents",
-      }),
-      publishGates: defineMessage({
-        defaultMessage: "Configurable workflows with review and approval steps.",
-        id: "z0jZLzs9Wf",
-        description: "Compare table Phrase cell for stopping non-compliant copy",
-      }),
-      reviewRouting: defineMessage({
-        defaultMessage: "Workflow steps assign linguists and reviewers by language.",
-        id: "3luQvZq64m",
-        description: "Compare table Phrase cell for routing regulated copy",
-      }),
-    },
     chooseCompetitor: [
       defineMessage({
         defaultMessage:
@@ -736,8 +447,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Connect the policy library legal already keeps in Google Drive, Notion or SharePoint. Agents check every draft against it, cite the passage they flag, and hold publishing until an owner signs off.",
-          id: "CEaWNW0p0d",
+            "Mark a project as medical, legal or financial, and changed doses, defined terms or amounts count as severe and everything goes to human review. Connect the policy library legal keeps in Google Drive, Notion or SharePoint, and every draft is checked against it, with publishing held until an owner signs off.",
+          id: "a/+dadHTfX",
           description: "Compare page FAQ answer for Hyperlocalise vs Phrase",
         }),
       },
@@ -749,8 +460,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Yes. Hyperlocalise is a full TMS with projects, a translation editor, translation memory and glossaries, plus culture and regulation checks Phrase doesn't offer. If you've invested heavily in Phrase, connect it instead and move over when you're ready.",
-          id: "seLRfdb2iy",
+            "Yes. Hyperlocalise is a full TMS with projects, an editor, translation memory, glossaries, branches, QA scoring, workflows and reports in one product, plus culture and regulation features Phrase doesn't list. If you've invested heavily in Phrase, connect it instead and move over when you're ready.",
+          id: "PTvjwEY4zi",
           description: "Compare page FAQ answer for Hyperlocalise vs Phrase",
         }),
       },
@@ -759,8 +470,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
   smartling: {
     cardSummary: defineMessage({
       defaultMessage:
-        "Keep Smartling for translation and add the cultural and legal checks a market launch needs.",
-      id: "1bVCdTP8XS",
+        "A full TMS with branches, webhooks and OTA, plus self-serve market research and compliance checks.",
+      id: "2gcdeu1WJm",
       description: "Compare index card summary for Hyperlocalise vs Smartling",
     }),
     shortAnswer: [
@@ -772,61 +483,11 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS focused on whether content is ready for a market: culturally right, legally compliant and complete before release, with Iris for ads and video. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
-        id: "S3wautVroz",
+          "Hyperlocalise is a full TMS with what Smartling doesn't list: version branches, signed webhooks and web OTA. Its AI reads your repository to answer translator questions. The culture and compliance work Smartling sells as services is self-serve here, including market research, live-site audits, regulated-content presets and policy checks. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
+        id: "7G/k0sxykb",
         description: "Compare page short answer paragraph for Hyperlocalise vs Smartling",
       }),
     ],
-    cells: {
-      translation: defineMessage({
-        defaultMessage:
-          "Enterprise platform with translation memory, glossaries, AI translation and optional human translation services.",
-        id: "ee1ctl0HrO",
-        description: "Compare table Smartling cell for translating strings and documents",
-      }),
-      creative: defineMessage({
-        defaultMessage:
-          "Covers web, app and document content. Self-serve video dubbing and voice aren't core features.",
-        id: "1HOfaEI+A6",
-        description: "Compare table Smartling cell for images, video and voice",
-      }),
-      release: defineMessage({
-        defaultMessage: "Repository and CMS connectors sync content.",
-        id: "y70XOenRoo",
-        description: "Compare table Smartling cell for catching gaps before release",
-      }),
-      marketContext: defineMessage({
-        defaultMessage: "Style guides, visual context and comments for translators.",
-        id: "/HyW+zOEzy",
-        description: "Compare table Smartling cell for market context in every draft",
-      }),
-      creativeAdaptation: defineMessage({
-        defaultMessage: "Cultural adaptation comes from linguists and your reviewers.",
-        id: "NtHxN5nVQa",
-        description: "Compare table Smartling cell for adapting creative for each market",
-      }),
-      experiments: defineMessage({
-        defaultMessage: "Not a focus.",
-        id: "6qHp8R7bw2",
-        description: "Compare table Smartling cell for testing what lands in a market",
-      }),
-      legalChecks: defineMessage({
-        defaultMessage:
-          "Quality checks on translations. Checking against your own legal documents isn't a core feature.",
-        id: "nHhlY26O8c",
-        description: "Compare table Smartling cell for checks against legal documents",
-      }),
-      publishGates: defineMessage({
-        defaultMessage: "Configurable workflow steps for review and approval.",
-        id: "63xZKEzhjb",
-        description: "Compare table Smartling cell for stopping non-compliant copy",
-      }),
-      reviewRouting: defineMessage({
-        defaultMessage: "Workflow steps assign translators, editors and reviewers.",
-        id: "xxlY9Gbv1T",
-        description: "Compare table Smartling cell for routing regulated copy",
-      }),
-    },
     chooseCompetitor: [
       defineMessage({
         defaultMessage: "You want translation software and human translators from a single vendor.",
@@ -874,8 +535,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Agents read the market notes and cultural guidance your team keeps for each market before they draft, and Iris adapts images and video so each variant reads as if it was made locally.",
-          id: "TbpD8GgcEO",
+            "It's self-serve, not a service. Domains shows the words each market actually searches for and how AI assistants describe you there. The audit flags cultural misses on your live site, guidelines carry each market's notes into every draft, and Iris adapts images and video for each market.",
+          id: "toQDkX+Zy1",
           description: "Compare page FAQ answer for Hyperlocalise vs Smartling",
         }),
       },
@@ -884,8 +545,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
   deepl: {
     cardSummary: defineMessage({
       defaultMessage:
-        "DeepL translates text. Hyperlocalise checks cultural and legal fit and localises creative for each market.",
-      id: "JqOTDt7Glq",
+        "DeepL translates text. Hyperlocalise is the TMS, market research and compliance workflow around it.",
+      id: "Tk1aHRURhZ",
       description: "Compare index card summary for Hyperlocalise vs DeepL",
     }),
     shortAnswer: [
@@ -897,61 +558,11 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise runs the whole market launch around translation. Drafts follow your glossary and market notes, get checked against each market's legal rules, go to the right reviewers, and creative is adapted with Iris.",
-        id: "rUHEgyGoSp",
+          "Hyperlocalise is the full TMS around translation: projects, translation memory, QA scoring, review workflow and delivery. It adds market research, live-site audits and checks against your own policies, and creative is adapted with Iris. You can still use DeepL as an engine inside it.",
+        id: "pgX6tOMdWt",
         description: "Compare page short answer paragraph for Hyperlocalise vs DeepL",
       }),
     ],
-    cells: {
-      translation: defineMessage({
-        defaultMessage:
-          "High-quality machine translation for text and documents, with glossaries and formality settings.",
-        id: "VVSXs0yj05",
-        description: "Compare table DeepL cell for translating strings and documents",
-      }),
-      creative: defineMessage({
-        defaultMessage:
-          "Translates text and documents. Localising ads, video and dubbing isn't the focus.",
-        id: "tQA+gCR0f8",
-        description: "Compare table DeepL cell for images, video and voice",
-      }),
-      release: defineMessage({
-        defaultMessage: "An API you wire into your own pipeline.",
-        id: "B/3kHlzEDc",
-        description: "Compare table DeepL cell for catching gaps before release",
-      }),
-      marketContext: defineMessage({
-        defaultMessage:
-          "Glossaries and formality settings. Deeper market guidance stays outside the tool.",
-        id: "QEkbxi/NXo",
-        description: "Compare table DeepL cell for market context in every draft",
-      }),
-      creativeAdaptation: defineMessage({
-        defaultMessage: "Adapting creative to a market is up to your team.",
-        id: "ONxNYAoqIH",
-        description: "Compare table DeepL cell for adapting creative for each market",
-      }),
-      experiments: defineMessage({
-        defaultMessage: "Not in scope.",
-        id: "HzYUKcN/6K",
-        description: "Compare table DeepL cell for testing what lands in a market",
-      }),
-      legalChecks: defineMessage({
-        defaultMessage: "Not in scope. Your team checks translated copy against local rules.",
-        id: "glLxm+wfQE",
-        description: "Compare table DeepL cell for checks against legal documents",
-      }),
-      publishGates: defineMessage({
-        defaultMessage: "Not in scope. It translates rather than controls publishing.",
-        id: "QGJXlO6w3L",
-        description: "Compare table DeepL cell for stopping non-compliant copy",
-      }),
-      reviewRouting: defineMessage({
-        defaultMessage: "Not in scope.",
-        id: "P8xcypuH6V",
-        description: "Compare table DeepL cell for routing regulated copy",
-      }),
-    },
     chooseCompetitor: [
       defineMessage({
         defaultMessage: "You need fast, accurate translation of text or documents.",

@@ -11,7 +11,14 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { ArrowLeftIcon, ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CaretDownIcon,
+  CheckCircleIcon,
+  CircleHalfIcon,
+  MinusCircleIcon,
+} from "@phosphor-icons/react/ssr";
 
 import {
   getCompareCtaCopy,
@@ -19,6 +26,7 @@ import {
   getRelatedComparePages,
   type ComparePage,
   type ComparePillar,
+  type CompareSupport,
   type CompareTitledText,
 } from "@/components/marketing/compare/compare-page-content";
 import { IntegrationCtaSection } from "@/components/marketing/integrations/integration-cta-section";
@@ -110,6 +118,25 @@ function ProductSummaryCard({
   );
 }
 
+function SupportMark({ support, label }: { support: CompareSupport; label: string }) {
+  const className = "mt-0.5 size-4 shrink-0";
+  const icon =
+    support === "yes" ? (
+      <CheckCircleIcon aria-hidden className={`${className} text-foreground`} weight="fill" />
+    ) : support === "partial" ? (
+      <CircleHalfIcon aria-hidden className={`${className} text-muted-foreground`} weight="fill" />
+    ) : (
+      <MinusCircleIcon aria-hidden className={`${className} text-muted-foreground/60`} />
+    );
+
+  return (
+    <>
+      {icon}
+      <span className="sr-only">{label}: </span>
+    </>
+  );
+}
+
 function PillarSection({
   pillar,
   copy,
@@ -165,8 +192,21 @@ function PillarSection({
                   <th className="py-4 pr-4 font-medium text-foreground" scope="row">
                     {row.label}
                   </th>
-                  <td className="py-4 pr-4 text-foreground">{row.hyperlocalise}</td>
-                  <td className="py-4 text-muted-foreground">{row.competitor}</td>
+                  <td className="py-4 pr-4 text-foreground">
+                    <div className="flex gap-2">
+                      <SupportMark label={copy.supportLabels.yes} support="yes" />
+                      <span>{row.hyperlocalise}</span>
+                    </div>
+                  </td>
+                  <td className="py-4 text-muted-foreground">
+                    <div className="flex gap-2">
+                      <SupportMark
+                        label={copy.supportLabels[row.competitorSupport]}
+                        support={row.competitorSupport}
+                      />
+                      <span>{row.competitor}</span>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -279,6 +319,14 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
                   <Rows spacing="1u">
                     <SectionHeading>{copy.comparisonHeading}</SectionHeading>
                     <TypographyP tone="subtle">{copy.comparisonIntro}</TypographyP>
+                    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+                      {(["yes", "partial", "no"] as const).map((support) => (
+                        <li key={support} className="flex items-center gap-1.5">
+                          <SupportMark label={copy.supportLabels[support]} support={support} />
+                          <span aria-hidden>{copy.supportLabels[support]}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </Rows>
                   <Rows spacing="8u">
                     {page.pillars.map((pillar) => (
