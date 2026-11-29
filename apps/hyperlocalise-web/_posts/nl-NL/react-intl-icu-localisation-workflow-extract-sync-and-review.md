@@ -1,7 +1,7 @@
 ---
 title: "Lokalisatie met React Intl en ICU: extraheren, synchroniseren en beoordelen met Hyperlocalise"
 date: 2026-09-24T00:00:00.000Z
-excerpt: Integreer react-intl en de ICU-berichtsyntaxis in een repository-eigen workflow—extraheer catalogi met de Hyperlocalise CLI, valideer meervoudsvormen in pull requests, beoordeel ze in Hyperlocalise en lever vertaalde JSON aan productie.
+excerpt: "Integreer react-intl en de ICU-berichtsyntaxis in een repository-eigen workflow—extraheer catalogi met de Hyperlocalise CLI, valideer meervoudsvormen in pull requests, beoordeel ze in Hyperlocalise en lever vertaalde JSON aan productie."
 category: Techniek
 tags:
   - react-intl

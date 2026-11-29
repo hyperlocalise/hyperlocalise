@@ -65,7 +65,7 @@ tags:
 
 ### การตรวจจับโลแคลและการกำหนดเส้นทาง
 
-หน้าเว็บควรระบุภาษาและโลแคลให้ถูกต้อง เช่น `<html lang="fr-FR">` การตรวจสอบจะค้นหาการไม่ระบุภาษา การใช้รหัสภาษาหรือภูมิภาคไม่ถูกต้อง ความไม่ตรงกันระหว่างโลแคลกับเนื้อหา และตัวระบุที่ไม่สอดคล้องกัน
+Pages should declare their language and locale correctly, for example `<html lang="fr-FR">`. The audit looks for missing language declarations, incorrect language or region codes, locale/content mismatches, and inconsistent identifiers.
 
 นอกจากนี้ยังตรวจสอบว่าหน้าเว็บที่ปรับให้เหมาะกับแต่ละภาษามีโครงสร้าง URL ที่สอดคล้องกันหรือไม่:
 

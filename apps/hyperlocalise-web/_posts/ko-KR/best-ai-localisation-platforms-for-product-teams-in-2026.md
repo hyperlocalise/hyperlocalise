@@ -1,7 +1,7 @@
 ---
 title: 2026년 제품 팀을 위한 최고의 AI 현지화 플랫폼
 date: 2026-07-25T00:00:00.000Z
-excerpt: 제품 팀을 위한 주요 AI 현지화 플랫폼 5가지, Hyperlocalise, Crowdin, Phrase, Lokalise, LILT를 비교하고 지속적인 제품 출시를 위해 적합한 플랫폼을 선택하는 방법을 알아보세요.
+excerpt: "제품 팀을 위한 주요 AI 현지화 플랫폼 5가지, Hyperlocalise, Crowdin, Phrase, Lokalise, LILT를 비교하고 지속적인 제품 출시를 위해 적합한 플랫폼을 선택하는 방법을 알아보세요."
 category: 제품
 tags:
   - AI localisation

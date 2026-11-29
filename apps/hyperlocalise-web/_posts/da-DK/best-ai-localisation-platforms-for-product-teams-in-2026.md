@@ -1,7 +1,7 @@
 ---
 title: De bedste AI-lokaliseringsplatforme til produktteams i 2026
 date: 2026-07-25T00:00:00.000Z
-excerpt: Sammenlign fem førende AI-lokaliseringsplatforme til produktteams — Hyperlocalise, Crowdin, Phrase, Lokalise og LILT — og se, hvordan du vælger den rette til løbende produktudgivelser.
+excerpt: "Sammenlign fem førende AI-lokaliseringsplatforme til produktteams — Hyperlocalise, Crowdin, Phrase, Lokalise og LILT — og se, hvordan du vælger den rette til løbende produktudgivelser."
 category: Produkt
 tags:
   - AI localisation

@@ -65,7 +65,7 @@ L’audit tecnico verifica l’infrastruttura alla base di un sito web multiling
 
 ### Rilevamento delle impostazioni locali e instradamento
 
-Le pagine dovrebbero dichiarare correttamente la lingua e le impostazioni locali, ad esempio `<html lang="fr-FR">`. La verifica cerca dichiarazioni della lingua mancanti, codici di lingua o di area geografica errati, incongruenze tra impostazioni locali e contenuto e identificatori non coerenti.
+Pages should declare their language and locale correctly, for example `<html lang="fr-FR">`. The audit looks for missing language declarations, incorrect language or region codes, locale/content mismatches, and inconsistent identifiers.
 
 Verifica anche se le pagine localizzate utilizzano una struttura URL coerente:
 

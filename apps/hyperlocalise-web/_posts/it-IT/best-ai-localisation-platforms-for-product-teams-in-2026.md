@@ -1,7 +1,7 @@
 ---
 title: Le migliori piattaforme di localizzazione AI per i team di prodotto nel 2026
 date: 2026-07-25T00:00:00.000Z
-excerpt: Confronta cinque piattaforme leader di localizzazione basate sull’IA per i team di prodotto — Hyperlocalise, Crowdin, Phrase, Lokalise e LILT — e scopri come scegliere quella giusta per rilasci continui del prodotto.
+excerpt: "Confronta cinque piattaforme leader di localizzazione basate sull’IA per i team di prodotto — Hyperlocalise, Crowdin, Phrase, Lokalise e LILT — e scopri come scegliere quella giusta per rilasci continui del prodotto."
 category: Prodotto
 tags:
   - AI localisation

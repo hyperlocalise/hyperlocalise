@@ -1,7 +1,7 @@
 ---
 title: "Paano Panatilihing Pare-pareho ang Boses ng Brand at Terminolohiya sa Iba’t Ibang Merkado sa Malawakang Saklaw"
 date: 2026-10-10T00:00:00.000Z
-excerpt: Isang praktikal na gabay sa pamamahala ng terminolohiya, pagkakapare-pareho ng boses ng brand, at pagsusuri sa pagsunod sa mga patakaran sa iba’t ibang wika — kung sino ang may-ari ng mga tuntunin, saan dapat ilagay ang mga ito, paano ipatupad ang mga ito bago ilathala, at paano matukoy ang paglihis pagkatapos ilunsad.
+excerpt: "Isang praktikal na gabay sa pamamahala ng terminolohiya, pagkakapare-pareho ng boses ng brand, at pagsusuri sa pagsunod sa mga patakaran sa iba’t ibang wika — kung sino ang may-ari ng mga tuntunin, saan dapat ilagay ang mga ito, paano ipatupad ang mga ito bago ilathala, at paano matukoy ang paglihis pagkatapos ilunsad."
 category: Produkto
 tags:
   - brand voice
@@ -100,7 +100,7 @@ Mga praktikal na paraan para gawin ito, depende sa tech stack mo:
 - Bigyan ang mga vendor ng live na access sa pinagmulan ng mga alituntunin sa halip na snapshot ng PDF sa isang brief.
 - Kapag gumagamit ng pagsasalin o pagsusuri gamit ang AI, kunin ang nauugnay na gabay sa oras ng kahilingan sa halip na i-hard-code ang mga sipi sa mga prompt.
 
-For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand and policy files where they already live — Google Drive, Notion, and SharePoint — or lets teams type guidelines in directly. Agents read the connected file when they translate or review, and the file stays the source of truth: when legal updates the PDF, the next check uses the updated wording. Other teams achieve the same principle with TMS glossary sync, a headless terminology database, or a well-maintained internal wiki that every tool points to.
+Halimbawa, kumokonekta ang Hyperlocalise [Mga Alituntunin](/product/guidelines) sa mga file ng brand at patakaran kung saan man nakaimbak ang mga ito — sa Google Drive, Notion, at SharePoint — o hinahayaan ang mga team na direktang mag-type ng mga alituntunin. Binabasa ng mga ahente ang konektadong file kapag nagsasalin o nagre-review sila, at nananatili ang file bilang iisang mapagkakatiwalaang sanggunian: kapag nag-update ng PDF ang legal team, ang susunod na pag-check ay gagamit ng na-update na pananalita. Nakakamit ng ibang mga team ang parehong prinsipyo sa pamamagitan ng pag-sync ng glossary sa TMS, isang headless terminology database, o isang maayos na pinapanatiling internal wiki na tinutukoy ng bawat tool.
 
 ## Hakbang 4: Ipatupad ang mga panuntunan sa mismong pagsusulatan ng content, hindi lang sa huli
 
@@ -114,7 +114,7 @@ Ang tuntuning sa huling pagsusuri lamang sinusuri ay huli nang natutukoy, magast
 
 **Bago mag-publish.** Magsagawa ng awtomatikong pagsusuri para sa mga tiyak na dapat tingnan—mga ipinagbabawal na termino, mga terminong hindi dapat isalin na nawawala, mga ipinagbabawal na parirala, at mga kinakailangang disclosure—para makapaglaan ng oras ang mga taong tagasuri sa mga pasyang nangangailangan ng sariling paghuhusga.
 
-Citation is what makes this auditable. When a flag points to a specific clause in a specific file, a reviewer can open the source instead of re-explaining the rule, and a compliance team can see exactly why a sentence was changed. Hyperlocalise agents work this way: they cite the clause in the connected guideline file when they flag a line, and in [Content Studio](/product/multilingual-content-studio) the attached file sits beside the draft so reviewers and agents are reading the same document.
+Ang pagsipi sa mga sanggunian ang nagpapadali sa pag-audit nito. Kapag itinuturo ng isang flag ang isang partikular na sugnay sa isang partikular na file, maaaring buksan ng tagasuri ang source sa halip na ipaliwanag muli ang tuntunin, at makikita ng pangkat ng compliance kung bakit eksaktong binago ang isang pangungusap. Ganito gumagana ang mga ahente ng Hyperlocalise: sinisipi nila ang sugnay sa nakakonektang file ng gabay kapag nagfa-flag sila ng linya, at sa [Content Studio](/product/multilingual-content-studio), nasa tabi ng draft ang nakalakip na file para iisang dokumento ang binabasa ng mga tagasuri at ahente.
 
 ## Hakbang 5: Patuloy na subaybayan kung ano ang live ngayon
 
@@ -127,7 +127,7 @@ Hindi nagtatapos ang pamamahala sa pag-publish. Nagbabago ang live na content:
 
 Ituring ang live na content na parang production code: regular itong suriin ayon sa kasalukuyang mga patakaran, at ipasa ang mga natuklasan sa may-ari na makaaayos sa mga ito. Layunin nitong makita ang isang pahayag na hindi sumusunod sa mga patakaran sa German homepage kinaumagahan matapos itong lumitaw, hindi na lamang kapag may kumilos nang regulator o customer.
 
-This can be a scheduled crawl with your own scripts, a periodic [localisation audit](/blog/what-is-a-website-localisation-audit), or an automated job. In Hyperlocalise, teams schedule an [Automation](/product/agents-automation) that checks product copy and live pages against the same connected guideline files every day, so flags show up in the morning instead of after a launch.
+Maaari itong isang nakaiskedyul na pag-crawl gamit ang sarili mong mga script, pana-panahong [audit sa lokalisasyon](/blog/what-is-a-website-localisation-audit), o isang automated na trabaho. Sa Hyperlocalise, nag-iiskedyul ang mga team ng [Automasyon](/product/agents-automation) na sumusuri sa kopya ng produkto at mga live na page laban sa parehong nakakonektang mga file ng gabay araw-araw, kaya lumilitaw ang mga flag sa umaga sa halip na pagkatapos ng paglulunsad.
 
 ## Hakbang 6: Isara ang loop
 
@@ -148,7 +148,7 @@ Para sa mga serbisyong pinansyal, pangangalagang pangkalusugan, industriya ng pa
 - **Mga panuntunan sa mga pahayag ayon sa merkado.** Nag-iiba ayon sa hurisdiksyon kung ano ang maaaring ipahayag. Limitahan ang saklaw ng bawat panuntunan sa mga merkadong pinaiiralan nito.
 - **Kinakailangan ang pag-apruba ng tao** para sa mga uri ng content na saklaw ng regulasyon, at itinatala ang nag-apruba at bersyon ng gabay.
 - **Isang talaan ng audit** na nag-uugnay sa bawat inilathalang string sa mga panuntunang sinuri rito at sa resulta.
-- **AI transparency obligations.** Where AI generates or translates customer-facing content, check whether disclosure rules apply. We covered one example in [what the EU AI Act Article 50 means for AI translation](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
+- **Mga obligasyon sa transparency ng AI.** Kapag bumubuo o nagsasalin ang AI ng content na para sa mga customer, tingnan kung naaangkop ang mga tuntunin sa pagsisiwalat. Tinalakay namin ang isang halimbawa sa [kung ano ang ibig sabihin ng Artikulo 50 ng EU AI Act para sa pagsasalin gamit ang AI](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
 
 ## Paano suriin ang mga tool para sa pamamahala ng tatak at terminolohiya
 
@@ -162,7 +162,7 @@ Sinusuri mo man ang isang TMS, AI platform para sa lokalisasyon, o sariling binu
 6. **Sinusubaybayan ba ang live na content?** Mga nakaiskedyul na pagsusuri batay sa kasalukuyang mga panuntunan, hindi lang pagsusuri bago i-publish.
 7. **Makakatulong ba ang mga natuklasan para mapahusay ang mga panuntunan?** Masusubaybayan ang mga paulit-ulit na flag, override, at bagong termino.
 
-Most mature TMS platforms handle glossary and style-guide enforcement inside their own workflow well. The gaps usually appear at the edges: rules that live outside the TMS, content that never passes through it, and live pages that are never checked again. That is where an intelligence layer around existing tools tends to help — a pattern we described in [how to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms).
+Mahusay na pinangangasiwaan ng karamihan sa mga matatag nang TMS platform ang pagpapatupad ng glossary at style guide sa sarili nilang workflow. Karaniwang nasa mga gilid ang mga pagkukulang: mga panuntunang nasa labas ng TMS, content na hindi kailanman dumadaan dito, at mga live na page na hindi na muling sinusuri. Dito karaniwang nakatutulong ang intelligence layer sa paligid ng mga kasalukuyang tool — isang pattern na inilarawan namin sa [kung paano magdagdag ng AI translation nang hindi pinapalitan ang TMS mo](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ## Isang praktikal na plano sa pagpapatupad
 
@@ -206,4 +206,4 @@ Itala, para sa bawat nailathalang materyal, kung aling mga tuntunin at aling ber
 
 Nagmumula ang pagkakapare-pareho sa iba’t ibang merkado sa apat na bagay: malinaw na mga may pananagutan, mga patakarang maipatutupad, iisang itinalagang pangunahing sanggunian, at mga pagsusuring isinasagawa bago at pagkatapos ilathala. Nakakatulong ang mga tool, pero kung iginagalang lang ng mga ito kung saan naitatago ang mga patakaran mo at natutunton pabalik sa mga iyon ang bawat desisyon.
 
-If your guidelines already live in Google Drive, Notion, or SharePoint, see how [Hyperlocalise Guidelines](/product/guidelines) puts them to work in translation, review, and daily audits — or start with a free [localisation audit](/localisation-audit) to see where terminology and voice are drifting today.
+Kung nasa Google Drive, Notion, o SharePoint na ang iyong mga alituntunin, tingnan kung paano ginagamit ng [Mga Alituntunin ng Hyperlocalise](/product/guidelines) ang mga ito sa pagsasalin, pagrerepaso, at araw-araw na pag-audit — o magsimula sa isang libreng [audit ng lokalisasyon](/localisation-audit) para makita kung saan nagkakaproblema sa pagkakapare-pareho ng terminolohiya at tono sa ngayon.

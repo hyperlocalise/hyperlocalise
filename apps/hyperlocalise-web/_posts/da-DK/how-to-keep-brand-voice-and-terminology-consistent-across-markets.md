@@ -1,7 +1,7 @@
 ---
 title: "Sådan sikrer du en ensartet brandstemme og terminologi på tværs af markeder i stor skala"
 date: 2026-10-10T00:00:00.000Z
-excerpt: En praktisk guide til terminologistyring, en ensartet brandstemme og compliancekontrol på tværs af sprog — hvem der ejer reglerne, hvor de bør ligge, hvordan de håndhæves før publicering, og hvordan man opdager afvigelser efter lanceringen.
+excerpt: "En praktisk guide til terminologistyring, en ensartet brandstemme og compliancekontrol på tværs af sprog — hvem der ejer reglerne, hvor de bør ligge, hvordan de håndhæves før publicering, og hvordan man opdager afvigelser efter lanceringen."
 category: Produkt
 tags:
   - brand voice

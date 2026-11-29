@@ -1,7 +1,7 @@
 ---
 title: "Hoe je merkstem en terminologie op grote schaal consistent houdt in verschillende markten"
 date: 2026-10-10T00:00:00.000Z
-excerpt: Een praktische gids voor terminologiebeheer, consistentie van de merkstem en nalevingscontroles in verschillende talen — wie verantwoordelijk is voor de regels, waar ze moeten staan, hoe je ze vóór publicatie handhaaft en hoe je afwijkingen na de lancering opspoort.
+excerpt: "Een praktische gids voor terminologiebeheer, consistentie van de merkstem en nalevingscontroles in verschillende talen — wie verantwoordelijk is voor de regels, waar ze moeten staan, hoe je ze vóór publicatie handhaaft en hoe je afwijkingen na de lancering opspoort."
 category: Product
 tags:
   - brand voice
@@ -100,7 +100,7 @@ Praktische manieren om dit te doen, afhankelijk van je stack:
 - Geef leveranciers live toegang tot de bron van de richtlijn in plaats van een pdf-snapshot in een briefing.
 - Haal bij het gebruik van AI voor vertaling of beoordeling de relevante richtlijn op het moment van het verzoek op, in plaats van fragmenten ervan hard te coderen in prompts.
 
-For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand and policy files where they already live — Google Drive, Notion, and SharePoint — or lets teams type guidelines in directly. Agents read the connected file when they translate or review, and the file stays the source of truth: when legal updates the PDF, the next check uses the updated wording. Other teams achieve the same principle with TMS glossary sync, a headless terminology database, or a well-maintained internal wiki that every tool points to.
+Zo koppelt Hyperlocalise [Richtlijnen](/product/guidelines) bijvoorbeeld aan merk- en beleidsbestanden op de plek waar ze al staan — in Google Drive, Notion en SharePoint — of kunnen teams richtlijnen rechtstreeks invoeren. Agenten lezen het gekoppelde bestand wanneer ze vertalen of nakijken, en het bestand blijft de enige bron van waarheid: wanneer de juridische afdeling de pdf bijwerkt, gebruikt de volgende controle de bijgewerkte formulering. Andere teams hanteren hetzelfde principe met synchronisatie van de TMS-woordenlijst, een headless terminologiedatabase of een goed onderhouden interne wiki waarnaar elke tool verwijst.
 
 ## Stap 4: Dwing regels af waar content wordt geschreven, niet alleen aan het einde
 
@@ -114,7 +114,7 @@ Een regel die pas tijdens de eindcontrole wordt gecontroleerd, wordt laat ontdek
 
 **Vóór publicatie.** Voer een geautomatiseerde controle uit op deterministische criteria — verboden termen, ontbrekende niet-te-vertalen termen, verboden formuleringen, verplichte vermeldingen — zodat menselijke reviewers hun tijd kunnen besteden aan beoordelingskwesties.
 
-Citation is what makes this auditable. When a flag points to a specific clause in a specific file, a reviewer can open the source instead of re-explaining the rule, and a compliance team can see exactly why a sentence was changed. Hyperlocalise agents work this way: they cite the clause in the connected guideline file when they flag a line, and in [Content Studio](/product/multilingual-content-studio) the attached file sits beside the draft so reviewers and agents are reading the same document.
+Citaten maken dit controleerbaar. Wanneer een markering verwijst naar een specifieke clausule in een specifiek bestand, kan een beoordelaar de bron openen in plaats van de regel opnieuw uit te leggen, en kan een complianceteam precies zien waarom een zin is gewijzigd. Hyperlocalise-agenten werken op deze manier: ze verwijzen naar de clausule in het gekoppelde richtlijnbestand wanneer ze een regel markeren, en in [Content Studio](/product/multilingual-content-studio) staat het bijgevoegde bestand naast het concept, zodat beoordelaars en agenten hetzelfde document lezen.
 
 ## Stap 5: Houd continu in de gaten wat er live staat
 
@@ -127,7 +127,7 @@ Contentgovernance houdt niet op bij publicatie. Live content verandert gaandeweg
 
 Behandel live content als productiecode: controleer het volgens een vast schema aan de hand van de actuele regels en stuur bevindingen door naar de verantwoordelijke die ze kan oplossen. Het doel is om een niet-conforme claim op de Duitse homepage de ochtend nadat die verschijnt te ontdekken, niet pas nadat een toezichthouder of klant dat doet.
 
-This can be a scheduled crawl with your own scripts, a periodic [localisation audit](/blog/what-is-a-website-localisation-audit), or an automated job. In Hyperlocalise, teams schedule an [Automation](/product/agents-automation) that checks product copy and live pages against the same connected guideline files every day, so flags show up in the morning instead of after a launch.
+Dit kan een geplande crawl met eigen scripts zijn, een periodieke [lokalisatie-audit](/blog/what-is-a-website-localisation-audit) of een geautomatiseerde taak. In Hyperlocalise plannen teams dagelijks een [Automatisering](/product/agents-automation) die productteksten en livepagina's controleert aan de hand van dezelfde gekoppelde richtlijnbestanden, zodat meldingen 's ochtends verschijnen in plaats van pas na een lancering.
 
 ## Stap 6: Sluit de cirkel
 
@@ -148,7 +148,7 @@ Voeg voor financiële dienstverlening, gezondheidszorg, farmaceutische producten
 - **Claimregels per markt.** Wat mag worden geclaimd, verschilt per rechtsgebied. Beperk elke claimregel tot de markten waarop deze van toepassing is.
 - **Verplichte menselijke goedkeuring** voor gereguleerde inhoudstypen, waarbij de goedkeurder en de versie van de richtlijn worden vastgelegd.
 - **Een audittrail** die elke gepubliceerde tekenreeks koppelt aan de regels waaraan deze is getoetst en het resultaat.
-- **AI transparency obligations.** Where AI generates or translates customer-facing content, check whether disclosure rules apply. We covered one example in [what the EU AI Act Article 50 means for AI translation](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
+- **Verplichtingen inzake AI-transparantie.** Wanneer AI klantgerichte content genereert of vertaalt, controleer dan of openbaarmakingsregels van toepassing zijn. We hebben één voorbeeld behandeld in [wat artikel 50 van de EU AI-verordening betekent voor AI-vertaling](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
 
 ## Hoe evalueer je tooling voor merk- en terminologiebeheer
 
@@ -162,7 +162,7 @@ Of je nu een TMS, een AI-lokalisatieplatform of een interne oplossing beoordeelt
 6. **Wordt live content gemonitord?** Geplande controles op basis van actuele regels, niet alleen een beoordeling vóór publicatie.
 7. **Kunnen bevindingen de regels verbeteren?** Inzicht in terugkerende markeringen, overschrijvingen en nieuwe termen.
 
-Most mature TMS platforms handle glossary and style-guide enforcement inside their own workflow well. The gaps usually appear at the edges: rules that live outside the TMS, content that never passes through it, and live pages that are never checked again. That is where an intelligence layer around existing tools tends to help — a pattern we described in [how to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms).
+De meeste volwassen TMS-platforms handhaven woordenlijsten en stijlgidsen binnen hun eigen workflow goed. De hiaten ontstaan meestal aan de randen: regels die buiten het TMS staan, content die er nooit doorheen gaat en livepagina’s die nooit opnieuw worden gecontroleerd. Daar komt een intelligentielaag rond bestaande tools vaak van pas — een aanpak die we beschreven in [hoe je AI-vertaling toevoegt zonder je TMS te vervangen](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ## Een praktisch uitrolplan
 
@@ -206,4 +206,4 @@ Leg voor elk gepubliceerd stuk vast aan welke regels en versies daarvan het is g
 
 Consistentie tussen markten komt voort uit vier dingen: duidelijke verantwoordelijken, afdwingbare regels, één aangewezen bron van waarheid en controles die zowel vóór als na publicatie worden uitgevoerd. Tools helpen, maar alleen als ze respecteren waar je regels al zijn vastgelegd en elke beslissing herleidbaar maken tot die regels.
 
-If your guidelines already live in Google Drive, Notion, or SharePoint, see how [Hyperlocalise Guidelines](/product/guidelines) puts them to work in translation, review, and daily audits — or start with a free [localisation audit](/localisation-audit) to see where terminology and voice are drifting today.
+Als je richtlijnen al in Google Drive, Notion of SharePoint staan, ontdek dan hoe [Hyperlocalise Guidelines](/product/guidelines) ze inzet bij vertalingen, reviews en dagelijkse audits — of begin met een gratis [lokalisatie-audit](/localisation-audit) om te zien waar terminologie en tone of voice momenteel uiteenlopen.

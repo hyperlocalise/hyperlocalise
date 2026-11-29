@@ -1,7 +1,7 @@
 ---
 title: "React Intl at ICU Localisation: Mag-extract, Mag-sync, at Mag-review gamit ang Hyperlocalise"
 date: 2026-09-24T00:00:00.000Z
-excerpt: I-integrate ang react-intl at ICU message syntax sa workflow na likas sa repo—mag-extract ng mga catalog gamit ang Hyperlocalise CLI, mag-validate ng mga plural sa mga pull request, magsuri sa Hyperlocalise, at mag-deploy ng isinaling JSON sa production.
+excerpt: "I-integrate ang react-intl at ICU message syntax sa workflow na likas sa repo—mag-extract ng mga catalog gamit ang Hyperlocalise CLI, mag-validate ng mga plural sa mga pull request, magsuri sa Hyperlocalise, at mag-deploy ng isinaling JSON sa production."
 category: Inhinyeriya
 tags:
   - react-intl

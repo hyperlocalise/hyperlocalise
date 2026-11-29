@@ -1,7 +1,7 @@
 ---
 title: "React Intl og ICU-lokalisering: Udtræk, synkronisér og gennemgå med Hyperlocalise"
 date: 2026-09-24T00:00:00.000Z
-excerpt: Integrer react-intl og ICU-meddelelsessyntaks i en arbejdsgang, der passer til repoet – udtræk kataloger med Hyperlocalise CLI, valider pluralisformer i pull requests, gennemgå dem i Hyperlocalise, og udrul oversat JSON til produktion.
+excerpt: "Integrer react-intl og ICU-meddelelsessyntaks i en arbejdsgang, der passer til repoet – udtræk kataloger med Hyperlocalise CLI, valider pluralisformer i pull requests, gennemgå dem i Hyperlocalise, og udrul oversat JSON til produktion."
 category: Teknik
 tags:
   - react-intl

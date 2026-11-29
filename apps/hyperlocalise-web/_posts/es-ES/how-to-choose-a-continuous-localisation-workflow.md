@@ -1,7 +1,7 @@
 ---
 title: Cómo elegir un flujo de trabajo de localización continua
 date: 2026-10-10T00:00:00.000Z
-excerpt: Las listas clasificadas de proveedores no te dicen si un conjunto de herramientas de localización puede seguir el ritmo de los lanzamientos de productos. Esta guía para compradores define qué puedes esperar de una plataforma de localización nativa de IA, qué criterios son importantes y qué tipos de opciones hay en el mercado.
+excerpt: "Las listas clasificadas de proveedores no te dicen si un conjunto de herramientas de localización puede seguir el ritmo de los lanzamientos de productos. Esta guía para compradores define qué puedes esperar de una plataforma de localización nativa de IA, qué criterios son importantes y qué tipos de opciones hay en el mercado."
 category: Producto
 tags:
   - continuous localisation

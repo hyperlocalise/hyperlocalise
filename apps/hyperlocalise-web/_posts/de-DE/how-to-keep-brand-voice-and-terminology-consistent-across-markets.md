@@ -1,7 +1,7 @@
 ---
 title: "So bleiben Markenstimme und Terminologie marktübergreifend und in großem Umfang konsistent"
 date: 2026-10-10T00:00:00.000Z
-excerpt: Ein praxisorientierter Leitfaden zu Terminologie-Governance, einer konsistenten Markenstimme und Compliance-Prüfungen in mehreren Sprachen – wer für die Regeln verantwortlich ist, wo sie festgehalten werden sollten, wie sie vor der Veröffentlichung durchgesetzt werden und wie sich nach dem Launch Abweichungen erkennen lassen.
+excerpt: "Ein praxisorientierter Leitfaden zu Terminologie-Governance, einer konsistenten Markenstimme und Compliance-Prüfungen in mehreren Sprachen – wer für die Regeln verantwortlich ist, wo sie festgehalten werden sollten, wie sie vor der Veröffentlichung durchgesetzt werden und wie sich nach dem Launch Abweichungen erkennen lassen."
 category: Produkt
 tags:
   - brand voice
@@ -100,7 +100,7 @@ Praktische Möglichkeiten, dies je nach deinem Tech-Stack umzusetzen:
 - Geben Sie Anbietern Live-Zugriff auf die Richtlinienquelle statt auf einen PDF-Schnappschuss in einem Briefing.
 - Rufen Sie bei der Verwendung von KI-Übersetzungen oder -Prüfungen die relevanten Richtlinien zum Zeitpunkt der Anfrage ab, anstatt Auszüge fest in Prompts zu kodieren.
 
-For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand and policy files where they already live — Google Drive, Notion, and SharePoint — or lets teams type guidelines in directly. Agents read the connected file when they translate or review, and the file stays the source of truth: when legal updates the PDF, the next check uses the updated wording. Other teams achieve the same principle with TMS glossary sync, a headless terminology database, or a well-maintained internal wiki that every tool points to.
+Zum Beispiel verbindet Hyperlocalise [Guidelines](/product/guidelines) mit Marken- und Richtliniendateien dort, wo sie bereits liegen – in Google Drive, Notion und SharePoint – oder ermöglicht Teams, Richtlinien direkt einzugeben. Agenten lesen die verbundene Datei beim Übersetzen oder Prüfen, und die Datei bleibt die maßgebliche Quelle: Wenn die Rechtsabteilung das PDF aktualisiert, wird beim nächsten Check der aktualisierte Wortlaut verwendet. Andere Teams setzen dasselbe Prinzip mit einer TMS-Glossarsynchronisierung, einer Headless-Terminologiedatenbank oder einem gut gepflegten internen Wiki um, auf das jedes Tool verweist.
 
 ## Schritt 4: Regeln dort durchsetzen, wo Inhalte verfasst werden, nicht erst am Ende
 
@@ -114,7 +114,7 @@ Eine Regel, die erst bei der abschließenden Prüfung kontrolliert wird, wird sp
 
 **Vor der Veröffentlichung.** Führe einen automatisierten Durchlauf mit deterministischen Prüfungen durch – verbotene Begriffe, fehlende Begriffe, die nicht übersetzt werden dürfen, verbotene Formulierungen und erforderliche Offenlegungen –, damit menschliche Prüfer ihre Zeit für Ermessensentscheidungen aufwenden können.
 
-Citation is what makes this auditable. When a flag points to a specific clause in a specific file, a reviewer can open the source instead of re-explaining the rule, and a compliance team can see exactly why a sentence was changed. Hyperlocalise agents work this way: they cite the clause in the connected guideline file when they flag a line, and in [Content Studio](/product/multilingual-content-studio) the attached file sits beside the draft so reviewers and agents are reading the same document.
+Der Quellenverweis macht dies nachvollziehbar. Wenn eine Markierung auf eine bestimmte Klausel in einer bestimmten Datei verweist, kann ein Reviewer die Quelle öffnen, statt die Regel erneut erklären zu müssen, und ein Compliance-Team kann genau sehen, warum ein Satz geändert wurde. Hyperlocalise-Agenten arbeiten auf diese Weise: Wenn sie eine Zeile markieren, verweisen sie auf die Klausel in der verknüpften Richtliniendatei, und in [Content Studio](/product/multilingual-content-studio) befindet sich die angehängte Datei direkt neben dem Entwurf, sodass Reviewer und Agenten dasselbe Dokument lesen.
 
 ## Schritt 5: Behalten Sie kontinuierlich im Blick, was live ist
 
@@ -127,7 +127,7 @@ Governance endet nicht mit der Veröffentlichung. Live-Inhalte verändern sich:
 
 Behandle Live-Inhalte wie Produktionscode: Prüfe sie regelmäßig anhand der aktuellen Vorschriften und leite deine Erkenntnisse an die zuständige Person weiter, die sie beheben kann. Ziel ist es, am Morgen nach der Veröffentlichung eine nicht konforme Aussage auf der deutschen Startseite zu finden – nicht erst, nachdem eine Aufsichtsbehörde oder ein Kunde darauf aufmerksam wird.
 
-This can be a scheduled crawl with your own scripts, a periodic [localisation audit](/blog/what-is-a-website-localisation-audit), or an automated job. In Hyperlocalise, teams schedule an [Automation](/product/agents-automation) that checks product copy and live pages against the same connected guideline files every day, so flags show up in the morning instead of after a launch.
+Das kann ein geplanter Crawl mit eigenen Skripten, ein regelmäßiges [Lokalisierungs-Audit](/blog/what-is-a-website-localisation-audit) oder ein automatisierter Job sein. In Hyperlocalise planen Teams eine [Automatisierung](/product/agents-automation), die täglich Produkttexte und Live-Seiten mit denselben verbundenen Richtliniendateien abgleicht, sodass Warnungen morgens statt erst nach einem Launch angezeigt werden.
 
 ## Schritt 6: Den Kreis schließen
 
@@ -148,7 +148,7 @@ Fügen Sie für Finanzdienstleistungen, das Gesundheitswesen, die Pharmaindustri
 - **Regeln für Claims je Markt.** Was behauptet werden darf, variiert je nach Rechtsordnung. Beschränke jede Claim-Regel auf die Märkte, für die sie gilt.
 - **Verpflichtende Freigabe durch eine Person** für regulierte Inhaltstypen, wobei die freigebende Person und die Version der Richtlinie erfasst werden.
 - **Ein Audit-Trail, der jede veröffentlichte Zeichenfolge mit den Regeln verknüpft, anhand derer sie geprüft wurde, und mit dem Ergebnis.**
-- **AI transparency obligations.** Where AI generates or translates customer-facing content, check whether disclosure rules apply. We covered one example in [what the EU AI Act Article 50 means for AI translation](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
+- **KI-Transparenzpflichten.** Wenn KI Inhalte für Kundinnen und Kunden generiert oder übersetzt, prüfen Sie, ob Offenlegungspflichten gelten. Ein Beispiel dafür haben wir in [Was Artikel 50 des EU-KI-Gesetzes für KI-Übersetzungen bedeutet](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation) behandelt.
 
 ## So bewerten Sie Tools für Marken- und Terminologiemanagement
 
@@ -162,7 +162,7 @@ Ob Sie ein TMS, eine KI-Lokalisierungsplattform oder eine interne Eigenentwicklu
 6. **Wird der Live-Inhalt überwacht?** Geplante Prüfungen anhand aktueller Regeln, nicht nur eine Prüfung vor der Veröffentlichung.
 7. **Können Erkenntnisse die Regeln verbessern?** Einblick in wiederkehrende Flags, Überschreibungen und neue Begriffe.
 
-Most mature TMS platforms handle glossary and style-guide enforcement inside their own workflow well. The gaps usually appear at the edges: rules that live outside the TMS, content that never passes through it, and live pages that are never checked again. That is where an intelligence layer around existing tools tends to help — a pattern we described in [how to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms).
+Die meisten ausgereiften TMS-Plattformen setzen Glossar- und Styleguide-Vorgaben innerhalb ihres eigenen Workflows gut durch. Die Lücken zeigen sich meist an den Rändern: bei Regeln, die außerhalb des TMS gelten, bei Inhalten, die nie durch das TMS laufen, und bei Live-Seiten, die nie erneut überprüft werden. Hier kann eine Intelligenzschicht um bestehende Tools herum helfen – ein Muster, das wir in [So fügen Sie KI-Übersetzungen hinzu, ohne Ihr TMS zu ersetzen](/blog/how-to-add-ai-translation-without-replacing-tms)beschrieben haben.
 
 ## Ein praktischer Rollout-Plan
 
@@ -206,4 +206,4 @@ Dokumentieren Sie für jeden veröffentlichten Beitrag, anhand welcher Regeln un
 
 Konsistenz über Märkte hinweg beruht auf vier Dingen: klaren Verantwortlichkeiten, durchsetzbaren Regeln, einer einzigen referenzierten Quelle der Wahrheit und Prüfungen, die sowohl vor als auch nach der Veröffentlichung ausgeführt werden. Tools helfen, aber nur, wenn sie berücksichtigen, wo Ihre Regeln bereits hinterlegt sind, und jede Entscheidung auf sie zurückführen.
 
-If your guidelines already live in Google Drive, Notion, or SharePoint, see how [Hyperlocalise Guidelines](/product/guidelines) puts them to work in translation, review, and daily audits — or start with a free [localisation audit](/localisation-audit) to see where terminology and voice are drifting today.
+Wenn Ihre Richtlinien bereits in Google Drive, Notion oder SharePoint gespeichert sind, erfahren Sie, wie [Hyperlocalise Guidelines](/product/guidelines) sie bei Übersetzung, Prüfung und täglichen Audits zum Einsatz bringt – oder starten Sie mit einem kostenlosen [Lokalisierungs-Audit](/localisation-audit), um zu sehen, wo Terminologie und Tonalität derzeit auseinanderdriften.

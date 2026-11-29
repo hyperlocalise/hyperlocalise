@@ -1,7 +1,7 @@
 ---
 title: "React Intl และการแปลภาษา ICU: ดึงข้อมูล ซิงค์ และตรวจสอบด้วย Hyperlocalise"
 date: 2026-09-24T00:00:00.000Z
-excerpt: ผสาน react-intl และไวยากรณ์ข้อความ ICU เข้ากับเวิร์กโฟลว์ที่ทำงานร่วมกับรีโพโดยตรง—ดึงแค็ตตาล็อกด้วย Hyperlocalise CLI ตรวจสอบรูปพหูพจน์ใน pull request ตรวจทานใน Hyperlocalise และนำไฟล์ JSON ที่แปลแล้วขึ้นสู่ระบบจริง
+excerpt: "ผสาน react-intl และไวยากรณ์ข้อความ ICU เข้ากับเวิร์กโฟลว์ที่ทำงานร่วมกับรีโพโดยตรง—ดึงแค็ตตาล็อกด้วย Hyperlocalise CLI ตรวจสอบรูปพหูพจน์ใน pull request ตรวจทานใน Hyperlocalise และนำไฟล์ JSON ที่แปลแล้วขึ้นสู่ระบบจริง"
 category: วิศวกรรม
 tags:
   - react-intl

@@ -436,7 +436,7 @@ Per prima cosa, conferma che il lavoro di traduzione sia terminato nello stesso 
 
 ### La release non riesce a trovare le proprie note
 
-Il tag e il nome del file Markdown devono corrispondere esattamente. Il tag `v1.8.0` si aspetta `release-notes/<locale>/v1.8.0.md`. Mantieni `v` in entrambe le posizioni oppure modifica la costruzione del percorso del workflow con un aggiornamento deliberato della convenzione.
+The tag and Markdown filename must match exactly. Tag `v1.8.0` expects `release-notes/<locale>/v1.8.0.md`. Keep the `v` in both places, or change the workflow's path construction in one deliberate convention update.
 
 ### Le traduzioni arriveranno dopo il rilascio del prodotto.
 

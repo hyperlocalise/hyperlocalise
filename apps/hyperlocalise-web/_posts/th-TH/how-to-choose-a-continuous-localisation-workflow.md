@@ -1,7 +1,7 @@
 ---
 title: วิธีเลือกเวิร์กโฟลว์การแปลเป็นภาษาท้องถิ่นอย่างต่อเนื่อง
 date: 2026-10-10T00:00:00.000Z
-excerpt: รายชื่อผู้ให้บริการที่จัดอันดับไม่ได้บอกคุณว่าเทคโนโลยีและกระบวนการด้านการแปลและปรับให้เข้ากับท้องถิ่นจะตามทันการเปิดตัวผลิตภัณฑ์ได้หรือไม่ คู่มือสำหรับผู้ซื้อนี้อธิบายสิ่งที่ควรคาดหวังจากแพลตฟอร์มปรับให้เข้ากับท้องถิ่นที่ขับเคลื่อนด้วย AI ตั้งแต่ต้น เกณฑ์สำคัญที่ควรพิจารณา และประเภทของตัวเลือกที่มีอยู่ในตลาด
+excerpt: "รายชื่อผู้ให้บริการที่จัดอันดับไม่ได้บอกคุณว่าเทคโนโลยีและกระบวนการด้านการแปลและปรับให้เข้ากับท้องถิ่นจะตามทันการเปิดตัวผลิตภัณฑ์ได้หรือไม่ คู่มือสำหรับผู้ซื้อนี้อธิบายสิ่งที่ควรคาดหวังจากแพลตฟอร์มปรับให้เข้ากับท้องถิ่นที่ขับเคลื่อนด้วย AI ตั้งแต่ต้น เกณฑ์สำคัญที่ควรพิจารณา และประเภทของตัวเลือกที่มีอยู่ในตลาด"
 category: ผลิตภัณฑ์
 tags:
   - continuous localisation
@@ -52,7 +52,7 @@ Hyperlocalise เผยแพร่เนื้อหานี้เพราะ
 
 หากแพลตฟอร์มจัดเก็บสตริงและสร้างคำแปลได้ ก็ครอบคลุมงานสองอย่างจากทั้งหมดห้าอย่าง ส่วนอีกสามอย่างต่างหากที่ทำให้การเปิดตัวหลายภาษาล้มเหลวจริง ๆ
 
-For the product-side pattern, see [GitHub localisation workflow: from pull request to multilingual release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). For why fluent output is not enough on its own, see [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation).
+สำหรับรูปแบบฝั่งผลิตภัณฑ์ ดูที่ [เวิร์กโฟลว์การแปลเป็นภาษาท้องถิ่นของ GitHub: จาก pull request สู่การเผยแพร่หลายภาษา](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release) หากต้องการทราบว่าเหตุใดผลลัพธ์ที่ลื่นไหลเพียงอย่างเดียวจึงยังไม่พอ ดูที่ [การแปลด้วย AI ยังไม่เพียงพอ](/blog/ai-translation-is-not-enough-context-aware-localisation)
 
 ## สิ่งที่คาดหวังได้จากแพลตฟอร์มโลคัลไลเซชันที่พัฒนามาเพื่อ AI
 
@@ -184,7 +184,7 @@ AI ในหมวดนี้กำลังพัฒนาอย่างร�
 
 เลเยอร์แบบเอเจนต์ใช้เอเจนต์เฉพาะทางเพื่อรวบรวมบริบท ร่างคำแปล ส่งงานไปตรวจทาน ประสานระบบ และตรวจสอบคุณภาพ โดยออกแบบมาให้ทำงานครอบคลุมทั้ง TMS คลังโค้ด และสภาพแวดล้อมสำหรับตรวจทาน แทนที่จะเข้ามาแทนที่สิ่งเหล่านี้ Hyperlocalise ถูกสร้างขึ้นมาในรูปแบบนี้ ผู้ให้บริการรายอื่นกำลังเพิ่มเอเจนต์และโคไพลอตเข้าไปในแพลตฟอร์มที่มีอยู่แล้ว โดยจุดแตกต่างอยู่ที่ว่าเอเจนต์เป็นเพียงตัวช่วยภายในผลิตภัณฑ์เดียว หรือเป็นเวิร์กโฟลว์ที่ทำงานครอบคลุมสแตกที่คุณมีอยู่แล้วได้
 
-Use this class when coordination is the problem: too much time assembling context, too much review of low-risk copy, too little visibility at release time, and no appetite for a TMS migration. See [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent) before assuming you should recreate this layer internally.
+ใช้คลาสนี้เมื่อปัญหาอยู่ที่การประสานงาน: ใช้เวลามากเกินไปในการรวบรวมบริบท ต้องตรวจทานข้อความที่มีความเสี่ยงต่ำมากเกินไป มองเห็นภาพได้ไม่มากพอเมื่อถึงเวลาเผยแพร่ และไม่ต้องการย้ายระบบ TMS โปรดอ่าน [คุณควรสร้างเอเจนต์สำหรับการแปลภาษาของคุณเองหรือไม่?](/blog/should-you-build-your-own-localisation-agent) ก่อนที่จะคิดว่าคุณควรสร้างเลเยอร์นี้ขึ้นมาใช้เองภายในองค์กร
 
 เลือกคลาสนี้เมื่อคุณต้องการให้การแปลเป็นภาษาท้องถิ่นทำงานเหมือนเวิร์กโฟลว์ของผลิตภัณฑ์ คุณยังคงต้องมีระบบบันทึกข้อมูลหลักและผู้รับผิดชอบด้านคุณภาพในแต่ละตลาด
 
@@ -265,7 +265,7 @@ Use this class when coordination is the problem: too much time assembling contex
 
 Hyperlocalise คือเลเยอร์การปรับเนื้อหาให้เข้ากับแต่ละภาษาและภูมิภาคที่ทำงานด้วยเอเจนต์ โดยสร้างขึ้นเพื่อรวบรวมบริบทจากเครื่องมือที่เชื่อมต่อ ใช้แปลและตรวจทานโดยมีมนุษย์ร่วมในกระบวนการ ทำงานร่วมกับ TMS ที่มีอยู่ และแสดงให้เห็นว่าโลเคลพร้อมใช้งานหรือไม่ ไม่ใช่การจัดอันดับเพื่อใช้แทน Crowdin, Phrase, Lokalise, Smartling หรือสคริปต์ที่พัฒนาขึ้นเอง
 
-If that class matches the job you have — product context missing, review overloaded, TMS staying put, releases slipping in some locales — [see how product localisation works on Hyperlocalise](/use-cases/product-localisation) or [request a demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) with a real upcoming release, not a generic bake-off.
+หากสถานการณ์นี้ตรงกับงานที่คุณกำลังทำ — ไม่มีบริบทของผลิตภัณฑ์ งานตรวจทานล้นมือ ระบบ TMS ยังเหมือนเดิม และการเผยแพร่ล่าช้าในบางตลาด — [ดูว่าการโลคัลไลซ์ผลิตภัณฑ์ทำงานอย่างไรบน Hyperlocalise](/use-cases/product-localisation) หรือ [ขอเดโม](https://calendar.app.google/gEiRwNvAZ1ERXvT26)โดยใช้รุ่นที่จะเผยแพร่จริงในเร็ว ๆ นี้ ไม่ใช่การทดสอบเปรียบเทียบแบบทั่วไป
 
 อ่านเพิ่มเติม:
 

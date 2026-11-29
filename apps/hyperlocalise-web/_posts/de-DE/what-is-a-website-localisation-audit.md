@@ -65,7 +65,7 @@ Das technische Audit prüft die Infrastruktur hinter einer mehrsprachigen Websit
 
 ### Locale-Erkennung und Routing
 
-Seiten sollten ihre Sprache und ihr Gebietsschema korrekt deklarieren, zum Beispiel `<html lang="fr-FR">`. Bei der Prüfung wird nach fehlenden Sprachdeklarationen, falschen Sprach- oder Regionscodes, Abweichungen zwischen Gebietsschema und Inhalt sowie inkonsistenten Bezeichnern gesucht.
+Pages should declare their language and locale correctly, for example `<html lang="fr-FR">`. The audit looks for missing language declarations, incorrect language or region codes, locale/content mismatches, and inconsistent identifiers.
 
 Außerdem wird geprüft, ob lokalisierte Seiten eine einheitliche URL-Struktur verwenden:
 

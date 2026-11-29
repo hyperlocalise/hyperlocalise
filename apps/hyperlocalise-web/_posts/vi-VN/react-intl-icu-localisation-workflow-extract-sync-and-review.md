@@ -1,7 +1,7 @@
 ---
 title: "Bản địa hoá React Intl và ICU: Trích xuất, đồng bộ và đánh giá với Hyperlocalise"
 date: 2026-09-24T00:00:00.000Z
-excerpt: Tích hợp react-intl và cú pháp thông điệp ICU vào quy trình làm việc tích hợp sẵn trong repo—trích xuất danh mục bằng Hyperlocalise CLI, xác thực số nhiều trong các pull request, rà soát trên Hyperlocalise và đưa JSON đã dịch vào môi trường production.
+excerpt: "Tích hợp react-intl và cú pháp thông điệp ICU vào quy trình làm việc tích hợp sẵn trong repo—trích xuất danh mục bằng Hyperlocalise CLI, xác thực số nhiều trong các pull request, rà soát trên Hyperlocalise và đưa JSON đã dịch vào môi trường production."
 category: Kỹ thuật
 tags:
   - react-intl

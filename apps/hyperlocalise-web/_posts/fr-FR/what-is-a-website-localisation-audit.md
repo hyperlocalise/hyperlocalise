@@ -65,7 +65,7 @@ L’audit technique examine l’infrastructure d’un site web multilingue : sa 
 
 ### Détection de la langue et routage
 
-Les pages doivent déclarer correctement leur langue et leur locale, par exemple `<html lang="fr-FR">`. L’audit recherche les déclarations de langue manquantes, les codes de langue ou de région incorrects, les incohérences entre la locale et le contenu, ainsi que les identifiants incohérents.
+Pages should declare their language and locale correctly, for example `<html lang="fr-FR">`. The audit looks for missing language declarations, incorrect language or region codes, locale/content mismatches, and inconsistent identifiers.
 
 Il vérifie également si les pages localisées utilisent une structure d’URL cohérente :
 

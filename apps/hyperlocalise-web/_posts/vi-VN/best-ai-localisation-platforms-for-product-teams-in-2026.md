@@ -1,7 +1,7 @@
 ---
 title: Nền tảng bản địa hóa AI tốt nhất cho các nhóm sản phẩm năm 2026
 date: 2026-07-25T00:00:00.000Z
-excerpt: So sánh năm nền tảng bản địa hóa AI hàng đầu dành cho đội ngũ sản phẩm — Hyperlocalise, Crowdin, Phrase, Lokalise và LILT — cùng cách lựa chọn nền tảng phù hợp cho các đợt phát hành sản phẩm liên tục.
+excerpt: "So sánh năm nền tảng bản địa hóa AI hàng đầu dành cho đội ngũ sản phẩm — Hyperlocalise, Crowdin, Phrase, Lokalise và LILT — cùng cách lựa chọn nền tảng phù hợp cho các đợt phát hành sản phẩm liên tục."
 category: Sản phẩm
 tags:
   - AI localisation
