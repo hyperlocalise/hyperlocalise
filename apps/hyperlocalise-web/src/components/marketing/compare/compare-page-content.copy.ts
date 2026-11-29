@@ -102,8 +102,8 @@ export const compareRowCopy: Record<
     }),
     hyperlocalise: defineMessage({
       defaultMessage:
-        "AI drafts that follow your glossary and translation memory, synced to your TMS or managed in Hyperlocalise.",
-      id: "iKxxmagvHA",
+        "A full TMS with projects, an editor, translation memory and glossaries, plus AI drafting. Or connect your existing TMS.",
+      id: "k0nJ9nIKIk",
       description: "Compare table Hyperlocalise cell for translating strings and documents",
     }),
   },
@@ -231,8 +231,8 @@ export const compareCategoryCopy: Record<
     }),
     subhead: defineMessage({
       defaultMessage:
-        "{competitor} manages translation. Hyperlocalise is infrastructure for entering new markets, covering language, culture and regulation. Use it instead of {competitor}, or run it on top.",
-      id: "ZlppXnF6vF",
+        "{competitor} manages translation. Hyperlocalise is a complete TMS plus the culture and regulation work a market launch needs. Switch to it, or run it on top of {competitor}.",
+      id: "Sc8YYPHE3p",
       description:
         "Compare page subheading for a translation management system competitor. {competitor} is its name",
     }),
@@ -244,8 +244,8 @@ export const compareCategoryCopy: Record<
     }),
     metadataDescription: defineMessage({
       defaultMessage:
-        "Compare Hyperlocalise and {competitor} on language, culture and regulation. Replace {competitor}, or keep it and add market checks and creative localisation on top.",
-      id: "k2QCyO4Y5c",
+        "Compare Hyperlocalise and {competitor} on language, culture and regulation. Hyperlocalise is a full TMS with market checks built in, and it can run on top of {competitor}.",
+      id: "ANz6lU7f0W",
       description:
         "Meta description for a compare page against a translation management system. {competitor} is its name",
     }),
@@ -263,8 +263,8 @@ export const compareCategoryCopy: Record<
       }),
       defineMessage({
         defaultMessage:
-          "You want to keep {competitor} as your system of record and add the rest on top.",
-        id: "D0LtI2Zy83",
+          "You want a TMS with AI built in, or you'd rather keep {competitor} and add the rest on top.",
+        id: "mA/58hOUIy",
         description:
           "Compare page bullet: when to choose Hyperlocalise over a TMS. {competitor} is the TMS name",
       }),
@@ -393,8 +393,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is built for entering new markets. It covers the language work, then checks drafts against your market notes and legal documents and localises ads and video with Iris. Teams already on Crowdin connect it and keep Crowdin as the system of record.",
-        id: "R/wa7LIh6e",
+          "Hyperlocalise is built for entering new markets. It is a full TMS that also checks drafts against your market notes and legal documents and localises ads and video with Iris. Teams already on Crowdin can connect it instead of migrating.",
+        id: "HUbE+yTLHK",
         description: "Compare page short answer paragraph for Hyperlocalise vs Crowdin",
       }),
     ],
@@ -497,8 +497,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Yes, if you want it to. Hyperlocalise has its own projects, translation memory and glossaries, so you can move translation over when you're ready to consolidate.",
-          id: "Xl22v2Yhb3",
+            "Yes. Hyperlocalise is a full TMS with projects, a translation editor, translation memory and glossaries. Move translation over in one go, or connect Crowdin first and switch when you're ready.",
+          id: "+644xmFLH1",
           description: "Compare page FAQ answer for Hyperlocalise vs Crowdin",
         }),
       },
@@ -520,8 +520,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise covers what a market launch needs beyond translation: drafts that respect local culture, checks against each market's legal rules, and ads and video adapted with Iris. Keep Lokalise and connect it, or run translation in Hyperlocalise.",
-        id: "3C4W6weD3i",
+          "Hyperlocalise is a full TMS that also covers what a market launch needs beyond translation: drafts that respect local culture, checks against each market's legal rules, and ads and video adapted with Iris. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
+        id: "D88k/q41Qh",
         description: "Compare page short answer paragraph for Hyperlocalise vs Lokalise",
       }),
     ],
@@ -646,8 +646,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise sits at the market level. It checks that content fits each market's culture and regulations, localises creative with Iris, and catches gaps before release. Enterprise teams usually keep Phrase and connect Hyperlocalise on top.",
-        id: "DByEBYTL51",
+          "Hyperlocalise is a full TMS that works at the market level. It checks that content fits each market's culture and regulations, localises creative with Iris, and catches gaps before release. Teams invested in Phrase can connect it and add all of this on top.",
+        id: "VgLq7qADfM",
         description: "Compare page short answer paragraph for Hyperlocalise vs Phrase",
       }),
     ],
@@ -749,8 +749,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "It can be. Hyperlocalise has its own projects, translation memory and glossaries. Most enterprise teams start by running it on top of Phrase and decide later whether to consolidate.",
-          id: "mfWAI/ZqFa",
+            "Yes. Hyperlocalise is a full TMS with projects, a translation editor, translation memory and glossaries, plus culture and regulation checks Phrase doesn't offer. If you've invested heavily in Phrase, connect it instead and move over when you're ready.",
+          id: "seLRfdb2iy",
           description: "Compare page FAQ answer for Hyperlocalise vs Phrase",
         }),
       },
@@ -772,8 +772,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise focuses on whether content is ready for a market: culturally right, legally compliant and complete before release, with Iris for ads and video. Connect Smartling and keep it, or run translation in Hyperlocalise.",
-        id: "zNiAPDPmlY",
+          "Hyperlocalise is a full TMS focused on whether content is ready for a market: culturally right, legally compliant and complete before release, with Iris for ads and video. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
+        id: "S3wautVroz",
         description: "Compare page short answer paragraph for Hyperlocalise vs Smartling",
       }),
     ],

@@ -76,6 +76,24 @@ describe("compare-page-content", () => {
     expect(related).toHaveLength(compareSlugs.length - 1);
   });
 
+  it("discusses every pillar from both sides and sells the built-in TMS", () => {
+    for (const page of getComparePages("en")) {
+      for (const pillar of page.pillars) {
+        expect(pillar.competitorDiscussion).not.toBe("");
+        expect(pillar.hyperlocaliseDiscussion).not.toBe("");
+        expect(pillar.takeaway).not.toBe("");
+      }
+      expect(page.competitorStrengths.length).toBeGreaterThan(0);
+      expect(page.hyperlocaliseStrengths.length).toBeGreaterThan(0);
+      expect(page.goodToKnow.length).toBeGreaterThan(0);
+      expect(page.verdict.length).toBeGreaterThan(0);
+    }
+
+    const tmsPage = getComparePageBySlug("en", "phrase")!;
+    expect(tmsPage.hyperlocaliseStrengths[0]?.title).toBe("A complete TMS");
+    expect(tmsPage.faqs.at(-1)?.question).toBe("How does pricing compare with Phrase?");
+  });
+
   it("resolves in every supported locale", () => {
     for (const locale of SUPPORTED_APP_LOCALES) {
       expect(getComparePages(locale)).toHaveLength(compareSlugs.length);

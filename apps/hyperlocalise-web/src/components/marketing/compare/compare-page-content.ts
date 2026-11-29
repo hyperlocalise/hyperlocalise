@@ -23,6 +23,12 @@ import {
   type CompareRowKey,
   type CompareSlug,
 } from "@/components/marketing/compare/compare-page-content.copy";
+import {
+  compareCategoryDiscussion,
+  compareCompetitorDiscussion,
+} from "@/components/marketing/compare/compare-page-discussion.copy";
+import type { MessageDescriptor } from "@formatjs/intl";
+
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
 export type { CompareCategory, ComparePillarKey, CompareRowKey, CompareSlug };
@@ -103,8 +109,15 @@ export type ComparePillar = {
   key: ComparePillarKey;
   title: string;
   summary: string;
+  /** How the other product handles this pillar, in prose. */
+  competitorDiscussion: string;
+  /** How Hyperlocalise handles this pillar, in prose. */
+  hyperlocaliseDiscussion: string;
+  takeaway: string;
   rows: CompareRow[];
 };
+
+export type CompareTitledText = { title: string; description: string };
 
 export type ComparePage = {
   slug: CompareSlug;
@@ -118,7 +131,15 @@ export type ComparePage = {
   subhead: string;
   cardSummary: string;
   shortAnswer: string[];
+  competitorBestFor: string;
+  hyperlocaliseBestFor: string;
   pillars: ComparePillar[];
+  competitorStrengths: CompareTitledText[];
+  hyperlocaliseStrengths: CompareTitledText[];
+  /** Things to know about Hyperlocalise before choosing, framed as design choices or what's next. */
+  goodToKnow: CompareTitledText[];
+  considerations: CompareTitledText[];
+  verdict: string[];
   chooseCompetitor: string[];
   chooseHyperlocalise: string[];
   /** How Hyperlocalise runs on top of this product. Empty when there is no integration. */
@@ -135,12 +156,26 @@ function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
   const intl = getIntlShape(locale);
   const competitorCopy = compareCompetitorCopy[entry.slug];
   const categoryCopy = compareCategoryCopy[entry.category];
+  const competitorDiscussion = compareCompetitorDiscussion[entry.slug];
+  const categoryDiscussion = compareCategoryDiscussion[entry.category];
   const values = { competitor: entry.competitorName };
+  const formatTitled = (
+    items: readonly { title: MessageDescriptor; description: MessageDescriptor }[],
+  ) =>
+    items.map((item) => ({
+      title: intl.formatMessage(item.title, values),
+      description: intl.formatMessage(item.description, values),
+    }));
 
   const pillars = COMPARE_PILLAR_ORDER.map((pillarKey) => ({
     key: pillarKey,
     title: intl.formatMessage(comparePillarCopy[pillarKey].title),
     summary: intl.formatMessage(comparePillarCopy[pillarKey].summary),
+    competitorDiscussion: intl.formatMessage(competitorDiscussion.pillars[pillarKey].competitor),
+    hyperlocaliseDiscussion: intl.formatMessage(
+      competitorDiscussion.pillars[pillarKey].hyperlocalise,
+    ),
+    takeaway: intl.formatMessage(competitorDiscussion.pillars[pillarKey].takeaway),
     rows: COMPARE_PILLAR_ROWS[pillarKey].map((rowKey) => ({
       key: rowKey,
       label: intl.formatMessage(compareRowCopy[rowKey].label),
@@ -168,7 +203,14 @@ function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
     subhead: intl.formatMessage(categoryCopy.subhead, values),
     cardSummary: intl.formatMessage(competitorCopy.cardSummary),
     shortAnswer: competitorCopy.shortAnswer.map((paragraph) => intl.formatMessage(paragraph)),
+    competitorBestFor: intl.formatMessage(competitorDiscussion.bestFor),
+    hyperlocaliseBestFor: intl.formatMessage(categoryDiscussion.hyperlocaliseBestFor),
     pillars,
+    competitorStrengths: formatTitled(competitorDiscussion.strengths),
+    hyperlocaliseStrengths: formatTitled(categoryDiscussion.hyperlocaliseStrengths),
+    goodToKnow: formatTitled(categoryDiscussion.goodToKnow),
+    considerations: formatTitled(categoryDiscussion.considerations),
+    verdict: competitorDiscussion.verdict.map((paragraph) => intl.formatMessage(paragraph)),
     chooseCompetitor: competitorCopy.chooseCompetitor.map((item) => intl.formatMessage(item)),
     chooseHyperlocalise: categoryCopy.chooseHyperlocalise.map((item) =>
       intl.formatMessage(item, values),
@@ -179,10 +221,16 @@ function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
           description: intl.formatMessage(step.description, values),
         }))
       : [],
-    faqs: competitorCopy.faqs.map((faq) => ({
-      question: intl.formatMessage(faq.question),
-      answer: intl.formatMessage(faq.answer),
-    })),
+    faqs: [
+      ...competitorCopy.faqs.map((faq) => ({
+        question: intl.formatMessage(faq.question),
+        answer: intl.formatMessage(faq.answer),
+      })),
+      {
+        question: intl.formatMessage(categoryDiscussion.pricingFaq.question, values),
+        answer: intl.formatMessage(categoryDiscussion.pricingFaq.answer, values),
+      },
+    ],
     metadata: {
       title: intl.formatMessage(categoryCopy.metadataTitle, values),
       description: intl.formatMessage(categoryCopy.metadataDescription, values),
@@ -320,6 +368,75 @@ export function getCompareDetailCopy(locale: string, competitorName: string) {
       defaultMessage: "Spotted something out of date? Tell us.",
       id: "TAZHwB45oC",
       description: "Link at the end of a compare page asking readers to report outdated claims",
+    }),
+    biasNote: intl.formatMessage(
+      {
+        defaultMessage:
+          "We make Hyperlocalise, so we're not neutral. We've tried to describe {competitor} the way its own team would, and to say plainly where it's the better choice.",
+        id: "d5mAvTs32w",
+        description:
+          "Fairness note under the short answer on a compare page. {competitor} is the other product",
+      },
+      values,
+    ),
+    atAGlanceHeading: intl.formatMessage({
+      defaultMessage: "At a glance",
+      id: "uh7yvvId0w",
+      description: "Heading for the side-by-side 'best for' summary on a compare page",
+    }),
+    bestForLabel: intl.formatMessage({
+      defaultMessage: "Best for",
+      id: "brm9Y43GJH",
+      description: "Label before the 'best for' line for each product on a compare page",
+    }),
+    competitorHowLabel: intl.formatMessage(
+      {
+        defaultMessage: "How {competitor} handles it",
+        id: "JOEADWk8nK",
+        description:
+          "Label above the paragraph describing the other product's approach in one pillar. {competitor} is its name",
+      },
+      values,
+    ),
+    hyperlocaliseHowLabel: intl.formatMessage({
+      defaultMessage: "How Hyperlocalise handles it",
+      id: "GzpX7W3AI7",
+      description: "Label above the paragraph describing the Hyperlocalise approach in one pillar",
+    }),
+    takeawayLabel: intl.formatMessage({
+      defaultMessage: "Takeaway",
+      id: "rUSBAl+/yI",
+      description: "Label before the one-line takeaway at the end of each compare pillar",
+    }),
+    competitorStrengthsHeading: intl.formatMessage(
+      {
+        defaultMessage: "Where {competitor} is stronger",
+        id: "QnSA8Bzgvp",
+        description:
+          "Heading for the list of the other product's strengths on a compare page. {competitor} is its name",
+      },
+      values,
+    ),
+    hyperlocaliseStrengthsHeading: intl.formatMessage({
+      defaultMessage: "Where Hyperlocalise is stronger",
+      id: "r7RydtSsLa",
+      description: "Heading for the list of Hyperlocalise strengths on a compare page",
+    }),
+    goodToKnowHeading: intl.formatMessage({
+      defaultMessage: "Good to know about Hyperlocalise",
+      id: "rsOakqlpIU",
+      description:
+        "Heading for notes on Hyperlocalise design choices and what's coming next, on a compare page",
+    }),
+    considerationsHeading: intl.formatMessage({
+      defaultMessage: "If you're deciding",
+      id: "09zoPUNgAG",
+      description: "Heading for the decision considerations section on a compare page",
+    }),
+    verdictHeading: intl.formatMessage({
+      defaultMessage: "Our take",
+      id: "tF5JSlXykV",
+      description: "Heading for the closing verdict on a compare page",
     }),
     requestDemoCta: intl.formatMessage({
       defaultMessage: "Book a demo",
