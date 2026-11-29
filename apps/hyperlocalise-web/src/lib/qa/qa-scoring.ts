@@ -10,60 +10,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  translationQaCheckTypes,
-  type TranslationQaCheckType,
-  type TranslationQaSeverity,
-} from "./types";
+import { translationQaCheckTypes, type TranslationQaCheckType } from "./types";
 import { isQaDomain, type QaDomain } from "./quality-domains";
+import { isMqmSeverity, type MqmDimension, type MqmSeverity } from "./mqm";
+
+export {
+  MQM_SEVERITY_WEIGHTS,
+  mqmDimensions,
+  mqmSeverities,
+  type MqmDimension,
+  type MqmSeverity,
+} from "./mqm";
 
 /**
- * MQM-style quality scoring for QA scans.
+ * MQM scoring policy for QA scans.
  *
- * Every finding is an error in one MQM dimension with a minor, major or critical penalty.
- * A locale's score is `100 × (1 − penalty points ÷ source words)`, the MQM per-word
- * penalty with a reference word count of 100. A locale passes when its score reaches the
- * project's threshold and it has no critical error.
+ * go-svc scores (apps/go-svc/qa-report-quality.go): every finding is an error in one MQM
+ * dimension with a neutral, minor, major or critical penalty. A locale's score is
+ * `100 × (1 − penalty points ÷ source words)`, the MQM per-word penalty with a reference word
+ * count of 100. A locale passes when its score reaches the project's threshold and it has no
+ * critical error. The web app counts the source words, since only it segments CJK and Thai
+ * text into words.
  */
-
-export const mqmDimensions = [
-  "accuracy",
-  "terminology",
-  "linguistic_conventions",
-  "style",
-  "locale_conventions",
-  "design_and_markup",
-] as const;
-export type MqmDimension = (typeof mqmDimensions)[number];
-
-export const mqmSeverities = ["minor", "major", "critical"] as const;
-export type MqmSeverity = (typeof mqmSeverities)[number];
-
-/** MQM 2.0 default severity multipliers. */
-export const MQM_SEVERITY_WEIGHTS: Record<MqmSeverity, number> = {
-  minor: 1,
-  major: 5,
-  critical: 25,
-};
-
-/** The MQM dimension each automatic check reports in. */
-export const QA_CHECK_DIMENSIONS: Record<TranslationQaCheckType, MqmDimension> = {
-  not_localized: "accuracy",
-  whitespace_only: "accuracy",
-  same_as_source: "accuracy",
-  numbers_mismatch: "accuracy",
-  glossary_violation: "terminology",
-  spelling: "linguistic_conventions",
-  punctuation_mismatch: "linguistic_conventions",
-  character_case_mismatch: "linguistic_conventions",
-  guideline: "style",
-  unreachable_plural_case: "locale_conventions",
-  length: "design_and_markup",
-  placeholder_mismatch: "design_and_markup",
-  escaped_char_mismatch: "design_and_markup",
-  format: "design_and_markup",
-  quality_estimate: "accuracy",
-};
 
 export const QA_SCORE_THRESHOLD_MIN = 0;
 export const QA_SCORE_THRESHOLD_MAX = 100;
@@ -102,10 +70,11 @@ export type TranslationQaLocaleQuality = {
   criticalCount: number;
 };
 
-/** Stored on a run's summary when the project scores translations. */
+/** Stored on a run's summary when the project scores translations. go-svc writes it. */
 export type TranslationQaQuality = {
   model: "mqm";
-  version: 1;
+  /** 2 scores each finding by its own MQM dimension and severity. */
+  version: 1 | 2;
   threshold: number;
   score: number;
   passed: boolean;
@@ -114,6 +83,9 @@ export type TranslationQaQuality = {
   criticalCount: number;
   byLocale: Record<string, TranslationQaLocaleQuality>;
   penaltyByDimension: Partial<Record<MqmDimension, number>>;
+  /** Scored findings per dimension and severity. Missing on version 1 scans. */
+  errorsByDimension?: Partial<Record<MqmDimension, number>>;
+  errorsBySeverity?: Partial<Record<MqmSeverity, number>>;
   /**
    * Per-check penalty overrides the score used. go-svc rescoring after a review reads them so
    * a later policy change does not alter an earlier scan's score. Missing on older scans.
@@ -121,14 +93,7 @@ export type TranslationQaQuality = {
   penalties?: Partial<Record<TranslationQaCheckType, MqmSeverity>>;
 };
 
-export type QaScoringFinding = {
-  checkType: string;
-  severity: string;
-  targetLocale: string;
-};
-
 const CHECK_TYPE_SET = new Set<string>(translationQaCheckTypes);
-const SEVERITY_SET = new Set<string>(mqmSeverities);
 
 function clampThreshold(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value)
@@ -147,12 +112,8 @@ export function resolveQaScoringPolicy(raw: unknown): QaScoringPolicy {
   const penalties: QaScoringPolicy["penalties"] = {};
   if (isRecord(raw.penalties)) {
     for (const [checkType, severity] of Object.entries(raw.penalties)) {
-      if (
-        CHECK_TYPE_SET.has(checkType) &&
-        typeof severity === "string" &&
-        SEVERITY_SET.has(severity)
-      ) {
-        penalties[checkType as TranslationQaCheckType] = severity as MqmSeverity;
+      if (CHECK_TYPE_SET.has(checkType) && isMqmSeverity(severity)) {
+        penalties[checkType as TranslationQaCheckType] = severity;
       }
     }
   }
@@ -165,89 +126,9 @@ export function resolveQaScoringPolicy(raw: unknown): QaScoringPolicy {
   };
 }
 
-export function defaultMqmSeverity(severity: TranslationQaSeverity): MqmSeverity {
+/** The MQM severity a check's findings get when the policy sets no penalty for it. */
+export function defaultMqmSeverity(severity: "error" | "warning"): MqmSeverity {
   return severity === "error" ? "major" : "minor";
-}
-
-export function qaFindingPenalty(
-  finding: Pick<QaScoringFinding, "checkType" | "severity">,
-  policy: QaScoringPolicy,
-): MqmSeverity {
-  const override = policy.penalties[finding.checkType as TranslationQaCheckType];
-  if (override) return override;
-  return defaultMqmSeverity(finding.severity === "error" ? "error" : "warning");
-}
-
-function roundScore(value: number) {
-  return Math.round(value * 100) / 100;
-}
-
-/** `100 × (1 − penalty ÷ words)`, floored at 0. Text with no words scores 100 only with no penalty. */
-export function mqmScore(penaltyPoints: number, wordCount: number) {
-  if (wordCount <= 0) return penaltyPoints > 0 ? 0 : 100;
-  return roundScore(Math.max(0, 100 * (1 - penaltyPoints / wordCount)));
-}
-
-/**
- * Scores a scan. `wordCountByLocale` lists every checked locale, including those with no
- * findings. Ignored findings must already be left out.
- */
-export function computeQaQuality(input: {
-  findings: readonly QaScoringFinding[];
-  wordCountByLocale: Record<string, number>;
-  policy: QaScoringPolicy;
-}): TranslationQaQuality {
-  const { policy } = input;
-  const penaltyByLocale = new Map<string, { points: number; critical: number }>();
-  const penaltyByDimension: Partial<Record<MqmDimension, number>> = {};
-
-  for (const finding of input.findings) {
-    const severity = qaFindingPenalty(finding, policy);
-    const points = MQM_SEVERITY_WEIGHTS[severity];
-    const current = penaltyByLocale.get(finding.targetLocale) ?? { points: 0, critical: 0 };
-    current.points += points;
-    if (severity === "critical") current.critical += 1;
-    penaltyByLocale.set(finding.targetLocale, current);
-    const dimension = QA_CHECK_DIMENSIONS[finding.checkType as TranslationQaCheckType];
-    if (dimension) {
-      penaltyByDimension[dimension] = (penaltyByDimension[dimension] ?? 0) + points;
-    }
-  }
-
-  const locales = new Set([...Object.keys(input.wordCountByLocale), ...penaltyByLocale.keys()]);
-  const byLocale: Record<string, TranslationQaLocaleQuality> = {};
-  let wordCount = 0;
-  let penaltyPoints = 0;
-  let criticalCount = 0;
-  for (const locale of [...locales].toSorted()) {
-    const words = input.wordCountByLocale[locale] ?? 0;
-    const penalty = penaltyByLocale.get(locale) ?? { points: 0, critical: 0 };
-    const score = mqmScore(penalty.points, words);
-    byLocale[locale] = {
-      score,
-      passed: score >= policy.passThreshold && penalty.critical === 0,
-      wordCount: words,
-      penaltyPoints: penalty.points,
-      criticalCount: penalty.critical,
-    };
-    wordCount += words;
-    penaltyPoints += penalty.points;
-    criticalCount += penalty.critical;
-  }
-
-  return {
-    model: "mqm",
-    version: 1,
-    threshold: policy.passThreshold,
-    score: mqmScore(penaltyPoints, wordCount),
-    passed: Object.values(byLocale).every((locale) => locale.passed),
-    wordCount,
-    penaltyPoints,
-    criticalCount,
-    byLocale,
-    penaltyByDimension,
-    penalties: policy.penalties,
-  };
 }
 
 /** Scripts written without spaces between words. */

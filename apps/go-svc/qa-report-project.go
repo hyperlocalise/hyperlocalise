@@ -247,11 +247,8 @@ const (
 	defaultQaEstimationThreshold = 70
 )
 
-var (
-	qaMqmSeverities = map[string]struct{}{"minor": {}, "major": {}, "critical": {}}
-	// qaDomains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
-	qaDomains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
-)
+// qaDomains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
+var qaDomains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
 
 // resolveQaScoringSetting reads the stored policy, falling back to scoring off.
 func resolveQaScoringSetting(raw []byte) qaScoringSetting {
@@ -277,7 +274,7 @@ func resolveQaScoringSetting(raw []byte) qaScoringSetting {
 		if _, ok := qaPolicyCheckTypes[check]; !ok {
 			continue
 		}
-		if _, ok := qaMqmSeverities[severity]; ok {
+		if validQaMqmSeverity(severity) {
 			penalties[check] = severity
 		}
 	}
@@ -303,7 +300,7 @@ func validQaScoring(setting *qaScoringSetting) bool {
 		if _, ok := qaPolicyCheckTypes[check]; !ok {
 			return false
 		}
-		if _, ok := qaMqmSeverities[severity]; !ok {
+		if !validQaMqmSeverity(severity) {
 			return false
 		}
 	}

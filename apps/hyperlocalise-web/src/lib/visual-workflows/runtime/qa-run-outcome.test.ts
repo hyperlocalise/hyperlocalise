@@ -12,10 +12,31 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { computeQaQuality, DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
 import type { TranslationQaEstimationSummary } from "@/lib/qa/types";
 
 import { qaRunOutcome } from "./localization-actions";
+
+function mqmQuality(
+  threshold: number,
+  byLocale: TranslationQaQuality["byLocale"],
+): TranslationQaQuality {
+  const rows = Object.values(byLocale);
+  const wordCount = rows.reduce((sum, row) => sum + row.wordCount, 0);
+  const penaltyPoints = rows.reduce((sum, row) => sum + row.penaltyPoints, 0);
+  return {
+    model: "mqm",
+    version: 2,
+    threshold,
+    score: Math.round(100 * (1 - penaltyPoints / wordCount) * 100) / 100,
+    passed: rows.every((row) => row.passed),
+    wordCount,
+    penaltyPoints,
+    criticalCount: 0,
+    byLocale,
+    penaltyByDimension: { design_and_markup: penaltyPoints },
+  };
+}
 
 describe("qaRunOutcome", () => {
   it("fails on any error when the project does not score translations", () => {
@@ -33,10 +54,9 @@ describe("qaRunOutcome", () => {
   });
 
   it("passes on the score even with errors when every language reaches the threshold", () => {
-    const quality = computeQaQuality({
-      policy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true, passThreshold: 95 },
-      wordCountByLocale: { "de-DE": 500 },
-      findings: [{ checkType: "length", severity: "error", targetLocale: "de-DE" }],
+    // One major error over 500 words, as go-svc scores it.
+    const quality = mqmQuality(95, {
+      "de-DE": { score: 99, passed: true, wordCount: 500, penaltyPoints: 5, criticalCount: 0 },
     });
 
     expect(qaRunOutcome({ errorCount: 1, quality })).toMatchObject({
@@ -49,10 +69,9 @@ describe("qaRunOutcome", () => {
   });
 
   it("fails when a language falls below the threshold", () => {
-    const quality = computeQaQuality({
-      policy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true, passThreshold: 99.5 },
-      wordCountByLocale: { "de-DE": 500, "fr-FR": 500 },
-      findings: [{ checkType: "length", severity: "error", targetLocale: "fr-FR" }],
+    const quality = mqmQuality(99.5, {
+      "de-DE": { score: 100, passed: true, wordCount: 500, penaltyPoints: 0, criticalCount: 0 },
+      "fr-FR": { score: 99, passed: false, wordCount: 500, penaltyPoints: 5, criticalCount: 0 },
     });
 
     expect(qaRunOutcome({ errorCount: 1, quality })).toMatchObject({

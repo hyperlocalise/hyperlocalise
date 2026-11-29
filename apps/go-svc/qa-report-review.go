@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -117,13 +118,7 @@ func (api *qaReportAPI) applyQaFindingReview(ctx context.Context, actor qaReport
         ignore_reason = nullif($4, ''), reviewed_by_user_id = $5, reviewed_at = now()
         from translation_qa_findings selected
         where selected.id = any($2::uuid[]) and selected.organization_id = $1
-        and f.organization_id = selected.organization_id and f.project_id = selected.project_id
-        and f.translation_key_id is not distinct from selected.translation_key_id
-        and f.key = selected.key
-        and f.target_locale = selected.target_locale
-        and f.check_type = selected.check_type and f.message = selected.message
-        and f.source_text = selected.source_text and f.target_text = selected.target_text
-        and f.rule_version = selected.rule_version`, actor.organizationID, ids, body.Status, body.Reason, actor.userID)
+        and `+qaSameFindingSQL, actor.organizationID, ids, body.Status, body.Reason, actor.userID)
 	if err != nil {
 		return err
 	}
@@ -147,8 +142,13 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 	rows, err := api.pool.Query(ctx, `select f.id, f.status, f.ignore_reason,
         (k.source_text is distinct from f.source_text or coalesce(t.text, '') <> f.target_text),
         (select i.identifier from issue_sheet_issues i where i.organization_id = f.organization_id
-          and i.project_id = f.project_id and i.metadata->'qaFinding'->>'findingId' = f.id::text limit 1)
+          and i.project_id = f.project_id and i.metadata->'qaFinding'->>'findingId' = f.id::text limit 1),
+        f.check_type, f.severity, f.origin, coalesce(f.mqm_dimension, ''), coalesce(f.mqm_subcategory, ''),
+        coalesce(f.mqm_severity, ''), f.span_start, f.span_end, f.classified_at is not null,
+        r.summary ? 'quality', r.summary->'quality'->'penalties', p.qa_scoring_policy
         from translation_qa_findings f
+        join translation_qa_runs r on r.id = f.run_id
+        join projects p on p.id = f.project_id and p.organization_id = f.organization_id
         left join project_translation_keys k on k.id = f.translation_key_id
         left join project_translations t on t.translation_key_id = f.translation_key_id and t.target_locale = f.target_locale
         where f.organization_id = $1 and f.id = any($2::uuid[])`, organizationID, ids)
@@ -157,10 +157,14 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id, status string
+		var id, status, checkType, severity, origin, dimension, subcategory, mqmSeverity string
 		var reason, issueIdentifier *string
-		var changed bool
-		if err := rows.Scan(&id, &status, &reason, &changed, &issueIdentifier); err != nil {
+		var spanStart, spanEnd *int
+		var changed, classified, scored bool
+		var snapshot, policy []byte
+		if err := rows.Scan(&id, &status, &reason, &changed, &issueIdentifier, &checkType, &severity,
+			&origin, &dimension, &subcategory, &mqmSeverity, &spanStart, &spanEnd, &classified,
+			&scored, &snapshot, &policy); err != nil {
 			return err
 		}
 		f := byID[id]
@@ -168,6 +172,23 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		f["ignoreReason"] = reason
 		f["needsRecheck"] = changed
 		f["issueIdentifier"] = issueIdentifier
+		// The run's penalty snapshot, else the project's current policy, as rescoring reads it.
+		penalties := map[string]string{}
+		if len(snapshot) == 0 || json.Unmarshal(snapshot, &penalties) != nil {
+			penalties = resolveQaScoringSetting(policy).Penalties
+		}
+		effective := qaEffectiveSeverity(checkType, severity, mqmSeverity, penalties)
+		f["mqm"] = map[string]any{
+			"dimension":   qaOptionalString(qaEffectiveDimension(checkType, dimension)),
+			"subcategory": qaOptionalString(subcategory),
+			"severity":    effective,
+			"points":      qaMqmWeights[effective],
+			"origin":      origin,
+			"spanStart":   spanStart,
+			"spanEnd":     spanEnd,
+			"classified":  classified,
+			"scored":      scored,
+		}
 	}
 	return rows.Err()
 }

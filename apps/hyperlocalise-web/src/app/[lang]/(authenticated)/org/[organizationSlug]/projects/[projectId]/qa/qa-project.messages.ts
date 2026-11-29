@@ -274,8 +274,8 @@ export const qaProjectMessages = defineMessages({
   },
   qualityScoreHelp: {
     defaultMessage:
-      "Score each scan out of 100. Every finding costs points per source word: minor 1, major 5, critical 25. A language passes when it reaches the threshold and has no critical finding. Run QA steps in workflows pass or fail on this score.",
-    id: "MC7M/wi3wt",
+      "Score each scan out of 100 with MQM. Every finding is an error with a type and a severity, and costs points per source word: neutral 0, minor 1, major 5, critical 25. Reviewers can mark errors in a translation themselves and change a finding's type or severity; the score updates at once. A language passes when it reaches the threshold and has no critical error. Run QA steps in workflows pass or fail on this score.",
+    id: "TwmdWkBj1D",
     description: "Project QA settings: help text for MQM quality scoring",
   },
   passThreshold: {
@@ -351,6 +351,11 @@ export const qaProjectMessages = defineMessages({
     defaultMessage: "Penalty for {check}",
     id: "4P8Gr7Fd41",
     description: "Project QA settings: accessible label for a check's MQM penalty control",
+  },
+  penaltyNeutral: {
+    defaultMessage: "Neutral",
+    id: "vVi+yuwiH9",
+    description: "MQM penalty level: neutral, recorded but 0 points",
   },
   penaltyMinor: {
     defaultMessage: "Minor",

@@ -12,12 +12,15 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
+import { MQM_SEVERITY_WEIGHTS, type MqmSeverity } from "@/lib/qa/mqm";
 import type { ProjectQaReport, WorkspaceQaFinding } from "@/lib/qa/qa-report-client";
 
 import {
   createQaProjectSettings,
   createQaReport,
   qaCleanReport,
+  qaMqmFindings,
+  qaMqmReport,
   qaOlderReport,
   qaPartialReport,
   qaProjectFindings,
@@ -152,6 +155,100 @@ export function createQaMswHandlers({
           ignoreReason: body.status === "ignored" ? (body.reason ?? "") : "",
         })),
       });
+    }),
+    http.post(
+      "*/v1/orgs/:organizationSlug/qa-reports/findings/:findingId/annotations",
+      async ({ params, request }) => {
+        const body = (await request.json()) as {
+          dimension: NonNullable<WorkspaceQaFinding["mqm"]>["dimension"];
+          subcategory?: NonNullable<WorkspaceQaFinding["mqm"]>["subcategory"];
+          severity: MqmSeverity;
+          spanStart?: number;
+          spanEnd?: number;
+          comment?: string;
+        };
+        const anchor = projectRowsFindings.find((row) => row.id === String(params.findingId));
+        if (!anchor) return HttpResponse.json({ error: "qa_finding_not_found" }, { status: 404 });
+        const marked =
+          body.spanStart != null && body.spanEnd != null
+            ? anchor.targetText.slice(body.spanStart, body.spanEnd)
+            : "";
+        const created: WorkspaceQaFinding = {
+          ...anchor,
+          id: `finding_annotation_${projectRowsFindings.length + 1}`,
+          checkType: "reviewer_annotation",
+          severity: body.severity === "major" || body.severity === "critical" ? "error" : "warning",
+          category: "mqm",
+          message: body.comment ?? "",
+          relatedTokens: marked ? [marked] : [],
+          status: "open",
+          ignoreReason: null,
+          issueIdentifier: null,
+          mqm: {
+            dimension: body.dimension,
+            subcategory: body.subcategory ?? null,
+            severity: body.severity,
+            points: MQM_SEVERITY_WEIGHTS[body.severity],
+            origin: "reviewer",
+            spanStart: body.spanStart ?? null,
+            spanEnd: body.spanEnd ?? null,
+            classified: true,
+            scored: true,
+          },
+        };
+        const index = projectRowsFindings.indexOf(anchor);
+        projectRowsFindings = [
+          ...projectRowsFindings.slice(0, index + 1),
+          created,
+          ...projectRowsFindings.slice(index + 1),
+        ];
+        return HttpResponse.json({ finding: created }, { status: 201 });
+      },
+    ),
+    http.patch(
+      "*/v1/orgs/:organizationSlug/qa-reports/findings/:findingId/classification",
+      async ({ params, request }) => {
+        const body = (await request.json()) as
+          | { reset: true }
+          | {
+              dimension: NonNullable<WorkspaceQaFinding["mqm"]>["dimension"];
+              subcategory?: NonNullable<WorkspaceQaFinding["mqm"]>["subcategory"];
+              severity: MqmSeverity;
+            };
+        const findingId = String(params.findingId);
+        projectRowsFindings = projectRowsFindings.map((row) => {
+          if (row.id !== findingId || !row.mqm) return row;
+          if ("reset" in body) {
+            const severity = row.severity === "error" ? "major" : "minor";
+            return {
+              ...row,
+              mqm: {
+                ...row.mqm,
+                severity,
+                points: MQM_SEVERITY_WEIGHTS[severity],
+                classified: false,
+              },
+            };
+          }
+          return {
+            ...row,
+            mqm: {
+              ...row.mqm,
+              dimension: body.dimension,
+              subcategory: body.subcategory ?? null,
+              severity: body.severity,
+              points: MQM_SEVERITY_WEIGHTS[body.severity],
+              classified: true,
+            },
+          };
+        });
+        return HttpResponse.json({ finding: { id: findingId } });
+      },
+    ),
+    http.delete("*/v1/orgs/:organizationSlug/qa-reports/findings/:findingId", ({ params }) => {
+      const findingId = String(params.findingId);
+      projectRowsFindings = projectRowsFindings.filter((row) => row.id !== findingId);
+      return HttpResponse.json({ finding: { id: findingId, deleted: true } });
     }),
     http.patch(
       "*/v1/orgs/:organizationSlug/qa-reports/findings/:findingId",
@@ -385,4 +482,10 @@ export const qaProjectRunErrorMswHandlers = createQaMswHandlers({ startScanError
 
 export const qaProjectLockedMswHandlers = createQaMswHandlers({
   settings: createQaProjectSettings({ canRun: false, canManageSchedule: false }),
+});
+
+export const qaProjectMqmMswHandlers = createQaMswHandlers({
+  projectReports: [qaMqmReport],
+  projectFindings: qaMqmFindings,
+  settings: createQaProjectSettings(),
 });

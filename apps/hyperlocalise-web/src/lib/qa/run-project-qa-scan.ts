@@ -36,13 +36,9 @@ import { isErr } from "@/lib/primitives/result/results";
 import { capResolvedSpellcheckWords } from "@/lib/spellcheck-dictionary/normalize-word";
 import { DEFAULT_QA_POLICY, resolveQaPolicy, type QaCheckPolicy } from "./qa-policy";
 import { notifyQaScanFailed, notifyQaScanSucceeded } from "./qa-scan-notifications";
-import {
-  computeQaQuality,
-  countSourceWords,
-  resolveQaScoringPolicy,
-  type QaScoringFinding,
-  type TranslationQaQuality,
-} from "./qa-scoring";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import { qaSeverityForMqm } from "./mqm";
+import { countSourceWords, resolveQaScoringPolicy, type TranslationQaQuality } from "./qa-scoring";
 import { effectiveEstimationThreshold, type QaDomain } from "./quality-domains";
 import {
   estimateQualityBatch,
@@ -730,6 +726,7 @@ export async function estimateTranslationQaQualityPage(input: {
       translationId: schema.translationQualityEstimates.translationId,
       score: schema.translationQualityEstimates.score,
       reason: schema.translationQualityEstimates.reason,
+      errors: schema.translationQualityEstimates.errors,
       sourceHash: schema.translationQualityEstimates.sourceHash,
       targetHash: schema.translationQualityEstimates.targetHash,
       domain: schema.translationQualityEstimates.domain,
@@ -751,7 +748,11 @@ export async function estimateTranslationQaQualityPage(input: {
       previous.domain === domain &&
       previous.estimatorVersion === QUALITY_ESTIMATOR_VERSION
     ) {
-      estimates.set(row.translationId, { score: previous.score, reason: previous.reason });
+      estimates.set(row.translationId, {
+        score: previous.score,
+        reason: previous.reason,
+        errors: previous.errors,
+      });
     } else if (isEstimableSegment(row)) {
       misses.push({ ...row, id: row.translationId });
     }
@@ -810,6 +811,7 @@ export async function estimateTranslationQaQualityPage(input: {
       targetLocale: row.targetLocale,
       score: estimate.score,
       reason: estimate.reason,
+      errors: estimate.errors,
       sourceHash: row.sourceHash,
       targetHash: row.targetHash,
       domain,
@@ -826,6 +828,7 @@ export async function estimateTranslationQaQualityPage(input: {
         set: {
           score: sql`excluded.score`,
           reason: sql`excluded.reason`,
+          errors: sql`excluded.errors`,
           sourceHash: sql`excluded.source_hash`,
           targetHash: sql`excluded.target_hash`,
           domain: sql`excluded.domain`,
@@ -845,11 +848,14 @@ export async function estimateTranslationQaQualityPage(input: {
         inArray(schema.translationQaFindings.translationId, translationIds),
       ),
     );
+  // Each MQM error the annotator marked is a finding go-svc scores on its own. A segment scored
+  // below the threshold with no marked error gets one finding for the whole segment, scored by
+  // the check's penalty.
   const findings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
   for (const row of rows) {
     const estimate = estimates.get(row.translationId);
-    if (!estimate || estimate.score >= threshold) continue;
-    findings.push({
+    if (!estimate) continue;
+    const base = {
       runId: input.runId,
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -859,14 +865,34 @@ export async function estimateTranslationQaQualityPage(input: {
       key: row.key,
       targetLocale: row.targetLocale,
       checkType: "quality_estimate",
-      severity: setting.severity,
       category: "qa",
-      message: qualityEstimateFindingMessage(estimate, threshold),
-      relatedTokens: [],
       sourceText: row.sourceText,
       targetText: row.targetText,
       ruleVersion: QA_CHECK_VERSION,
-    });
+      origin: "ai" as const,
+    };
+    if (estimate.errors.length > 0) {
+      for (const error of estimate.errors) {
+        findings.push({
+          ...base,
+          severity: qaSeverityForMqm(error.severity),
+          message: error.explanation,
+          relatedTokens: error.spanStart == null || !error.text ? [] : [error.text],
+          mqmDimension: error.dimension,
+          mqmSubcategory: error.subcategory,
+          mqmSeverity: error.severity,
+          spanStart: error.spanStart,
+          spanEnd: error.spanEnd,
+        });
+      }
+    } else if (estimate.score < threshold) {
+      findings.push({
+        ...base,
+        severity: setting.severity,
+        message: qualityEstimateFindingMessage(estimate, threshold),
+        relatedTokens: [],
+      });
+    }
   }
   for (let index = 0; index < findings.length; index += FINDING_INSERT_CHUNK) {
     await db
@@ -937,6 +963,56 @@ export async function completeTranslationQaScan(input: {
       ),
     );
 
+  // Errors a reviewer marked by hand carry into this scan while the source and translation are
+  // unchanged. Once either changes the error is not copied, so the resolve step below closes it
+  // and the segment goes back to the review queue.
+  await db.execute(sql`insert into translation_qa_findings (run_id, organization_id, project_id,
+        translation_key_id, translation_id, source_path, key, target_locale, check_type, severity,
+        category, message, related_tokens, source_text, target_text, rule_version, origin,
+        mqm_dimension, mqm_subcategory, mqm_severity, span_start, span_end, classified_by_user_id,
+        classified_at)
+      select distinct on (old.translation_key_id, old.target_locale, old.message, old.span_start,
+          old.span_end, old.rule_version)
+        ${input.runId}, old.organization_id, old.project_id, old.translation_key_id, t.id,
+        old.source_path, old.key, old.target_locale, old.check_type, old.severity, old.category,
+        old.message, old.related_tokens, old.source_text, old.target_text, old.rule_version,
+        old.origin, old.mqm_dimension, old.mqm_subcategory, old.mqm_severity, old.span_start,
+        old.span_end, old.classified_by_user_id, old.classified_at
+      from translation_qa_findings old
+      join project_translation_keys k on k.id = old.translation_key_id and k.is_hidden = false
+      join project_translations t on t.translation_key_id = old.translation_key_id
+        and t.target_locale = old.target_locale
+      where old.organization_id = ${input.organizationId} and old.project_id = ${input.projectId}
+      and old.run_id <> ${input.runId} and old.origin = 'reviewer' and old.status = 'open'
+      and k.source_text = old.source_text and t.text = old.target_text
+      and ${JSON.stringify(locales)}::jsonb ? old.target_locale
+      and ${scopedFindingFilter(scope)}
+      order by old.translation_key_id, old.target_locale, old.message, old.span_start,
+        old.span_end, old.rule_version, old.created_at desc`);
+
+  // A reviewer's MQM reclassification carries like an exception: only for the exact text, rule
+  // version, diagnostic and span.
+  await db.execute(sql`update translation_qa_findings f set mqm_dimension = previous.mqm_dimension,
+      mqm_subcategory = previous.mqm_subcategory, mqm_severity = previous.mqm_severity,
+      severity = case when f.origin = 'automatic' then f.severity else previous.severity end,
+      classified_by_user_id = previous.classified_by_user_id, classified_at = previous.classified_at
+      from (
+        select distinct on (p.translation_key_id, p.target_locale, p.check_type, p.message,
+            p.source_text, p.target_text, p.rule_version, p.span_start, p.span_end) p.*
+        from translation_qa_findings p
+        where p.organization_id = ${input.organizationId} and p.project_id = ${input.projectId}
+        and p.run_id <> ${input.runId} and p.classified_at is not null
+        order by p.translation_key_id, p.target_locale, p.check_type, p.message, p.source_text,
+          p.target_text, p.rule_version, p.span_start, p.span_end, p.classified_at desc
+      ) previous
+      where f.run_id = ${input.runId} and f.classified_at is null
+      and previous.translation_key_id = f.translation_key_id and previous.target_locale = f.target_locale
+      and previous.check_type = f.check_type and previous.message = f.message
+      and previous.source_text = f.source_text and previous.target_text = f.target_text
+      and previous.rule_version = f.rule_version
+      and previous.span_start is not distinct from f.span_start
+      and previous.span_end is not distinct from f.span_end`);
+
   // Carry exceptions only for the exact text, rule version and diagnostic. A changed
   // translation or rule automatically returns to the review queue. This runs before the
   // counts so the quality score leaves out findings a reviewer already ignored.
@@ -949,7 +1025,9 @@ export async function completeTranslationQaScan(input: {
       and previous.translation_key_id = f.translation_key_id and previous.target_locale = f.target_locale
       and previous.check_type = f.check_type and previous.message = f.message
       and previous.source_text = f.source_text and previous.target_text = f.target_text
-      and previous.rule_version = f.rule_version and previous.status = 'ignored'`);
+      and previous.rule_version = f.rule_version and previous.status = 'ignored'
+      and previous.span_start is not distinct from f.span_start
+      and previous.span_end is not distinct from f.span_end`);
 
   const findingRows = await db
     .select({
@@ -962,15 +1040,16 @@ export async function completeTranslationQaScan(input: {
     .where(eq(schema.translationQaFindings.runId, input.runId));
 
   const scoringPolicy = await loadQaScoringPolicy(input);
-  const quality = await scoreTranslationQaRun({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourceLocale: project.sourceLocale,
-    policy: scoringPolicy,
-    scope,
-    locales,
-    findings: findingRows.filter((row) => row.status !== "ignored"),
-  });
+  const quality = scoringPolicy.enabled
+    ? await scoreTranslationQaRun({
+        runId: input.runId,
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        sourceLocale: project.sourceLocale,
+        scope,
+        locales,
+      })
+    : undefined;
   const estimation = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY).quality_estimate.enabled
     ? await summarizeQualityEstimates({
         organizationId: input.organizationId,
@@ -1299,20 +1378,19 @@ const WORD_COUNT_PAGE_SIZE = 2_000;
 
 /**
  * MQM score for a finished run, or undefined when the project does not score translations.
- * Source words of the checked, visible keys count once per checked locale. Words are counted
- * with the source locale's rules; see `countSourceWords`.
+ * go-svc scores the run's findings; the web app counts the words, since only it segments
+ * Chinese, Japanese and Thai text. Source words of the checked, visible keys count once per
+ * checked locale, with the source locale's rules; see `countSourceWords`. A go-svc failure
+ * throws so the workflow step retries.
  */
 async function scoreTranslationQaRun(input: {
+  runId: string;
   organizationId: string;
   projectId: string;
   sourceLocale: string;
-  policy: ReturnType<typeof resolveQaScoringPolicy>;
   scope: TranslationQaScanScope | undefined;
   locales: readonly string[];
-  findings: readonly QaScoringFinding[];
 }): Promise<TranslationQaQuality | undefined> {
-  if (!input.policy.enabled) return undefined;
-
   let sourceWords = 0;
   let afterKeyId: string | null = null;
   for (;;) {
@@ -1339,11 +1417,13 @@ async function scoreTranslationQaRun(input: {
     if (keys.length < WORD_COUNT_PAGE_SIZE) break;
     afterKeyId = keys[keys.length - 1]!.id;
   }
-  return computeQaQuality({
-    findings: input.findings,
+  const { quality } = await createGoSvcServerClient().qaReport.score({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    runId: input.runId,
     wordCountByLocale: Object.fromEntries(input.locales.map((locale) => [locale, sourceWords])),
-    policy: input.policy,
   });
+  return quality ?? undefined;
 }
 
 function roundAverage(value: number | null) {

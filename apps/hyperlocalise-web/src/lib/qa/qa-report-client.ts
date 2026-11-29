@@ -15,6 +15,7 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { QaCheckPolicy } from "./qa-policy";
 import type { QaScoringPolicy, TranslationQaQuality } from "./qa-scoring";
 import type { QaDomain } from "./quality-domains";
+import type { MqmDimension, MqmFindingOrigin, MqmSeverity, MqmSubcategory } from "./mqm";
 import type { TranslationQaEstimationSummary } from "./types";
 
 type OrgParams = { organizationSlug: string };
@@ -74,6 +75,23 @@ export type WorkspaceQaReportRow = {
   } | null;
 };
 
+/** A finding's MQM classification, as go-svc scores it. */
+export type QaFindingMqm = {
+  dimension: MqmDimension | null;
+  subcategory: MqmSubcategory | null;
+  severity: MqmSeverity;
+  /** Penalty points the severity costs. */
+  points: number;
+  origin: MqmFindingOrigin;
+  /** UTF-16 offsets of the error in the translation. */
+  spanStart: number | null;
+  spanEnd: number | null;
+  /** A reviewer changed the dimension, subcategory or severity. */
+  classified: boolean;
+  /** The finding's scan has an MQM score. */
+  scored: boolean;
+};
+
 export type WorkspaceQaFinding = {
   id: string;
   runId: string;
@@ -96,6 +114,7 @@ export type WorkspaceQaFinding = {
   ignoreReason?: string | null;
   issueIdentifier?: string | null;
   needsRecheck?: boolean;
+  mqm?: QaFindingMqm;
 };
 
 export type ProjectQaSettings = {
@@ -164,6 +183,7 @@ export type ProjectQaFinding = {
   ignoreReason?: string | null;
   issueIdentifier?: string | null;
   needsRecheck?: boolean;
+  mqm?: QaFindingMqm;
 };
 
 export function createProjectQaReportClient(goSvcClient: GoSvcClient) {

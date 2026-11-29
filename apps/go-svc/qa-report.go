@@ -101,6 +101,9 @@ func (api *qaReportAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("PATCH "+q+"/findings/{findingId}", bindActor(api, (*qaReportAPI).reviewFindingHandler))
 	registerAuthenticated(mux, verifier, "POST "+q+"/findings/{findingId}/explain", api.handleWithin(guidelineCheckTimeout, bindActor(api, (*qaReportAPI).explainFindingHandler)))
 	route("POST "+q+"/findings/review", bindActor(api, (*qaReportAPI).reviewFindingsHandler))
+	route("POST "+q+"/findings/{findingId}/annotations", bindActor(api, (*qaReportAPI).annotateFindingHandler))
+	route("PATCH "+q+"/findings/{findingId}/classification", bindActor(api, (*qaReportAPI).classifyFindingHandler))
+	route("DELETE "+q+"/findings/{findingId}", bindActor(api, (*qaReportAPI).deleteAnnotationHandler))
 	route("POST "+q+"/findings/promote", bindActor(api, (*qaReportAPI).promoteWorkspaceFindingsHandler))
 	route("GET "+p, bindActor(api, (*qaReportAPI).listProjectQaReportsHandler))
 	route("POST "+p, bindActor(api, (*qaReportAPI).startProjectQaScanHandler))
@@ -151,7 +154,7 @@ func (api *qaReportAPI) handleWithin(timeout time.Duration, fn func(*http.Reques
 			writeQaReportError(w, r, "resolve_actor", err)
 			return
 		}
-		if r.Method == http.MethodPost || r.Method == http.MethodPatch {
+		if r.Method == http.MethodPost || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
 			r.Body = http.MaxBytesReader(w, r.Body, qaReportBodyLimit)
 		}
 		value, status, err := fn(r, actor)

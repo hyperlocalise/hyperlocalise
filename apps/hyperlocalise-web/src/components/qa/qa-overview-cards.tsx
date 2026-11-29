@@ -140,7 +140,10 @@ export function QaOverviewTray({
           : metrics}
       </div>
       {showCharts && !isLoading ? (
-        <div id={chartsId} className="-ms-px grid grid-cols-1 lg:grid-cols-3">
+        <div
+          id={chartsId}
+          className="-ms-px grid grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]"
+        >
           {charts}
         </div>
       ) : null}
@@ -274,7 +277,8 @@ export function QaBarChartCard({
   total: number;
   series: ChartConfig;
   emptyText?: string;
-  onSelect: (id: string) => void;
+  /** Bars select a row when set; a chart without it is read-only. */
+  onSelect?: (id: string) => void;
 }) {
   const intl = useIntl();
   const keys = Object.keys(series);
@@ -290,7 +294,10 @@ export function QaBarChartCard({
       {rows.length ? (
         <ChartContainer
           config={series}
-          className="aspect-auto w-full [&_.recharts-bar-rectangle]:cursor-pointer"
+          className={cn(
+            "aspect-auto w-full",
+            onSelect && "[&_.recharts-bar-rectangle]:cursor-pointer",
+          )}
           style={{ height: rows.length * CHART_ROW_HEIGHT_PX + 8 }}
           aria-label={chartAriaLabel(intl, title, rows, keys)}
           role="img"
@@ -321,7 +328,7 @@ export function QaBarChartCard({
                 isAnimationActive={false}
                 onClick={(_, rowIndex) => {
                   const row = rows[rowIndex];
-                  if (row) onSelect(row.id);
+                  if (row) onSelect?.(row.id);
                 }}
               />
             ))}
@@ -371,7 +378,7 @@ export function QaTrendChartCard({
                 isAnimationActive={false}
                 onClick={(_, rowIndex) => {
                   const row = rows[rowIndex];
-                  if (row) onSelect(row.id);
+                  if (row) onSelect?.(row.id);
                 }}
               >
                 {rows.map((row) => (

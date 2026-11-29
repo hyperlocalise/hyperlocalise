@@ -36,7 +36,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn } from "@/lib/primitives/cn";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaFindingCheckTypes } from "@/lib/qa/types";
 import { qaCheckLabel } from "./qa-findings-table";
 import { QA_FILTER_ALL } from "./qa-filters-store";
 import { qaMessages as m } from "./qa.messages";
@@ -202,7 +202,7 @@ export function QaFindingFilterBar({
       value: values.checkType,
       options: [
         all,
-        ...translationQaScanCheckTypes.map((value) => ({
+        ...translationQaFindingCheckTypes.map((value) => ({
           value,
           label: qaCheckLabel(value, intl),
         })),
