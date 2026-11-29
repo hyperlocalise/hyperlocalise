@@ -64,3 +64,5 @@ You can delete a branch that is not the default and has no active child branches
 [CDN distributions](/platform/developers/cdn-distributions) snapshot a chosen **version branch**. Create or update a distribution when you need mobile or web clients to read a release line.
 
 When you [upload a source file](/platform/api#upload-a-source-file), [create a job](/platform/api#create-a-job), or [export or re-import a bilingual file](/platform/api#export-a-bilingual-file) through the API, optional `branch` targets a native version branch. Omit it or leave it empty to use `main`. The Content Editor bilingual import uses the branch you have open.
+
+To list branches, read one, preview a merge, or merge from your own automation, use the [branch routes of the Projects API](/platform/developers/projects-and-queries#read-and-merge-version-branches).

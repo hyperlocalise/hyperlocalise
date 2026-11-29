@@ -34,7 +34,7 @@ Missing, invalid, or revoked keys return `401` with `error: "unauthorized"`. An 
 | --- | --- |
 | `files:write` | Upload a source file, and send a translation as another project's source |
 | `files:read` | Download a stored file, reconstructed translation, or image variant |
-| `jobs:write` | Create a translation job or a key job, and complete a task for people |
+| `jobs:write` | Create a translation job or a key job, complete a task for people, and analyse a task again |
 | `jobs:read` | Read job status, latest job for a source path, and match-band analysis |
 | `memories:read` | Export translation memory entries as TMX or CSV |
 | `memories:write` | Import translation memory entries from TMX or CSV |
@@ -364,6 +364,29 @@ Finishes an open task for people, such as a key job, a proofread task or a post-
 | 403 | `forbidden` | The task is assigned to someone else, or your role can't change jobs |
 | 404 | `job_not_found` | No such job in a project you can access |
 | 409 | `job_action_unavailable` | The job is not an open task for people, or it still waits for the task it comes after |
+
+### Analyse a task again
+
+`POST /v1/jobs/{jobId}/analysis`
+
+Permission: `jobs:write`
+
+Analyses a task for people again, on request. This covers translate, post-edit and proofread tasks on a file, and key jobs. The task's strings in each language are scored against the project's translation memory, the same way as when the task was created. Use this before you bill a vendor, for example after you added strings to a key job or after its source text changed.
+
+```json
+{ "analysis": { "jobId": "job_...", "step": "review", "status": "pending" } }
+```
+
+The analysis runs in the background. Read the result from [Match-band analysis](#match-band-analysis) once its step reads `done`. Strings whose source text has not changed keep the band they were given before. New strings, and strings whose text changed, are scored again.
+
+AI translation jobs record their analysis while they run, so they can't be analysed again.
+
+| Status | `error` | When |
+|---|---|---|
+| 403 | `forbidden` | Your role can't change jobs |
+| 404 | `job_not_found` | No such job in a project you can access |
+| 409 | `job_action_unavailable` | The job is not a task for people on a file or on chosen strings |
+| 409 | `analysis_in_progress` | An earlier analysis of the task is still running |
 
 The CLI does not call these endpoints during `sync push`. Platform automations and the UI create jobs after upload.
 

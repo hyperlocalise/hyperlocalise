@@ -44,6 +44,7 @@ import type { TranslationJobEventData } from "@/lib/workflow/types";
 import {
   cleanupPublicApiFixture,
   createPublicApiFixture,
+  insertPublicTranslationJob,
   insertStoredSourceFile,
 } from "./public-jobs.fixture";
 
@@ -247,5 +248,102 @@ describe("public file tasks for a person", () => {
     const aiJob = await post({});
     expect(aiJob.status).toBe(429);
     expect(await aiJob.json()).toMatchObject({ error: "organization_job_budget_exceeded" });
+  });
+});
+
+describe("analysing a task on request", () => {
+  const analyse = (jobId: string, apiKey: string) =>
+    client.api.v1.jobs[":jobId"].analysis.$post(
+      { param: { jobId } },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+  it("starts the analysis of a file task again, as when it was created", async () => {
+    const { project, post, apiKey } = await fixtureWithFile();
+    const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
+    startTaskAnalysisMock.mockClear();
+
+    const response = await analyse(task.id, apiKey);
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({
+      analysis: { jobId: task.id, step: "review", status: "pending" },
+    });
+    expect(startTaskAnalysisMock).toHaveBeenCalledWith({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      jobId: task.id,
+      step: "review",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      repositorySourceFileId: expect.any(String),
+    });
+  });
+
+  it("analyses a translate task as translation work", async () => {
+    const { post, apiKey } = await fixtureWithFile();
+    const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
+    // Translate tasks come from a workflow's Assign task step, which the API can't create.
+    const stored = await jobRow(task.id);
+    await db
+      .update(schema.jobs)
+      .set({
+        kind: "translation",
+        inputPayload: {
+          ...(stored?.inputPayload as Record<string, unknown>),
+          metadata: { workflowTaskStep: "translate" },
+        },
+      })
+      .where(eq(schema.jobs.id, task.id));
+    const response = await analyse(task.id, apiKey);
+    expect(response.status).toBe(202);
+    expect(await response.json()).toMatchObject({ analysis: { step: "translation" } });
+  });
+
+  it("refuses while an analysis is running, and restarts one that went quiet", async () => {
+    const { project, post, apiKey } = await fixtureWithFile();
+    const task = ((await (await post({ step: "proofread" })).json()) as CreatedJob).job;
+    await db.insert(schema.reportingTaskAnalyses).values({
+      organizationId: project.organizationId,
+      jobId: task.id,
+      step: "review",
+      status: "pending",
+    });
+
+    const running = await analyse(task.id, apiKey);
+    expect(running.status).toBe(409);
+    expect(await running.json()).toMatchObject({ error: "analysis_in_progress" });
+
+    await db
+      .update(schema.reportingTaskAnalyses)
+      .set({ updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) })
+      .where(eq(schema.reportingTaskAnalyses.jobId, task.id));
+    expect((await analyse(task.id, apiKey)).status).toBe(202);
+  });
+
+  it("refuses an AI job, which records its analysis as it runs", async () => {
+    const { project, apiKey } = await fixtureWithFile();
+    const job = await insertPublicTranslationJob({
+      projectId: project.id,
+      organizationId: project.organizationId,
+      status: "succeeded",
+    });
+    const response = await analyse(job.id, apiKey);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "job_action_unavailable" });
+    expect(startTaskAnalysisMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a job in another workspace", async () => {
+    const { post } = await fixtureWithFile();
+    const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
+    const other = await createPublicApiFixture();
+    expect((await analyse(task.id, other.apiKey)).status).toBe(404);
+  });
+
+  it("needs jobs:write", async () => {
+    const { post } = await fixtureWithFile();
+    const task = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
+    const reader = await createPublicApiFixture({ permissions: ["jobs:read"] });
+    expect((await analyse(task.id, reader.apiKey)).status).toBe(403);
   });
 });

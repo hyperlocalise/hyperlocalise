@@ -10,6 +10,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
 	"github.com/jackc/pgx/v5"
@@ -166,6 +167,10 @@ type resourceStore interface {
 	listFigmaAttachmentStrings(context.Context, principal, string, string, int, int) ([]figmaAttachmentString, int, error)
 	linkFigmaAttachmentStrings(context.Context, principal, string, string, stringSelector) (int, error)
 	unlinkFigmaAttachmentStrings(context.Context, principal, string, string, stringSelector) (int, error)
+	listProjectBranches(context.Context, principal, string) ([]nativeproject.BranchRecord, error)
+	getProjectBranch(context.Context, principal, string, string) (nativeproject.BranchRecord, error)
+	previewBranchMerge(context.Context, principal, string, string, *string) ([]nativeproject.MergeChange, error)
+	mergeProjectBranch(context.Context, principal, string, string, branchMerge) (nativeproject.BranchRecord, error)
 }
 
 type postgresStore struct {

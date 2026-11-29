@@ -63,6 +63,7 @@ import { isErr } from "@/lib/primitives/result/results";
 import { refuseVendorOwnerUnlessFileTask } from "@/lib/projects/jobs/job-owner";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
+import { restartTaskAnalysis } from "@/lib/reporting/task-analysis-restart";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import {
   enqueueJobCreatedActivity,
@@ -761,6 +762,48 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
           }
         }
         return c.json({ job: { id: done.value.id, status: "succeeded" } }, 200);
+      },
+    )
+    .post(
+      "/:jobId/analysis",
+      requireApiKeyPermission("jobs:write"),
+      validator("param", (value, c) => {
+        const parsed = jobIdParamsSchema.safeParse(value);
+        return parsed.success ? parsed.data : notFoundResponse(c, "job_not_found", "Job not found");
+      }),
+      async (c) => {
+        const teamAccess = c.var.auth.teamAccess;
+        if (!isJobMutationAllowed(teamAccess.organization.membership.role)) {
+          return forbiddenResponse(c);
+        }
+        // Analyses a task for people again, as when it was created. The result is read from
+        // GET /v1/jobs/{jobId}/analysis on the public API service once its step is done.
+        const restarted = await restartTaskAnalysis({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          jobId: c.req.valid("param").jobId,
+          accessWhere: await buildAccessibleJobsWhere(teamAccess),
+        });
+        if (isErr(restarted)) {
+          switch (restarted.error.code) {
+            case "job_not_found":
+              return notFoundResponse(c, "job_not_found", "Job not found");
+            case "not_a_task":
+              return conflictResponse(
+                c,
+                "job_action_unavailable",
+                "Only a task for people on a file or chosen strings can be analysed on request",
+              );
+            case "analysis_in_progress":
+              return conflictResponse(
+                c,
+                "analysis_in_progress",
+                "This task's analysis is still running",
+              );
+            default:
+              return assertNever(restarted.error);
+          }
+        }
+        return c.json({ analysis: restarted.value }, 202);
       },
     );
 }

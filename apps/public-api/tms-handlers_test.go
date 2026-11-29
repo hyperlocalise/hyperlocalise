@@ -29,6 +29,7 @@ type fakeTMSStore struct {
 	fakeJobCreateStore
 	fakeFileStore
 	fakeFigmaStore
+	fakeBranchStore
 	tmsErr           error
 	strings          []translationString
 	translations     []translationRecord
