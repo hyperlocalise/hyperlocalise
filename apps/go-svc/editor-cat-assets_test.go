@@ -3,12 +3,15 @@ package main
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -115,6 +118,73 @@ func TestEditorCatProjectAsset(t *testing.T) {
 		rec = editorCatRequestScope(api, scope, http.MethodGet, editorCatGoSvcAssetPath(scope, fileID), "")
 		require.Equal(t, http.StatusServiceUnavailable, rec.Code, rec.Body.String())
 		require.Contains(t, rec.Body.String(), "object_storage_unavailable")
+	})
+}
+
+func editorCatBlobServer(t *testing.T, objects map[string]string) *vercelblob.Store {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "Bearer vercel_blob_rw_store1_secret", r.Header.Get("authorization"))
+		body, ok := objects[strings.TrimPrefix(r.URL.Path, "/blob/")]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+	store, err := vercelblob.New(vercelblob.Config{
+		Token: "vercel_blob_rw_store1_secret", APIURL: server.URL + "/api", BlobBaseURL: server.URL + "/blob", HTTPClient: server.Client(),
+	})
+	require.NoError(t, err)
+	return store
+}
+
+func mustEditorCatVercelBlobAsset(t *testing.T, scope *testenv.Scope, projectID, storedFileID, key, filename, contentType string, body []byte) {
+	t.Helper()
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into stored_files (
+            id, organization_id, project_id, role, source_kind,
+            storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
+        ) values ($1,$2,$3,'source','repository_file','vercel_blob',$4,$4,$5,$6,$7,'deadbeef')`,
+		storedFileID, scope.OrganizationID, projectID, key, filename, contentType, len(body))
+	require.NoError(t, err)
+}
+
+func TestEditorCatProjectAssetVercelBlob(t *testing.T) {
+	t.Run("serves bytes the web app stored in Vercel Blob", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "translator")
+		png := []byte("web-uploaded-png")
+		key := "orgs/" + scope.OrganizationID + "/hero.png"
+		fileID := "file_" + uuid.NewString()
+		mustEditorCatVercelBlobAsset(t, scope, scope.ProjectID, fileID, key, "hero.png", "image/png", png)
+		api.blobs = editorCatBlobServer(t, map[string]string{key: string(png)})
+
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatGoSvcAssetPath(scope, fileID), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, png, rec.Body.Bytes())
+	})
+
+	t.Run("maps unconfigured Vercel Blob to 503", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := "file_" + uuid.NewString()
+		mustEditorCatVercelBlobAsset(t, scope, scope.ProjectID, fileID, "missing", "hero.png", "image/png", []byte("x"))
+
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatGoSvcAssetPath(scope, fileID), "")
+		require.Equal(t, http.StatusServiceUnavailable, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "object_storage_unavailable")
+	})
+
+	t.Run("maps a missing Vercel Blob object to 404", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := "file_" + uuid.NewString()
+		key := "orgs/" + scope.OrganizationID + "/gone.png"
+		mustEditorCatVercelBlobAsset(t, scope, scope.ProjectID, fileID, key, "gone.png", "image/png", []byte("x"))
+		api.blobs = editorCatBlobServer(t, map[string]string{})
+
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatGoSvcAssetPath(scope, fileID), "")
+		require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "file_not_found")
 	})
 }
 
