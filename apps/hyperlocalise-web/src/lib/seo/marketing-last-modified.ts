@@ -28,6 +28,7 @@ export const MARKETING_PAGE_LAST_MODIFIED = {
   "/localisation-audit": "2026-11-20",
   "/integrations": "2026-11-25",
   "/compare": "2026-11-29",
+  "/alternatives": "2026-11-29",
   "/terms": "2026-08-26",
   "/privacy": "2026-08-26",
   "/install": "2026-08-29",
@@ -44,6 +45,7 @@ export const MARKETING_SECTION_LAST_MODIFIED = {
   useCase: "2026-11-21",
   integration: "2026-11-25",
   compare: "2026-11-29",
+  alternative: "2026-11-29",
 } as const;
 
 export type MarketingSection = keyof typeof MARKETING_SECTION_LAST_MODIFIED;
@@ -53,6 +55,7 @@ const MARKETING_SECTION_SLUG_OVERRIDES: Record<MarketingSection, Record<string, 
   useCase: {},
   integration: {},
   compare: {},
+  alternative: {},
 };
 
 export function getMarketingPageLastModified(path: MarketingPagePath): Date {

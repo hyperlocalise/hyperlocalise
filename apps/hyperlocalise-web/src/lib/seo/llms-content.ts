@@ -18,6 +18,7 @@ import {
   getHomepageFaqItems,
   type HomepageFaqItem,
 } from "@/components/marketing/homepage-faq-content";
+import { getAlternativeSummaries } from "@/components/marketing/alternatives/alternative-content";
 import { getComparePages } from "@/components/marketing/compare/compare-page-content";
 import { getMarketingIntegrations } from "@/components/marketing/integrations/integrations-page-content";
 import { getIrisFaqItems } from "@/components/marketing/iris/iris-faq-content";
@@ -149,6 +150,14 @@ function getCompareLinks(): LlmsLink[] {
   }));
 }
 
+function getAlternativeLinks(): LlmsLink[] {
+  return getAlternativeSummaries(LLMS_LOCALE).map((page) => ({
+    title: `${page.competitorName} alternative`,
+    href: pageUrl(`/alternatives/${page.slug}`),
+    description: page.summary,
+  }));
+}
+
 function getBlogPosts(): Post[] {
   return getAllPosts(LLMS_LOCALE);
 }
@@ -273,6 +282,10 @@ ${formatLinks(getIntegrationLinks())}
 
 ${formatLinks(getCompareLinks())}
 
+## Alternatives
+
+${formatLinks(getAlternativeLinks())}
+
 ## Docs
 
 ${formatLinks(DOCS_LINKS)}
@@ -346,6 +359,19 @@ function buildUseCasesFull(): string {
       const header = formatSectionHeader(section);
       return faq.length > 0 ? `${header}\n\n${formatFaq(faq)}` : header;
     })
+    .join("\n\n");
+}
+
+function buildAlternativesFull(): string {
+  return getAlternativeSummaries(LLMS_LOCALE)
+    .map((page) =>
+      [
+        `### ${page.competitorName} alternative`,
+        `URL: ${pageUrl(`/alternatives/${page.slug}`)}`,
+        oneLine(page.description),
+        ...page.reasons.map((reason) => `- ${oneLine(reason.title)}: ${oneLine(reason.body)}`),
+      ].join("\n\n"),
+    )
     .join("\n\n");
 }
 
@@ -472,6 +498,10 @@ ${buildIntegrationsFull()}
 ## Compare
 
 ${buildCompareFull()}
+
+## Alternatives
+
+${buildAlternativesFull()}
 
 ## Pricing
 

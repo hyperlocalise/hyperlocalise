@@ -12,6 +12,7 @@
  */
 import type { MessageDescriptor } from "@formatjs/intl";
 
+import type { AlternativeSlug } from "@/components/marketing/alternatives/alternative-types";
 import type { CompareSlug } from "@/components/marketing/compare/compare-page-content.copy";
 import { productFooterLinks } from "@/components/marketing/product/product-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
@@ -91,6 +92,15 @@ const footerCompareCompetitors: { slug: CompareSlug; name: string }[] = [
   { slug: "deepl", name: "DeepL" },
 ];
 
+/** Brand names stay untranslated; keep in sync with the alternative entries. */
+const footerAlternativeCompetitors: { slug: AlternativeSlug; name: string }[] = [
+  { slug: "crowdin", name: "Crowdin" },
+  { slug: "lokalise", name: "Lokalise" },
+  { slug: "phrase", name: "Phrase" },
+  { slug: "smartling", name: "Smartling" },
+  { slug: "transifex", name: "Transifex" },
+];
+
 /** Every marketing page, grouped so readers reach any page from the footer in one click. */
 export const footerColumns: MarketingFooterColumn[] = [
   {
@@ -118,6 +128,16 @@ export const footerColumns: MarketingFooterColumn[] = [
         href: `/compare/${competitor.slug}`,
       })),
       { labelKey: "footerAllComparisons", href: "/compare", isNew: true },
+    ],
+  },
+  {
+    titleKey: "footerAlternativesTitle",
+    links: [
+      ...footerAlternativeCompetitors.map((competitor) => ({
+        label: competitor.name,
+        href: `/alternatives/${competitor.slug}`,
+      })),
+      { labelKey: "footerAllAlternatives", href: "/alternatives", isNew: true },
     ],
   },
   {

@@ -251,8 +251,15 @@ function useHomeHeroNavTone() {
   const isUseCasePage = pathSegments.length === 3 && pathSegments[1] === "use-cases";
   const isComparePage =
     (pathSegments.length === 2 || pathSegments.length === 3) && pathSegments[1] === "compare";
+  const isAlternativesPage =
+    (pathSegments.length === 2 || pathSegments.length === 3) && pathSegments[1] === "alternatives";
   const usesFullBleedHero =
-    isMarketingHome || isStartupsPage || isIrisPage || isUseCasePage || isComparePage;
+    isMarketingHome ||
+    isStartupsPage ||
+    isIrisPage ||
+    isUseCasePage ||
+    isComparePage ||
+    isAlternativesPage;
   const [onHero, setOnHero] = useState(usesFullBleedHero);
 
   useEffect(() => {
