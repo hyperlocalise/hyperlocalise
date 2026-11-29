@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const marketingFooterMessages = defineMessages({
+  siteMapLabel: {
+    defaultMessage: "Site map",
+    id: "Dsi9yIl0IX",
+    description: "Accessible label for the link columns in the marketing footer",
+  },
   logoAlt: {
     defaultMessage: "Hyperlocalise logo",
     id: "wUnHS3QtO/",
