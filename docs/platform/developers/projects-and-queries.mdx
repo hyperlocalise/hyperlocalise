@@ -52,6 +52,45 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT
 
 This returns the project's sync with a repository or CMS, as the **Sync** panel shows it: the provider, the saved settings, the schedule, and the next run. It also returns the 10 most recent runs, newest first, with any pull or merge request each run opened and why a failed run failed. `sync` is `null` when the project has no sync.
 
+## Read and merge version branches
+
+```bash
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/branches" \
+    -H "x-api-key: $HYPERLOCALISE_API_KEY"
+```
+
+This lists a native project's [version branches](/platform/projects/branches), default first. Merged branches are included. Each branch comes back with its `status` (`active` or `merged`), whether it is the default or protected, when it was last synced, and its `fileCount` and `keyCount`. A merged branch also has `mergedAt` and `mergedIntoBranchId`.
+
+Read one branch with `GET /v1/projects/{projectId}/branches/{branchName}`. Encode a slash in the name as `%2F`, for example `release%2F2026-12`.
+
+Before you merge, see what the merge would write:
+
+```bash
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/branches/release%2F2026-12/merge-preview" \
+    -H "x-api-key: $HYPERLOCALISE_API_KEY"
+```
+
+Each change has a `kind`:
+
+- `added`: the string exists only on this branch.
+- `changed`: its translations differ.
+- `conflicted`: its source text differs from the target's.
+
+Add `targetName` to preview a merge onto a branch other than the parent.
+
+Then merge:
+
+```bash
+curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/branches/release%2F2026-12/merge" \
+    -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{"strategy":"use_branch"}'
+```
+
+`strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`.
+
+Reading branches and previewing a merge need `projects:read`. Merging needs `projects:write`, which admins, localization managers and developers hold.
+
 ## List Queries
 
 ```bash

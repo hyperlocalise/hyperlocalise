@@ -2088,6 +2088,139 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/branches:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listProjectBranches
+      tags: [Projects]
+      summary: List a project's version branches
+      description: >-
+        Requires `projects:read`. Native projects only. Returns every version branch, default
+        first, including merged ones, with the number of files and strings on each.
+      responses:
+        "200":
+          description: The project's branches.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [branches]
+                properties:
+                  branches:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProjectBranch" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/branches/{branchName}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/BranchName"
+    get:
+      operationId: getProjectBranch
+      tags: [Projects]
+      summary: Get a version branch's state
+      description: >-
+        Requires `projects:read`. Native projects only. Returns the active branch with this name,
+        or the most recent merged one when no active branch has it. A merged branch has
+        `status: merged`, `mergedAt` and `mergedIntoBranchId`.
+      responses:
+        "200":
+          description: The branch.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [branch]
+                properties:
+                  branch: { $ref: "#/components/schemas/ProjectBranch" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/branches/{branchName}/merge-preview:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/BranchName"
+    get:
+      operationId: previewProjectBranchMerge
+      tags: [Projects]
+      summary: Preview a branch merge
+      description: >-
+        Requires `projects:read`. Native projects only. Lists the strings a merge would write onto
+        `targetName`, or onto the branch's parent when `targetName` is omitted. `kind` is `added`
+        (only on this branch), `changed` (translations differ) or `conflicted` (source text
+        differs, settled by the merge's `strategy`).
+      parameters:
+        - name: targetName
+          in: query
+          schema: { type: string, maxLength: 128 }
+      responses:
+        "200":
+          description: The changes the merge would make.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changes]
+                properties:
+                  changes:
+                    type: array
+                    items: { $ref: "#/components/schemas/BranchMergeChange" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/branches/{branchName}/merge:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/BranchName"
+    post:
+      operationId: mergeProjectBranch
+      tags: [Projects]
+      summary: Merge a version branch
+      description: >-
+        Requires `projects:write`. Native projects only. Merges the branch onto `targetName`, or
+        its parent when omitted, as Merge does in the app, and returns the branch merged into.
+        `strategy` settles conflicted strings: `use_branch` keeps the merged branch's text,
+        `use_base` keeps the target's. `deleteAfter` (default `true`) removes the merged
+        branch's files and strings; the branch row stays with `status: merged`. A branch with
+        active child branches returns `409 has_child_branches`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [strategy]
+              properties:
+                strategy: { type: string, enum: [use_branch, use_base] }
+                targetName: { type: [string, "null"], maxLength: 128 }
+                deleteAfter: { type: boolean, default: true }
+      responses:
+        "200":
+          description: The branch merged into.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [branch]
+                properties:
+                  branch: { $ref: "#/components/schemas/ProjectBranch" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/bilingual-file:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -3263,6 +3396,12 @@ components:
       in: path
       required: true
       schema: { type: string, maxLength: 128 }
+    BranchName:
+      name: branchName
+      in: path
+      required: true
+      description: The branch name. Encode a slash as `%2F`, for example `release%2F2026-12`.
+      schema: { type: string, maxLength: 128 }
     StringId:
       name: stringId
       in: path
@@ -3937,6 +4076,44 @@ components:
           description: Format-specific import filters applied on upload (HTML, JSON, Excel), as the app stores them.
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    ProjectBranch:
+      type: object
+      required: [id, projectId, name, title, baseBranchId, isDefault, isProtected, status, lastSyncedAt, createdByUserId, mergedAt, mergedIntoBranchId, createdAt, updatedAt, fileCount, keyCount]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string }
+        name: { type: string }
+        title: { type: [string, "null"] }
+        baseBranchId: { type: [string, "null"], format: uuid, description: The parent branch a merge goes onto by default. }
+        isDefault: { type: boolean }
+        isProtected: { type: boolean, description: Strings on a protected branch change only through merge. }
+        status: { type: string, enum: [active, merged] }
+        lastSyncedAt: { type: [string, "null"], format: date-time }
+        createdByUserId: { type: [string, "null"], format: uuid }
+        mergedAt: { type: [string, "null"], format: date-time }
+        mergedIntoBranchId: { type: [string, "null"], format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        fileCount: { type: integer }
+        keyCount: { type: integer }
+    BranchMergeChange:
+      type: object
+      required: [kind, sourcePath, key, sourceText, targetSourceText, translations]
+      properties:
+        kind: { type: string, enum: [added, changed, conflicted] }
+        sourcePath: { type: [string, "null"] }
+        key: { type: string }
+        sourceText: { type: string }
+        targetSourceText: { type: [string, "null"] }
+        translations:
+          type: array
+          items:
+            type: object
+            required: [locale, text, status]
+            properties:
+              locale: { type: string }
+              text: { type: string }
+              status: { type: string }
     ContentSync:
       type: object
       required: [sync, runs]
