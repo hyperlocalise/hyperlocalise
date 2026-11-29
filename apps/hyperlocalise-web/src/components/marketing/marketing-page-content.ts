@@ -82,6 +82,7 @@ export const footerColumns: MarketingFooterColumn[] = [
       { labelKey: "footerCompany", href: "/company" },
       { labelKey: "footerLocalisationAudit", href: "/localisation-audit" },
       { label: "Integrations", href: "/integrations" },
+      { labelKey: "footerCompare", href: "/compare" },
       { label: "Blog", href: "/blog" },
       { labelKey: "footerGitHubAction", href: githubActionUrl },
       { labelKey: "footerContact", href: contactUrl },

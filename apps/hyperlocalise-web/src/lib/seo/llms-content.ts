@@ -18,6 +18,7 @@ import {
   getHomepageFaqItems,
   type HomepageFaqItem,
 } from "@/components/marketing/homepage-faq-content";
+import { getComparePages } from "@/components/marketing/compare/compare-page-content";
 import { getMarketingIntegrations } from "@/components/marketing/integrations/integrations-page-content";
 import { getIrisFaqItems } from "@/components/marketing/iris/iris-faq-content";
 import { getLocalisationAuditFaqItems } from "@/components/marketing/localisation-audit/localisation-audit-faq-content";
@@ -137,6 +138,14 @@ function getIntegrationLinks(): LlmsLink[] {
     title: integration.name,
     href: pageUrl(`/integrations/${integration.slug}`),
     description: integration.tagline,
+  }));
+}
+
+function getCompareLinks(): LlmsLink[] {
+  return getComparePages(LLMS_LOCALE).map((page) => ({
+    title: page.headline,
+    href: pageUrl(`/compare/${page.slug}`),
+    description: page.cardSummary,
   }));
 }
 
@@ -260,6 +269,10 @@ ${formatLinks(useCaseLinks)}
 
 ${formatLinks(getIntegrationLinks())}
 
+## Compare
+
+${formatLinks(getCompareLinks())}
+
 ## Docs
 
 ${formatLinks(DOCS_LINKS)}
@@ -332,6 +345,29 @@ function buildUseCasesFull(): string {
       const faq = getUseCaseFaqItems(section.slug as UseCaseFaqSlug, LLMS_LOCALE);
       const header = formatSectionHeader(section);
       return faq.length > 0 ? `${header}\n\n${formatFaq(faq)}` : header;
+    })
+    .join("\n\n");
+}
+
+function buildCompareFull(): string {
+  return getComparePages(LLMS_LOCALE)
+    .map((page) => {
+      const parts = [
+        `### ${page.headline}`,
+        `URL: ${pageUrl(`/compare/${page.slug}`)}`,
+        ...page.shortAnswer.map((paragraph) => oneLine(paragraph)),
+        ...page.pillars.map((pillar) =>
+          [
+            `**${pillar.title}**`,
+            ...pillar.rows.map(
+              (row) =>
+                `- ${oneLine(row.label)}: Hyperlocalise: ${oneLine(row.hyperlocalise)} ${page.competitorName}: ${oneLine(row.competitor)}`,
+            ),
+          ].join("\n"),
+        ),
+      ];
+
+      return parts.join("\n\n");
     })
     .join("\n\n");
 }
@@ -432,6 +468,10 @@ ${buildUseCasesFull()}
 ## Integrations
 
 ${buildIntegrationsFull()}
+
+## Compare
+
+${buildCompareFull()}
 
 ## Pricing
 
