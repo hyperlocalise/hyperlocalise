@@ -119,8 +119,8 @@ export const compareRowCopy: Record<
     }),
     hyperlocalise: defineMessage({
       defaultMessage:
-        "Rule-based QA plus an AI quality estimate for every segment, with findings you review and turn into issues.",
-      id: "v7i4pUBGx0",
+        "Rule-based QA plus MQM scoring. AI marks each error by type and severity, reviewers add or reclassify errors, and the score updates as you review.",
+      id: "wzPJWqUJTS",
       description: "Compare table Hyperlocalise cell for quality checks and scoring",
     }),
   },

@@ -12,100 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  computeQaQuality,
-  countSourceWords,
-  DEFAULT_QA_SCORING_POLICY,
-  mqmScore,
-  QA_CHECK_DIMENSIONS,
-  qaFindingPenalty,
-  resolveQaScoringPolicy,
-  type QaScoringPolicy,
-} from "./qa-scoring";
-import { translationQaCheckTypes } from "./types";
+import { countSourceWords, DEFAULT_QA_SCORING_POLICY, resolveQaScoringPolicy } from "./qa-scoring";
 
-const policy: QaScoringPolicy = { ...DEFAULT_QA_SCORING_POLICY, enabled: true, passThreshold: 95 };
-
-describe("mqmScore", () => {
-  it("normalises penalty points by source words", () => {
-    expect(mqmScore(0, 200)).toBe(100);
-    expect(mqmScore(5, 200)).toBe(97.5);
-    expect(mqmScore(1, 3)).toBe(66.67);
-  });
-
-  it("floors at zero", () => {
-    expect(mqmScore(50, 10)).toBe(0);
-  });
-
-  it("scores text with no words as 100 only without penalties", () => {
-    expect(mqmScore(0, 0)).toBe(100);
-    expect(mqmScore(1, 0)).toBe(0);
-  });
-});
-
-describe("qaFindingPenalty", () => {
-  it("maps QA severity to MQM severity by default", () => {
-    expect(qaFindingPenalty({ checkType: "spelling", severity: "warning" }, policy)).toBe("minor");
-    expect(qaFindingPenalty({ checkType: "length", severity: "error" }, policy)).toBe("major");
-  });
-
-  it("uses the project's per-check override", () => {
-    const withOverride = { ...policy, penalties: { placeholder_mismatch: "critical" as const } };
-    expect(
-      qaFindingPenalty({ checkType: "placeholder_mismatch", severity: "error" }, withOverride),
-    ).toBe("critical");
-  });
-});
-
-describe("computeQaQuality", () => {
-  it("scores each locale and the whole scan", () => {
-    const quality = computeQaQuality({
-      policy,
-      wordCountByLocale: { "de-DE": 100, "fr-FR": 100 },
-      findings: [
-        { checkType: "glossary_violation", severity: "warning", targetLocale: "de-DE" },
-        { checkType: "length", severity: "error", targetLocale: "de-DE" },
-      ],
-    });
-
-    expect(quality.byLocale["de-DE"]).toEqual({
-      score: 94,
-      passed: false,
-      wordCount: 100,
-      penaltyPoints: 6,
-      criticalCount: 0,
-    });
-    expect(quality.byLocale["fr-FR"]).toMatchObject({ score: 100, passed: true });
-    expect(quality.score).toBe(97);
-    expect(quality.passed).toBe(false);
-    expect(quality.penaltyByDimension).toEqual({ terminology: 1, design_and_markup: 5 });
-    expect(quality.threshold).toBe(95);
-  });
-
-  it("fails a locale with a critical finding even above the threshold", () => {
-    const quality = computeQaQuality({
-      policy: { ...policy, penalties: { numbers_mismatch: "critical" } },
-      wordCountByLocale: { "ja-JP": 10_000 },
-      findings: [{ checkType: "numbers_mismatch", severity: "warning", targetLocale: "ja-JP" }],
-    });
-
-    expect(quality.byLocale["ja-JP"]).toMatchObject({
-      score: 99.75,
-      passed: false,
-      criticalCount: 1,
-    });
-    expect(quality.passed).toBe(false);
-  });
-
-  it("passes a clean scan", () => {
-    const quality = computeQaQuality({
-      policy,
-      wordCountByLocale: { "es-MX": 40 },
-      findings: [],
-    });
-    expect(quality).toMatchObject({ score: 100, passed: true, penaltyPoints: 0 });
-  });
-});
+// go-svc scores runs (apps/go-svc/qa-report-quality_test.go and qa-report-mqm_test.go). The
+// web app keeps the policy and counts the source words.
 
 describe("resolveQaScoringPolicy", () => {
   it("falls back to scoring off", () => {
@@ -140,14 +50,11 @@ describe("resolveQaScoringPolicy", () => {
   });
 });
 
-describe("computeQaQuality penalties snapshot", () => {
-  it("stores the overrides it used so rescoring can repeat the score", () => {
-    const quality = computeQaQuality({
-      policy: { ...policy, penalties: { spelling: "major" } },
-      wordCountByLocale: { "de-DE": 10 },
-      findings: [],
+describe("resolveQaScoringPolicy neutral penalty", () => {
+  it("keeps a neutral penalty, which records a finding without points", () => {
+    expect(resolveQaScoringPolicy({ penalties: { spelling: "neutral" } }).penalties).toEqual({
+      spelling: "neutral",
     });
-    expect(quality.penalties).toEqual({ spelling: "major" });
   });
 });
 
@@ -166,13 +73,5 @@ describe("countSourceWords", () => {
 
   it("falls back to a root segmenter for an unknown locale", () => {
     expect(countSourceWords("我们今天去公园散步", "not a locale")).toBeGreaterThan(3);
-  });
-});
-
-describe("QA_CHECK_DIMENSIONS", () => {
-  it("covers every check type", () => {
-    for (const checkType of translationQaCheckTypes) {
-      expect(QA_CHECK_DIMENSIONS[checkType]).toBeDefined();
-    }
   });
 });

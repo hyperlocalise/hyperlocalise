@@ -275,6 +275,21 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		}
 		h.validateSegment(w, r)
 	})
+	// The QA workflow asks go-svc to score a finishing scan; go-svc is the only MQM scorer.
+	mux.HandleFunc("POST /internal/qa/score", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+			writeUnauthorized(w, "service authentication unavailable")
+			return
+		}
+		if !requireServerCallToken(w, r) {
+			return
+		}
+		if h.qaReports == nil {
+			writeQaReportError(w, r, "availability", qaReportFailure(503, "qa_report_unavailable", "QA report service unavailable"))
+			return
+		}
+		h.qaReports.internalScore(w, r)
+	})
 	mux.HandleFunc("POST /internal/pdf/apply", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
 			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {

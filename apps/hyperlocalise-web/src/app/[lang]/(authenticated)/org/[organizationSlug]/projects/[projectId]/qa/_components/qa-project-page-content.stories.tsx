@@ -24,6 +24,7 @@ import {
   qaProjectHistoryMswHandlers,
   qaProjectLoadingMswHandlers,
   qaProjectLockedMswHandlers,
+  qaProjectMqmMswHandlers,
   qaProjectMswHandlers,
   qaProjectNotScannedMswHandlers,
   qaProjectPartialMswHandlers,
@@ -299,7 +300,8 @@ export const History: Story = {
     await expect(options[0]).toHaveTextContent(/Latest$/);
     await userEvent.click(options[1]!);
     await expect(await canvas.findByText(/not the latest one/)).toBeInTheDocument();
-    await expect(canvas.getByText("billing.invoice.empty")).toBeInTheDocument();
+    // The banner shows before the older scan's findings load.
+    await expect(await canvas.findByText("billing.invoice.empty")).toBeInTheDocument();
     await expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "View latest scan" }));
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
@@ -424,5 +426,24 @@ export const PromoteFindings: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Create issues (2)" }));
     await waitFor(() => expect(canvas.getByText("Issue WEB-21")).toBeInTheDocument());
     await expect(canvas.getByText("Issue WEB-22")).toBeInTheDocument();
+  },
+};
+
+/** MQM scoring: errors show their severity, points and type; reviewers mark and reclassify errors. */
+export const MqmScoring: Story = {
+  parameters: { msw: { handlers: qaProjectMqmMswHandlers } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Critical · 25 points")).toBeInTheDocument();
+    await expect(canvas.getByText("Accuracy › Mistranslation")).toBeInTheDocument();
+    await expect(canvas.getByText("AI review")).toBeInTheDocument();
+    await expect(canvas.getByText("Style error")).toBeInTheDocument();
+    const [markButton] = canvas.getAllByRole("button", { name: "Mark an error" });
+    await userEvent.click(markButton!);
+    await userEvent.type(canvas.getByLabelText("Words with the error"), "40 Tage");
+    await expect(await canvas.findByText("Marked: “40 Tage”")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("radio", { name: /Major/ }));
+    await userEvent.type(canvas.getByLabelText("Comment"), "Wrong number of days");
+    await userEvent.click(canvas.getByRole("button", { name: "Add error" }));
+    await expect(await canvas.findByText("Wrong number of days")).toBeInTheDocument();
   },
 };

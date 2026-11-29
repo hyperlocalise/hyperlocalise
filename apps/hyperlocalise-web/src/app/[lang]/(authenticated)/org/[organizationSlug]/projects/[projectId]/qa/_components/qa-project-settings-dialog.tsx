@@ -90,6 +90,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
     { value: "error", label: intl.formatMessage(m.error) },
   ];
   const penaltyOptions: { value: MqmSeverity; label: string }[] = [
+    { value: "neutral", label: intl.formatMessage(messages.penaltyNeutral) },
     { value: "minor", label: intl.formatMessage(messages.penaltyMinor) },
     { value: "major", label: intl.formatMessage(messages.penaltyMajor) },
     { value: "critical", label: intl.formatMessage(messages.penaltyCritical) },

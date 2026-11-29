@@ -57,8 +57,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment gets an AI quality estimate. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
-          id: "hctHzaELU6",
+            "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment is scored with MQM: AI marks each error by type and severity, and reviewers can add or reclassify errors. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
+          id: "L+EF93kisd",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page",
         }),
@@ -185,8 +185,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment gets an AI quality estimate, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
-          id: "3YA67FR379",
+            "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment is scored with MQM, with errors marked by AI and reviewers, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
+          id: "fYLIlUXdTG",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page",
         }),
@@ -313,8 +313,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, AI quality estimates, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
-          id: "m8DjFtqfAI",
+            "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, MQM quality scoring, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
+          id: "kfFa2w5AUa",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Phrase page",
         }),
@@ -441,8 +441,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and AI quality estimates. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
-          id: "XAoJ4OX+Hl",
+            "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and MQM quality scoring. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
+          id: "2mQtp6qhAf",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the Smartling page",
         }),
@@ -567,8 +567,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an AI quality estimate, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
-          id: "PVPfNtHcQQ",
+            "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an MQM quality score from AI-marked errors, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
+          id: "fvRjv17RlA",
           description:
             "Compare page discussion of how Hyperlocalise handles language, on the DeepL page",
         }),
@@ -705,8 +705,8 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
         }),
         description: defineMessage({
           defaultMessage:
-            "Projects, an editor, translation memory, glossaries, branches, AI quality estimates, review tasks, vendor access and rate cards.",
-          id: "YDrQ3rX2+0",
+            "Projects, an editor, translation memory, glossaries, branches, MQM quality scoring, review tasks, vendor access and rate cards.",
+          id: "cqX4+FFwAl",
           description: "Compare page description of the complete TMS strength on TMS pages",
         }),
       },

@@ -18,6 +18,8 @@ vi.mock("@/lib/agent-runtime/loops/model", () => ({
 
 import { effectiveEstimationThreshold } from "./quality-domains";
 import {
+  annotatedErrors,
+  QE_MAX_ERRORS_PER_SEGMENT,
   buildQualityEstimatePrompt,
   estimateQualityBatch,
   isEstimableSegment,
@@ -37,10 +39,10 @@ describe("estimateQualityBatch", () => {
   it("clamps scores, trims reasons and drops ids it did not ask for", async () => {
     const generate: QeGenerate = vi.fn(async () => ({
       segments: [
-        { id: "a", score: 104.6, reason: "  No issues found. " },
-        { id: "b", score: 12.4, reason: "Dosage changed from 2 to 3." },
-        { id: "b", score: 99, reason: "duplicate" },
-        { id: "zzz", score: 50, reason: "not asked" },
+        { id: "a", score: 104.6, reason: "  No issues found. ", errors: [] },
+        { id: "b", score: 12.4, reason: "Dosage changed from 2 to 3.", errors: [] },
+        { id: "b", score: 99, reason: "duplicate", errors: [] },
+        { id: "zzz", score: 50, reason: "not asked", errors: [] },
       ],
     }));
     const result = await estimateQualityBatch(
@@ -51,8 +53,8 @@ describe("estimateQualityBatch", () => {
     expect(result.ok).toBe(true);
     const estimates = result.ok ? result.value : new Map();
     expect(Object.fromEntries(estimates)).toEqual({
-      a: { score: 100, reason: "No issues found." },
-      b: { score: 12, reason: "Dosage changed from 2 to 3." },
+      a: { score: 100, reason: "No issues found.", errors: [] },
+      b: { score: 12, reason: "Dosage changed from 2 to 3.", errors: [] },
     });
   });
 
@@ -86,8 +88,8 @@ describe("estimateQualityBatch", () => {
       report?.(usage);
       return {
         segments: [
-          { id: "a", score: 90, reason: "ok" },
-          { id: "b", score: 80, reason: "ok" },
+          { id: "a", score: 90, reason: "ok", errors: [] },
+          { id: "b", score: 80, reason: "ok", errors: [] },
         ],
       };
     });
@@ -100,6 +102,53 @@ describe("estimateQualityBatch", () => {
     expect(result.ok).toBe(true);
     expect(generate).toHaveBeenCalledWith(expect.objectContaining({ onUsage }));
     expect(onUsage).toHaveBeenCalledWith(usage);
+  });
+});
+
+describe("annotatedErrors", () => {
+  const error = {
+    text: "3 Tabletten",
+    dimension: "accuracy" as const,
+    subcategory: "mistranslation",
+    severity: "critical" as const,
+    explanation: " Dosage changed. ",
+  };
+
+  it("finds each error's words in the translation", () => {
+    expect(annotatedErrors("Nehmen Sie täglich 3 Tabletten", [error])).toEqual([
+      {
+        text: "3 Tabletten",
+        spanStart: 19,
+        spanEnd: 30,
+        dimension: "accuracy",
+        subcategory: "mistranslation",
+        severity: "critical",
+        explanation: "Dosage changed.",
+      },
+    ]);
+  });
+
+  it("matches words that differ only in case, keeping the translation's spelling", () => {
+    const [found] = annotatedErrors("Nehmen Sie täglich 3 Tabletten", [
+      { ...error, text: "NEHMEN sie" },
+    ]);
+    expect(found).toMatchObject({ text: "Nehmen Sie", spanStart: 0, spanEnd: 10 });
+  });
+
+  it("keeps an error whose words are missing, without a span, and drops a foreign subcategory", () => {
+    const [found] = annotatedErrors("Speichern", [
+      { ...error, text: "", dimension: "style", subcategory: "omission" },
+    ]);
+    expect(found).toMatchObject({ spanStart: null, spanEnd: null, subcategory: null });
+  });
+
+  it("keeps at most five errors per segment", () => {
+    expect(
+      annotatedErrors(
+        "x",
+        Array.from({ length: 8 }, () => error),
+      ),
+    ).toHaveLength(QE_MAX_ERRORS_PER_SEGMENT);
   });
 });
 

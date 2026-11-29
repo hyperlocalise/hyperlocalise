@@ -18,6 +18,8 @@ import type {
   GoSvcRequestOptions,
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/lib/qa/mqm";
+import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
 
 export class GoSvcQaReportApi {
   readonly findings: GoSvcQaReportFindingsApi;
@@ -36,10 +38,43 @@ export class GoSvcQaReportApi {
     });
   }
 
+  /**
+   * Scores a finishing scan. go-svc is the only MQM scorer; the workflow stores the result
+   * with the run's summary. `quality` is null when the project does not score translations.
+   */
+  score(body: QaScoreRunBody, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ quality: TranslationQaQuality | null }>("/internal/qa/score", {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
   list(organizationSlug: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<GoSvcRecord>(orgPath(organizationSlug, "qa-reports"), options);
   }
 }
+
+export type QaScoreRunBody = {
+  organizationId: string;
+  projectId: string;
+  runId: string;
+  /** Source words checked in each locale, counted with the source locale's rules. */
+  wordCountByLocale: Record<string, number>;
+};
+
+export type QaMqmClassificationBody = {
+  dimension: MqmDimension;
+  subcategory?: MqmSubcategory | null;
+  severity: MqmSeverity;
+};
+
+export type QaAnnotationBody = QaMqmClassificationBody & {
+  /** UTF-16 offsets in the translation; omit both for an error with no span. */
+  spanStart?: number;
+  spanEnd?: number;
+  comment?: string;
+};
 
 export class GoSvcQaReportFindingsApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -63,6 +98,34 @@ export class GoSvcQaReportFindingsApi {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "qa-reports", "findings", findingId, "explain"),
       { method: "POST", ...options },
+    );
+  }
+
+  /** Adds an MQM error a reviewer marked by hand to the segment of `findingId`. */
+  annotate(organizationSlug: string, findingId: string, body: QaAnnotationBody) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "qa-reports", "findings", findingId, "annotations"),
+      { method: "POST", body },
+    );
+  }
+
+  /** Changes a finding's MQM classification, or puts an automatic finding back on its default. */
+  classify(
+    organizationSlug: string,
+    findingId: string,
+    body: QaMqmClassificationBody | { reset: true },
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "qa-reports", "findings", findingId, "classification"),
+      { method: "PATCH", body },
+    );
+  }
+
+  /** Removes an error a reviewer marked by hand. */
+  removeAnnotation(organizationSlug: string, findingId: string) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "qa-reports", "findings", findingId),
+      { method: "DELETE" },
     );
   }
 

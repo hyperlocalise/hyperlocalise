@@ -44,6 +44,10 @@ export class QaFindingsTableStore {
   /** A finding id, `QA_BULK_IGNORE`, or null when no ignore form is open. */
   ignoringId: string | null = null;
   reason = "";
+  /** The segment group with the "mark an error" form open. */
+  annotatingGroupId: string | null = null;
+  /** The finding with the "change type or severity" form open. */
+  classifyingId: string | null = null;
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -103,6 +107,32 @@ export class QaFindingsTableStore {
   closeIgnore() {
     this.ignoringId = null;
     this.reason = "";
+  }
+
+  isAnnotating(groupId: string) {
+    return this.annotatingGroupId === groupId;
+  }
+
+  isClassifying(id: string) {
+    return this.classifyingId === id;
+  }
+
+  /** Opens the "mark an error" form of one segment; only one MQM form is open at a time. */
+  startAnnotate(groupId: string) {
+    this.annotatingGroupId = groupId;
+    this.classifyingId = null;
+    this.closeIgnore();
+  }
+
+  startClassify(id: string) {
+    this.classifyingId = id;
+    this.annotatingGroupId = null;
+    this.closeIgnore();
+  }
+
+  closeMqmForms() {
+    this.annotatingGroupId = null;
+    this.classifyingId = null;
   }
 
   /** After a bulk ignore succeeds: the ignored rows leave the selection and the form closes. */

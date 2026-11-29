@@ -17,10 +17,11 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { validatePage, resolveWorkspaceKnowledgeFlag, internalCheck } = vi.hoisted(() => ({
+const { validatePage, resolveWorkspaceKnowledgeFlag, internalCheck, scoreRun } = vi.hoisted(() => ({
   validatePage: vi.fn(),
   resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
   internalCheck: vi.fn(),
+  scoreRun: vi.fn(),
 }));
 
 vi.mock("./validate-page-in-sandbox", () => ({
@@ -35,6 +36,7 @@ vi.mock("@/lib/flags/workspace-flags", () => ({
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({
     guidelines: { internalCheck },
+    qaReport: { score: scoreRun },
   }),
 }));
 
@@ -92,6 +94,8 @@ beforeEach(() => {
   resolveWorkspaceKnowledgeFlag.mockReset();
   resolveWorkspaceKnowledgeFlag.mockResolvedValue(true);
   internalCheck.mockReset();
+  scoreRun.mockReset();
+  scoreRun.mockResolvedValue({ quality: null });
 });
 
 async function insertProject(input: {
@@ -459,7 +463,7 @@ describe("run-project-qa-scan claim and reclaim", () => {
     ).resolves.toEqual({ ok: true, alreadyCompleted: true });
   });
 
-  it("scores the run with MQM penalties when the project scores translations", async () => {
+  it("asks go-svc to score the run with each locale's source words", async () => {
     const { organization, user } = await authFixture.createLocalWorkosIdentity();
     const team = await ensureDefaultWorkspaceTeam(organization.id);
     const project = await insertProject({
@@ -543,6 +547,20 @@ describe("run-project-qa-scan claim and reclaim", () => {
       },
     ]);
 
+    const goSvcQuality = {
+      model: "mqm",
+      version: 2,
+      threshold: 90,
+      score: 35,
+      passed: false,
+      wordCount: 40,
+      penaltyPoints: 26,
+      criticalCount: 1,
+      byLocale: {},
+      penaltyByDimension: { terminology: 1, design_and_markup: 25 },
+    };
+    scoreRun.mockResolvedValueOnce({ quality: goSvcQuality });
+
     await completeTranslationQaScan({
       runId: claimed.runId,
       organizationId: organization.id,
@@ -554,20 +572,14 @@ describe("run-project-qa-scan claim and reclaim", () => {
       .from(schema.translationQaRuns)
       .where(eq(schema.translationQaRuns.id, claimed.runId));
 
-    expect(completed?.summary.quality).toMatchObject({
-      model: "mqm",
-      threshold: 90,
-      wordCount: 40,
-      penaltyPoints: 26,
-      criticalCount: 1,
-      score: 35,
-      passed: false,
-      byLocale: {
-        "de-DE": { score: 95, passed: true, wordCount: 20, penaltyPoints: 1 },
-        "fr-FR": { score: 0, passed: false, wordCount: 20, penaltyPoints: 25, criticalCount: 1 },
-      },
-      penaltyByDimension: { terminology: 1, design_and_markup: 25 },
+    // go-svc scores; the scan sends the source words it counted for each checked locale.
+    expect(scoreRun).toHaveBeenCalledWith({
+      organizationId: organization.id,
+      projectId: project.id,
+      runId: claimed.runId,
+      wordCountByLocale: { "de-DE": 20, "fr-FR": 20 },
     });
+    expect(completed?.summary.quality).toEqual(goSvcQuality);
   });
 
   it("leaves the score out when the project does not score translations", async () => {
@@ -598,6 +610,7 @@ describe("run-project-qa-scan claim and reclaim", () => {
       .from(schema.translationQaRuns)
       .where(eq(schema.translationQaRuns.id, claimed.runId));
     expect(completed?.summary.quality).toBeUndefined();
+    expect(scoreRun).not.toHaveBeenCalled();
   });
 
   it("completes a running scan with zero findings and zero keys", async () => {
@@ -1783,6 +1796,7 @@ describe("quality estimation", () => {
           id: row.id,
           score: row.translation.includes("3 Tabletten") ? 30 : 95,
           reason: row.translation.includes("3 Tabletten") ? "Dosage changed." : "No issues found.",
+          errors: [],
         })),
       };
     });
@@ -1935,10 +1949,231 @@ describe("quality estimation", () => {
         "de-DE": { segmentCount: 2, estimatedCount: 2, averageScore: 62.5, belowThresholdCount: 1 },
       },
     });
-    expect(completed?.summary.quality?.byLocale["de-DE"]).toMatchObject({
-      penaltyPoints: 5,
-      passed: false,
+    expect(scoreRun).toHaveBeenCalledWith(
+      expect.objectContaining({ runId, wordCountByLocale: { "de-DE": 6 } }),
+    );
+  });
+
+  it("turns each MQM error the annotator marks into its own finding", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    const generate = vi.fn<QeGenerate>(async ({ prompt }) => {
+      const rows = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2)) as Array<{
+        id: string;
+        translation: string;
+      }>;
+      return {
+        segments: rows.map((row) => ({
+          id: row.id,
+          score: row.translation.includes("3 Tabletten") ? 40 : 95,
+          reason: "Checked.",
+          errors: row.translation.includes("3 Tabletten")
+            ? [
+                {
+                  text: "3 Tabletten",
+                  dimension: "accuracy" as const,
+                  subcategory: "mistranslation",
+                  severity: "critical" as const,
+                  explanation: "Dosage changed from 2 to 3.",
+                },
+                {
+                  // Words not in the translation and a subcategory of another dimension.
+                  text: "täglich zweimal",
+                  dimension: "style" as const,
+                  subcategory: "omission",
+                  severity: "minor" as const,
+                  explanation: "Awkward word order.",
+                },
+              ]
+            : [],
+        })),
+      };
     });
+    await estimateTranslationQaQualityPage({ ...input, afterTranslationId: null, generate });
+    expect(vi.mocked(generate).mock.calls[0]![0].prompt).toContain("audience_appropriateness");
+
+    const findings = await db
+      .select({
+        translationKeyId: schema.translationQaFindings.translationKeyId,
+        severity: schema.translationQaFindings.severity,
+        message: schema.translationQaFindings.message,
+        relatedTokens: schema.translationQaFindings.relatedTokens,
+        origin: schema.translationQaFindings.origin,
+        mqmDimension: schema.translationQaFindings.mqmDimension,
+        mqmSubcategory: schema.translationQaFindings.mqmSubcategory,
+        mqmSeverity: schema.translationQaFindings.mqmSeverity,
+        spanStart: schema.translationQaFindings.spanStart,
+        spanEnd: schema.translationQaFindings.spanEnd,
+      })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, runId));
+    expect(findings).toHaveLength(2);
+    expect(findings).toEqual(
+      expect.arrayContaining([
+        {
+          translationKeyId: keyId("dose"),
+          severity: "error",
+          message: "Dosage changed from 2 to 3.",
+          relatedTokens: ["3 Tabletten"],
+          origin: "ai",
+          mqmDimension: "accuracy",
+          mqmSubcategory: "mistranslation",
+          mqmSeverity: "critical",
+          // "Nehmen Sie täglich 3 Tabletten"
+          spanStart: 19,
+          spanEnd: 30,
+        },
+        {
+          translationKeyId: keyId("dose"),
+          severity: "warning",
+          message: "Awkward word order.",
+          relatedTokens: [],
+          origin: "ai",
+          mqmDimension: "style",
+          mqmSubcategory: null,
+          mqmSeverity: "minor",
+          spanStart: null,
+          spanEnd: null,
+        },
+      ]),
+    );
+
+    // The marked errors are cached with the estimate, so a retry rebuilds the same findings.
+    const retry = scoringModel();
+    await estimateTranslationQaQualityPage({ ...input, afterTranslationId: null, generate: retry });
+    expect(retry).not.toHaveBeenCalled();
+    const afterRetry = await db
+      .select({ id: schema.translationQaFindings.id })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, runId));
+    expect(afterRetry).toHaveLength(2);
+  });
+
+  it("carries a reviewer's marked errors and reclassifications into the next scan", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const [olderRun] = await db
+      .insert(schema.translationQaRuns)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        trigger: "manual",
+        status: "succeeded",
+        summary: emptyTranslationQaSummary(),
+      })
+      .returning({ id: schema.translationQaRuns.id });
+    const segment = {
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: keyId("dose"),
+      key: "dose",
+      targetLocale: "de-DE",
+      category: "mqm",
+      sourceText: "Take 2 tablets daily",
+      targetText: "Nehmen Sie täglich 3 Tabletten",
+    };
+    const classifiedAt = new Date("2026-11-01T00:00:00Z");
+    const [, , stale] = await db
+      .insert(schema.translationQaFindings)
+      .values([
+        // Still matches the stored translation: carried.
+        {
+          ...segment,
+          runId: olderRun!.id,
+          checkType: "reviewer_annotation",
+          severity: "error",
+          message: "Wrong dosage",
+          origin: "reviewer",
+          mqmDimension: "accuracy",
+          mqmSeverity: "critical",
+          spanStart: 19,
+          spanEnd: 30,
+          classifiedAt,
+        },
+        // An automatic finding a reviewer downgraded to neutral.
+        {
+          ...segment,
+          runId: olderRun!.id,
+          checkType: "numbers_mismatch",
+          severity: "error",
+          category: "qa",
+          message: "Numbers differ",
+          mqmDimension: "accuracy",
+          mqmSeverity: "neutral",
+          classifiedAt,
+        },
+        // Marked on an older translation: not carried into this scan.
+        {
+          ...segment,
+          runId: olderRun!.id,
+          checkType: "reviewer_annotation",
+          severity: "warning",
+          message: "Old wording",
+          targetText: "Nehmen Sie 3 Tabletten",
+          origin: "reviewer",
+          mqmDimension: "style",
+          mqmSeverity: "minor",
+          classifiedAt,
+        },
+      ])
+      .returning({ id: schema.translationQaFindings.id });
+    // This scan finds the same numbers problem again.
+    await db.insert(schema.translationQaFindings).values({
+      ...segment,
+      runId,
+      checkType: "numbers_mismatch",
+      severity: "error",
+      category: "qa",
+      message: "Numbers differ",
+    });
+
+    await completeTranslationQaScan({
+      runId,
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+
+    const current = await db
+      .select({
+        checkType: schema.translationQaFindings.checkType,
+        message: schema.translationQaFindings.message,
+        origin: schema.translationQaFindings.origin,
+        mqmSeverity: schema.translationQaFindings.mqmSeverity,
+        spanStart: schema.translationQaFindings.spanStart,
+        classifiedAt: schema.translationQaFindings.classifiedAt,
+      })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, runId));
+    expect(current).toEqual(
+      expect.arrayContaining([
+        {
+          checkType: "reviewer_annotation",
+          message: "Wrong dosage",
+          origin: "reviewer",
+          mqmSeverity: "critical",
+          spanStart: 19,
+          classifiedAt,
+        },
+        {
+          checkType: "numbers_mismatch",
+          message: "Numbers differ",
+          origin: "automatic",
+          mqmSeverity: "neutral",
+          spanStart: null,
+          classifiedAt,
+        },
+      ]),
+    );
+    expect(current).toHaveLength(2);
+    const [staleRow] = await db
+      .select({ status: schema.translationQaFindings.status })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.id, stale!.id));
+    expect(staleRow?.status).toBe("open");
+    const [run] = await db
+      .select({ findingCount: schema.translationQaRuns.findingCount })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, runId));
+    expect(run?.findingCount).toBe(2);
   });
 
   it("re-estimates a segment whose translation changed", async () => {

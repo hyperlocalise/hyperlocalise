@@ -23,6 +23,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type {
+  MqmDimension,
+  MqmFindingOrigin,
+  MqmSeverity,
+  MqmSubcategory,
+  QeAnnotatedError,
+} from "@/lib/qa/mqm";
+
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
 import { projectTranslationKeys, projectTranslations } from "./project-strings";
@@ -144,6 +152,24 @@ export const translationQaFindings = pgTable(
     reasoningAvailable: boolean("reasoning_available").notNull().default(false),
     sourceText: text("source_text").notNull(),
     targetText: text("target_text").notNull(),
+    /**
+     * Who raised the finding: an automatic check, the AI quality annotator, or a reviewer who
+     * marked the error by hand.
+     */
+    origin: text("origin").$type<MqmFindingOrigin>().notNull().default("automatic"),
+    /** MQM dimension. Null means the check type's default dimension. */
+    mqmDimension: text("mqm_dimension").$type<MqmDimension>(),
+    mqmSubcategory: text("mqm_subcategory").$type<MqmSubcategory>(),
+    /** MQM severity. Null means the project's penalty for the check type. */
+    mqmSeverity: text("mqm_severity").$type<MqmSeverity>(),
+    /** Error span in `target_text`, as UTF-16 offsets. Null when the error has no span. */
+    spanStart: integer("span_start"),
+    spanEnd: integer("span_end"),
+    /** Set when a reviewer changed the dimension, subcategory or severity. */
+    classifiedByUserId: uuid("classified_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    classifiedAt: timestamp("classified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -180,6 +206,8 @@ export const translationQualityEstimates = pgTable(
     /** 0–100. */
     score: integer("score").notNull(),
     reason: text("reason").notNull(),
+    /** MQM errors the annotator marked in the translation. */
+    errors: jsonb("errors").$type<QeAnnotatedError[]>().notNull().default([]),
     /** md5 of the source text and translation the score is for. */
     sourceHash: text("source_hash").notNull(),
     targetHash: text("target_hash").notNull(),

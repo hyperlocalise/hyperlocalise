@@ -18,7 +18,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
-import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  CaretDownIcon,
+  DotsThreeIcon,
+  HighlighterIcon,
+} from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,7 +47,17 @@ import {
   createWorkspaceQaReportClient,
   type ProjectQaFinding,
 } from "@/lib/qa/qa-report-client";
-import { translationQaCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
+import { translationQaFindingCheckTypes, type TranslationQaFindingCheckType } from "@/lib/qa/types";
+import type { QaAnnotationBody } from "@/lib/go-svc/go-svc-qa-report-api";
+import {
+  mqmDimensionLabel,
+  mqmSeverityLabel,
+  mqmSeverityTextClass,
+  mqmSubcategoryLabel,
+  QaMqmErrorForm,
+  type QaMqmFormValues,
+} from "./qa-mqm-error-form";
+import { qaMqmMessages as mqmMessages } from "./qa-mqm.messages";
 import { qaMessages as m } from "./qa.messages";
 import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table.messages";
 import { QaNotice } from "./qa-status";
@@ -57,8 +72,8 @@ export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "r
 };
 export function qaCheckLabel(check: string, intl: ReturnType<typeof useIntl>) {
   return intl.formatMessage(
-    (translationQaCheckTypes as readonly string[]).includes(check)
-      ? m[check as TranslationQaCheckType]
+    (translationQaFindingCheckTypes as readonly string[]).includes(check)
+      ? m[check as TranslationQaFindingCheckType]
       : m.check,
   );
 }
@@ -67,7 +82,21 @@ export function qaCheckLabel(check: string, intl: ReturnType<typeof useIntl>) {
 function findingDotClass(finding: QaFindingRow) {
   if (finding.status === "resolved") return "bg-success";
   if (finding.status === "ignored") return "bg-muted-foreground/40";
+  if (finding.mqm?.scored) {
+    if (finding.mqm.severity === "neutral") return "bg-muted-foreground/60";
+    if (finding.mqm.severity === "minor") return "bg-warning";
+    return "bg-destructive";
+  }
   return finding.severity === "error" ? "bg-destructive" : "bg-warning";
+}
+
+/** Body of a classification request from the form's values. */
+function classificationBody(values: QaMqmFormValues) {
+  return {
+    dimension: values.dimension,
+    subcategory: values.subcategory,
+    severity: values.severity,
+  };
 }
 
 function findingStatusVariant(status: QaFindingRow["status"]) {
@@ -127,6 +156,67 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       toast.error(intl.formatMessage(m.explainError));
     },
   });
+  const annotate = useMutation({
+    mutationFn: ({ anchorId, body }: { anchorId: string; body: QaAnnotationBody }) =>
+      client.qaReport.findings.annotate(organizationSlug, anchorId, body),
+    onSuccess: async () => {
+      store.closeMqmForms();
+      toast.success(intl.formatMessage(mqmMessages.errorAdded));
+      await refresh();
+    },
+    onError: () => {
+      toast.error(intl.formatMessage(mqmMessages.annotateFailed));
+    },
+  });
+  const classify = useMutation({
+    mutationFn: ({ id, values }: { id: string; values: QaMqmFormValues | "reset" }) =>
+      client.qaReport.findings.classify(
+        organizationSlug,
+        id,
+        values === "reset" ? { reset: true } : classificationBody(values),
+      ),
+    onSuccess: async () => {
+      store.closeMqmForms();
+      toast.success(intl.formatMessage(mqmMessages.classificationSaved));
+      await refresh();
+    },
+    onError: () => {
+      toast.error(intl.formatMessage(mqmMessages.classifyFailed));
+    },
+  });
+  const removeAnnotation = useMutation({
+    mutationFn: ({ finding }: { finding: QaFindingRow; restoreAnchorId: string | null }) =>
+      client.qaReport.findings.removeAnnotation(organizationSlug, finding.id),
+    onSuccess: async (_, { finding, restoreAnchorId }) => {
+      const mqm = finding.mqm;
+      // Undo marks the same error again, on the segment of another finding that stays.
+      const undo =
+        restoreAnchorId && mqm?.dimension
+          ? {
+              label: intl.formatMessage(mqmMessages.undoRemove),
+              onClick: () =>
+                annotate.mutate({
+                  anchorId: restoreAnchorId,
+                  body: {
+                    dimension: mqm.dimension!,
+                    subcategory: mqm.subcategory,
+                    severity: mqm.severity,
+                    ...(mqm.spanStart != null && mqm.spanEnd != null
+                      ? { spanStart: mqm.spanStart, spanEnd: mqm.spanEnd }
+                      : {}),
+                    comment: finding.message,
+                  },
+                }),
+            }
+          : undefined;
+      toast.success(intl.formatMessage(mqmMessages.errorRemoved), { action: undo });
+      await refresh();
+    },
+    onError: () => {
+      toast.error(intl.formatMessage(mqmMessages.removeFailed));
+    },
+  });
+  const mqmPending = annotate.isPending || classify.isPending || removeAnnotation.isPending;
   const review = useMutation({
     mutationFn: ({
       id,
@@ -299,6 +389,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             const canShowWhitespace =
               hasNotableWhitespace(first.sourceText) || hasNotableWhitespace(first.targetText);
             const showWhitespace = canShowWhitespace && store.showsWhitespace(groupId);
+            // A reviewer marks a new error on the segment of one of its reviewable findings.
+            const anchor = canPromote
+              ? rows.find(
+                  (f) => f.mqm?.scored && (f.status ?? "open") !== "resolved" && !f.needsRecheck,
+                )
+              : undefined;
             return (
               <section key={groupId} className="flex flex-col">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-3 pb-2">
@@ -321,6 +417,22 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     ) : null}
                   </div>
                   <div className="flex items-center gap-1">
+                    {anchor ? (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        aria-expanded={store.isAnnotating(groupId)}
+                        onClick={() =>
+                          store.isAnnotating(groupId)
+                            ? store.closeMqmForms()
+                            : store.startAnnotate(groupId)
+                        }
+                      >
+                        <HighlighterIcon data-icon="inline-start" />
+                        {intl.formatMessage(mqmMessages.markError)}
+                      </Button>
+                    ) : null}
                     {canShowWhitespace ? (
                       <Button
                         type="button"
@@ -365,12 +477,42 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     />
                   </div>
                 </div>
+                {anchor && store.isAnnotating(groupId) ? (
+                  <div className="mx-4 mt-3">
+                    <QaMqmErrorForm
+                      mode="annotate"
+                      targetText={first.targetText}
+                      pending={annotate.isPending}
+                      onCancel={() => store.closeMqmForms()}
+                      onSubmit={(values) =>
+                        annotate.mutate({
+                          anchorId: anchor.id,
+                          body: {
+                            ...classificationBody(values),
+                            ...(values.spanStart != null && values.spanEnd != null
+                              ? { spanStart: values.spanStart, spanEnd: values.spanEnd }
+                              : {}),
+                            comment: values.comment,
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                ) : null}
                 <div className="flex flex-col py-1.5">
                   {rows.map((finding) => {
-                    const displayMessage = humanizeQaFindingMessage(finding.message);
+                    const mqm = finding.mqm?.scored ? finding.mqm : undefined;
+                    const fromReviewer = mqm?.origin === "reviewer";
+                    const displayMessage =
+                      fromReviewer && !finding.message.trim() && mqm?.dimension
+                        ? intl.formatMessage(mqmMessages.noComment, {
+                            dimension: mqmDimensionLabel(mqm.dimension, intl),
+                          })
+                        : humanizeQaFindingMessage(finding.message);
                     const status = finding.status ?? "open";
                     const canReviewFinding =
                       canPromote && status !== "resolved" && !finding.needsRecheck;
+                    const canChangeMqm = canReviewFinding && status === "open" && Boolean(mqm);
                     return (
                       <div
                         key={finding.id}
@@ -406,19 +548,74 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                               {displayMessage}
                             </p>
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                              <span
-                                className={cn(
-                                  "font-medium",
-                                  status === "open" &&
-                                    (finding.severity === "error"
-                                      ? "text-destructive"
-                                      : "text-warning-foreground"),
-                                )}
-                              >
-                                {intl.formatMessage(m[finding.severity])}
-                              </span>
-                              <span aria-hidden className="size-0.5 rounded-full bg-current" />
-                              <span>{qaCheckLabel(finding.checkType, intl)}</span>
+                              {mqm ? (
+                                <>
+                                  <span
+                                    className={cn(
+                                      "font-medium tabular-nums",
+                                      status === "open" && mqmSeverityTextClass(mqm.severity),
+                                    )}
+                                  >
+                                    {intl.formatMessage(mqmMessages.scoreImpact, {
+                                      severity: mqmSeverityLabel(mqm.severity, intl),
+                                      points: mqm.points,
+                                    })}
+                                  </span>
+                                  {mqm.dimension ? (
+                                    <>
+                                      <span
+                                        aria-hidden
+                                        className="size-0.5 rounded-full bg-current"
+                                      />
+                                      <span>
+                                        {mqmDimensionLabel(mqm.dimension, intl)}
+                                        {mqm.subcategory
+                                          ? ` › ${mqmSubcategoryLabel(mqm.subcategory, intl)}`
+                                          : ""}
+                                      </span>
+                                    </>
+                                  ) : null}
+                                  {fromReviewer ? null : (
+                                    <>
+                                      <span
+                                        aria-hidden
+                                        className="size-0.5 rounded-full bg-current"
+                                      />
+                                      <span>{qaCheckLabel(finding.checkType, intl)}</span>
+                                    </>
+                                  )}
+                                  {mqm.origin !== "automatic" ? (
+                                    <Badge variant="outline">
+                                      {intl.formatMessage(
+                                        fromReviewer
+                                          ? mqmMessages.originReviewer
+                                          : mqmMessages.originAi,
+                                      )}
+                                    </Badge>
+                                  ) : null}
+                                  {mqm.classified && !fromReviewer ? (
+                                    <Badge variant="secondary">
+                                      {intl.formatMessage(mqmMessages.reclassified)}
+                                    </Badge>
+                                  ) : null}
+                                </>
+                              ) : (
+                                <>
+                                  <span
+                                    className={cn(
+                                      "font-medium",
+                                      status === "open" &&
+                                        (finding.severity === "error"
+                                          ? "text-destructive"
+                                          : "text-warning-foreground"),
+                                    )}
+                                  >
+                                    {intl.formatMessage(m[finding.severity])}
+                                  </span>
+                                  <span aria-hidden className="size-0.5 rounded-full bg-current" />
+                                  <span>{qaCheckLabel(finding.checkType, intl)}</span>
+                                </>
+                              )}
                               {status !== "open" ? (
                                 <Badge variant={findingStatusVariant(status)}>
                                   {intl.formatMessage(m[status])}
@@ -445,7 +642,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                                 {finding.ignoreReason}
                               </p>
                             ) : null}
-                            {displayMessage !== finding.message ? (
+                            {finding.message.trim() && displayMessage !== finding.message ? (
                               <details className="text-xs text-muted-foreground">
                                 <summary className="cursor-pointer">
                                   {intl.formatMessage(m.technicalDetails)}
@@ -485,7 +682,24 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                               {intl.formatMessage(m.undo)}
                             </Button>
                           ) : null}
-                          {canReviewFinding && status === "open" ? (
+                          {canChangeMqm && mqm ? (
+                            <QaMqmActionsMenu
+                              disabled={mqmPending}
+                              canReset={mqm.origin === "automatic" && mqm.classified}
+                              canRemove={fromReviewer}
+                              onReclassify={() => store.startClassify(finding.id)}
+                              onReset={() => classify.mutate({ id: finding.id, values: "reset" })}
+                              onRemove={() =>
+                                removeAnnotation.mutate({
+                                  finding,
+                                  restoreAnchorId:
+                                    rows.find((row) => row.id !== finding.id && row.mqm?.scored)
+                                      ?.id ?? null,
+                                })
+                              }
+                            />
+                          ) : null}
+                          {canReviewFinding && status === "open" && !fromReviewer ? (
                             <QaIgnoreMenu
                               label={intl.formatMessage(m.ignore)}
                               variant="ghost"
@@ -498,6 +712,25 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                             />
                           ) : null}
                         </div>
+                        {mqm && store.isClassifying(finding.id) ? (
+                          <QaMqmErrorForm
+                            mode="classify"
+                            targetText={finding.targetText}
+                            initial={{
+                              dimension: mqm.dimension ?? "accuracy",
+                              subcategory: mqm.subcategory,
+                              severity: mqm.severity,
+                            }}
+                            pending={classify.isPending}
+                            onCancel={() => store.closeMqmForms()}
+                            onSubmit={(values) => classify.mutate({ id: finding.id, values })}
+                            onReset={
+                              mqm.origin === "automatic" && mqm.classified
+                                ? () => classify.mutate({ id: finding.id, values: "reset" })
+                                : undefined
+                            }
+                          />
+                        ) : null}
                         {store.isIgnoring(finding.id)
                           ? ignoreForm(() =>
                               review.mutate({
@@ -535,6 +768,60 @@ const IGNORE_REASONS = [m.ignoreFalsePositive, m.ignoreIntentional, m.ignoreBran
 /** Spaces that are easy to miss: non-breaking, tabs, line breaks, doubled or at the edges. */
 function hasNotableWhitespace(text: string) {
   return /[\u00a0\t\r\n]| {2}|^\s|\s$/.test(text);
+}
+
+/** A finding's MQM actions: change its type or severity, reset it, or remove a reviewer's error. */
+function QaMqmActionsMenu({
+  disabled,
+  canReset,
+  canRemove,
+  onReclassify,
+  onReset,
+  onRemove,
+}: {
+  disabled: boolean;
+  canReset: boolean;
+  canRemove: boolean;
+  onReclassify: () => void;
+  onReset: () => void;
+  onRemove: () => void;
+}) {
+  const intl = useIntl();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={disabled}
+            aria-label={intl.formatMessage(mqmMessages.moreActions)}
+          />
+        }
+      >
+        <DotsThreeIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto">
+        <DropdownMenuItem onClick={onReclassify}>
+          {intl.formatMessage(mqmMessages.reclassify)}
+        </DropdownMenuItem>
+        {canReset ? (
+          <DropdownMenuItem onClick={onReset}>
+            {intl.formatMessage(mqmMessages.resetClassification)}
+          </DropdownMenuItem>
+        ) : null}
+        {canRemove ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={onRemove}>
+              {intl.formatMessage(mqmMessages.removeError)}
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 function QaIgnoreMenu({

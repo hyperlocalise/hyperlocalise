@@ -24,6 +24,9 @@ import {
   qaFindingsChartConfig,
 } from "@/components/qa/qa-overview-cards";
 import { qaOverviewMessages as overviewMessages } from "@/components/qa/qa-overview.messages";
+import { mqmDimensionLabel } from "@/components/qa/qa-mqm-error-form";
+import { qaMqmMessages as mqmMessages } from "@/components/qa/qa-mqm.messages";
+import { mqmDimensions } from "@/lib/qa/mqm";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
 
 import { qaProjectMessages as messages } from "../qa-project.messages";
@@ -67,6 +70,13 @@ export function QaProjectOverview({
   const selectedScan = intl.formatMessage(messages.selectedScanDetail);
   const quality = report.summary.quality;
   const estimation = report.summary.estimation;
+  // Penalty points per MQM dimension, largest first, in the catalogue's order on ties.
+  const dimensions = quality
+    ? mqmDimensions
+        .map((dimension) => [dimension, quality.penaltyByDimension[dimension] ?? 0] as const)
+        .filter(([, points]) => points > 0)
+        .toSorted(([, a], [, b]) => b - a)
+    : [];
   const failingLocales = quality
     ? Object.values(quality.byLocale).filter((locale) => !locale.passed).length
     : 0;
@@ -171,6 +181,23 @@ export function QaProjectOverview({
               findings,
             }))}
           />
+          {quality ? (
+            <QaBarChartCard
+              title={intl.formatMessage(mqmMessages.byDimensionTitle)}
+              series={{
+                points: {
+                  label: intl.formatMessage(mqmMessages.pointsSeries),
+                  color: "var(--chart-2)",
+                },
+              }}
+              total={dimensions.length}
+              rows={dimensions.map(([dimension, points]) => ({
+                id: dimension,
+                label: mqmDimensionLabel(dimension, intl),
+                points,
+              }))}
+            />
+          ) : null}
         </>
       }
     />

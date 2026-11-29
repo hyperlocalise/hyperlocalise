@@ -531,6 +531,10 @@
     "defaultMessage": "Tasks with review steps, and vendor teams.",
     "description": "Compare table Lokalise cell for review workflow and vendors"
   },
+  "+ar4usMDEu": {
+    "defaultMessage": "Comment",
+    "description": "QA review: label of the optional comment on a marked MQM error"
+  },
   "+auDy+Mwce": {
     "defaultMessage": "—",
     "description": "Placeholder when a usage feature has no reset date"
@@ -687,6 +691,10 @@
     "defaultMessage": "Lines set to post-edit pricing are estimated from memory match; pay is by how much the text changes.",
     "description": "Printed quote note when a rate line pays by post-edit band"
   },
+  "+n0DVRtpUr": {
+    "defaultMessage": "Untranslated",
+    "description": "MQM accuracy subcategory"
+  },
   "+nKpOXtDzW": {
     "defaultMessage": "Reviewer type",
     "description": "Human Approval reviewer type field"
@@ -798,6 +806,10 @@
   "+wsFK+FHmB": {
     "defaultMessage": "Unable to upload {filename}.",
     "description": "Toast when a guideline document upload fails"
+  },
+  "+x1yL5xC9e": {
+    "defaultMessage": "Unintelligible",
+    "description": "MQM linguistic subcategory"
   },
   "+xOXD4ARmA": {
     "defaultMessage": "Connect GitHub for pull request reviews, localization fixes, and repository context.",
@@ -1503,6 +1515,10 @@
     "defaultMessage": "Translation & Content Editor behavior",
     "description": "Content Editor settings section title"
   },
+  "/nSzSNGr4o": {
+    "defaultMessage": "Marked: “{text}”",
+    "description": "QA review: the words a reviewer selected for an MQM error"
+  },
   "/nx22k5ZH5": {
     "defaultMessage": "From git push to translated, checked, and merged",
     "description": "github-release-localisation use case page: guide › title"
@@ -2126,6 +2142,10 @@
   "0TcJqBNCM4": {
     "defaultMessage": "Is Jira available now?",
     "description": "Jira integration FAQ about availability"
+  },
+  "0U4xdwghvc": {
+    "defaultMessage": "Errors by severity",
+    "description": "QA overview: list of MQM error counts per severity"
   },
   "0UO1BREBTM": {
     "defaultMessage": "Accepting…",
@@ -4055,6 +4075,10 @@
     "defaultMessage": "Manage billing",
     "description": "Permission row for managing billing"
   },
+  "2mQtp6qhAf": {
+    "defaultMessage": "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and MQM quality scoring. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Smartling page"
+  },
   "2mcGAlQ7te": {
     "defaultMessage": "No pending actions right now. Start a new request or browse projects when you’re ready to continue.",
     "description": "Dashboard hero description when there are no pending actions"
@@ -4451,6 +4475,10 @@
     "defaultMessage": "The design link could not be saved.",
     "description": "Error when saving a string's design link fails"
   },
+  "3Fs5ILIOD+": {
+    "defaultMessage": "Could not add the error. Run a new scan if the translation changed, then try again.",
+    "description": "QA review: marking an MQM error failed"
+  },
   "3Fwkb+iT9m": {
     "defaultMessage": "Search documents",
     "description": "Accessible label for the Sanity document search field"
@@ -4670,10 +4698,6 @@
   "3XuC0y19/o": {
     "defaultMessage": "Copy localized with brand glossary",
     "description": "Canva workflow step label"
-  },
-  "3YA67FR379": {
-    "defaultMessage": "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment gets an AI quality estimate, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page"
   },
   "3YLVJ7RPgz": {
     "defaultMessage": "Languages",
@@ -4995,6 +5019,10 @@
     "defaultMessage": "Source upload",
     "description": "Catalog title for the source upload trigger node"
   },
+  "3vCrFo/ThN": {
+    "defaultMessage": "Critical",
+    "description": "MQM severity: critical"
+  },
   "3vjWR/XxKD": {
     "defaultMessage": "Save pricing",
     "description": "Button that saves a step's pricing"
@@ -5198,6 +5226,10 @@
   "47LR6Yvx6z": {
     "defaultMessage": "US workspaces use api.customer.io, EU workspaces use api-eu.customer.io. The region must match the workspace that issued the key.",
     "description": "Hint describing Iterable regions"
+  },
+  "47ccWh7dtf": {
+    "defaultMessage": "Register or tone",
+    "description": "MQM style subcategory: formal or informal register"
   },
   "47f6OyGEXm": {
     "defaultMessage": "Active",
@@ -6351,6 +6383,10 @@
     "defaultMessage": "Cache",
     "description": "Label for cached input token usage in the context hover card"
   },
+  "5R/PQ3q2ub": {
+    "defaultMessage": "Inconsistent term",
+    "description": "MQM terminology subcategory"
+  },
   "5RYXpxJmvr": {
     "defaultMessage": "Workspace",
     "description": "Sidebar group label for workspace navigation items"
@@ -6362,6 +6398,10 @@
   "5SIKU9pq2Z": {
     "defaultMessage": "Contextual",
     "description": "Marketing homepage auditContextualTitle"
+  },
+  "5SLf+f9cVW": {
+    "defaultMessage": "Omission",
+    "description": "MQM accuracy subcategory: content missing from the translation"
   },
   "5SlpWPp/9C": {
     "defaultMessage": "Localised · {locale}",
@@ -7491,6 +7531,10 @@
     "defaultMessage": "Creator user ID",
     "description": "Placeholder for the creator user ID filter"
   },
+  "6w9sbsGLZH": {
+    "defaultMessage": "Back to check default",
+    "description": "QA review: puts an automatic finding back on its default MQM classification"
+  },
   "6wDuyq0cpl": {
     "defaultMessage": "Placeholder {index} name",
     "description": "Accessible label for a text placeholder name"
@@ -7799,6 +7843,10 @@
     "defaultMessage": "e.g. Keep speaker notes concise and preserve slide layout.",
     "description": "Placeholder for AI prompt when generating a translated presentation in CAT file view"
   },
+  "7FSwru2tpt": {
+    "defaultMessage": "These words are not in the translation.",
+    "description": "QA review: the words a reviewer typed are not in the translation"
+  },
   "7FcKwKURVD": {
     "defaultMessage": "The same idea is adapted for Korea and launched as a new test, with no new engineering work.",
     "description": "market-experimentation use case page: scenario › events › #4 › body"
@@ -7926,6 +7974,10 @@
   "7QQUiWq0U1": {
     "defaultMessage": "Content Management API token",
     "description": "Label for the Contentful Management API token field"
+  },
+  "7QoYppZnKq": {
+    "defaultMessage": "Broken link",
+    "description": "MQM design and markup subcategory: link or cross-reference"
   },
   "7RS87zrk8d": {
     "defaultMessage": "Watch",
@@ -8390,6 +8442,10 @@
   "80q2Tu4cAP": {
     "defaultMessage": "Project branching with merge.",
     "description": "Compare table Lokalise cell for version branches"
+  },
+  "81D2TnE4L/": {
+    "defaultMessage": "Grammar, spelling, punctuation or other rules of the target language.",
+    "description": "Explains the MQM linguistic conventions dimension to a reviewer"
   },
   "81G0AUQjbU": {
     "defaultMessage": "Clear",
@@ -9635,6 +9691,10 @@
     "defaultMessage": "It runs in every language",
     "description": "Proof point 2 title for the agents automation product page"
   },
+  "9RI9q5nn76": {
+    "defaultMessage": "The meaning differs from the source: wrong, added, missing or untranslated.",
+    "description": "Explains the MQM accuracy dimension to a reviewer"
+  },
   "9RTjpQWqfc": {
     "defaultMessage": "Cancel",
     "description": "Multilingual table shortcut: Escape discards the edit"
@@ -10126,6 +10186,10 @@
   "A+saX6e160": {
     "defaultMessage": "Localised",
     "description": "Image viewer: targetView"
+  },
+  "A/8lYORA8p": {
+    "defaultMessage": "The meaning is intact; a reader would barely notice.",
+    "description": "Explains the MQM minor severity"
   },
   "A/WlUY8Nlp": {
     "defaultMessage": "Glossary exported",
@@ -10839,6 +10903,10 @@
     "defaultMessage": "Search items",
     "description": "Accessible label for the HubSpot item search field"
   },
+  "AtwN62jPZ5": {
+    "defaultMessage": "Textual conventions",
+    "description": "MQM linguistic subcategory"
+  },
   "AuCHneqNSE": {
     "defaultMessage": "Save this automation to get a public chat URL.",
     "description": "Hint shown before a web chat automation has been saved"
@@ -11119,6 +11187,10 @@
     "defaultMessage": "User",
     "description": "Human Approval user reviewer option"
   },
+  "BCAO12CJhw": {
+    "defaultMessage": "Audience fit",
+    "description": "MQM error dimension: audience appropriateness"
+  },
   "BCYAAWW4I+": {
     "defaultMessage": "Update payment methods, review invoices, and manage subscription billing details.",
     "description": "Billing portal card description"
@@ -11226,6 +11298,10 @@
   "BJpPKh03Ub": {
     "defaultMessage": "Guidelines",
     "description": "Link from Content Studio to the Guidelines product page"
+  },
+  "BJrKpSU1pq": {
+    "defaultMessage": "Words with the error",
+    "description": "QA review: label of the field holding the words a reviewer marked as an MQM error"
   },
   "BK7MTjV8FM": {
     "defaultMessage": "Integration",
@@ -11698,6 +11774,10 @@
   "Bw5wacO4vp": {
     "defaultMessage": "Job changed",
     "description": "Trigger label for a workflow started when a job changes, in the automations list"
+  },
+  "Bw7aqMqP17": {
+    "defaultMessage": "Optional: what is wrong, or a better wording",
+    "description": "QA review: placeholder of the comment on a marked MQM error"
   },
   "BwFeyGC6BN": {
     "defaultMessage": "Designers and marketers can work from design tool plugins, so copy fits layouts early.",
@@ -13103,6 +13183,10 @@
     "defaultMessage": "Does this German CTA follow our brand guidelines? \"Nutzen Sie unsere innovative Plattform\"",
     "description": "User prompt in brand chat mock"
   },
+  "DYkX160PDs": {
+    "defaultMessage": "Grammar",
+    "description": "MQM linguistic subcategory"
+  },
   "DZ8tm3n3xg": {
     "defaultMessage": "Prompt",
     "description": "AI node prompt field label"
@@ -13599,6 +13683,10 @@
     "defaultMessage": "Yes, to research it. You can verify with a DNS TXT record, an HTML file, or a meta tag. A hostname can be verified by one organization at a time.",
     "description": "market-entry use case FAQ answer 4"
   },
+  "ECceKk3Jns": {
+    "defaultMessage": "Clear",
+    "description": "QA review: clears the marked words of an MQM error"
+  },
   "ECeu9B3gSM": {
     "defaultMessage": "Hyperlocalise AI",
     "description": "AI key type: calls through Hyperlocalise, which use plan credit"
@@ -13671,6 +13759,10 @@
     "defaultMessage": "See full pricing details",
     "description": "Marketing homepage pricingLink"
   },
+  "EIp91mZ8Ky": {
+    "defaultMessage": "Add error",
+    "description": "QA review: saves a marked MQM error"
+  },
   "EIpgZS0MVO": {
     "defaultMessage": "Every hour",
     "description": "Schedule option: the project syncs every hour"
@@ -13714,6 +13806,10 @@
   "EKx1s7RxNY": {
     "defaultMessage": "via {name} ({prefix})",
     "description": "Shows the API key name and prefix used to perform an activity"
+  },
+  "EKx90g+fBY": {
+    "defaultMessage": "Addition",
+    "description": "MQM accuracy subcategory: content not in the source"
   },
   "EKyvEH55l4": {
     "defaultMessage": "Findings not listed under a criterion above.",
@@ -14083,6 +14179,10 @@
     "defaultMessage": "How it works",
     "description": "Heading for the integration how-it-works section"
   },
+  "Ehgdj3JYW/": {
+    "defaultMessage": "Inconsistent style",
+    "description": "MQM style subcategory"
+  },
   "Eht1NQ/XrA": {
     "defaultMessage": "Could not update this document.",
     "description": "Error when updating a guideline document fails"
@@ -14123,6 +14223,10 @@
     "defaultMessage": "Turn translation blockers into Linear issues",
     "description": "Linear integration marketing page headline"
   },
+  "ElbR/TW7WO": {
+    "defaultMessage": "Not specified",
+    "description": "QA review: no MQM subcategory chosen"
+  },
   "ElbbeOt+Ym": {
     "defaultMessage": "Search members",
     "description": "Placeholder of the pick assignee people search"
@@ -14150,6 +14254,10 @@
   "EnCRI8W5Qd": {
     "defaultMessage": "Choose which projects to sync and set the default branch for localization context.",
     "description": "GitLab setup step description"
+  },
+  "EnOjgospJ2": {
+    "defaultMessage": "{severity} · {points, plural, =0 {no points} one {# point} other {# points}}",
+    "description": "QA review: a finding's MQM severity and the points it costs"
   },
   "EnR+0v6FUm": {
     "defaultMessage": "Search by name or paste a channel ID",
@@ -14458,6 +14566,10 @@
   "FA90V8BUuU": {
     "defaultMessage": "Wire the steps to retry from Attempt, and carry on from Succeeded or Exhausted.",
     "description": "Validation issue for invalid retry graph"
+  },
+  "FAJdwDppke": {
+    "defaultMessage": "Overtranslation",
+    "description": "MQM accuracy subcategory: more specific than the source"
   },
   "FAXvnzJ8Wm": {
     "defaultMessage": "Creating…",
@@ -14911,6 +15023,10 @@
     "defaultMessage": "Search",
     "description": "Accessible label for the jobs list search field"
   },
+  "FgqVQhj9hg": {
+    "defaultMessage": "A term is wrong, or differs from the glossary or the rest of the text.",
+    "description": "Explains the MQM terminology dimension to a reviewer"
+  },
   "FhEjxRttwc": {
     "defaultMessage": "Keyboard shortcuts",
     "description": "Overflow menu item that opens the keyboard shortcuts dialog"
@@ -15091,6 +15207,10 @@
     "defaultMessage": "Pull keyword and ranking data into Hyperlocalise for search-informed translation.",
     "description": "Semrush capability description"
   },
+  "FwUaIXyQyn": {
+    "defaultMessage": "Date format",
+    "description": "MQM locale convention subcategory"
+  },
   "Fx/7PrGw0Y": {
     "defaultMessage": "{share} kept unchanged",
     "description": "Detail under the finished card: the share of finished work people kept as they were given it"
@@ -15250,6 +15370,10 @@
   "G8NgjmMOFE": {
     "defaultMessage": "Then run {command} to authenticate.",
     "description": "Next step after adding the Hyperlocalise MCP server in Codex"
+  },
+  "G8RO8bHtXt": {
+    "defaultMessage": "Style",
+    "description": "MQM error dimension: style"
   },
   "G8T1FYb+cF": {
     "defaultMessage": "Time logged",
@@ -15627,6 +15751,10 @@
     "defaultMessage": "Contentful",
     "description": "Automation run trigger source label for Contentful-triggered runs"
   },
+  "GdxcIXz+9C": {
+    "defaultMessage": "Character encoding",
+    "description": "MQM linguistic subcategory: garbled characters"
+  },
   "GeD3IIa8Fg": {
     "defaultMessage": "Update the metadata stored with this project.",
     "description": "Description of the edit project dialog"
@@ -15682,6 +15810,10 @@
   "GhoCtaHiLJ": {
     "defaultMessage": "QA scan failed",
     "description": "QA scan failure heading"
+  },
+  "Ghr98UHA4Q": {
+    "defaultMessage": "Cancel",
+    "description": "QA review: closes the MQM error form"
   },
   "GhvFdhdrp/": {
     "defaultMessage": "Attach product context",
@@ -16018,6 +16150,10 @@
   "H0xjCkZBLy": {
     "defaultMessage": "New headline",
     "description": "Hyperlab mock UI experiment variant label"
+  },
+  "H1IaDl9v2X": {
+    "defaultMessage": "Mark an error",
+    "description": "QA review: opens the form to mark an MQM error in a translation"
   },
   "H1kAb9fqeL": {
     "defaultMessage": "Ignore",
@@ -17119,6 +17255,10 @@
     "defaultMessage": "String history and activity reports.",
     "description": "Compare table Crowdin cell for audit trail"
   },
+  "IXP5LyUAlO": {
+    "defaultMessage": "Wrong term",
+    "description": "MQM terminology subcategory"
+  },
   "IZNNOIJHQD": {
     "defaultMessage": "Search tasks",
     "description": "Placeholder of the task search box"
@@ -17126,6 +17266,10 @@
   "IZpDsIW2Wt": {
     "defaultMessage": "Rate (USD)",
     "description": "Column heading: the rate"
+  },
+  "IaCrD12fkn": {
+    "defaultMessage": "Mistranslation",
+    "description": "MQM accuracy subcategory"
   },
   "IaGMAEBgFR": {
     "defaultMessage": "Brand-voice and claims PDFs stay in Google Drive. Agents cite the clause when they flag a draft.",
@@ -17895,6 +18039,10 @@
     "defaultMessage": "Enable",
     "description": "Button that enables a webhook endpoint"
   },
+  "JRlnpTTnjn": {
+    "defaultMessage": "Classification saved. The score is updated.",
+    "description": "QA review: toast after changing an MQM classification"
+  },
   "JRvO1zUFRY": {
     "defaultMessage": "Reading {detail}",
     "description": "Live explore status when the agent is reading a named file"
@@ -18310,6 +18458,10 @@
   "K/6LHyFXoo": {
     "defaultMessage": "App and website localisation, help centres, paid campaigns, lifecycle email and new-market launches.",
     "description": "Marketing homepage useCasesBody"
+  },
+  "K/Advaqqab": {
+    "defaultMessage": "Design and markup",
+    "description": "MQM error dimension: design and markup (tags, layout, truncation)"
   },
   "K/RE570kd/": {
     "defaultMessage": "Keep launch work beside the rest of your product pipeline.",
@@ -18763,6 +18915,10 @@
     "defaultMessage": "Locale",
     "description": "Pick assignee input: the locale of the work being routed"
   },
+  "KZDkAG0zXs": {
+    "defaultMessage": "More actions for this finding",
+    "description": "QA review: accessible label of a finding's actions menu"
+  },
   "KZhZYT6je6": {
     "defaultMessage": "Execution inputs",
     "description": "Merge execution input list"
@@ -19022,6 +19178,10 @@
   "KzyWBbcmTH": {
     "defaultMessage": "Could not update watch settings",
     "description": "Toast shown when watch or unwatch fails"
+  },
+  "L+EF93kisd": {
+    "defaultMessage": "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment is scored with MQM: AI marks each error by type and severity, and reviewers can add or reclassify errors. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page"
   },
   "L+YqXrfYaG": {
     "defaultMessage": "Overwrite Sanity drafts when the remote target is newer.",
@@ -20067,10 +20227,6 @@
     "defaultMessage": "Select all loaded",
     "description": "Bulk action to select every issue in the current loaded list"
   },
-  "MC7M/wi3wt": {
-    "defaultMessage": "Score each scan out of 100. Every finding costs points per source word: minor 1, major 5, critical 25. A language passes when it reaches the threshold and has no critical finding. Run QA steps in workflows pass or fail on this score.",
-    "description": "Project QA settings: help text for MQM quality scoring"
-  },
   "MCViSbp0Sq": {
     "defaultMessage": "Run a scheduled compliance check on medical device labelling and IFU translations. Compare locales against approved terminology, flag missing translations for regulated markets, check unit and warning phrase consistency, then report blockers for review. Do not publish.",
     "description": "Sample agent instructions in the marketing automation editor mock"
@@ -20595,6 +20751,10 @@
     "defaultMessage": "Unlock in {language}",
     "description": "Bulk action in the multilingual table: unlock the selected strings' translations in one language"
   },
+  "MpJwGzfY1m": {
+    "defaultMessage": "Tag or placeholder",
+    "description": "MQM design and markup subcategory: markup tag"
+  },
   "Mpd2ZhrVg/": {
     "defaultMessage": "Choose an API key.",
     "description": "Validation error when Figma API key is missing"
@@ -20798,6 +20958,10 @@
   "N25DNkeGO9": {
     "defaultMessage": "{count, plural, one {# event type} other {# event types}}",
     "description": "Trigger label showing how many activity log event types are selected"
+  },
+  "N2VB+3aJYb": {
+    "defaultMessage": "Error removed. The score is updated.",
+    "description": "QA review: toast after removing a marked MQM error"
   },
   "N2We5fPLw6": {
     "defaultMessage": "Translate blog posts to new locales",
@@ -21823,6 +21987,10 @@
     "defaultMessage": "Add queries from keyword research, or paste them here.",
     "description": "Empty rank tracking description"
   },
+  "OEh1ZrUt5c": {
+    "defaultMessage": "Penalty points",
+    "description": "QA overview: chart series of MQM penalty points"
+  },
   "OF4drUQGOe": {
     "defaultMessage": "Push to Customer.io",
     "description": "Title of the Content editor dialog for choosing Customer.io messages to push"
@@ -22519,6 +22687,10 @@
     "defaultMessage": "Last 7 days",
     "description": "Activity log range option for the last 7 days"
   },
+  "P5VrvvBpe9": {
+    "defaultMessage": "Awkward",
+    "description": "MQM style subcategory"
+  },
   "P5XvEFNu8x": {
     "defaultMessage": "No mapped emails",
     "description": "Empty state when a Loops automation has no mapped emails"
@@ -22751,6 +22923,10 @@
     "defaultMessage": "Always on",
     "description": "Hyperlab mock UI flag kind badge"
   },
+  "PKeCCC91x+": {
+    "defaultMessage": "Phone number format",
+    "description": "MQM locale convention subcategory"
+  },
   "PLauAF+cPB": {
     "defaultMessage": "View only",
     "description": "Badge shown when the user can view but not manage a connected integration"
@@ -22858,10 +23034,6 @@
   "PVGWkq3I0n": {
     "defaultMessage": "Copy from",
     "description": "Label for the branch to clone from"
-  },
-  "PVPfNtHcQQ": {
-    "defaultMessage": "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an AI quality estimate, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the DeepL page"
   },
   "PVV5kzeiKe": {
     "defaultMessage": "Chat string translation",
@@ -23231,6 +23403,10 @@
     "defaultMessage": "cancelled a linked domain claim",
     "description": "Action for a linked domain cancellation activity"
   },
+  "PyGKcd9LKN": {
+    "defaultMessage": "Spelling",
+    "description": "MQM linguistic subcategory"
+  },
   "PynZYcq/3Y": {
     "defaultMessage": "Claims, disclosures, and market-specific legal guardrails",
     "description": "Guideline mock UI compliance use case description"
@@ -23338,6 +23514,10 @@
   "Q5K0waga7c": {
     "defaultMessage": "One workspace connection",
     "description": "Bitbucket capability title"
+  },
+  "Q5LrjwdY4X": {
+    "defaultMessage": "Truncated or too long",
+    "description": "MQM design and markup subcategory: truncation or text expansion"
   },
   "Q5whbwkMF+": {
     "defaultMessage": "Translation agent is running",
@@ -24967,6 +25147,10 @@
     "defaultMessage": "Unable to save source text",
     "description": "Error when saving the edited source text fails"
   },
+  "S9OLmM0VPw": {
+    "defaultMessage": "Offensive",
+    "description": "MQM audience appropriateness subcategory"
+  },
   "S9c343DyDX": {
     "defaultMessage": "Word counts",
     "description": "Reports tab: words by match band"
@@ -25111,6 +25295,10 @@
     "defaultMessage": "Project Glossary",
     "description": "Link to the source glossary for a CAT concept"
   },
+  "SM724Ff8ZC": {
+    "defaultMessage": "Unsuitable for readers",
+    "description": "MQM audience appropriateness subcategory: end-user suitability"
+  },
   "SNl5ipNJ6A": {
     "defaultMessage": "Unlimited",
     "description": "Matrix cell value for unlimited plan limits"
@@ -25250,6 +25438,10 @@
   "SYif6eHng+": {
     "defaultMessage": "Search a phrase",
     "description": "Document editor: concordance search input placeholder"
+  },
+  "SZSgVWcT8w": {
+    "defaultMessage": "{points, plural, =0 {No points} one {# point} other {# points}}",
+    "description": "QA review: penalty points an MQM severity costs"
   },
   "SZSj4CdCev": {
     "defaultMessage": "Translation status is invisible to the build.",
@@ -25534,6 +25726,10 @@
   "SusA/f3CfU": {
     "defaultMessage": "No Hyperlocalise jobs found for this project yet.",
     "description": "Empty state for native jobs in a project"
+  },
+  "SvG+srkb2A": {
+    "defaultMessage": "Should not be translated",
+    "description": "MQM accuracy subcategory: translated content that must stay as is"
   },
   "SwaFbJXUb9": {
     "defaultMessage": "Deleted task",
@@ -26135,6 +26331,10 @@
     "defaultMessage": "Tracked keywords",
     "description": "Metric label for tracked keywords"
   },
+  "TaT1roU0Uj": {
+    "defaultMessage": "Minor",
+    "description": "MQM severity: minor"
+  },
   "TaVUffauIB": {
     "defaultMessage": "Translation QA",
     "description": "Project QA page title"
@@ -26438,6 +26638,10 @@
   "TwbSmJXrM3": {
     "defaultMessage": "Review timeline",
     "description": "Video refinement workspace: timeline"
+  },
+  "TwmdWkBj1D": {
+    "defaultMessage": "Score each scan out of 100 with MQM. Every finding is an error with a type and a severity, and costs points per source word: neutral 0, minor 1, major 5, critical 25. Reviewers can mark errors in a translation themselves and change a finding's type or severity; the score updates at once. A language passes when it reaches the threshold and has no critical error. Run QA steps in workflows pass or fail on this score.",
+    "description": "Project QA settings: help text for MQM quality scoring"
   },
   "TxLzteAQOy": {
     "defaultMessage": "Translated and checked",
@@ -27271,6 +27475,10 @@
     "defaultMessage": "Language file paths",
     "description": "Path template setting on the content sync action"
   },
+  "UwXYwFlzcx": {
+    "defaultMessage": "Error added. The score is updated.",
+    "description": "QA review: toast after marking an MQM error"
+  },
   "UxD7Hy8Ypk": {
     "defaultMessage": "Refresh data",
     "description": "Refresh provider-backed Overview"
@@ -27775,10 +27983,6 @@
     "defaultMessage": "Enterprises running large translation programmes across software and documents, often with several vendors.",
     "description": "Compare page 'best for' line describing who Phrase suits"
   },
-  "VTASz0PXM4": {
-    "defaultMessage": "In project QA scans, AI scores every translated segment from 0 to 100. Segments scored below the project's estimation threshold become findings, so they count toward the quality score and can route work to human review. Unchanged segments reuse their earlier score. If the estimator stops part-way, older estimate findings stay open and the scan notes that estimates were incomplete.",
-    "description": "Help for the quality estimate QA check in project settings"
-  },
   "VTNiq0wxG3": {
     "defaultMessage": "Choose a TMS project",
     "description": "Title prompting the user to select a TMS project for live glossaries"
@@ -28111,6 +28315,10 @@
     "defaultMessage": "Deleting…",
     "description": "Button text while a time entry is deleted"
   },
+  "VwnfeEpAWI": {
+    "defaultMessage": "Shortcut key",
+    "description": "MQM locale convention subcategory"
+  },
   "VwyLcxtAEG": {
     "defaultMessage": "Copy manifest URL",
     "description": "Button to copy the public manifest URL"
@@ -28158,6 +28366,10 @@
   "VzEu1cp3Je": {
     "defaultMessage": "Glossary exported with {count} metadata warnings",
     "description": "Toast after an export with representational warnings"
+  },
+  "VzFNnzTsHg": {
+    "defaultMessage": "In project QA scans, AI reviews every translated segment the way an MQM reviewer would: it marks each error's words with a dimension and severity, and scores the segment from 0 to 100. Each marked error becomes a finding that counts toward the quality score. A segment scored below the project's estimation threshold with no marked error gets one finding for the whole segment. Unchanged segments reuse their earlier review. If the estimator stops part-way, older estimate findings stay open and the scan notes that estimates were incomplete.",
+    "description": "Help for the quality estimate QA check in project settings"
   },
   "VzLClJsLg0": {
     "defaultMessage": "Import bilingual file",
@@ -28911,6 +29123,10 @@
     "defaultMessage": "Jobs",
     "description": "App shell breadcrumb title for the jobs page"
   },
+  "WzSXpJI0Jl": {
+    "defaultMessage": "{dimension} error",
+    "description": "QA review: fallback text of a reviewer's MQM error with no comment"
+  },
   "WzUY9jOFxo": {
     "defaultMessage": "Keep Every Help Article Current in Every Language | Hyperlocalise",
     "description": "Page title for the help-center-localisation use case"
@@ -29099,10 +29315,6 @@
     "defaultMessage": "Give product and engineering teams visibility into localization blockers.",
     "description": "Jira capability description"
   },
-  "XAoJ4OX+Hl": {
-    "defaultMessage": "Hyperlocalise is a complete TMS with projects, an editor, translation memory, glossaries, branches and AI quality estimates. Your own agencies and reviewers work in it directly, limited to their languages. Developers get signed webhooks, pull request checks and a web OTA SDK, and translators can ask an AI that reads your repository. It connects to Smartling if you already use it.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Smartling page"
-  },
   "XAv/tvkT+9": {
     "defaultMessage": "Customer engagement",
     "description": "Integrations page section heading for customer engagement tools"
@@ -29214,6 +29426,10 @@
   "XK7JWFwGaI": {
     "defaultMessage": "{date} · {summary}",
     "description": "Project QA scan picker option with the scan date and its result"
+  },
+  "XK9KRqSJsS": {
+    "defaultMessage": "Time format",
+    "description": "MQM locale convention subcategory"
   },
   "XL3HPQrRJ1": {
     "defaultMessage": "This document has no readable text yet.",
@@ -29602,6 +29818,10 @@
   "XmHitYF7Or": {
     "defaultMessage": "{filter}: {value}",
     "description": "A chosen Reports filter shown as a chip: the filter's name, then its value"
+  },
+  "XmSNeryetr": {
+    "defaultMessage": "Accuracy",
+    "description": "MQM error dimension: meaning differs from the source"
   },
   "XmU4CaA6mz": {
     "defaultMessage": "Localization queue prioritized",
@@ -30002,10 +30222,6 @@
   "YDpITGOpDT": {
     "defaultMessage": "Unassigned",
     "description": "Assignee picker option to clear the assignee"
-  },
-  "YDrQ3rX2+0": {
-    "defaultMessage": "Projects, an editor, translation memory, glossaries, branches, AI quality estimates, review tasks, vendor access and rate cards.",
-    "description": "Compare page description of the complete TMS strength on TMS pages"
   },
   "YEHmCLlYeR": {
     "defaultMessage": "AI Engine",
@@ -30455,6 +30671,10 @@
     "defaultMessage": "Send localized transactional email through SendGrid.",
     "description": "SendGrid integration description on the integrations page"
   },
+  "YoTY0fEBfF": {
+    "defaultMessage": "Correct but awkward, unidiomatic, off-brand or in the wrong register.",
+    "description": "Explains the MQM style dimension to a reviewer"
+  },
   "YoXNaqtoVz": {
     "defaultMessage": "Iris adapts on-screen text, subtitles, and voice for each market, then checks every locale before you publish.",
     "description": "Description for the Iris video on the global campaigns use case page"
@@ -30874,6 +31094,10 @@
   "ZLzz9IvUdj": {
     "defaultMessage": "Automations and inbound MCP agents can list accounts, inspect the ads tree, and create ads or campaigns.",
     "description": "Zernio capability description"
+  },
+  "ZM4H6e+a9o": {
+    "defaultMessage": "Language",
+    "description": "MQM error dimension: linguistic conventions (grammar, spelling, punctuation)"
   },
   "ZM4eC/SiqK": {
     "defaultMessage": "Unable to verify this channel right now. Try again.",
@@ -31446,6 +31670,10 @@
   "a/+dadHTfX": {
     "defaultMessage": "Mark a project as medical, legal or financial, and changed doses, defined terms or amounts count as severe and everything goes to human review. Connect the policy library legal keeps in Google Drive, Notion or SharePoint, and every draft is checked against it, with publishing held until an owner signs off.",
     "description": "Compare page FAQ answer for Hyperlocalise vs Phrase"
+  },
+  "a/2EcZNbGs": {
+    "defaultMessage": "Undo",
+    "description": "QA review: toast action that marks a removed MQM error again"
   },
   "a/ZzE1agR3": {
     "defaultMessage": "Create issues for this page",
@@ -32191,6 +32419,10 @@
     "defaultMessage": "Remove memories tool",
     "description": "Accessible label to remove the knowledge memories tool"
   },
+  "ay9i4APaar": {
+    "defaultMessage": "No words marked: the error is for the whole segment.",
+    "description": "QA review: the MQM error applies to the whole segment, with no words marked"
+  },
   "ayQm+lJH/B": {
     "defaultMessage": "{hour}:00",
     "description": "Option label for a scheduled automation hour"
@@ -32338,6 +32570,10 @@
   "b5I27EcBHD": {
     "defaultMessage": "Resets {date}",
     "description": "Usage row showing the next reset date for a billing feature"
+  },
+  "b5bAm1Fh7F": {
+    "defaultMessage": "Undertranslation",
+    "description": "MQM accuracy subcategory: less specific than the source"
   },
   "b6B/tBg1a5": {
     "defaultMessage": "Sign in to workspace",
@@ -32919,6 +33155,10 @@
     "defaultMessage": "Authorize Hyperlocalise to access your Canva account from workspace Integrations.",
     "description": "Canva setup step description"
   },
+  "bkGejUNCYB": {
+    "defaultMessage": "Dates, numbers, currency, units, addresses or phone numbers in the wrong format.",
+    "description": "Explains the MQM locale conventions dimension to a reviewer"
+  },
   "bkTMYJXmVj": {
     "defaultMessage": "Search integrations",
     "description": "Placeholder for the integrations marketplace search field"
@@ -33419,6 +33659,10 @@
     "defaultMessage": "Translation intent",
     "description": "Accessible label for translation intent markdown content"
   },
+  "cRd0QovoqC": {
+    "defaultMessage": "Cultural reference",
+    "description": "MQM audience appropriateness subcategory"
+  },
   "cRg9/fMFSw": {
     "defaultMessage": "Something went wrong while auditing this domain. You can retry safely.",
     "description": "Body when a public localisation audit fails"
@@ -33718,6 +33962,10 @@
   "cqUF7piMT2": {
     "defaultMessage": "Start your team in minutes. No credit card required.",
     "description": "Guideline mock UI after copy example"
+  },
+  "cqX4+FFwAl": {
+    "defaultMessage": "Projects, an editor, translation memory, glossaries, branches, MQM quality scoring, review tasks, vendor access and rate cards.",
+    "description": "Compare page description of the complete TMS strength on TMS pages"
   },
   "cqaNRGucU0": {
     "defaultMessage": "Activity could not be loaded.",
@@ -34331,6 +34579,10 @@
     "defaultMessage": "View code",
     "description": "Document editor: switches to raw Markdown"
   },
+  "dTWROsEvrp": {
+    "defaultMessage": "AI review",
+    "description": "QA review: the MQM error was marked by the AI reviewer"
+  },
   "dTpIQVL71t": {
     "defaultMessage": "breadcrumb",
     "description": "Accessible name for the breadcrumb navigation landmark"
@@ -34627,6 +34879,10 @@
     "defaultMessage": "Add a version",
     "description": "Dialog title for adding a variant"
   },
+  "doyUjp+9tX": {
+    "defaultMessage": "Changed by a reviewer",
+    "description": "QA review: a reviewer changed the finding's MQM classification"
+  },
   "dpJb4JeW+k": {
     "defaultMessage": "12 high-intent gaps found in DE",
     "description": "Automations mock UI keyword research step 3 — highlight"
@@ -34910,6 +35166,10 @@
   "e4Xzg6LTW9": {
     "defaultMessage": "From product demos to campaigns",
     "description": "Supporting link line for the video format panel"
+  },
+  "e4bOYz8XsJ": {
+    "defaultMessage": "Penalty points by error type",
+    "description": "QA overview: chart of MQM penalty points per dimension"
   },
   "e4ecBMTJAg": {
     "defaultMessage": "Due date updated",
@@ -36183,6 +36443,10 @@
     "defaultMessage": "No saved versions yet. Versions are kept from the next save onward.",
     "description": "Shown when a translation has no saved versions"
   },
+  "fYLIlUXdTG": {
+    "defaultMessage": "Hyperlocalise is a complete TMS as well: projects, an editor, translation memory, glossaries, branches and spellcheck. Every segment is scored with MQM, with errors marked by AI and reviewers, and rate cards can pay vendors by edit distance. Translators can ask an AI that reads your repository what a string does. It checks pull requests for missing translations, and its OTA SDK covers web frameworks and can publish to your own S3. If your strings already live in Lokalise, connect it instead of migrating.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Lokalise page"
+  },
   "fYLfw9YZEc": {
     "defaultMessage": "Archive",
     "description": "Button to archive an experiment"
@@ -36471,6 +36735,10 @@
     "defaultMessage": "Push {count, plural, one {# template} other {# templates}}",
     "description": "Confirm pushing the selected Braze templates as locale copies"
   },
+  "fvRjv17RlA": {
+    "defaultMessage": "Hyperlocalise handles language as part of a full TMS. Drafts follow your glossary, translation memory and brand voice, get an MQM quality score from AI-marked errors, and go through review. Translators can ask an AI that reads your repository, and delivery runs through pull requests, webhooks and OTA. DeepL can be one of the engines.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the DeepL page"
+  },
   "fvXYWA/jR+": {
     "defaultMessage": "Task description preview",
     "description": "Accessible label for the read-only markdown description preview"
@@ -36602,6 +36870,10 @@
   "g1U3NC/CnC": {
     "defaultMessage": "Queries · this string",
     "description": "Title on the editor mock Queries overlay"
+  },
+  "g1VP8cRMBD": {
+    "defaultMessage": "Address format",
+    "description": "MQM locale convention subcategory"
   },
   "g29S2xdkRt": {
     "defaultMessage": "Original and local",
@@ -37091,6 +37363,10 @@
     "defaultMessage": "Header source language",
     "description": "TMX source language field label"
   },
+  "gaDNHAqKzz": {
+    "defaultMessage": "Currency format",
+    "description": "MQM locale convention subcategory"
+  },
   "gbgp71RdPY": {
     "defaultMessage": "Reset search",
     "description": "Keyword research screen: resetSearch"
@@ -37355,6 +37631,10 @@
     "defaultMessage": "Show this list",
     "description": "Shortcut label for opening the shortcuts dialog"
   },
+  "gy3s/kZXTP": {
+    "defaultMessage": "Major",
+    "description": "MQM severity: major"
+  },
   "gyDBGtZej3": {
     "defaultMessage": "Automation Crowdin suggestions",
     "description": "AI feature: suggestions an automation makes for Crowdin strings"
@@ -37454,6 +37734,10 @@
   "h1gQeaJchd": {
     "defaultMessage": "Preferred",
     "description": "Status badge for a preferred glossary term"
+  },
+  "h1ggLeJYsH": {
+    "defaultMessage": "Could not remove the error. Refresh and try again.",
+    "description": "QA review: removing a marked MQM error failed"
   },
   "h1hScUfLYO": {
     "defaultMessage": "No projects",
@@ -37923,10 +38207,6 @@
     "defaultMessage": "Connect {integration} in <link>Integrations</link>",
     "description": "A still-needed step: an integration a skill needs is not connected"
   },
-  "hctHzaELU6": {
-    "defaultMessage": "Hyperlocalise is a complete TMS too: projects, an editor, translation memory, glossaries, branches, spellcheck and templates. Every segment gets an AI quality estimate. Translate, proofread and post-edit tasks run in order, and vendors only see their own languages. When a string is unclear, translators ask the AI, which reads your GitHub, GitLab or Bitbucket repository to explain how the string is used. Rate cards can pay vendors by how much they edited, and a web OTA SDK can publish to your own S3 bucket. Already on Crowdin? Connect it and keep working there.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Crowdin page"
-  },
   "hd2FQfv1tG": {
     "defaultMessage": "Run first scan",
     "description": "Workspace QA link to a project that has never been scanned"
@@ -38395,6 +38675,10 @@
     "defaultMessage": "Europe",
     "description": "Storyblok region option for Europe"
   },
+  "iCP0T9Dybs": {
+    "defaultMessage": "Units",
+    "description": "MQM locale convention subcategory: measurement format"
+  },
   "iCZtn2vyra": {
     "defaultMessage": "Pages that mention KI or AI must include the EU AI Act disclosure from this policy.",
     "description": "PDF clause body for AI disclosures"
@@ -38506,6 +38790,10 @@
   "iJ52PdWghi": {
     "defaultMessage": "Terms",
     "description": "Metadata label for glossary term count"
+  },
+  "iJMev2kQbU": {
+    "defaultMessage": "Select the wrong words in the translation. Leave nothing selected for an error in the whole segment, such as something missing.",
+    "description": "QA review: explains how to mark the words of an MQM error"
   },
   "iJYkjvkm92": {
     "defaultMessage": "Sync brand glossary to agents",
@@ -38738,6 +39026,10 @@
   "iZwiSdUkjV": {
     "defaultMessage": "{text} · {count, plural, one {# occurrence} other {# occurrences}}",
     "description": "Menu item naming a translation variant by its text and occurrence count"
+  },
+  "iZzkh2gb5I": {
+    "defaultMessage": "Mark an error in this translation",
+    "description": "QA review: heading of the form to mark an MQM error"
   },
   "ia1bjnUC4M": {
     "defaultMessage": "Uses deployment language that fits a B2B product launch while staying short enough for the hero layout.",
@@ -40415,6 +40707,10 @@
     "defaultMessage": "Glob",
     "description": "Path filter syntax option: glob patterns such as **/*.json"
   },
+  "kczXGoy98l": {
+    "defaultMessage": "Broken tags or placeholders, truncated or overflowing text, broken links.",
+    "description": "Explains the MQM design and markup dimension to a reviewer"
+  },
   "kdGPpCpall": {
     "defaultMessage": "1 Jul – 30 Sep",
     "description": "Reports mock UI date range label"
@@ -40438,6 +40734,10 @@
   "kf0aB8NC11": {
     "defaultMessage": "Create team",
     "description": "Button to open the create team dialog"
+  },
+  "kfFa2w5AUa": {
+    "defaultMessage": "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, MQM quality scoring, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on the Phrase page"
   },
   "kfPXpCYidI": {
     "defaultMessage": "Bold, stylised images",
@@ -40558,6 +40858,10 @@
   "kpFxgmzJ5+": {
     "defaultMessage": "API keys",
     "description": "Activity filter option that shows changes made with API keys"
+  },
+  "kpJCtkARfY": {
+    "defaultMessage": "Missing text",
+    "description": "MQM design and markup subcategory"
   },
   "kpX0H8ITNs": {
     "defaultMessage": "The homepage must be publicly reachable for verification.",
@@ -40838,6 +41142,10 @@
   "l9fbW9HiTx": {
     "defaultMessage": "Use GitHub repo",
     "description": "Menu item and tool title for the GitHub agent repository tool"
+  },
+  "lAEa1BIzeL": {
+    "defaultMessage": "Differs from reference",
+    "description": "MQM style subcategory: inconsistent with an external reference"
   },
   "lAVCRyjVJ+": {
     "defaultMessage": "Connect Phrase with OAuth and browse projects and jobs from one place.",
@@ -41187,6 +41495,10 @@
     "defaultMessage": "Saving…",
     "description": "Button text while saving"
   },
+  "lateXebyrq": {
+    "defaultMessage": "Third-party style guide",
+    "description": "MQM style subcategory"
+  },
   "lazYRIQgCX": {
     "defaultMessage": "No guidelines assigned to this project",
     "description": "Title when a project has no guidelines but org documents can be assigned"
@@ -41523,6 +41835,10 @@
     "defaultMessage": "String context lookup",
     "description": "AI feature: looking up a string's context in a repository"
   },
+  "m+pSQ+N2l8": {
+    "defaultMessage": "Neutral",
+    "description": "MQM severity: noted, costs no points"
+  },
   "m/ZGvnPBmi": {
     "defaultMessage": "Iris adapts the copy inside creative, subtitles video and dubs voiceovers for each market.",
     "description": "Compare page description of a Hyperlocalise strength on machine translation pages"
@@ -41550,6 +41866,10 @@
   "m1Ls3vxDvB": {
     "defaultMessage": "This audience also has advanced conditions. Those stay in place when you save.",
     "description": "Hint that nested audience criteria are preserved"
+  },
+  "m1oMYvDH4M": {
+    "defaultMessage": "Offensive, culturally inappropriate or unsuitable for the intended readers.",
+    "description": "Explains the MQM audience appropriateness dimension to a reviewer"
   },
   "m2LULYgKKY": {
     "defaultMessage": "Source mistake",
@@ -41590,6 +41910,10 @@
   "m4ICmbhsyP": {
     "defaultMessage": "Could not save check settings. Retry the change.",
     "description": "QA policy save error"
+  },
+  "m4Lk3mHNVe": {
+    "defaultMessage": "Could cause harm or legal exposure, or makes the text unusable. Fails the language.",
+    "description": "Explains the MQM critical severity"
   },
   "m4SFetgyeJ": {
     "defaultMessage": "No other projects to assign.",
@@ -41662,10 +41986,6 @@
   "m872VstnSl": {
     "defaultMessage": "Redid the latest change",
     "description": "Notice after an undone step was put back when nothing is known about it"
-  },
-  "m8DjFtqfAI": {
-    "defaultMessage": "Hyperlocalise is one product. Projects, editor, translation memory, glossaries, native branches, AI quality estimates, vendor access, reports with rate cards and visual workflows all come in one plan. Translators can ask an AI that reads your repository, and pull request checks catch gaps before release. Teams with years of work in Phrase can connect it and keep it running underneath.",
-    "description": "Compare page discussion of how Hyperlocalise handles language, on the Phrase page"
   },
   "m8NpAC200k": {
     "defaultMessage": "QA reports run on native projects. Provider jobs are not scanned here.",
@@ -43266,6 +43586,10 @@
   "o2Y08elyIM": {
     "defaultMessage": "String Commented",
     "description": "Activity log event type label for string comments"
+  },
+  "o2ws0GAwT2": {
+    "defaultMessage": "Terminology",
+    "description": "MQM error dimension: wrong or inconsistent terms"
   },
   "o41qBuxIPN": {
     "defaultMessage": "New lines are charged",
@@ -45719,6 +46043,10 @@
     "defaultMessage": "You edited the workflow · {count, plural, one {# change} other {# changes}}",
     "description": "Line above a message of the person's in the assistant panel, which opens to list what they changed on the visual workflow themselves before sending it"
   },
+  "qwQDh1HfRB": {
+    "defaultMessage": "Error type",
+    "description": "QA review: label of the MQM dimension field"
+  },
   "qx3hu9ObBd": {
     "defaultMessage": "Context overrides",
     "description": "Context overrides setting on the create translation job step"
@@ -45987,6 +46315,10 @@
     "defaultMessage": "Change role",
     "description": "Title of the change member role dialog"
   },
+  "rCYEq9zWxO": {
+    "defaultMessage": "Reviewer",
+    "description": "QA review: the MQM error was marked by a person"
+  },
   "rCZ7pu/N/u": {
     "defaultMessage": "Crowdin language IDs",
     "description": "Comma-separated Crowdin language IDs on the Crowdin steps"
@@ -46026,6 +46358,10 @@
   "rEsQotUfrf": {
     "defaultMessage": "Free localisation audit (0–100) | Hyperlocalise",
     "description": "Meta title for the public localisation audit landing page"
+  },
+  "rFDLkcwJfE": {
+    "defaultMessage": "A reader would notice, stumble or misunderstand.",
+    "description": "Explains the MQM major severity"
   },
   "rGLAOwkIrN": {
     "defaultMessage": "Unsaved changes",
@@ -46106,6 +46442,10 @@
   "rJRBMWgpmE": {
     "defaultMessage": "From address",
     "description": "Label for the sender email address field"
+  },
+  "rJc193exJh": {
+    "defaultMessage": "Worth noting, such as a preference. Costs no points.",
+    "description": "Explains the MQM neutral severity"
   },
   "rK4mJieBAr": {
     "defaultMessage": "Ignored",
@@ -46479,6 +46819,10 @@
     "defaultMessage": "Owner",
     "description": "Dropdown heading for choosing an automation owner"
   },
+  "rlt+pIpwZu": {
+    "defaultMessage": "Number format",
+    "description": "MQM locale convention subcategory"
+  },
   "rmRbS0GoNu": {
     "defaultMessage": "Couldn't check for sample data",
     "description": "Error when reading whether sample data is loaded fails"
@@ -46739,6 +47083,10 @@
     "defaultMessage": "{actor} · {date}",
     "description": "Glossary history event actor and timestamp"
   },
+  "s4FBQS4uD7": {
+    "defaultMessage": "Not the glossary term",
+    "description": "MQM terminology subcategory"
+  },
   "s5MXE6Sf9S": {
     "defaultMessage": "Localise image for {language}",
     "description": "Accessible label for the per-language localise button in the gallery"
@@ -46795,6 +47143,10 @@
     "defaultMessage": "Open in Content Editor",
     "description": "Link label to open the related Content Editor segment for an issue"
   },
+  "sA3xyMzMyu": {
+    "defaultMessage": "Severity",
+    "description": "QA review: label of the MQM severity field"
+  },
   "sAOynMMuiJ": {
     "defaultMessage": "Try again",
     "description": "Button to retry sign-in after a pending workspace invite may have been accepted"
@@ -46850,6 +47202,10 @@
   "sG8pnBMQiz": {
     "defaultMessage": "Preview the agent in Slack, Teams, or GitHub",
     "description": "Accessible label for homepage agent channel switcher"
+  },
+  "sGGMgLnTiW": {
+    "defaultMessage": "Locale format",
+    "description": "MQM error dimension: locale conventions (dates, numbers, currency)"
   },
   "sGJVdftrAn": {
     "defaultMessage": "Show API key",
@@ -48455,6 +48811,10 @@
     "defaultMessage": "Social template selected",
     "description": "Canva workflow step label"
   },
+  "uEFPT8OG5S": {
+    "defaultMessage": "Detail",
+    "description": "QA review: label of the optional MQM subcategory field"
+  },
   "uERqNSE1ZH": {
     "defaultMessage": "Diagnostics",
     "description": "Import report diagnostics heading"
@@ -48554,6 +48914,10 @@
   "uKarjEkmmM": {
     "defaultMessage": "Failed to load this dictionary.",
     "description": "Error when a dictionary detail page cannot load"
+  },
+  "uLeLRQq1fo": {
+    "defaultMessage": "Layout",
+    "description": "MQM design and markup subcategory"
   },
   "uM6itDTUoJ": {
     "defaultMessage": "Search emails",
@@ -49215,10 +49579,6 @@
     "defaultMessage": "Every locale is live",
     "description": "help-center-localisation use case page: scenario › events › #4 › title"
   },
-  "v7i4pUBGx0": {
-    "defaultMessage": "Rule-based QA plus an AI quality estimate for every segment, with findings you review and turn into issues.",
-    "description": "Compare table Hyperlocalise cell for quality checks and scoring"
-  },
   "v8/Eb3C3P6": {
     "defaultMessage": "Iris is free to download and install. Generating images, video and audio uses AI credit, which paid plans include from $20 a month. The pricing page lists the rate for every model.",
     "description": "Iris page FAQ answer about price"
@@ -49346,6 +49706,10 @@
   "vHkuFGKp7T": {
     "defaultMessage": "Failed to create API key",
     "description": "Error when creating an API key fails"
+  },
+  "vI3h4gUkOd": {
+    "defaultMessage": "Unidiomatic",
+    "description": "MQM style subcategory"
   },
   "vJ7bwLnPwB": {
     "defaultMessage": "Connect Ahrefs to feed keyword research and ranking context into Hyperlocalise SEO workflows.",
@@ -49539,6 +49903,10 @@
     "defaultMessage": "Open in Inbox",
     "description": "Link from chat dock to the full inbox page"
   },
+  "vVi+yuwiH9": {
+    "defaultMessage": "Neutral",
+    "description": "MQM penalty level: neutral, recorded but 0 points"
+  },
   "vVsJslDQBT": {
     "defaultMessage": "One dotted path per line. Use * for one segment and ** for the rest. Leave empty to import every string.",
     "description": "Hint for JSON include key paths"
@@ -49654,6 +50022,10 @@
   "vdOK0pRPUg": {
     "defaultMessage": "Preview and localize this URL as an image",
     "description": "Tooltip for the treat-as-image toggle in CAT"
+  },
+  "vdTkQzlMsl": {
+    "defaultMessage": "Could not change the classification. Refresh and try again.",
+    "description": "QA review: changing an MQM classification failed"
   },
   "vdeP2Xo4gi": {
     "defaultMessage": "Dictionary Imported",
@@ -50399,6 +50771,10 @@
     "defaultMessage": "Live run",
     "description": "Live execution panel label in content ops agent mock"
   },
+  "wVfUZ+dyGx": {
+    "defaultMessage": "House style",
+    "description": "MQM style subcategory: the organization's style guide"
+  },
   "wVl/uQz8av": {
     "defaultMessage": "Keep customer experience work aligned with the same review and launch process used for product strings.",
     "description": "Intercom integration marketing overview paragraph"
@@ -50743,6 +51119,10 @@
     "defaultMessage": "Usage meter copy shown in billing and review dashboards.",
     "description": "Looked-up context for the usage limit segment"
   },
+  "wwzgJ3GYAa": {
+    "defaultMessage": "Change type or severity",
+    "description": "QA review: opens the form to change a finding's MQM dimension and severity"
+  },
   "wx5NVEjoyn": {
     "defaultMessage": "Manage in Integrations",
     "description": "Link to manage the Search Console pipe on the Integrations page"
@@ -50766,6 +51146,10 @@
   "wxyeiQHV02": {
     "defaultMessage": "Connected folders and files",
     "description": "Heading for saved Google Drive folders and files"
+  },
+  "wy/8YNywNR": {
+    "defaultMessage": "Punctuation",
+    "description": "MQM linguistic subcategory"
   },
   "wy28ovfnvf": {
     "defaultMessage": "Budget (USD)",
@@ -50794,6 +51178,10 @@
   "wz/8hP0meZ": {
     "defaultMessage": "Hide selected",
     "description": "Bulk action to hide selected native CAT source strings from translation jobs"
+  },
+  "wzPJWqUJTS": {
+    "defaultMessage": "Rule-based QA plus MQM scoring. AI marks each error by type and severity, reviewers add or reclassify errors, and the score updates as you review.",
+    "description": "Compare table Hyperlocalise cell for quality checks and scoring"
   },
   "wzRJGWlWN6": {
     "defaultMessage": "Locales",
@@ -51110,6 +51498,10 @@
   "xFt1TKRrap": {
     "defaultMessage": "{from}–{to} of {total}",
     "description": "Range of deep audit findings shown on this page"
+  },
+  "xFvWFYfmZH": {
+    "defaultMessage": "Remove error",
+    "description": "QA review: removes an MQM error a reviewer marked"
   },
   "xGBSB/wQAR": {
     "defaultMessage": "The pull request opens",
@@ -51534,6 +51926,10 @@
   "xlxoUp+bTs": {
     "defaultMessage": "AI outside tasks",
     "description": "Costs column: AI charged with no task, such as content editor suggestions"
+  },
+  "xmYAgntAkd": {
+    "defaultMessage": "Marked by a reviewer",
+    "description": "QA review: an MQM error a reviewer marked by hand in a translation"
   },
   "xmiARHpc5R": {
     "defaultMessage": "Translated and checked",
@@ -52314,6 +52710,10 @@
   "yfeT8igA35": {
     "defaultMessage": "Showing {pageCount} of {filteredCount} filtered · {totalCount} total",
     "description": "Pagination summary for filtered agent proposals"
+  },
+  "yfy4xm8uB6": {
+    "defaultMessage": "Save",
+    "description": "QA review: saves a changed MQM classification"
   },
   "yfyxggCpJF": {
     "defaultMessage": "Create and adapt text, documents, slides, images, and video in one multilingual workspace with shared context and human review.",
