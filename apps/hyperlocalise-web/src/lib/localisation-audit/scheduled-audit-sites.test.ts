@@ -19,7 +19,7 @@ import { SCHEDULED_LOCALISATION_AUDIT_SITES } from "./scheduled-audit-sites";
 
 describe("SCHEDULED_LOCALISATION_AUDIT_SITES", () => {
   it("keeps an even catalog of unique, resolvable sites", () => {
-    expect(SCHEDULED_LOCALISATION_AUDIT_SITES).toHaveLength(300);
+    expect(SCHEDULED_LOCALISATION_AUDIT_SITES).toHaveLength(400);
 
     const names = SCHEDULED_LOCALISATION_AUDIT_SITES.map((site) => site.name);
     expect(new Set(names).size).toBe(names.length);
@@ -36,6 +36,6 @@ describe("SCHEDULED_LOCALISATION_AUDIT_SITES", () => {
     }
 
     expect(new Set(domainKeys).size).toBe(domainKeys.length);
-    expect([...countsByCategory.values()]).toEqual(Array.from({ length: 10 }, () => 30));
+    expect([...countsByCategory.values()]).toEqual(Array.from({ length: 10 }, () => 40));
   });
 });
