@@ -1,7 +1,7 @@
 ---
 title: Paano Pumili ng Tuloy-tuloy na Workflow para sa Lokalisasyon
 date: 2026-10-10T00:00:00.000Z
-excerpt: Hindi sinasabi ng mga listahan ng vendor na nakaayos ayon sa ranggo kung kaya bang makasabay ng isang localisation stack sa mga release ng produkto. Ipinapaliwanag ng gabay na ito para sa mga mamimili kung ano ang dapat asahan sa isang AI-native na platform para sa localisation, kung aling mga pamantayan ang mahalaga, at kung anu-anong uri ng opsyon ang nasa merkado.
+excerpt: "Hindi sinasabi ng mga listahan ng vendor na nakaayos ayon sa ranggo kung kaya bang makasabay ng isang localisation stack sa mga release ng produkto. Ipinapaliwanag ng gabay na ito para sa mga mamimili kung ano ang dapat asahan sa isang AI-native na platform para sa localisation, kung aling mga pamantayan ang mahalaga, at kung anu-anong uri ng opsyon ang nasa merkado."
 category: Produkto
 tags:
   - continuous localisation
@@ -52,7 +52,7 @@ Samakatuwid, kailangang paulit-ulit na gawin ng tuloy-tuloy na workflow sa lokal
 
 Kung nag-iimbak lang ng mga string ang isang platform at bumubuo ng mga salin, dalawa sa mga gawaing iyon ang natutugunan nito. Sa iba pang tatlo talaga pumapalya ang mga release sa maraming wika.
 
-For the product-side pattern, see [GitHub localisation workflow: from pull request to multilingual release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). For why fluent output is not enough on its own, see [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation).
+Para sa pattern sa panig ng produkto, tingnan ang [Daloy ng localization ng GitHub: mula sa pull request hanggang sa multilingual na release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). Para malaman kung bakit hindi sapat ang mahusay na output lamang, tingnan ang [Hindi sapat ang pagsasalin ng AI](/blog/ai-translation-is-not-enough-context-aware-localisation).
 
 ## Ano ang aasahan sa isang AI-native na platform ng lokalisasyon
 
@@ -68,7 +68,7 @@ Ang isang platform para sa lokalisasyong likas sa AI ay may modelong pang-operas
 
 Sa praktika, nangangahulugan ito na higit pa sa pagtawag sa isang modelo ang dapat gawin ng platform. Dapat itong mangalap ng konteksto tungkol sa produkto bago magsimula ang pagsasalin, maglapat ng mga tuntunin sa glossary at estilo, panatilihin ang mga variable at markup, ipaliwanag ang mga pagpiling hindi tiyak, magsali ng mga tagasuri kapag nababago ng kanilang pagpapasya ang resulta, at patuloy na subaybayan ang kahandaan ng bawat locale.
 
-[Translation intelligence](/blog/what-is-translation-intelligence) is the name for that surrounding layer: the infrastructure that turns scattered product, brand, UI, market, and reviewer knowledge into better decisions. [Translation management](/blog/from-translation-management-to-translation-intelligence) remains necessary. It organises work. It does not, by itself, reconstruct meaning.
+[Katalinuhan sa pagsasalin](/blog/what-is-translation-intelligence) ang tawag sa nakapalibot na layer na iyon: ang imprastrakturang nagtitipon ng kalat-kalat na kaalaman tungkol sa produkto, brand, UI, merkado, at mga reviewer upang makagawa ng mas mahuhusay na desisyon. [Pamamahala ng pagsasalin](/blog/from-translation-management-to-translation-intelligence) ay nananatiling kailangan. Inaayos nito ang trabaho. Pero hindi nito kayang buuin muli ang kahulugan nang mag-isa.
 
 Asahan na babaguhin ng AI ang gastos sa paggawa ng unang draft. Huwag asahang aalisin nito ang pangangailangan sa konteksto ng produkto, pagsusuri ng tao, o mga signal ng release. Iyon ang mga bahagi ng kategoryang nangangailangan pa rin ng isang sistema, hindi isang prompt.
 
@@ -119,7 +119,7 @@ Sinusuportahan ito ng isang platform kapag kaya nitong:
 
 Kung target box at score lang ang nakikita ng mga reviewer, maaari silang mag-edit nang sobra o kulang. Kung hindi natututo ang system mula sa mga pagwawasto, mauulit ang parehong pagkakamali sa susunod na sprint. Hindi lang basta checkbox na “may button para mag-apruba” ang human-in-the-loop. Isa itong loop: bumuo ng draft, suriin, iwasto, tandaan.
 
-For how this sits alongside an existing TMS rather than replacing it, see [How to add AI translation without replacing Phrase, Lokalise, Crowdin, or Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
+Para malaman kung paano ito gumagana kasabay ng dati nang TMS sa halip na palitan ito, tingnan ang [Paano magdagdag ng AI translation nang hindi pinapalitan ang Phrase, Lokalise, Crowdin, o Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ### 3. Interoperabilidad ng TMS
 
@@ -184,7 +184,7 @@ Hindi nagsisimula ang klaseng ito sa isang sentralisadong database ng mga string
 
 Gumagamit ang isang agentic layer ng mga espesyalisadong agent para mangalap ng konteksto, gumawa ng mga burador ng salin, magtakda kung kanino ipaparepaso, magsabay-sabay ng mga system, at magsuri ng kalidad. Dinisenyo ito para gumana sa iba’t ibang TMS, repository, at review environment, sa halip na palitan ang mga ito. Bahagi ng kategoryang ito ang Hyperlocalise. Nagdaragdag naman ang ibang vendor ng mga agent at copilot sa loob ng mga kasalukuyang platform; ang pagkakaiba ay kung assistant lang ba ang agent sa loob ng iisang produkto, o workflow ito na kayang gumana sa kabuuan ng stack na ginagamit mo na.
 
-Use this class when coordination is the problem: too much time assembling context, too much review of low-risk copy, too little visibility at release time, and no appetite for a TMS migration. See [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent) before assuming you should recreate this layer internally.
+Gamitin ang klaseng ito kapag koordinasyon ang problema: masyadong maraming oras ang ginugugol sa pagbuo ng konteksto, masyadong maraming pagsusuri sa mga tekstong mababa ang panganib, kulang ang visibility pagdating ng release, at walang gana sa paglipat ng TMS. Tingnan ang [Dapat ka bang bumuo ng sarili mong localization agent?](/blog/should-you-build-your-own-localisation-agent) bago ipagpalagay na dapat mong buuin muli ang layer na ito sa loob ng organisasyon.
 
 Piliin ang klaseng ito kung gusto mong umayon ang localization sa isang workflow ng produkto. Kakailanganin mo pa rin ng system of record at mga taong responsable sa kalidad ng merkado.
 
@@ -265,12 +265,12 @@ Iuri muna ang bawat vendor, pagkatapos ay subukan ang apat na pamantayan sa cont
 
 Ang Hyperlocalise ay isang layer ng lokalisasyong pinapagana ng mga ahente. Binuo ito para mangalap ng konteksto mula sa mga konektadong tool, magsagawa ng pagsasalin at pagrerepaso nang may pakikilahok ng mga tao, gumana kasama ng kasalukuyang TMS, at ipakita kung handa na ang isang locale. Hindi ito kapalit o ranggo ng Crowdin, Phrase, Lokalise, Smartling, o isang custom na script.
 
-If that class matches the job you have — product context missing, review overloaded, TMS staying put, releases slipping in some locales — [see how product localisation works on Hyperlocalise](/use-cases/product-localisation) or [request a demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) with a real upcoming release, not a generic bake-off.
+Kung ganito ang sitwasyon sa trabaho mo—kulang ang konteksto ng produkto, sobra ang dami ng kailangang repasuhin, mananatili ang TMS, at nahuhuli ang mga release sa ilang locale—[alamin kung paano gumagana ang lokalisasyon ng produkto sa Hyperlocalise](/use-cases/product-localisation) o [humiling ng demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) gamit ang totoong paparating na release, hindi generic na pagsubok.
 
 Karagdagang babasahin:
 
-- [What is translation intelligence?](/blog/what-is-translation-intelligence)
-- [From translation management to translation intelligence](/blog/from-translation-management-to-translation-intelligence)
-- [How to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
-- [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent)
-- [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation)
+- [Ano ang katalinuhan sa pagsasalin?](/blog/what-is-translation-intelligence)
+- [Mula sa pamamahala ng pagsasalin tungo sa intelihensiya sa pagsasalin](/blog/from-translation-management-to-translation-intelligence)
+- [Paano magdagdag ng pagsasalin gamit ang AI nang hindi pinapalitan ang iyong TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
+- [Dapat ka bang bumuo ng sarili mong ahente sa lokalisasyon?](/blog/should-you-build-your-own-localisation-agent)
+- [Hindi sapat ang pagsasalin ng AI](/blog/ai-translation-is-not-enough-context-aware-localisation)

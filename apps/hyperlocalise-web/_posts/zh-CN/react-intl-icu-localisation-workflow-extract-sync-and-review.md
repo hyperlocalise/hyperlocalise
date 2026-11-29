@@ -1,7 +1,7 @@
 ---
 title: "React Intl 与 ICU 本地化：使用 Hyperlocalise 提取、同步和审核"
 date: 2026-09-24T00:00:00.000Z
-excerpt: 将 react-intl 和 ICU 消息语法接入适配代码仓库的工作流——使用 Hyperlocalise CLI 提取目录，在拉取请求中验证复数形式，在 Hyperlocalise 中审核，并将翻译后的 JSON 发布到生产环境。
+excerpt: "将 react-intl 和 ICU 消息语法接入适配代码仓库的工作流——使用 Hyperlocalise CLI 提取目录，在拉取请求中验证复数形式，在 Hyperlocalise 中审核，并将翻译后的 JSON 发布到生产环境。"
 category: 工程
 tags:
   - react-intl

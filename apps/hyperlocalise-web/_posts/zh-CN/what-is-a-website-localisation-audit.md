@@ -65,7 +65,7 @@ Hyperlocalise 本地化审计会从技术、语言、语境和视觉四个维度
 
 ### 语言环境检测与路由
 
-页面应正确声明其语言和区域设置，例如 `<html lang="fr-FR">`。审核会检查语言声明缺失、语言或地区代码错误、区域设置与内容不匹配，以及标识符不一致。
+Pages should declare their language and locale correctly, for example `<html lang="fr-FR">`. The audit looks for missing language declarations, incorrect language or region codes, locale/content mismatches, and inconsistent identifiers.
 
 它还会检查本地化页面是否使用一致的 URL 结构：
 

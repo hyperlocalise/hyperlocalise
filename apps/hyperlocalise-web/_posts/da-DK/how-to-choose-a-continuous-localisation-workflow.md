@@ -1,7 +1,7 @@
 ---
 title: Sådan vælger du et løbende lokaliseringsworkflow
 date: 2026-10-10T00:00:00.000Z
-excerpt: Rangordnede leverandørlister fortæller dig ikke, om en lokaliseringsplatform kan følge med produktudgivelserne. Denne købsguide beskriver, hvad du kan forvente af en AI-native lokaliseringsplatform, hvilke kriterier der er vigtige, og hvilke kategorier af løsninger der findes på markedet.
+excerpt: "Rangordnede leverandørlister fortæller dig ikke, om en lokaliseringsplatform kan følge med produktudgivelserne. Denne købsguide beskriver, hvad du kan forvente af en AI-native lokaliseringsplatform, hvilke kriterier der er vigtige, og hvilke kategorier af løsninger der findes på markedet."
 category: Produkt
 tags:
   - continuous localisation

@@ -1,7 +1,7 @@
 ---
 title: Hoe kies je een continue lokalisatieworkflow?
 date: 2026-10-10T00:00:00.000Z
-excerpt: Ranglijsten van leveranciers vertellen je niet of een lokalisatiestack het tempo van productreleases kan bijhouden. Deze koopgids beschrijft wat je van een AI-native lokalisatieplatform mag verwachten, welke criteria ertoe doen en welke soorten oplossingen er op de markt zijn.
+excerpt: "Ranglijsten van leveranciers vertellen je niet of een lokalisatiestack het tempo van productreleases kan bijhouden. Deze koopgids beschrijft wat je van een AI-native lokalisatieplatform mag verwachten, welke criteria ertoe doen en welke soorten oplossingen er op de markt zijn."
 category: Product
 tags:
   - continuous localisation

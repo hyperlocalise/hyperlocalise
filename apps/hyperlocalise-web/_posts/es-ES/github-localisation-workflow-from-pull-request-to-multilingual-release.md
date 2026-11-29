@@ -436,7 +436,7 @@ Confirme primero que el trabajo de traducción ha finalizado en el mismo proyect
 
 ### No se pueden encontrar las notas de esta versión.
 
-La etiqueta y el nombre de archivo Markdown deben coincidir exactamente. La etiqueta `v1.8.0` espera `release-notes/<locale>/v1.8.0.md`. Mantén `v` en ambos lugares o cambia la construcción de rutas del flujo de trabajo en una única actualización deliberada de la convención.
+The tag and Markdown filename must match exactly. Tag `v1.8.0` expects `release-notes/<locale>/v1.8.0.md`. Keep the `v` in both places, or change the workflow's path construction in one deliberate convention update.
 
 ### Las traducciones llegan después del lanzamiento del producto.
 

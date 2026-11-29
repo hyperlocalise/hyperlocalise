@@ -1,7 +1,7 @@
 ---
 title: 如何选择持续本地化工作流程
 date: 2026-10-10T00:00:00.000Z
-excerpt: 排名供应商榜单无法告诉你，本地化技术栈能否跟上产品发布节奏。本采购指南将说明 AI 原生本地化平台应具备哪些能力、哪些评估标准至关重要，以及市场上有哪些类别的解决方案。
+excerpt: "排名供应商榜单无法告诉你，本地化技术栈能否跟上产品发布节奏。本采购指南将说明 AI 原生本地化平台应具备哪些能力、哪些评估标准至关重要，以及市场上有哪些类别的解决方案。"
 category: 产品
 tags:
   - continuous localisation
@@ -52,7 +52,7 @@ Hyperlocalise 发布这篇内容，是因为我们在这个品类中销售产品
 
 如果一个平台只存储字符串并生成翻译，它就涵盖了其中两项工作。其他三项才是多语言版本发布真正容易出问题的地方。
 
-For the product-side pattern, see [GitHub localisation workflow: from pull request to multilingual release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). For why fluent output is not enough on its own, see [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation).
+关于产品侧模式，请参阅[GitHub 本地化工作流程：从拉取请求到多语言发布](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release)。关于为什么仅有流畅的译文还不够，请参阅[AI 翻译还不够](/blog/ai-translation-is-not-enough-context-aware-localisation)。
 
 ## AI 原生本地化平台能带来什么
 
@@ -68,7 +68,7 @@ For the product-side pattern, see [GitHub localisation workflow: from pull reque
 
 实际上，这意味着平台不应仅仅调用模型。它应在翻译开始前收集产品背景信息，应用术语表和风格规则，保留变量和标记，解释不确定的选择，在审校人员的判断会影响结果时让他们参与，并持续掌握各语言区域的就绪情况。
 
-[Translation intelligence](/blog/what-is-translation-intelligence) is the name for that surrounding layer: the infrastructure that turns scattered product, brand, UI, market, and reviewer knowledge into better decisions. [Translation management](/blog/from-translation-management-to-translation-intelligence) remains necessary. It organises work. It does not, by itself, reconstruct meaning.
+[翻译智能](/blog/what-is-translation-intelligence)是对这一外围层的称呼：它是将分散的产品、品牌、UI、市场和审校人员知识转化为更优决策的基础设施。[翻译管理](/blog/from-translation-management-to-translation-intelligence)仍然必不可少。它负责组织工作，但本身并不能重构含义。
 
 预计 AI 会改变撰写初稿的成本。不要指望它消除对产品背景、人工审核或发布信号的需求。这些正是该领域中仍然需要系统而非提示词的部分。
 
@@ -119,7 +119,7 @@ AI 应减少重复性工作，但不应免除语言责任。
 
 如果评审者只能看到一个目标框和一个分数，他们就会要么过度编辑，要么编辑不足。如果系统无法从修正中学习，同样的错误就会在下一个迭代周期再次出现。人机协同并不是只要“有一个批准按钮”就算完成。它是一个闭环：起草、检查、修正、记住。
 
-For how this sits alongside an existing TMS rather than replacing it, see [How to add AI translation without replacing Phrase, Lokalise, Crowdin, or Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
+有关它如何与现有 TMS 协同工作而非取而代之，请参阅 [如何在不取代 Phrase、Lokalise、Crowdin 或 Smartling 的情况下添加 AI 翻译](/blog/how-to-add-ai-translation-without-replacing-tms)。
 
 ### 3. TMS 互操作性
 
@@ -184,7 +184,7 @@ For how this sits alongside an existing TMS rather than replacing it, see [How t
 
 智能体层会利用专门的智能体来收集上下文、起草译文、安排审核、同步系统并检查质量。它旨在横跨 TMS、代码仓库和审核环境运行，而不是取代它们。Hyperlocalise 就属于这一类。其他供应商也在现有平台中加入智能体和智能副驾；两者的区别在于，智能体究竟只是单一产品中的助手，还是能够跨你现有技术栈运行的工作流。
 
-Use this class when coordination is the problem: too much time assembling context, too much review of low-risk copy, too little visibility at release time, and no appetite for a TMS migration. See [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent) before assuming you should recreate this layer internally.
+当问题出在协调工作上时，使用此类：花太多时间整理上下文、对低风险文案进行过多审核、发布时缺乏足够的可见性，而且不想迁移 TMS。在假设自己应该在内部重新构建这一层之前，请先阅读[你应该构建自己的本地化代理吗？](/blog/should-you-build-your-own-localisation-agent)。
 
 如果你希望本地化像产品工作流一样运作，请选择此类别。你仍然需要一个权威数据源，以及负责各市场质量的人员。
 
@@ -265,12 +265,12 @@ AI 翻译是将文本从一种语言转换为另一种语言。持续本地化�
 
 Hyperlocalise 是一个具备智能体能力的本地化层。它旨在从已连接的工具中收集上下文，在人工参与的情况下进行翻译和审核，与现有的 TMS 协同工作，并显示某个语言区域是否已准备就绪。它并非 Crowdin、Phrase、Lokalise、Smartling 或自定义脚本的替代方案排名。
 
-If that class matches the job you have — product context missing, review overloaded, TMS staying put, releases slipping in some locales — [see how product localisation works on Hyperlocalise](/use-cases/product-localisation) or [request a demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) with a real upcoming release, not a generic bake-off.
+如果这正是你目前面临的情况——缺少产品上下文、审核积压、TMS 维持现状、部分地区的发布不断延迟——[看看 Hyperlocalise 上的产品本地化如何运作](/use-cases/product-localisation)，或[申请演示](https://calendar.app.google/gEiRwNvAZ1ERXvT26)，带上一个真实的即将发布项目，而不是进行泛泛的对比测试。
 
 延伸阅读：
 
-- [What is translation intelligence?](/blog/what-is-translation-intelligence)
-- [From translation management to translation intelligence](/blog/from-translation-management-to-translation-intelligence)
-- [How to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
-- [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent)
-- [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation)
+- [什么是翻译智能？](/blog/what-is-translation-intelligence)
+- [从翻译管理到翻译智能](/blog/from-translation-management-to-translation-intelligence)
+- [如何在不替换现有 TMS 的情况下添加 AI 翻译](/blog/how-to-add-ai-translation-without-replacing-tms)
+- [你应该构建自己的本地化智能体吗？](/blog/should-you-build-your-own-localisation-agent)
+- [仅靠 AI 翻译还不够](/blog/ai-translation-is-not-enough-context-aware-localisation)

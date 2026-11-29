@@ -65,7 +65,7 @@ De technische audit controleert de infrastructuur achter een meertalige website:
 
 ### Detectie en routering van taalregio's
 
-Pagina's moeten hun taal en landinstelling correct declareren, bijvoorbeeld `<html lang="fr-FR">`. De audit controleert op ontbrekende taalaanduidingen, onjuiste taal- of regiocodes, afwijkingen tussen landinstelling en inhoud en inconsistente identificatiegegevens.
+Pages should declare their language and locale correctly, for example `<html lang="fr-FR">`. The audit looks for missing language declarations, incorrect language or region codes, locale/content mismatches, and inconsistent identifiers.
 
 Het controleert ook of gelokaliseerde pagina's een consistente URL-structuur gebruiken:
 

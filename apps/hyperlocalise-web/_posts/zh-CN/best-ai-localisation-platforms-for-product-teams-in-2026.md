@@ -1,7 +1,7 @@
 ---
 title: 2026 年产品团队最佳 AI 本地化平台
 date: 2026-07-25T00:00:00.000Z
-excerpt: 比较五大领先的 AI 本地化平台——Hyperlocalise、Crowdin、Phrase、Lokalise 和 LILT——以及如何为持续的产品发布选择合适的平台。
+excerpt: "比较五大领先的 AI 本地化平台——Hyperlocalise、Crowdin、Phrase、Lokalise 和 LILT——以及如何为持续的产品发布选择合适的平台。"
 category: 产品
 tags:
   - AI localisation

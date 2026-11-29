@@ -1,7 +1,7 @@
 ---
 title: "React Intl 및 ICU 현지화: Hyperlocalise로 추출, 동기화 및 검토"
 date: 2026-09-24T00:00:00.000Z
-excerpt: react-intl과 ICU 메시지 구문을 저장소에 적합한 워크플로에 통합하세요. Hyperlocalise CLI로 카탈로그를 추출하고, 풀 리퀘스트에서 복수형을 검증하고, Hyperlocalise에서 검토한 뒤, 번역된 JSON을 프로덕션에 배포하세요.
+excerpt: "react-intl과 ICU 메시지 구문을 저장소에 적합한 워크플로에 통합하세요. Hyperlocalise CLI로 카탈로그를 추출하고, 풀 리퀘스트에서 복수형을 검증하고, Hyperlocalise에서 검토한 뒤, 번역된 JSON을 프로덕션에 배포하세요."
 category: 엔지니어링
 tags:
   - react-intl

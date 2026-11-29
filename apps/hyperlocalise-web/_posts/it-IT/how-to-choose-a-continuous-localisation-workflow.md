@@ -1,7 +1,7 @@
 ---
 title: Come scegliere un flusso di lavoro di localizzazione continua
 date: 2026-10-10T00:00:00.000Z
-excerpt: Le classifiche dei fornitori non dicono se uno stack di localizzazione è in grado di stare al passo con i rilasci del prodotto. Questa guida all’acquisto spiega cosa aspettarsi da una piattaforma di localizzazione nativa dell’IA, quali criteri contano e quali categorie di soluzioni sono disponibili sul mercato.
+excerpt: "Le classifiche dei fornitori non dicono se uno stack di localizzazione è in grado di stare al passo con i rilasci del prodotto. Questa guida all’acquisto spiega cosa aspettarsi da una piattaforma di localizzazione nativa dell’IA, quali criteri contano e quali categorie di soluzioni sono disponibili sul mercato."
 category: Prodotto
 tags:
   - continuous localisation

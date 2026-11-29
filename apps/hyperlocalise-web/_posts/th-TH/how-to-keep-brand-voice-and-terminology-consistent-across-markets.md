@@ -1,7 +1,7 @@
 ---
 title: "วิธีรักษาน้ำเสียงของแบรนด์และคำศัพท์ให้สอดคล้องกันในทุกตลาดเมื่อขยายธุรกิจในวงกว้าง"
 date: 2026-10-10T00:00:00.000Z
-excerpt: คู่มือเชิงปฏิบัติสำหรับการกำกับดูแลคำศัพท์ ความสม่ำเสมอของน้ำเสียงแบรนด์ และการตรวจสอบการปฏิบัติตามข้อกำหนดในแต่ละภาษา — ใครเป็นผู้รับผิดชอบกฎเหล่านี้ ควรจัดเก็บไว้ที่ใด จะบังคับใช้ก่อนเผยแพร่ได้อย่างไร และจะตรวจจับความคลาดเคลื่อนหลังเปิดตัวได้อย่างไร
+excerpt: "คู่มือเชิงปฏิบัติสำหรับการกำกับดูแลคำศัพท์ ความสม่ำเสมอของน้ำเสียงแบรนด์ และการตรวจสอบการปฏิบัติตามข้อกำหนดในแต่ละภาษา — ใครเป็นผู้รับผิดชอบกฎเหล่านี้ ควรจัดเก็บไว้ที่ใด จะบังคับใช้ก่อนเผยแพร่ได้อย่างไร และจะตรวจจับความคลาดเคลื่อนหลังเปิดตัวได้อย่างไร"
 category: ผลิตภัณฑ์
 tags:
   - brand voice
@@ -100,7 +100,7 @@ tags:
 - ให้ผู้ขายเข้าถึงแหล่งข้อมูลแนวทางได้แบบเรียลไทม์ แทนที่จะส่งสำเนา PDF ไปกับบรีฟ
 - เมื่อใช้ AI ในการแปลหรือตรวจทาน ให้ดึงแนวทางที่เกี่ยวข้องมาใช้ ณ เวลาที่ร้องขอ แทนการฝังข้อความบางส่วนไว้ในพรอมป์ตแบบตายตัวเป็นการล่วงหน้า#+#+#+#+
 
-For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand and policy files where they already live — Google Drive, Notion, and SharePoint — or lets teams type guidelines in directly. Agents read the connected file when they translate or review, and the file stays the source of truth: when legal updates the PDF, the next check uses the updated wording. Other teams achieve the same principle with TMS glossary sync, a headless terminology database, or a well-maintained internal wiki that every tool points to.
+ตัวอย่างเช่น Hyperlocalise [Guidelines](/product/guidelines) เชื่อมต่อกับไฟล์แบรนด์และนโยบายที่จัดเก็บไว้อยู่แล้ว ไม่ว่าจะเป็น Google Drive, Notion หรือ SharePoint หรือให้ทีมพิมพ์แนวทางลงไปได้โดยตรง เอเจนต์จะอ่านไฟล์ที่เชื่อมต่อไว้เมื่อแปลหรือตรวจทาน และไฟล์นั้นยังคงเป็นแหล่งข้อมูลอ้างอิงหลักเสมอ กล่าวคือ เมื่อฝ่ายกฎหมายอัปเดต PDF การตรวจสอบครั้งถัดไปก็จะใช้ถ้อยคำที่อัปเดตแล้ว ทีมอื่น ๆ ก็ใช้หลักการเดียวกันได้ด้วยการซิงก์อภิธานศัพท์ TMS ใช้ฐานข้อมูลคำศัพท์แบบ headless หรือดูแลวิกิภายในองค์กรให้เป็นปัจจุบัน และให้เครื่องมือทุกตัวอ้างอิงจากวิกินั้น
 
 ## ขั้นตอนที่ 4: บังคับใช้กฎ ณ จุดที่เขียนเนื้อหา ไม่ใช่เฉพาะตอนท้าย
 
@@ -114,7 +114,7 @@ For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand a
 
 **ก่อนเผยแพร่** เรียกใช้การตรวจสอบอัตโนมัติสำหรับรายการที่ตรวจสอบได้อย่างแน่นอน เช่น คำต้องห้าม คำที่ห้ามแปลซึ่งตกหล่น วลีต้องห้าม และการเปิดเผยข้อมูลที่จำเป็น เพื่อให้ผู้ตรวจสอบที่เป็นมนุษย์มีเวลาทุ่มเทกับเรื่องที่ต้องใช้วิจารณญาณได้มากขึ้น
 
-Citation is what makes this auditable. When a flag points to a specific clause in a specific file, a reviewer can open the source instead of re-explaining the rule, and a compliance team can see exactly why a sentence was changed. Hyperlocalise agents work this way: they cite the clause in the connected guideline file when they flag a line, and in [Content Studio](/product/multilingual-content-studio) the attached file sits beside the draft so reviewers and agents are reading the same document.
+การอ้างอิงทำให้ตรวจสอบย้อนหลังได้ เมื่อมีการแจ้งข้อสังเกตพร้อมระบุข้อกำหนดในไฟล์ที่ชัดเจน ผู้ตรวจสอบก็สามารถเปิดดูต้นฉบับได้โดยไม่ต้องอธิบายกฎซ้ำ และทีมกำกับดูแลการปฏิบัติตามข้อกำหนดก็เห็นได้อย่างชัดเจนว่าทำไมจึงแก้ไขประโยคหนึ่ง Hyperlocalise agents ทำงานในลักษณะนี้: เมื่อแจ้งข้อสังเกตในบรรทัดใด ก็จะอ้างอิงข้อกำหนดในไฟล์แนวทางที่เชื่อมต่อไว้ และใน [Content Studio](/product/multilingual-content-studio) ไฟล์ที่แนบมาจะแสดงอยู่ข้างฉบับร่าง เพื่อให้ผู้ตรวจสอบและเอเจนต์อ่านเอกสารฉบับเดียวกัน
 
 ## ขั้นตอนที่ 5: ติดตามสิ่งที่กำลังใช้งานอยู่ตลอดเวลา
 
@@ -148,7 +148,7 @@ This can be a scheduled crawl with your own scripts, a periodic [localisation au
 - **กฎการกล่าวอ้างแยกตามตลาด.** สิ่งที่สามารถกล่าวอ้างได้แตกต่างกันไปตามเขตอำนาจศาล กำหนดให้กฎการกล่าวอ้างแต่ละข้อมีผลเฉพาะในตลาดที่เกี่ยวข้อง
 - **ต้องได้รับการอนุมัติจากมนุษย์** สำหรับประเภทเนื้อหาที่อยู่ภายใต้การกำกับดูแล โดยบันทึกผู้อนุมัติและเวอร์ชันของแนวทางปฏิบัติไว้ด้วย
 - **ร่องรอยการตรวจสอบ** ที่เชื่อมโยงข้อความที่เผยแพร่แต่ละรายการกับกฎที่ใช้ตรวจสอบและผลลัพธ์
-- **AI transparency obligations.** Where AI generates or translates customer-facing content, check whether disclosure rules apply. We covered one example in [what the EU AI Act Article 50 means for AI translation](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
+- **ข้อผูกพันด้านความโปร่งใสของ AI** เมื่อ AI สร้างหรือแปลเนื้อหาที่สื่อสารกับลูกค้า ให้ตรวจสอบว่ามีกฎการเปิดเผยข้อมูลที่ต้องปฏิบัติตามหรือไม่ เราได้ยกตัวอย่างหนึ่งไว้ใน [ความหมายของมาตรา 50 แห่งกฎหมาย AI ของสหภาพยุโรปต่อการแปลด้วย AI](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation)แล้ว
 
 ## วิธีประเมินเครื่องมือสำหรับการกำกับดูแลแบรนด์และคำศัพท์เฉพาะ
 
@@ -162,7 +162,7 @@ This can be a scheduled crawl with your own scripts, a periodic [localisation au
 6. **มีการตรวจสอบเนื้อหาที่เผยแพร่แล้วหรือไม่?** ตรวจสอบตามกำหนดเวลาด้วยกฎปัจจุบัน ไม่ใช่แค่ตรวจทานก่อนเผยแพร่เท่านั้น
 7. **ข้อค้นพบช่วยปรับปรุงกฎได้หรือไม่?** มองเห็นการแจ้งเตือนซ้ำ การแทนที่ และคำศัพท์ใหม่ ๆ ได้ชัดเจนขึ้น
 
-Most mature TMS platforms handle glossary and style-guide enforcement inside their own workflow well. The gaps usually appear at the edges: rules that live outside the TMS, content that never passes through it, and live pages that are never checked again. That is where an intelligence layer around existing tools tends to help — a pattern we described in [how to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms).
+แพลตฟอร์ม TMS ที่พัฒนาเต็มที่ส่วนใหญ่จัดการการบังคับใช้ข้อกำหนดในอภิธานศัพท์และคู่มือสไตล์ภายในเวิร์กโฟลว์ของตนได้ดี ช่องโหว่มักปรากฏตามขอบเขตต่าง ๆ ได้แก่ กฎที่อยู่นอก TMS เนื้อหาที่ไม่เคยผ่านระบบ และหน้าเว็บที่เผยแพร่แล้วซึ่งไม่เคยได้รับการตรวจสอบอีก นี่คือจุดที่ชั้นความอัจฉริยะซึ่งทำงานร่วมกับเครื่องมือที่มีอยู่มักช่วยได้ — รูปแบบหนึ่งที่เราอธิบายไว้ใน [วิธีเพิ่มการแปลด้วย AI โดยไม่ต้องเปลี่ยน TMS ของคุณ](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ## แผนการเปิดตัวที่นำไปใช้ได้จริง
 
@@ -206,4 +206,4 @@ Most mature TMS platforms handle glossary and style-guide enforcement inside the
 
 ความสอดคล้องกันในทุกตลาดเกิดจาก 4 สิ่ง ได้แก่ ผู้รับผิดชอบที่ชัดเจน กฎที่บังคับใช้ได้ แหล่งข้อมูลหลักที่ทุกคนใช้อ้างอิงร่วมกันเพียงแห่งเดียว และการตรวจสอบทั้งก่อนและหลังเผยแพร่ เครื่องมือช่วยได้ แต่ต้องเคารพแหล่งที่จัดเก็บกฎของคุณอยู่แล้ว และทำให้ตรวจสอบย้อนกลับได้ว่าการตัดสินใจทุกอย่างอ้างอิงจากกฎเหล่านั้นอย่างไร
 
-If your guidelines already live in Google Drive, Notion, or SharePoint, see how [Hyperlocalise Guidelines](/product/guidelines) puts them to work in translation, review, and daily audits — or start with a free [localisation audit](/localisation-audit) to see where terminology and voice are drifting today.
+หากแนวทางของคุณอยู่ใน Google Drive, Notion หรือ SharePoint อยู่แล้ว ดูว่า [แนวทางของ Hyperlocalise](/product/guidelines) นำแนวทางเหล่านั้นไปใช้กับงานแปล การตรวจทาน และการตรวจสอบประจำวันได้อย่างไร — หรือเริ่มต้นด้วย[การตรวจสอบงานโลคัลไลเซชันฟรี](/localisation-audit) เพื่อดูว่าการใช้คำศัพท์และน้ำเสียงของคุณคลาดเคลื่อนไปจากเดิมตรงไหนบ้างในตอนนี้

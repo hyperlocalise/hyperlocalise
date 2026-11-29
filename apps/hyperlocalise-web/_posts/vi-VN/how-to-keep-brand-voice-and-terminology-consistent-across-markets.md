@@ -1,7 +1,7 @@
 ---
 title: "Cách duy trì giọng điệu thương hiệu và thuật ngữ nhất quán trên nhiều thị trường ở quy mô lớn"
 date: 2026-10-10T00:00:00.000Z
-excerpt: Hướng dẫn thực tiễn về quản trị thuật ngữ, duy trì giọng thương hiệu nhất quán và rà soát tuân thủ trên nhiều ngôn ngữ — ai chịu trách nhiệm về các quy tắc, nên lưu trữ chúng ở đâu, cách thực thi trước khi xuất bản và cách phát hiện sai lệch sau khi ra mắt.
+excerpt: "Hướng dẫn thực tiễn về quản trị thuật ngữ, duy trì giọng thương hiệu nhất quán và rà soát tuân thủ trên nhiều ngôn ngữ — ai chịu trách nhiệm về các quy tắc, nên lưu trữ chúng ở đâu, cách thực thi trước khi xuất bản và cách phát hiện sai lệch sau khi ra mắt."
 category: Sản phẩm
 tags:
   - brand voice
@@ -100,7 +100,7 @@ Một số cách thực tế để thực hiện việc này, tùy theo bộ cô
 - Cung cấp cho nhà cung cấp quyền truy cập trực tiếp vào nguồn hướng dẫn thay vì bản PDF tĩnh trong bản tóm tắt.
 - Khi sử dụng AI để dịch hoặc hiệu đính, hãy truy xuất hướng dẫn liên quan tại thời điểm yêu cầu thay vì mã hóa sẵn các trích đoạn vào câu lệnh.
 
-For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand and policy files where they already live — Google Drive, Notion, and SharePoint — or lets teams type guidelines in directly. Agents read the connected file when they translate or review, and the file stays the source of truth: when legal updates the PDF, the next check uses the updated wording. Other teams achieve the same principle with TMS glossary sync, a headless terminology database, or a well-maintained internal wiki that every tool points to.
+Ví dụ: Hyperlocalise [Hướng dẫn](/product/guidelines) kết nối với các tệp thương hiệu và chính sách tại nơi chúng đang được lưu trữ — Google Drive, Notion và SharePoint — hoặc cho phép các nhóm nhập trực tiếp hướng dẫn. Khi dịch hoặc đánh giá, các tác nhân sẽ đọc tệp được kết nối; tệp vẫn là nguồn thông tin chuẩn: khi bộ phận pháp lý cập nhật PDF, lần kiểm tra tiếp theo sẽ sử dụng nội dung đã cập nhật. Các nhóm khác áp dụng cùng nguyên tắc này bằng cách đồng bộ bảng thuật ngữ TMS, sử dụng cơ sở dữ liệu thuật ngữ không giao diện hoặc duy trì tốt wiki nội bộ mà mọi công cụ đều tham chiếu.
 
 ## Bước 4: Thực thi các quy tắc ngay tại nơi nội dung được viết, không chỉ ở bước cuối cùng
 
@@ -114,7 +114,7 @@ Một quy tắc chỉ được kiểm tra ở bước đánh giá cuối cùng s
 
 **Trước khi xuất bản.** Chạy quy trình kiểm tra tự động cho các mục kiểm tra có kết quả xác định — thuật ngữ bị cấm, thuật ngữ bắt buộc giữ nguyên, cụm từ bị cấm, nội dung công bố bắt buộc — để người đánh giá có thể dành thời gian cho những vấn đề cần cân nhắc.
 
-Citation is what makes this auditable. When a flag points to a specific clause in a specific file, a reviewer can open the source instead of re-explaining the rule, and a compliance team can see exactly why a sentence was changed. Hyperlocalise agents work this way: they cite the clause in the connected guideline file when they flag a line, and in [Content Studio](/product/multilingual-content-studio) the attached file sits beside the draft so reviewers and agents are reading the same document.
+Việc trích dẫn giúp mọi thứ có thể được kiểm tra. Khi một cảnh báo dẫn đến một điều khoản cụ thể trong một tệp cụ thể, người đánh giá có thể mở tài liệu nguồn thay vì phải giải thích lại quy tắc, còn nhóm tuân thủ có thể thấy chính xác lý do một câu được chỉnh sửa. Các tác nhân Hyperlocalise hoạt động theo cách này: khi gắn cờ một dòng, chúng trích dẫn điều khoản trong tệp hướng dẫn được kết nối; còn trong [Content Studio](/product/multilingual-content-studio), tệp đính kèm nằm cạnh bản nháp để người đánh giá và tác nhân cùng đọc một tài liệu.
 
 ## Bước 5: Liên tục theo dõi nội dung đang hoạt động
 
@@ -127,7 +127,7 @@ Quản trị không kết thúc khi xuất bản. Nội dung đã xuất bản s
 
 Hãy xem nội dung đang hoạt động như mã chạy trong môi trường thực tế: kiểm tra định kỳ theo các quy tắc hiện hành và chuyển các phát hiện đến người phụ trách có thể khắc phục. Mục tiêu là phát hiện một tuyên bố không tuân thủ trên trang chủ tiếng Đức vào sáng hôm sau khi nó xuất hiện, chứ không phải đợi đến khi cơ quan quản lý hoặc khách hàng phát hiện ra.
 
-This can be a scheduled crawl with your own scripts, a periodic [localisation audit](/blog/what-is-a-website-localisation-audit), or an automated job. In Hyperlocalise, teams schedule an [Automation](/product/agents-automation) that checks product copy and live pages against the same connected guideline files every day, so flags show up in the morning instead of after a launch.
+Đây có thể là một lần quét được lên lịch bằng các tập lệnh của riêng bạn, một [cuộc kiểm tra bản địa hóa](/blog/what-is-a-website-localisation-audit) định kỳ hoặc một tác vụ tự động. Trong Hyperlocalise, các nhóm lên lịch một [Automation](/product/agents-automation) để kiểm tra nội dung sản phẩm và các trang đang hoạt động dựa trên cùng các tệp hướng dẫn được kết nối mỗi ngày, nhờ đó các cảnh báo xuất hiện vào buổi sáng thay vì sau khi ra mắt.
 
 ## Bước 6: Khép lại vòng lặp
 
@@ -148,7 +148,7 @@ Thường xuyên rà soát các tín hiệu này cùng với những người ph
 - **Quy tắc về tuyên bố theo từng thị trường.** Những gì có thể được tuyên bố sẽ khác nhau tùy theo khu vực pháp lý. Hãy giới hạn phạm vi áp dụng của từng quy tắc về tuyên bố ở các thị trường tương ứng.
 - **Bắt buộc có người phê duyệt** đối với các loại nội dung được quản lý, đồng thời ghi lại người phê duyệt và phiên bản hướng dẫn.
 - **Nhật ký kiểm toán** liên kết từng chuỗi đã xuất bản với các quy tắc dùng để kiểm tra chuỗi đó và kết quả.
-- **AI transparency obligations.** Where AI generates or translates customer-facing content, check whether disclosure rules apply. We covered one example in [what the EU AI Act Article 50 means for AI translation](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
+- **Nghĩa vụ minh bạch về AI.** Khi AI tạo hoặc dịch nội dung hướng đến khách hàng, hãy kiểm tra xem các quy định về công khai thông tin có áp dụng hay không. Chúng tôi đã đề cập đến một ví dụ trong [Ý nghĩa của Điều 50 trong Đạo luật AI của EU đối với hoạt động dịch bằng AI](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
 
 ## Cách đánh giá công cụ phục vụ quản trị thương hiệu và thuật ngữ
 
@@ -162,7 +162,7 @@ Dù bạn đang đánh giá một TMS, nền tảng bản địa hóa bằng AI 
 6. **Nội dung đang hoạt động có được giám sát không?** Kiểm tra theo lịch dựa trên các quy tắc hiện hành, không chỉ đánh giá trước khi xuất bản.
 7. **Các phát hiện có thể cải thiện quy tắc không?** Theo dõi các cờ lặp lại, nội dung ghi đè và thuật ngữ mới.
 
-Most mature TMS platforms handle glossary and style-guide enforcement inside their own workflow well. The gaps usually appear at the edges: rules that live outside the TMS, content that never passes through it, and live pages that are never checked again. That is where an intelligence layer around existing tools tends to help — a pattern we described in [how to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms).
+Hầu hết các nền tảng TMS trưởng thành đều xử lý tốt việc tuân thủ bảng thuật ngữ và hướng dẫn phong cách trong quy trình làm việc của riêng chúng. Những khoảng trống thường xuất hiện ở các khâu bên ngoài: quy tắc nằm ngoài TMS, nội dung không bao giờ đi qua TMS và các trang đang hoạt động không bao giờ được kiểm tra lại. Đây là lúc một lớp trí tuệ bổ trợ cho các công cụ hiện có thường phát huy tác dụng — một mô hình mà chúng tôi đã mô tả trong [cách bổ sung dịch thuật AI mà không cần thay thế TMS](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ## Kế hoạch triển khai thiết thực
 
@@ -206,4 +206,4 @@ Họ có thể làm vậy, nhưng không nhất thiết phải làm. Điều qua
 
 Tính nhất quán giữa các thị trường đến từ bốn yếu tố: người chịu trách nhiệm rõ ràng, các quy tắc có thể thực thi, một nguồn thông tin chuẩn được tham chiếu và các bước kiểm tra được thực hiện cả trước lẫn sau khi xuất bản. Công cụ rất hữu ích, nhưng chỉ khi chúng tôn trọng nơi các quy tắc của bạn đang được lưu trữ và cho phép truy vết mọi quyết định về các quy tắc đó.
 
-If your guidelines already live in Google Drive, Notion, or SharePoint, see how [Hyperlocalise Guidelines](/product/guidelines) puts them to work in translation, review, and daily audits — or start with a free [localisation audit](/localisation-audit) to see where terminology and voice are drifting today.
+Nếu các hướng dẫn của bạn đã có trên Google Drive, Notion hoặc SharePoint, hãy xem cách [Hướng dẫn Hyperlocalise](/product/guidelines) giúp bạn đưa chúng vào quy trình dịch thuật, biên tập và kiểm tra hằng ngày — hoặc bắt đầu với một [cuộc kiểm tra bản địa hóa miễn phí](/localisation-audit) để xem thuật ngữ và giọng điệu của bạn đang sai lệch ở đâu.

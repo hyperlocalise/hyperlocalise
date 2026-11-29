@@ -1,7 +1,7 @@
 ---
 title: 継続的なローカライズワークフローの選び方
 date: 2026-10-10T00:00:00.000Z
-excerpt: ランキング形式のベンダー一覧だけでは、ローカライゼーションスタックが製品リリースのペースについていけるかどうかはわかりません。このバイヤーズガイドでは、AIネイティブなローカライゼーションプラットフォームに期待すべきこと、重要な評価基準、市場にある選択肢の種類を解説します。
+excerpt: "ランキング形式のベンダー一覧だけでは、ローカライゼーションスタックが製品リリースのペースについていけるかどうかはわかりません。このバイヤーズガイドでは、AIネイティブなローカライゼーションプラットフォームに期待すべきこと、重要な評価基準、市場にある選択肢の種類を解説します。"
 category: 製品
 tags:
   - continuous localisation
@@ -52,7 +52,7 @@ Hyperlocaliseがこれを公開しているのは、このカテゴリで製品�
 
 プラットフォームが文字列の保存と翻訳の生成しか行わない場合、対応できるのはこれらの業務のうち2つだけです。多言語リリースが実際に失敗するのは、残りの3つです。
 
-For the product-side pattern, see [GitHub localisation workflow: from pull request to multilingual release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). For why fluent output is not enough on its own, see [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation).
+製品側のパターンについては、[GitHubのローカライズワークフロー：プルリクエストから多言語リリースまで](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release)をご覧ください。流暢な出力だけでは不十分な理由については、[AI翻訳だけでは不十分](/blog/ai-translation-is-not-enough-context-aware-localisation)をご覧ください。
 
 ## AIネイティブなローカライズプラットフォームに期待できること
 
@@ -68,7 +68,7 @@ AIネイティブなローカリゼーションプラットフォームとは、
 
 実際には、プラットフォームはモデルを呼び出すだけでは不十分です。翻訳を始める前に製品のコンテキストを収集し、用語集やスタイルのルールを適用し、変数やマークアップを保持し、不確かな選択について説明し、レビュー担当者の判断によって結果が変わる場合にはレビューに参加してもらい、各ロケールの準備状況を継続的に把握する必要があります。
 
-[Translation intelligence](/blog/what-is-translation-intelligence) is the name for that surrounding layer: the infrastructure that turns scattered product, brand, UI, market, and reviewer knowledge into better decisions. [Translation management](/blog/from-translation-management-to-translation-intelligence) remains necessary. It organises work. It does not, by itself, reconstruct meaning.
+[翻訳インテリジェンス](/blog/what-is-translation-intelligence)とは、周辺レイヤーを指す名称です。散在する製品、ブランド、UI、市場、レビュー担当者に関する知識を、より良い意思決定につなげるインフラストラクチャです。[翻訳管理](/blog/from-translation-management-to-translation-intelligence)も引き続き必要です。作業を整理します。それだけで意味を再構築できるわけではありません。
 
 AIによって初稿のコストが変わることは期待してよいでしょう。しかし、製品に関するコンテキスト、人によるレビュー、リリースのシグナルが不要になるとは期待しないでください。これらは、この領域において今なおプロンプトではなくシステムを必要とする部分です。
 
@@ -119,7 +119,7 @@ AIは反復作業を減らすべきです。言語に関する説明責任をな
 
 レビュアーに見えるのが訳文欄とスコアだけなら、編集しすぎるか、編集が足りなくなるかのどちらかです。システムが修正から学習できなければ、同じ間違いが次のスプリントでも繰り返されます。Human-in-the-loopは「承認ボタンがある」ことを示すチェックボックスではありません。草案を作り、確認し、修正し、記憶するというループです。
 
-For how this sits alongside an existing TMS rather than replacing it, see [How to add AI translation without replacing Phrase, Lokalise, Crowdin, or Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
+既存のTMSを置き換えるのではなく、どのように併用できるかについては、[Phrase、Lokalise、Crowdin、Smartlingを置き換えずにAI翻訳を追加する方法](/blog/how-to-add-ai-translation-without-replacing-tms)をご覧ください。
 
 ### 3. TMSの相互運用性
 
@@ -184,7 +184,7 @@ For how this sits alongside an existing TMS rather than replacing it, see [How t
 
 エージェント型レイヤーは、専門エージェントを活用して、コンテキストの収集、翻訳案の作成、レビューの振り分け、システムの同期、品質チェックを行います。TMS、リポジトリ、レビュー環境に取って代わるのではなく、それらを横断して機能するよう設計されています。Hyperlocaliseはこのカテゴリーに属します。他のベンダーも既存プラットフォーム内にエージェントやコパイロットを追加しています。違いは、エージェントが単一製品内の補助機能なのか、それともすでに利用しているスタック全体で動作できるワークフローなのかという点です。
 
-Use this class when coordination is the problem: too much time assembling context, too much review of low-risk copy, too little visibility at release time, and no appetite for a TMS migration. See [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent) before assuming you should recreate this layer internally.
+調整が課題となっている場合は、このクラスを使用してください。コンテキストの整理に時間がかかりすぎる、低リスクのコピーに対するレビューが多すぎる、リリース時の可視性が不十分、そしてTMSの移行は避けたい、という場合です。社内でこのレイヤーを再構築すべきだと決めつける前に、[独自のローカライズエージェントを構築すべき？](/blog/should-you-build-your-own-localisation-agent)をご覧ください。
 
 ローカリゼーションを製品ワークフローのように運用したい場合は、このクラスを選択してください。引き続き、正式な情報源となるシステムと、市場品質に責任を持つ担当者が必要です。
 
@@ -265,12 +265,12 @@ AI翻訳は、ある言語のテキストを別の言語に変換します。継
 
 Hyperlocaliseは、エージェント型のローカライズレイヤーです。接続されたツールからコンテキストを収集し、人間が介在する形で翻訳とレビューを行い、既存のTMSと連携して、ロケールの準備状況を可視化できるように設計されています。Crowdin、Phrase、Lokalise、Smartling、またはカスタムスクリプトに取って代わるものではありません。
 
-If that class matches the job you have — product context missing, review overloaded, TMS staying put, releases slipping in some locales — [see how product localisation works on Hyperlocalise](/use-cases/product-localisation) or [request a demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) with a real upcoming release, not a generic bake-off.
+製品コンテキストが不足し、レビューが滞り、TMSを変更できず、一部のロケールでリリースが遅れている——こうした状況に心当たりがあるなら、[Hyperlocaliseでの製品ローカライズの仕組みをご覧](/use-cases/product-localisation)いただくか、一般的な比較検討ではなく、実際に予定されているリリースを題材に[デモをお申し込み](https://calendar.app.google/gEiRwNvAZ1ERXvT26)ください。
 
 さらに読む：
 
-- [What is translation intelligence?](/blog/what-is-translation-intelligence)
-- [From translation management to translation intelligence](/blog/from-translation-management-to-translation-intelligence)
-- [How to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
-- [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent)
-- [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation)
+- [翻訳インテリジェンスとは何ですか？](/blog/what-is-translation-intelligence)
+- [翻訳管理から翻訳インテリジェンスへ](/blog/from-translation-management-to-translation-intelligence)
+- [TMSを置き換えずにAI翻訳を追加する方法](/blog/how-to-add-ai-translation-without-replacing-tms)
+- [独自のローカライゼーションエージェントを構築すべきでしょうか？](/blog/should-you-build-your-own-localisation-agent)
+- [AI翻訳だけでは不十分](/blog/ai-translation-is-not-enough-context-aware-localisation)

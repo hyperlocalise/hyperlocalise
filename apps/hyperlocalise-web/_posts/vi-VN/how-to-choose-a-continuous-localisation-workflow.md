@@ -1,7 +1,7 @@
 ---
 title: Cách chọn quy trình bản địa hóa liên tục
 date: 2026-10-10T00:00:00.000Z
-excerpt: Danh sách nhà cung cấp được xếp hạng không cho bạn biết liệu hệ thống bản địa hóa có theo kịp các đợt phát hành sản phẩm hay không. Hướng dẫn dành cho người mua này nêu rõ những gì bạn nên kỳ vọng ở một nền tảng bản địa hóa vận hành dựa trên AI, các tiêu chí quan trọng và những nhóm giải pháp hiện có trên thị trường.
+excerpt: "Danh sách nhà cung cấp được xếp hạng không cho bạn biết liệu hệ thống bản địa hóa có theo kịp các đợt phát hành sản phẩm hay không. Hướng dẫn dành cho người mua này nêu rõ những gì bạn nên kỳ vọng ở một nền tảng bản địa hóa vận hành dựa trên AI, các tiêu chí quan trọng và những nhóm giải pháp hiện có trên thị trường."
 category: Sản phẩm
 tags:
   - continuous localisation
@@ -52,7 +52,7 @@ Do đó, một quy trình bản địa hóa liên tục phải thực hiện l�
 
 Nếu một nền tảng chỉ lưu trữ chuỗi và tạo bản dịch, thì nền tảng đó đảm nhiệm hai trong số những công việc ấy. Ba công việc còn lại mới là những điểm khiến các bản phát hành đa ngôn ngữ thực sự thất bại.
 
-For the product-side pattern, see [GitHub localisation workflow: from pull request to multilingual release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). For why fluent output is not enough on its own, see [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation).
+Để xem mô hình phía sản phẩm, hãy xem [Quy trình bản địa hóa GitHub: từ yêu cầu kéo đến bản phát hành đa ngôn ngữ](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). Để biết vì sao bản dịch trôi chảy tự nó vẫn chưa đủ, hãy xem [Bản dịch AI vẫn chưa đủ](/blog/ai-translation-is-not-enough-context-aware-localisation).
 
 ## Những gì bạn có thể mong đợi từ một nền tảng bản địa hóa ưu tiên AI
 
@@ -68,7 +68,7 @@ Một nền tảng bản địa hóa lấy AI làm cốt lõi là nền tảng c
 
 Trên thực tế, điều đó có nghĩa là nền tảng cần làm nhiều hơn là gọi một mô hình. Nền tảng nên thu thập ngữ cảnh sản phẩm trước khi bắt đầu dịch, áp dụng bảng thuật ngữ và quy tắc văn phong, giữ nguyên biến và mã đánh dấu, giải thích những lựa chọn chưa chắc chắn, mời người đánh giá tham gia khi nhận định của họ có thể làm thay đổi kết quả, đồng thời liên tục theo dõi mức độ sẵn sàng của từng ngôn ngữ và khu vực.
 
-[Translation intelligence](/blog/what-is-translation-intelligence) is the name for that surrounding layer: the infrastructure that turns scattered product, brand, UI, market, and reviewer knowledge into better decisions. [Translation management](/blog/from-translation-management-to-translation-intelligence) remains necessary. It organises work. It does not, by itself, reconstruct meaning.
+[Trí tuệ dịch thuật](/blog/what-is-translation-intelligence) là tên gọi của lớp bao quanh đó: cơ sở hạ tầng biến kiến thức rời rạc về sản phẩm, thương hiệu, giao diện người dùng, thị trường và người đánh giá thành những quyết định tốt hơn. [Quản lý dịch thuật](/blog/from-translation-management-to-translation-intelligence) vẫn cần thiết. Nó tổ chức công việc. Bản thân nó không thể tái tạo ý nghĩa.
 
 Hãy kỳ vọng AI sẽ làm thay đổi chi phí tạo bản nháp đầu tiên. Đừng kỳ vọng AI loại bỏ nhu cầu về bối cảnh sản phẩm, khâu đánh giá của con người hoặc các tín hiệu phát hành. Đây là những khía cạnh của lĩnh vực này vẫn cần đến một hệ thống, chứ không phải một prompt.
 
@@ -119,7 +119,7 @@ Một nền tảng hỗ trợ điều này khi có thể:
 
 Nếu người đánh giá chỉ thấy một ô đích và điểm số, họ sẽ chỉnh sửa quá nhiều hoặc quá ít. Nếu hệ thống không thể học từ những lần chỉnh sửa, lỗi tương tự sẽ lặp lại ở sprint tiếp theo. Có con người tham gia vào quy trình không chỉ đơn giản là có nút phê duyệt. Đó là một vòng lặp: soạn bản nháp, kiểm tra, chỉnh sửa, ghi nhớ.
 
-For how this sits alongside an existing TMS rather than replacing it, see [How to add AI translation without replacing Phrase, Lokalise, Crowdin, or Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
+Để biết cách giải pháp này hoạt động song song với TMS hiện có thay vì thay thế TMS đó, hãy xem [Cách bổ sung bản dịch AI mà không cần thay thế Phrase, Lokalise, Crowdin hoặc Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ### 3. Khả năng tương tác với TMS
 
@@ -184,7 +184,7 @@ Lớp học này không bắt đầu từ một cơ sở dữ liệu chuỗi t�
 
 Một lớp tác tử sử dụng các tác tử chuyên biệt để thu thập ngữ cảnh, soạn bản dịch, điều phối khâu rà soát, đồng bộ hóa các hệ thống và kiểm tra chất lượng. Lớp này được thiết kế để hoạt động trên nhiều hệ thống TMS, kho mã nguồn và môi trường rà soát, chứ không thay thế chúng. Hyperlocalise được xây dựng theo mô hình này. Các nhà cung cấp khác đang bổ sung tác tử và trợ lý ảo vào những nền tảng hiện có; điểm khác biệt nằm ở chỗ tác tử chỉ là một công cụ hỗ trợ bên trong một sản phẩm, hay là một quy trình làm việc có thể vận hành xuyên suốt hệ sinh thái bạn đang sử dụng.
 
-Use this class when coordination is the problem: too much time assembling context, too much review of low-risk copy, too little visibility at release time, and no appetite for a TMS migration. See [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent) before assuming you should recreate this layer internally.
+Hãy sử dụng lớp này khi vấn đề nằm ở khâu điều phối: mất quá nhiều thời gian để tập hợp ngữ cảnh, rà soát quá nhiều nội dung ít rủi ro, thiếu khả năng theo dõi khi phát hành và không muốn chuyển đổi sang một hệ thống quản lý dịch thuật (TMS). Hãy xem [Bạn có nên tự xây dựng một tác nhân bản địa hóa không?](/blog/should-you-build-your-own-localisation-agent) trước khi cho rằng bạn nên tự phát triển lại lớp này nội bộ.
 
 Chọn lớp này khi bạn muốn bản địa hóa hoạt động như một quy trình sản phẩm. Bạn vẫn cần một hệ thống lưu trữ dữ liệu chuẩn và những người chịu trách nhiệm về chất lượng tại từng thị trường.
 
@@ -265,12 +265,12 @@ Xếp mỗi nhà cung cấp vào một nhóm, rồi đánh giá nội dung của
 
 Hyperlocalise là một lớp bản địa hóa có khả năng tự chủ. Nền tảng này được xây dựng để thu thập ngữ cảnh từ các công cụ được kết nối, thực hiện dịch thuật và hiệu đính với sự tham gia của con người, hoạt động cùng với TMS hiện có và cho biết một ngôn ngữ đã sẵn sàng hay chưa. Đây không phải là bảng xếp hạng hay giải pháp thay thế cho Crowdin, Phrase, Lokalise, Smartling hoặc một tập lệnh tùy chỉnh.
 
-If that class matches the job you have — product context missing, review overloaded, TMS staying put, releases slipping in some locales — [see how product localisation works on Hyperlocalise](/use-cases/product-localisation) or [request a demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) with a real upcoming release, not a generic bake-off.
+Nếu nhóm đó phù hợp với công việc bạn đang làm — thiếu bối cảnh sản phẩm, quá tải khâu đánh giá, vẫn giữ nguyên TMS, phát hành chậm trễ ở một số ngôn ngữ — [tìm hiểu cách bản địa hóa sản phẩm hoạt động trên Hyperlocalise](/use-cases/product-localisation) hoặc [yêu cầu bản demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) với một bản phát hành sắp tới thực tế, chứ không phải một cuộc thử nghiệm chung chung.
 
 Đọc thêm:
 
-- [What is translation intelligence?](/blog/what-is-translation-intelligence)
-- [From translation management to translation intelligence](/blog/from-translation-management-to-translation-intelligence)
-- [How to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
-- [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent)
-- [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation)
+- [Trí tuệ dịch thuật là gì?](/blog/what-is-translation-intelligence)
+- [Từ quản lý bản dịch đến trí tuệ dịch thuật](/blog/from-translation-management-to-translation-intelligence)
+- [Cách thêm tính năng dịch AI mà không thay thế TMS của bạn](/blog/how-to-add-ai-translation-without-replacing-tms)
+- [Bạn có nên tự xây dựng tác nhân bản địa hóa của riêng mình?](/blog/should-you-build-your-own-localisation-agent)
+- [Bản dịch AI là chưa đủ](/blog/ai-translation-is-not-enough-context-aware-localisation)

@@ -1,7 +1,7 @@
 ---
 title: So wählen Sie einen kontinuierlichen Lokalisierungsworkflow aus
 date: 2026-10-10T00:00:00.000Z
-excerpt: Ranglisten von Anbietern sagen nichts darüber aus, ob ein Lokalisierungs-Stack mit den Produktveröffentlichungen Schritt halten kann. Dieser Einkaufsleitfaden erklärt, was Sie von einer KI-nativen Lokalisierungsplattform erwarten können, welche Kriterien wichtig sind und welche Arten von Lösungen es auf dem Markt gibt.
+excerpt: "Ranglisten von Anbietern sagen nichts darüber aus, ob ein Lokalisierungs-Stack mit den Produktveröffentlichungen Schritt halten kann. Dieser Einkaufsleitfaden erklärt, was Sie von einer KI-nativen Lokalisierungsplattform erwarten können, welche Kriterien wichtig sind und welche Arten von Lösungen es auf dem Markt gibt."
 category: Produkt
 tags:
   - continuous localisation
@@ -52,7 +52,7 @@ Ein kontinuierlicher Lokalisierungsworkflow muss daher wiederholt fünf Aufgaben
 
 Wenn eine Plattform nur Strings speichert und Übersetzungen generiert, übernimmt sie zwei dieser Aufgaben. An den anderen drei scheitern mehrsprachige Releases tatsächlich.
 
-For the product-side pattern, see [GitHub localisation workflow: from pull request to multilingual release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). For why fluent output is not enough on its own, see [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation).
+Für das produktseitige Muster siehe [GitHub-Lokalisierungsworkflow: vom Pull Request zur mehrsprachigen Veröffentlichung](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). Warum flüssige Übersetzungen allein nicht ausreichen, erfahren Sie unter [KI-Übersetzung reicht nicht aus](/blog/ai-translation-is-not-enough-context-aware-localisation).
 
 ## Was Sie von einer KI-nativen Lokalisierungsplattform erwarten können
 
@@ -68,7 +68,7 @@ Eine KI-native Lokalisierungsplattform ist eine Plattform, deren Betriebsmodell 
 
 In der Praxis bedeutet das, dass die Plattform mehr tun sollte, als ein Modell aufzurufen. Sie sollte vor Beginn der Übersetzung Produktkontext sammeln, Glossar- und Stilregeln anwenden, Variablen und Markup bewahren, unsichere Entscheidungen erläutern, Prüfer einbeziehen, wenn deren Urteil das Ergebnis beeinflusst, und den Lokalisierungsfortschritt für jede Sprachregion laufend im Blick behalten.
 
-[Translation intelligence](/blog/what-is-translation-intelligence) is the name for that surrounding layer: the infrastructure that turns scattered product, brand, UI, market, and reviewer knowledge into better decisions. [Translation management](/blog/from-translation-management-to-translation-intelligence) remains necessary. It organises work. It does not, by itself, reconstruct meaning.
+[Übersetzungsintelligenz](/blog/what-is-translation-intelligence) ist die Bezeichnung für diese umgebende Ebene: die Infrastruktur, die verstreutes Produkt-, Marken-, UI-, Markt- und Reviewer-Wissen in bessere Entscheidungen umwandelt. [Übersetzungsmanagement](/blog/from-translation-management-to-translation-intelligence) bleibt notwendig. Es organisiert die Arbeit. Es rekonstruiert nicht von sich aus die Bedeutung.
 
 Rechnen Sie damit, dass KI die Kosten für einen ersten Entwurf verändert. Erwarten Sie nicht, dass dadurch der Bedarf an Produktkontext, menschlicher Prüfung oder Release-Signalen entfällt. Diese Aspekte des Bereichs erfordern weiterhin ein System, keinen Prompt.
 
@@ -119,7 +119,7 @@ Eine Plattform unterstützt dies, wenn sie es kann:
 
 Wenn Reviewer nur ein Zielfeld und eine Bewertung sehen, bearbeiten sie entweder zu viel oder zu wenig. Wenn das System nicht aus Korrekturen lernen kann, passiert derselbe Fehler im nächsten Sprint erneut. Human-in-the-Loop ist kein Häkchen bei „Es gibt eine Schaltfläche zum Freigeben“. Es ist ein Kreislauf: Entwurf, Prüfung, Korrektur, Merken.
 
-For how this sits alongside an existing TMS rather than replacing it, see [How to add AI translation without replacing Phrase, Lokalise, Crowdin, or Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
+Wie sich dies in ein bestehendes TMS einfügt, anstatt es zu ersetzen, erfahren Sie unter [So ergänzen Sie Phrase, Lokalise, Crowdin oder Smartling um KI-Übersetzungen, ohne sie zu ersetzen](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ### 3. TMS-Interoperabilität
 
@@ -184,7 +184,7 @@ Diese Klasse beginnt nicht bei einer zentralen String-Datenbank. Sie beginnt bei
 
 Eine agentische Ebene nutzt spezialisierte Agenten, um Kontext zu sammeln, Übersetzungen zu entwerfen, Prüfungen weiterzuleiten, Systeme zu synchronisieren und die Qualität zu kontrollieren. Sie ist darauf ausgelegt, TMS, Repository und Prüfungsumgebung zu übergreifen, statt sie zu ersetzen. Hyperlocalise gehört zu dieser Kategorie. Andere Anbieter integrieren Agenten und Copiloten in bestehende Plattformen. Entscheidend ist, ob der Agent ein Helfer innerhalb eines einzelnen Produkts ist oder einen Workflow bildet, der über den bereits vorhandenen Stack hinweg arbeiten kann.
 
-Use this class when coordination is the problem: too much time assembling context, too much review of low-risk copy, too little visibility at release time, and no appetite for a TMS migration. See [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent) before assuming you should recreate this layer internally.
+Verwenden Sie diese Klasse, wenn die Koordination das Problem ist: zu viel Zeit für das Zusammenstellen von Kontext, zu viele Überprüfungen risikoarmer Texte, zu wenig Einblick zum Release-Zeitpunkt und keine Bereitschaft für eine TMS-Migration. Siehe [Sollten Sie Ihren eigenen Lokalisierungsagenten entwickeln?](/blog/should-you-build-your-own-localisation-agent), bevor Sie davon ausgehen, dass Sie diese Ebene intern nachbilden sollten.
 
 Wählen Sie diese Klasse, wenn die Lokalisierung wie ein Produkt-Workflow ablaufen soll. Sie benötigen weiterhin ein führendes System und Personen, die für die Qualität in den einzelnen Märkten verantwortlich sind.
 
@@ -265,12 +265,12 @@ Ordnen Sie jeden Anbieter einer Kategorie zu und prüfen Sie dann Ihre Inhalte a
 
 Hyperlocalise ist eine agentische Lokalisierungsschicht. Sie wurde entwickelt, um Kontext aus verbundenen Tools zu sammeln, Übersetzungen und Reviews mit Menschen im Prozess durchzuführen, mit einem bestehenden TMS zusammenzuarbeiten und anzuzeigen, ob eine Locale bereit ist. Sie ist kein Ersatzranking für Crowdin, Phrase, Lokalise, Smartling oder ein benutzerdefiniertes Skript.
 
-If that class matches the job you have — product context missing, review overloaded, TMS staying put, releases slipping in some locales — [see how product localisation works on Hyperlocalise](/use-cases/product-localisation) or [request a demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) with a real upcoming release, not a generic bake-off.
+Wenn diese Kategorie zu deiner Situation passt — fehlender Produktkontext, überlastete Reviews, das TMS bleibt bestehen, Releases verzögern sich in einigen Gebietsschemata — [erfahre, wie Produktlokalisierung mit Hyperlocalise funktioniert](/use-cases/product-localisation) oder [fordere eine Demo an](https://calendar.app.google/gEiRwNvAZ1ERXvT26) – mit einem echten bevorstehenden Release statt eines generischen Vergleichstests.
 
 Weiterführende Lektüre:
 
-- [What is translation intelligence?](/blog/what-is-translation-intelligence)
-- [From translation management to translation intelligence](/blog/from-translation-management-to-translation-intelligence)
-- [How to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
-- [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent)
-- [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation)
+- [Was ist Übersetzungsintelligenz?](/blog/what-is-translation-intelligence)
+- [Vom Übersetzungsmanagement zur Übersetzungsintelligenz](/blog/from-translation-management-to-translation-intelligence)
+- [So fügen Sie KI-Übersetzung hinzu, ohne Ihr TMS zu ersetzen](/blog/how-to-add-ai-translation-without-replacing-tms)
+- [Sollten Sie Ihren eigenen Lokalisierungsagenten entwickeln?](/blog/should-you-build-your-own-localisation-agent)
+- [KI-Übersetzung reicht nicht aus](/blog/ai-translation-is-not-enough-context-aware-localisation)

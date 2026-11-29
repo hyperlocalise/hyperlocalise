@@ -1,7 +1,7 @@
 ---
 title: 2026年版：プロダクトチームに最適なAIローカライゼーションプラットフォーム
 date: 2026-07-25T00:00:00.000Z
-excerpt: 製品チーム向けの主要なAIローカライゼーションプラットフォーム5選（Hyperlocalise、Crowdin、Phrase、Lokalise、LILT）を比較し、継続的な製品リリースに最適なものの選び方を紹介します。
+excerpt: "製品チーム向けの主要なAIローカライゼーションプラットフォーム5選（Hyperlocalise、Crowdin、Phrase、Lokalise、LILT）を比較し、継続的な製品リリースに最適なものの選び方を紹介します。"
 category: 製品
 tags:
   - AI localisation

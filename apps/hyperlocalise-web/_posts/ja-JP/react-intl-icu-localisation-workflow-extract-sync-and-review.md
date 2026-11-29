@@ -1,7 +1,7 @@
 ---
 title: "React IntlとICUのローカライズ：Hyperlocaliseで抽出、同期、レビューする"
 date: 2026-09-24T00:00:00.000Z
-excerpt: react-intl と ICU メッセージ構文をリポジトリネイティブのワークフローに組み込み、Hyperlocalise CLI でカタログを抽出し、プルリクエストで複数形を検証し、Hyperlocalise でレビューして、翻訳済み JSON を本番環境にリリースします。
+excerpt: "react-intl と ICU メッセージ構文をリポジトリネイティブのワークフローに組み込み、Hyperlocalise CLI でカタログを抽出し、プルリクエストで複数形を検証し、Hyperlocalise でレビューして、翻訳済み JSON を本番環境にリリースします。"
 category: エンジニアリング
 tags:
   - react-intl

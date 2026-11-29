@@ -1,7 +1,7 @@
 ---
 title: "Como manter a voz da marca e a terminologia consistentes em vários mercados, em grande escala"
 date: 2026-10-10T00:00:00.000Z
-excerpt: Um guia prático sobre governança terminológica, consistência da voz da marca e revisão de conformidade em diferentes idiomas — quem é responsável pelas regras, onde elas devem ficar, como aplicá-las antes da publicação e como detectar desvios após o lançamento.
+excerpt: "Um guia prático sobre governança terminológica, consistência da voz da marca e revisão de conformidade em diferentes idiomas — quem é responsável pelas regras, onde elas devem ficar, como aplicá-las antes da publicação e como detectar desvios após o lançamento."
 category: Produto
 tags:
   - brand voice

@@ -1,7 +1,7 @@
 ---
 title: "大規模展開において各市場でブランドボイスと用語の一貫性を保つ方法"
 date: 2026-10-10T00:00:00.000Z
-excerpt: 多言語にわたる用語管理、ブランドボイスの一貫性、コンプライアンスレビューの実践ガイド — ルールの管理責任者は誰か、ルールをどこに置くべきか、公開前にどう徹底し、公開後にどう逸脱を検知するか。
+excerpt: "多言語にわたる用語管理、ブランドボイスの一貫性、コンプライアンスレビューの実践ガイド — ルールの管理責任者は誰か、ルールをどこに置くべきか、公開前にどう徹底し、公開後にどう逸脱を検知するか。"
 category: 製品
 tags:
   - brand voice
@@ -100,7 +100,7 @@ tags:
 - ブリーフにPDFのスナップショットを添付する代わりに、ベンダーがガイドラインの原本にリアルタイムでアクセスできるようにします。
 - AI翻訳やレビューを利用する際は、ガイドラインの抜粋をプロンプトにハードコードせず、リクエスト時に関連するガイドラインを取得してください。
 
-For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand and policy files where they already live — Google Drive, Notion, and SharePoint — or lets teams type guidelines in directly. Agents read the connected file when they translate or review, and the file stays the source of truth: when legal updates the PDF, the next check uses the updated wording. Other teams achieve the same principle with TMS glossary sync, a headless terminology database, or a well-maintained internal wiki that every tool points to.
+たとえば、Hyperlocalise [ガイドライン](/product/guidelines)は、Google Drive、Notion、SharePoint など、すでにファイルが保存されている場所にあるブランド関連ファイルやポリシーファイルに接続できます。また、チームがガイドラインを直接入力することもできます。エージェントは翻訳やレビューの際に接続されたファイルを読み込み、そのファイルを信頼できる唯一の情報源として扱います。つまり、法務部門がPDFを更新すると、次回の確認では更新後の文言が使われます。他のチームも、TMSの用語集同期、ヘッドレスの用語データベース、またはすべてのツールから参照できるよう適切に管理された社内Wikiを使って、同じ原則を実現しています。
 
 ## ステップ 4: 最後だけでなく、コンテンツが書き込まれる場所でルールを適用する
 
@@ -114,7 +114,7 @@ For example, Hyperlocalise [Guidelines](/product/guidelines) connects to brand a
 
 **公開前に。** 禁止用語、翻訳禁止用語の欠落、禁止フレーズ、必須の開示事項など、機械的に判定できる項目を自動チェックし、人間のレビュアーが判断を要する箇所に時間を割けるようにします。
 
-Citation is what makes this auditable. When a flag points to a specific clause in a specific file, a reviewer can open the source instead of re-explaining the rule, and a compliance team can see exactly why a sentence was changed. Hyperlocalise agents work this way: they cite the clause in the connected guideline file when they flag a line, and in [Content Studio](/product/multilingual-content-studio) the attached file sits beside the draft so reviewers and agents are reading the same document.
+引用があることで監査可能になります。フラグが特定のファイル内の特定の条項を指していれば、レビュー担当者はルールを説明し直す代わりに原文を確認でき、コンプライアンスチームは文が変更された理由を正確に把握できます。Hyperlocaliseのエージェントはこのように動作します。行にフラグを付ける際、接続されたガイドラインファイル内の条項を引用します。また、[Content Studio](/product/multilingual-content-studio)では、添付ファイルが下書きの隣に表示されるため、レビュー担当者とエージェントは同じ文書を確認できます。
 
 ## ステップ 5: 稼働中のものを継続的に監視する
 
@@ -127,7 +127,7 @@ Citation is what makes this auditable. When a flag points to a specific clause i
 
 公開中のコンテンツも本番コードと同様に扱い、現行ルールに照らして定期的に確認し、見つかった問題を修正できる担当者に振り分けましょう。目指すのは、規制当局や顧客に指摘されてからではなく、ドイツ語版ホームページにコンプライアンス違反の訴求が掲載された翌朝に発見することです。
 
-This can be a scheduled crawl with your own scripts, a periodic [localisation audit](/blog/what-is-a-website-localisation-audit), or an automated job. In Hyperlocalise, teams schedule an [Automation](/product/agents-automation) that checks product copy and live pages against the same connected guideline files every day, so flags show up in the morning instead of after a launch.
+これは、独自のスクリプトを使った定期クロール、定期的な[ローカライゼーション監査](/blog/what-is-a-website-localisation-audit)、または自動化されたジョブとして実行できます。Hyperlocaliseでは、チームが毎日、同じ接続済みのガイドラインファイルに照らして製品コピーと公開中のページをチェックする[自動化](/product/agents-automation)をスケジュール設定できるため、ローンチ後ではなく朝のうちに問題が表示されます。
 
 ## ステップ 6: フィードバックを反映する
 
@@ -148,7 +148,7 @@ This can be a scheduled crawl with your own scripts, a periodic [localisation au
 - **市場ごとの訴求表現に関するルール。** 主張できる内容は法域によって異なります。各ルールの適用範囲は、該当する市場に限定してください。
 - 規制対象のコンテンツタイプでは、**人による承認が必須**であり、承認者とガイドラインのバージョンを記録します。
 - **監査証跡**—公開された各文字列を、照合対象となったルールとその結果に結び付けるもの。
-- **AI transparency obligations.** Where AI generates or translates customer-facing content, check whether disclosure rules apply. We covered one example in [what the EU AI Act Article 50 means for AI translation](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation).
+- **AIの透明性に関する義務。** AIが顧客向けコンテンツを生成または翻訳する場合、開示義務が適用されるか確認してください。[AI翻訳におけるEU AI法第50条の意味](/blog/what-the-eu-ai-act-article-50-means-for-ai-translation-and-localisation)で、事例を1つ取り上げました。
 
 ## ブランドと用語のガバナンスのためのツールを評価する方法
 
@@ -162,7 +162,7 @@ TMS、AIローカライゼーションプラットフォーム、あるいは社
 6. **ライブコンテンツは監視されていますか？** 公開前のレビューだけでなく、現在のルールに基づく定期チェックを実施します。
 7. **調査結果によってルールを改善できますか？** 繰り返し発生するフラグ、上書き、新しい用語を可視化します。
 
-Most mature TMS platforms handle glossary and style-guide enforcement inside their own workflow well. The gaps usually appear at the edges: rules that live outside the TMS, content that never passes through it, and live pages that are never checked again. That is where an intelligence layer around existing tools tends to help — a pattern we described in [how to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms).
+成熟したTMSプラットフォームの多くは、用語集やスタイルガイドの遵守を自社のワークフロー内で適切に管理しています。課題は通常、その周辺で生じます。TMSの外部にあるルール、TMSを一度も通らないコンテンツ、そして公開後に再確認されないページです。既存のツールを取り巻くインテリジェンスレイヤーが役立つのは、そうした場面です。[TMSを置き換えずにAI翻訳を導入する方法](/blog/how-to-add-ai-translation-without-replacing-tms)で、このアプローチについて説明しました。
 
 ## 実践的な導入計画
 
@@ -206,4 +206,4 @@ Most mature TMS platforms handle glossary and style-guide enforcement inside the
 
 市場間の一貫性は、4つの要素から生まれます。明確な担当者、遵守を徹底できるルール、参照先となる唯一の信頼できる情報源、そして公開前後の両方で実行されるチェックです。ツールは役立ちますが、既存のルールの所在を尊重し、あらゆる判断をルールまで追跡可能にする場合に限ります。
 
-If your guidelines already live in Google Drive, Notion, or SharePoint, see how [Hyperlocalise Guidelines](/product/guidelines) puts them to work in translation, review, and daily audits — or start with a free [localisation audit](/localisation-audit) to see where terminology and voice are drifting today.
+ガイドラインがすでにGoogle Drive、Notion、またはSharePointにある場合は、[Hyperlocaliseのガイドライン](/product/guidelines)を翻訳、レビュー、日々の監査にどう活用できるかをご覧ください。または、無料の[ローカリゼーション監査](/localisation-audit)から始めて、用語や文体にどのようなずれが生じているかを確認しましょう。

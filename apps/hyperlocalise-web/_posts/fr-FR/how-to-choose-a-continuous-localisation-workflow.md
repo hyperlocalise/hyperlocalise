@@ -1,7 +1,7 @@
 ---
 title: Comment choisir un workflow de localisation continue
 date: 2026-10-10T00:00:00.000Z
-excerpt: Les listes de fournisseurs classés ne vous disent pas si une pile technologique de localisation peut suivre le rythme des versions de votre produit. Ce guide d’achat définit ce que vous pouvez attendre d’une plateforme de localisation native de l’IA, les critères qui comptent et les catégories de solutions disponibles sur le marché.
+excerpt: "Les listes de fournisseurs classés ne vous disent pas si une pile technologique de localisation peut suivre le rythme des versions de votre produit. Ce guide d’achat définit ce que vous pouvez attendre d’une plateforme de localisation native de l’IA, les critères qui comptent et les catégories de solutions disponibles sur le marché."
 category: Produit
 tags:
   - continuous localisation
@@ -52,7 +52,7 @@ Un flux de localisation continu doit donc accomplir cinq tâches, encore et enco
 
 Si une plateforme ne fait que stocker des chaînes et générer des traductions, elle couvre deux de ces tâches. C’est dans les trois autres que les lancements multilingues échouent réellement.
 
-For the product-side pattern, see [GitHub localisation workflow: from pull request to multilingual release](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). For why fluent output is not enough on its own, see [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation).
+Pour le modèle côté produit, consultez [Workflow de localisation GitHub : de la pull request à la publication multilingue](/blog/github-localisation-workflow-from-pull-request-to-multilingual-release). Pour comprendre pourquoi une sortie fluide ne suffit pas à elle seule, consultez [La traduction par IA ne suffit pas](/blog/ai-translation-is-not-enough-context-aware-localisation).
 
 ## À quoi s’attendre d’une plateforme de localisation conçue nativement pour l’IA
 
@@ -68,7 +68,7 @@ Une plateforme de localisation native de l’IA est une plateforme dont le modè
 
 Dans la pratique, cela signifie que la plateforme doit faire plus que simplement appeler un modèle. Elle doit recueillir le contexte du produit avant le début de la traduction, appliquer le glossaire et les règles de style, préserver les variables et le balisage, expliquer les choix incertains, faire intervenir des réviseurs lorsque leur jugement peut changer le résultat et suivre en continu le niveau de préparation de chaque langue et région.
 
-[Translation intelligence](/blog/what-is-translation-intelligence) is the name for that surrounding layer: the infrastructure that turns scattered product, brand, UI, market, and reviewer knowledge into better decisions. [Translation management](/blog/from-translation-management-to-translation-intelligence) remains necessary. It organises work. It does not, by itself, reconstruct meaning.
+[L’intelligence de traduction](/blog/what-is-translation-intelligence) est le nom donné à cette couche environnante : l’infrastructure qui transforme les connaissances éparses sur les produits, la marque, l’interface utilisateur, les marchés et les réviseurs en de meilleures décisions. [La gestion de la traduction](/blog/from-translation-management-to-translation-intelligence) reste nécessaire. Elle organise le travail. À elle seule, elle ne reconstitue pas le sens.
 
 Attendez-vous à ce que l’IA modifie le coût d’un premier brouillon. Ne vous attendez pas à ce qu’elle élimine le besoin de contexte produit, de révision humaine ou de signaux de mise en production. Ce sont les aspects de cette catégorie qui nécessitent encore un système, et non une consigne.
 
@@ -119,7 +119,7 @@ Une plateforme prend cela en charge lorsqu’elle le peut :
 
 Si les réviseurs ne voient qu’une zone cible et un score, ils en feront trop ou pas assez. Si le système ne peut pas tirer de leçons des corrections, la même erreur se reproduira au sprint suivant. La présence d’un humain dans la boucle ne se résume pas à cocher la case « il y a un bouton Approuver ». C’est une boucle : rédiger, examiner, corriger, mémoriser.
 
-For how this sits alongside an existing TMS rather than replacing it, see [How to add AI translation without replacing Phrase, Lokalise, Crowdin, or Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
+Pour savoir comment cela s’intègre à un TMS existant plutôt que de le remplacer, consultez [Comment ajouter la traduction par IA sans remplacer Phrase, Lokalise, Crowdin ou Smartling](/blog/how-to-add-ai-translation-without-replacing-tms).
 
 ### 3. Interopérabilité des TMS
 
@@ -184,7 +184,7 @@ Cette classe ne part pas d’une base de données centralisée de chaînes. Elle
 
 Une couche agentique fait appel à des agents spécialisés pour recueillir du contexte, rédiger des traductions, acheminer les demandes de révision, synchroniser les systèmes et contrôler la qualité. Elle est conçue pour s’intégrer à un TMS, à un dépôt et à un environnement de révision, plutôt que pour les remplacer. Hyperlocalise appartient à cette catégorie. D’autres fournisseurs ajoutent des agents et des copilotes à leurs plateformes existantes ; la différence tient à la question de savoir si l’agent est un assistant intégré à un seul produit ou s’il s’agit d’un flux de travail capable d’opérer sur l’ensemble de votre environnement existant.
 
-Use this class when coordination is the problem: too much time assembling context, too much review of low-risk copy, too little visibility at release time, and no appetite for a TMS migration. See [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent) before assuming you should recreate this layer internally.
+Utilisez cette classe lorsque le problème réside dans la coordination : trop de temps passé à rassembler le contexte, trop de vérifications de textes à faible risque, trop peu de visibilité au moment de la mise en production et aucune envie de migrer vers un TMS. Consultez [Faut-il créer votre propre agent de localisation ?](/blog/should-you-build-your-own-localisation-agent) avant de supposer que vous devez recréer cette couche en interne.
 
 Choisissez cette classe lorsque vous souhaitez que la localisation fonctionne comme un processus produit. Vous aurez toujours besoin d’un système de référence et de personnes responsables de la qualité sur chaque marché.
 
@@ -265,12 +265,12 @@ Classez chaque fournisseur, puis évaluez votre contenu selon les quatre critèr
 
 Hyperlocalise est une couche de localisation agentique. Elle est conçue pour recueillir le contexte à partir des outils connectés, effectuer la traduction et la révision avec des humains dans la boucle, fonctionner avec un TMS existant et indiquer si une langue est prête. Ce n’est pas un classement destiné à remplacer Crowdin, Phrase, Lokalise, Smartling ou un script personnalisé.
 
-If that class matches the job you have — product context missing, review overloaded, TMS staying put, releases slipping in some locales — [see how product localisation works on Hyperlocalise](/use-cases/product-localisation) or [request a demo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) with a real upcoming release, not a generic bake-off.
+Si ce profil correspond à votre poste — contexte produit manquant, révision surchargée, TMS qui ne bouge pas, mises en production qui prennent du retard dans certaines langues — [découvrez comment fonctionne la localisation de produits sur Hyperlocalise](/use-cases/product-localisation) ou [demandez une démo](https://calendar.app.google/gEiRwNvAZ1ERXvT26) avec une véritable prochaine mise en production, pas un test comparatif générique.
 
 Pour aller plus loin :
 
-- [What is translation intelligence?](/blog/what-is-translation-intelligence)
-- [From translation management to translation intelligence](/blog/from-translation-management-to-translation-intelligence)
-- [How to add AI translation without replacing your TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
-- [Should you build your own localisation agent?](/blog/should-you-build-your-own-localisation-agent)
-- [AI translation is not enough](/blog/ai-translation-is-not-enough-context-aware-localisation)
+- [Qu’est-ce que l’intelligence de traduction ?](/blog/what-is-translation-intelligence)
+- [De la gestion de la traduction à l’intelligence de la traduction](/blog/from-translation-management-to-translation-intelligence)
+- [Comment ajouter la traduction par IA sans remplacer votre TMS](/blog/how-to-add-ai-translation-without-replacing-tms)
+- [Devriez-vous créer votre propre agent de localisation ?](/blog/should-you-build-your-own-localisation-agent)
+- [La traduction par IA ne suffit pas](/blog/ai-translation-is-not-enough-context-aware-localisation)

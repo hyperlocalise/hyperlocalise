@@ -65,7 +65,7 @@ Hyperlocaliseのローカライゼーション監査では、ウェブサイト�
 
 ### ロケールの検出とルーティング
 
-ページでは、たとえば `<html lang="fr-FR">` のように、言語とロケールを正しく宣言する必要があります。監査では、言語宣言の欠落、言語コードや地域コードの誤り、ロケールとコンテンツの不一致、識別子の不整合を検出します。
+Pages should declare their language and locale correctly, for example `<html lang="fr-FR">`. The audit looks for missing language declarations, incorrect language or region codes, locale/content mismatches, and inconsistent identifiers.
 
 また、ローカライズされたページで一貫したURL構造が使用されているかどうかも確認します:
 

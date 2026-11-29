@@ -1,7 +1,7 @@
 ---
 title: Como escolher um fluxo de trabalho de localização contínua
 date: 2026-10-10T00:00:00.000Z
-excerpt: Listas ranqueadas de fornecedores não mostram se uma estrutura de localização consegue acompanhar os lançamentos de produtos. Este guia de compra define o que esperar de uma plataforma de localização nativa em IA, os critérios que importam e as categorias de opções disponíveis no mercado.
+excerpt: "Listas ranqueadas de fornecedores não mostram se uma estrutura de localização consegue acompanhar os lançamentos de produtos. Este guia de compra define o que esperar de uma plataforma de localização nativa em IA, os critérios que importam e as categorias de opções disponíveis no mercado."
 category: Produto
 tags:
   - continuous localisation
