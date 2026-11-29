@@ -3775,6 +3775,10 @@
     "defaultMessage": "Engineer assigned and notified",
     "description": "Jira workflow step label"
   },
+  "2NR+C5rNYS": {
+    "defaultMessage": "Social",
+    "description": "Marketing footer column title for social profiles"
+  },
   "2OwyLgvXmq": {
     "defaultMessage": "Add server",
     "description": "Button to add a new MCP server connection"
@@ -9507,6 +9511,10 @@
     "defaultMessage": "Copy",
     "description": "Tooltip and aria label for copying snippet text"
   },
+  "9IMokqLA/d": {
+    "defaultMessage": "Legal & Trust",
+    "description": "Marketing footer column title for legal and trust links"
+  },
   "9Ixpy5poXF": {
     "defaultMessage": "Failed to reset automation settings",
     "description": "Error when repository automation settings reset fails"
@@ -11254,6 +11262,10 @@
   "BNfqWKjFzB": {
     "defaultMessage": "Blog",
     "description": "Title for the marketing blog index page"
+  },
+  "BOCey/zu13": {
+    "defaultMessage": "New",
+    "description": "Badge next to a marketing footer link for a recently launched page"
   },
   "BOD7YPsYm8": {
     "defaultMessage": "Issues",
@@ -13298,6 +13310,10 @@
   "DsTO8y8qOe": {
     "defaultMessage": "Other settings changed",
     "description": "Listed change the person made on the page: a setting the assistant does not set, such as the repository or the project"
+  },
+  "Dsi9yIl0IX": {
+    "defaultMessage": "Site map",
+    "description": "Accessible label for the link columns in the marketing footer"
   },
   "Dt8QOAfnsv": {
     "defaultMessage": "Disconnect",
@@ -19479,6 +19495,10 @@
     "defaultMessage": "Choose the environment and content types agents should translate and write back to.",
     "description": "Contentful setup step description"
   },
+  "LW6/N7rNKb": {
+    "defaultMessage": "Integrations",
+    "description": "Marketing footer column title for integration pages"
+  },
   "LW8iVMYvaG": {
     "defaultMessage": "Cancel at period end if you need to leave.",
     "description": "Hint under the current plan when a subscription is active"
@@ -24187,6 +24207,10 @@
     "defaultMessage": "Contentful",
     "description": "Run history trigger source for Contentful runs"
   },
+  "RDjaEKH+1G": {
+    "defaultMessage": "Trust Center",
+    "description": "Marketing footer link to the trust center"
+  },
   "RE8GVKKf1W": {
     "defaultMessage": "Hide API key",
     "description": "Aria label for hiding the Customer.io API key field"
@@ -27603,6 +27627,10 @@
     "defaultMessage": "Pick an existing flag or create a new one for this version.",
     "description": "Sheet description for attaching a flag to a variant"
   },
+  "VIXGdg8KCt": {
+    "defaultMessage": "Terms of Service",
+    "description": "Marketing footer link to the terms of service"
+  },
   "VIdL/n+uK8": {
     "defaultMessage": "Concept {id}",
     "description": "Concept identifier in the editor header"
@@ -28750,6 +28778,10 @@
   "WojZwK+028": {
     "defaultMessage": "Every model",
     "description": "Filter that shows the full model list on the pricing page"
+  },
+  "Woyx8CCgvO": {
+    "defaultMessage": "Book a demo",
+    "description": "Marketing footer link to book a demo"
   },
   "WpB4HHsI4I": {
     "defaultMessage": "Responded",
@@ -33043,6 +33075,10 @@
     "defaultMessage": "Nothing to undo",
     "description": "Tooltip of the visual editor's undo button when there is no step to take back"
   },
+  "bxPAXIQvpT": {
+    "defaultMessage": "Changelog",
+    "description": "Marketing footer link to release notes"
+  },
   "bxWXLOi+RW": {
     "defaultMessage": "Timestamp",
     "description": "Absolute timestamp to resume a workflow"
@@ -35227,6 +35263,10 @@
     "defaultMessage": "Clear translation",
     "description": "Keyboard shortcuts dialog row for clearing the current translation"
   },
+  "eWXD9jxDw0": {
+    "defaultMessage": "Developers",
+    "description": "Marketing footer column title for developer links"
+  },
   "eWXns7I3vJ": {
     "defaultMessage": "This flag is not on any experiment yet. Add it from an experiment version.",
     "description": "Empty state when a flag has no assignments"
@@ -36891,6 +36931,10 @@
     "defaultMessage": "Resolve",
     "description": "Button to mark a Crowdin issue comment as resolved"
   },
+  "gOX6iX+moS": {
+    "defaultMessage": "{count, plural, one {# capability} other {# capabilities}} compared",
+    "description": "Caption on the coverage scorecard in a compare page hero. {count} is how many capabilities are compared"
+  },
   "gOeFlAhx0F": {
     "defaultMessage": "Open members",
     "description": "Link from an activity actor to the workspace members page"
@@ -38442,6 +38486,10 @@
   "iHVrNAXEvt": {
     "defaultMessage": "No. DeepL translates text. Hyperlocalise runs the work around entering a market: drafting with your glossary and translation memory, checking cultural and legal fit, localising creative with Iris and routing work to reviewers.",
     "description": "Compare page FAQ answer for Hyperlocalise vs DeepL"
+  },
+  "iI6/LawvHS": {
+    "defaultMessage": "Privacy Policy",
+    "description": "Marketing footer link to the privacy policy"
   },
   "iIDH8DJhzI": {
     "defaultMessage": "Base URL (optional)",
@@ -43135,6 +43183,10 @@
     "defaultMessage": "The GitHub install link expired or was already used. Click Connect again from this page.",
     "description": "GitHub connect error when OAuth state is invalid or expired"
   },
+  "nweSONSTtN": {
+    "defaultMessage": "All integrations",
+    "description": "Marketing footer link to the integrations index"
+  },
   "nx0R7JXLot": {
     "defaultMessage": "Disconnecting",
     "description": "Shown while HubSpot is disconnecting"
@@ -44822,6 +44874,10 @@
   "pvrTg8Za7G": {
     "defaultMessage": "Task visibility",
     "description": "Lokalise capability title"
+  },
+  "pw5TO/agrT": {
+    "defaultMessage": "All comparisons",
+    "description": "Marketing footer link to the compare index"
   },
   "pw9PHi/ZLr": {
     "defaultMessage": "Hide not applicable",
@@ -46931,6 +46987,10 @@
     "defaultMessage": "German · Germany",
     "description": "market-entry use case page: guide › steps › #2 › visual › items › #1 › label"
   },
+  "sQ6QtKu8bt": {
+    "defaultMessage": "Blog",
+    "description": "Marketing footer link to the blog"
+  },
   "sQA+edg3pH": {
     "defaultMessage": "Issue update · 45m ago",
     "description": "Inbox issue notification meta in content ops mock"
@@ -47482,6 +47542,10 @@
   "t6xBRSvtG0": {
     "defaultMessage": "Try It in One Market. Keep What Works. | Hyperlocalise",
     "description": "Page title for the Hyperlab product page"
+  },
+  "t75v9QD/uK": {
+    "defaultMessage": "Compare",
+    "description": "Marketing footer column title for comparison pages"
   },
   "t7VshKcR+p": {
     "defaultMessage": "View settings",
@@ -48946,6 +49010,10 @@
   "uwYFgFtfpi": {
     "defaultMessage": "Translations drafted for 5 locales",
     "description": "Contentful workflow step label"
+  },
+  "uwhIKz+Nh1": {
+    "defaultMessage": "Company",
+    "description": "Marketing footer column title for company links"
   },
   "ux9nHpTgrR": {
     "defaultMessage": "Hyperlocalise product walkthrough",

@@ -14,11 +14,15 @@ import Link from "next/link";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowsLeftRightIcon,
   CaretDownIcon,
-  CheckCircleIcon,
-  CircleHalfIcon,
-  MinusCircleIcon,
+  CheckIcon,
+  InfoIcon,
+  LightbulbIcon,
+  PlusIcon,
+  ScalesIcon,
 } from "@phosphor-icons/react/ssr";
+import Image from "next/image";
 
 import {
   getCompareCtaCopy,
@@ -26,30 +30,39 @@ import {
   getRelatedComparePages,
   type ComparePage,
   type ComparePillar,
-  type CompareSupport,
   type CompareTitledText,
 } from "@/components/marketing/compare/compare-page-content";
-import { IntegrationCtaSection } from "@/components/marketing/integrations/integration-cta-section";
+import {
+  COMPARE_BRAND_NAME,
+  COMPARE_EYEBROW_CLASS,
+  COMPARE_SECTION_INNER_CLASS,
+  CompareBand,
+  CompareHeroShell,
+  MeshPanel,
+  ON_MESH_SECONDARY_BUTTON_CLASS,
+  SUPPORT_ORDER,
+  SUPPORT_STYLES,
+  SectionIntro,
+  SupportBar,
+  SupportChip,
+  SupportIcon,
+  SupportLegend,
+  competitorSupports,
+  countSupport,
+  getCompareMesh,
+  hyperlocaliseSupports,
+} from "@/components/marketing/compare/compare-ui";
 import { IntegrationLogoMark } from "@/components/marketing/integrations/integration-logo-mark";
+import { MarketingConversionCtaButtons } from "@/components/marketing/marketing-conversion-cta-buttons";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { contactUrl, footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
+import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Separator } from "@/components/ui/separator";
-import {
-  TypographyH1,
-  TypographyH2,
-  TypographyH3,
-  TypographyMuted,
-  TypographyP,
-} from "@/components/ui/typography";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
-
-const BRAND_NAME = "Hyperlocalise";
+import { cn } from "@/lib/primitives/cn";
 
 type CompareDetailPageProps = {
   page: ComparePage;
@@ -58,173 +71,745 @@ type CompareDetailPageProps = {
 
 type CompareDetailCopy = ReturnType<typeof getCompareDetailCopy>;
 
-function SectionHeading({ children }: { children: string }) {
+const CARD_SHADOW = "shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]";
+const BRAND_CARD_SHADOW = "shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)]";
+
+function BrandTopBar() {
   return (
-    <TypographyH2 className="pb-0" size="medium">
+    <div
+      aria-hidden
+      className="absolute inset-x-0 top-0 -z-10 h-1 bg-gradient-to-r from-primary via-sky-400 to-violet-400"
+    />
+  );
+}
+
+function MeshIconTile({
+  meshSrc,
+  children,
+  className,
+}: {
+  meshSrc: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative isolate flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.4)]",
+        className,
+      )}
+    >
+      <Image alt="" className="-z-10 object-cover" fill sizes="44px" src={meshSrc} unoptimized />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-black/25" />
       {children}
-    </TypographyH2>
+    </span>
   );
 }
 
-function TitledList({ items }: { items: CompareTitledText[] }) {
+/** Hero card: each product's coverage, total and per pillar, in green / amber / red. */
+function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDetailCopy }) {
+  const hlSupports = hyperlocaliseSupports(page.pillars);
+  const competitorAll = competitorSupports(page.pillars);
+  const products = [
+    {
+      key: "hyperlocalise",
+      name: COMPARE_BRAND_NAME,
+      logoSrc: brandLogomarkSrc,
+      supports: hlSupports,
+      highlight: true,
+    },
+    {
+      key: "competitor",
+      name: page.competitorName,
+      logoSrc: page.logoSrc,
+      supports: competitorAll,
+      highlight: false,
+    },
+  ];
+
   return (
-    <Rows spacing="0">
-      {items.map((item) => (
-        <div key={item.title} className="border-t border-border py-4 first:border-t-0 first:pt-0">
-          <Rows spacing="1u">
-            <TypographyP weight="medium">{item.title}</TypographyP>
-            <TypographyMuted size="small">{item.description}</TypographyMuted>
-          </Rows>
+    <div className="relative">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-white/10 blur-2xl"
+      />
+      <div className="overflow-hidden rounded-[1.75rem] border border-white/20 bg-background/95 p-5 text-foreground shadow-[0_40px_100px_-40px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:p-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-sm font-semibold">{copy.atAGlanceHeading}</p>
+          <p className="text-xs text-muted-foreground">{copy.capabilityCount}</p>
         </div>
-      ))}
-    </Rows>
+
+        <div className="mt-5 flex flex-col gap-3">
+          {products.map((product) => {
+            const counts = countSupport(product.supports);
+            return (
+              <div
+                key={product.key}
+                className={cn(
+                  "relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl border p-4",
+                  product.highlight
+                    ? cn("border-primary/30 bg-primary/[0.04]", BRAND_CARD_SHADOW)
+                    : "border-border bg-muted/40",
+                )}
+              >
+                {product.highlight ? <BrandTopBar /> : null}
+                <div className="flex items-center gap-3">
+                  <IntegrationLogoMark logoSrc={product.logoSrc} name={product.name} size="sm" />
+                  <p className="min-w-0 flex-1 truncate font-semibold">{product.name}</p>
+                  <p className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">
+                    {counts.yes}
+                    <span className="text-sm font-medium text-muted-foreground">
+                      /{counts.total}
+                    </span>
+                  </p>
+                </div>
+                <SupportBar supports={product.supports} />
+                <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  {SUPPORT_ORDER.filter((support) => counts[support] > 0).map((support) => (
+                    <li key={support} className="flex items-center gap-1.5">
+                      <SupportIcon className="size-3.5" support={support} />
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {counts[support]}
+                      </span>
+                      {copy.supportLabels[support]}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+
+        <ul className="mt-5 flex flex-col divide-y divide-border border-t border-border">
+          {page.pillars.map((pillar) => {
+            const pillarCompetitor = pillar.rows.map((row) => row.competitorSupport);
+            return (
+              <li key={pillar.key}>
+                <a
+                  className="group flex items-center gap-4 py-3 text-sm transition-colors hover:text-primary"
+                  href={`#pillar-${pillar.key}`}
+                >
+                  <span className="w-24 shrink-0 font-medium sm:w-28">{pillar.title}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <SupportBar
+                      className="h-1.5"
+                      supports={pillar.rows.map(() => "yes" as const)}
+                    />
+                    <SupportBar className="h-1.5" supports={pillarCompetitor} />
+                  </span>
+                  <ArrowRightIcon
+                    aria-hidden
+                    className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                  />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <SupportLegend className="mt-4" labels={copy.supportLabels} />
+      </div>
+    </div>
   );
 }
 
-function BulletList({ items }: { items: string[] }) {
+function DetailHero({
+  page,
+  copy,
+  compareIndexHref,
+  integrationHref,
+}: {
+  page: ComparePage;
+  copy: CompareDetailCopy;
+  compareIndexHref: string;
+  integrationHref: string | null;
+}) {
+  const mesh = getCompareMesh(page.slug);
+
   return (
-    <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground marker:text-border">
+    <CompareHeroShell meshSrc={mesh.hero}>
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+        <div className="flex flex-col gap-6 text-white">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 py-1 ps-2 pe-3 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20"
+              href={compareIndexHref}
+            >
+              <ArrowLeftIcon aria-hidden className="size-3.5" />
+              {copy.backToCompare}
+            </Link>
+            <p className="text-xs font-semibold tracking-[0.18em] text-white/75 uppercase">
+              {page.categoryLabel}
+            </p>
+          </div>
+
+          <div className="flex w-fit items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-2 pe-4 backdrop-blur-md">
+            <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="md" />
+            <ArrowsLeftRightIcon aria-hidden className="size-4 text-white/70" />
+            <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
+          </div>
+
+          <h1 className="font-heading text-[clamp(2.4rem,4.8vw,4.25rem)] leading-[1.03] tracking-[-0.035em] text-balance">
+            {page.headline}
+          </h1>
+          <p className="max-w-xl text-base leading-7 text-pretty text-white/80 sm:text-lg sm:leading-8">
+            {page.subhead}
+          </p>
+          <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center">
+            <Button
+              className="rounded-full px-5"
+              nativeButton={false}
+              render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
+              size="lg"
+            >
+              {copy.requestDemoCta}
+            </Button>
+            {integrationHref ? (
+              <Button
+                className={ON_MESH_SECONDARY_BUTTON_CLASS}
+                nativeButton={false}
+                render={<Link href={integrationHref} />}
+                size="lg"
+                variant="outline"
+              >
+                {copy.integrationLink}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <CoverageScorecard copy={copy} page={page} />
+      </div>
+    </CompareHeroShell>
+  );
+}
+
+function ShortAnswerSection({ page, copy }: { page: ComparePage; copy: CompareDetailCopy }) {
+  const [lead, ...rest] = page.shortAnswer;
+
+  return (
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
+      <div className="flex flex-col gap-6">
+        <p className={COMPARE_EYEBROW_CLASS}>{copy.shortAnswerHeading}</p>
+        {lead ? (
+          <p className="font-heading text-[clamp(1.6rem,2.6vw,2.25rem)] leading-[1.2] tracking-[-0.025em] text-balance">
+            {lead}
+          </p>
+        ) : null}
+        {rest.map((paragraph) => (
+          <p
+            key={paragraph}
+            className="text-base leading-7 text-pretty text-muted-foreground sm:text-lg"
+          >
+            {paragraph}
+          </p>
+        ))}
+        <p className="flex gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" weight="fill" />
+          {copy.biasNote}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div
+          className={cn(
+            "relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.75rem] border border-primary/25 bg-background p-6 sm:p-7",
+            BRAND_CARD_SHADOW,
+          )}
+        >
+          <BrandTopBar />
+          <DotGrid className="opacity-50" fade="radial" />
+          <div className="flex items-center gap-3">
+            <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="md" />
+            <div className="flex flex-col">
+              <span className="text-xs font-semibold text-primary">{copy.bestForLabel}</span>
+              <span className="font-semibold">{COMPARE_BRAND_NAME}</span>
+            </div>
+          </div>
+          <p className="text-[0.95rem] leading-7 font-medium">{page.hyperlocaliseBestFor}</p>
+        </div>
+        <div className="flex flex-col gap-4 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-7">
+          <div className="flex items-center gap-3">
+            <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
+            <div className="flex flex-col">
+              <span className="text-xs font-semibold text-muted-foreground">
+                {copy.bestForLabel}
+              </span>
+              <span className="font-semibold">{page.competitorName}</span>
+            </div>
+          </div>
+          <p className="text-[0.95rem] leading-7 text-muted-foreground">{page.competitorBestFor}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PillarCard({
+  pillar,
+  index,
+  copy,
+  page,
+  meshSrc,
+}: {
+  pillar: ComparePillar;
+  index: number;
+  copy: CompareDetailCopy;
+  page: ComparePage;
+  meshSrc: string;
+}) {
+  const competitorCounts = countSupport(pillar.rows.map((row) => row.competitorSupport));
+
+  return (
+    <section
+      aria-labelledby={`pillar-${pillar.key}-title`}
+      className={cn(
+        "scroll-mt-24 overflow-hidden rounded-[1.75rem] border border-border bg-background",
+        CARD_SHADOW,
+      )}
+      id={`pillar-${pillar.key}`}
+    >
+      <div className="flex flex-col gap-6 p-6 sm:p-8 lg:p-10">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
+          <div className="flex gap-4">
+            <MeshIconTile meshSrc={meshSrc}>
+              <span className="text-sm font-semibold tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+            </MeshIconTile>
+            <div className="flex max-w-2xl flex-col gap-2">
+              <h3
+                className="text-2xl font-semibold tracking-[-0.03em] sm:text-[1.75rem]"
+                id={`pillar-${pillar.key}-title`}
+              >
+                {pillar.title}
+              </h3>
+              <p className="text-[0.95rem] leading-7 text-muted-foreground">{pillar.summary}</p>
+            </div>
+          </div>
+
+          <div className="grid w-full shrink-0 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted/30 p-4 text-sm lg:w-72">
+            <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="sm" />
+            <SupportBar supports={pillar.rows.map(() => "yes" as const)} />
+            <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+              {pillar.rows.length}/{pillar.rows.length}
+            </span>
+            <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="sm" />
+            <SupportBar supports={pillar.rows.map((row) => row.competitorSupport)} />
+            <span
+              className={cn(
+                "font-semibold tabular-nums",
+                competitorCounts.yes === competitorCounts.total
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : competitorCounts.yes === 0
+                    ? "text-rose-700 dark:text-rose-300"
+                    : "text-amber-700 dark:text-amber-300",
+              )}
+            >
+              {competitorCounts.yes}/{competitorCounts.total}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/40 p-5 sm:p-6">
+            <div className="flex items-center gap-2.5">
+              <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="sm" />
+              <p className="text-sm font-semibold text-muted-foreground">
+                {copy.competitorHowLabel}
+              </p>
+            </div>
+            <p className="text-[0.95rem] leading-7 text-muted-foreground">
+              {pillar.competitorDiscussion}
+            </p>
+          </div>
+          <div className="relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl border border-primary/25 bg-primary/[0.03] p-5 sm:p-6">
+            <BrandTopBar />
+            <div className="flex items-center gap-2.5">
+              <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="sm" />
+              <p className="text-sm font-semibold text-primary">{copy.hyperlocaliseHowLabel}</p>
+            </div>
+            <p className="text-[0.95rem] leading-7">{pillar.hyperlocaliseDiscussion}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto border-t border-border">
+        <table className="w-full min-w-[44rem] border-collapse text-start text-sm">
+          <thead>
+            <tr className="text-xs">
+              <th
+                className="w-[24%] bg-muted/40 px-6 py-4 text-start font-semibold text-muted-foreground sm:px-8 lg:px-10"
+                scope="col"
+              >
+                {copy.capabilityColumn}
+              </th>
+              <th className="w-[38%] bg-primary/[0.07] px-5 py-4 text-start" scope="col">
+                <span className="flex items-center gap-2 text-sm font-semibold text-primary">
+                  <IntegrationLogoMark
+                    logoSrc={brandLogomarkSrc}
+                    name={COMPARE_BRAND_NAME}
+                    size="sm"
+                  />
+                  {COMPARE_BRAND_NAME}
+                </span>
+              </th>
+              <th className="w-[38%] bg-muted/40 px-5 py-4 text-start sm:pe-8 lg:pe-10" scope="col">
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <IntegrationLogoMark
+                    logoSrc={page.logoSrc}
+                    name={page.competitorName}
+                    size="sm"
+                  />
+                  {page.competitorName}
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {pillar.rows.map((row) => (
+              <tr key={row.key} className="border-t border-border align-top">
+                <th
+                  className="px-6 py-5 text-start font-semibold text-foreground sm:px-8 lg:px-10"
+                  scope="row"
+                >
+                  {row.label}
+                </th>
+                <td className="bg-primary/[0.035] px-5 py-5">
+                  <div className="flex flex-col gap-2">
+                    <SupportChip label={copy.supportLabels.yes} support="yes" />
+                    <span className="leading-6 text-foreground">{row.hyperlocalise}</span>
+                  </div>
+                </td>
+                <td
+                  className={cn(
+                    "px-5 py-5 sm:pe-8 lg:pe-10",
+                    SUPPORT_STYLES[row.competitorSupport].cell,
+                  )}
+                >
+                  <div className="flex flex-col gap-2">
+                    <SupportChip
+                      label={copy.supportLabels[row.competitorSupport]}
+                      support={row.competitorSupport}
+                    />
+                    <span className="leading-6 text-muted-foreground">{row.competitor}</span>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="relative isolate flex gap-4 overflow-hidden border-t border-primary/20 bg-primary/[0.06] px-6 py-5 sm:px-8 lg:px-10">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <LightbulbIcon aria-hidden className="size-4" weight="fill" />
+        </span>
+        <p className="text-[0.95rem] leading-7">
+          <span className="font-semibold text-primary">{copy.takeawayLabel}: </span>
+          {pillar.takeaway}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function StrengthsSection({ page, copy }: { page: ComparePage; copy: CompareDetailCopy }) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+        <div className="flex items-center gap-3">
+          <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
+          <h3 className="text-xl font-semibold tracking-[-0.02em]">
+            {copy.competitorStrengthsHeading}
+          </h3>
+        </div>
+        <TitledItems icon="plus" items={page.competitorStrengths} />
+      </div>
+      <div
+        className={cn(
+          "relative isolate flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-primary/25 bg-background p-6 sm:p-8",
+          BRAND_CARD_SHADOW,
+        )}
+      >
+        <BrandTopBar />
+        <DotGrid className="opacity-50" fade="radial" />
+        <div className="flex items-center gap-3">
+          <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="md" />
+          <h3 className="text-xl font-semibold tracking-[-0.02em]">
+            {copy.hyperlocaliseStrengthsHeading}
+          </h3>
+        </div>
+        <TitledItems icon="check" items={page.hyperlocaliseStrengths} />
+      </div>
+    </div>
+  );
+}
+
+function TitledItems({ items, icon }: { items: CompareTitledText[]; icon: "check" | "plus" }) {
+  return (
+    <ul className="flex flex-col gap-5">
       {items.map((item) => (
-        <li key={item}>{item}</li>
+        <li key={item.title} className="flex gap-3">
+          {icon === "check" ? (
+            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+              <CheckIcon aria-hidden className="size-3.5" weight="bold" />
+            </span>
+          ) : (
+            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground/70">
+              <PlusIcon aria-hidden className="size-3.5" weight="bold" />
+            </span>
+          )}
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold tracking-[-0.01em]">{item.title}</p>
+            <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
+          </div>
+        </li>
       ))}
     </ul>
   );
 }
 
-function ProductSummaryCard({
-  name,
-  logoSrc,
-  bestForLabel,
-  bestFor,
+function CardGrid({
+  items,
+  meshSrc,
+  Icon,
 }: {
-  name: string;
-  logoSrc?: string;
-  bestForLabel: string;
-  bestFor: string;
+  items: CompareTitledText[];
+  meshSrc: string;
+  Icon: typeof InfoIcon;
 }) {
   return (
-    <div className="rounded-lg border border-border p-5">
-      <Rows spacing="2u">
-        <div className="flex items-center gap-3">
-          <IntegrationLogoMark logoSrc={logoSrc} name={name} size="sm" />
-          <TypographyP weight="medium">{name}</TypographyP>
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <li
+          key={item.title}
+          className="group relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.5rem] border border-border bg-background p-6 transition-shadow duration-300 hover:shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]"
+        >
+          <DotGrid
+            className="opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            fade="radial"
+          />
+          <MeshIconTile meshSrc={meshSrc}>
+            <Icon aria-hidden className="size-5" weight="duotone" />
+          </MeshIconTile>
+          <h3 className="text-lg font-semibold tracking-[-0.02em]">{item.title}</h3>
+          <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TogetherSection({
+  page,
+  copy,
+  integrationHref,
+}: {
+  page: ComparePage;
+  copy: CompareDetailCopy;
+  integrationHref: string | null;
+}) {
+  return (
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+      <div className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
+        <div className="flex w-fit items-center gap-3 rounded-2xl border border-border bg-background p-2 pe-4 shadow-sm">
+          <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="md" />
+          <PlusIcon aria-hidden className="size-4 text-muted-foreground" weight="bold" />
+          <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
         </div>
-        <Rows spacing="0.5u">
-          <TypographyMuted size="small">{bestForLabel}</TypographyMuted>
-          <TypographyP>{bestFor}</TypographyP>
-        </Rows>
-      </Rows>
+        <SectionIntro body={copy.togetherIntro} title={copy.togetherHeading} />
+        {integrationHref ? (
+          <Link
+            className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            href={integrationHref}
+          >
+            {copy.integrationLink}
+            <ArrowRightIcon aria-hidden className="size-3.5" />
+          </Link>
+        ) : null}
+      </div>
+      <ol className="relative flex flex-col gap-4 ps-10 before:absolute before:inset-y-4 before:start-[0.9375rem] before:w-px before:bg-gradient-to-b before:from-primary/60 before:via-border before:to-transparent">
+        {page.togetherSteps.map((step, index) => (
+          <li key={step.title} className="relative">
+            <span
+              aria-hidden
+              className="absolute -start-10 top-5 flex size-8 items-center justify-center rounded-full border-4 border-background bg-primary text-xs font-semibold text-primary-foreground tabular-nums"
+            >
+              {index + 1}
+            </span>
+            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-5 sm:p-6">
+              <h3 className="text-lg font-semibold tracking-[-0.02em]">{step.title}</h3>
+              <p className="text-sm leading-6 text-muted-foreground">{step.description}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
 
-function SupportMark({ support, label }: { support: CompareSupport; label: string }) {
-  const className = "mt-0.5 size-4 shrink-0";
-  const icon =
-    support === "yes" ? (
-      <CheckCircleIcon aria-hidden className={`${className} text-foreground`} weight="fill" />
-    ) : support === "partial" ? (
-      <CircleHalfIcon aria-hidden className={`${className} text-muted-foreground`} weight="fill" />
-    ) : (
-      <MinusCircleIcon aria-hidden className={`${className} text-muted-foreground/60`} />
-    );
-
+function ChooseSection({
+  page,
+  copy,
+  meshSrc,
+}: {
+  page: ComparePage;
+  copy: CompareDetailCopy;
+  meshSrc: string;
+}) {
   return (
-    <>
-      {icon}
-      <span className="sr-only">{label}: </span>
-    </>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <MeshPanel className="p-6 sm:p-10" meshSrc={meshSrc} overlayClassName="bg-black/45">
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center gap-3">
+            <IntegrationLogoMark logoSrc={brandLogomarkSrc} name={COMPARE_BRAND_NAME} size="md" />
+            <h3 className="text-2xl font-semibold tracking-[-0.03em]">
+              {copy.chooseHyperlocaliseHeading}
+            </h3>
+          </div>
+          <ul className="flex flex-col gap-4">
+            {page.chooseHyperlocalise.map((item) => (
+              <li key={item} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
+                <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-emerald-950">
+                  <CheckIcon aria-hidden className="size-3" weight="bold" />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </MeshPanel>
+      <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-background p-6 sm:p-10">
+        <div className="flex items-center gap-3">
+          <IntegrationLogoMark logoSrc={page.logoSrc} name={page.competitorName} size="md" />
+          <h3 className="text-2xl font-semibold tracking-[-0.03em]">
+            {copy.chooseCompetitorHeading}
+          </h3>
+        </div>
+        <ul className="flex flex-col gap-4">
+          {page.chooseCompetitor.map((item) => (
+            <li key={item} className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground">
+              <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground/70">
+                <CheckIcon aria-hidden className="size-3" weight="bold" />
+              </span>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
-function PillarSection({
-  pillar,
+function VerdictSection({ page, copy }: { page: ComparePage; copy: CompareDetailCopy }) {
+  const [lead, ...rest] = page.verdict;
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <ScalesIcon aria-hidden className="size-6" weight="duotone" />
+      </span>
+      <p className={COMPARE_EYEBROW_CLASS}>{copy.verdictHeading}</p>
+      {lead ? (
+        <p className="font-heading text-[clamp(1.6rem,2.8vw,2.5rem)] leading-[1.2] tracking-[-0.03em] text-balance">
+          {lead}
+        </p>
+      ) : null}
+      {rest.map((paragraph) => (
+        <p
+          key={paragraph}
+          className="max-w-2xl text-base leading-7 text-pretty text-muted-foreground sm:text-lg"
+        >
+          {paragraph}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function FaqSection({ page, copy }: { page: ComparePage; copy: CompareDetailCopy }) {
+  return (
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-16">
+      <div className="lg:sticky lg:top-28 lg:self-start">
+        <SectionIntro title={copy.faqHeading} />
+      </div>
+      <div className="flex flex-col gap-3">
+        {page.faqs.map((item) => (
+          <details
+            key={item.question}
+            className="group rounded-2xl border border-border bg-background px-5 transition-shadow open:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.35)] sm:px-6"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-semibold tracking-[-0.01em] text-foreground marker:content-none [&::-webkit-details-marker]:hidden">
+              {item.question}
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors group-open:bg-primary group-open:text-primary-foreground">
+                <CaretDownIcon
+                  aria-hidden
+                  className="size-4 transition-transform group-open:rotate-180"
+                />
+              </span>
+            </summary>
+            <p className="pb-5 text-[0.95rem] leading-7 text-muted-foreground">{item.answer}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RelatedSection({
+  pages,
   copy,
-  competitorName,
+  locale,
 }: {
-  pillar: ComparePillar;
+  pages: ComparePage[];
   copy: CompareDetailCopy;
-  competitorName: string;
+  locale: AppLocale;
 }) {
   return (
-    <section aria-labelledby={`pillar-${pillar.key}`}>
-      <Rows spacing="3u">
-        <Rows spacing="1u">
-          <TypographyH3 id={`pillar-${pillar.key}`} size="small">
-            {pillar.title}
-          </TypographyH3>
-          <TypographyMuted size="small">{pillar.summary}</TypographyMuted>
-        </Rows>
-
-        <div className="grid gap-6 sm:grid-cols-2">
-          <Rows spacing="1u">
-            <TypographyP size="small" weight="medium">
-              {copy.competitorHowLabel}
-            </TypographyP>
-            <TypographyMuted size="small">{pillar.competitorDiscussion}</TypographyMuted>
-          </Rows>
-          <Rows spacing="1u">
-            <TypographyP size="small" weight="medium">
-              {copy.hyperlocaliseHowLabel}
-            </TypographyP>
-            <TypographyMuted size="small">{pillar.hyperlocaliseDiscussion}</TypographyMuted>
-          </Rows>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground">
-                <th className="w-1/4 py-3 pr-4 font-medium" scope="col">
-                  {copy.capabilityColumn}
-                </th>
-                <th className="w-[37.5%] py-3 pr-4 font-medium text-foreground" scope="col">
-                  {BRAND_NAME}
-                </th>
-                <th className="w-[37.5%] py-3 font-medium" scope="col">
-                  {competitorName}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {pillar.rows.map((row) => (
-                <tr key={row.key} className="border-b border-border align-top">
-                  <th className="py-4 pr-4 font-medium text-foreground" scope="row">
-                    {row.label}
-                  </th>
-                  <td className="py-4 pr-4 text-foreground">
-                    <div className="flex gap-2">
-                      <SupportMark label={copy.supportLabels.yes} support="yes" />
-                      <span>{row.hyperlocalise}</span>
-                    </div>
-                  </td>
-                  <td className="py-4 text-muted-foreground">
-                    <div className="flex gap-2">
-                      <SupportMark
-                        label={copy.supportLabels[row.competitorSupport]}
-                        support={row.competitorSupport}
-                      />
-                      <span>{row.competitor}</span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <p className="border-l-2 border-foreground pl-4 text-sm text-foreground">
-          <span className="font-medium">{copy.takeawayLabel}: </span>
-          {pillar.takeaway}
-        </p>
-      </Rows>
-    </section>
+    <div className="flex flex-col gap-10">
+      <SectionIntro title={copy.relatedHeading} />
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {pages.map((related) => {
+          return (
+            <li key={related.slug}>
+              <Link
+                className="group flex h-full flex-col gap-4 rounded-[1.5rem] border border-border bg-background p-5 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_60px_-32px_rgba(0,0,0,0.35)]"
+                href={rewriteAppLocalePath(`/compare/${related.slug}`, locale)}
+              >
+                <div className="flex items-center gap-2">
+                  <IntegrationLogoMark
+                    logoSrc={brandLogomarkSrc}
+                    name={COMPARE_BRAND_NAME}
+                    size="sm"
+                  />
+                  <ArrowsLeftRightIcon aria-hidden className="size-3.5 text-muted-foreground" />
+                  <IntegrationLogoMark
+                    logoSrc={related.logoSrc}
+                    name={related.competitorName}
+                    size="sm"
+                  />
+                </div>
+                <p className="font-semibold tracking-[-0.02em] text-balance">{related.headline}</p>
+                <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">
+                  {related.cardSummary}
+                </p>
+                <div className="mt-auto flex flex-col gap-1.5">
+                  <SupportBar className="h-1.5" supports={hyperlocaliseSupports(related.pillars)} />
+                  <SupportBar className="h-1.5" supports={competitorSupports(related.pillars)} />
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
 export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
-  const copy = getCompareDetailCopy(locale, page.competitorName);
+  const capabilityTotal = page.pillars.reduce((total, pillar) => total + pillar.rows.length, 0);
+  const copy = getCompareDetailCopy(locale, page.competitorName, capabilityTotal);
   const ctaCopy = getCompareCtaCopy(locale);
+  const mesh = getCompareMesh(page.slug);
   const compareIndexHref = rewriteAppLocalePath("/compare", locale);
   const integrationHref = page.integrationSlug
     ? rewriteAppLocalePath(`/integrations/${page.integrationSlug}`, locale)
@@ -232,268 +817,119 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
   const relatedPages = getRelatedComparePages(locale, page);
 
   return (
-    <Box background="canvas" width="full">
-      <main className="mx-auto min-h-screen max-w-7xl text-foreground">
-        <Rows spacing="0">
-          <Box paddingX="3u" paddingTop="6u" paddingBottom="8u">
-            <div className="mx-auto max-w-3xl">
-              <Rows spacing="12u">
-                <Rows spacing="4u">
-                  <Link
-                    className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    href={compareIndexHref}
-                  >
-                    <ArrowLeftIcon className="size-4" />
-                    {copy.backToCompare}
-                  </Link>
+    <div className="min-h-screen bg-background text-foreground">
+      <DetailHero
+        compareIndexHref={compareIndexHref}
+        copy={copy}
+        integrationHref={integrationHref}
+        page={page}
+      />
 
-                  <Rows spacing="3u">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <IntegrationLogoMark
-                        logoSrc={page.logoSrc}
-                        name={page.competitorName}
-                        size="sm"
-                      />
-                      <TypographyMuted>{page.categoryLabel}</TypographyMuted>
-                    </div>
+      <CompareBand bordered={false} className="pt-6 lg:pt-10">
+        <ShortAnswerSection copy={copy} page={page} />
+      </CompareBand>
 
-                    <Rows spacing="2u">
-                      <TypographyH1 className="max-w-3xl" size="large">
-                        {page.headline}
-                      </TypographyH1>
-                      <TypographyP size="large" tone="subtle">
-                        {page.subhead}
-                      </TypographyP>
-                    </Rows>
+      <CompareBand className="bg-muted/30" dots id="comparison">
+        <div className="flex flex-col gap-10">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <SectionIntro body={copy.comparisonIntro} title={copy.comparisonHeading} />
+            <SupportLegend className="lg:justify-end" labels={copy.supportLabels} />
+          </div>
+          <div className="flex flex-col gap-6">
+            {page.pillars.map((pillar, index) => (
+              <PillarCard
+                key={pillar.key}
+                copy={copy}
+                index={index}
+                meshSrc={mesh.hero}
+                page={page}
+                pillar={pillar}
+              />
+            ))}
+          </div>
+          <Link
+            className="inline-flex w-fit items-center gap-1.5 self-center rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold shadow-sm transition-colors hover:bg-muted"
+            href={rewriteAppLocalePath("/iris", locale)}
+          >
+            {copy.irisLink}
+            <ArrowRightIcon aria-hidden className="size-3.5" />
+          </Link>
+        </div>
+      </CompareBand>
 
-                    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-                      <Button
-                        nativeButton={false}
-                        render={
-                          <a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />
-                        }
-                      >
-                        {copy.requestDemoCta}
-                      </Button>
-                      {integrationHref ? (
-                        <Link
-                          className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                          href={integrationHref}
-                        >
-                          {copy.integrationLink}
-                        </Link>
-                      ) : null}
-                    </div>
-                  </Rows>
-                </Rows>
+      <CompareBand>
+        <StrengthsSection copy={copy} page={page} />
+      </CompareBand>
 
-                <Rows spacing="3u">
-                  <SectionHeading>{copy.shortAnswerHeading}</SectionHeading>
-                  <Rows spacing="2u">
-                    {page.shortAnswer.map((paragraph) => (
-                      <TypographyP key={paragraph}>{paragraph}</TypographyP>
-                    ))}
-                  </Rows>
-                  <TypographyMuted size="small">{copy.biasNote}</TypographyMuted>
-                </Rows>
+      {page.togetherSteps.length > 0 ? (
+        <CompareBand className="bg-muted/30">
+          <TogetherSection copy={copy} integrationHref={integrationHref} page={page} />
+        </CompareBand>
+      ) : null}
 
-                <Rows spacing="3u">
-                  <SectionHeading>{copy.atAGlanceHeading}</SectionHeading>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <ProductSummaryCard
-                      bestFor={page.hyperlocaliseBestFor}
-                      bestForLabel={copy.bestForLabel}
-                      logoSrc={brandLogomarkSrc}
-                      name={BRAND_NAME}
-                    />
-                    <ProductSummaryCard
-                      bestFor={page.competitorBestFor}
-                      bestForLabel={copy.bestForLabel}
-                      logoSrc={page.logoSrc}
-                      name={page.competitorName}
-                    />
-                  </div>
-                </Rows>
+      <CompareBand dots>
+        <div className="flex flex-col gap-12">
+          <SectionIntro title={copy.goodToKnowHeading} />
+          <CardGrid Icon={InfoIcon} items={page.goodToKnow} meshSrc={mesh.hero} />
+        </div>
+      </CompareBand>
 
-                <Rows spacing="4u">
-                  <Rows spacing="1u">
-                    <SectionHeading>{copy.comparisonHeading}</SectionHeading>
-                    <TypographyP tone="subtle">{copy.comparisonIntro}</TypographyP>
-                    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-                      {(["yes", "partial", "no"] as const).map((support) => (
-                        <li key={support} className="flex items-center gap-1.5">
-                          <SupportMark label={copy.supportLabels[support]} support={support} />
-                          <span aria-hidden>{copy.supportLabels[support]}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </Rows>
-                  <Rows spacing="8u">
-                    {page.pillars.map((pillar) => (
-                      <PillarSection
-                        key={pillar.key}
-                        competitorName={page.competitorName}
-                        copy={copy}
-                        pillar={pillar}
-                      />
-                    ))}
-                  </Rows>
-                  <Link
-                    className="inline-flex items-center gap-1 text-sm text-foreground underline underline-offset-4"
-                    href={rewriteAppLocalePath("/iris", locale)}
-                  >
-                    {copy.irisLink}
-                    <ArrowRightIcon className="size-3.5" />
-                  </Link>
-                </Rows>
+      <CompareBand className="bg-muted/30">
+        <div className="flex flex-col gap-12">
+          <SectionIntro title={copy.considerationsHeading} />
+          <CardGrid Icon={LightbulbIcon} items={page.considerations} meshSrc={mesh.accent} />
+        </div>
+      </CompareBand>
 
-                <div className="grid gap-8 sm:grid-cols-2">
-                  <Rows spacing="3u">
-                    <TypographyH3 size="small">{copy.competitorStrengthsHeading}</TypographyH3>
-                    <TitledList items={page.competitorStrengths} />
-                  </Rows>
-                  <Rows spacing="3u">
-                    <TypographyH3 size="small">{copy.hyperlocaliseStrengthsHeading}</TypographyH3>
-                    <TitledList items={page.hyperlocaliseStrengths} />
-                  </Rows>
-                </div>
+      <CompareBand>
+        <div className="flex flex-col gap-20">
+          <ChooseSection copy={copy} meshSrc={mesh.accent} page={page} />
+          <VerdictSection copy={copy} page={page} />
+        </div>
+      </CompareBand>
 
-                <Rows spacing="3u">
-                  <SectionHeading>{copy.goodToKnowHeading}</SectionHeading>
-                  <TitledList items={page.goodToKnow} />
-                </Rows>
+      {page.faqs.length > 0 ? (
+        <CompareBand className="bg-muted/30" dots>
+          <FaqSection copy={copy} page={page} />
+        </CompareBand>
+      ) : null}
 
-                {page.togetherSteps.length > 0 ? (
-                  <Rows spacing="3u">
-                    <Rows spacing="1u">
-                      <SectionHeading>{copy.togetherHeading}</SectionHeading>
-                      <TypographyP tone="subtle">{copy.togetherIntro}</TypographyP>
-                    </Rows>
-                    <ol className="list-none p-0">
-                      {page.togetherSteps.map((step, index) => (
-                        <li
-                          key={step.title}
-                          className="flex gap-4 border-t border-border py-5 first:border-t-0 first:pt-0"
-                        >
-                          <div className="min-w-8 shrink-0 tabular-nums">
-                            <TypographyMuted>{String(index + 1).padStart(2, "0")}</TypographyMuted>
-                          </div>
-                          <Rows spacing="1u">
-                            <TypographyP weight="medium">{step.title}</TypographyP>
-                            <TypographyMuted size="small">{step.description}</TypographyMuted>
-                          </Rows>
-                        </li>
-                      ))}
-                    </ol>
-                    {integrationHref ? (
-                      <Link
-                        className="text-sm text-foreground underline underline-offset-4"
-                        href={integrationHref}
-                      >
-                        {copy.integrationLink}
-                      </Link>
-                    ) : null}
-                  </Rows>
-                ) : null}
+      {relatedPages.length > 0 ? (
+        <CompareBand>
+          <RelatedSection copy={copy} locale={locale} pages={relatedPages} />
+        </CompareBand>
+      ) : null}
 
-                <Rows spacing="3u">
-                  <SectionHeading>{copy.considerationsHeading}</SectionHeading>
-                  <TitledList items={page.considerations} />
-                </Rows>
-
-                <div className="grid gap-8 sm:grid-cols-2">
-                  <Rows spacing="2u">
-                    <TypographyH3 size="small">{copy.chooseHyperlocaliseHeading}</TypographyH3>
-                    <BulletList items={page.chooseHyperlocalise} />
-                  </Rows>
-                  <Rows spacing="2u">
-                    <TypographyH3 size="small">{copy.chooseCompetitorHeading}</TypographyH3>
-                    <BulletList items={page.chooseCompetitor} />
-                  </Rows>
-                </div>
-
-                <Rows spacing="3u">
-                  <SectionHeading>{copy.verdictHeading}</SectionHeading>
-                  <Rows spacing="2u">
-                    {page.verdict.map((paragraph) => (
-                      <TypographyP key={paragraph}>{paragraph}</TypographyP>
-                    ))}
-                  </Rows>
-                </Rows>
-
-                {page.faqs.length > 0 ? (
-                  <Rows spacing="3u">
-                    <SectionHeading>{copy.faqHeading}</SectionHeading>
-                    <div>
-                      {page.faqs.map((item) => (
-                        <details
-                          key={item.question}
-                          className="group border-t border-border py-5 first:border-t-0 first:pt-0"
-                        >
-                          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-medium text-foreground marker:content-none [&::-webkit-details-marker]:hidden">
-                            {item.question}
-                            <CaretDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                          </summary>
-                          <TypographyMuted className="pt-2" size="small">
-                            {item.answer}
-                          </TypographyMuted>
-                        </details>
-                      ))}
-                    </div>
-                  </Rows>
-                ) : null}
-
-                {relatedPages.length > 0 ? (
-                  <Rows spacing="3u">
-                    <SectionHeading>{copy.relatedHeading}</SectionHeading>
-                    <Rows spacing="0">
-                      {relatedPages.map((related) => (
-                        <Link
-                          key={related.slug}
-                          className="flex items-start gap-3 border-t border-border py-4 first:border-t-0 first:pt-0 transition-colors hover:text-muted-foreground"
-                          href={rewriteAppLocalePath(`/compare/${related.slug}`, locale)}
-                        >
-                          <IntegrationLogoMark
-                            logoSrc={related.logoSrc}
-                            name={related.competitorName}
-                            size="sm"
-                          />
-                          <Rows spacing="0.5u">
-                            <TypographyP weight="medium">{related.headline}</TypographyP>
-                            <TypographyMuted size="small">{related.cardSummary}</TypographyMuted>
-                          </Rows>
-                        </Link>
-                      ))}
-                    </Rows>
-                  </Rows>
-                ) : null}
-
-                <TypographyMuted size="small">
-                  {copy.reviewedNote}{" "}
-                  <Link
-                    className="underline underline-offset-4 hover:text-foreground"
-                    href={rewriteAppLocalePath(contactUrl, locale)}
-                  >
-                    {copy.correctionLink}
-                  </Link>
-                </TypographyMuted>
-              </Rows>
-            </div>
-          </Box>
-
-          <Separator />
-          <IntegrationCtaSection
-            description={ctaCopy.description}
-            headline={ctaCopy.headline}
-            primaryCtaLabel={ctaCopy.primaryCtaLabel}
+      <CompareBand bordered={false} className="pb-12 pt-4 lg:pt-4">
+        <MeshPanel className="px-6 py-20 text-center sm:px-10 sm:py-24" meshSrc={mesh.accent}>
+          <h2 className="mx-auto max-w-3xl font-heading text-4xl leading-[1.04] tracking-[-0.04em] text-balance sm:text-5xl">
+            {ctaCopy.headline}
+          </h2>
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-pretty text-white/80 sm:text-lg">
+            {ctaCopy.description}
+          </p>
+          <MarketingConversionCtaButtons
+            className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
+            primaryButtonClassName="rounded-full px-5"
+            secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
           />
+        </MeshPanel>
+        <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-5 text-muted-foreground">
+          {copy.reviewedNote}{" "}
+          <Link
+            className="underline underline-offset-4 hover:text-foreground"
+            href={rewriteAppLocalePath(contactUrl, locale)}
+          >
+            {copy.correctionLink}
+          </Link>
+        </p>
+      </CompareBand>
 
-          <Separator />
-          <Box paddingX="3u" paddingTop="6u">
-            <MarketingFooter columns={footerColumns} />
-          </Box>
-        </Rows>
-      </main>
-    </Box>
+      <section className="border-t border-border">
+        <div className={cn(COMPARE_SECTION_INNER_CLASS, "pt-16")}>
+          <MarketingFooter columns={footerColumns} />
+        </div>
+      </section>
+    </div>
   );
 }

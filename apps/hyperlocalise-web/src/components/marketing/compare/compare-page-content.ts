@@ -263,11 +263,20 @@ export function getRelatedComparePages(locale: string, page: ComparePage): Compa
 }
 
 /** Section headings and labels on a single comparison page. */
-export function getCompareDetailCopy(locale: string, competitorName: string) {
+export function getCompareDetailCopy(locale: string, competitorName: string, capabilityTotal = 0) {
   const intl = getIntlShape(locale);
   const values = { competitor: competitorName };
 
   return {
+    capabilityCount: intl.formatMessage(
+      {
+        defaultMessage: "{count, plural, one {# capability} other {# capabilities}} compared",
+        id: "gOX6iX+moS",
+        description:
+          "Caption on the coverage scorecard in a compare page hero. {count} is how many capabilities are compared",
+      },
+      { count: capabilityTotal },
+    ),
     backToCompare: intl.formatMessage({
       defaultMessage: "Compare",
       id: "fxnQQRZxY3",
