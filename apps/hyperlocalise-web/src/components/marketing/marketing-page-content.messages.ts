@@ -170,6 +170,16 @@ export const marketingPageMessages = defineMessages({
     id: "pw5TO/agrT",
     description: "Marketing footer link to the compare index",
   },
+  footerAlternativesTitle: {
+    defaultMessage: "Alternatives",
+    id: "ZuFoW4xAoY",
+    description: "Marketing footer column title for '{competitor} alternative' pages",
+  },
+  footerAllAlternatives: {
+    defaultMessage: "All alternatives",
+    id: "acZTgN7KiE",
+    description: "Marketing footer link to the alternatives index",
+  },
   footerChangelog: {
     defaultMessage: "Changelog",
     id: "bxPAXIQvpT",

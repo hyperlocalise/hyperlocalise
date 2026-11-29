@@ -99,8 +99,9 @@ export const compareCategoryCopy: Record<
         "Compare page subheading for a translation management system competitor. {competitor} is its name",
     }),
     metadataTitle: defineMessage({
-      defaultMessage: "{competitor} alternative for global expansion | Hyperlocalise",
-      id: "DcdCf3+e/O",
+      defaultMessage:
+        "Hyperlocalise vs {competitor}: Language, Culture and Regulation | Hyperlocalise",
+      id: "wqyL+3tud3",
       description:
         "Meta title for a compare page against a translation management system. {competitor} is its name",
     }),

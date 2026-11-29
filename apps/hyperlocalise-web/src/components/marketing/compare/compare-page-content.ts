@@ -60,7 +60,7 @@ const compareEntries: readonly CompareEntry[] = [
     websiteUrl: "https://crowdin.com",
     logoSrc: "/images/tms/crowdin.png",
     integrationSlug: "crowdin",
-    keywords: ["Crowdin alternative", "Hyperlocalise vs Crowdin", "Crowdin vs Hyperlocalise"],
+    keywords: ["Hyperlocalise vs Crowdin", "Crowdin vs Hyperlocalise", "Crowdin comparison"],
   },
   {
     slug: "lokalise",
@@ -69,7 +69,7 @@ const compareEntries: readonly CompareEntry[] = [
     websiteUrl: "https://lokalise.com",
     logoSrc: "/images/tms/lokalise.webp",
     integrationSlug: "lokalise",
-    keywords: ["Lokalise alternative", "Hyperlocalise vs Lokalise", "Lokalise vs Hyperlocalise"],
+    keywords: ["Hyperlocalise vs Lokalise", "Lokalise vs Hyperlocalise", "Lokalise comparison"],
   },
   {
     slug: "phrase",
@@ -78,7 +78,7 @@ const compareEntries: readonly CompareEntry[] = [
     websiteUrl: "https://phrase.com",
     logoSrc: "/images/tms/phrase.png",
     integrationSlug: "phrase",
-    keywords: ["Phrase alternative", "Phrase TMS alternative", "Hyperlocalise vs Phrase"],
+    keywords: ["Hyperlocalise vs Phrase", "Phrase vs Hyperlocalise", "Phrase TMS comparison"],
   },
   {
     slug: "smartling",
@@ -87,7 +87,7 @@ const compareEntries: readonly CompareEntry[] = [
     websiteUrl: "https://www.smartling.com",
     logoSrc: "/images/tms/smartling.png",
     integrationSlug: "smartling",
-    keywords: ["Smartling alternative", "Hyperlocalise vs Smartling", "Smartling vs Hyperlocalise"],
+    keywords: ["Hyperlocalise vs Smartling", "Smartling vs Hyperlocalise", "Smartling comparison"],
   },
   {
     slug: "deepl",

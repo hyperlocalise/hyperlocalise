@@ -81,7 +81,9 @@ describe("compare-page-content", () => {
     const page = getComparePageBySlug("en", "crowdin");
 
     expect(page?.headline).toBe("Hyperlocalise vs Crowdin");
-    expect(page?.metadata.title).toBe("Crowdin alternative for global expansion | Hyperlocalise");
+    expect(page?.metadata.title).toBe(
+      "Hyperlocalise vs Crowdin: Language, Culture and Regulation | Hyperlocalise",
+    );
     expect(page?.subhead).not.toContain("{competitor}");
   });
 
