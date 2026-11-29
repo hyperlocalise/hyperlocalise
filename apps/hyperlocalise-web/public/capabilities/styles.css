@@ -97,7 +97,9 @@ body {
   background-color: var(--bg-page);
   color: var(--ink-primary);
   overflow-x: hidden;
-  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
 }
 
 img {
@@ -159,7 +161,10 @@ select {
   display: flex;
   align-items: center;
   border-bottom: 1px solid transparent;
-  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), backdrop-filter 200ms var(--ease-out);
+  transition:
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    backdrop-filter 200ms var(--ease-out);
 }
 
 .site-header.is-scrolled {
@@ -227,7 +232,10 @@ select {
   font-weight: 500;
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
 }
 
 .theme-switch:hover {
@@ -243,7 +251,9 @@ select {
   border-radius: var(--radius-sm);
   background-color: var(--ink-primary);
   color: var(--bg-page);
-  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
 .nav-cta:hover {
@@ -263,7 +273,12 @@ select {
   inset: 0 0 auto 0;
   height: 78%;
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.82) 68%, var(--bg-page) 100%),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.25) 0%,
+      rgba(255, 255, 255, 0.82) 68%,
+      var(--bg-page) 100%
+    ),
     url("./assets/mesh-hero.jpg");
   background-size: cover;
   background-position: center top;
@@ -320,7 +335,9 @@ select {
   font-weight: 500;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+  transition:
+    background-color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
 
 .btn-primary:hover {
@@ -357,7 +374,9 @@ select {
   color: var(--ink-muted);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
 }
 
 .segmented-item:hover {
@@ -1013,7 +1032,12 @@ select {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(180deg, var(--bg-page) 0%, rgba(255, 255, 255, 0.76) 50%, rgba(255, 255, 255, 0.92) 100%),
+    linear-gradient(
+      180deg,
+      var(--bg-page) 0%,
+      rgba(255, 255, 255, 0.76) 50%,
+      rgba(255, 255, 255, 0.92) 100%
+    ),
     url("./assets/mesh-band.jpg");
   background-size: cover;
   background-position: center;
@@ -1022,8 +1046,11 @@ select {
 }
 
 [data-theme="dark"] .closing-backdrop {
-  background-image:
-    radial-gradient(ellipse 70% 80% at 50% 100%, rgba(73, 119, 229, 0.2), transparent 70%);
+  background-image: radial-gradient(
+    ellipse 70% 80% at 50% 100%,
+    rgba(73, 119, 229, 0.2),
+    transparent 70%
+  );
   opacity: 1;
 }
 

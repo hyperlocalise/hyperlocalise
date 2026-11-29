@@ -104,7 +104,7 @@ const PUBLIC_LOCALIZED_PATHS = new Set([
   "/localisation-audit",
 ]);
 const PROTECTED_LOCALIZED_PREFIXES = ["/dashboard", "/org", "/claim-domain"];
-const NON_LOCALE_ROOT_PREFIXES = ["/auth", "/install", "/api", "/mcp", "/connect"];
+const NON_LOCALE_ROOT_PREFIXES = ["/auth", "/install", "/api", "/mcp", "/connect", "/capabilities"];
 // BotID (and similar) use opaque UUID first segments; locales never do.
 const UUID_PATH_SEGMENT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -257,7 +257,8 @@ export const config = {
     // still runs. /mcp/callback and /mcp/consent call withAuth() and throw if skipped.
     // favicon.ico skips AuthKit; serve it from public/favicon.ico so the request never
     // falls through to /[lang] and root layout withAuth() (AuthKit "not covered" error).
-    "/((?!_next/static|_next/image|favicon.ico|images|api|mcp|auth\\.md|llms\\.txt|llms-full\\.txt|\\.well-known|install|sitemap\\.xml|robots\\.txt|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}).*)",
+    // Exclude /capabilities so the static capabilities landing page bypasses locale/AuthKit proxy.
+    "/((?!_next/static|_next/image|favicon.ico|images|capabilities|api|mcp|auth\\.md|llms\\.txt|llms-full\\.txt|\\.well-known|install|sitemap\\.xml|robots\\.txt|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}).*)",
     "/api/:path*",
     "/mcp/:path*",
   ],

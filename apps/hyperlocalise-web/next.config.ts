@@ -40,6 +40,14 @@ const nextConfig: NextConfig = {
     const authkitDomain = process.env.WORKOS_AUTHKIT_DOMAIN;
     const rewrites = [
       ...posthogNextRewrites(),
+      {
+        source: "/capabilities",
+        destination: "/capabilities/index.html",
+      },
+      {
+        source: "/capabilities/",
+        destination: "/capabilities/index.html",
+      },
       // Markdown copies of blog posts for agents and answer engines. Array rewrites run
       // before dynamic routes, so this wins over `[lang]/blog/[slug]`.
       {

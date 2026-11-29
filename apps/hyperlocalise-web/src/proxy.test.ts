@@ -289,6 +289,17 @@ describe("proxy matcher", () => {
     expect(regex.test("/en/org/acme/dashboard")).toBe(true);
   });
 
+  it("excludes /capabilities static assets from the locale AuthKit matcher", () => {
+    const [localeMatcher] = config.matcher;
+    const regex = new RegExp(`^${localeMatcher}$`);
+
+    expect(regex.test("/capabilities")).toBe(false);
+    expect(regex.test("/capabilities/index.html")).toBe(false);
+    expect(regex.test("/capabilities/assets/logo/logomark-light-mode.svg")).toBe(false);
+    expect(isUnsupportedLocalePath("/capabilities")).toBe(false);
+    expect(isUnsupportedLocalePath("/capabilities/index.html")).toBe(false);
+  });
+
   it("re-includes /mcp paths via a dedicated AuthKit matcher", () => {
     const [localeMatcher] = config.matcher;
     const regex = new RegExp(`^${localeMatcher}$`);
