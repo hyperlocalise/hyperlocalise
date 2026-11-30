@@ -371,7 +371,10 @@ export function useContentEditorMutations(input: {
       );
       if (resolveGroupSave(input.groupScope, segment, variables.variant)) {
         // Other occurrences may be open in any layout; refresh every cached target and variant list.
+        // Wait for the queue too: its `divergentLocales` gates single-target saves, so a stale row
+        // would block Approve right after Apply to all made the copies agree.
         await Promise.all([
+          input.invalidateQueue().catch(() => undefined),
           queryClient.invalidateQueries({
             queryKey: [
               "project-file-content-editor-segment-target",
@@ -383,7 +386,6 @@ export function useContentEditorMutations(input: {
             queryKey: catGroupVariantsQueryKeyRoot(input.organizationSlug, input.projectId),
           }),
         ]);
-        void input.invalidateQueue().catch(() => undefined);
         return;
       }
       const { sourcePath, externalResourceId, resourceType } = resolveCatMutationFileIdentity(
