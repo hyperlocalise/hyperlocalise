@@ -303,6 +303,16 @@ describe("internal iris project-action route", () => {
     expect(createJob.status).toBe(404);
     await expect(createJob.json()).resolves.toMatchObject({ error: "source_file_not_found" });
 
+    const noFiles = await postAction("create_job", {
+      ...identity,
+      type: "file",
+      fileInput: { sourceFileId: "file_1", fileFormat: "pdf", targetLocales: ["fr-FR"] },
+      targetLocales: ["fr-FR"],
+      title: "Translate app",
+    });
+    expect(noFiles.status).toBe(400);
+    await expect(noFiles.json()).resolves.toMatchObject({ error: "invalid_request_body" });
+
     const unknownJobAction = await postAction("job_action", {
       ...identity,
       jobId: `job_${randomUUID()}`,
@@ -831,6 +841,7 @@ describe("internal iris project-action route", () => {
     const onClone = await postAction("create_job", {
       ...identity,
       branch: "feature-checkout",
+      ignoreTranslationMemory: true,
     });
     expect(onClone.status).toBe(201);
     const body = (await onClone.json()) as { result: { jobs?: { id: string }[] } };
@@ -845,6 +856,7 @@ describe("internal iris project-action route", () => {
         inputPayload: expect.objectContaining({
           sourceFileId: cloneStored.id,
           branch: "feature-checkout",
+          ignoreTranslationMemory: true,
         }),
       }),
     ]);
