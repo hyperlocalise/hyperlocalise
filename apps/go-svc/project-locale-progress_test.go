@@ -90,6 +90,36 @@ func TestLocaleProgressHandler(t *testing.T) {
 		require.Equal(t, 2, body.Locales[0].Words.Total)
 	})
 
+	t.Run("leaves translations of hidden keys out of locale totals and activity", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR"]'::jsonb where id=$1`, scope.ProjectID)
+		require.NoError(t, err)
+
+		visible := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.buy", "Buy now")
+		hidden := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.hidden", "Secret words here")
+		_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true where id=$1`, hidden)
+		require.NoError(t, err)
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, visible, "fr-FR", "Acheter maintenant", "draft", now.Add(-time.Hour))
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, hidden, "fr-FR", "Secret", "approved", now)
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, hidden, "de-DE", "Geheim", "approved", now)
+
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/locale-progress"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{
+			"locales": [
+				{
+					"locale": "fr-FR",
+					"translationProgress": 100,
+					"approvalProgress": 0,
+					"words": {"total": 2, "translated": 2, "approved": 0},
+					"phrases": {"total": 1, "translated": 1, "approved": 0},
+					"lastActivityAt": "`+now.Add(-time.Hour).Format("2006-01-02T15:04:05.000Z")+`"
+				}
+			]
+		}`, rec.Body.String())
+	})
+
 	t.Run("counts whitespace-only text as untranslated", func(t *testing.T) {
 		api, scope := projectTestAPI(t)
 		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR","de-DE","ja-JP"]'::jsonb where id=$1`, scope.ProjectID)

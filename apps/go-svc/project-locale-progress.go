@@ -145,14 +145,39 @@ func (api *projectAPI) nativeProjectLocaleStats(
 	organizationID, projectID string,
 	wordCountByKey map[string]int,
 ) (map[string]*localeProgressStats, error) {
-	// Only whether each translation has text is read, not the text itself, and keys that do not
-	// count (hidden, callouts) are dropped below by their absence from wordCountByKey, so the
-	// query reads one table through its project index rather than joining every key.
+	if len(wordCountByKey) == 0 {
+		return map[string]*localeProgressStats{}, nil
+	}
+	keyIDs := make([]string, 0, len(wordCountByKey))
+	wordCounts := make([]int, 0, len(wordCountByKey))
+	for keyID, wordCount := range wordCountByKey {
+		keyIDs = append(keyIDs, keyID)
+		wordCounts = append(wordCounts, wordCount)
+	}
+	// The counted keys (not hidden, not callouts) and their word counts go in as arrays, so the
+	// query reads translations through their project index without joining every key, and the
+	// totals are summed in Postgres: one row comes back per locale, not one per translation.
 	rows, err := api.pool.Query(ctx, `
-		select t.translation_key_id, t.target_locale, t.text ~ '`+nonSpaceCharPattern+`', t.status = 'approved', t.updated_at
-		from project_translations t
-		where t.organization_id = $1 and t.project_id = $2
-		`, organizationID, projectID)
+		with counted as (
+			select key_id::uuid as key_id, words
+			from unnest($3::text[], $4::int[]) as u(key_id, words)
+		), marked as (
+			select t.target_locale, c.words, t.updated_at,
+				t.text ~ '`+nonSpaceCharPattern+`' as translated,
+				t.status = 'approved' as approved
+			from project_translations t
+			join counted c on c.key_id = t.translation_key_id
+			where t.organization_id = $1 and t.project_id = $2
+		)
+		select target_locale,
+			count(*) filter (where translated)::int,
+			coalesce(sum(words) filter (where translated), 0)::int,
+			count(*) filter (where approved)::int,
+			coalesce(sum(words) filter (where approved), 0)::int,
+			max(updated_at)
+		from marked
+		group by target_locale
+		`, organizationID, projectID, keyIDs, wordCounts)
 	if err != nil {
 		return nil, fmt.Errorf("list native project translations: %w", err)
 	}
@@ -160,33 +185,19 @@ func (api *projectAPI) nativeProjectLocaleStats(
 
 	statsByLocale := make(map[string]*localeProgressStats)
 	for rows.Next() {
-		var keyID, locale string
-		var translated, approved bool
-		var updatedAt time.Time
-		if err := rows.Scan(&keyID, &locale, &translated, &approved, &updatedAt); err != nil {
-			return nil, fmt.Errorf("scan native project translation: %w", err)
+		var locale string
+		var lastActivityAt time.Time
+		stats := &localeProgressStats{}
+		if err := rows.Scan(
+			&locale,
+			&stats.translatedPhrases, &stats.translatedWords,
+			&stats.approvedPhrases, &stats.approvedWords,
+			&lastActivityAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan native project locale stats: %w", err)
 		}
-		wordCount, counted := wordCountByKey[keyID]
-		if !counted {
-			continue
-		}
-		stats := statsByLocale[locale]
-		if stats == nil {
-			stats = &localeProgressStats{}
-			statsByLocale[locale] = stats
-		}
-		if translated {
-			stats.translatedPhrases++
-			stats.translatedWords += wordCount
-		}
-		if approved {
-			stats.approvedPhrases++
-			stats.approvedWords += wordCount
-		}
-		if stats.lastActivityAt == nil || updatedAt.After(*stats.lastActivityAt) {
-			t := updatedAt
-			stats.lastActivityAt = &t
-		}
+		stats.lastActivityAt = &lastActivityAt
+		statsByLocale[locale] = stats
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list native project translations: %w", err)
