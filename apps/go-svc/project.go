@@ -130,6 +130,14 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn))
 	}
+	routeFileUpload := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(
+			mux,
+			verifier,
+			pattern,
+			api.handleWith(fn, false, projectFileUploadBodyLimit, projectWorkflowTimeout),
+		)
+	}
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
@@ -144,9 +152,12 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/tms/projects", bindActor(api, (*projectAPI).liveProjectsHandler))
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
-	route("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
+	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
 	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
-	route("POST "+project+"/files/translations/import", bindActor(api, (*projectAPI).importTranslationsHandler))
+	routeFileUpload(
+		"POST "+project+"/files/translations/import",
+		bindActor(api, (*projectAPI).importTranslationsHandler),
+	)
 	route("POST "+project+"/files/translate", bindActor(api, (*projectAPI).translateFileHandler))
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))
@@ -201,10 +212,19 @@ func (api *projectAPI) actorFor(ctx context.Context, claims AuthClaims, slug str
 }
 
 func (api *projectAPI) handle(fn func(*http.Request, projectActor) (any, int, error)) http.Handler {
-	return api.handleFor(fn, false)
+	return api.handleWith(fn, false, projectBodyLimit, projectRequestTimeout)
 }
 
 func (api *projectAPI) handleFor(fn func(*http.Request, projectActor) (any, int, error), allowVendor bool) http.Handler {
+	return api.handleWith(fn, allowVendor, projectBodyLimit, projectRequestTimeout)
+}
+
+func (api *projectAPI) handleWith(
+	fn func(*http.Request, projectActor) (any, int, error),
+	allowVendor bool,
+	bodyLimit int64,
+	requestTimeout time.Duration,
+) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if denyBrowserMutation(r) {
@@ -215,7 +235,7 @@ func (api *projectAPI) handleFor(fn func(*http.Request, projectActor) (any, int,
 			writeProjectError(w, r, "availability", projectFailure(503, "projects_unavailable", "Projects are unavailable"))
 			return
 		}
-		timeout := projectRequestTimeout
+		timeout := requestTimeout
 		if liveTMSRequest(r) {
 			timeout = tmsLiveRequestTimeout
 		}
@@ -232,7 +252,7 @@ func (api *projectAPI) handleFor(fn func(*http.Request, projectActor) (any, int,
 			writeProjectError(w, r, "resolve_actor", err)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, projectBodyLimit)
+		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		value, status, err := fn(r, actor)
 		if err != nil {
 			writeProjectError(w, r, "handle", err)

@@ -17,6 +17,11 @@ import (
 const (
 	projectBodyLimit = 256 << 10
 
+	// Matches hyperlocalise-web maxProjectFileUploadBytes for decoded source file bytes.
+	projectFileUploadMaxBytes = 25 << 20
+	// Base64 JSON for a max-size file, plus metadata fields.
+	projectFileUploadBodyLimit = projectFileUploadMaxBytes*4/3 + 64<<10
+
 	projectLocalFallbackLimit = 1
 
 	maxProjectNameLength               = 200
