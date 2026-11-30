@@ -21,6 +21,7 @@ import {
   WORKSPACE_QUERIES_BOARD_FLAG,
 } from "@/lib/flags/workos-flag-entities";
 import { RELEASE_CAT_ALL_FILES_FLAG } from "@/lib/flags/release-flag-keys";
+import { NotePencilIcon } from "@phosphor-icons/react/ssr";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import {
@@ -481,6 +482,7 @@ describe("buildProjectNavigationItems", () => {
     const contentEditorItem = items.find((item) => item.label === "Content Editor");
     expect(contentEditorItem?.href).toBe("/org/acme/projects/proj_1/strings");
     expect(contentEditorItem?.featureFlagKey).toBe(RELEASE_CAT_ALL_FILES_FLAG);
+    expect(contentEditorItem?.icon).toBe(NotePencilIcon);
   });
 
   it("shows the Content Editor for Crowdin projects", () => {
