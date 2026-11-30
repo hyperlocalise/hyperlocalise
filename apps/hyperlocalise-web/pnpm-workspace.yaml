@@ -38,7 +38,7 @@ packageExtensions:
       fzstd: "0.1.1"
 overrides:
   # Pin each undici major independently (transitive deps use 6/7/8).
-  "undici@^6.0.0": "6.29.1"
+  "undici@^6.0.0": "8.13.1"
   "undici@^7.0.0": "7.30.2"
   "undici@^8.0.0": "8.13.1"
   devalue: "6.0.4"
