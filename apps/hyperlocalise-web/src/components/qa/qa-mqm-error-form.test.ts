@@ -49,4 +49,8 @@ describe("locateMqmSpan", () => {
     expect(locateMqmSpan("Speichern", "Sichern")).toBeNull();
     expect(locateMqmSpan("Speichern", "  ")).toBeNull();
   });
+
+  it("finds the same words without matching case, when lowercasing keeps the length", () => {
+    expect(locateMqmSpan("Hallo WELT heute", "welt")).toEqual({ spanStart: 6, spanEnd: 10 });
+  });
 });

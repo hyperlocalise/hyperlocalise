@@ -155,6 +155,35 @@ describe("public key jobs", () => {
     expect(usage).toEqual([]);
   });
 
+  it("analyses a keys task on request from the chosen strings, not a file", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "checkout.title", { tags: ["release-7"] });
+    const created = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { tags: ["release-7"] }) },
+      { headers: { "x-api-key": apiKey } },
+    );
+    const task = (await created.json()) as { job: { id: string } };
+    startTaskAnalysisMock.mockClear();
+
+    const response = await client.api.v1.jobs[":jobId"].analysis.$post(
+      { param: { jobId: task.job.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({
+      analysis: { jobId: task.job.id, step: "review", status: "pending" },
+    });
+    expect(startTaskAnalysisMock).toHaveBeenCalledWith({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      jobId: task.job.id,
+      step: "review",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      repositorySourceFileId: null,
+    });
+  });
+
   it("stores the project's spelling of the languages", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await db
