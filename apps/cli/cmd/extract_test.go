@@ -794,6 +794,67 @@ export function Label(intl: ReturnType<typeof useIntl>) {
 `,
 			want: map[string]extractCatalogMessage{},
 		},
+		{
+			name: "react-intl v12 $t alias",
+			source: `
+import { useIntl } from "react-intl";
+
+export function Label() {
+  const intl = useIntl();
+  return intl.$t({
+    id: "msg.dollar-t",
+    defaultMessage: "Dollar t",
+  }) + intl.$t<{ count: number }, React.ReactNode>({
+    id: "msg.dollar-t-typed",
+    defaultMessage: "{count} items",
+  }, { count: 1 });
+}
+`,
+			want: map[string]extractCatalogMessage{
+				"msg.dollar-t":       {DefaultMessage: "Dollar t"},
+				"msg.dollar-t-typed": {DefaultMessage: "{count} items"},
+			},
+		},
+		{
+			name: "react-intl v12 typed FormattedMessage",
+			source: `
+import { FormattedMessage } from "react-intl";
+
+export function Greeting() {
+  return (
+    <>
+      <FormattedMessage<{ who: string; onClick: () => void }>
+        id="msg.typed-jsx"
+        defaultMessage="Hello {who}"
+        values={{ who: "x", onClick: () => {} }}
+      />
+      <FormattedMessage<{ n: number }> id="msg.typed-jsx-children">Count</FormattedMessage>
+    </>
+  );
+}
+`,
+			want: map[string]extractCatalogMessage{
+				"msg.typed-jsx":          {DefaultMessage: "Hello {who}"},
+				"msg.typed-jsx-children": {DefaultMessage: "Count"},
+			},
+		},
+		{
+			name: "typed formatMessage with arrow function type",
+			source: `
+import { useIntl } from "react-intl";
+
+export function Label() {
+  const intl = useIntl();
+  return intl.formatMessage<{ b: (chunks: string) => string }>({
+    id: "msg.arrow-type",
+    defaultMessage: "<b>Bold</b>",
+  });
+}
+`,
+			want: map[string]extractCatalogMessage{
+				"msg.arrow-type": {DefaultMessage: "<b>Bold</b>"},
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -1523,6 +1584,24 @@ formatMessage({
 });
 `,
 			wantIDs: []string{"real.after-undefined"},
+		},
+		{
+			name: "suffixed $t is ignored",
+			src: `a$t({
+  id: "suffix.dollar-t",
+  defaultMessage: "Hidden",
+});
+`,
+			wantIDs: nil,
+		},
+		{
+			name: "longer identifier starting with $t is ignored",
+			src: `$translate({
+  id: "prefix.dollar-t",
+  defaultMessage: "Hidden",
+});
+`,
+			wantIDs: nil,
 		},
 	}
 
