@@ -844,7 +844,6 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"editor-cat.go: .handle(fn, rule)",
 		"member.go: handleFor(fn, false)",
 		"member.go: handleFor(fn, true)",
-		"project.go: handleFor(fn, false)",
 		"project.go: handleFor(fn, true)",
 	}, accepting, "a wrapper is asked to accept a vendor only inside routeAllowingVendor and taskRoute")
 

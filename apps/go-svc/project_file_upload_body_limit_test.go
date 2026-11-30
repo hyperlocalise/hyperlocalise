@@ -16,9 +16,12 @@ func TestProjectFileUploadBodyLimitConstants(t *testing.T) {
 	require.Equal(t, int64(25<<20), int64(projectFileUploadMaxBytes))
 }
 
+// aboveDefaultProjectBodyLimit is larger than projectBodyLimit (256 KiB) and below projectFileUploadBodyLimit.
+const aboveDefaultProjectBodyLimit = projectBodyLimit + (64 << 10)
+
 func TestProjectFileUploadBodyLimitAcceptsMediumJSON(t *testing.T) {
 	rec := httptest.NewRecorder()
-	payload := `{"sourcePath":"app.json","contentBase64":"` + strings.Repeat("YQ", 200<<8) + `"}`
+	payload := `{"sourcePath":"app.json","contentBase64":"` + strings.Repeat("YQ", aboveDefaultProjectBodyLimit/2) + `"}`
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(payload))
 	req.Body = http.MaxBytesReader(rec, req.Body, projectFileUploadBodyLimit)
 
@@ -29,7 +32,7 @@ func TestProjectFileUploadBodyLimitAcceptsMediumJSON(t *testing.T) {
 
 func TestProjectDefaultBodyLimitRejectsMediumJSON(t *testing.T) {
 	rec := httptest.NewRecorder()
-	payload := `{"sourcePath":"app.json","contentBase64":"` + strings.Repeat("YQ", 200<<8) + `"}`
+	payload := `{"sourcePath":"app.json","contentBase64":"` + strings.Repeat("YQ", aboveDefaultProjectBodyLimit/2) + `"}`
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(payload))
 	req.Body = http.MaxBytesReader(rec, req.Body, projectBodyLimit)
 
