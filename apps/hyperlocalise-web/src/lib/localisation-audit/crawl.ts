@@ -11,7 +11,11 @@
  * Version 2.0 or later.
  */
 import { createLogger, type Logger } from "@/lib/log";
-import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
+import {
+  MAX_PUBLIC_HTTP_RESPONSE_BYTES,
+  readResponseBodyPrefix,
+  withPublicHttpFetch,
+} from "@/lib/security/public-http-fetch";
 
 import { auditElapsedMs, auditErrorLogFields, auditStatusCounts } from "./audit-log";
 
@@ -52,6 +56,12 @@ const FETCH_TEXT_HEADERS: Record<string, string> = {
 };
 
 const MAX_SITEMAP_URLS = 50;
+/**
+ * Sitemaps may be up to 50 MB, but we keep at most a few dozen URLs, so the
+ * first MAX_PUBLIC_HTTP_RESPONSE_BYTES of the body is enough. The socket limit
+ * leaves headroom so an uncompressed body is cut by our reader, not the socket.
+ */
+const MAX_TEXT_FETCH_SOCKET_BYTES = 2 * MAX_PUBLIC_HTTP_RESPONSE_BYTES;
 const MAX_NESTED_SITEMAPS = 3;
 
 export function toAbsoluteUrl(base: string, href: string): string | null {
@@ -122,6 +132,7 @@ async function fetchPublicWithSafeRedirects<T>(
               value: await handler(response, currentUrl),
             };
           },
+          { maxResponseSize: MAX_TEXT_FETCH_SOCKET_BYTES },
         );
         if (outcome.kind === "redirect") {
           currentUrl = outcome.nextUrl;
@@ -146,7 +157,8 @@ async function fetchTextDirect(url: string): Promise<string | null> {
     if (response.status < 200 || response.status >= 400) {
       return null;
     }
-    const body = await readBoundedResponseBody(response);
+    // Keep a prefix of oversized bodies: a truncated sitemap still lists usable <loc> entries.
+    const { body } = await readResponseBodyPrefix(response);
     return new TextDecoder("utf-8", { fatal: false }).decode(body);
   });
   return result.ok ? result.value : null;

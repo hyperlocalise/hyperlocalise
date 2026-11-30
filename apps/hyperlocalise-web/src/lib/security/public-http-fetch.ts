@@ -101,6 +101,62 @@ export async function withPublicHttpFetch<T>(
   }
 }
 
+/**
+ * Read at most `maxBytes` of the body and drop the rest, instead of failing.
+ * For formats where a prefix is still useful, such as large XML sitemaps.
+ */
+export async function readResponseBodyPrefix(
+  response: Response,
+  maxBytes = MAX_PUBLIC_HTTP_RESPONSE_BYTES,
+): Promise<{ body: Uint8Array; truncated: boolean }> {
+  if (!response.body) {
+    return { body: new Uint8Array(), truncated: false };
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let truncated = false;
+
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!value) {
+        continue;
+      }
+      const remaining = maxBytes - total;
+      if (value.byteLength > remaining) {
+        chunks.push(value.subarray(0, remaining));
+        total += remaining;
+        truncated = true;
+        break;
+      }
+      chunks.push(value);
+      total += value.byteLength;
+    }
+    if (!truncated && total >= maxBytes) {
+      truncated = !(await reader.read()).done;
+    }
+    if (truncated) {
+      await reader.cancel().catch(() => undefined);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return { body, truncated };
+}
+
 export async function readBoundedResponseBody(
   response: Response,
   maxBytes = MAX_PUBLIC_HTTP_RESPONSE_BYTES,
