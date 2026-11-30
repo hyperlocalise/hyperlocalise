@@ -474,6 +474,7 @@ async function writeReportingAnalysis(
     // In any task of the project: the project's rows count a string once, on its earliest
     // current analysis across tasks, so a change here can move another task's day too.
     for (let offset = 0; offset < moved.length; offset += REPORTING_BATCH_SIZE) {
+      const batch = moved.slice(offset, offset + REPORTING_BATCH_SIZE);
       const others = await tx
         .select({
           projectId: schema.reportingAnalyses.projectId,
@@ -486,7 +487,12 @@ async function writeReportingAnalysis(
             eq(schema.reportingAnalyses.projectId, input.projectId),
             eq(schema.reportingAnalyses.step, step),
             eq(schema.reportingAnalyses.isCurrent, true),
-            sql`(${schema.reportingAnalyses.segmentId}, ${schema.reportingAnalyses.sourceRevision}) in (${versions(moved.slice(offset, offset + REPORTING_BATCH_SIZE))})`,
+            // The planner cannot use an index for a list of pairs; the plain list of strings
+            // lets it reach them through `reporting_analysis_segment` rather than scan the project.
+            inArray(schema.reportingAnalyses.segmentId, [
+              ...new Set(batch.map((row) => row.segmentId)),
+            ]),
+            sql`(${schema.reportingAnalyses.segmentId}, ${schema.reportingAnalyses.sourceRevision}) in (${versions(batch)})`,
           ),
         );
       for (const row of others)
@@ -685,6 +691,10 @@ async function writeReportingCompletions(
               eq(schema.reportingAnalyses.targetLocale, input.targetLocale),
               eq(schema.reportingAnalyses.step, step),
               eq(schema.reportingAnalyses.isCurrent, true),
+              // As above: the plain list of strings lets the planner use the segment index.
+              inArray(schema.reportingAnalyses.segmentId, [
+                ...new Set(batch.map((analysis) => analysis.segmentId)),
+              ]),
               sql`(${schema.reportingAnalyses.segmentId}, ${schema.reportingAnalyses.sourceRevision}) in (${sql.join(
                 batch.map((analysis) => sql`(${analysis.segmentId}, ${analysis.sourceRevision})`),
                 sql`, `,

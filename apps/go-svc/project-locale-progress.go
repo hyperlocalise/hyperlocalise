@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
-	"strings"
 	"time"
 )
 
@@ -137,17 +136,22 @@ func (api *projectAPI) nativeProjectSourceWordCounts(
 	return wordCountByKey, phraseTotal, wordTotal, nil
 }
 
+// nonSpaceCharPattern matches a character that Go's strings.TrimSpace would keep: anything but
+// ASCII whitespace and the Unicode spaces unicode.IsSpace also counts.
+const nonSpaceCharPattern = `[^\s\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]`
+
 func (api *projectAPI) nativeProjectLocaleStats(
 	ctx context.Context,
 	organizationID, projectID string,
 	wordCountByKey map[string]int,
 ) (map[string]*localeProgressStats, error) {
+	// Only whether each translation has text is read, not the text itself, and keys that do not
+	// count (hidden, callouts) are dropped below by their absence from wordCountByKey, so the
+	// query reads one table through its project index rather than joining every key.
 	rows, err := api.pool.Query(ctx, `
-		select t.translation_key_id, t.target_locale, t.text, t.status, t.updated_at
+		select t.translation_key_id, t.target_locale, t.text ~ '`+nonSpaceCharPattern+`', t.status = 'approved', t.updated_at
 		from project_translations t
-		join project_translation_keys k on k.id = t.translation_key_id
-		where t.organization_id = $1 and t.project_id = $2 and k.is_hidden = false
-		  and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'
+		where t.organization_id = $1 and t.project_id = $2
 		`, organizationID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list native project translations: %w", err)
@@ -156,22 +160,26 @@ func (api *projectAPI) nativeProjectLocaleStats(
 
 	statsByLocale := make(map[string]*localeProgressStats)
 	for rows.Next() {
-		var keyID, locale, text, status string
+		var keyID, locale string
+		var translated, approved bool
 		var updatedAt time.Time
-		if err := rows.Scan(&keyID, &locale, &text, &status, &updatedAt); err != nil {
+		if err := rows.Scan(&keyID, &locale, &translated, &approved, &updatedAt); err != nil {
 			return nil, fmt.Errorf("scan native project translation: %w", err)
+		}
+		wordCount, counted := wordCountByKey[keyID]
+		if !counted {
+			continue
 		}
 		stats := statsByLocale[locale]
 		if stats == nil {
 			stats = &localeProgressStats{}
 			statsByLocale[locale] = stats
 		}
-		wordCount := wordCountByKey[keyID]
-		if strings.TrimSpace(text) != "" {
+		if translated {
 			stats.translatedPhrases++
 			stats.translatedWords += wordCount
 		}
-		if status == "approved" {
+		if approved {
 			stats.approvedPhrases++
 			stats.approvedWords += wordCount
 		}

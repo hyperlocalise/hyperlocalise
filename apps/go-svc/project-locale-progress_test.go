@@ -90,6 +90,33 @@ func TestLocaleProgressHandler(t *testing.T) {
 		require.Equal(t, 2, body.Locales[0].Words.Total)
 	})
 
+	t.Run("counts whitespace-only text as untranslated", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR","de-DE","ja-JP"]'::jsonb where id=$1`, scope.ProjectID)
+		require.NoError(t, err)
+		key := mustProjectTranslationKey(t, api, scope.OrganizationID, scope.ProjectID, "cta.buy", "Buy now")
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, key, "fr-FR", " \t\n", "draft", time.Now())
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, key, "de-DE", " 　 ", "draft", time.Now())
+		mustProjectTranslation(t, api, scope.OrganizationID, scope.ProjectID, key, "ja-JP", "　今すぐ購入　", "draft", time.Now())
+
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/locale-progress"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+		var body struct {
+			Locales []struct {
+				Locale  string `json:"locale"`
+				Phrases struct {
+					Translated int `json:"translated"`
+				} `json:"phrases"`
+			} `json:"locales"`
+		}
+		require.NoError(t, unmarshalBody(rec.Body.Bytes(), &body))
+		require.Len(t, body.Locales, 3)
+		require.Equal(t, 0, body.Locales[0].Phrases.Translated)
+		require.Equal(t, 0, body.Locales[1].Phrases.Translated)
+		require.Equal(t, 1, body.Locales[2].Phrases.Translated)
+	})
+
 	t.Run("appends locales seen only in translations, sorted, after target locales", func(t *testing.T) {
 		api, scope := projectTestAPI(t)
 		_, err := scope.Pool.Exec(t.Context(), `update projects set target_locales='["fr-FR"]'::jsonb where id=$1`, scope.ProjectID)
