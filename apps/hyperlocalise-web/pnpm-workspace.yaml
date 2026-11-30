@@ -13,8 +13,8 @@ allowBuilds:
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
-  vitest: 5.1.1
-  '@vitest/browser-playwright': 5.1.1
+  vitest: 5.1.2
+  '@vitest/browser-playwright': 5.1.2
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
@@ -43,12 +43,12 @@ overrides:
   "undici@^8.0.0": "8.13.1"
   devalue: "6.0.4"
   qs: "6.17.1"
-  "@anthropic-ai/sdk": "1.13.0"
+  "@anthropic-ai/sdk": "1.14.0"
   postcss: "8.5.33"
   postcss-selector-parser: "7.2.1"
   esbuild: "0.28.2"
   "ip-address": "10.7.6"
-  hono: "4.13.21"
+  hono: "4.13.23"
   "@hono/node-server": "2.1.11"
   form-data: "4.0.6"
   "axios@^1.0.0": "1.21.1"
@@ -77,7 +77,7 @@ overrides:
   # @tiptap/pm 3.31.2 pulls prosemirror-view 1.42.3 while nested PM packages
   # still resolve 1.42.2; dual copies make DecorationSet unassignable to
   # Plugin props.decorations (DecorationSource).
-  prosemirror-view: "1.43.1"
+  prosemirror-view: "1.44.0"
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
 peerDependencyRules:
