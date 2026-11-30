@@ -57,6 +57,7 @@ import type {
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
 
+import { maxProjectFileUploadBytes } from "@/api/routes/project/project.schema";
 import type { issueSheetImportBodySchema } from "@/api/routes/project/issue-sheet.schema";
 import type { z } from "zod";
 
@@ -242,6 +243,9 @@ async function upload(
   const sourcePath = asString(payload.sourcePath);
   if (!bytes || !sourcePath)
     return fail(400, "invalid_request_body", "File and source path are required");
+  if (bytes.byteLength > maxProjectFileUploadBytes) {
+    return fail(400, "file_upload_too_large", "File upload is too large");
+  }
   const filename = asString(payload.filename) || sourcePath;
   const uploaded = await uploadSourceFile({
     organizationId,
@@ -332,6 +336,9 @@ async function importTranslations(
   const bytes = bytesOf(payload.contentBase64);
   if (!sourcePath || !locale || !bytes) {
     return fail(400, "invalid_request_body", "File, source path, and locale are required");
+  }
+  if (bytes.byteLength > maxProjectFileUploadBytes) {
+    return fail(400, "file_upload_too_large", "File upload is too large");
   }
   const importFilename = asString(payload.filename) || sourcePath;
   const storedFile = await createStoredFile({

@@ -12,6 +12,8 @@
  */
 import { Hono } from "hono";
 
+import { createRequestBodyLimitMiddleware } from "@/api/middleware/request-body-limit";
+import { maxProjectFileUploadBytes } from "@/api/routes/project/project.schema";
 import { verifyGoSvcServiceToken } from "@/lib/go-svc/go-svc-service-token";
 import { runIrisAutomationAction } from "@/lib/automations/iris-automation-actions";
 import {
@@ -19,6 +21,10 @@ import {
   type IrisProjectActionDeps,
 } from "@/lib/projects/iris-project-actions";
 import { serviceUnavailableResponse, unauthorizedResponse } from "@/api/response.schema";
+
+/** Room for base64-encoded project file bytes plus JSON metadata (matches go-svc). */
+const irisProjectActionBodyLimit =
+  Math.ceil(maxProjectFileUploadBytes * (4 / 3)) + 64 * 1024;
 
 export function createIrisProjectActionRoutes(deps: IrisProjectActionDeps) {
   return new Hono()
@@ -32,17 +38,25 @@ export function createIrisProjectActionRoutes(deps: IrisProjectActionDeps) {
       }
       await next();
     })
-    .post("/project-action", async (c) => {
-      const body = (await c.req.json().catch(() => null)) as {
-        action?: string;
-        payload?: Record<string, unknown>;
-      } | null;
-      if (!body?.action || !body.payload) {
-        return c.json({ error: "invalid_request_body", message: "Invalid project action" }, 400);
-      }
-      const result = await runIrisProjectAction(body.action, body.payload, deps);
-      return c.json(result.body, result.status as 200);
-    })
+    .post(
+      "/project-action",
+      createRequestBodyLimitMiddleware({
+        maxSize: irisProjectActionBodyLimit,
+        onError: (c) =>
+          c.json({ error: "file_upload_too_large", message: "File upload is too large" }, 413),
+      }),
+      async (c) => {
+        const body = (await c.req.json().catch(() => null)) as {
+          action?: string;
+          payload?: Record<string, unknown>;
+        } | null;
+        if (!body?.action || !body.payload) {
+          return c.json({ error: "invalid_request_body", message: "Invalid project action" }, 400);
+        }
+        const result = await runIrisProjectAction(body.action, body.payload, deps);
+        return c.json(result.body, result.status as 200);
+      },
+    )
     .post("/automation-action", async (c) => {
       const body = (await c.req.json().catch(() => null)) as {
         action?: string;

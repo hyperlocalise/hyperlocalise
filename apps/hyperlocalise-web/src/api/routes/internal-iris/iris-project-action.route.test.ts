@@ -232,6 +232,19 @@ describe("internal iris project-action route", () => {
     await expect(response.json()).resolves.toMatchObject({ error: "project_not_found" });
   });
 
+  it("rejects Iris uploads larger than 25 MiB", async () => {
+    const { organization, user, project } = await seedNativeProject();
+    const response = await postAction("upload_file", {
+      organizationId: organization.id,
+      userId: user.id,
+      projectId: project.id,
+      sourcePath: "big.bin",
+      contentBase64: Buffer.alloc(25 * 1024 * 1024 + 1).toString("base64"),
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "file_upload_too_large" });
+  });
+
   it("stores the inferred image content type when Iris uploads a JPEG", async () => {
     const { organization, user, project } = await seedNativeProject();
     const sourcePath = "assets/hero.jpg";
