@@ -509,6 +509,10 @@ async function createJob(
   if (!sourceLocale) return fail(400, "invalid_request_body", "Project has no source language");
   const files = Array.isArray(payload.fileIds) ? payload.fileIds.map(String) : [];
   const locales = Array.isArray(payload.targetLocales) ? payload.targetLocales.map(String) : [];
+  if (files.length === 0) return fail(400, "invalid_request_body", "At least one file is required");
+  if (locales.length === 0) {
+    return fail(400, "invalid_request_body", "At least one target locale is required");
+  }
   const title = asString(payload.title);
   const description = typeof payload.description === "string" ? payload.description : undefined;
   const assigneeIds = Array.isArray(payload.assigneeUserIds)
@@ -554,6 +558,7 @@ async function createJob(
       metadata,
       jobQueue: deps.jobQueue,
       branchName,
+      ...(payload.ignoreTranslationMemory === true ? { ignoreTranslationMemory: true } : {}),
     });
     if (!created.ok) return fail(400, created.code, created.message);
     jobs.push({ id: created.jobId, title });
