@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
+	"github.com/workos/workos-go/v10"
 )
 
 func orgEditorFilesPath(scope *testenv.Scope, fileID string) string {
@@ -106,6 +108,40 @@ func TestEditorCatOrgFiles(t *testing.T) {
 		requireEditorCatError(t, rec, http.StatusNotFound, "file_not_found")
 	})
 
+	t.Run("hides another member's workspace-scoped editor image", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "member")
+		api.objects = visualContextObjectRegistry(t)
+		fileID, _ := mustUploadOrgEditorPNG(t, api, scope, nil)
+
+		colleague := mustOrgEditorColleague(t, api, scope, "member")
+		rec := editorCatRequestAs(api, colleague.workosUserID, http.MethodGet, orgEditorFilesPath(scope, fileID), "")
+		requireEditorCatError(t, rec, http.StatusNotFound, "file_not_found")
+	})
+
+	t.Run("lets an admin download another member's workspace-scoped editor image", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "member")
+		api.objects = visualContextObjectRegistry(t)
+		fileID, png := mustUploadOrgEditorPNG(t, api, scope, nil)
+
+		admin := mustOrgEditorColleague(t, api, scope, "admin")
+		download := editorCatRequestAs(api, admin.workosUserID, http.MethodGet, orgEditorFilesPath(scope, fileID), "")
+		require.Equal(t, http.StatusOK, download.Code, download.Body.String())
+		require.Equal(t, png, download.Body.Bytes())
+	})
+
+	t.Run("streams an unattributed workspace file to an organization member", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "member")
+		api.objects = visualContextObjectRegistry(t)
+		fileID, png := mustUploadOrgEditorPNG(t, api, scope, nil)
+		_, err := scope.Pool.Exec(t.Context(), `update stored_files set created_by_user_id=null where id=$1`, fileID)
+		require.NoError(t, err)
+
+		colleague := mustOrgEditorColleague(t, api, scope, "member")
+		download := editorCatRequestAs(api, colleague.workosUserID, http.MethodGet, orgEditorFilesPath(scope, fileID), "")
+		require.Equal(t, http.StatusOK, download.Code, download.Body.String())
+		require.Equal(t, png, download.Body.Bytes())
+	})
+
 	t.Run("hides a non-asset stored file in the same workspace", func(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		fileID := mustEditorCatProjectAsset(t, api, scope, scope.ProjectID, "source.json", "application/json", []byte(`{"hello":"world"}`))
@@ -190,4 +226,39 @@ func TestEditorCatOrgFiles(t *testing.T) {
 		download := editorCatRequestScope(api, scope, http.MethodGet, orgEditorFilesPath(scope, fileID), "")
 		requireEditorCatError(t, download, http.StatusServiceUnavailable, "object_storage_unavailable")
 	})
+}
+
+type orgEditorColleague struct {
+	workosUserID, membershipID, role string
+}
+
+func (member orgEditorColleague) workosMembership(organizationID string) *workos.UserOrganizationMembership {
+	return &workos.UserOrganizationMembership{
+		ID:             member.membershipID,
+		UserID:         member.workosUserID,
+		OrganizationID: organizationID,
+		Status:         "active",
+		Role:           &workos.SlimRole{Slug: member.role},
+	}
+}
+
+func mustOrgEditorColleague(t *testing.T, api *editorCatAPI, scope *testenv.Scope, role string) orgEditorColleague {
+	t.Helper()
+	dbRole := "member"
+	if role == "admin" {
+		dbRole = "admin"
+	}
+	_, workosUserID, membershipID := mustActiveMember(t, scope, uniqueTestEmail("org-editor-"+role), dbRole)
+	colleague := orgEditorColleague{workosUserID: workosUserID, membershipID: membershipID, role: role}
+	previous := api.membership
+	api.membership = func(ctx context.Context, id string) (*workos.UserOrganizationMembership, error) {
+		if id == colleague.membershipID {
+			return colleague.workosMembership(scope.WorkOSOrganizationID), nil
+		}
+		if previous != nil {
+			return previous(ctx, id)
+		}
+		return nil, &workos.APIError{StatusCode: http.StatusNotFound}
+	}
+	return colleague
 }

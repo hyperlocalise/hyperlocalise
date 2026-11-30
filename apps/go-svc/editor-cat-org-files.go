@@ -288,7 +288,12 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 		return true, nil
 	}
 	if projectID == nil || strings.TrimSpace(*projectID) == "" {
-		return actor.canRead(), nil
+		// Match Hono canAccessStoredFile: unscoped assets are uploader-only,
+		// unless the actor has org-wide project access (admin / localization_manager).
+		if actor.canWriteProjectTeam() {
+			return true, nil
+		}
+		return createdBy == nil, nil
 	}
 	_, err = api.ownedProject(ctx, actor, *projectID)
 	if err != nil {
