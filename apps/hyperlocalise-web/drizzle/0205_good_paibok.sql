@@ -1,0 +1,1 @@
+ALTER TABLE "reporting_summary_queue" ADD COLUMN "day_limit" integer;

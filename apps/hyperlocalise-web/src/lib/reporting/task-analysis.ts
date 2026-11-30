@@ -126,8 +126,8 @@ export async function analyseTaskStrings(
  * few seconds for a scheduled run that holds the project, skips days that run did meanwhile, and
  * leaves the project's current rows, and the days' marks, to the scheduled run (rewriting the
  * current rows costs seconds for a large project, which a burst of new tasks would each pay; the
- * whole-project estimate lags a new task by up to one run). Throws when the project stays held,
- * so the caller retries later.
+ * whole-project estimate lags a new task by up to one run). Throws when the project stays held
+ * or the refresh times out, so the caller retries later.
  */
 export async function refreshTaskDays(input: {
   organizationId: string;
@@ -140,7 +140,7 @@ export async function refreshTaskDays(input: {
     onlyMarked: true,
     skipCurrentRows: true,
   });
-  if (outcome === "busy") throw new Error("reporting_summary_busy");
+  if (outcome !== "refreshed") throw new Error(`reporting_summary_${outcome}`);
 }
 
 export type PersonTaskLookup = {
