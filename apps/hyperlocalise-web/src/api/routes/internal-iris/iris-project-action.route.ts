@@ -23,8 +23,7 @@ import {
 import { serviceUnavailableResponse, unauthorizedResponse } from "@/api/response.schema";
 
 /** Room for base64-encoded project file bytes plus JSON metadata (matches go-svc). */
-const irisProjectActionBodyLimit =
-  Math.ceil(maxProjectFileUploadBytes * (4 / 3)) + 64 * 1024;
+const irisProjectActionBodyLimit = Math.ceil(maxProjectFileUploadBytes * (4 / 3)) + 64 * 1024;
 
 export function createIrisProjectActionRoutes(deps: IrisProjectActionDeps) {
   return new Hono()
