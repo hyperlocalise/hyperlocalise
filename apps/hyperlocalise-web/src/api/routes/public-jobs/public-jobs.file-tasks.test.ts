@@ -346,4 +346,33 @@ describe("analysing a task on request", () => {
     const reader = await createPublicApiFixture({ permissions: ["jobs:read"] });
     expect((await analyse(task.id, reader.apiKey)).status).toBe(403);
   });
+
+  it("refuses an agent's job and a job mirrored from a provider", async () => {
+    const { project, post, apiKey } = await fixtureWithFile();
+    const agentTask = ((await (await post({ step: "post_edit" })).json()) as CreatedJob).job;
+    await db
+      .update(schema.jobs)
+      .set({ assigneeType: "agent" })
+      .where(eq(schema.jobs.id, agentTask.id));
+    startTaskAnalysisMock.mockClear();
+
+    const agent = await analyse(agentTask.id, apiKey);
+    expect(agent.status).toBe(409);
+    expect(await agent.json()).toMatchObject({ error: "job_action_unavailable" });
+    expect(startTaskAnalysisMock).not.toHaveBeenCalled();
+
+    const mirrored = ((await (await post({ step: "proofread" })).json()) as CreatedJob).job;
+    await db.insert(schema.externalJobDetails).values({
+      jobId: mirrored.id,
+      organizationId: project.organizationId,
+      providerKind: "crowdin",
+      externalJobId: `ext_${crypto.randomUUID()}`,
+      externalStatus: "open",
+    });
+    startTaskAnalysisMock.mockClear();
+    const external = await analyse(mirrored.id, apiKey);
+    expect(external.status).toBe(409);
+    expect(await external.json()).toMatchObject({ error: "job_action_unavailable" });
+    expect(startTaskAnalysisMock).not.toHaveBeenCalled();
+  });
 });
