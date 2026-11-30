@@ -142,6 +142,7 @@ function renderCatMutations(
   goSvcClient?: GoSvcClient,
   queryClient?: QueryClient,
   branch?: string | null,
+  groupScope?: { sourcePath: string } | null,
 ) {
   return renderHook(
     () =>
@@ -152,6 +153,7 @@ function renderCatMutations(
         onTranslationSaved,
         goSvcClient,
         branch,
+        groupScope,
       }),
     {
       wrapper: ({ children }) => (
@@ -398,6 +400,47 @@ describe("useContentEditorMutations", () => {
       await result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" });
     });
     await waitFor(() => expect(result.current.isSaving).toBe(false));
+  });
+
+  it("waits for the queue refresh after a grouped variant save", async () => {
+    const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
+    const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+    let finishRefresh!: () => void;
+    invalidateQueue.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishRefresh = resolve)),
+    );
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      goSvcClient,
+      undefined,
+      undefined,
+      { sourcePath: contentEditorApiTestContext.sourcePath },
+    );
+
+    let settled = false;
+    let save!: Promise<unknown>;
+    act(() => {
+      save = result.current
+        .saveTranslation({
+          externalStringId: "segment-1",
+          text: "Bảng giá",
+          variant: {
+            sourcePath: contentEditorApiTestContext.sourcePath,
+            occurrenceIds: ["segment-1", "segment-2"],
+          },
+        })
+        .then(() => {
+          settled = true;
+        });
+    });
+    await waitFor(() => expect(invalidateQueue).toHaveBeenCalledTimes(1));
+    expect(settled).toBe(false);
+
+    await act(async () => {
+      finishRefresh();
+      await save;
+    });
+    expect(settled).toBe(true);
   });
 
   it("does not refresh the queue for each write in a bulk operation", async () => {
