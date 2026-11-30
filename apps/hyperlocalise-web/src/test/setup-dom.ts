@@ -75,6 +75,16 @@ if (isDomEnvironment) {
     globalThis.ResizeObserver = ResizeObserverMock as typeof ResizeObserver;
   }
 
+  // happy-dom has no Selection.modify. prosemirror-view 1.44+ calls it to set
+  // caret affinity at line boundaries, which needs real layout anyway.
+  if (typeof Selection !== "undefined" && !("modify" in Selection.prototype)) {
+    Object.defineProperty(Selection.prototype, "modify", {
+      configurable: true,
+      writable: true,
+      value() {},
+    });
+  }
+
   const defaultRect = {
     width: 1280,
     height: 900,
