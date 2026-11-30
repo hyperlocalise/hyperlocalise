@@ -464,7 +464,7 @@ func extractGlobMatchCandidates(path string, includeBase bool) []string {
 }
 
 func extractMessagesFromReactIntlSource(src, file string) ([]extractMessage, error) {
-	if !strings.Contains(src, "Message") {
+	if !strings.Contains(src, "Message") && !strings.Contains(src, "$t") {
 		return nil, nil
 	}
 
@@ -513,7 +513,7 @@ func extractReactIntlCallMessagesRange(src, file string, start, end int) ([]extr
 
 	messages := make([]extractMessage, 0)
 	for i := start; i < end; {
-		pos := strings.IndexAny(src[i:end], "\"'`/df")
+		pos := strings.IndexAny(src[i:end], "\"'`/df$")
 		if pos < 0 {
 			break
 		}
@@ -549,8 +549,8 @@ func extractReactIntlCallMessagesRange(src, file string, start, end int) ([]extr
 			continue
 		}
 
-		// IndexAny can land on 'd'/'f' inside a longer identifier
-		// (myformatMessage, _defineMessage). Only treat a token as a
+		// IndexAny can land on 'd'/'f'/'$' inside a longer identifier
+		// (myformatMessage, _defineMessage, a$t). Only treat a token as a
 		// call name when it starts at an identifier boundary.
 		if !startsAtIdentifierBoundary(src, i) {
 			for i < end && isIdentifierPart(src[i]) {
@@ -608,7 +608,8 @@ func extractMessagesFromCallObject(src, file, name string, objectStart, objectEn
 
 func isReactIntlCallName(name string) bool {
 	switch name {
-	case "defineMessage", "defineMessages", "formatMessage":
+	// $t is the react-intl v12 alias for formatMessage on IntlShape.
+	case "defineMessage", "defineMessages", "formatMessage", "$t":
 		return true
 	default:
 		return false
@@ -899,6 +900,14 @@ func extractReactIntlJSXMessagesRange(src, file string, start, end int) ([]extra
 		if !ok || nameEnd > end || !isReactIntlJSXName(name) {
 			i++
 			continue
+		}
+		// Typed JSX such as <FormattedMessage<{ who: string }> ... />.
+		if typeStart := skipWhitespaceAndComments(src, nameEnd); typeStart < end && src[typeStart] == '<' {
+			typeEnd, ok := findTypeArgumentEnd(src, typeStart)
+			if !ok || typeEnd >= end {
+				return nil, fmt.Errorf("unterminated JSX type arguments at line %d", sourceLine(src, i))
+			}
+			nameEnd = typeEnd + 1
 		}
 
 		tagEnd, ok := findJSXTagEnd(src, nameEnd)
@@ -1493,6 +1502,11 @@ func findTypeArgumentEnd(src string, open int) (int, bool) {
 		case '<':
 			depth++
 		case '>':
+			// The '>' of an arrow function type (() => void) does not close
+			// a type argument list.
+			if i > open && src[i-1] == '=' {
+				break
+			}
 			depth--
 			if depth == 0 {
 				return i, true
