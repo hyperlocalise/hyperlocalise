@@ -240,7 +240,8 @@ describe("internal iris project-action route", () => {
       userId: user.id,
       projectId: project.id,
       sourcePath,
-      filename: "1795924918039_1997305003405874876_4645328509619735932_0203af8640113fa5841f4cecc35bab60.jpg",
+      filename:
+        "1795924918039_1997305003405874876_4645328509619735932_0203af8640113fa5841f4cecc35bab60.jpg",
       contentBase64: Buffer.from("jpeg-bytes").toString("base64"),
     });
     expect(response.status).toBe(201);
