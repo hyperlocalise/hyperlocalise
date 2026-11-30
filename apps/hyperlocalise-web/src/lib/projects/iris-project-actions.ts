@@ -17,6 +17,7 @@ import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 import { createStoredFile, getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
+import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
 import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
@@ -241,12 +242,13 @@ async function upload(
   const sourcePath = asString(payload.sourcePath);
   if (!bytes || !sourcePath)
     return fail(400, "invalid_request_body", "File and source path are required");
+  const filename = asString(payload.filename) || sourcePath;
   const uploaded = await uploadSourceFile({
     organizationId,
     project,
     file: {
-      filename: asString(payload.filename) || sourcePath,
-      contentType: "application/octet-stream",
+      filename,
+      contentType: sourceContentType(filename || sourcePath),
       content: bytes,
     },
     sourcePath,
@@ -331,14 +333,15 @@ async function importTranslations(
   if (!sourcePath || !locale || !bytes) {
     return fail(400, "invalid_request_body", "File, source path, and locale are required");
   }
+  const importFilename = asString(payload.filename) || sourcePath;
   const storedFile = await createStoredFile({
     organizationId,
     projectId,
     createdByUserId: userId,
     role: "reference",
     sourceKind: "tms_file",
-    filename: asString(payload.filename) || sourcePath,
-    contentType: "application/octet-stream",
+    filename: importFilename,
+    contentType: sourceContentType(importFilename || sourcePath),
     content: bytes,
     metadata: { sourcePath, targetLocale: locale, uploadSurface: "iris", branch: branchName },
     adapter: getFileStorageAdapter(),

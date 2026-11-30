@@ -232,6 +232,26 @@ describe("internal iris project-action route", () => {
     await expect(response.json()).resolves.toMatchObject({ error: "project_not_found" });
   });
 
+  it("stores the inferred image content type when Iris uploads a JPEG", async () => {
+    const { organization, user, project } = await seedNativeProject();
+    const sourcePath = "assets/hero.jpg";
+    const response = await postAction("upload_file", {
+      organizationId: organization.id,
+      userId: user.id,
+      projectId: project.id,
+      sourcePath,
+      filename: "1795924918039_1997305003405874876_4645328509619735932_0203af8640113fa5841f4cecc35bab60.jpg",
+      contentBase64: Buffer.from("jpeg-bytes").toString("base64"),
+    });
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { result: { fileId: string } };
+    const [stored] = await db
+      .select({ contentType: schema.storedFiles.contentType })
+      .from(schema.storedFiles)
+      .where(eq(schema.storedFiles.id, body.result.fileId));
+    expect(stored?.contentType).toBe("image/jpeg");
+  });
+
   it("validates file, job, and settings payloads before calling workflows", async () => {
     const { organization, user, project } = await seedNativeProject();
     const identity = {
