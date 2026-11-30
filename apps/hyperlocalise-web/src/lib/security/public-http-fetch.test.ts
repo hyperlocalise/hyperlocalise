@@ -18,6 +18,7 @@ import {
   assertResolvablePublicHttpUrl,
   MAX_PUBLIC_HTTP_RESPONSE_BYTES,
   readBoundedResponseBody,
+  readResponseBodyPrefix,
   withPublicHttpFetch,
 } from "./public-http-fetch";
 
@@ -153,5 +154,27 @@ describe("public-http-fetch", () => {
     await expect(readBoundedResponseBody(new Response(stream))).rejects.toThrow(
       `exceeds ${MAX_PUBLIC_HTTP_RESPONSE_BYTES} byte limit`,
     );
+  });
+
+  it("returns a truncated prefix when the body is over the byte cap", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2, 3]));
+        controller.enqueue(new Uint8Array([4, 5, 6]));
+        controller.close();
+      },
+    });
+
+    const result = await readResponseBodyPrefix(new Response(stream), 4);
+
+    expect(result.truncated).toBe(true);
+    expect([...result.body]).toEqual([1, 2, 3, 4]);
+  });
+
+  it("returns the whole body when it fits the byte cap exactly", async () => {
+    const result = await readResponseBodyPrefix(new Response(new Uint8Array([1, 2, 3, 4])), 4);
+
+    expect(result.truncated).toBe(false);
+    expect([...result.body]).toEqual([1, 2, 3, 4]);
   });
 });
