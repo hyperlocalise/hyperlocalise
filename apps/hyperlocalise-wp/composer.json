@@ -9,7 +9,7 @@
     "require-dev": {
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.1",
-        "phpunit/phpunit": "^9.6",
+        "phpunit/phpunit": "^13.0",
         "szepeviktor/phpstan-wordpress": "^2.0"
     },
     "scripts": {
