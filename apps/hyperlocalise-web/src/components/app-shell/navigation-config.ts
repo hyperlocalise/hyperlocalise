@@ -46,6 +46,7 @@ import {
   ListChecksIcon,
   ListMagnifyingGlassIcon,
   MagnifyingGlassIcon,
+  NotePencilIcon,
   PlusCircleIcon,
   QuestionIcon,
   ScrollIcon,
@@ -53,7 +54,6 @@ import {
   SparkleIcon,
   SquaresFourIcon,
   TextAaIcon,
-  TranslateIcon,
   TrayIcon,
   TrendUpIcon,
   UsersIcon,
@@ -339,7 +339,7 @@ export function buildProjectNavigationGroups(
         description: "Project sidebar navigation item for the Content Editor",
       }),
       href: project("strings"),
-      icon: TranslateIcon,
+      icon: NotePencilIcon,
       featureFlagKey: RELEASE_CAT_ALL_FILES_FLAG,
     });
   }
