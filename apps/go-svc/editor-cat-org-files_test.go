@@ -135,6 +135,50 @@ func TestEditorCatOrgFiles(t *testing.T) {
 		requireEditorCatError(t, rec, http.StatusNotFound, "file_not_found")
 	})
 
+	reassignOrgEditorFileUploader := func(t *testing.T, scope *testenv.Scope, fileID string) {
+		t.Helper()
+		otherUserID := uuid.NewString()
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into users (id, workos_user_id, email) values ($1, $2, $3)`,
+			otherUserID, "user_other_"+otherUserID[:8], otherUserID[:8]+"@example.com")
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_, _ = scope.Pool.Exec(t.Context(), `update stored_files set created_by_user_id=null where id=$1`, fileID)
+			_, _ = scope.Pool.Exec(t.Context(), `delete from users where id=$1`, otherUserID)
+		})
+		_, err = scope.Pool.Exec(t.Context(), `update stored_files set created_by_user_id=$1 where id=$2`, otherUserID, fileID)
+		require.NoError(t, err)
+	}
+
+	t.Run("returns 404 when a member downloads another user's workspace file", func(t *testing.T) {
+		for _, role := range []string{"member", "developer", "translator", "reviewer"} {
+			t.Run(role, func(t *testing.T) {
+				api, scope := editorCatTestAPI(t, role)
+				api.objects = visualContextObjectRegistry(t)
+				fileID, _ := mustUploadOrgEditorPNG(t, api, scope, nil)
+				reassignOrgEditorFileUploader(t, scope, fileID)
+
+				rec := editorCatRequestScope(api, scope, http.MethodGet, orgEditorFilesPath(scope, fileID), "")
+				requireEditorCatError(t, rec, http.StatusNotFound, "file_not_found")
+			})
+		}
+	})
+
+	t.Run("serves another user's workspace file to org-wide roles", func(t *testing.T) {
+		for _, role := range []string{"admin", "localization_manager"} {
+			t.Run(role, func(t *testing.T) {
+				api, scope := editorCatTestAPI(t, role)
+				api.objects = visualContextObjectRegistry(t)
+				fileID, png := mustUploadOrgEditorPNG(t, api, scope, nil)
+				reassignOrgEditorFileUploader(t, scope, fileID)
+
+				rec := editorCatRequestScope(api, scope, http.MethodGet, orgEditorFilesPath(scope, fileID), "")
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				require.Equal(t, png, rec.Body.Bytes())
+			})
+		}
+	})
+
 	t.Run("refuses a vendor even with an open task", func(t *testing.T) {
 		f := newTaskFixture(t, vendorRole)
 		f.editor.objects = visualContextObjectRegistry(t)

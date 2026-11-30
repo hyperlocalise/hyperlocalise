@@ -94,6 +94,15 @@ func (a editorCatActor) canReviewApprove() bool {
 	}
 }
 
+// hasOrgWideProjectAccess mirrors Hono hasOrganizationWideProjectAccess: the teams:write roles,
+// never a vendor.
+func (a editorCatActor) hasOrgWideProjectAccess() bool {
+	if a.isVendor() {
+		return false
+	}
+	return a.role == "admin" || a.role == "localization_manager"
+}
+
 func (a editorCatActor) canManageGlossaries() bool {
 	return a.role == "admin" || a.role == "localization_manager"
 }

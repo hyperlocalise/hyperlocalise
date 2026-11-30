@@ -284,11 +284,14 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 	if !actor.canRead() {
 		return false, nil
 	}
-	if createdBy != nil && *createdBy == actor.userID {
-		return true, nil
-	}
 	if projectID == nil || strings.TrimSpace(*projectID) == "" {
-		return actor.canRead(), nil
+		// Mirrors Hono canAccessStoredFile: a workspace-scoped upload is for its uploader and for
+		// people with org-wide project access (admin, localization manager). A row with no
+		// uploader predates uploader tracking and stays readable to the workspace.
+		if createdBy == nil {
+			return true, nil
+		}
+		return *createdBy == actor.userID || actor.hasOrgWideProjectAccess(), nil
 	}
 	_, err = api.ownedProject(ctx, actor, *projectID)
 	if err != nil {
