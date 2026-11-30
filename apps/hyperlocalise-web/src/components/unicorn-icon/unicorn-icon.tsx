@@ -18,8 +18,8 @@ const UNICORN_ICON_SRC = "/images/ai-unicorn.svg";
 /**
  * The unicorn that marks AI features, in place of a sparkle. A drop-in for a Phosphor icon: it
  * renders an `<svg>` sized 1em (or `size`), so icon-sizing classes and `[&_svg]` selectors apply.
- * The drawing is in greys rather than `currentColor`, so it reads on light, dark and tinted
- * surfaces alike; `color` and `weight` are accepted and ignored.
+ * The drawing uses its own fixed palette rather than `currentColor`, so it reads on light, dark
+ * and tinted surfaces alike; `color` and `weight` are accepted and ignored.
  */
 export const UnicornIcon: Icon = forwardRef<SVGSVGElement, IconProps>(function UnicornIcon(
   { alt, size = "1em", color: _color, weight: _weight, mirrored, children, ...props },
