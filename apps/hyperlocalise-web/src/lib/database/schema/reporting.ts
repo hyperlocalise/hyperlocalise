@@ -440,6 +440,12 @@ export const reportingSummaryQueue = pgTable(
     day: date("day", { mode: "string" }).notNull(),
     generation: integer("generation").notNull().default(1),
     markedAt: timestamp("marked_at", { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Set when a refresh of the project's marked days timed out: the most days the next refresh
+     * of the project takes at once, half the days that timed out. The smallest over the
+     * project's marks applies, and it goes with the marks once their days are refreshed.
+     */
+    dayLimit: integer("day_limit"),
   },
   (t) => [
     primaryKey({ columns: [t.organizationId, t.projectId, t.day] }),

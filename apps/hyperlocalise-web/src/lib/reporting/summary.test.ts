@@ -535,19 +535,31 @@ describe("reporting daily summary", () => {
     await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
     const mark = { organizationId: organization.id, projectId: project.id, day: "2026-06-01" };
 
-    let marked!: () => void;
-    const markedPromise = new Promise<void>((resolve) => (marked = resolve));
+    let marked!: (writerPid: number) => void;
+    const markedPromise = new Promise<number>((resolve) => (marked = resolve));
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
     // A write marks the day again and holds its transaction open while the refresh runs.
     const writer = db.transaction(async (tx) => {
       await markSummaryDays(tx, organization.id, [{ projectId: project.id, day: mark.day }]);
-      marked();
+      const [backend] = (await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`))
+        .rows;
+      marked(backend!.pid);
       await released;
     });
-    await markedPromise;
+    const writerPid = await markedPromise;
     const refresh = refreshSummaryDay(mark);
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    // The write commits only once the refresh waits on its mark: after reading the queue.
+    for (;;) {
+      const [waiting] = (
+        await db.execute<{ count: number }>(sql`
+          select count(*)::integer as count from pg_stat_activity
+          where ${writerPid}::integer = any(pg_blocking_pids(pid))
+        `)
+      ).rows;
+      if ((waiting?.count ?? 0) > 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     release();
     await writer;
     expect(await refresh).toBe("refreshed");
@@ -588,6 +600,123 @@ describe("reporting daily summary", () => {
     await holder;
     expect(await waiting).toBe("refreshed");
     expect(await refreshSummaryDay(mark)).toBe("refreshed");
+  });
+
+  it("gives up on a refresh that runs too long and moves the project to the back of the queue", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
+    const mark = { organizationId: organization.id, projectId: project.id, day: "2026-06-01" };
+    expect(await refreshSummaryDay(mark)).toBe("refreshed");
+    await markSummaryDays(db, organization.id, [{ projectId: project.id, day: mark.day }]);
+    const markedAt = async () =>
+      (
+        await db
+          .select({ markedAt: schema.reportingSummaryQueue.markedAt })
+          .from(schema.reportingSummaryQueue)
+          .where(
+            and(
+              eq(schema.reportingSummaryQueue.organizationId, organization.id),
+              eq(schema.reportingSummaryQueue.projectId, project.id),
+            ),
+          )
+      )[0]?.markedAt;
+    const before = await markedAt();
+    const rowsBefore = await summaryRows(organization.id);
+
+    // Holding the day's summary rows keeps the refresh's delete of them waiting past its timeout.
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const lockedPromise = new Promise<void>((resolve) => (locked = resolve));
+    const holder = db.transaction(async (tx) => {
+      await tx.execute(sql`
+        select 1 from reporting_daily_by_task
+        where organization_id = ${organization.id} and project_id = ${project.id} for update
+      `);
+      locked();
+      await released;
+    });
+    await lockedPromise;
+    try {
+      expect(await refreshSummaryDays({ ...mark, days: [mark.day], statementTimeoutMs: 200 })).toBe(
+        "timed_out",
+      );
+      const outcome = await refreshPendingSummary({
+        organizationIds: [organization.id],
+        statementTimeoutMs: 200,
+      });
+      expect(outcome).toMatchObject({ daysRefreshed: 0, projectsSkipped: 1 });
+    } finally {
+      release();
+      await holder;
+    }
+    const after = await markedAt();
+    expect(after!.getTime()).toBeGreaterThan(before!.getTime());
+    expect(await summaryRows(organization.id)).toEqual(rowsBefore);
+
+    await refreshPendingSummary({ organizationIds: [organization.id] });
+    expect(await markedAt()).toBeUndefined();
+  });
+
+  it("works through a backlog that times out in smaller refreshes, down to a day at a time", async () => {
+    const { organization, project, save } = await createWorkspace();
+    const days = ["2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04"];
+    for (const [index, day] of days.entries()) {
+      await save({ segment: `s${index}`, text: `Hello ${index}`, locale: "fr-FR", on: day });
+    }
+    await refreshPendingSummary({ organizationIds: [organization.id] });
+    const rowsBefore = await summaryRows(organization.id);
+    await markSummaryDays(
+      db,
+      organization.id,
+      days.map((day) => ({ projectId: project.id, day })),
+    );
+    const queue = async () =>
+      db
+        .select({
+          day: schema.reportingSummaryQueue.day,
+          dayLimit: schema.reportingSummaryQueue.dayLimit,
+        })
+        .from(schema.reportingSummaryQueue)
+        .where(
+          and(
+            eq(schema.reportingSummaryQueue.organizationId, organization.id),
+            eq(schema.reportingSummaryQueue.projectId, project.id),
+          ),
+        )
+        .orderBy(schema.reportingSummaryQueue.day);
+    const run = () =>
+      refreshPendingSummary({ organizationIds: [organization.id], statementTimeoutMs: 200 });
+
+    // The last two days' rows are held, so any refresh that takes them in runs too long.
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const lockedPromise = new Promise<void>((resolve) => (locked = resolve));
+    const holder = db.transaction(async (tx) => {
+      await tx.execute(sql`
+        select 1 from reporting_daily_by_task
+        where organization_id = ${organization.id} and project_id = ${project.id}
+          and day in (${days[2]}, ${days[3]}) for update
+      `);
+      locked();
+      await released;
+    });
+    await lockedPromise;
+    try {
+      // All four days at once time out: the next refresh takes two.
+      expect(await run()).toMatchObject({ daysRefreshed: 0, projectsSkipped: 1 });
+      expect(await queue()).toEqual(days.map((day) => ({ day, dayLimit: 2 })));
+      // The first two go through; the last two time out, so the next refresh takes one.
+      expect(await run()).toMatchObject({ daysRefreshed: 2, projectsSkipped: 1 });
+      expect(await queue()).toEqual(days.slice(2).map((day) => ({ day, dayLimit: 1 })));
+    } finally {
+      release();
+      await holder;
+    }
+    expect(await run()).toMatchObject({ daysRefreshed: 2, projectsSkipped: 0 });
+    expect(await queue()).toEqual([]);
+    expect(await summaryRows(organization.id)).toEqual(rowsBefore);
   });
 
   it("builds the whole summary once for a workspace that has none", async () => {

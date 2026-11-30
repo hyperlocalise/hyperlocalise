@@ -13,6 +13,7 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { createLogger } from "@/lib/log";
 
 import { reportingStart } from "./reporting-start";
 
@@ -21,6 +22,8 @@ import { reportingStart } from "./reporting-start";
  * version is rebuilt in full, so raising this is how a change to the rules reaches old days.
  */
 export const SUMMARY_VERSION = 4;
+
+const logger = createLogger("reporting-summary");
 
 export type SummaryMark = { projectId: string | null; day: string };
 
@@ -138,12 +141,30 @@ const SCAN_COMPLETIONS_ABOVE = 2_000;
 /** How long a refresh asked to wait tries for the project's lock, and how often it asks. */
 const LOCK_WAIT_MS = 5_000;
 const LOCK_POLL_MS = 250;
+/**
+ * The longest one statement of a refresh may run. Below the database's own 120 s cap and well
+ * inside the cron run's budget, so a project too big to refresh is given up on and passed over,
+ * rather than holding the run and being tried first again on every run.
+ */
+const STATEMENT_TIMEOUT_MS = 90_000;
+/** Postgres's `query_canceled`, which a statement past `statement_timeout` ends with. */
+const QUERY_CANCELED = "57014";
+
+function isQueryCanceled(error: unknown): boolean {
+  let at: unknown = error;
+  while (typeof at === "object" && at !== null) {
+    if ("code" in at && at.code === QUERY_CANCELED) return true;
+    at = "cause" in at ? at.cause : undefined;
+  }
+  return false;
+}
 
 /**
  * Works out the summary rows of one workspace and project again for the given UTC days, from the
  * raw rows, in one statement per table, and removes each day's mark unless a write marked it
  * again meanwhile. Returns "busy" when another refresh of the project holds it: at once, or
- * after a few seconds' wait when asked to wait.
+ * after a few seconds' wait when asked to wait, and "timed_out", with nothing changed, when a
+ * statement runs past `STATEMENT_TIMEOUT_MS`.
  */
 export async function refreshSummaryDays(
   input: {
@@ -162,13 +183,38 @@ export async function refreshSummaryDays(
      * leave the current rows behind until some other write to the project.
      */
     skipCurrentRows?: boolean;
+    /** Overrides `STATEMENT_TIMEOUT_MS`, so tests can run past it. */
+    statementTimeoutMs?: number;
   },
   database: DatabaseClient = db,
-): Promise<"refreshed" | "busy"> {
-  const { organizationId, projectId } = input;
+): Promise<"refreshed" | "busy" | "timed_out"> {
   const askedDays = [...new Set(input.days)].sort();
   if (askedDays.length === 0) return "refreshed";
+  const statementTimeoutMs = input.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS;
+  try {
+    return await refreshSummaryDaysInTransaction(
+      { ...input, askedDays, statementTimeoutMs },
+      database,
+    );
+  } catch (error) {
+    // The transaction rolled back, so the days stay marked for a later run.
+    if (isQueryCanceled(error)) return "timed_out";
+    throw error;
+  }
+}
+
+async function refreshSummaryDaysInTransaction(
+  input: Parameters<typeof refreshSummaryDays>[0] & {
+    askedDays: string[];
+    statementTimeoutMs: number;
+  },
+  database: DatabaseClient,
+): Promise<"refreshed" | "busy"> {
+  const { organizationId, projectId, askedDays } = input;
   return database.transaction(async (tx) => {
+    await tx.execute(
+      sql`select set_config('statement_timeout', ${String(input.statementTimeoutMs)}, true)`,
+    );
     const lockKey = `reporting-summary:${organizationId}:${projectId}`;
     const tryLock = async () =>
       (
@@ -254,18 +300,25 @@ export async function refreshSummaryDays(
     await tx.execute(sql`drop table if exists pg_temp.reporting_summary_siblings`);
     await tx.execute(sql`
       create temp table reporting_summary_siblings on commit drop as
-      with base as (
-        select o.id, o.job_id, o.segment_id, o.source_revision, o.target_locale, o.step,
-          o.created_at,
-          -- A deleted task has no status: it is closed, not open.
-          (o.job_id is null or coalesce(j.status in ('queued', 'running', 'waiting_for_review'), false))
-            as open
-        from reporting_analyses o
-        left join jobs j on j.id = o.job_id
-        where o.organization_id = ${organizationId} and o.project_id = ${projectId}
-          and o.is_current and o.segment_id in (select segment_id from reporting_summary_arrivals)
-      )
-      select b.*, b.id in (${completionsOf("base")}) as done from base b
+      select o.id, o.job_id, o.segment_id, o.source_revision, o.target_locale, o.step,
+        o.created_at,
+        -- A deleted task has no status: it is closed, not open.
+        (o.job_id is null or coalesce(j.status in ('queued', 'running', 'waiting_for_review'), false))
+          as open,
+        false as done
+      from reporting_analyses o
+      left join jobs j on j.id = o.job_id
+      where o.organization_id = ${organizationId} and o.project_id = ${projectId}
+        and o.is_current and o.segment_id in (select segment_id from reporting_summary_arrivals)
+    `);
+    await tx.execute(sql`analyze reporting_summary_siblings`);
+    // Which are finished is set after the table is measured, as a join in the where clause: an
+    // `in (...)` in the select list is a subplan that, once too big to hash in memory, is run
+    // again for every row (a burst of 300,000 strings then rereads the project's completions
+    // 300,000 times).
+    await tx.execute(sql`
+      update reporting_summary_siblings s set done = true
+      where s.id in (${completionsOf("reporting_summary_siblings")})
     `);
     await tx.execute(sql`analyze reporting_summary_siblings`);
     const finishedRows = sql`
@@ -460,7 +513,7 @@ async function refreshCurrentByProject(
 export async function refreshSummaryDay(
   input: { organizationId: string; projectId: string; day: string },
   database: DatabaseClient = db,
-): Promise<"refreshed" | "busy"> {
+): Promise<"refreshed" | "busy" | "timed_out"> {
   return refreshSummaryDays({ ...input, days: [input.day] }, database);
 }
 
@@ -476,7 +529,12 @@ export type SummaryRefreshResult = {
  * first, all of its marked days at once (up to `MAX_DAYS_PER_REFRESH`).
  */
 export async function refreshPendingSummary(
-  input: { signal?: AbortSignal; organizationIds?: string[]; scanCompletionsAbove?: number } = {},
+  input: {
+    signal?: AbortSignal;
+    organizationIds?: string[];
+    scanCompletionsAbove?: number;
+    statementTimeoutMs?: number;
+  } = {},
 ): Promise<Omit<SummaryRefreshResult, "workspacesQueuedForBuild">> {
   let daysRefreshed = 0;
   const skipped = new Set<string>();
@@ -498,24 +556,52 @@ export async function refreshPendingSummary(
     ).rows.filter((project) => !skipped.has(`${project.organizationId}:${project.projectId}`));
     const next = projects[0];
     if (!next) break;
+    const ofProject = and(
+      eq(schema.reportingSummaryQueue.organizationId, next.organizationId),
+      eq(schema.reportingSummaryQueue.projectId, next.projectId),
+    );
+    const [limit] = await db
+      .select({ dayLimit: sql<number | null>`min(${schema.reportingSummaryQueue.dayLimit})` })
+      .from(schema.reportingSummaryQueue)
+      .where(ofProject);
     const marks = await db
       .select({ day: schema.reportingSummaryQueue.day })
       .from(schema.reportingSummaryQueue)
-      .where(
-        and(
-          eq(schema.reportingSummaryQueue.organizationId, next.organizationId),
-          eq(schema.reportingSummaryQueue.projectId, next.projectId),
-        ),
-      )
-      .orderBy(asc(schema.reportingSummaryQueue.markedAt))
-      .limit(MAX_DAYS_PER_REFRESH);
+      .where(ofProject)
+      // By day within a mark time: a timed-out project's marks all share one.
+      .orderBy(asc(schema.reportingSummaryQueue.markedAt), asc(schema.reportingSummaryQueue.day))
+      .limit(Math.min(limit?.dayLimit ?? MAX_DAYS_PER_REFRESH, MAX_DAYS_PER_REFRESH));
     const outcome = await refreshSummaryDays({
       ...next,
       days: marks.map((mark) => mark.day),
       scanCompletionsAbove: input.scanCompletionsAbove,
+      statementTimeoutMs: input.statementTimeoutMs,
     });
-    if (outcome === "refreshed") daysRefreshed += marks.length;
-    else skipped.add(`${next.organizationId}:${next.projectId}`);
+    if (outcome === "refreshed") {
+      daysRefreshed += marks.length;
+      continue;
+    }
+    skipped.add(`${next.organizationId}:${next.projectId}`);
+    if (outcome === "timed_out") {
+      const dayLimit = Math.max(1, Math.floor(marks.length / 2));
+      logger.warn(
+        {
+          organizationId: next.organizationId,
+          projectId: next.projectId,
+          days: marks.length,
+          dayLimit,
+        },
+        "reporting summary refresh timed out; next refresh of the project takes fewer days",
+      );
+      // The next refresh of the project takes half as many days, so a backlog too big for one
+      // refresh is worked through in smaller ones (down to one day at a time). Its marks also go
+      // to the back of the queue, so the next run starts with other projects rather than
+      // spending its time on this one first again.
+      await db
+        .update(schema.reportingSummaryQueue)
+        .set({ markedAt: sql`now()`, dayLimit })
+        .where(ofProject);
+    }
   }
   const [pending] = (
     await db.execute<{ count: number }>(
