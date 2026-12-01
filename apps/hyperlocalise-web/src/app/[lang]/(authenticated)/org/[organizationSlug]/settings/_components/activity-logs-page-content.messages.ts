@@ -630,11 +630,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "zfkygqA3L+",
     description: "Accessible label for filtering activity logs to one API key",
   },
-  viewMember: {
-    defaultMessage: "Open members",
-    id: "gOeFlAhx0F",
-    description: "Link from an activity actor to the workspace members page",
-  },
   viewApiKeys: {
     defaultMessage: "Open API keys",
     id: "OHXGeaHgF2",

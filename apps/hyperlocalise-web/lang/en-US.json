@@ -39263,10 +39263,6 @@
     "defaultMessage": "{count, plural, one {# capability} other {# capabilities}} compared",
     "description": "Caption on the coverage scorecard in a compare page hero. {count} is how many capabilities are compared"
   },
-  "gOeFlAhx0F": {
-    "defaultMessage": "Open members",
-    "description": "Link from an activity actor to the workspace members page"
-  },
   "gPLqwOpbOB": {
     "defaultMessage": "Connect your tools and create a project so Hyperlocalise can route translation work to you.",
     "description": "Dashboard setup hero description before workspace is fully configured"

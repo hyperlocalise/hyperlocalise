@@ -70,10 +70,11 @@ describe("ActivityLogList", () => {
 
     expect(screen.getByText(/uploaded a file/)).toBeInTheDocument();
     expect(screen.getByText(/via CLI deploy \(hl_abc12\)/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open members" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "en.json" })).toHaveAttribute(
       "href",
-      "/org/acme/settings/members",
+      "/org/acme/projects/project-1/files",
     );
+    expect(screen.queryByText("api_key")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open API keys" })).toHaveAttribute(
       "href",
       "/org/acme/settings/api-keys",
@@ -85,11 +86,11 @@ describe("ActivityLogList", () => {
     await user.click(screen.getByRole("button", { name: "Show activity from CLI deploy" }));
     expect(onActorFilter).toHaveBeenCalledWith("api_key:key-1");
 
-    await user.click(screen.getByText("Show details"));
+    await user.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByText("key-1")).toBeInTheDocument();
     expect(screen.getByText("user-1")).toBeInTheDocument();
     expect(screen.getByText("file_uploaded")).toBeInTheDocument();
-    expect(screen.getByText("sourcePath").closest("li")).toHaveTextContent("locales/en.json");
+    expect(screen.getByText("sourcePath").closest("div")).toHaveTextContent("locales/en.json");
   });
 
   it("filters user-kind actors by user id", async () => {
