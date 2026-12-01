@@ -18,6 +18,7 @@ import {
   formatUsageControlError,
   trackAiCreditUsageInAutumn,
 } from "@/lib/billing/usage-control";
+import { enqueueAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
@@ -270,14 +271,17 @@ export async function persistKeyJobTranslations(input: {
   sourceLocale: string;
   overwriteUnapproved: boolean;
   translations: Array<{ locale: string; text: string }>;
+  /** Shown in the activity log next to each translation the agent wrote. */
+  activity?: { modelId: string | null; sourcePath: string | null };
 }): Promise<string[] | null> {
   const candidates = input.translations.filter((translation) => translation.text.trim() !== "");
   if (candidates.length === 0) {
     return [];
   }
   const targetLocales = candidates.map((translation) => translation.locale);
+  const addedLocales = new Set<string>();
 
-  return writeProjectTranslations(
+  const written = await writeProjectTranslations(
     db,
     {
       organizationId: input.organizationId,
@@ -335,6 +339,11 @@ export async function persistKeyJobTranslations(input: {
       if (writable.length === 0) {
         return [];
       }
+      for (const translation of writable) {
+        if (!current.get(translation.locale)?.text.trim()) {
+          addedLocales.add(translation.locale);
+        }
+      }
 
       const saved = await tx
         .insert(schema.projectTranslations)
@@ -372,6 +381,23 @@ export async function persistKeyJobTranslations(input: {
       return writable.map((translation) => translation.locale);
     },
   );
+
+  if (written && written.length > 0 && input.activity?.sourcePath) {
+    await enqueueAgentTranslationActivities({
+      jobId: input.jobId,
+      modelId: input.activity.modelId,
+      nextStatus: "needs_review",
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      segmentId: input.translationKeyId,
+      sourcePath: input.activity.sourcePath,
+      translations: written.map((targetLocale) => ({
+        change: addedLocales.has(targetLocale) ? ("added" as const) : ("updated" as const),
+        targetLocale,
+      })),
+    });
+  }
+  return written;
 }
 
 /**
@@ -590,6 +616,7 @@ export async function translateKeyBatch(input: {
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
         translations: [...accepted].map(([locale, text]) => ({ locale, text })),
+        activity: { modelId: generator.modelId, sourcePath: key.sourcePath },
       });
       if (written === null) {
         result.stopped = true;

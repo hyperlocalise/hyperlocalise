@@ -70,10 +70,11 @@ describe("ActivityLogList", () => {
 
     expect(screen.getByText(/uploaded a file/)).toBeInTheDocument();
     expect(screen.getByText(/via CLI deploy \(hl_abc12\)/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open members" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "en.json" })).toHaveAttribute(
       "href",
-      "/org/acme/settings/members",
+      "/org/acme/projects/project-1/files",
     );
+    expect(screen.queryByText("api_key")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open API keys" })).toHaveAttribute(
       "href",
       "/org/acme/settings/api-keys",
@@ -85,11 +86,11 @@ describe("ActivityLogList", () => {
     await user.click(screen.getByRole("button", { name: "Show activity from CLI deploy" }));
     expect(onActorFilter).toHaveBeenCalledWith("api_key:key-1");
 
-    await user.click(screen.getByText("Show details"));
+    await user.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByText("key-1")).toBeInTheDocument();
     expect(screen.getByText("user-1")).toBeInTheDocument();
     expect(screen.getByText("file_uploaded")).toBeInTheDocument();
-    expect(screen.getByText("sourcePath").closest("li")).toHaveTextContent("locales/en.json");
+    expect(screen.getByText("sourcePath").closest("div")).toHaveTextContent("locales/en.json");
   });
 
   it("filters user-kind actors by user id", async () => {
@@ -141,5 +142,45 @@ describe("ActivityLogList", () => {
 
     const row = screen.getByText(/left the workspace/).closest("li");
     expect(row?.textContent?.match(/Ada Lovelace/g)).toHaveLength(1);
+  });
+
+  it("names the model and job for a translation an agent added", () => {
+    renderWithIntl(
+      <ActivityLogList
+        activityLogs={[
+          {
+            actor: { credentialId: null, displayName: "Agent", kind: "agent", userId: null },
+            createdAt: "2026-09-04T09:00:00.000Z",
+            eventType: "string_segment_translation_updated",
+            id: "activity-3",
+            payload: {
+              change: "added",
+              jobId: "job-1",
+              modelId: "anthropic/claude-sonnet-4-5",
+              projectId: "project-1",
+              sourcePath: "locales/en.json",
+              targetLocale: "fr-FR",
+            },
+            target: {
+              displayName: "en.json",
+              href: "/org/acme/projects/project-1/files/content-editor?sourcePath=locales%2Fen.json",
+              id: "key-1",
+              kind: "string_segment",
+            },
+          },
+        ]}
+        now={new Date("2026-09-04T10:00:00.000Z").getTime()}
+        organizationSlug="acme"
+      />,
+    );
+
+    expect(screen.getByText(/added a translation/)).toBeInTheDocument();
+    expect(screen.getByText("fr-FR")).toBeInTheDocument();
+    expect(screen.getByText("Model: Claude Sonnet 4.5")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open job" })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project-1/jobs/job-1",
+    );
+    expect(screen.queryByText("agent")).not.toBeInTheDocument();
   });
 });

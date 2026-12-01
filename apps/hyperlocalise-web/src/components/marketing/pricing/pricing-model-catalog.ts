@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
+import { formatModelName } from "@/lib/models/format-model-name";
 
 import {
   PRICING_IRIS_MODELS,
@@ -62,29 +63,6 @@ export type PricingCatalogEntry = {
   highlight: boolean;
 };
 
-const NAME_WORDS: Record<string, string> = {
-  gpt: "GPT",
-  claude: "Claude",
-  gemini: "Gemini",
-  opus: "Opus",
-  sonnet: "Sonnet",
-  haiku: "Haiku",
-  flash: "Flash",
-  lite: "Lite",
-  pro: "Pro",
-  mini: "Mini",
-  nano: "Nano",
-  preview: "Preview",
-  luna: "Luna",
-  astra: "Astra",
-  sol: "Sol",
-  terra: "Terra",
-  neon: "Neon",
-  carbon: "Carbon",
-  argon: "Argon",
-  hydrogen: "Hydrogen",
-};
-
 const managedDefaultModelId = `openai/${hyperlocaliseAgentModelId}`;
 
 /** Models a localization manager should see before the long tail, in display order. */
@@ -105,45 +83,6 @@ export const pricingRecommendedModelIds = [
 ] as const;
 
 const recommendedModelIds = new Set<string>(pricingRecommendedModelIds);
-
-/**
- * Turn a gateway or provider slug into a name a non-technical reader can scan.
- * Product names stay in English.
- */
-export function formatPricingModelName(modelId: string): string {
-  const slug = modelId.split("/").pop() ?? modelId;
-  const fast = slug.endsWith("-fast");
-  const base = fast ? slug.slice(0, -"-fast".length) : slug;
-  const tokens = base.split("-");
-  const parts: string[] = [];
-
-  let index = 0;
-  while (index < tokens.length) {
-    const token = tokens[index] ?? "";
-    const next = tokens[index + 1];
-
-    if (/^\d+$/.test(token) && next && /^\d+$/.test(next)) {
-      parts.push(`${token}.${next}`);
-      index += 2;
-      continue;
-    }
-
-    if (token === "gpt" && next && /^\d/.test(next)) {
-      parts.push(`GPT-${next}`);
-      index += 2;
-      continue;
-    }
-
-    parts.push(NAME_WORDS[token] ?? token);
-    index += 1;
-  }
-
-  if (fast) {
-    parts.push("Fast");
-  }
-
-  return parts.join(" ");
-}
 
 function providerIdFromGatewayWriterModelId(modelId: string): PricingModelProviderId {
   const providerPrefix = modelId.split("/")[0];
@@ -176,7 +115,7 @@ function writerEntry(
 ): PricingCatalogEntry {
   return {
     modelId,
-    name: formatPricingModelName(modelId),
+    name: formatModelName(modelId),
     providerId,
     job: "write",
     access,

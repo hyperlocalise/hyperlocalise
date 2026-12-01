@@ -630,11 +630,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "zfkygqA3L+",
     description: "Accessible label for filtering activity logs to one API key",
   },
-  viewMember: {
-    defaultMessage: "Open members",
-    id: "gOeFlAhx0F",
-    description: "Link from an activity actor to the workspace members page",
-  },
   viewApiKeys: {
     defaultMessage: "Open API keys",
     id: "OHXGeaHgF2",
@@ -989,6 +984,22 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "updated a translation",
     id: "ee8QZoTHdn",
     description: "Action for a string translation edit activity",
+  },
+  stringSegmentTranslationAddedAction: {
+    defaultMessage: "added a translation",
+    id: "l7fgs//RJp",
+    description: "Action for an activity where a translation was written into an empty string",
+  },
+  translationModel: {
+    defaultMessage: "Model: {model}",
+    id: "9S5sl/r811",
+    description:
+      "Activity log meta line naming the AI model that wrote a translation, for example Claude Sonnet 4.5",
+  },
+  viewJob: {
+    defaultMessage: "Open job",
+    id: "clQGqsjezH",
+    description: "Link from an activity log entry to the translation job that made the change",
   },
   stringSegmentApprovedAction: {
     defaultMessage: "approved a string",
