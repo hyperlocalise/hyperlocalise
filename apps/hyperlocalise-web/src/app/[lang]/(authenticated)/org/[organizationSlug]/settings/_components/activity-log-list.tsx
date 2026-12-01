@@ -32,8 +32,8 @@ import {
 } from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
@@ -237,6 +237,11 @@ function apiKeyLabel(actor: ActivityLogActor): string | null {
   return actor.credentialName || actor.keyPrefix || actor.credentialId;
 }
 
+function payloadString(payload: Record<string, unknown>, key: string): string | null {
+  const value = payload[key];
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
 function payloadEntries(payload: Record<string, unknown>): Array<[string, string]> {
   return Object.entries(payload).flatMap(([key, value]) => {
     if (value == null || value === "") {
@@ -295,8 +300,14 @@ function ActivityLogRow({
   const keyLabel = apiKeyLabel(item.actor);
   const occurredAt = new Date(item.createdAt).toLocaleString();
   const details = payloadEntries(item.payload);
-  // Users and API keys are already named in the sentence and meta line.
-  const showKindBadge = item.actor.kind !== "user" && !keyLabel;
+  const targetLocale = payloadString(item.payload, "targetLocale");
+  const modelId = payloadString(item.payload, "modelId");
+  const jobId = payloadString(item.payload, "jobId");
+  const projectId = payloadString(item.payload, "projectId");
+  const actionMessage =
+    item.eventType === "string_segment_translation_updated" && item.payload.change === "added"
+      ? messages.stringSegmentTranslationAddedAction
+      : eventActions[item.eventType];
 
   const actorNode =
     userFilter && onActorFilter ? (
@@ -355,7 +366,7 @@ function ActivityLogRow({
           <p className="min-w-0 flex-1 text-sm leading-5 break-words text-muted-foreground">
             {intl.formatMessage(messages.eventDescription, {
               actor: actorNode,
-              action: intl.formatMessage(eventActions[item.eventType]),
+              action: intl.formatMessage(actionMessage),
               target: targetNode,
             })}
           </p>
@@ -371,7 +382,20 @@ function ActivityLogRow({
           </time>
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {showKindBadge ? <Badge variant="outline">{item.actor.kind}</Badge> : null}
+          {targetLocale ? <span className="font-mono">{targetLocale}</span> : null}
+          {modelId ? (
+            <span title={modelId}>
+              {intl.formatMessage(messages.translationModel, { model: formatModelName(modelId) })}
+            </span>
+          ) : null}
+          {organizationSlug && projectId && jobId ? (
+            <Link
+              className={linkClassName}
+              href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`}
+            >
+              {intl.formatMessage(messages.viewJob)}
+            </Link>
+          ) : null}
           {apiKeyText ? (
             item.actor.credentialId && onActorFilter ? (
               <button

@@ -12,8 +12,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { enqueueActivityLogEvent } from "./activity-log-writer";
+import { enqueueActivityLogEvent, enqueueActivityLogEvents } from "./activity-log-writer";
 import {
+  enqueueAgentTranslationActivities,
   enqueueFileTranslationsImportedActivity,
   enqueueFileUploadedActivity,
   enqueueStringSegmentApprovedActivity,
@@ -29,6 +30,7 @@ const { trackMock } = vi.hoisted(() => ({
 
 vi.mock("./activity-log-writer", () => ({
   enqueueActivityLogEvent: vi.fn(),
+  enqueueActivityLogEvents: vi.fn(),
 }));
 
 vi.mock("@/lib/analytics/server", () => ({
@@ -48,6 +50,46 @@ const actor = {
 describe("file and segment activity helpers", () => {
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("records each language an agent job wrote, with its model and job", async () => {
+    await enqueueAgentTranslationActivities({
+      jobId: "job-1",
+      modelId: "anthropic/claude-sonnet-5-5",
+      nextStatus: "needs_review",
+      organizationId: "org-1",
+      projectId: "project-1",
+      segmentId: "key-1",
+      sourcePath: "locales/en.json",
+      translations: [
+        { change: "added", targetLocale: "fr-FR" },
+        { change: "updated", targetLocale: "de-DE" },
+      ],
+    });
+
+    const segment = {
+      actorCredentialId: null,
+      actorKind: "agent",
+      actorUserId: null,
+      eventType: "string_segment_translation_updated",
+      organizationId: "org-1",
+      targetId: "key-1",
+      targetKind: "string_segment",
+    };
+    const payload = {
+      fileName: "en.json",
+      jobId: "job-1",
+      modelId: "anthropic/claude-sonnet-5-5",
+      name: "en.json",
+      nextStatus: "needs_review",
+      projectId: "project-1",
+      segmentId: "key-1",
+      sourcePath: "locales/en.json",
+    };
+    expect(vi.mocked(enqueueActivityLogEvents)).toHaveBeenCalledWith([
+      { ...segment, payload: { ...payload, change: "added", targetLocale: "fr-FR" } },
+      { ...segment, payload: { ...payload, change: "updated", targetLocale: "de-DE" } },
+    ]);
   });
 
   it("derives a stable file target from project and path", () => {

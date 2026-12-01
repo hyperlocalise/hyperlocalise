@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   recordCompletions: vi.fn(async (_input: unknown) => undefined),
   captureJobStatus: vi.fn(async (_input: unknown) => undefined),
   recordJobGenerationProvenance: vi.fn(async () => null),
+  enqueueAgentTranslationActivities: vi.fn(async (_input: unknown) => []),
   validateSegment: vi.fn(),
   glossaryTerms: [] as Array<{
     sourceTerm: string;
@@ -75,6 +76,9 @@ vi.mock("@/lib/reporting/capture", () => ({
   captureAnalysis: mocks.captureAnalysis,
   recordCompletions: mocks.recordCompletions,
   captureJobStatus: mocks.captureJobStatus,
+}));
+vi.mock("@/lib/activity-log/file-segment-events", () => ({
+  enqueueAgentTranslationActivities: mocks.enqueueAgentTranslationActivities,
 }));
 vi.mock("@/lib/flags/workspace-flags", () => ({
   resolveWorkspaceKnowledgeFlag: async () => true,
@@ -351,6 +355,27 @@ describe("translateKeyBatch", () => {
     });
     await expect(readTranslation(ids.c!, "fr-FR")).resolves.toBeUndefined();
     expect(mocks.recordJobGenerationProvenance).toHaveBeenCalledTimes(1);
+    // The activity log names the agent's model and job for each language it wrote.
+    const logged = mocks.enqueueAgentTranslationActivities.mock.calls.map(([call]) => call);
+    expect(logged).toHaveLength(2);
+    expect(logged).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          jobId,
+          modelId: "openai/gpt-5",
+          segmentId: ids.a,
+          sourcePath: "en.json",
+          translations: expect.arrayContaining([
+            { change: "added", targetLocale: "fr-FR" },
+            { change: "added", targetLocale: "de-DE" },
+          ]),
+        }),
+        expect.objectContaining({
+          segmentId: ids.b,
+          translations: [{ change: "added", targetLocale: "de-DE" }],
+        }),
+      ]),
+    );
     // Reports gets the saved strings as the AI's finished work, by language.
     const finished: Record<string, Record<string, string>> = {};
     for (const [call] of mocks.recordCompletions.mock.calls) {

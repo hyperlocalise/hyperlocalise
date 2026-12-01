@@ -985,6 +985,22 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "ee8QZoTHdn",
     description: "Action for a string translation edit activity",
   },
+  stringSegmentTranslationAddedAction: {
+    defaultMessage: "added a translation",
+    id: "l7fgs//RJp",
+    description: "Action for an activity where a translation was written into an empty string",
+  },
+  translationModel: {
+    defaultMessage: "Model: {model}",
+    id: "9S5sl/r811",
+    description:
+      "Activity log meta line naming the AI model that wrote a translation, for example Claude Sonnet 4.5",
+  },
+  viewJob: {
+    defaultMessage: "Open job",
+    id: "clQGqsjezH",
+    description: "Link from an activity log entry to the translation job that made the change",
+  },
   stringSegmentApprovedAction: {
     defaultMessage: "approved a string",
     id: "9d14HnH3r+",

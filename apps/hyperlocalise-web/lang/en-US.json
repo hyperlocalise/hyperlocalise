@@ -10227,6 +10227,10 @@
     "defaultMessage": "Empty translation",
     "description": "QA review: emptyText"
   },
+  "9S5sl/r811": {
+    "defaultMessage": "Model: {model}",
+    "description": "Activity log meta line naming the AI model that wrote a translation, for example Claude Sonnet 4.5"
+  },
   "9Smo/yfjr3": {
     "defaultMessage": "Priority",
     "description": "Label for the priority select"
@@ -35759,6 +35763,10 @@
     "defaultMessage": "Context request",
     "description": "Issue Sheet issue type option for a context request"
   },
+  "clQGqsjezH": {
+    "defaultMessage": "Open job",
+    "description": "Link from an activity log entry to the translation job that made the change"
+  },
   "clr4hixI6B": {
     "defaultMessage": "/mo.",
     "description": "Monthly price suffix on pricing cards"
@@ -43370,6 +43378,10 @@
   "l6kzXhgr8a": {
     "defaultMessage": "Sample Search Console data for this preview domain.",
     "description": "Disclosure for prototype Search Console metrics"
+  },
+  "l7fgs//RJp": {
+    "defaultMessage": "added a translation",
+    "description": "Action for an activity where a translation was written into an empty string"
   },
   "l7sI2wsmUk": {
     "defaultMessage": "The agent translates empty and rejected {locale} strings across the project. Existing translations stay.",
