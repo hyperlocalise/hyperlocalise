@@ -15,6 +15,27 @@
 import { defineMessages } from "react-intl";
 
 export const projectFileTreeContextMenuMessages = defineMessages({
+  menuLabel: {
+    defaultMessage: "Actions for {filename}",
+    id: "H39qrqejUz",
+    description: "Accessible name of the actions menu for a project file",
+  },
+  openEditorHint: {
+    defaultMessage: "Double-click",
+    id: "qu3fWiM0Mg",
+    description: "Hint next to Open Editor saying double-clicking a file does the same",
+  },
+  fileSettings: {
+    defaultMessage: "File settings",
+    id: "ntcexjWV8U",
+    description:
+      "Context menu group that expands to segmentation, placeholder format, and import filter settings",
+  },
+  deleteFile: {
+    defaultMessage: "Delete file",
+    id: "80Wtv34wK4",
+    description: "Context menu action that asks to confirm, then deletes a project file",
+  },
   openEditor: {
     defaultMessage: "Open Editor",
     id: "q+l1A/4r0n",
@@ -36,8 +57,8 @@ export const projectFileTreeContextMenuMessages = defineMessages({
     description: "Context menu action to download translations for a project file",
   },
   segmentationSettings: {
-    defaultMessage: "Segmentation settings",
-    id: "e8kT8ygAwT",
+    defaultMessage: "Segmentation",
+    id: "K2NX1my2Js",
     description: "Context menu action to configure SRX segmentation for a native file",
   },
   messageFormatSettings: {

@@ -7411,6 +7411,10 @@
     "defaultMessage": "Select a project above to load live translation memories from your connected provider.",
     "description": "Description prompting the user to select a TMS project for live memories"
   },
+  "6E823mMVo9": {
+    "defaultMessage": "Delete {filename}?",
+    "description": "Title of the dialog that confirms deleting a project file"
+  },
   "6EJKMtXG+O": {
     "defaultMessage": "A test starts when you mark content or UX that should differ by market — a headline on the homepage, a checkout step, pricing copy, or a feature flag tied to a locale. You pick the audience (for example Japan only), define the variants, and set how long to collect signal. Hyperlab keeps the rest of your site stable so you are not guessing from global averages. Inside the experiment, traffic splits according to your rules while Domains and product analytics feed context back. You see engagement, conversion, and qualitative cues per variant without rebuilding the page in a separate tool. When Automation Workflow is connected, winning copy can become the default string for that locale while other markets stay on the control. Outputs tell you which version to keep and how to roll it out. Dashboards compare variants with confidence cues, link to the underlying strings in Content Studio, and document who approved the change. Winners can publish to production for that market only, sync into Guidelines as a recorded preference, or trigger a broader localization pass when the learning applies to additional languages.",
     "description": "Long-form how-it-works narrative for the Hyperlab product page"
@@ -8891,6 +8895,10 @@
     "defaultMessage": "Back to glossary",
     "description": "Link back to the glossary detail page"
   },
+  "80Wtv34wK4": {
+    "defaultMessage": "Delete file",
+    "description": "Context menu action that asks to confirm, then deletes a project file"
+  },
   "80q2Tu4cAP": {
     "defaultMessage": "Project branching with merge.",
     "description": "Compare table Lokalise cell for version branches"
@@ -8902,6 +8910,10 @@
   "81G0AUQjbU": {
     "defaultMessage": "Clear",
     "description": "Clear the Loops email selection"
+  },
+  "81exrtx/ZF": {
+    "defaultMessage": "Deleting…",
+    "description": "Delete file button label while the file is being deleted"
   },
   "820HoYxyFv": {
     "defaultMessage": "Ahrefs SEO localization workflow | Hyperlocalise",
@@ -17019,6 +17031,10 @@
     "defaultMessage": "Added a comment",
     "description": "Activity action"
   },
+  "H39qrqejUz": {
+    "defaultMessage": "Actions for {filename}",
+    "description": "Accessible name of the actions menu for a project file"
+  },
   "H3PhSgBYwu": {
     "defaultMessage": "No context is attached to this string in the source file.",
     "description": "Empty state when no developer context is attached in the source file"
@@ -19507,6 +19523,10 @@
     "defaultMessage": "Has untranslated blocks",
     "description": "Document editor: outline status for a section"
   },
+  "K2NX1my2Js": {
+    "defaultMessage": "Segmentation",
+    "description": "Context menu action to configure SRX segmentation for a native file"
+  },
   "K2qrpmrlsF": {
     "defaultMessage": "{minutes} min",
     "description": "Time spent on a comment when under one hour"
@@ -21046,6 +21066,10 @@
   "Lt16Kw/AJE": {
     "defaultMessage": "{step} step",
     "description": "Detail under the finished card: the step, such as Translation step"
+  },
+  "LtR59KdwIy": {
+    "defaultMessage": "Delete file",
+    "description": "Button that confirms deleting a project file"
   },
   "Lti2GaN1c6": {
     "defaultMessage": "Source",
@@ -25175,6 +25199,10 @@
     "defaultMessage": "No. Connect Google Drive, Notion, or SharePoint and leave the files where brand and legal already keep them. You can also type guidelines directly in Hyperlocalise.",
     "description": "Guidelines FAQ answer about moving files"
   },
+  "QazU32bMOD": {
+    "defaultMessage": "Couldn't delete {filename}. Try again.",
+    "description": "Fallback error shown when deleting a project file fails"
+  },
   "Qb8e9HBTwT": {
     "defaultMessage": "Switch",
     "description": "Catalog title for the switch node"
@@ -26390,6 +26418,10 @@
   "S1WdU+6z/U": {
     "defaultMessage": "This file is larger than the {maxMegabytes, number} MB import limit. Split the memory into smaller TMX files.",
     "description": "Error when a translation memory import file exceeds the documented size limit"
+  },
+  "S1q2fdJFZk": {
+    "defaultMessage": "This file comes from a connected repository. Remove it there, or the next sync adds it back.",
+    "description": "Tooltip when Delete file is unavailable because the file is synced from a repository"
   },
   "S1x3vX1kqd": {
     "defaultMessage": "See what your team can do.",
@@ -27762,6 +27794,10 @@
   "TaVUffauIB": {
     "defaultMessage": "Translation QA",
     "description": "Project QA page title"
+  },
+  "TaYVe0uJ/w": {
+    "defaultMessage": "This removes the file, its strings, and their translations in every locale from this project. You can't undo this.",
+    "description": "Body of the dialog that confirms deleting a project file"
   },
   "TafKpm43IW": {
     "defaultMessage": "Could not update the schedule. Retry the change.",
@@ -37187,10 +37223,6 @@
     "defaultMessage": "CPC",
     "description": "Keyword research column for cost per click"
   },
-  "e8kT8ygAwT": {
-    "defaultMessage": "Segmentation settings",
-    "description": "Context menu action to configure SRX segmentation for a native file"
-  },
   "e8ygO/tdr3": {
     "defaultMessage": "Loading files…",
     "description": "Loading state body while project files are fetched"
@@ -41486,6 +41518,10 @@
   "ixzg3e0iqs": {
     "defaultMessage": "Bucket",
     "description": "Label for the S3 bucket name"
+  },
+  "iy2wzMZjzX": {
+    "defaultMessage": "This removes the file, its strings, and their translations in every locale from the {branch} branch. You can't undo this.",
+    "description": "Body of the dialog that confirms deleting a project file from one version branch"
   },
   "iy6eNjNsls": {
     "defaultMessage": "API keys",
@@ -45895,6 +45931,10 @@
     "defaultMessage": "Delete",
     "description": "Button to delete a glossary term"
   },
+  "ntcexjWV8U": {
+    "defaultMessage": "File settings",
+    "description": "Context menu group that expands to segmentation, placeholder format, and import filter settings"
+  },
   "ntg+tBmHjt": {
     "defaultMessage": "Without",
     "description": "Filter option for strings that lack the selected attribute"
@@ -48139,6 +48179,10 @@
     "defaultMessage": "Use OpenAI, Anthropic, Gemini, or Mistral, and switch without rework.",
     "description": "localisation-operations use case page: capabilities › items › #4 › body"
   },
+  "qKrjBCWYc1": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the delete file dialog without deleting"
+  },
   "qKxbR7actS": {
     "defaultMessage": "Hyperlocalise vs {competitor}",
     "description": "Compare page main headline. {competitor} is the other product's name"
@@ -48594,6 +48638,10 @@
   "qtTx0ZhgLU": {
     "defaultMessage": "Polish (Poland)",
     "description": "Display name for BCP-47 locale pl-PL"
+  },
+  "qu3fWiM0Mg": {
+    "defaultMessage": "Double-click",
+    "description": "Hint next to Open Editor saying double-clicking a file does the same"
   },
   "quTg02JT7U": {
     "defaultMessage": "See pricing",
@@ -53838,6 +53886,10 @@
   "wmlNXZkocx": {
     "defaultMessage": "Target message syntax",
     "description": "CAT format check label for invalid target message syntax"
+  },
+  "wnF6s0U9SA": {
+    "defaultMessage": "Deleted {filename}",
+    "description": "Toast shown after a project file is deleted"
   },
   "wnYoaQhT6i": {
     "defaultMessage": "Source ({locale})",

@@ -667,6 +667,8 @@ export const projectFileSegmentationQuerySchema = z.object({
   branch: z.string().trim().min(1).max(128).optional(),
 });
 
+export const projectFileDeleteQuerySchema = projectFileSegmentationQuerySchema;
+
 export const updateProjectFileSegmentationBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   branch: z.string().trim().min(1).max(128).optional(),

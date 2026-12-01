@@ -46,7 +46,23 @@ export type ProjectFileActionCapabilities = {
   canConfigureImportSettings: boolean;
   canUseTranslationAsSource: boolean;
   translateDisabledTitle: string | undefined;
+  /** Whether the menu shows Delete file at all: files stored in this workspace. */
+  showDeleteFile: boolean;
+  /** Whether Delete file can run; repository-synced files would come back on the next sync. */
+  canDeleteFile: boolean;
+  deleteDisabledTitle: string | undefined;
 };
+
+/** Upload surfaces of repository content sync; deleting those files here would not stick. */
+const REPOSITORY_SYNC_UPLOAD_SURFACES: ReadonlySet<string> = new Set([
+  "content_sync",
+  "gitlab_content_sync",
+]);
+
+export function isRepositorySyncedProjectFile(file: ProjectFileRecord) {
+  const uploadSurface = file.metadata.uploadSurface;
+  return typeof uploadSurface === "string" && REPOSITORY_SYNC_UPLOAD_SURFACES.has(uploadSurface);
+}
 
 /**
  * Only Word and Excel files in projects that store their own files can send their translation
@@ -103,6 +119,9 @@ export function buildProjectFileActionCapabilities({
   const translateDisabledTitle = canTranslateWithAgent
     ? undefined
     : intl.formatMessage(useProjectFileActionsMessages.translateDisabledTitle);
+  const showDeleteFile =
+    isNativeFile && getProjectWorkspaceCapabilities({ projectId }).canUploadFiles;
+  const isRepositorySynced = isRepositorySyncedProjectFile(file);
 
   return {
     canOpenCat,
@@ -113,6 +132,12 @@ export function buildProjectFileActionCapabilities({
     contentEditorHref,
     isNativeFile,
     translateDisabledTitle,
+    showDeleteFile,
+    canDeleteFile: showDeleteFile && !isRepositorySynced,
+    deleteDisabledTitle:
+      showDeleteFile && isRepositorySynced
+        ? intl.formatMessage(useProjectFileActionsMessages.deleteSyncedFileTitle)
+        : undefined,
   };
 }
 
