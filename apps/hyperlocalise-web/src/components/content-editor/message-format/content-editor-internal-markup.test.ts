@@ -29,6 +29,13 @@ const lq0 = "\u001eHLLQPH_112233445566_0\u001f";
 const ue0 = "\u001eHLUEPH_AABBCCDDEEFF_0\u001f";
 
 describe("cat internal markup helpers", () => {
+  it("extracts every span after a presence check on the same text", () => {
+    const message = `A ${md0} B ${md1}`;
+
+    expect(hasInternalMarkup(message)).toBe(true);
+    expect(extractInternalMarkupSpans(message).map((span) => span.index)).toEqual([0, 1]);
+  });
+
   it("labels Word and PowerPoint formatting sentinels", () => {
     const message = "Read the \u001eHLOXPH_6F30_0\u001fterms\u001eHLOXPH_6330_1\u001f first.";
 

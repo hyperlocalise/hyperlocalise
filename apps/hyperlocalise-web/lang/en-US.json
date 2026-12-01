@@ -26683,6 +26683,10 @@
     "defaultMessage": "Localized image generation and regeneration for campaign assets.",
     "description": "Hyperlocalise Agent image generation capability description"
   },
+  "SPUG3erIw5": {
+    "defaultMessage": "{count, plural, one {# finding} other {# findings}}",
+    "description": "Number of findings in a QA issue-type group"
+  },
   "SPhzpW162o": {
     "defaultMessage": "Works with your TMS",
     "description": "localisation-operations use case page: capabilities › items › #5 › title"
@@ -39902,6 +39906,10 @@
   "h5cYwVNzp2": {
     "defaultMessage": "Since Reports started",
     "description": "Ready-made date range: from the day Reports started for the workspace to today"
+  },
+  "h5owGWIK5v": {
+    "defaultMessage": "Ignore all ({count})",
+    "description": "QA action to ignore every open finding in one issue-type group"
   },
   "h6siz+8bqw": {
     "defaultMessage": "No native projects yet.",
@@ -56382,6 +56390,10 @@
   "zZKc9Son+C": {
     "defaultMessage": "Does Hyperlocalise write drafts back to Contentful?",
     "description": "Contentful integration FAQ about writeback"
+  },
+  "zZPgO/cyLN": {
+    "defaultMessage": "Show or hide {check} findings",
+    "description": "Accessible label of the button that collapses a QA issue-type group"
   },
   "zZcXdUF4UF": {
     "defaultMessage": "Billing portal",

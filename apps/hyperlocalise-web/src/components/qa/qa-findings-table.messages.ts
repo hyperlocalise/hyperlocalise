@@ -91,4 +91,19 @@ export const qaFindingsTableMessages = defineMessages({
     id: "p61/Ym5Dcy",
     description: "Loading more QA findings",
   },
+  sectionCount: {
+    defaultMessage: "{count, plural, one {# finding} other {# findings}}",
+    id: "SPUG3erIw5",
+    description: "Number of findings in a QA issue-type group",
+  },
+  ignoreSection: {
+    defaultMessage: "Ignore all ({count})",
+    id: "h5owGWIK5v",
+    description: "QA action to ignore every open finding in one issue-type group",
+  },
+  toggleSection: {
+    defaultMessage: "Show or hide {check} findings",
+    id: "zZPgO/cyLN",
+    description: "Accessible label of the button that collapses a QA issue-type group",
+  },
 });
