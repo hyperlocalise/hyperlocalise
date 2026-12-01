@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -95,6 +96,7 @@ type editorCatQueueFile struct {
 	TeamName                  *string                    `json:"teamName,omitempty"`
 	ProjectTeamSlug           *string                    `json:"projectTeamSlug,omitempty"`
 	DocumentView              *editorCatDocumentView     `json:"documentView,omitempty"`
+	LottieSourceURL           *string                    `json:"lottieSourceUrl,omitempty"`
 	IngestState               *string                    `json:"ingestState,omitempty"`
 	IngestError               *string                    `json:"ingestError,omitempty"`
 	Segments                  []editorCatSegment         `json:"segments"`
@@ -301,6 +303,35 @@ func editorCatQueueKind(sourcePath string) string {
 	return "text"
 }
 
+
+func (api *editorCatAPI) resolveEditorCatLottieSourceURL(
+	ctx context.Context,
+	actor editorCatActor,
+	project editorCatProject,
+	sourcePath, sourceFileID string,
+	segments []editorCatSegment,
+) *string {
+	keys := make([]string, 0, len(segments))
+	for _, segment := range segments {
+		keys = append(keys, segment.Key)
+	}
+	if !isLottieTranslationSource(sourcePath, keys) {
+		return nil
+	}
+	var storedFileID string
+	err := api.pool.QueryRow(ctx, `
+        select v.stored_file_id
+        from repository_source_file_versions v
+        where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
+        order by v.created_at desc, v.id desc
+        limit 1`, actor.organizationID, project.ID, sourceFileID).Scan(&storedFileID)
+	if err != nil || strings.TrimSpace(storedFileID) == "" {
+		return nil
+	}
+	url := editorCatAssetPath(actor.organizationSlug, project.ID, storedFileID)
+	return &url
+}
+
 func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {
 	sourceFileID, err := api.sourceFileID(r, actor, project, query.sourcePath)
 	if err != nil {
@@ -323,6 +354,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		TotalCount:    total,
 		HasMore:       query.offset+len(keys) < total,
 	}
+	lottieSourceURL := api.resolveEditorCatLottieSourceURL(r.Context(), actor, project, query.sourcePath, sourceFileID, keys)
 	return editorCatQueueFile{
 		SourcePath:          query.sourcePath,
 		Filename:            filenameFromSourcePath(query.sourcePath),
@@ -332,6 +364,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		TargetLocale:        query.targetLocale,
 		CanEditTranslations: actor.canEdit(),
 		Truncated:           pagination.HasMore,
+		LottieSourceURL:     lottieSourceURL,
 		Segments:            keys,
 		Pagination:          &pagination,
 	}, nil
