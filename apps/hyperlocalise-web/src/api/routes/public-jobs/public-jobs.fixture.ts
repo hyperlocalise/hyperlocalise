@@ -93,12 +93,13 @@ export async function createPublicApiFixture(options?: {
 }
 
 export async function insertStoredSourceFile(params: {
-  projectId: string;
+  projectId?: string | null;
   organizationId: string;
   filename?: string;
   contentType?: string;
   sourceKind?: (typeof schema.storedFileSourceKindEnum.enumValues)[number];
   metadata?: Record<string, unknown>;
+  createdByUserId?: string | null;
 }) {
   const id = `file_${randomUUID()}`;
   const filename = params.filename ?? "source.xliff";
@@ -107,7 +108,8 @@ export async function insertStoredSourceFile(params: {
     .values({
       id,
       organizationId: params.organizationId,
-      projectId: params.projectId,
+      projectId: params.projectId ?? null,
+      createdByUserId: params.createdByUserId ?? null,
       role: "source",
       sourceKind: params.sourceKind ?? "chat_upload",
       storageProvider: "vercel_blob",

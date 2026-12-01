@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 
 import { and, eq, ne } from "drizzle-orm";
 
+import { canUseUnscopedStoredFileAsJobSource } from "@/api/auth/team-access";
 import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
@@ -332,7 +333,14 @@ export async function createFileTranslationJob(
     fileId: input.sourceFileId,
   });
 
-  if (!sourceFile) {
+  if (
+    !sourceFile ||
+    !canUseUnscopedStoredFileAsJobSource({
+      projectId: sourceFile.projectId,
+      createdByUserId: sourceFile.createdByUserId,
+      actorUserId: input.createdByUserId,
+    })
+  ) {
     return { ok: false, code: "source_file_not_found", message: "Source file not found." };
   }
 

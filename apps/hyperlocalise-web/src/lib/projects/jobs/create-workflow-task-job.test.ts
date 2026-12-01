@@ -85,6 +85,30 @@ describe("createWorkflowTaskJob", () => {
     expect(mocks.startTaskAnalysis).toHaveBeenCalledTimes(3);
   });
 
+  it("does not create a task from another member's workspace file", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const file = await insertStoredSourceFile({
+      organizationId: organization.id,
+      createdByUserId: user.id,
+      filename: "secret.png",
+      contentType: "image/png",
+    });
+
+    const result = await createWorkflowTaskJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceFileId: file.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      step: "proofread",
+    });
+
+    expect(isErr(result)).toBe(true);
+    if (!isErr(result)) return;
+    expect(result.error.code).toBe("source_file_not_found");
+    expect(mocks.startTaskAnalysis).not.toHaveBeenCalled();
+  });
+
   it("makes a task that comes after an unfinished job wait, and one after a finished job open", async () => {
     const { organization, project } = await projectFixture.createStoredProjectFixture();
     const file = await insertStoredSourceFile({

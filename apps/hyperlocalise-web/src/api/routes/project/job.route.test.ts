@@ -31,6 +31,8 @@ import {
   AI_FEATURES_REQUIRED_MESSAGE,
 } from "@/lib/billing/ai-features";
 
+import { ensureTeamMembership } from "@/lib/teams/default-workspace-team";
+
 import { createProjectTestFixture } from "./project.fixture";
 import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 
@@ -723,6 +725,108 @@ describe("project job create", () => {
         jobId: body.job.id,
       }),
     );
+  });
+
+  it("returns 404 when a translator enqueues another user's workspace file", async () => {
+    const {
+      identity: uploader,
+      organization,
+      project,
+    } = await createFixture.createStoredProjectFixture();
+    await createFixture.authHeadersFor(uploader);
+    const uploaderUserId = globalThis.__testApiAuthContext!.user.localUserId;
+    const workspaceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      createdByUserId: uploaderUserId,
+      filename: "secret.png",
+      contentType: "image/png",
+    });
+
+    const translator = createFixture.createWorkosIdentityForOrganization(
+      uploader.organization,
+      "translator",
+    );
+    const headers = await createFixture.authHeadersFor(translator);
+    await ensureTeamMembership({
+      teamId: project.teamId!,
+      userId: await createFixture.getLocalUserId(translator.user.workosUserId),
+    });
+
+    const response = await createClient.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].jobs.$post(
+      {
+        param: {
+          organizationSlug: uploader.organization.slug ?? "missing-slug",
+          projectId: project.id,
+        },
+        json: {
+          type: "file",
+          fileInput: {
+            sourceFileId: workspaceFile.id,
+            fileFormat: "png",
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+          },
+        },
+      },
+      { headers },
+    );
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "source_file_not_found",
+    });
+    expect(enqueueJob).not.toHaveBeenCalled();
+    const createdJobs = await db
+      .select({ id: schema.jobs.id })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.projectId, project.id));
+    expect(createdJobs).toEqual([]);
+  });
+
+  it("lets an admin enqueue another user's workspace file", async () => {
+    const {
+      identity: admin,
+      organization,
+      project,
+    } = await createFixture.createStoredProjectFixture();
+    const uploader = createFixture.createWorkosIdentityForOrganization(
+      admin.organization,
+      "developer",
+    );
+    await createFixture.authHeadersFor(uploader);
+    const workspaceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      createdByUserId: await createFixture.getLocalUserId(uploader.user.workosUserId),
+      filename: "secret.png",
+      contentType: "image/png",
+    });
+
+    const headers = await createFixture.authHeadersFor(admin);
+    const response = await createClient.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].jobs.$post(
+      {
+        param: {
+          organizationSlug: admin.organization.slug ?? "missing-slug",
+          projectId: project.id,
+        },
+        json: {
+          type: "file",
+          fileInput: {
+            sourceFileId: workspaceFile.id,
+            fileFormat: "png",
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+          },
+        },
+      },
+      { headers },
+    );
+
+    expect(response.status).toBe(201);
+    expect(enqueueJob).toHaveBeenCalled();
   });
 
   it("binds a file job to the requested branch version", async () => {

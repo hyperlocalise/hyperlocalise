@@ -261,3 +261,38 @@ describe("canAccessProject", () => {
     expect(result).toBeNull();
   });
 });
+
+describe("canUseUnscopedStoredFileAsJobSource", () => {
+  it("allows project-bound files and uploader-only unscoped files", async () => {
+    const { canUseUnscopedStoredFileAsJobSource } = await import("./team-access");
+
+    expect(
+      canUseUnscopedStoredFileAsJobSource({
+        projectId: "project_1",
+        createdByUserId: "user_other",
+        actorUserId: "user_translator",
+      }),
+    ).toBe(true);
+    expect(
+      canUseUnscopedStoredFileAsJobSource({
+        projectId: null,
+        createdByUserId: "user_translator",
+        actorUserId: "user_translator",
+      }),
+    ).toBe(true);
+    expect(
+      canUseUnscopedStoredFileAsJobSource({
+        projectId: null,
+        createdByUserId: null,
+        actorUserId: "user_translator",
+      }),
+    ).toBe(true);
+    expect(
+      canUseUnscopedStoredFileAsJobSource({
+        projectId: null,
+        createdByUserId: "user_uploader",
+        actorUserId: "user_translator",
+      }),
+    ).toBe(false);
+  });
+});

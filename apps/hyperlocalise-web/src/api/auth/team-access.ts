@@ -423,6 +423,28 @@ export async function canAccessStoredFile(
   return uploaderId === auth.user.localUserId;
 }
 
+/**
+ * Job create may bind a file of the target project, or an unscoped workspace
+ * file the actor uploaded (or one with no uploader). Org-wide roles use
+ * `canAccessStoredFile` instead, which also allows admin / localization_manager.
+ */
+export function canUseUnscopedStoredFileAsJobSource(input: {
+  projectId: string | null;
+  createdByUserId?: string | null;
+  actorUserId?: string | null;
+}) {
+  if (input.projectId) {
+    return true;
+  }
+
+  const uploaderId = input.createdByUserId ?? null;
+  if (uploaderId === null) {
+    return true;
+  }
+
+  return uploaderId === (input.actorUserId ?? null);
+}
+
 export async function canAccessMemory(auth: ApiAuthContext, memoryId: string) {
   if (isLiveProviderMemoryId(memoryId)) {
     return null;

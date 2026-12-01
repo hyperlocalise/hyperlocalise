@@ -290,6 +290,33 @@ describe("enqueueFileTranslationJob", () => {
     );
   });
 
+  it("rejects another user's unscoped workspace file as a job source", async () => {
+    getStoredFileForJobScopeMock.mockResolvedValue({
+      id: "file_png",
+      filename: "banner.png",
+      projectId: null,
+      createdByUserId: "user_uploader",
+    });
+
+    const result = await enqueueFileTranslationJob({
+      organizationId: "org_1",
+      projectId: "project_1",
+      createdByUserId: "user_translator",
+      sourceFileId: "file_png",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      fileFormat: "png",
+      jobQueue: { enqueue: jobQueueEnqueueMock } as never,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      code: "source_file_not_found",
+      message: "Source file not found.",
+    });
+    expect(jobQueueEnqueueMock).not.toHaveBeenCalled();
+  });
+
   it("sets a human-readable metadata title from filename and UTC time", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-31T22:11:45.000Z"));
