@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
 
+import { canUseUnscopedStoredFileAsJobSource } from "@/api/auth/team-access";
 import { enqueueJobCreatedActivity } from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
@@ -127,7 +128,13 @@ export async function createWorkflowTaskJob(
     projectId: input.projectId,
     fileId: input.sourceFileId,
   });
-  if (!sourceFile) {
+  if (
+    !sourceFile ||
+    !canUseUnscopedStoredFileAsJobSource({
+      projectId: sourceFile.projectId,
+      createdByUserId: sourceFile.createdByUserId,
+    })
+  ) {
     return err({ code: "source_file_not_found", message: "Source file not found." });
   }
   const fileFormat = inferSupportedTranslationFileFormat(sourceFile.filename);

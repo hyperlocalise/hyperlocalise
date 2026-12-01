@@ -22,7 +22,7 @@ import {
   isJobProviderActionAllowed,
   isReviewApproveAllowed,
 } from "@/api/auth/capability-guards";
-import { buildAccessibleJobsWhere } from "@/api/auth/team-access";
+import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
 import { workosAuthMiddleware, type ApiAuthContext, type AuthVariables } from "@/api/auth/workos";
@@ -512,7 +512,14 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           fileId: payload.fileInput.sourceFileId,
         });
 
-        if (!sourceFile) {
+        if (
+          !sourceFile ||
+          !(await canAccessStoredFile(c.var.auth, {
+            organizationId: sourceFile.organizationId,
+            projectId: sourceFile.projectId,
+            createdByUserId: sourceFile.createdByUserId,
+          }))
+        ) {
           return notFoundResponse(c, "source_file_not_found", "Source file not found");
         }
 
