@@ -328,7 +328,11 @@ async function download(
     prefilled: result.prefilled,
   });
   if (isErr(lottieDownload)) {
-    return fail(500, "lottie_export_failed", "Could not write translations into the Lottie animation.");
+    return fail(
+      500,
+      "lottie_export_failed",
+      "Could not write translations into the Lottie animation.",
+    );
   }
   if (lottieDownload.value) {
     const basename = sourcePath.split("/").pop() ?? "download";

@@ -303,7 +303,6 @@ func editorCatQueueKind(sourcePath string) string {
 	return "text"
 }
 
-
 func (api *editorCatAPI) resolveEditorCatLottieSourceURL(
 	ctx context.Context,
 	actor editorCatActor,
