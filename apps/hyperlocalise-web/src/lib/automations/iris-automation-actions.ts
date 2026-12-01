@@ -16,7 +16,9 @@ import { dispatchManualWorkspaceAutomationRun } from "@/lib/agents/workspace-aut
 import {
   getWorkspaceAutomationById,
   getWorkspaceAutomationRunById,
+  listWorkspaceAutomationRuns,
 } from "@/lib/agents/workspace-automations";
+import { buildWorkspaceAutomationPushSummaries } from "@/lib/agents/workspace-automation-push-summaries";
 import { isErr } from "@/lib/primitives/result/results";
 import { stampEmailNodePipesUsersOnDefinition } from "@/lib/visual-workflows/stamp-email-node-pipes-users";
 import { validateVisualWorkflowV3Definition } from "@/lib/visual-workflows/validation/validate-workflow-v3";
@@ -88,6 +90,8 @@ export async function runIrisAutomationAction(
   switch (action) {
     case "run_workspace_automation":
       return runWorkspaceAutomation(organizationId, userId, payload);
+    case "workspace_automation_push_summaries":
+      return workspaceAutomationPushSummaries(organizationId, payload);
     case "publish_visual_workflow":
       return publishWorkflow(organizationId, userId, payload);
     case "test_visual_workflow":
@@ -144,6 +148,36 @@ async function runWorkspaceAutomation(
     return fail(500, "workspace_automation_run_not_found", "Automation run was not created");
   }
   return ok({ automationRun, dispatch: result }, 202);
+}
+
+async function workspaceAutomationPushSummaries(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const automationId = asString(payload.automationId);
+  if (!automationId) {
+    return fail(400, "invalid_workspace_automation", "Automation id is required");
+  }
+  const includePushArticles =
+    payload.includePushArticles === true ||
+    payload.includePushArticles === "true" ||
+    payload.includePushArticles === "1";
+  const automation = await getWorkspaceAutomationById({ automationId, organizationId });
+  if (!automation) {
+    return fail(404, "workspace_automation_not_found", "Automation not found");
+  }
+  const recentRuns = await listWorkspaceAutomationRuns({
+    automationId: automation.id,
+    organizationId,
+    limit: 10,
+  });
+  const summaries = await buildWorkspaceAutomationPushSummaries({
+    organizationId,
+    automation,
+    recentRuns,
+    includePushArticles,
+  });
+  return ok(summaries);
 }
 
 async function publishWorkflow(

@@ -825,3 +825,112 @@ func TestWorkspaceAutomationRunsRejectInvalidQueryAndForeignID(t *testing.T) {
 	foreign := f.request(http.MethodGet, other.OrgPath("/automations")+"/"+created.Automation.ID+"/runs", "")
 	require.Equal(t, http.StatusForbidden, foreign.Code, foreign.Body.String())
 }
+
+func TestWorkspaceAutomationDetailPushSummaries(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/automations")
+
+	create := f.request(http.MethodPost, path, `{
+        "name": "No push tools",
+        "instructions": "Translate.",
+        "triggerConfig": {"mode": "manual"},
+        "toolConfig": {}
+    }`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var created struct {
+		Automation workspaceAutomationRecord `json:"automation"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
+
+	detail := f.request(http.MethodGet, path+"/"+created.Automation.ID, "")
+	require.Equal(t, http.StatusOK, detail.Code, detail.Body.String())
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(detail.Body.Bytes(), &got))
+	for _, key := range pushSummaryKeys {
+		value, ok := got[key]
+		require.True(t, ok, "expected push key %s", key)
+		require.Nil(t, value, "expected null push summary for %s", key)
+	}
+
+	var gotAction string
+	var gotInclude any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		var decoded map[string]any
+		_ = json.Unmarshal(body, &decoded)
+		gotAction, _ = decoded["action"].(string)
+		if payload, ok := decoded["payload"].(map[string]any); ok {
+			gotInclude = payload["includePushArticles"]
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null}}`))
+	}))
+	defer server.Close()
+	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
+	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
+
+	createPush := f.request(http.MethodPost, path, `{
+        "name": "Hubspot push",
+        "instructions": "Translate.",
+        "triggerConfig": {"mode": "manual"},
+        "toolConfig": {"hubspot": {"enabled": true}}
+    }`)
+	require.Equal(t, http.StatusCreated, createPush.Code, createPush.Body.String())
+	var createdPush struct {
+		Automation workspaceAutomationRecord `json:"automation"`
+	}
+	require.NoError(t, json.Unmarshal(createPush.Body.Bytes(), &createdPush))
+
+	detailPush := f.request(http.MethodGet, path+"/"+createdPush.Automation.ID+"?includePushArticles=true", "")
+	require.Equal(t, http.StatusOK, detailPush.Code, detailPush.Body.String())
+	var gotPush map[string]any
+	require.NoError(t, json.Unmarshal(detailPush.Body.Bytes(), &gotPush))
+	require.Equal(t, "workspace_automation_push_summaries", gotAction)
+	require.Equal(t, true, gotInclude)
+	hubspotPush, ok := gotPush["hubspotPush"].(map[string]any)
+	require.True(t, ok, "expected hubspotPush object")
+	require.Equal(t, float64(2), hubspotPush["eligibleLocaleCount"])
+	for _, key := range []string{"intercomPush", "mailchimpPush"} {
+		require.Nil(t, gotPush[key], "expected null push summary for %s", key)
+	}
+}
+
+func TestWorkspaceAutomationDetailPushSummariesDegradeToNull(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/automations")
+
+	create := f.request(http.MethodPost, path, `{
+        "name": "Hubspot degraded",
+        "instructions": "Translate.",
+        "triggerConfig": {"mode": "manual"},
+        "toolConfig": {"hubspot": {"enabled": true}}
+    }`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var created struct {
+		Automation workspaceAutomationRecord `json:"automation"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
+
+	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", "")
+	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie")
+
+	detail := f.request(http.MethodGet, path+"/"+created.Automation.ID+"?includePushArticles=true", "")
+	require.Equal(t, http.StatusOK, detail.Code, detail.Body.String())
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(detail.Body.Bytes(), &got))
+	for _, key := range pushSummaryKeys {
+		require.Nil(t, got[key], "expected null push summary for %s", key)
+	}
+}
+
+func TestAutomationHasPushTool(t *testing.T) {
+	require.False(t, automationHasPushTool(json.RawMessage(`{}`)))
+	require.False(t, automationHasPushTool(json.RawMessage(`{"hubspot":{"enabled":false}}`)))
+	require.False(t, automationHasPushTool(json.RawMessage(`not-json`)))
+	require.True(t, automationHasPushTool(json.RawMessage(`{"hubspot":{"enabled":true}}`)))
+	require.True(t, automationHasPushTool(json.RawMessage(`{"brazeCampaigns":{"enabled":true}}`)))
+}
