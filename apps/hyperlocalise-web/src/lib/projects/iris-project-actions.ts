@@ -37,6 +37,7 @@ import {
 } from "@/lib/projects/files/source-file-segmentation";
 import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
 import { loadProjectPdfTranslationDownload } from "@/lib/projects/files/pdf-translation-download";
+import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
 import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
 import { repositorySourceFileSegmentationSettingsSchema } from "@/lib/projects/files/source-file-segmentation-schema";
 import { sendTranslationAsSource } from "@/lib/projects/files/translation-as-source";
@@ -310,16 +311,39 @@ async function download(
       contentBase64: Buffer.from(source.content).toString("base64"),
     });
   }
-  const entries = await loadProjectTranslationsAsPrefilledEntries({
+  const result = await loadProjectTranslationsAsPrefilledEntries({
     organizationId,
     projectId,
     sourcePath,
     targetLocale: locale,
     includeAllSourceKeys: true,
   });
+  if (result.loadedKeyCount === 0) {
+    return fail(404, "translation_not_found", "No translations found for this locale");
+  }
+  const lottieDownload = await loadProjectLottieTranslationDownload({
+    organizationId,
+    projectId,
+    sourcePath,
+    prefilled: result.prefilled,
+  });
+  if (isErr(lottieDownload)) {
+    return fail(
+      500,
+      "lottie_export_failed",
+      "Could not write translations into the Lottie animation.",
+    );
+  }
+  if (lottieDownload.value) {
+    const basename = sourcePath.split("/").pop() ?? "download";
+    return ok({
+      filename: basename,
+      contentBase64: Buffer.from(lottieDownload.value.content).toString("base64"),
+    });
+  }
   return ok({
     filename: `${sourcePath.split("/").pop() ?? "download"}.json`,
-    contentBase64: Buffer.from(JSON.stringify(entries)).toString("base64"),
+    contentBase64: Buffer.from(JSON.stringify(result.prefilled)).toString("base64"),
   });
 }
 
