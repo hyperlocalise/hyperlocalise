@@ -108,6 +108,83 @@ function finding(overrides: Partial<QaFindingRow> = {}): QaFindingRow {
   };
 }
 
+function renderTable(findings: QaFindingRow[], canPromote = false) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <IntlProvider locale="en" messages={{}}>
+        <QaFindingsTable
+          organizationSlug="acme"
+          findings={findings}
+          total={findings.length}
+          shownCount={findings.length}
+          canPromote={canPromote}
+          promoteScope="project"
+          projectId="project-1"
+        />
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe("QaFindingsTable grouping", () => {
+  const token = (id: string) =>
+    `${String.fromCharCode(0x1e)}HLMDPH_${id}${String.fromCharCode(0x1f)}`;
+
+  it("groups by issue type, errors first, and states a shared message once", () => {
+    renderTable(
+      [
+        finding({
+          id: "w1",
+          key: "a",
+          checkType: "spelling",
+          severity: "warning",
+          message: "Typo",
+        }),
+        finding({ id: "e1", key: "b", checkType: "format", severity: "error", message: "Bad tag" }),
+        finding({ id: "e2", key: "c", checkType: "format", severity: "error", message: "Bad tag" }),
+      ],
+      true,
+    );
+
+    const sections = screen.getAllByRole("region");
+    expect(sections.map((section) => section.getAttribute("aria-label"))).toEqual([
+      "Format, tags & ICU",
+      "Spelling",
+    ]);
+    expect(screen.getAllByText("Bad tag")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Ignore all (2)" })).toBeInTheDocument();
+  });
+
+  it("collapses a group", async () => {
+    const user = userEvent.setup();
+    renderTable([finding({ checkType: "spelling", key: "only.key" })]);
+
+    const toggle = screen.getByRole("button", { name: "Show or hide Spelling findings" });
+    expect(screen.getByText("only.key")).toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("only.key")).not.toBeInTheDocument();
+  });
+
+  it("titles a file segment by file name and shows code instead of placeholder tokens", () => {
+    renderTable([
+      finding({
+        checkType: "format",
+        key: "md.Paragraph[11]/line[0]",
+        sourcePath: "_posts/en/website-audit.md",
+        sourceText: `Declare it, for example ${token("2E8CF2E9CF1B_0")}.`,
+        targetText: 'Angiv det, for eksempel `<html lang="fr-FR">`.',
+      }),
+    ]);
+
+    expect(screen.getByText("website-audit.md")).toBeInTheDocument();
+    expect(screen.getByText("md.Paragraph[11]/line[0]")).toBeInTheDocument();
+    expect(screen.getByText('Declare it, for example `<html lang="fr-FR">`.')).toBeInTheDocument();
+    expect(screen.queryByText(/HLMDPH/)).not.toBeInTheDocument();
+  });
+});
+
 describe("QaFindingsTable guideline explain", () => {
   it("explains only an unexplained guideline finding", async () => {
     explain.mockReset();

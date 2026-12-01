@@ -120,13 +120,17 @@ func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, tr
 		if err = translationfileparser.ValidateMarkdownTranslatedBlockStructure(source, translated); err != nil {
 			return false, err
 		}
-		if err = translationfileparser.ValidateMarkdownInternalPlaceholders(source, translated); err != nil {
-			return false, err
+		// A target saved as raw markdown (code spans, links) is re-protected so it
+		// is compared token-for-token with source. Without this, `<Tag />` inside
+		// a code span counts as raw HTML even though source hides it in a token.
+		protected, recoverErr := translationfileparser.RecoverMarkdownInternalPlaceholders(source, translated)
+		if recoverErr != nil {
+			return false, recoverErr
 		}
-		if translationfileparser.IntroducesRawHTMLSyntax(translationfileparser.RawHTMLSyntaxStartCount(source), translated) {
+		if translationfileparser.IntroducesRawHTMLSyntax(translationfileparser.RawHTMLSyntaxStartCount(source), protected) {
 			return false, fmt.Errorf("raw HTML syntax introduced in translated markdown")
 		}
-		hasICUTokens, err = validateICUInvariantWithTokens(format, source, translated)
+		hasICUTokens, err = validateICUInvariantWithTokens(format, source, protected)
 	case FormatHTML:
 		if htmltagparity.Mismatch(source, translated) {
 			return false, fmt.Errorf("html tag structure differs from source | %s", formatInvariantDebugContext(source, translated))

@@ -41,6 +41,8 @@ export function selectQaFindings<T extends QaSelectableFinding>(
 export class QaFindingsTableStore {
   selectedIds = new Set<string>();
   whitespaceGroups = new Set<string>();
+  /** Issue-type groups the reviewer folded away. */
+  collapsedSections = new Set<string>();
   /** A finding id, `QA_BULK_IGNORE`, or null when no ignore form is open. */
   ignoringId: string | null = null;
   reason = "";
@@ -71,6 +73,21 @@ export class QaFindingsTableStore {
 
   showsWhitespace(groupId: string) {
     return this.whitespaceGroups.has(groupId);
+  }
+
+  isSectionCollapsed(sectionId: string) {
+    return this.collapsedSections.has(sectionId);
+  }
+
+  toggleSection(sectionId: string) {
+    if (this.collapsedSections.has(sectionId)) this.collapsedSections.delete(sectionId);
+    else this.collapsedSections.add(sectionId);
+  }
+
+  /** Opens the custom-reason form for a set of findings, e.g. one issue-type group. */
+  startBulkIgnoreFor(ids: readonly string[]) {
+    this.selectAll(ids);
+    this.startBulkIgnore();
   }
 
   setSelected(id: string, checked: boolean) {

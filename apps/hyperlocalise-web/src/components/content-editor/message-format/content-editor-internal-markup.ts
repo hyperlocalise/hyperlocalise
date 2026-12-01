@@ -138,5 +138,8 @@ export function stripInternalMarkupSentinels(message: string): string {
 
 export function hasInternalMarkup(message: string): boolean {
   INTERNAL_MARKUP_PATTERN.lastIndex = 0;
-  return INTERNAL_MARKUP_PATTERN.test(message);
+  const found = INTERNAL_MARKUP_PATTERN.test(message);
+  // `matchAll` copies lastIndex, so a stale value would make the next extract skip tokens.
+  INTERNAL_MARKUP_PATTERN.lastIndex = 0;
+  return found;
 }
