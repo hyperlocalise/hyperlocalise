@@ -122,7 +122,7 @@ Evita `--flatten` nei messaggi ICU che intendi distribuire come singole unità r
 Crea `i18n.yml` nella directory principale del repository (o nella directory della tua app se il monorepo tiene la configurazione accanto all’interfaccia utente):
 
 ```yaml
-version: hyperlocalise@1.15.0
+version: hyperlocalise@1.14.0
 
 locales:
   source: en-US
