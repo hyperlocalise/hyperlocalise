@@ -142,7 +142,99 @@ func (api *automationAPI) getWorkspaceAutomation(r *http.Request, actor automati
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"automation": record, "recentRuns": runs}, http.StatusOK, nil
+	response := map[string]any{"automation": record, "recentRuns": runs}
+	for key, value := range api.pushSummaries(r.Context(), actor, record, r.URL.Query().Get("includePushArticles")) {
+		response[key] = value
+	}
+	return response, http.StatusOK, nil
+}
+
+// pushSummaryKeys mirrors WorkspaceAutomationPushSummaries in the web app.
+var pushSummaryKeys = []string{
+	"intercomPush",
+	"sanityPush",
+	"webflowPush",
+	"storyblokPush",
+	"brazePush",
+	"googleDrivePush",
+	"customerIoPush",
+	"iterablePush",
+	"loopsPush",
+	"hubspotPush",
+	"mailchimpPush",
+}
+
+var pushToolConfigKeys = []string{
+	"intercom",
+	"sanity",
+	"webflow",
+	"storyblok",
+	"braze",
+	"brazeCampaigns",
+	"googleDrive",
+	"customerIo",
+	"iterable",
+	"loops",
+	"hubspot",
+	"mailchimp",
+}
+
+func automationHasPushTool(toolConfig json.RawMessage) bool {
+	var decoded map[string]json.RawMessage
+	if err := json.Unmarshal(toolConfig, &decoded); err != nil {
+		return false
+	}
+	for _, key := range pushToolConfigKeys {
+		raw, ok := decoded[key]
+		if !ok {
+			continue
+		}
+		var tool struct {
+			Enabled bool `json:"enabled"`
+		}
+		if err := json.Unmarshal(raw, &tool); err != nil {
+			continue
+		}
+		if tool.Enabled {
+			return true
+		}
+	}
+	return false
+}
+
+func nullPushSummaries() map[string]any {
+	summaries := make(map[string]any, len(pushSummaryKeys))
+	for _, key := range pushSummaryKeys {
+		summaries[key] = nil
+	}
+	return summaries
+}
+
+func (api *automationAPI) pushSummaries(ctx context.Context, actor automationActor, record workspaceAutomationRecord, includePushArticlesParam string) map[string]any {
+	if !automationHasPushTool(record.ToolConfig) {
+		return nullPushSummaries()
+	}
+	include := includePushArticlesParam == "true" || includePushArticlesParam == "1"
+	result, _, err := callAutomationWorkflow(ctx, "workspace_automation_push_summaries", automationWorkflowPayload(actor, map[string]any{
+		"automationId":        record.ID,
+		"includePushArticles": include,
+	}))
+	if err != nil {
+		return nullPushSummaries()
+	}
+	decoded, ok := result.(map[string]any)
+	if !ok {
+		return nullPushSummaries()
+	}
+	summaries := make(map[string]any, len(pushSummaryKeys))
+	for _, key := range pushSummaryKeys {
+		value, ok := decoded[key]
+		if !ok {
+			value = nil
+		}
+		summaries[key] = value
+	}
+	return summaries
 }
 
 func (api *automationAPI) createWorkspaceAutomation(r *http.Request, actor automationActor) (any, int, error) {

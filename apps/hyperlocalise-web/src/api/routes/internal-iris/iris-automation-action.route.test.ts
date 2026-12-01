@@ -165,6 +165,41 @@ describe("internal iris automation-action route", () => {
     });
     expect(publish.status).toBe(404);
     await expect(publish.json()).resolves.toMatchObject({ error: "visual_workflow_not_found" });
+
+    const summaries = await postAction("workspace_automation_push_summaries", {
+      organizationId,
+      userId,
+      automationId: randomUUID(),
+    });
+    expect(summaries.status).toBe(404);
+    await expect(summaries.json()).resolves.toMatchObject({
+      error: "workspace_automation_not_found",
+    });
+  });
+
+  it("returns null push summaries for an automation without push tools", async () => {
+    const seeded = await seedWorkspace();
+    const response = await postAction("workspace_automation_push_summaries", {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      automationId: seeded.automationId,
+    });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      result: {
+        intercomPush: null,
+        sanityPush: null,
+        webflowPush: null,
+        storyblokPush: null,
+        brazePush: null,
+        googleDrivePush: null,
+        customerIoPush: null,
+        iterablePush: null,
+        loopsPush: null,
+        hubspotPush: null,
+        mailchimpPush: null,
+      },
+    });
   });
 
   it("rejects an archived or foreign-org workspace automation run", async () => {
