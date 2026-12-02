@@ -10,10 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Autumn } from "autumn-js";
 import type { ResolvedIdentity } from "autumn-js/backend";
+import { eq } from "drizzle-orm";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
+import { db, schema } from "@/lib/database/client";
 import { ok, type Result } from "@/lib/primitives/result/results";
+
+const AUTUMN_API_VERSION = "2.2.0";
 
 /**
  * Customer identity mapping for Autumn:
@@ -35,5 +40,43 @@ export function resolveAutumnCustomerIdentity(
       name: auth.organization.name,
       email: auth.user.email,
     },
+  });
+}
+
+export function isAutumnCustomerNotFoundError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  return error.message.includes("customer_not_found");
+}
+
+/** Registers the workspace in Autumn when limit checks run before billing UI has loaded. */
+export async function ensureAutumnBillingCustomer(input: {
+  organizationId: string;
+  autumnApiKey: string;
+  name?: string;
+  email?: string;
+}): Promise<void> {
+  let name = input.name;
+  if (!name) {
+    const [organization] = await db
+      .select({ name: schema.organizations.name })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, input.organizationId))
+      .limit(1);
+    name = organization?.name ?? "Workspace";
+  }
+
+  const autumn = new Autumn({
+    secretKey: input.autumnApiKey,
+    xApiVersion: AUTUMN_API_VERSION,
+    failOpen: false,
+  });
+
+  await autumn.customers.getOrCreate({
+    customerId: input.organizationId,
+    name,
+    email: input.email,
   });
 }

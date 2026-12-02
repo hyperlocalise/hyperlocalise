@@ -15,6 +15,10 @@ import { and, count, eq, ne, sql } from "drizzle-orm";
 
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
+import {
+  ensureAutumnBillingCustomer,
+  isAutumnCustomerNotFoundError,
+} from "@/lib/billing/autumn-customer";
 import { getAutumnSecretKey } from "@/lib/billing/autumn-config";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import type { DatabaseClient, DatabaseTransaction } from "@/lib/database/client";
@@ -213,14 +217,30 @@ async function checkAutumnWorkspaceResourceLimit(input: {
     failOpen: false,
   });
 
-  const response = await autumn.check({
-    customerId: input.organizationId,
-    featureId: input.featureId,
-    requiredBalance: input.requestedUsage,
-    withPreview: true,
-  });
+  const runCheck = async () => {
+    const response = await autumn.check({
+      customerId: input.organizationId,
+      featureId: input.featureId,
+      requiredBalance: input.requestedUsage,
+      withPreview: true,
+    });
 
-  return response.allowed;
+    return response.allowed;
+  };
+
+  try {
+    return await runCheck();
+  } catch (error) {
+    if (!isAutumnCustomerNotFoundError(error)) {
+      throw error;
+    }
+
+    await ensureAutumnBillingCustomer({
+      organizationId: input.organizationId,
+      autumnApiKey: input.autumnApiKey,
+    });
+    return await runCheck();
+  }
 }
 
 async function lockWorkspaceResourceLimit(

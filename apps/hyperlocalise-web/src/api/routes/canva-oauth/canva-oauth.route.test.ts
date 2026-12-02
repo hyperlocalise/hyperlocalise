@@ -577,7 +577,7 @@ describe("canvaOauthRoutes", () => {
     expect(apiKey?.permissions).toEqual(
       expect.arrayContaining(["files:read", "files:write", "jobs:read", "jobs:write"]),
     );
-    expect(created[0]?.projectId).toBeTruthy();
+    expect(created[0]?.projectId).toBeNull();
 
     const [project] = await db
       .select({
@@ -591,7 +591,8 @@ describe("canvaOauthRoutes", () => {
       .where(
         and(
           eq(schema.projects.organizationId, auth.organization.localOrganizationId),
-          eq(schema.projects.id, created[0]!.projectId!),
+          eq(schema.projects.name, "Canva"),
+          eq(schema.projects.source, "native"),
         ),
       )
       .limit(1);
@@ -601,7 +602,6 @@ describe("canvaOauthRoutes", () => {
       sourceLocale: "en-US",
       targetLocales: [],
     });
-    expect(created[0]?.sourceLocale).toBe("en-US");
   });
 
   it("does not bind a project when native projects already exist", async () => {

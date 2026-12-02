@@ -11,7 +11,7 @@ Implementation lives in `apps/hyperlocalise-web` (`/api/oauth/canva/*`) and the 
 
 1. Designer chooses **Connect Hyperlocalise** in the Canva app.
 2. Canva opens `{ORIGIN}/api/oauth/canva/authorize` (PKCE, scope `canva`).
-3. Hyperlocalise signs the user in with WorkOS if needed, then shows consent at `/en/connect/canva/oauth` to pick a **workspace**. Allow reuses that workspace’s Canva connection or creates the API key and connection when none exists.
+3. Hyperlocalise signs the user in with WorkOS if needed, then shows consent at `/en/connect/canva/oauth` to pick a **workspace**. Allow reuses that workspace’s Canva connection or creates the API key and connection when none exists. If the workspace has no native projects, Hyperlocalise also creates a default native **Canva** project, but does not bind it on the connection — the designer chooses the project in the Canva app.
 4. Canva exchanges the authorization code at `{ORIGIN}/api/oauth/canva/token` and stores `hl_canva_at_*` tokens.
 5. The app calls `/api/integrations/canva/*` with header `X-Hyperlocalise-Access-Token`.
 
@@ -92,7 +92,7 @@ Canva’s servers POST to `/api/oauth/canva/token` and open consent in the user�
    - `WORKOS_REDIRECT_URI` and `NEXT_PUBLIC_WORKOS_REDIRECT_URI` = `https://<tunnel-host>/auth/callback` (match the redirect URL in WorkOS)
 4. In the Canva Developer Portal, set **Authorization server URL** and **Token exchange URL** to `https://<tunnel-host>/api/oauth/canva/authorize` and `.../token`.
 5. In `apps/canva-app/.env`, set `CANVA_BACKEND_HOST` to the **same** `https://<tunnel-host>`, then restart the Canva app dev server (rebuild if webpack inlined the old host).
-6. In Canva preview, choose **Connect Hyperlocalise**. Consent may auto-create a Canva connection and a default native project when the workspace has none.
+6. In Canva preview, choose **Connect Hyperlocalise**. Consent may auto-create a Canva connection and a default native project when the workspace has none; pick the project in the app afterward.
 
 In `development`, `/api/integrations/canva/*` allows Canva preview origins when `CANVA_CORS_ORIGINS` is unset (defaults to `*`) or when `HYPERLOCALISE_PUBLIC_APP_URL` is an ngrok-style URL. Restart `vp run dev` after changing env.
 
@@ -130,4 +130,4 @@ Run the web app with OAuth env set and migrations applied (`vp run db:migrate`).
 | `canva_access_token_invalid` | Expired or revoked token (access lifetime 1 hour) |
 | CORS from Canva iframe | Set `CANVA_CORS_ORIGINS` or rely on `*.canva-apps.com` matching |
 
-Consent requires org role capability `provider_credentials:write`. When no Canva connection exists, consent creates one automatically. When the workspace has no native projects the OAuth PAT can access, consent also creates a default native project named **Canva** (`en-US` source, no targets) and binds it to that connection; that step requires `projects:write`.
+Consent requires org role capability `provider_credentials:write`. When no Canva connection exists, consent creates one automatically. When the workspace has no native projects the OAuth PAT can access, consent also creates a default native project named **Canva** (`en-US` source, no targets) without binding it on the connection; that step requires `projects:write`, and the designer selects a project in the Canva app.

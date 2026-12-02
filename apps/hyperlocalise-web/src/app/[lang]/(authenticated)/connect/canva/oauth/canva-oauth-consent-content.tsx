@@ -13,10 +13,17 @@
  * Version 2.0 or later.
  */
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { brandLogomarkLightModeSvgSrc } from "@/lib/brand/brand-assets";
 import { cn } from "@/lib/primitives/cn";
 
@@ -27,6 +34,53 @@ type ConsentWorkspaceOption = {
   organizationName: string;
   organizationSlug: string | null;
 };
+
+function formatWorkspaceOptionLabel(name: string, slug: string | null): string {
+  return slug ? `${name} (${slug})` : name;
+}
+
+function OauthConsentSelectField({
+  fieldId,
+  name,
+  value,
+  onValueChange,
+  options,
+}: {
+  fieldId: string;
+  name: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+}) {
+  const selected = options.find((option) => option.value === value);
+
+  return (
+    <>
+      {/* Native POST: Base UI Select hidden inputs are not reliable form participants. */}
+      <input type="hidden" name={name} value={value} />
+      <Select
+        value={value}
+        items={options}
+        onValueChange={(next) => {
+          if (next) {
+            onValueChange(next);
+          }
+        }}
+      >
+        <SelectTrigger id={fieldId} className="h-9 w-full bg-background">
+          <SelectValue>{selected?.label ?? value}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value} label={option.label}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
+  );
+}
 
 function OauthPartnerLogoMark({
   children,
@@ -57,10 +111,16 @@ export function CanvaOauthConsentContent({
   defaultOrganizationId: string | null;
 }) {
   const intl = useIntl();
+  const workspaceFieldId = useId();
   const defaultWorkspaceId =
     defaultOrganizationId && workspaces.some((w) => w.organizationId === defaultOrganizationId)
       ? defaultOrganizationId
       : (workspaces[0]?.organizationId ?? "");
+  const [organizationId, setOrganizationId] = useState(defaultWorkspaceId);
+  const workspaceOptions = workspaces.map((workspace) => ({
+    value: workspace.organizationId,
+    label: formatWorkspaceOptionLabel(workspace.organizationName, workspace.organizationSlug),
+  }));
 
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-6">
@@ -106,22 +166,18 @@ export function CanvaOauthConsentContent({
             action="/api/oauth/canva/consent"
             className="mt-5 flex flex-col gap-4"
           >
-            <label className="flex flex-col gap-2 text-left text-sm font-medium text-foreground">
+            <label
+              htmlFor={workspaceFieldId}
+              className="flex flex-col gap-2 text-left text-sm font-medium text-foreground"
+            >
               <FormattedMessage {...canvaOauthConsentMessages.workspaceLabel} />
-              <select
+              <OauthConsentSelectField
+                fieldId={workspaceFieldId}
                 name="organizationId"
-                required
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                defaultValue={defaultWorkspaceId}
-                aria-label={intl.formatMessage(canvaOauthConsentMessages.workspaceLabel)}
-              >
-                {workspaces.map((workspace) => (
-                  <option key={workspace.organizationId} value={workspace.organizationId}>
-                    {workspace.organizationName}
-                    {workspace.organizationSlug ? ` (${workspace.organizationSlug})` : ""}
-                  </option>
-                ))}
-              </select>
+                value={organizationId}
+                onValueChange={setOrganizationId}
+                options={workspaceOptions}
+              />
             </label>
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="submit">

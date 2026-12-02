@@ -37,7 +37,7 @@ import {
 } from "@/lib/canva/oauth";
 import {
   ensureCanvaConnection,
-  ensureCanvaOauthProjectBinding,
+  ensureCanvaOauthDefaultProject,
   organizationHasNativeProjects,
 } from "@/lib/canva/connections";
 import { workspaceResourceLimitMessage } from "@/lib/billing/workspace-resource-limits";
@@ -287,16 +287,16 @@ export function createCanvaOauthRoutes(): Hono {
           );
         }
 
-        const bound = await ensureCanvaOauthProjectBinding({
+        const defaultProject = await ensureCanvaOauthDefaultProject({
           organizationId,
           userId: auth.user.localUserId,
           connection: ensuredConnection,
           grantUserTeamAccess: !hasCapability(writeRole, "teams:write"),
         });
-        if (!bound.ok) {
+        if (!defaultProject.ok) {
           const description =
-            bound.error.error.code === "workspace_resource_limit_reached"
-              ? workspaceResourceLimitMessage(bound.error.error.featureId)
+            defaultProject.error.error.code === "workspace_resource_limit_reached"
+              ? workspaceResourceLimitMessage(defaultProject.error.error.featureId)
               : "Could not verify your workspace project limit.";
           return c.redirect(
             buildCanvaOauthRedirect({

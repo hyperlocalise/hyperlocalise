@@ -51,7 +51,7 @@ const CANVA_OAUTH_CONNECTION_NAME = "Canva";
 const CANVA_OAUTH_DEFAULT_PROJECT_NAME = "Canva";
 const CANVA_OAUTH_DEFAULT_SOURCE_LOCALE = "en-US";
 
-export type EnsureCanvaOauthProjectBindingError = {
+export type EnsureCanvaOauthDefaultProjectError = {
   code: "canva_project_limit";
   error: WorkspaceResourceLimitError;
 };
@@ -449,12 +449,12 @@ export async function organizationHasNativeProjects(organizationId: string): Pro
   return Boolean(project);
 }
 
-export async function ensureCanvaOauthProjectBinding(input: {
+export async function ensureCanvaOauthDefaultProject(input: {
   organizationId: string;
   userId: string;
   connection: CanvaConnectionSummary;
   grantUserTeamAccess?: boolean;
-}): Promise<Result<CanvaConnectionSummary, EnsureCanvaOauthProjectBindingError>> {
+}): Promise<Result<CanvaConnectionSummary, EnsureCanvaOauthDefaultProjectError>> {
   const accessibleProjects = await listCanvaAccessibleProjects({
     organizationId: input.organizationId,
     apiKeyId: input.connection.apiKeyId,
@@ -535,17 +535,7 @@ export async function ensureCanvaOauthProjectBinding(input: {
     });
   }
 
-  const bound = await updateCanvaConnection({
-    organizationId: input.organizationId,
-    userId: input.userId,
-    connectionId: input.connection.id,
-    projectId: project.id,
-  });
-  if (!bound) {
-    throw new Error("canva_session_not_found");
-  }
-
-  return ok(bound);
+  return ok(input.connection);
 }
 
 export async function createCanvaConnection(input: {
