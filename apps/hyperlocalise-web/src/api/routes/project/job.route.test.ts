@@ -453,6 +453,125 @@ describe("project job create", () => {
     await expect(none.json()).resolves.toMatchObject({ error: "no_strings_matched" });
   });
 
+  it("keeps a key job's strings on one branch and records a branch other than main", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const [mainFile, branchFile] = await db
+      .insert(schema.repositorySourceFiles)
+      .values([
+        { organizationId: organization.id, projectId: project.id, sourcePath: "en.json" },
+        {
+          organizationId: organization.id,
+          projectId: project.id,
+          sourcePath: "en.json",
+          branchName: "release",
+        },
+      ])
+      .returning({ id: schema.repositorySourceFiles.id });
+    const [onMain, onBranch, otherOnBranch] = await db
+      .insert(schema.projectTranslationKeys)
+      .values([
+        {
+          organizationId: organization.id,
+          projectId: project.id,
+          repositorySourceFileId: mainFile!.id,
+          key: "cta.buy",
+          sourceText: "Buy",
+          normalizedSourceText: "buy",
+          tags: ["checkout"],
+        },
+        {
+          organizationId: organization.id,
+          projectId: project.id,
+          repositorySourceFileId: branchFile!.id,
+          branchName: "release",
+          key: "cta.buy",
+          sourceText: "Buy",
+          normalizedSourceText: "buy",
+          tags: ["checkout"],
+        },
+        {
+          organizationId: organization.id,
+          projectId: project.id,
+          repositorySourceFileId: branchFile!.id,
+          branchName: "release",
+          key: "cta.cancel",
+          sourceText: "Cancel",
+          normalizedSourceText: "cancel",
+        },
+      ])
+      .returning({ id: schema.projectTranslationKeys.id });
+    const param = {
+      organizationSlug: identity.organization.slug ?? "missing-slug",
+      projectId: project.id,
+    };
+    const create = (keysInput: Record<string, unknown>) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param,
+          json: {
+            type: "keys",
+            title: "Branch",
+            keysInput: { sourceLocale: "en-US", targetLocales: ["fr-FR"], ...keysInput },
+          } as never,
+        },
+        { headers },
+      );
+    const linkedAndPayload = async (jobId: string) => ({
+      linked: (
+        await db
+          .select({ id: schema.translationJobKeys.translationKeyId })
+          .from(schema.translationJobKeys)
+          .where(eq(schema.translationJobKeys.jobId, jobId))
+      ).map((row) => row.id),
+      payload: (
+        await db
+          .select({ inputPayload: schema.jobs.inputPayload })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.id, jobId))
+      )[0]?.inputPayload as Record<string, unknown>,
+    });
+
+    // Keys and tags match the default branch unless a branch is asked for.
+    const byTags = await create({ tags: ["checkout"] });
+    expect(byTags.status).toBe(201);
+    const byTagsJob = await linkedAndPayload(
+      ((await byTags.json()) as { job: { id: string } }).job.id,
+    );
+    expect(byTagsJob.linked).toEqual([onMain!.id]);
+    expect(byTagsJob.payload).not.toHaveProperty("branch");
+
+    const byKeysOnBranch = await create({ keys: ["cta.buy"], branch: "release" });
+    expect(byKeysOnBranch.status).toBe(201);
+    const byKeysJob = await linkedAndPayload(
+      ((await byKeysOnBranch.json()) as { job: { id: string } }).job.id,
+    );
+    expect(byKeysJob.linked).toEqual([onBranch!.id]);
+    expect(byKeysJob.payload).toMatchObject({ branch: "release" });
+
+    // Picked strings name their branch, which the job records.
+    const byIds = await create({ stringIds: [onBranch!.id, otherOnBranch!.id] });
+    expect(byIds.status).toBe(201);
+    const byIdsBody = (await byIds.json()) as { job: { id: string } };
+    const byIdsJob = await linkedAndPayload(byIdsBody.job.id);
+    expect(byIdsJob.linked.toSorted()).toEqual([onBranch!.id, otherOnBranch!.id].toSorted());
+    expect(byIdsJob.payload).toMatchObject({ branch: "release" });
+
+    const mixed = await create({ stringIds: [onMain!.id, onBranch!.id] });
+    expect(mixed.status).toBe(400);
+    await expect(mixed.json()).resolves.toMatchObject({ error: "mixed_branches" });
+
+    // Adding strings keeps to the job's branch.
+    const addMain = await createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs[
+      ":jobId"
+    ].keys.$post(
+      { param: { ...param, jobId: byIdsBody.job.id }, json: { stringIds: [onMain!.id] } },
+      { headers },
+    );
+    expect(addMain.status).toBe(400);
+    await expect(addMain.json()).resolves.toMatchObject({ error: "no_strings_matched" });
+  });
+
   it("creates a key job for AI translation that is queued, charged and counted as open", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);

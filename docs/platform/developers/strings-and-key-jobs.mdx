@@ -212,6 +212,8 @@ Both routes return `{ "updated": <count> }`. Omit `locales` to affect every proj
 
 `POST /v1/jobs` with `type: "keys"` creates a task for people on the strings you pick, with exactly one of `stringIds`, `keys`, or `tags`. Only visible strings in the project's files are included, at most 5,000. The job starts as `waiting_for_review`, ready to work in the editor.
 
+A key job holds strings from one branch. `keys` and `tags` match strings on `keysInput.branch`, or on `main` when you leave it out. `stringIds` already belong to a branch, so they must all be on the same one; otherwise the request fails with `mixed_branches`.
+
 ```bash
 curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/jobs" \
   -H "x-api-key: $HYPERLOCALISE_API_KEY" \
