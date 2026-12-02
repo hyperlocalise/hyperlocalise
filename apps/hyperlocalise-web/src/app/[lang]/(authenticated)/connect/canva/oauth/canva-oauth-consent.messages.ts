@@ -32,22 +32,6 @@ export const canvaOauthConsentMessages = defineMessages({
     id: "NyPxv6K9eG",
     description: "Error when the Canva OAuth request cookie is missing",
   },
-  openingPopup: {
-    defaultMessage: "Opening authorization…",
-    id: "brJfTJEd7f",
-    description: "Loading state while the Canva OAuth consent popup opens",
-  },
-  popupHostTitle: {
-    defaultMessage: "Continue in the popup",
-    id: "F8u5YTSukL",
-    description: "Title when Canva OAuth consent opened in a centered popup window",
-  },
-  popupHostDescription: {
-    defaultMessage:
-      "Hyperlocalise opened a centered window for you to review access. Complete sign-in and consent there, then return to Canva.",
-    id: "8Ozd8hZ3KJ",
-    description: "Instructions when Canva OAuth runs in a popup window",
-  },
   canvaLogoAlt: {
     defaultMessage: "Canva",
     id: "TAy0xKjrsK",
