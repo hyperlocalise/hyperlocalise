@@ -35,6 +35,7 @@ import {
   refreshCanvaOauthTokens,
   revokeCanvaOauthToken,
 } from "@/lib/canva/oauth";
+import { ensureCanvaConnection } from "@/lib/canva/connections";
 import { env } from "@/lib/env";
 
 const authorizationQuerySchema = z.object({
@@ -47,8 +48,13 @@ const authorizationQuerySchema = z.object({
   state: z.string().max(512).optional(),
 });
 
+const optionalUuid = z.preprocess(
+  (value) => (value === "" || value === null || value === undefined ? undefined : value),
+  z.string().uuid().optional(),
+);
+
 const consentBodySchema = z.object({
-  connectionId: z.string().uuid(),
+  connectionId: optionalUuid,
 });
 
 const tokenRequestSchema = z.discriminatedUnion("grant_type", [
@@ -76,6 +82,10 @@ const revokeRequestSchema = z.object({
 });
 
 function endpointOrigin(c: { req: { url: string } }) {
+  if (env.HYPERLOCALISE_PUBLIC_APP_URL) {
+    return new URL(env.HYPERLOCALISE_PUBLIC_APP_URL).origin;
+  }
+
   return new URL(c.req.url).origin;
 }
 
@@ -238,10 +248,11 @@ export function createCanvaOauthRoutes(): Hono {
       }
 
       const connections = await listCanvaOauthConsentConnections(auth.user.localUserId);
-      const connection = connections.find(
-        (candidate) => candidate.connectionId === parsedBody.data.connectionId,
-      );
-      if (!connection?.enabled) {
+      const selectedConnection = parsedBody.data.connectionId
+        ? connections.find((candidate) => candidate.connectionId === parsedBody.data.connectionId)
+        : undefined;
+
+      if (selectedConnection && !selectedConnection.enabled) {
         return c.redirect(
           buildCanvaOauthRedirect({
             redirectUri: authRequest.redirectUri,
@@ -253,7 +264,10 @@ export function createCanvaOauthRoutes(): Hono {
         );
       }
 
-      if (!hasCapability(connection.role, "provider_credentials:write")) {
+      const organizationId =
+        selectedConnection?.organizationId ?? auth.organization.localOrganizationId;
+      const writeRole = selectedConnection?.role ?? auth.membership.role;
+      if (!hasCapability(writeRole, "provider_credentials:write")) {
         return c.redirect(
           buildCanvaOauthRedirect({
             redirectUri: authRequest.redirectUri,
@@ -265,13 +279,22 @@ export function createCanvaOauthRoutes(): Hono {
         );
       }
 
+      const ensuredConnection = await ensureCanvaConnection({
+        organizationId,
+        userId: auth.user.localUserId,
+        connectionId:
+          selectedConnection && selectedConnection.enabled
+            ? selectedConnection.connectionId
+            : undefined,
+      });
+
       const code = await createCanvaOauthAuthorizationCode({
         clientId: authRequest.clientId,
         redirectUri: authRequest.redirectUri,
         codeChallenge: authRequest.codeChallenge,
         userId: auth.user.localUserId,
-        organizationId: connection.organizationId,
-        connectionId: connection.connectionId,
+        organizationId: ensuredConnection.organizationId,
+        connectionId: ensuredConnection.id,
       });
       deleteCookie(c, CANVA_OAUTH_REQUEST_COOKIE, { path: "/" });
       return c.redirect(

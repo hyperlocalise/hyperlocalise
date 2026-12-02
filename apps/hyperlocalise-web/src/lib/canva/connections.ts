@@ -15,6 +15,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { resolveApiKeyTeamAccessContext } from "@/api/auth/api-key-access";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 
 import {
   generateCanvaConnectionToken,
@@ -31,6 +32,7 @@ import type {
 type CanvaConnectionRow = typeof schema.canvaConnections.$inferSelect;
 
 const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", "jobs:write"];
+const CANVA_OAUTH_CONNECTION_NAME = "Canva";
 
 function serializeConnection(connection: CanvaConnectionRow): CanvaConnectionSummary {
   return {
@@ -322,6 +324,84 @@ export async function getCanvaConnection(input: {
     .limit(1);
 
   return connection ? serializeConnection(connection) : null;
+}
+
+async function createCanvaOAuthApiKey(input: { organizationId: string; userId: string }) {
+  const plainKey = generateApiKey();
+  const [apiKey] = await db
+    .insert(schema.organizationApiKeys)
+    .values({
+      organizationId: input.organizationId,
+      name: CANVA_OAUTH_CONNECTION_NAME,
+      keyHash: hashApiKey(plainKey),
+      keyPrefix: getApiKeyPrefix(plainKey),
+      permissions: [...REQUIRED_API_KEY_PERMISSIONS],
+      createdByUserId: input.userId,
+    })
+    .returning({ id: schema.organizationApiKeys.id });
+
+  if (!apiKey) {
+    throw new Error("canva_api_key_create_failed");
+  }
+
+  return apiKey;
+}
+
+async function replaceUnusableCanvaConnection(input: {
+  connection: CanvaConnectionSummary;
+  userId: string;
+}): Promise<CanvaConnectionSummary> {
+  try {
+    await assertApiKeyUsableForCanva({
+      organizationId: input.connection.organizationId,
+      apiKeyId: input.connection.apiKeyId,
+    });
+    return input.connection;
+  } catch {
+    const apiKey = await createCanvaOAuthApiKey({
+      organizationId: input.connection.organizationId,
+      userId: input.userId,
+    });
+    const replaced = await updateCanvaConnection({
+      organizationId: input.connection.organizationId,
+      userId: input.userId,
+      connectionId: input.connection.id,
+      apiKeyId: apiKey.id,
+    });
+    if (!replaced) {
+      throw new Error("canva_connection_replace_failed");
+    }
+    return replaced;
+  }
+}
+
+export async function ensureCanvaConnection(input: {
+  organizationId: string;
+  userId: string;
+  connectionId?: string;
+}): Promise<CanvaConnectionSummary> {
+  const existing = await listCanvaConnections({ organizationId: input.organizationId });
+  const enabled = input.connectionId
+    ? existing.find((connection) => connection.id === input.connectionId && connection.enabled)
+    : existing.find((connection) => connection.enabled);
+  if (enabled) {
+    return replaceUnusableCanvaConnection({
+      connection: enabled,
+      userId: input.userId,
+    });
+  }
+
+  const apiKey = await createCanvaOAuthApiKey({
+    organizationId: input.organizationId,
+    userId: input.userId,
+  });
+  const created = await createCanvaConnection({
+    organizationId: input.organizationId,
+    userId: input.userId,
+    displayName: CANVA_OAUTH_CONNECTION_NAME,
+    apiKeyId: apiKey.id,
+  });
+  return created.connection;
 }
 
 export async function createCanvaConnection(input: {

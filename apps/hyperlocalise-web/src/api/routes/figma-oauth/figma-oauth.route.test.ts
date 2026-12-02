@@ -57,6 +57,7 @@ const projectFixture = createProjectTestFixture();
 
 const REDIRECT_URI = "https://www.figma.com/apps/oauth/authorized";
 const VERIFIER = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+const publicAppOrigin = new URL(env.HYPERLOCALISE_PUBLIC_APP_URL!).origin;
 
 function pkceChallenge(verifier: string) {
   return createHash("sha256").update(verifier).digest("base64url");
@@ -181,9 +182,9 @@ describe("figmaOauthRoutes", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(
       expect.objectContaining({
-        authorization_endpoint: "http://localhost/api/oauth/figma/authorize",
-        token_endpoint: "http://localhost/api/oauth/figma/token",
-        revocation_endpoint: "http://localhost/api/oauth/figma/revoke",
+        authorization_endpoint: `${publicAppOrigin}/api/oauth/figma/authorize`,
+        token_endpoint: `${publicAppOrigin}/api/oauth/figma/token`,
+        revocation_endpoint: `${publicAppOrigin}/api/oauth/figma/revoke`,
         code_challenge_methods_supported: ["S256"],
         grant_types_supported: ["authorization_code", "refresh_token"],
         token_endpoint_auth_methods_supported: ["none"],
@@ -238,6 +239,21 @@ describe("figmaOauthRoutes", () => {
     const response = await app.request(url);
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({ error: "invalid_client" });
+  });
+
+  it("redirects unauthenticated users to sign-in on the public app origin", async () => {
+    const url = new URL("http://localhost/api/oauth/figma/authorize");
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("client_id", env.FIGMA_OAUTH_CLIENT_ID ?? "");
+    url.searchParams.set("redirect_uri", REDIRECT_URI);
+    url.searchParams.set("code_challenge", pkceChallenge(VERIFIER));
+    url.searchParams.set("code_challenge_method", "S256");
+
+    const response = await app.request(url);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      `${publicAppOrigin}/auth/sign-in?returnTo=%2Fen%2Fconnect%2Ffigma%2Foauth`,
+    );
   });
 
   it("redirects signed-in users to the consent page", async () => {

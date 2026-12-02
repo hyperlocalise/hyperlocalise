@@ -91,6 +91,10 @@ const handoffReadKeyParamSchema = z.object({
 });
 
 function endpointOrigin(c: { req: { url: string } }) {
+  if (env.HYPERLOCALISE_PUBLIC_APP_URL) {
+    return new URL(env.HYPERLOCALISE_PUBLIC_APP_URL).origin;
+  }
+
   return new URL(c.req.url).origin;
 }
 

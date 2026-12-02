@@ -67,6 +67,7 @@ const projectFixture = createProjectTestFixture();
 
 const REDIRECT_URI = "http://localhost:3000/connect/sanity/oauth/callback";
 const VERIFIER = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+const publicAppOrigin = new URL(env.HYPERLOCALISE_PUBLIC_APP_URL!).origin;
 
 function pkceChallenge(verifier: string) {
   return createHash("sha256").update(verifier).digest("base64url");
@@ -157,9 +158,9 @@ describe("sanityOauthRoutes", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(
       expect.objectContaining({
-        authorization_endpoint: "http://localhost/api/oauth/sanity/authorize",
-        token_endpoint: "http://localhost/api/oauth/sanity/token",
-        revocation_endpoint: "http://localhost/api/oauth/sanity/revoke",
+        authorization_endpoint: `${publicAppOrigin}/api/oauth/sanity/authorize`,
+        token_endpoint: `${publicAppOrigin}/api/oauth/sanity/token`,
+        revocation_endpoint: `${publicAppOrigin}/api/oauth/sanity/revoke`,
         code_challenge_methods_supported: ["S256"],
         grant_types_supported: ["authorization_code", "refresh_token"],
         token_endpoint_auth_methods_supported: ["none"],
@@ -264,6 +265,29 @@ describe("sanityOauthRoutes", () => {
     const mismatchResponse = await app.request(mismatch);
     expect(mismatchResponse.status).toBe(400);
     await expect(mismatchResponse.json()).resolves.toEqual({ error: "invalid_request" });
+  });
+
+  it("redirects unauthenticated users to sign-in on the public app origin", async () => {
+    const handoffResponse = await app.request("http://localhost/api/oauth/sanity/handoff", {
+      method: "POST",
+      headers: { Origin: STUDIO_ORIGIN },
+    });
+    const handoff = (await handoffResponse.json()) as { writeKey: string };
+
+    const url = new URL("http://localhost/api/oauth/sanity/authorize");
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("client_id", env.SANITY_OAUTH_CLIENT_ID ?? "");
+    url.searchParams.set("redirect_uri", REDIRECT_URI);
+    url.searchParams.set("code_challenge", pkceChallenge(VERIFIER));
+    url.searchParams.set("code_challenge_method", "S256");
+    url.searchParams.set("state", handoff.writeKey);
+    url.searchParams.set("studio_origin", STUDIO_ORIGIN);
+
+    const response = await app.request(url);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      `${publicAppOrigin}/auth/sign-in?returnTo=%2Fen%2Fconnect%2Fsanity%2Foauth`,
+    );
   });
 
   it("redirects signed-in users to the consent page", async () => {

@@ -21,6 +21,7 @@ import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
 import { CanvaOauthConsentContent } from "./canva-oauth-consent-content";
+import { CanvaOauthConsentPopupShell } from "./canva-oauth-consent-popup-shell";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "connectCanvaOauth");
@@ -35,10 +36,8 @@ export default async function CanvaOauthConsentPage() {
   const connections = await listCanvaOauthConsentConnections(auth.user.localUserId);
 
   return (
-    <CanvaOauthConsentContent
-      hasRequest={Boolean(authRequest)}
-      connections={connections}
-      defaultOrganizationSlug={auth.organization.slug ?? null}
-    />
+    <CanvaOauthConsentPopupShell>
+      <CanvaOauthConsentContent hasRequest={Boolean(authRequest)} connections={connections} />
+    </CanvaOauthConsentPopupShell>
   );
 }

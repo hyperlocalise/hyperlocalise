@@ -47,7 +47,7 @@ vi.mock("@/lib/canva/auth", async (importOriginal) => {
 import { createApp } from "@/api/app";
 import { revokeOrganizationMembershipAccess } from "@/api/auth/workos-sync";
 import type { AppType } from "@/api/typed-app";
-import { createCanvaConnection } from "@/lib/canva/connections";
+import { createCanvaConnection, listCanvaConnections } from "@/lib/canva/connections";
 import {
   CANVA_OAUTH_REQUEST_COOKIE,
   createCanvaOauthAuthorizationRequest,
@@ -66,6 +66,7 @@ const projectFixture = createProjectTestFixture();
 
 const REDIRECT_URI = "https://www.canva.com/apps/oauth/authorized";
 const VERIFIER = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+const publicAppOrigin = new URL(env.HYPERLOCALISE_PUBLIC_APP_URL!).origin;
 
 function pkceChallenge(verifier: string) {
   return createHash("sha256").update(verifier).digest("base64url");
@@ -190,9 +191,9 @@ describe("canvaOauthRoutes", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(
       expect.objectContaining({
-        authorization_endpoint: "http://localhost/api/oauth/canva/authorize",
-        token_endpoint: "http://localhost/api/oauth/canva/token",
-        revocation_endpoint: "http://localhost/api/oauth/canva/revoke",
+        authorization_endpoint: `${publicAppOrigin}/api/oauth/canva/authorize`,
+        token_endpoint: `${publicAppOrigin}/api/oauth/canva/token`,
+        revocation_endpoint: `${publicAppOrigin}/api/oauth/canva/revoke`,
         code_challenge_methods_supported: ["S256"],
         grant_types_supported: ["authorization_code", "refresh_token"],
       }),
@@ -210,6 +211,21 @@ describe("canvaOauthRoutes", () => {
     const response = await app.request(url);
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({ error: "invalid_client" });
+  });
+
+  it("redirects unauthenticated users to sign-in on the public app origin", async () => {
+    const url = new URL("http://localhost/api/oauth/canva/authorize");
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("client_id", env.CANVA_OAUTH_CLIENT_ID ?? "");
+    url.searchParams.set("redirect_uri", REDIRECT_URI);
+    url.searchParams.set("code_challenge", pkceChallenge(VERIFIER));
+    url.searchParams.set("code_challenge_method", "S256");
+
+    const response = await app.request(url);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      `${publicAppOrigin}/auth/sign-in?returnTo=%2Fen%2Fconnect%2Fcanva%2Foauth`,
+    );
   });
 
   it("redirects signed-in users to the consent page", async () => {
@@ -501,6 +517,66 @@ describe("canvaOauthRoutes", () => {
         ),
       );
     expect(leftover.some((token) => token.revokedAt === null)).toBe(false);
+  });
+
+  it("creates a PAT and Canva connection when consent has no connection", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+    const auth = globalThis.__testApiAuthContext!;
+
+    const firstConsent = await app.request("http://localhost/api/oauth/canva/consent", {
+      method: "POST",
+      headers: {
+        cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams().toString(),
+    });
+
+    expect(firstConsent.status).toBe(302);
+    const firstLocation = new URL(firstConsent.headers.get("location") ?? "");
+    expect(firstLocation.searchParams.get("code")).toBeTruthy();
+
+    const created = await listCanvaConnections({
+      organizationId: auth.organization.localOrganizationId,
+    });
+    expect(created).toHaveLength(1);
+    expect(created[0]?.displayName).toBe("Canva");
+    expect(created[0]?.enabled).toBe(true);
+    expect(created[0]?.connectionTokenPrefix).toBeTruthy();
+
+    const [apiKey] = await db
+      .select({
+        name: schema.organizationApiKeys.name,
+        permissions: schema.organizationApiKeys.permissions,
+      })
+      .from(schema.organizationApiKeys)
+      .where(eq(schema.organizationApiKeys.id, created[0]!.apiKeyId))
+      .limit(1);
+    expect(apiKey?.name).toBe("Canva");
+    expect(apiKey?.permissions).toEqual(
+      expect.arrayContaining(["files:read", "files:write", "jobs:read", "jobs:write"]),
+    );
+
+    const secondConsent = await app.request("http://localhost/api/oauth/canva/consent", {
+      method: "POST",
+      headers: {
+        cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams().toString(),
+    });
+
+    expect(secondConsent.status).toBe(302);
+    expect(
+      new URL(secondConsent.headers.get("location") ?? "").searchParams.get("code"),
+    ).toBeTruthy();
+
+    const reused = await listCanvaConnections({
+      organizationId: auth.organization.localOrganizationId,
+    });
+    expect(reused).toHaveLength(1);
+    expect(reused[0]?.id).toBe(created[0]?.id);
   });
 
   it("denies consent when the user cancels", async () => {

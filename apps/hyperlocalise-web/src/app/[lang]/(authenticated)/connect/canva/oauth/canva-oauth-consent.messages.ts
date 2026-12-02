@@ -32,16 +32,37 @@ export const canvaOauthConsentMessages = defineMessages({
     id: "NyPxv6K9eG",
     description: "Error when the Canva OAuth request cookie is missing",
   },
-  noConnections: {
-    defaultMessage:
-      "Create a Canva connection in workspace Integrations first, then return to Canva and try again.",
-    id: "8QmjnmRcNl",
-    description: "Empty state when the user has no Canva connections to authorize",
+  openingPopup: {
+    defaultMessage: "Opening authorization…",
+    id: "brJfTJEd7f",
+    description: "Loading state while the Canva OAuth consent popup opens",
   },
-  openIntegrations: {
-    defaultMessage: "Open Integrations",
-    id: "QO4tHVxQGv",
-    description: "Link to create a Canva connection before OAuth consent",
+  popupHostTitle: {
+    defaultMessage: "Continue in the popup",
+    id: "F8u5YTSukL",
+    description: "Title when Canva OAuth consent opened in a centered popup window",
+  },
+  popupHostDescription: {
+    defaultMessage:
+      "Hyperlocalise opened a centered window for you to review access. Complete sign-in and consent there, then return to Canva.",
+    id: "8Ozd8hZ3KJ",
+    description: "Instructions when Canva OAuth runs in a popup window",
+  },
+  canvaLogoAlt: {
+    defaultMessage: "Canva",
+    id: "TAy0xKjrsK",
+    description: "Alt text for the Canva mark on the OAuth consent page",
+  },
+  hyperlocaliseLogoAlt: {
+    defaultMessage: "Hyperlocalise",
+    id: "RFdKNL90NT",
+    description: "Alt text for the Hyperlocalise mark on the Canva OAuth consent page",
+  },
+  autoCreateHint: {
+    defaultMessage:
+      "Hyperlocalise will create a Canva connection in your active workspace when you allow access.",
+    id: "MqZZ4+OoqJ",
+    description: "Hint on Canva OAuth consent when no existing connection is selected",
   },
   connectionLabel: {
     defaultMessage: "Workspace connection",
