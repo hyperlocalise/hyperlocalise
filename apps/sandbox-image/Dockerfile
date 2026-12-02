@@ -62,10 +62,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 # (HYPERLOCALISE_VERSION: apps/hyperlocalise-web/src/lib/translation/sandbox-cli-version.ts)
 # Pin the patch. `latest-v24.x` does not change the Dockerfile text, so Docker
 # keeps an older Node layer across security releases.
-ARG NODE_VERSION=24.22.1
+ARG NODE_VERSION=24.23.0
 ARG RIPGREP_VERSION=15.2.0
 ARG HYPERLOCALISE_VERSION=1.15.0
-ARG PLAYWRIGHT_VERSION=1.63.0
+ARG PLAYWRIGHT_VERSION=1.65.2
 # Optional pin; omit / leave empty to install the latest Volta release.
 ARG VOLTA_VERSION=
 # Matches MANAGED_BROWSER_RUNTIME_DIR in capture-screenshot.ts (web wiring later).
