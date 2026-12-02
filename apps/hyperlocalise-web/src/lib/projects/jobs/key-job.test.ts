@@ -51,6 +51,22 @@ describe("keyJobInputPayload", () => {
       sourceLocale: "en-US",
       targetLocales: ["de-DE"],
     });
+    expect(
+      keyJobInputPayload({
+        sourceLocale: "en-US",
+        targetLocales: ["de-DE"],
+        tags: ["web"],
+        branch: "release",
+      }),
+    ).toEqual({ sourceLocale: "en-US", targetLocales: ["de-DE"], branch: "release" });
+    expect(
+      keyJobInputPayload({
+        sourceLocale: "en-US",
+        targetLocales: ["de-DE"],
+        tags: ["web"],
+        branch: "main",
+      }),
+    ).toEqual({ sourceLocale: "en-US", targetLocales: ["de-DE"] });
   });
 });
 

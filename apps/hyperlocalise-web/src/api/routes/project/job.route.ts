@@ -766,6 +766,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               );
             case "no_strings_matched":
             case "too_many_strings":
+            case "mixed_branches":
               return badRequestResponse(
                 c,
                 added.error.code,

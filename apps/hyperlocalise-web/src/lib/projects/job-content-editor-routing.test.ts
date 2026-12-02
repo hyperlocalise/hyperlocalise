@@ -209,6 +209,24 @@ describe("key jobs", () => {
     expect(url.searchParams.has("queueFilter")).toBe(false);
   });
 
+  it("opens the editor on the branch the job's strings are on", () => {
+    const onBranch = {
+      ...keyJob,
+      inputPayload: { sourceLocale: "en-US", targetLocales: ["fr-FR"], branch: "release" },
+    };
+    const url = new URL(
+      buildJobContentEditorHref("acme", "project 1", onBranch)!,
+      "https://app.test",
+    );
+    expect(url.searchParams.get("branch")).toBe("release");
+    expect(
+      new URL(
+        buildJobContentEditorHref("acme", "project 1", keyJob)!,
+        "https://app.test",
+      ).searchParams.has("branch"),
+    ).toBe(false);
+  });
+
   it("does not open string jobs", () => {
     expect(canOpenJobContentEditor({ ...keyJob, type: "string" })).toBe(false);
   });

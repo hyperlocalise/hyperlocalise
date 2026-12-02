@@ -166,6 +166,7 @@ export function hashPublicJobRequest(payload: CreatePublicJobBody) {
             stringIds: sorted(payload.keysInput.stringIds),
             keys: sorted(payload.keysInput.keys),
             tags: sorted(payload.keysInput.tags),
+            branch: payload.keysInput.branch,
           },
         }
       : payload.type === "string"

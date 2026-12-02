@@ -26,9 +26,15 @@ import { maxKeyJobStrings, type KeysTranslationJobInput } from "@/api/routes/pro
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import {
+  DEFAULT_PROJECT_BRANCH_NAME,
+  resolvedProjectBranchName,
+} from "@/lib/projects/branches/project-branch-name";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 
-export type KeyJobSelectionError = { code: "no_strings_matched" | "too_many_strings" };
+export type KeyJobSelectionError = {
+  code: "no_strings_matched" | "too_many_strings" | "mixed_branches";
+};
 
 /** Thrown inside a create transaction so the job is rolled back with its keys. */
 export class KeyJobSelectionFailure extends Error {
@@ -40,6 +46,7 @@ export class KeyJobSelectionFailure extends Error {
 export const keyJobSelectionMessages: Record<KeyJobSelectionError["code"], string> = {
   no_strings_matched: "No visible strings in the project's files match the selection",
   too_many_strings: `A key job holds at most ${maxKeyJobStrings.toLocaleString("en-US")} strings`,
+  mixed_branches: "A key job holds strings from one branch only",
 };
 
 function withoutWorkflowTaskStep(metadata: Record<string, string>) {
@@ -53,14 +60,31 @@ export function keyJobInputPayload(input: KeysTranslationJobInput) {
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
     ...(input.overwriteUnapproved ? { overwriteUnapproved: true } : {}),
+    ...(input.branch && resolvedProjectBranchName(input.branch) !== DEFAULT_PROJECT_BRANCH_NAME
+      ? { branch: resolvedProjectBranchName(input.branch) }
+      : {}),
     // A key job is a proofread task, so it never carries another step's name.
     ...(input.metadata ? { metadata: withoutWorkflowTaskStep(input.metadata) } : {}),
   };
 }
 
+/** The branch a key job's strings are on, from its stored input; the default branch if none. */
+export function keyJobBranch(inputPayload: unknown) {
+  const branch =
+    typeof inputPayload === "object" && inputPayload !== null && "branch" in inputPayload
+      ? (inputPayload as { branch?: unknown }).branch
+      : null;
+  return resolvedProjectBranchName(typeof branch === "string" ? branch : null);
+}
+
 /**
  * Links the selected visible strings of the project's files to a new key job. Hidden strings
  * are left out, as translation jobs skip them, and so are strings in no file.
+ *
+ * Every branch has its own copy of a file's strings, and the content editor shows one branch at
+ * a time, so a key job holds strings of one branch. Keys and tags are matched on the asked
+ * branch (the default branch when none is given). Picked string ids already name their branch:
+ * they must all be on one, and the job records it.
  */
 export async function insertKeyJobKeys(
   tx: DatabaseTransaction,
@@ -68,13 +92,17 @@ export async function insertKeyJobKeys(
     organizationId: string;
     projectId: string;
     jobId: string;
-    selection: Pick<KeysTranslationJobInput, "stringIds" | "keys" | "tags">;
+    selection: Pick<KeysTranslationJobInput, "stringIds" | "keys" | "tags" | "branch">;
   },
 ): Promise<Result<number, KeyJobSelectionError>> {
   const keys = schema.projectTranslationKeys;
   const { stringIds, keys: keyNames, tags } = input.selection;
+  const askedBranch = input.selection.branch
+    ? resolvedProjectBranchName(input.selection.branch)
+    : null;
+  const branchFilter = askedBranch ?? (stringIds ? null : DEFAULT_PROJECT_BRANCH_NAME);
   const rows = await tx
-    .select({ id: keys.id })
+    .select({ id: keys.id, branchName: keys.branchName })
     .from(keys)
     .where(
       and(
@@ -83,6 +111,7 @@ export async function insertKeyJobKeys(
         eq(keys.isHidden, false),
         // The content editor only shows strings that belong to a file.
         isNotNull(keys.repositorySourceFileId),
+        branchFilter ? eq(keys.branchName, branchFilter) : undefined,
         stringIds ? inArray(keys.id, stringIds) : undefined,
         keyNames ? inArray(keys.key, keyNames) : undefined,
         tags ? arrayContains(keys.tags, tags) : undefined,
@@ -96,10 +125,25 @@ export async function insertKeyJobKeys(
   if (rows.length > maxKeyJobStrings) {
     return err({ code: "too_many_strings" });
   }
+  const branches = new Set(rows.map((row) => row.branchName));
+  if (branches.size > 1) {
+    return err({ code: "mixed_branches" });
+  }
 
   await tx
     .insert(schema.translationJobKeys)
     .values(rows.map((row) => ({ jobId: input.jobId, translationKeyId: row.id })));
+
+  // Picked string ids on another branch: record it, so the job opens the editor on it.
+  const [branch] = branches;
+  if (!askedBranch && branch && branch !== DEFAULT_PROJECT_BRANCH_NAME) {
+    await updateJobs(tx, {
+      set: {
+        inputPayload: sql`coalesce(${schema.jobs.inputPayload}, '{}'::jsonb) || jsonb_build_object('branch', ${branch}::text)`,
+      },
+      where: eq(schema.jobs.id, input.jobId),
+    });
+  }
   return ok(rows.length);
 }
 
@@ -121,6 +165,27 @@ export async function listProjectKeyTags(organizationId: string, projectId: stri
   return rows.map((row) => row.tag);
 }
 
+/**
+ * The branch an open key job's strings are on: the branch it records, or for a job made before
+ * key jobs recorded one, the branch of the strings it already holds.
+ */
+async function keyJobStringsBranch(tx: DatabaseTransaction, jobId: string, inputPayload: unknown) {
+  const recorded = keyJobBranch(inputPayload);
+  if (recorded !== DEFAULT_PROJECT_BRANCH_NAME) {
+    return recorded;
+  }
+  const [held] = await tx
+    .select({ branchName: schema.projectTranslationKeys.branchName })
+    .from(schema.translationJobKeys)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.translationJobKeys.translationKeyId),
+    )
+    .where(eq(schema.translationJobKeys.jobId, jobId))
+    .limit(1);
+  return held?.branchName ?? DEFAULT_PROJECT_BRANCH_NAME;
+}
+
 export type AddKeyJobStringsError =
   | KeyJobSelectionError
   | { code: "job_not_found" | "not_key_job" | "job_not_open" };
@@ -140,7 +205,11 @@ export async function addKeyJobStrings(input: {
   return db
     .transaction(async (tx): Promise<Result<number, AddKeyJobStringsError>> => {
       const [job] = await tx
-        .select({ status: schema.jobs.status, type: schema.translationJobDetails.type })
+        .select({
+          status: schema.jobs.status,
+          type: schema.translationJobDetails.type,
+          inputPayload: schema.jobs.inputPayload,
+        })
         .from(schema.jobs)
         .leftJoin(
           schema.translationJobDetails,
@@ -177,6 +246,8 @@ export async function addKeyJobStrings(input: {
             eq(keys.projectId, input.projectId),
             eq(keys.isHidden, false),
             isNotNull(keys.repositorySourceFileId),
+            // Only strings of the branch the job is on.
+            eq(keys.branchName, await keyJobStringsBranch(tx, input.jobId, job.inputPayload)),
             inArray(keys.id, input.stringIds),
           ),
         );

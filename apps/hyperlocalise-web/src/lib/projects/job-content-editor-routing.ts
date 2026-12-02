@@ -20,6 +20,7 @@ import {
   contentEditorWorkspaceQueueAdvancedParam,
   serializeAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { isWaitingTask } from "@/lib/projects/jobs/person-task";
 import { resolveJobProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
@@ -115,6 +116,11 @@ export function buildJobContentEditorHref(
     const targetLocale = getInputPayloadStringArray(job, "targetLocales")[0];
     if (targetLocale) {
       params.set("locale", targetLocale);
+    }
+    // The job's strings are on one branch; the editor shows the default branch without this.
+    const branch = getInputPayloadString(job, "branch");
+    if (branch && branch !== DEFAULT_PROJECT_BRANCH_NAME) {
+      params.set("branch", branch);
     }
     // Every string of the job, so people can translate as well as review.
     params.set(

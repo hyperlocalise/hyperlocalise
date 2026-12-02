@@ -97,6 +97,11 @@ export const keysTranslationJobInputSchema = z
     tags: z.array(keyTagSchema).min(1).max(maxKeyJobTags).optional(),
     /** AI translation only: also replace translations that are not approved yet. */
     overwriteUnapproved: z.boolean().optional(),
+    /**
+     * The branch whose strings `keys` and `tags` match; the default branch when omitted. Picked
+     * `stringIds` are on their own branch, which must then be this one when it is given.
+     */
+    branch: fileJobBranchSchema.optional(),
   })
   .refine(
     (input) =>
