@@ -300,3 +300,59 @@ func TestProjectQaReportPassesQualityThrough(t *testing.T) {
 	require.True(t, response.Reports[0].Summary.EstimationIncomplete)
 	require.Equal(t, "legal", response.Reports[0].Summary.QualityDomain)
 }
+
+func TestValidQaPolicyNormalizesLocaleOverrides(t *testing.T) {
+	checks := make(map[string]qaCheckSetting, len(qaPolicyCheckTypes))
+	for key := range qaPolicyCheckTypes {
+		checks[key] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	}
+	checks["character_case_mismatch"] = qaCheckSetting{
+		Enabled:  true,
+		Severity: "warning",
+		Locales:  map[string]qaCheckLocaleSetting{" ja_JP ": {Enabled: false, Severity: "warning"}},
+	}
+	require.True(t, validQaPolicy(checks))
+	require.Equal(t, map[string]qaCheckLocaleSetting{"ja-jp": {Enabled: false, Severity: "warning"}}, checks["character_case_mismatch"].Locales)
+	require.False(t, checks["character_case_mismatch"].forLocale("ja-JP").Enabled)
+	require.True(t, checks["character_case_mismatch"].forLocale("fr-FR").Enabled)
+
+	checks["character_case_mismatch"] = qaCheckSetting{
+		Enabled:  true,
+		Severity: "warning",
+		Locales:  map[string]qaCheckLocaleSetting{"ja-JP": {Enabled: true, Severity: "fatal"}},
+	}
+	require.False(t, validQaPolicy(checks))
+
+	checks["character_case_mismatch"] = qaCheckSetting{
+		Enabled:  true,
+		Severity: "warning",
+		Locales:  map[string]qaCheckLocaleSetting{"  ": {Enabled: true, Severity: "warning"}},
+	}
+	require.False(t, validQaPolicy(checks))
+}
+
+func TestQaCheckSettingMustFix(t *testing.T) {
+	no := false
+	yes := true
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "error"}.mustFix("fr-FR"), "nil dismissible reads as dismissible")
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &yes}.mustFix("fr-FR"))
+	require.False(t, qaCheckSetting{Enabled: true, Severity: "warning", Dismissible: &no}.mustFix("fr-FR"))
+	require.True(t, qaCheckSetting{Enabled: true, Severity: "error", Dismissible: &no}.mustFix("fr-FR"))
+
+	setting := qaCheckSetting{
+		Enabled:     true,
+		Severity:    "error",
+		Dismissible: &no,
+		Locales:     map[string]qaCheckLocaleSetting{"ja-jp": {Enabled: true, Severity: "warning"}},
+	}
+	require.False(t, setting.mustFix("ja_JP"))
+	require.True(t, setting.mustFix("de-DE"))
+}
+
+func TestQaCheckSettingRoundTripsNewFields(t *testing.T) {
+	raw := []byte(`{"length":{"enabled":true,"severity":"error","dismissible":false,"locales":{"de-de":{"enabled":false,"severity":"warning"}}}}`)
+	checks := qaChecksFromPolicy(raw)
+	encoded, err := json.Marshal(checks["length"])
+	require.NoError(t, err)
+	require.JSONEq(t, `{"enabled":true,"severity":"error","dismissible":false,"locales":{"de-de":{"enabled":false,"severity":"warning"}}}`, string(encoded))
+}

@@ -36,6 +36,12 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description:
       "Error shown when a translator declines to save past failing QA Error checks, or a bulk save hits them",
   },
+  qaMustFixSave: {
+    defaultMessage: "These QA checks must be fixed before saving: {checks}",
+    id: "oUPiaWLA28",
+    description:
+      "Error shown when a save hits QA checks the project marks must fix, which a translator cannot save past",
+  },
   qaValidationRequired: {
     defaultMessage: "QA validation is unavailable. Try saving again.",
     id: "4n7Lcs2Egh",

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixture";
@@ -30,6 +30,7 @@ import {
   qaProjectPartialMswHandlers,
   qaProjectRunErrorMswHandlers,
   qaProjectRunningMswHandlers,
+  qaProjectStalledMswHandlers,
   qaProjectSettingsErrorMswHandlers,
   qaProjectUnsupportedMswHandlers,
 } from "@/components/qa/qa-msw-handlers";
@@ -149,6 +150,30 @@ export const Running: Story = {
     await expect(
       canvas.getByText("Checking translations… Results will refresh when the scan finishes."),
     ).toBeInTheDocument();
+    await expect(canvas.getByText(/^Started /)).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Stop scan" })).toBeEnabled();
+  },
+};
+
+export const Stalled: Story = {
+  parameters: {
+    msw: {
+      handlers: qaProjectStalledMswHandlers,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("This scan isn’t making progress")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Running…" })).toBeDisabled();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Stop scan" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Stop this scan?" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Stop scan" }));
+
+    await expect(
+      await canvas.findByRole("heading", { name: "QA scan stopped" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Run scan again" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Run QA check" })).toBeEnabled();
   },
 };
 
@@ -312,28 +337,35 @@ export const History: Story = {
 export const Settings: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Check settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await expect(dialog.getByRole("switch", { name: "Daily scan" })).toBeChecked();
-    await expect(dialog.getByText(/Scan this project once a day/)).toBeInTheDocument();
-    await expect(dialog.getByText(/project QA scans when enabled/)).toBeInTheDocument();
+    await expect(dialog.getByRole("tab", { name: "Checks" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await expect(
-      dialog.getByText("Error: ask the translator to confirm before saving or approving."),
+      dialog.getByText(/checks the translation against the project.s uploaded guidelines/),
     ).toBeInTheDocument();
-    const guidelines = within(dialog.getByRole("group", { name: "Guidelines" }));
-    await expect(guidelines.getByRole("button", { name: "Warning" })).toHaveAttribute(
+    await expect(
+      dialog.getByText("Blocking: the translator confirms before saving or approving."),
+    ).toBeInTheDocument();
+    const guidelines = within(dialog.getByRole("group", { name: "Level for Guidelines" }));
+    await expect(guidelines.getByRole("button", { name: "Off" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await expect(dialog.getByRole("button", { name: "Save changes" })).toBeDisabled();
     await userEvent.click(
-      within(dialog.getByRole("group", { name: "Numbers" })).getByRole("button", { name: "Off" }),
+      within(dialog.getByRole("group", { name: "Level for Numbers" })).getByRole("button", {
+        name: "Warning",
+      }),
     );
-    await userEvent.click(guidelines.getByRole("button", { name: "Error" }));
-    await expect(guidelines.getByRole("button", { name: "Error" })).toHaveAttribute(
+    await userEvent.click(guidelines.getByRole("button", { name: "Blocking" }));
+    await expect(guidelines.getByRole("button", { name: "Blocking" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+    await expect(dialog.getByText("2 unsaved changes")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(within(canvasElement.ownerDocument.body).queryByRole("dialog")).toBeNull(),
@@ -341,18 +373,47 @@ export const Settings: Story = {
   },
 };
 
+export const SettingsMustFix: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+    await expect(dialog.queryByText("Must fix")).not.toBeInTheDocument();
+    const dismissible = dialog.getAllByRole("checkbox", { name: "Translators can dismiss" });
+    await userEvent.click(dismissible[0]!);
+    await expect(await dialog.findByText("Must fix")).toBeInTheDocument();
+    await expect(dialog.getByText("1 must fix")).toBeInTheDocument();
+  },
+};
+
+export const SettingsScoreAndSchedule: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("tab", { name: "Quality score" }));
+    await userEvent.click(dialog.getByRole("switch", { name: "Score scans" }));
+    await expect(await dialog.findByText(/score 98.6, which passes at 95/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
+    await expect(dialog.getByRole("switch", { name: "Daily scan" })).toBeChecked();
+    await expect(dialog.getByText(/Scan this project once a day/)).toBeInTheDocument();
+  },
+};
+
 export const SettingsDiscardOnCancel: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Check settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     let dialog = within(await body.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
     await userEvent.click(dialog.getByRole("switch", { name: "Daily scan" }));
     await expect(dialog.getByRole("switch", { name: "Daily scan" })).not.toBeChecked();
     await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
-    await userEvent.click(canvas.getByRole("button", { name: "Check settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     dialog = within(await body.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
     await expect(dialog.getByRole("switch", { name: "Daily scan" })).toBeChecked();
   },
 };
@@ -364,11 +425,14 @@ export const SettingsLocked: Story = {
     },
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByRole("button", { name: "Check settings" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "QA settings" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Check settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await expect(dialog.getByRole("switch", { name: "Daily scan" })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
+    await expect(dialog.getByRole("switch", { name: "Daily scan" })).toHaveAttribute(
+      "data-disabled",
+    );
     await expect(
       dialog.getByText("You don't have permission to change these settings."),
     ).toBeInTheDocument();
@@ -383,9 +447,10 @@ export const SettingsError: Story = {
     },
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByRole("button", { name: "Check settings" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Check settings" }));
+    await expect(await canvas.findByRole("button", { name: "QA settings" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
     await userEvent.click(dialog.getByRole("switch", { name: "Daily scan" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     await expect(

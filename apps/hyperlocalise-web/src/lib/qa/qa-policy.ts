@@ -13,7 +13,23 @@
 import type { TranslationQaCheck, TranslationQaCheckType, TranslationQaSeverity } from "./types";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
-export type QaCheckSetting = { enabled: boolean; severity: TranslationQaSeverity };
+/** A check's level: off, or on as a warning or a blocking error. */
+export type QaCheckLevel = { enabled: boolean; severity: TranslationQaSeverity };
+
+/**
+ * One check's rule. go-svc keeps the same shape (`qaCheckSetting` in
+ * apps/go-svc/qa-report-project.go).
+ */
+export type QaCheckSetting = QaCheckLevel & {
+  /**
+   * Whether a translator may save past a blocking finding and ignore it. Missing reads as true.
+   * Off makes the check must fix: the editor will not save, the translator cannot ignore the
+   * finding, and a task with an open finding cannot be marked done. Managers still can.
+   */
+  dismissible?: boolean;
+  /** Replaces `enabled` and `severity` for the target locales it names (normalized). */
+  locales?: Record<string, QaCheckLevel>;
+};
 export type QaCheckPolicy = Record<TranslationQaCheckType, QaCheckSetting>;
 
 export const DEFAULT_QA_POLICY: QaCheckPolicy = {
@@ -38,11 +54,90 @@ export function resolveQaPolicy(policy?: Partial<QaCheckPolicy> | null): QaCheck
   return { ...DEFAULT_QA_POLICY, ...policy };
 }
 
+/** Matches `normalizeQaLocale` in apps/go-svc/qa-report-project.go. */
+export function normalizeQaLocale(locale: string) {
+  return locale.trim().replaceAll("_", "-").toLowerCase();
+}
+
+/** The check's level for one target locale. */
+export function qaCheckLevelForLocale(setting: QaCheckSetting, locale: string): QaCheckLevel {
+  const override = setting.locales?.[normalizeQaLocale(locale)];
+  return override
+    ? { enabled: override.enabled, severity: override.severity }
+    : { enabled: setting.enabled, severity: setting.severity };
+}
+
+export function isQaCheckDismissible(setting: QaCheckSetting) {
+  return setting.dismissible !== false;
+}
+
+/** Blocking for this locale and not dismissible. */
+export function isQaCheckMustFix(setting: QaCheckSetting, locale: string) {
+  const level = qaCheckLevelForLocale(setting, locale);
+  return level.enabled && level.severity === "error" && !isQaCheckDismissible(setting);
+}
+
+/** The policy as one locale sees it, with its overrides applied and no `locales` left. */
+export function qaPolicyForLocale(policy: QaCheckPolicy, locale: string): QaCheckPolicy {
+  return Object.fromEntries(
+    Object.entries(policy).map(([checkType, setting]) => [
+      checkType,
+      {
+        ...qaCheckLevelForLocale(setting, locale),
+        ...(setting.dismissible === undefined ? {} : { dismissible: setting.dismissible }),
+      },
+    ]),
+  ) as QaCheckPolicy;
+}
+
+/**
+ * The checks to run when one pass covers several locales: a check runs if any locale has it on.
+ * Callers drop or re-level each result with `applyQaPolicyForLocale`.
+ */
+export function qaPolicyForAnyLocale(policy: QaCheckPolicy): QaCheckPolicy {
+  return Object.fromEntries(
+    Object.entries(policy).map(([checkType, setting]) => {
+      const levels = [setting, ...Object.values(setting.locales ?? {})];
+      const enabled = levels.filter((level) => level.enabled);
+      return [
+        checkType,
+        {
+          enabled: enabled.length > 0,
+          severity: enabled.some((level) => level.severity === "error")
+            ? "error"
+            : setting.severity,
+          ...(setting.dismissible === undefined ? {} : { dismissible: setting.dismissible }),
+        },
+      ];
+    }),
+  ) as QaCheckPolicy;
+}
+
+/** Number of locales with their own level, across every check. */
+export function countQaLocaleOverrides(setting: QaCheckSetting) {
+  return Object.keys(setting.locales ?? {}).length;
+}
+
 export function applyQaPolicy(checks: readonly TranslationQaCheck[], policy: QaCheckPolicy) {
   return checks.flatMap((check) => {
     const setting = policy[check.checkType];
     if (!setting?.enabled) return [];
     return [{ ...check, severity: setting.severity }];
+  });
+}
+
+/** Drops a finding its locale turns off and gives it the locale's severity. */
+export function applyQaPolicyForLocale<T extends { checkType: string; severity: string }>(
+  findings: readonly T[],
+  policy: QaCheckPolicy,
+  locale: (finding: T) => string,
+): T[] {
+  return findings.flatMap((finding) => {
+    const setting = policy[finding.checkType as TranslationQaCheckType];
+    if (!setting) return [finding];
+    const level = qaCheckLevelForLocale(setting, locale(finding));
+    if (!level.enabled) return [];
+    return [{ ...finding, severity: level.severity }];
   });
 }
 
@@ -58,6 +153,7 @@ const EDITOR_CHECK_TYPES: Record<string, TranslationQaCheckType> = {
   length: "length",
 };
 
+/** Pass a locale's policy (`qaPolicyForLocale`): the editor checks one locale at a time. */
 export function applyEditorQaPolicy(
   checks: readonly ContentEditorFormatCheck[],
   policy: QaCheckPolicy,
@@ -80,8 +176,13 @@ export function applyEditorQaPolicy(
     const setting = policy[type];
     if (!setting?.enabled) return [];
     if (check.status === "pass") return [check];
+    const blocking = setting.severity === "error";
     return [
-      { ...check, status: setting.severity === "error" ? ("fail" as const) : ("warn" as const) },
+      {
+        ...check,
+        status: blocking ? ("fail" as const) : ("warn" as const),
+        ...(blocking && !isQaCheckDismissible(setting) ? { mustFix: true } : {}),
+      },
     ];
   });
 }

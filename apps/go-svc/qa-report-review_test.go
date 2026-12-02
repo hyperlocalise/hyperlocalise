@@ -336,3 +336,48 @@ func TestQaReportWorkspaceFindingsKeepKeyGroupsTogether(t *testing.T) {
 	}
 	require.Equal(t, []string{"b-mixed:error", "b-mixed:warning", "a-warning-only:warning"}, got)
 }
+
+func TestQaReportReviewMustFixFindingNeedsManager(t *testing.T) {
+	for _, tc := range []struct {
+		role   string
+		status int
+	}{
+		{role: "translator", status: http.StatusForbidden},
+		{role: "localization_manager", status: http.StatusOK},
+	} {
+		t.Run(tc.role, func(t *testing.T) {
+			api, scope := qaReportTestAPI(t, tc.role)
+			scope.MustTeam(t, "default", "Default", "member")
+			_, err := scope.Pool.Exec(t.Context(), `update projects
+                set qa_check_policy = qa_check_policy || '{"not_localized":{"enabled":true,"severity":"error","dismissible":false}}'::jsonb
+                where id = $1`, scope.ProjectID)
+			require.NoError(t, err)
+			runID := mustQaRun(t, scope, scope.ProjectID, "succeeded", 1, 1, 0)
+			findingID := mustQaFinding(t, scope, runID, scope.ProjectID, "must-fix")
+
+			rec := qaReportRequest(api, scope, http.MethodPatch,
+				scope.OrgPath("/qa-reports/findings/"+findingID),
+				`{"status":"ignored","reason":"Looks fine"}`)
+			require.Equal(t, tc.status, rec.Code, rec.Body.String())
+			if tc.status == http.StatusForbidden {
+				require.Contains(t, rec.Body.String(), "qa_finding_must_fix")
+			}
+		})
+	}
+}
+
+func TestQaReportReviewMustFixFollowsLocaleLevel(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "translator")
+	scope.MustTeam(t, "default", "Default", "member")
+	_, err := scope.Pool.Exec(t.Context(), `update projects
+        set qa_check_policy = qa_check_policy || '{"not_localized":{"enabled":true,"severity":"error","dismissible":false,"locales":{"de-de":{"enabled":true,"severity":"warning"}}}}'::jsonb
+        where id = $1`, scope.ProjectID)
+	require.NoError(t, err)
+	runID := mustQaRun(t, scope, scope.ProjectID, "succeeded", 1, 1, 0)
+	findingID := mustQaFinding(t, scope, runID, scope.ProjectID, "warning-in-german")
+
+	rec := qaReportRequest(api, scope, http.MethodPatch,
+		scope.OrgPath("/qa-reports/findings/"+findingID),
+		`{"status":"ignored","reason":"Looks fine"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}

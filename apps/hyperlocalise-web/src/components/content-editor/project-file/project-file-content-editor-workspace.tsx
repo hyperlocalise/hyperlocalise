@@ -66,7 +66,13 @@ import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
-import { applyEditorQaPolicy, DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import {
+  applyEditorQaPolicy,
+  DEFAULT_QA_POLICY,
+  qaCheckLevelForLocale,
+  qaPolicyForLocale,
+  type QaCheckPolicy,
+} from "@/lib/qa/qa-policy";
 import {
   fetchEditorGuidelineChecks,
   fetchEditorGuidelineExplain,
@@ -644,7 +650,7 @@ export function ProjectFileContentEditorWorkspace({
           },
           ...applyEditorQaPolicy(
             glossaryFormatChecksForSegment(segment.sourceText, value, glossaryTerms, intl),
-            qaPolicy,
+            qaPolicyForLocale(qaPolicy, segment.targetLocale),
           ),
         ];
       }
@@ -653,7 +659,7 @@ export function ProjectFileContentEditorWorkspace({
         ...validation.value,
         ...applyEditorQaPolicy(
           glossaryFormatChecksForSegment(segment.sourceText, value, glossaryTerms, intl),
-          qaPolicy,
+          qaPolicyForLocale(qaPolicy, segment.targetLocale),
         ),
       ];
     },
@@ -682,12 +688,12 @@ export function ProjectFileContentEditorWorkspace({
           segmentId: segment.id,
           label: intl.formatMessage(contentEditorGuidelineCheckMessages.label),
           limitMessage: intl.formatMessage(contentEditorGuidelineCheckMessages.limitReached),
-          severity: qaPolicy.guideline.severity,
+          severity: qaCheckLevelForLocale(qaPolicy.guideline, segment.targetLocale).severity,
           signal: options?.signal,
         },
         goSvcClient,
       ),
-    [goSvcClient, intl, organizationSlug, projectId, qaPolicy.guideline.severity, sourceLocale],
+    [goSvcClient, intl, organizationSlug, projectId, qaPolicy.guideline, sourceLocale],
   );
   const runGuidelineExplain = useCallback(
     async (
@@ -708,12 +714,12 @@ export function ProjectFileContentEditorWorkspace({
           label: intl.formatMessage(contentEditorGuidelineCheckMessages.label),
           checkId: check.id,
           passageId: check.passageId,
-          severity: qaPolicy.guideline.severity,
+          severity: qaCheckLevelForLocale(qaPolicy.guideline, segment.targetLocale).severity,
           signal: options?.signal,
         },
         goSvcClient,
       ),
-    [goSvcClient, intl, organizationSlug, projectId, qaPolicy.guideline.severity, sourceLocale],
+    [goSvcClient, intl, organizationSlug, projectId, qaPolicy.guideline, sourceLocale],
   );
   const router = useRouter();
   const [keyTask, setKeyTask] = useState<{ stringIds: string[]; onSaved: () => void } | null>(null);
@@ -800,6 +806,7 @@ export function ProjectFileContentEditorWorkspace({
         }
         policy = policyResult.data.settings.checks;
       }
+      policy = qaPolicyForLocale(policy, locale);
       const validation = await fetchCatSegmentValidation(
         {
           sourceText: segment.sourceText,
@@ -859,6 +866,15 @@ export function ProjectFileContentEditorWorkspace({
       { allowOverride = true }: { allowOverride?: boolean } = {},
     ) => {
       if (failures.length === 0) return;
+      const mustFix = failures.filter((check) => check.mustFix);
+      if (mustFix.length > 0) {
+        // A must-fix check has no save-anyway: only fixing the translation clears it.
+        throw new Error(
+          intl.formatMessage(projectFileCatWorkspaceMessages.qaMustFixSave, {
+            checks: [...new Set(mustFix.map((check) => check.label))].join(", "),
+          }),
+        );
+      }
       if (allowOverride && (await confirmQaSaveOverride(failures))) return;
       throw new Error(
         intl.formatMessage(projectFileCatWorkspaceMessages.qaBlockedSave, {
@@ -1941,11 +1957,15 @@ export function ProjectFileContentEditorWorkspace({
                             validateFormat,
                             runQaChecks: taskScoped ? undefined : runQaChecks,
                             runGuidelineCheck:
-                              isNativeProject && qaPolicy.guideline.enabled && !taskScoped
+                              isNativeProject &&
+                              qaCheckLevelForLocale(qaPolicy.guideline, targetLocale).enabled &&
+                              !taskScoped
                                 ? runGuidelineCheck
                                 : undefined,
                             runGuidelineExplain:
-                              isNativeProject && qaPolicy.guideline.enabled && !taskScoped
+                              isNativeProject &&
+                              qaCheckLevelForLocale(qaPolicy.guideline, targetLocale).enabled &&
+                              !taskScoped
                                 ? runGuidelineExplain
                                 : undefined,
                             lookupSegmentConcordance,

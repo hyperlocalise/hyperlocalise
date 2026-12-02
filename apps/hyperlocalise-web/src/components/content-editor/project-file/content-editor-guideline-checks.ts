@@ -17,7 +17,7 @@ import type {
   GuidelineCheckFinding,
   GuidelineCheckResult,
 } from "@/lib/go-svc/go-svc-guidelines-api";
-import type { QaCheckSetting } from "@/lib/qa/qa-policy";
+import { isQaCheckDismissible, type QaCheckSetting } from "@/lib/qa/qa-policy";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 export const EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS = 1_500;
@@ -129,6 +129,7 @@ export function qaSaveBlockingChecks(
   scope: { text: string; locale: string; guideline: QaCheckSetting },
 ): ContentEditorFormatCheck[] {
   const guidelineBlocks = scope.guideline.enabled && scope.guideline.severity === "error";
+  const guidelineMustFix = guidelineBlocks && !isQaCheckDismissible(scope.guideline);
   const reportedGuidelineFailures = guidelineBlocks
     ? reportedChecks.filter(
         (check) =>
@@ -138,7 +139,12 @@ export function qaSaveBlockingChecks(
           check.appliesToLocale === scope.locale,
       )
     : [];
-  return [...checks, ...reportedGuidelineFailures].filter((check) => check.status === "fail");
+  return [
+    ...checks,
+    ...reportedGuidelineFailures.map((check) =>
+      guidelineMustFix ? { ...check, mustFix: true } : check,
+    ),
+  ].filter((check) => check.status === "fail");
 }
 
 export function guidelineLimitFormatCheck(

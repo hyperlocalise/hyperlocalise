@@ -757,6 +757,13 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                 "job_action_unavailable",
                 "Only an open task for people can be completed",
               );
+            case "qa_must_fix_findings":
+              return conflictResponse(
+                c,
+                "qa_must_fix_findings",
+                "Fix the open must-fix QA findings before completing this task",
+                { count: done.error.count },
+              );
             default:
               return assertNever(done.error);
           }

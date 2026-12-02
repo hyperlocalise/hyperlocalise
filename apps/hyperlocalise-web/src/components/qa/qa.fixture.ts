@@ -159,6 +159,7 @@ export function createQaProjectSettings(
     lastRunAt: string | null;
     canRun: boolean;
     canManageSchedule: boolean;
+    targetLocales: string[];
   }> = {},
 ) {
   return {
@@ -167,6 +168,7 @@ export function createQaProjectSettings(
     lastRunAt: "2026-10-01T08:04:00.000Z",
     canRun: true,
     canManageSchedule: true,
+    targetLocales: ["de-DE", "fr-FR", "ja-JP"],
     ...overrides,
   };
 }

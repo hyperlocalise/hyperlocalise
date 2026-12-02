@@ -14,16 +14,21 @@ import { and, eq, isNull, ne, notExists, or, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
+import { countOpenMustFixFindings } from "@/lib/qa/qa-completion-gate";
 import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { captureJobStatus } from "@/lib/reporting/capture";
+
+import { taskFileVersionIdSql } from "./task-access";
 
 export { isMarkableProofreadTask } from "./person-task";
 
 export type MarkTaskDoneError =
   | { code: "job_not_found" }
   | { code: "job_action_unavailable" }
-  | { code: "not_task_assignee" };
+  | { code: "not_task_assignee" }
+  /** Open findings from must-fix QA checks remain on the task's file and languages. */
+  | { code: "qa_must_fix_findings"; count: number };
 
 /**
  * Marks an open proofread or post-edit task done. Translate tasks, agent jobs, and provider
@@ -39,6 +44,11 @@ export async function markTaskDone(input: {
   database?: DatabaseClient;
 }): Promise<Result<{ id: string }, MarkTaskDoneError>> {
   const database = input.database ?? db;
+
+  const blocking = await countTaskMustFixFindings(database, input);
+  if (blocking > 0) {
+    return err({ code: "qa_must_fix_findings", count: blocking });
+  }
 
   const [done] = await updateJobs(database, {
     set: {
@@ -105,4 +115,66 @@ export async function markTaskDone(input: {
   });
 
   return ok({ id: done.id });
+}
+
+/**
+ * Open must-fix QA findings on the task's file and languages. Nobody, manager or not, finishes a
+ * task past them: a manager ignores the findings first. Zero when the task is not one this
+ * function can finish, so the update below reports why.
+ */
+async function countTaskMustFixFindings(
+  database: DatabaseClient,
+  input: { organizationId: string; jobId: string; accessWhere: SQL | undefined },
+) {
+  const [task] = await database
+    .select({
+      projectId: schema.jobs.projectId,
+      inputPayload: schema.jobs.inputPayload,
+      repositorySourceFileId: schema.repositorySourceFileVersions.repositorySourceFileId,
+      policy: schema.projects.qaCheckPolicy,
+    })
+    .from(schema.jobs)
+    .leftJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .innerJoin(
+      schema.repositorySourceFileVersions,
+      and(
+        eq(schema.repositorySourceFileVersions.id, taskFileVersionIdSql()),
+        eq(schema.repositorySourceFileVersions.organizationId, schema.jobs.organizationId),
+      ),
+    )
+    .innerJoin(
+      schema.projects,
+      and(
+        eq(schema.projects.id, schema.jobs.projectId),
+        eq(schema.projects.organizationId, schema.jobs.organizationId),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.jobs.id, input.jobId),
+        eq(schema.jobs.organizationId, input.organizationId),
+        input.accessWhere,
+        eq(schema.jobs.status, "waiting_for_review"),
+        eq(schema.jobs.kind, "proofread"),
+      ),
+    )
+    .limit(1);
+  if (!task?.projectId || !task.repositorySourceFileId) return 0;
+
+  return countOpenMustFixFindings({
+    organizationId: input.organizationId,
+    projectId: task.projectId,
+    repositorySourceFileId: task.repositorySourceFileId,
+    targetLocales: readTaskTargetLocales(task.inputPayload),
+    policy: task.policy,
+    database,
+  });
+}
+
+function readTaskTargetLocales(inputPayload: unknown): string[] {
+  if (!inputPayload || typeof inputPayload !== "object" || Array.isArray(inputPayload)) return [];
+  const locales = (inputPayload as Record<string, unknown>).targetLocales;
+  return Array.isArray(locales)
+    ? locales.filter((locale): locale is string => typeof locale === "string")
+    : [];
 }

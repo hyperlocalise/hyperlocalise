@@ -105,6 +105,11 @@ func (api *qaReportAPI) applyQaFindingReview(ctx context.Context, actor qaReport
 	if err := api.assertFindingsOnLatestSucceededRuns(ctx, actor.organizationID, findings); err != nil {
 		return err
 	}
+	if body.Status == "ignored" && !actor.canProjectWrite() {
+		if err := api.assertFindingsDismissible(ctx, actor.organizationID, findings); err != nil {
+			return err
+		}
+	}
 	// IS NOT DISTINCT FROM keeps null translation_key_id rows in the same diagnostic
 	// snapshot — plain = never matches null to null, so ignore/reopen would no-op.
 	// Match key as well: deleted source keys both store null translation_key_id, so
@@ -191,4 +196,26 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		}
 	}
 	return rows.Err()
+}
+
+// assertFindingsDismissible rejects ignoring a finding from a check the project marks must fix:
+// blocking and not dismissible for the finding's locale. Project managers skip this check.
+func (api *qaReportAPI) assertFindingsDismissible(ctx context.Context, organizationID string, findings []qaFindingRow) error {
+	policies := map[string]map[string]qaCheckSetting{}
+	for _, finding := range findings {
+		checks, ok := policies[finding.ProjectID]
+		if !ok {
+			var raw []byte
+			if err := api.pool.QueryRow(ctx, `select qa_check_policy from projects
+                where organization_id = $1 and id = $2`, organizationID, finding.ProjectID).Scan(&raw); err != nil {
+				return err
+			}
+			checks = qaChecksFromPolicy(raw)
+			policies[finding.ProjectID] = checks
+		}
+		if checks[finding.CheckType].mustFix(finding.TargetLocale) {
+			return qaReportFailure(403, "qa_finding_must_fix", "Only a project manager can ignore a finding from a must-fix check")
+		}
+	}
+	return nil
 }

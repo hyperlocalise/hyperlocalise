@@ -292,6 +292,15 @@ export function NativeJobDetailContent({
       });
 
       if (response.status === 409) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+          details?: { count?: number };
+        } | null;
+        if (body?.error === "qa_must_fix_findings") {
+          throw new Error(
+            intl.formatMessage(messages.taskQaMustFix, { count: body.details?.count ?? 1 }),
+          );
+        }
         throw new Error(intl.formatMessage(messages.taskAlreadyClosed));
       }
       if (response.status === 403) {

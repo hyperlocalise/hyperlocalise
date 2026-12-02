@@ -178,6 +178,23 @@ export const translationQaFindings = pgTable(
     index("idx_translation_qa_findings_run").on(table.runId),
     index("idx_translation_qa_findings_run_locale").on(table.runId, table.targetLocale),
     index("idx_translation_qa_findings_run_check").on(table.runId, table.checkType),
+    // A scan's finalize step matches its own findings to earlier runs' by segment and check.
+    // These keep each match an index lookup instead of a scan of the project's history.
+    index("idx_translation_qa_findings_run_segment").on(
+      table.runId,
+      table.translationKeyId,
+      table.targetLocale,
+      table.checkType,
+    ),
+    index("idx_translation_qa_findings_project_open")
+      .on(table.projectId, table.translationKeyId, table.targetLocale, table.checkType)
+      .where(sql`${table.status} = 'open'`),
+    index("idx_translation_qa_findings_project_ignored")
+      .on(table.projectId, table.translationKeyId, table.targetLocale, table.checkType)
+      .where(sql`${table.status} = 'ignored'`),
+    index("idx_translation_qa_findings_project_classified")
+      .on(table.projectId, table.translationKeyId, table.targetLocale, table.checkType)
+      .where(sql`${table.classifiedAt} is not null`),
   ],
 );
 

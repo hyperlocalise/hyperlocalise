@@ -11,7 +11,12 @@
  * Version 2.0 or later.
  */
 import { QA_MODES } from "@/lib/qa/check-catalogue";
-import { applyEditorQaPolicy, DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import {
+  applyEditorQaPolicy,
+  DEFAULT_QA_POLICY,
+  qaPolicyForLocale,
+  type QaCheckPolicy,
+} from "@/lib/qa/qa-policy";
 import { createContentEditorRequestScheduler } from "@/components/content-editor/shared/content-editor-request-scheduler";
 import { z } from "zod";
 
@@ -105,7 +110,8 @@ export async function fetchCatSegmentValidation(
   );
   const targetLocale = input.targetLocale.trim();
   const canRequestSpelling = isBcp47LanguageTag(targetLocale);
-  const modePolicy = input.policy ?? DEFAULT_QA_POLICY;
+  const localePolicy = input.policy ? qaPolicyForLocale(input.policy, targetLocale) : undefined;
+  const modePolicy = localePolicy ?? DEFAULT_QA_POLICY;
   const availableModes = CAT_SEGMENT_QA_MODES.filter((mode) => modePolicy[mode].enabled);
   const modes =
     canRequestSpelling && CAT_SEGMENT_SPELLING_ENABLED
@@ -181,5 +187,5 @@ export async function fetchCatSegmentValidation(
     (check) => !(skippedModes.has(CAT_SEGMENT_SPELLING_MODE) && check.category === "spelling"),
   );
 
-  return ok(input.policy ? applyEditorQaPolicy(checks, input.policy) : checks);
+  return ok(localePolicy ? applyEditorQaPolicy(checks, localePolicy) : checks);
 }

@@ -68,4 +68,40 @@ describe("QaProjectUiStore", () => {
     expect(store.draftPolicy).toBeNull();
     expect(store.hasSettingsDraft).toBe(false);
   });
+
+  it("sets a check's level, dismissing and per-locale levels in the draft", () => {
+    const store = new QaProjectUiStore("acme", "project_web");
+
+    store.setCheckLevel(DEFAULT_QA_POLICY, "spelling", "error");
+    store.setCheckDismissible(store.draftPolicy!, "spelling", false);
+    store.setLocaleLevel(store.draftPolicy!, "spelling", "ja_JP", "off");
+    expect(store.draftPolicy!.spelling).toEqual({
+      enabled: true,
+      severity: "error",
+      dismissible: false,
+      locales: { "ja-jp": { enabled: false, severity: "error" } },
+    });
+
+    store.setLocaleLevel(store.draftPolicy!, "spelling", "ja-JP", null);
+    expect(store.draftPolicy!.spelling).toEqual({
+      enabled: true,
+      severity: "error",
+      dismissible: false,
+    });
+
+    store.setCheckLevel(store.draftPolicy!, "spelling", "off");
+    expect(store.draftPolicy!.spelling.enabled).toBe(false);
+  });
+
+  it("resets checks to defaults and returns to the checks tab on close", () => {
+    const store = new QaProjectUiStore("acme", "project_web");
+    store.openSettings();
+    store.setSettingsTab("score");
+    store.resetChecksToDefaults();
+    expect(store.draftPolicy).toEqual(DEFAULT_QA_POLICY);
+
+    store.closeSettings();
+    expect(store.settingsTab).toBe("checks");
+    expect(store.draftPolicy).toBeNull();
+  });
 });

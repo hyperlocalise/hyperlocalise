@@ -657,6 +657,13 @@ async function jobAction(
       if (done.error.code === "not_task_assignee") {
         return fail(403, done.error.code, "Only the assignee or a reviewer can finish this task");
       }
+      if (done.error.code === "qa_must_fix_findings") {
+        return fail(
+          409,
+          done.error.code,
+          `Fix the ${done.error.count} open must-fix QA findings before marking this task done`,
+        );
+      }
       return fail(409, done.error.code, "Job action is not available");
     }
     return ok({ id: jobId, action });
