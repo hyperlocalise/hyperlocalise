@@ -62,6 +62,7 @@ export type CreateFileTranslationJobInput = {
   idempotency?: { key: string; requestHash: string };
   ignoreTranslationMemory?: boolean;
   branchName?: string | null;
+  dueAt?: Date | null;
 };
 
 function resolveFileTranslationJobAssignee(input: {
@@ -418,6 +419,7 @@ export async function createFileTranslationJob(
           kind: "translation",
           status: "queued",
           inputPayload,
+          dueAt: input.dueAt ?? null,
         },
         returning: {
           id: schema.jobs.id,

@@ -164,6 +164,12 @@ export type ProjectQaReport = {
     quality?: TranslationQaQuality;
     estimation?: TranslationQaEstimationSummary;
     estimationIncomplete?: boolean;
+    /** Segments the checks could not run on; they have no findings from this scan. */
+    uncheckedSegmentCount?: number;
+    /** Reviewer decisions from earlier scans did not carry over. */
+    carryIncomplete?: boolean;
+    /** The MQM score could not be calculated. */
+    scoreUnavailable?: boolean;
     qualityDomain?: QaDomain;
   };
   errorCode: string | null;

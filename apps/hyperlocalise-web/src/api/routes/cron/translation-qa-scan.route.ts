@@ -15,6 +15,7 @@ import { Hono } from "hono";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
+import { runTranslationQaRecovery } from "@/lib/qa/qa-scan-recovery";
 import { runDueTranslationQaScans } from "@/lib/qa/schedule-due-qa-scans";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 import { createTranslationQaScanQueue } from "@/workflows/adapters";
@@ -49,13 +50,15 @@ export function createTranslationQaScanRoutes(
       return c.json({ error: "unauthorized" }, 401);
     }
 
+    // Recovery first: resuming a stuck scan matters more than starting a new one.
+    const recovery = await runTranslationQaRecovery({ queue: translationQaScanQueue });
     const results = await runDueTranslationQaScans({
       limit: env.TRANSLATION_QA_SCAN_MAX_PROJECTS_PER_TICK,
       queue: translationQaScanQueue,
     });
 
-    logger.info(results, "cron tick completed");
+    logger.info({ ...results, recovery }, "cron tick completed");
 
-    return c.json({ results }, 200);
+    return c.json({ results, recovery }, 200);
   });
 }

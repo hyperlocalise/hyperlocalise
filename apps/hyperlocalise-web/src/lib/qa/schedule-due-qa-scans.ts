@@ -17,18 +17,37 @@ import { createLogger } from "@/lib/log";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 import { createTranslationQaScanQueue } from "@/workflows/adapters";
 
-import { reclaimStaleTranslationQaRuns, startTranslationQaScan } from "./run-project-qa-scan";
+import { startTranslationQaScan } from "./run-project-qa-scan";
 
 const logger = createLogger("translation-qa-scan-cron");
 const DAY_MS = 20 * 60 * 60 * 1000;
+/** Hour (UTC) of the daily scan slot. The cron runs every 15 minutes to catch up after it. */
+export const DAILY_QA_SCAN_HOUR_UTC = 5;
 
+/** The latest daily slot at or before `now`. */
+export function latestDailyQaScanSlot(now: Date) {
+  const slot = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), DAILY_QA_SCAN_HOUR_UTC),
+  );
+  if (slot > now) slot.setUTCDate(slot.getUTCDate() - 1);
+  return slot;
+}
+
+/**
+ * Starts the daily scans that are due. Runs on every cron tick, so a project skipped at the
+ * slot (a scoped scan held the lock, or the tick limit was reached) starts on a later tick.
+ * A project gets one scheduled attempt per slot: a scheduled scan that failed waits for the
+ * next slot instead of starting again every tick.
+ */
 export async function runDueTranslationQaScans(input: {
   limit: number;
   queue?: TranslationQaScanQueue;
+  now?: Date;
 }) {
   const queue = input.queue ?? createTranslationQaScanQueue();
-  await reclaimStaleTranslationQaRuns();
-  const cutoff = new Date(Date.now() - DAY_MS);
+  const now = input.now ?? new Date();
+  const cutoff = new Date(now.getTime() - DAY_MS);
+  const slot = latestDailyQaScanSlot(now);
   const dueProjects = await db
     .select({
       organizationId: schema.projects.organizationId,
@@ -44,6 +63,12 @@ export async function runDueTranslationQaScans(input: {
           select 1 from translation_qa_runs
           where translation_qa_runs.project_id = ${schema.projects.id}
             and translation_qa_runs.status = 'running'
+        )`,
+        sql`not exists (
+          select 1 from translation_qa_runs
+          where translation_qa_runs.project_id = ${schema.projects.id}
+            and translation_qa_runs.trigger = 'scheduled'
+            and translation_qa_runs.created_at >= ${slot}
         )`,
       ),
     )

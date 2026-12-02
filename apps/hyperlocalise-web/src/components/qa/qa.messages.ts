@@ -473,6 +473,25 @@ export const qaMessages = defineMessages({
     description: "Help for the quality estimate QA check in project settings",
     id: "VzFNnzTsHg",
   },
+  uncheckedSegments: {
+    defaultMessage:
+      "{count, plural, one {# string} other {# strings}} couldn\u2019t be checked in this scan. Their older findings stay open, and the next scan checks them again.",
+    description: "QA run notice when some segments could not be checked",
+    id: "H4CR8uS6e+",
+  },
+  carryIncomplete: {
+    defaultMessage:
+      "Earlier review decisions didn\u2019t carry over to this scan. Findings you ignored or reclassified before may show again; the next scan carries them.",
+    description:
+      "QA run notice when ignores and reclassifications from earlier scans were not copied",
+    id: "dZDkxNottH",
+  },
+  scoreUnavailable: {
+    defaultMessage:
+      "The quality score couldn\u2019t be calculated for this scan. Findings are complete.",
+    description: "QA run notice when the MQM quality score could not be calculated",
+    id: "psvLPbpkVs",
+  },
   qualityEstimateIncomplete: {
     defaultMessage:
       "Quality estimates stopped before every segment was scored. Older estimate findings stay open.",

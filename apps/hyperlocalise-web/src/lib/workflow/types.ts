@@ -205,6 +205,11 @@ export type TranslationQaScanEventData = {
   runId: string;
   organizationId: string;
   projectId: string;
+  /**
+   * The run's lease when this workflow started. Steps write only while the run still holds it,
+   * so a workflow superseded by a resume stops. Absent on events queued before leases.
+   */
+  leaseId?: string;
 };
 
 export type TranslationQaScanQueue = JobQueue<TranslationQaScanEventData>;

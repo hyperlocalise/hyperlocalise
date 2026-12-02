@@ -59,6 +59,50 @@ export type TranslationQaSummary = {
   qualityDomain?: import("@/lib/qa/quality-domains").QaDomain;
   /** Part of the project the scan checks; see `TranslationQaScanScope` in `lib/qa/types.ts`. */
   scope?: { repositorySourceFileId?: string; targetLocales?: string[] };
+  /**
+   * Segments the checks could not run on, even one at a time. The rest of the scan published;
+   * these segments have no findings from this run.
+   */
+  uncheckedSegmentCount?: number;
+  /** Reviewer decisions from earlier scans (ignores, reclassifications, marked errors) did not carry over. */
+  carryIncomplete?: boolean;
+  /** The MQM score could not be calculated. Findings are complete. */
+  scoreUnavailable?: boolean;
+  /**
+   * Older findings this scan no longer finds are still open: closing them timed out at publish.
+   * The recovery sweep retries it.
+   */
+  resolvePending?: boolean;
+};
+
+/** The part of a scan a run is in. Each phase only starts once the one before it finished. */
+export type TranslationQaScanPhase = "checking" | "estimating" | "finalizing";
+
+/**
+ * Where a running scan has got to. Every step advances it in the same transaction as the
+ * findings it writes, so a resumed workflow continues from here and a retried step that already
+ * committed does not write twice.
+ */
+export type TranslationQaScanProgress = {
+  phase: TranslationQaScanPhase;
+  /** Key cursor of the next key page to check; null before the first. */
+  afterKeyId: string | null;
+  /** Set while the current key page still has guideline batches to run. */
+  guidelineBatchOffset?: number;
+  page: number;
+  /** Translation cursor of the next quality-estimate page. */
+  afterTranslationId: string | null;
+  estimatePage: number;
+  /** Source words of the checked keys, counted once per key as each page is checked. */
+  sourceWordCount: number;
+  /** Every key page was counted, so `sourceWordCount` covers the whole scan. */
+  sourceWordsComplete?: boolean;
+  /**
+   * Source words of the checked keys that have a translation, per locale. The MQM score covers
+   * these words; `sourceWordCount` is each locale's total. Missing on runs started before it
+   * was counted.
+   */
+  translatedWordCountByLocale?: Record<string, number>;
 };
 
 /**
@@ -97,6 +141,15 @@ export const translationQaRuns = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdateFn(() => new Date()),
+    /**
+     * Identifies the workflow allowed to write to this run. Resuming a stuck scan rotates it, so
+     * steps still running in the old workflow stop writing.
+     */
+    leaseId: uuid("lease_id"),
+    /** Where the scan has got to; see `TranslationQaScanProgress`. Null on runs from before it. */
+    progress: jsonb("progress").$type<TranslationQaScanProgress>(),
+    /** Times the recovery sweep restarted this scan from its progress. */
+    resumeCount: integer("resume_count").notNull().default(0),
   },
   (table) => [
     index("idx_translation_qa_runs_org_project_created").on(

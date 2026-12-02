@@ -1035,7 +1035,7 @@ describe("scanTranslationQaPage", () => {
         projectId: `project_${randomUUID()}`,
         afterKeyId: null,
       }),
-    ).resolves.toEqual({ done: true });
+    ).resolves.toEqual({ done: true, stopped: true });
   });
 
   it("pages keys, inserts not_localized findings, and continues until the last page", async () => {
@@ -1665,6 +1665,7 @@ describe("stopTranslationQaRun", () => {
     // The workflow's next steps see the run is no longer running and do nothing.
     await expect(scanTranslationQaPage({ ...input, afterKeyId: null })).resolves.toEqual({
       done: true,
+      stopped: true,
     });
     await expect(completeTranslationQaScan(input)).resolves.toEqual({
       ok: true,
