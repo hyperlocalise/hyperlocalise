@@ -28,7 +28,7 @@ export const sandboxRipgrepReleaseVersion = "15.2.0";
  * Pinned Playwright release used for Debian/Ubuntu `install-deps` fallback.
  * Also used as `MANAGED_PLAYWRIGHT_VERSION` in capture-screenshot.ts.
  */
-export const sandboxPlaywrightVersion = "1.63.0";
+export const sandboxPlaywrightVersion = "1.65.2";
 
 /**
  * Amazon Linux 2023 packages required to run Playwright's Ubuntu Chromium
