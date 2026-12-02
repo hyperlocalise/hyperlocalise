@@ -19,7 +19,7 @@ import type { IssuePriorityValue } from "./issue-detail-utils";
 const PRIORITY_CIRCLE: Record<IssuePriorityValue, string> = {
   P0: "bg-red-500 text-white",
   P1: "bg-amber-500 text-white",
-  P2: "bg-slate-400 text-white dark:bg-slate-500",
+  P2: "bg-sky-500 text-white",
 };
 
 export function IssuePriorityIcon({

@@ -19,7 +19,7 @@ import type { IssueStatusValue } from "./issue-detail-utils";
 function OpenStatusIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" className={className} aria-hidden>
-      <circle cx="8" cy="8" r="6" className="stroke-muted-foreground" strokeWidth="1.75" />
+      <circle cx="8" cy="8" r="6" className="stroke-blue-500" strokeWidth="1.75" />
     </svg>
   );
 }
