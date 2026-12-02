@@ -75,6 +75,11 @@ export const fileTranslationJobInputSchema = z.object({
 
 export const maxKeyJobStrings = 5_000;
 const maxKeyJobTags = 10;
+const maxKeyJobFiles = 100;
+
+/** Which strings of the picked files a key job takes: those missing a translation or approval. */
+export const keyJobNeedingSchema = z.enum(["translation", "approval"]);
+export type KeyJobNeeding = z.infer<typeof keyJobNeedingSchema>;
 
 /** A key tag: letters, digits, `_` and `-`, as the content editor's label filter accepts. */
 export const keyTagSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -95,6 +100,16 @@ export const keysTranslationJobInputSchema = z
     stringIds: z.array(z.string().uuid()).min(1).max(maxKeyJobStrings).optional(),
     keys: z.array(z.string().trim().min(1).max(1_000)).min(1).max(maxKeyJobStrings).optional(),
     tags: z.array(keyTagSchema).min(1).max(maxKeyJobTags).optional(),
+    /**
+     * The strings of these project files (stored file ids, as the files list returns them),
+     * narrowed by `needing`. The files' branch is the job's branch.
+     */
+    sourceFileIds: z.array(z.string().trim().min(1).max(128)).min(1).max(maxKeyJobFiles).optional(),
+    /**
+     * With `sourceFileIds`: only strings still missing a translation, or not yet approved, in
+     * at least one of `targetLocales`. Every string of the files when omitted.
+     */
+    needing: keyJobNeedingSchema.optional(),
     /** AI translation only: also replace translations that are not approved yet. */
     overwriteUnapproved: z.boolean().optional(),
     /**
@@ -105,9 +120,14 @@ export const keysTranslationJobInputSchema = z
   })
   .refine(
     (input) =>
-      [input.stringIds, input.keys, input.tags].filter((list) => list !== undefined).length === 1,
-    { message: "Pick strings with one of stringIds, keys, or tags" },
-  );
+      [input.stringIds, input.keys, input.tags, input.sourceFileIds].filter(
+        (list) => list !== undefined,
+      ).length === 1,
+    { message: "Pick strings with one of stringIds, keys, tags, or sourceFileIds" },
+  )
+  .refine((input) => input.needing === undefined || input.sourceFileIds !== undefined, {
+    message: "needing applies to sourceFileIds only",
+  });
 
 export type KeysTranslationJobInput = z.infer<typeof keysTranslationJobInputSchema>;
 
@@ -123,6 +143,11 @@ const createJobSharedFields = {
   description: z.string().trim().max(2_048).optional(),
   kind: z.enum(["translation", "proofread"]).optional(),
   dueAt: jobDueAtSchema.optional(),
+  /**
+   * A task for people (proofread) that comes after this job in the same project: it waits, as
+   * `queued`, until that job is done (`waiting-task.ts`).
+   */
+  afterJobId: z.string().trim().min(1).max(128).optional(),
 };
 
 export const createJobBodySchema = z.discriminatedUnion("type", [

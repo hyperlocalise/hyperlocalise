@@ -27,6 +27,7 @@ const apiMocks = vi.hoisted(() => ({
   nativeFilesGet: vi.fn(),
   nativeMembersList: vi.fn(),
   nativeJobsPost: vi.fn(),
+  nativeFileProgress: vi.fn(),
   providerFilesGet: vi.fn(),
   providerMembersGet: vi.fn(),
   providerJobsPost: vi.fn(),
@@ -68,6 +69,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       },
       project: {
         files: apiMocks.nativeFilesGet,
+        fileProgress: apiMocks.nativeFileProgress,
       },
     },
     loading: false,
@@ -128,7 +130,22 @@ const nativeMembers = [
     email: "mina@example.com",
     status: "active",
   },
+  {
+    workosUserId: "user_omar",
+    displayName: "Omar Haddad",
+    email: "omar@example.com",
+    status: "active",
+  },
 ];
+
+function fileProgress(sourcePath: string, total: number, translated: number) {
+  return {
+    sourcePath,
+    translationProgress: 0,
+    approvalProgress: 0,
+    phrases: { total, translated, approved: 0 },
+  };
+}
 
 const providerFiles = [
   {
@@ -181,7 +198,18 @@ describe("CreateJobDialog", () => {
   beforeEach(() => {
     apiMocks.nativeFilesGet.mockResolvedValue({ files: nativeFiles });
     apiMocks.nativeMembersList.mockResolvedValue({ members: nativeMembers });
-    apiMocks.nativeJobsPost.mockResolvedValue(jsonResponse({ job: { id: "job_native_1" } }, 201));
+    let nativeJobNumber = 0;
+    apiMocks.nativeJobsPost.mockImplementation(async () => {
+      nativeJobNumber += 1;
+      return jsonResponse({ job: { id: `job_native_${nativeJobNumber}` } }, 201);
+    });
+    apiMocks.nativeFileProgress.mockResolvedValue({
+      files: [
+        fileProgress("marketing/home.json", 12, 12),
+        fileProgress("marketing/pricing.json", 30, 10),
+        fileProgress("marketing/campaigns/spring.json", 8, 0),
+      ],
+    });
     apiMocks.providerFilesGet.mockResolvedValue(jsonResponse({ files: providerFiles }));
     apiMocks.providerMembersGet.mockResolvedValue(jsonResponse({ members: providerMembers }));
     apiMocks.providerJobsPost.mockResolvedValue(
@@ -200,7 +228,7 @@ describe("CreateJobDialog", () => {
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Target locales")).toHaveTextContent("All locales");
-    expect(screen.getByLabelText("Assignee")).toHaveTextContent("Unassigned");
+    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Unassigned");
     expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
@@ -326,27 +354,21 @@ describe("CreateJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByLabelText("Assignee"));
-    const assigneeList = await screen.findByRole("listbox", { name: "Assignee" });
-    expect(assigneeList).not.toHaveAttribute("aria-multiselectable");
-    expect(screen.getByRole("option", { name: "Unassigned" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    await user.click(screen.getByLabelText("Assignees"));
+    const assigneeList = await screen.findByRole("listbox", { name: "Assignees" });
+    expect(assigneeList).toHaveAttribute("aria-multiselectable", "true");
     const mina = await screen.findByRole("option", { name: /Mina Chen/ });
     expect(mina).toHaveAttribute("aria-checked", "false");
 
     await user.click(mina);
-    expect(screen.getByLabelText("Assignee")).toHaveTextContent("Mina Chen");
+    expect(mina).toHaveAttribute("aria-checked", "true");
+    await user.keyboard("{Escape}");
+    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Mina Chen");
 
-    await user.click(screen.getByLabelText("Assignee"));
+    await user.click(screen.getByLabelText("Assignees"));
     expect(await screen.findByRole("option", { name: /Mina Chen/ })).toHaveAttribute(
       "aria-checked",
       "true",
-    );
-    expect(screen.getByRole("option", { name: "Unassigned" })).toHaveAttribute(
-      "aria-checked",
-      "false",
     );
   });
 
@@ -457,5 +479,116 @@ describe("CreateJobDialog", () => {
       },
     });
     await waitFor(() => expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created"));
+  });
+
+  it("shows string counts and flags files that already have an open job", async () => {
+    apiMocks.nativeFilesGet.mockResolvedValue({
+      files: [
+        createProjectFileRecord({
+          latestJob: {
+            id: "job_open",
+            status: "waiting_for_review",
+            createdAt: "2026-12-01T00:00:00.000Z",
+            type: "file",
+          },
+        }),
+        createProjectFileRecord({
+          sourcePath: "marketing/pricing.json",
+          storedFileId: "file_pricing_json",
+          filename: "pricing.json",
+          latestJob: null,
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    renderDialog();
+
+    const home = await screen.findByRole("checkbox", { name: "marketing/home.json" });
+    const homeRow = home.closest("label")!;
+    await waitFor(() => expect(homeRow).toHaveTextContent("12 strings"));
+    expect(homeRow).toHaveTextContent("In a job");
+
+    await user.click(home);
+    await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 file is already in an open job.");
+
+    await user.click(screen.getByRole("button", { name: "Leave them out" }));
+    expect(home).not.toBeChecked();
+    expect(screen.queryByText("1 file is already in an open job.")).not.toBeInTheDocument();
+  });
+
+  it("creates one key job of the untranslated strings with a proofread step after it", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "Release notes");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    await user.click(screen.getByLabelText("Strings"));
+    await user.click(
+      within(await screen.findByRole("listbox")).getByRole("option", {
+        name: /Untranslated only/,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Then proofread" }));
+    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
+
+    // home.json is fully translated, so only pricing.json is left.
+    await waitFor(() =>
+      expect(screen.getByText("2 jobs · at least 20 strings")).toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
+    expect(apiMocks.nativeJobsPost.mock.calls[0]?.[0].json).toMatchObject({
+      type: "keys",
+      kind: "translation",
+      keysInput: {
+        sourceFileIds: ["file_pricing_json"],
+        needing: "translation",
+        targetLocales: ["fr-FR", "de-DE"],
+      },
+    });
+    expect(apiMocks.nativeJobsPost.mock.calls[1]?.[0].json).toMatchObject({
+      type: "keys",
+      kind: "proofread",
+      afterJobId: "job_native_1",
+      ownerWorkosUserId: "user_omar",
+      keysInput: { sourceFileIds: ["file_pricing_json"], needing: "approval" },
+    });
+  });
+
+  it("splits files between assignees by string count", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "Spring");
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select all files in marketing" }),
+    );
+    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
+    await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.getByText("Files are split between 2 people by string count."),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("3 jobs · 50 strings")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(3));
+    const owners = Object.fromEntries(
+      apiMocks.nativeJobsPost.mock.calls.map((call) => [
+        call[0].json.fileInput.sourceFileId,
+        call[0].json.ownerWorkosUserId,
+      ]),
+    );
+    expect(owners).toEqual({
+      file_pricing_json: "user_mina",
+      file_home_json: "user_omar",
+      file_spring_json: "user_omar",
+    });
   });
 });

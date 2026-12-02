@@ -453,6 +453,145 @@ describe("project job create", () => {
     await expect(none.json()).resolves.toMatchObject({ error: "no_strings_matched" });
   });
 
+  it("creates a key job of a file's strings that still need translation or approval", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const storedFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "en.json",
+      contentType: "application/json",
+    });
+    const [sourceFile] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({ organizationId: organization.id, projectId: project.id, sourcePath: "en.json" })
+      .returning({ id: schema.repositorySourceFiles.id });
+    await db.insert(schema.repositorySourceFileVersions).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile!.id,
+      sourcePath: "en.json",
+      storedFileId: storedFile.id,
+    });
+    const [done, draft, empty, missing] = await db
+      .insert(schema.projectTranslationKeys)
+      .values(
+        ["done", "draft", "empty", "missing"].map((key) => ({
+          organizationId: organization.id,
+          projectId: project.id,
+          repositorySourceFileId: sourceFile!.id,
+          key,
+          sourceText: key,
+          normalizedSourceText: key,
+        })),
+      )
+      .returning({ id: schema.projectTranslationKeys.id });
+    await db.insert(schema.projectTranslations).values(
+      [
+        { translationKeyId: done!.id, text: "fait", status: "approved" as const },
+        { translationKeyId: draft!.id, text: "brouillon", status: "draft" as const },
+        { translationKeyId: empty!.id, text: "  ", status: "draft" as const },
+      ].map((row) => ({
+        ...row,
+        organizationId: organization.id,
+        projectId: project.id,
+        targetLocale: "fr-FR",
+      })),
+    );
+    const create = (needing: "translation" | "approval") =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "keys",
+            title: "Left to do",
+            keysInput: {
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+              sourceFileIds: [storedFile.id],
+              needing,
+            },
+          },
+        },
+        { headers },
+      );
+    const linked = async (response: Response) => {
+      const body = (await response.json()) as { job: { id: string } };
+      const rows = await db
+        .select({ id: schema.translationJobKeys.translationKeyId })
+        .from(schema.translationJobKeys)
+        .where(eq(schema.translationJobKeys.jobId, body.job.id));
+      return rows.map((row) => row.id).toSorted();
+    };
+
+    const untranslated = await create("translation");
+    expect(untranslated.status).toBe(201);
+    await expect(linked(untranslated)).resolves.toEqual([empty!.id, missing!.id].toSorted());
+
+    const unapproved = await create("approval");
+    expect(unapproved.status).toBe(201);
+    await expect(linked(unapproved)).resolves.toEqual(
+      [draft!.id, empty!.id, missing!.id].toSorted(),
+    );
+  });
+
+  it("creates a proofread job that waits for the job it comes after", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    const create = (json: Record<string, unknown>) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+            ...json,
+          } as never,
+        },
+        { headers },
+      );
+
+    const translation = await create({ kind: "translation" });
+    expect(translation.status).toBe(201);
+    const translationJob = ((await translation.json()) as { job: { id: string } }).job;
+
+    const review = await create({ kind: "proofread", afterJobId: translationJob.id });
+    expect(review.status).toBe(201);
+    const reviewJob = ((await review.json()) as { job: { id: string } }).job;
+    const [stored] = await db
+      .select({ status: schema.jobs.status, afterJobId: schema.jobs.afterJobId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, reviewJob.id));
+    expect(stored).toEqual({ status: "queued", afterJobId: translationJob.id });
+
+    const translateAfter = await create({ kind: "translation", afterJobId: translationJob.id });
+    expect(translateAfter.status).toBe(400);
+    await expect(translateAfter.json()).resolves.toMatchObject({
+      error: "translate_task_cannot_wait",
+    });
+
+    const unknownEarlier = await create({ kind: "proofread", afterJobId: "job_missing" });
+    expect(unknownEarlier.status).toBe(404);
+    await expect(unknownEarlier.json()).resolves.toMatchObject({ error: "after_job_not_found" });
+  });
+
   it("keeps a key job's strings on one branch and records a branch other than main", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);

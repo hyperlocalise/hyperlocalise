@@ -271,4 +271,144 @@ export const createJobDialogMessages = defineMessages({
     id: "/+sp7OInTO",
     description: "Fallback error when Crowdin project members fail to load",
   },
+  dueDateLabel: {
+    defaultMessage: "Due date",
+    id: "BIzDz7o3O+",
+    description: "Create job dialog due date picker label",
+  },
+  noDueDate: {
+    defaultMessage: "Due date",
+    id: "8clSgKoQVC",
+    description: "Create job dialog due date chip when no date is set",
+  },
+  dueDateValue: {
+    defaultMessage: "Due {date}",
+    id: "iLbMGcVxAu",
+    description: "Create job dialog due date chip with the picked date",
+  },
+  clearDueDate: {
+    defaultMessage: "Clear due date",
+    id: "mkA3KpZhAh",
+    description: "Create job dialog action that removes the due date",
+  },
+  scopeLabel: {
+    defaultMessage: "Strings",
+    id: "x6LjHwe2fK",
+    description: "Create job dialog string scope picker label",
+  },
+  scopeAll: {
+    defaultMessage: "All strings",
+    id: "iGzuILkk3L",
+    description: "String scope: every string of the picked files",
+  },
+  scopeUntranslated: {
+    defaultMessage: "Untranslated only",
+    id: "ndylEFLrbk",
+    description: "String scope: strings missing a translation in a picked language",
+  },
+  scopeUnapproved: {
+    defaultMessage: "Not approved yet",
+    id: "X25q1Cuo1f",
+    description: "String scope: strings not approved in a picked language",
+  },
+  scopeAllHint: {
+    defaultMessage: "One job per file",
+    id: "9BvLDSnpzf",
+    description: "Hint under the All strings scope option",
+  },
+  scopeFilteredHint: {
+    defaultMessage: "One job holding just these strings",
+    id: "bXzbTgctxE",
+    description: "Hint under the filtered string scope options",
+  },
+  reviewStepLabel: {
+    defaultMessage: "Then proofread",
+    id: "SXBUHRjqVN",
+    description: "Create job dialog toggle that adds a proofread task after the AI translation",
+  },
+  reviewStepHint: {
+    defaultMessage: "Opens once translation is done",
+    id: "2aMkeJ/l4y",
+    description: "Hint explaining when the follow-up proofread task opens",
+  },
+  reviewerLabel: {
+    defaultMessage: "Proofreader",
+    id: "zTcWRWpUvb",
+    description: "Create job dialog picker for who proofreads after translation",
+  },
+  noReviewer: {
+    defaultMessage: "Proofreader",
+    id: "qg5PBt0HxC",
+    description: "Create job dialog proofreader chip when nobody is picked",
+  },
+  fileStringCount: {
+    defaultMessage: "{count, plural, one {# string} other {# strings}}",
+    id: "0Mx1Va0gEb",
+    description: "Number of strings in a file in the create job file tree",
+  },
+  fileInOpenJob: {
+    defaultMessage: "In a job",
+    id: "Jx3ULBkV9G",
+    description: "Badge on a file that already has an open job",
+  },
+  fileInOpenJobTitle: {
+    defaultMessage: "This file already has an open job",
+    id: "XfNjZY+QT6",
+    description: "Tooltip on the In a job badge",
+  },
+  openJobsWarning: {
+    defaultMessage: "{count, plural, one {# file is} other {# files are}} already in an open job.",
+    id: "MAEB/d0igS",
+    description: "Warning when picked files already have open jobs",
+  },
+  leaveOutOpenJobFiles: {
+    defaultMessage: "Leave them out",
+    id: "RnytY3tpCg",
+    description: "Action that deselects files that already have open jobs",
+  },
+  splitHint: {
+    defaultMessage: "Files are split between {count} people by string count.",
+    id: "DnFY4NvwJp",
+    description: "Hint shown when several assignees are picked for a native job",
+  },
+  summaryJobs: {
+    defaultMessage: "{count, plural, one {# job} other {# jobs}}",
+    id: "k8p/O2OkTh",
+    description: "Footer summary: number of jobs that will be created",
+  },
+  summaryStrings: {
+    defaultMessage: "{count, plural, one {# string} other {# strings}}",
+    id: "NLEX57lKCC",
+    description: "Footer summary: number of strings the jobs hold",
+  },
+  summaryStringsAtLeast: {
+    defaultMessage: "at least {count, plural, one {# string} other {# strings}}",
+    id: "xBXvZvmYX4",
+    description: "Footer summary when the string count is a lower bound",
+  },
+  nothingToDo: {
+    defaultMessage: "Every string in these files is already done for the picked languages.",
+    id: "0WQR7HJWll",
+    description: "Footer hint when a filtered scope matches no strings",
+  },
+  needTitleHint: {
+    defaultMessage: "Add a title",
+    id: "Kadl1Jzwoh",
+    description: "Footer hint when the job has no title",
+  },
+  needFilesHint: {
+    defaultMessage: "Pick at least one file",
+    id: "dIaZ/rej6L",
+    description: "Footer hint when no file is picked",
+  },
+  needLocalesHint: {
+    defaultMessage: "Pick at least one language",
+    id: "es9jX+OjU9",
+    description: "Footer hint when no language is picked",
+  },
+  createReviewFailed: {
+    defaultMessage: "Translation jobs were created, but the proofread step failed: {errorMessage}",
+    id: "z5ymak0pZv",
+    description: "Error when the follow-up proofread job could not be created",
+  },
 });
