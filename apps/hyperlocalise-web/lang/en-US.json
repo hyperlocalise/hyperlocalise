@@ -87,6 +87,10 @@
     "defaultMessage": "Getting to know Domains.",
     "description": "FAQ subheading on the Domains product page"
   },
+  "+1g9Mcv8cT": {
+    "defaultMessage": "Reset to defaults",
+    "description": "Button that puts every QA check back on its default level"
+  },
   "+1iKu+aEDX": {
     "defaultMessage": "Reference only",
     "description": "Capability badge for reference-only translation memories"
@@ -326,6 +330,10 @@
   "+LTWFvOwuo": {
     "defaultMessage": "Translation",
     "description": "AI origin: translating content"
+  },
+  "+LdmJgSFd1": {
+    "defaultMessage": "A plural form the target language never uses.",
+    "description": "One-line help for the unreachable plural case QA check"
   },
   "+Lspr0iNZp": {
     "defaultMessage": "Will this replace our Jira workflow?",
@@ -722,6 +730,14 @@
   "+l38vFeeBu": {
     "defaultMessage": "Summer campaign",
     "description": "Campaign name in the language review mock"
+  },
+  "+lZdY3j6EH": {
+    "defaultMessage": "The ending punctuation differs from the source.",
+    "description": "One-line help for the ending punctuation QA check"
+  },
+  "+lpW+08+KS": {
+    "defaultMessage": "Language and terminology",
+    "description": "Group of QA checks about spelling, glossary, punctuation and case"
   },
   "+mKKo6xHkl": {
     "defaultMessage": "Saving…",
@@ -1226,6 +1242,10 @@
   "/JNYEjMNVT": {
     "defaultMessage": "No findings from this run are available.",
     "description": "QA scan failure result availability"
+  },
+  "/K4J1BI6Ux": {
+    "defaultMessage": "Example: 1,000 source words with 2 major and 4 minor errors score {score}, which passes at {threshold}.",
+    "description": "Worked example of the MQM score when it reaches the pass threshold"
   },
   "/KZjaB2GIT": {
     "defaultMessage": "In progress",
@@ -1822,6 +1842,10 @@
   "01h5d0m29X": {
     "defaultMessage": "Context of {source}",
     "description": "Suggested prompt chip for the currently selected CAT segment source string"
+  },
+  "02JN4TU0Bk": {
+    "defaultMessage": "Discard",
+    "description": "Footer button that drops unsaved QA setting changes"
   },
   "02MXJJxV6e": {
     "defaultMessage": "Status",
@@ -2638,6 +2662,10 @@
   "0tcV3U/r5g": {
     "defaultMessage": "Failed to download filtered view",
     "description": "Fallback error when downloading the filtered CAT queue export fails"
+  },
+  "0u8uIbidv5": {
+    "defaultMessage": "Each finding costs points per source word. A language passes at the threshold with no critical error. Run QA steps in workflows pass or fail on this score.",
+    "description": "Short explanation of MQM quality scoring"
   },
   "0uQydL2hST": {
     "defaultMessage": "Email notifications",
@@ -3754,6 +3782,10 @@
   "26uyfoaW4I": {
     "defaultMessage": "French, German",
     "description": "Placeholder for optional focus languages on the localisation audit form"
+  },
+  "27IhdP6z9j": {
+    "defaultMessage": "Warnings count as minor and blocking checks as major. Change a check's severity in the Checks tab.",
+    "description": "Explains how QA check levels map to MQM severities by default"
   },
   "27Ij3QBoyk": {
     "defaultMessage": "Add photos and files",
@@ -5387,6 +5419,10 @@
     "defaultMessage": "Search",
     "description": "Label for the translation memories search field"
   },
+  "4+39WZ0Y1Q": {
+    "defaultMessage": "The first letter's case differs from the source.",
+    "description": "One-line help for the capitalization QA check"
+  },
   "4+LRtrBx3P": {
     "defaultMessage": "Loading jobs",
     "description": "Accessible label while a My Jobs tab is loading"
@@ -5502,6 +5538,10 @@
   "46YLTYWLk2": {
     "defaultMessage": "Unable to delete dictionary",
     "description": "Fallback error when deleting a dictionary fails"
+  },
+  "46vD4tTdbm": {
+    "defaultMessage": "{count, plural, one {# QA finding must be fixed} other {# QA findings must be fixed}} before this task can be marked done. Fix the translations, or ask a manager to ignore the findings.",
+    "description": "Error toast when marking a task done while findings from must-fix QA checks are still open on its file"
   },
   "477uPaXfz1": {
     "defaultMessage": "Block on failure",
@@ -6846,6 +6886,10 @@
   "5Y40FWbqCY": {
     "defaultMessage": "Projects",
     "description": "Label for the projects usage feature on billing settings"
+  },
+  "5Y6ix7nyt7": {
+    "defaultMessage": "Quality score",
+    "description": "QA settings tab for MQM quality scoring"
   },
   "5YNLAD74Wg": {
     "defaultMessage": "What is included in Free?",
@@ -8223,6 +8267,10 @@
     "defaultMessage": "Cancelled",
     "description": "Job status label for cancelled jobs"
   },
+  "7AjHLbLVwQ": {
+    "defaultMessage": "{count} blocking",
+    "description": "Count of QA checks that block saving but can be dismissed"
+  },
   "7Az9Ev1DYa": {
     "defaultMessage": "Hreflang mismatch on /pricing (DE)",
     "description": "Domains mock UI sample audit issue"
@@ -8346,6 +8394,10 @@
   "7Hdjh6ytkj": {
     "defaultMessage": "Template name",
     "description": "Label for the name of the template saved from a project"
+  },
+  "7Hdvb2MRhN": {
+    "defaultMessage": "Format and code",
+    "description": "Group of QA checks about tags, placeholders, ICU and length"
   },
   "7HjGbb11tO": {
     "defaultMessage": "If you work in a regulated industry, this is the biggest gap Hyperlocalise fills.",
@@ -9595,6 +9647,10 @@
     "defaultMessage": "Per language, per project",
     "description": "Title of the third point in the empty dictionaries explainer"
   },
+  "8iJtYD4dYd": {
+    "defaultMessage": "Points per finding",
+    "description": "Heading over the MQM severity penalty tiles"
+  },
   "8ibz5Pm78D": {
     "defaultMessage": "Previous",
     "description": "Accessible label for navigating to the previous citation in a carousel"
@@ -10758,6 +10814,10 @@
   "9zg4WqioX3": {
     "defaultMessage": "Open issues",
     "description": "Domains mock UI issues section title"
+  },
+  "9zuKb4zuEh": {
+    "defaultMessage": "Words the spellchecker and project dictionary don't know.",
+    "description": "One-line help for the spelling QA check"
   },
   "A+0gGrtEhf": {
     "defaultMessage": "Active",
@@ -12559,6 +12619,10 @@
     "defaultMessage": "Unsaved changes",
     "description": "Hint that a Hyperlab form has unsaved edits"
   },
+  "C2KdlSEZoR": {
+    "defaultMessage": "The translation is longer than the string's character limit.",
+    "description": "One-line help for the character limit QA check"
+  },
   "C2LMJrTr1L": {
     "defaultMessage": "{email} will no longer be limited to their tasks: they get back what their role allows in the workspace, in no team.",
     "description": "Confirmation when removing someone from a vendor team"
@@ -12654,6 +12718,10 @@
   "C8yvKuxtRj": {
     "defaultMessage": "File preview failed to load.",
     "description": "Error title when the project file detail panel fails"
+  },
+  "C97LuhD5SD": {
+    "defaultMessage": "Blocking",
+    "description": "QA check level: the check stops saving until the translator confirms or fixes it"
   },
   "C9xyZ9SY4i": {
     "defaultMessage": "Cache and reasoning",
@@ -14055,6 +14123,10 @@
     "defaultMessage": "Connect Phrase to browse projects and jobs from Hyperlocalise using user OAuth.",
     "description": "Phrase integration marketing overview paragraph"
   },
+  "DmttR3BgMS": {
+    "defaultMessage": "Tags, markup or ICU syntax differ from the source.",
+    "description": "One-line help for the format, tags and ICU QA check"
+  },
   "Dn9lhDiLkD": {
     "defaultMessage": "Your story.\nIn sync everywhere.",
     "description": "Title for the video format panel"
@@ -14630,6 +14702,10 @@
   "EOTMIMF/c9": {
     "defaultMessage": "Bilingual file",
     "description": "Label for the bilingual file picker in the import dialog"
+  },
+  "EObJQ4p+z9": {
+    "defaultMessage": "A glossary term is not translated as approved, or a forbidden term is used.",
+    "description": "One-line help for the glossary QA check"
   },
   "EOnZA0Blf8": {
     "defaultMessage": "Active",
@@ -15407,6 +15483,10 @@
     "defaultMessage": "How many markets can I research per domain?",
     "description": "market-entry use case FAQ question 2"
   },
+  "FAfkl+wcK8": {
+    "defaultMessage": "AI checks the translation against the project's uploaded guidelines.",
+    "description": "One-line help for the guidelines QA check"
+  },
   "FAiaLlxyiD": {
     "defaultMessage": "Approved glossary term",
     "description": "Description skeleton heading for the glossary violation issue template"
@@ -15450,6 +15530,10 @@
   "FCjafnfiZy": {
     "defaultMessage": "Now checking these pages against every audit check.",
     "description": "Live crawl summary note once crawling finishes on a localisation audit result page"
+  },
+  "FE9wVJtbKv": {
+    "defaultMessage": "Numbers in the source are missing or changed.",
+    "description": "One-line help for the numbers QA check"
   },
   "FEF37M0oFr": {
     "defaultMessage": "Original",
@@ -18879,6 +18963,10 @@
     "defaultMessage": "Description (optional)",
     "description": "Description of the Crowdin task"
   },
+  "JCZO0BUB57": {
+    "defaultMessage": "The translation has only spaces.",
+    "description": "One-line help for the only-spaces QA check"
+  },
   "JCapINfSoY": {
     "defaultMessage": "Default value",
     "description": "Catalog title for the coalesce node"
@@ -20107,6 +20195,10 @@
     "defaultMessage": "“{name}” will be removed from this experiment. This cannot be undone.",
     "description": "Confirm dialog body for deleting a variant"
   },
+  "Kf7G83Gtzj": {
+    "defaultMessage": "QA settings",
+    "description": "Project QA button that opens the check settings dialog"
+  },
   "KfN1Z0Jjsr": {
     "defaultMessage": "Target locales",
     "description": "Transifex alternative page: hero animation asset label"
@@ -21298,6 +21390,10 @@
   "M39rIpC/iX": {
     "defaultMessage": "Metered AI and processed words",
     "description": "Lokalise alternative page: comparison row 3, Lokalise cell"
+  },
+  "M3EhRgGUMg": {
+    "defaultMessage": "Score scans",
+    "description": "Switch that turns MQM quality scoring on"
   },
   "M3bbV5wmi2": {
     "defaultMessage": "Manage access on GitHub",
@@ -24443,6 +24539,10 @@
     "defaultMessage": "Coming soon",
     "description": "Tooltip when a visual editor control is not yet implemented"
   },
+  "PcOvsG0cHR": {
+    "defaultMessage": "Translators can dismiss",
+    "description": "Checkbox: whether translators may save past and ignore a blocking QA check"
+  },
   "PcotOYg7Ex": {
     "defaultMessage": "Sign in to Smartling and link your projects. Projects and files show up in Hyperlocalise. Translators keep editing in Smartling until you move a project.",
     "description": "Smartling alternative page: migration step 1 body"
@@ -25502,6 +25602,10 @@
   "QrUlBs3ARV": {
     "defaultMessage": "No value",
     "description": "Empty state when a long-text custom column has no value"
+  },
+  "QrbBicpQUR": {
+    "defaultMessage": "QA settings",
+    "description": "Title of the project QA settings dialog"
   },
   "QrqHO5DdVd": {
     "defaultMessage": "Assign project",
@@ -26754,6 +26858,10 @@
   "SMhCnoBSyK": {
     "defaultMessage": "Export your translation memory as TMX and your glossary as a file from Lokalise, then import them. Glossaries accept TBX, CSV or XLSX and merge with what's already there.",
     "description": "Lokalise alternative page: migration step 2 body"
+  },
+  "SMozL71IbI": {
+    "defaultMessage": "The translation is empty.",
+    "description": "One-line help for the missing translation QA check"
   },
   "SNl5ipNJ6A": {
     "defaultMessage": "Unlimited",
@@ -28167,6 +28275,10 @@
     "defaultMessage": "3 site changes · Japan, France, Germany",
     "description": "Hyperlab mock UI flags panel subtitle"
   },
+  "TwUZbHXoJY": {
+    "defaultMessage": "Schedule",
+    "description": "QA settings tab for the daily scan"
+  },
   "TwXDgIzwCq": {
     "defaultMessage": "This permanently deletes {glossaryName} and all of its concepts and terms. This action cannot be undone.",
     "description": "Description of the glossary deletion confirmation dialog"
@@ -28475,10 +28587,6 @@
     "defaultMessage": "Redo",
     "description": "Shortcut label for redo on an automation or visual workflow"
   },
-  "UGP0Yv7lV2": {
-    "defaultMessage": "Check settings",
-    "description": "Project QA button that opens the check settings dialog"
-  },
   "UGRSzy92lL": {
     "defaultMessage": "Starter at $20 a month covers 5 seats and unlimited projects, with $20 of AI credit each month for those 8,000 words. How far the credit goes depends on the model you choose. Growth adds automations, agent runs and unlimited seats when you need them.",
     "description": "Hyperlocalise cost in the shared pricing worked example on alternative pages"
@@ -28490,6 +28598,10 @@
   "UGzxeEmOxQ": {
     "defaultMessage": "Media",
     "description": "Document editor: slash menu group"
+  },
+  "UH8fPFGWQz": {
+    "defaultMessage": "Completeness",
+    "description": "Group of QA checks about missing or untranslated text"
   },
   "UHMt7jDxTK": {
     "defaultMessage": "Catch truncated text and broken layouts before a long German headline breaks your banner.",
@@ -31203,6 +31315,10 @@
     "defaultMessage": "Edit",
     "description": "Button to edit a glossary term"
   },
+  "XP3FpNp3Sh": {
+    "defaultMessage": "Must fix",
+    "description": "Badge on a QA check that is blocking and cannot be dismissed"
+  },
   "XPVACICrP4": {
     "defaultMessage": "Open job",
     "description": "Toast action that opens the AI translation job's page"
@@ -31675,6 +31791,10 @@
     "defaultMessage": "Updated date unavailable",
     "description": "Fallback when a project updated date cannot be formatted"
   },
+  "XuZBtuMe01": {
+    "defaultMessage": "Score severity for {check}",
+    "description": "Accessible label of the MQM severity picker for a QA check"
+  },
   "XuiVUmGIu9": {
     "defaultMessage": "Queued",
     "description": "Job status label for queued jobs"
@@ -32111,6 +32231,10 @@
     "defaultMessage": "Locale",
     "description": "Placeholder for the CAT header target locale select when empty"
   },
+  "YPJd5tje38": {
+    "defaultMessage": "Warning: shows the issue. Saving is allowed.",
+    "description": "Explains the Warning level of a QA check"
+  },
   "YPUY3Uik30": {
     "defaultMessage": "Retry",
     "description": "Button label to retry loading automation settings"
@@ -32158,6 +32282,10 @@
   "YSaCuF5iBS": {
     "defaultMessage": "Cost per click in the provider currency.",
     "description": "Keyword research screen: cpcHelp"
+  },
+  "YSiXYuMv3b": {
+    "defaultMessage": "{count} off",
+    "description": "Count of QA checks turned off"
   },
   "YT+yFQwxhg": {
     "defaultMessage": "These locales apply to every research view for {domain}.",
@@ -33319,6 +33447,10 @@
     "defaultMessage": "Accept",
     "description": "Document editor: accepts one AI suggestion"
   },
+  "ZoDjPASN7M": {
+    "defaultMessage": "A placeholder such as '{name}' is missing or extra.",
+    "description": "One-line help for the placeholder QA check. Keep {name} untranslated as an example placeholder."
+  },
   "ZoFvC2Y6/K": {
     "defaultMessage": "Automation",
     "description": "Label for choosing which Mailchimp automation to push with"
@@ -33926,6 +34058,10 @@
   "aRoZ1fYI5t": {
     "defaultMessage": "Status, jobs, and review items are one question away.",
     "description": "localisation-for-ai-coding-agents use case page: shift › after › #3"
+  },
+  "aRqV2jOdjB": {
+    "defaultMessage": "{severity} ({points, plural, =0 {0 points} one {−# point} other {−# points}})",
+    "description": "MQM severity option with its penalty points per finding"
   },
   "aRwWx+LFBU": {
     "defaultMessage": "Replay",
@@ -35387,6 +35523,10 @@
     "defaultMessage": "{providerName} projects",
     "description": "Section title for live TMS provider projects"
   },
+  "c3hegJb+mL": {
+    "defaultMessage": "{check} by language",
+    "description": "Title of the popover listing a QA check's level per language"
+  },
   "c3j6tppku4": {
     "defaultMessage": "Recent work is still being counted, so the latest numbers may be a little behind.",
     "description": "Note on the Reports page while recent work has not been added to the report yet"
@@ -36470,6 +36610,10 @@
   "dIpX2t1U6p": {
     "defaultMessage": "Refresh context",
     "description": "Re-runs the repository context lookup once context has been found"
+  },
+  "dIpl/jaQAi": {
+    "defaultMessage": "Blocking: the translator confirms before saving or approving.",
+    "description": "Explains the Blocking level of a QA check"
   },
   "dIvfpM0G46": {
     "defaultMessage": "Human review",
@@ -38639,6 +38783,10 @@
     "defaultMessage": "Translated {translated}% · Approved {approved}%",
     "description": "Accessible label for translated and approved percentages on a push dialog row"
   },
+  "fcWaHGq3Rv": {
+    "defaultMessage": "fails the language",
+    "description": "Under the critical penalty tile: one critical error fails the language"
+  },
   "fcipZWZ/+h": {
     "defaultMessage": "Tuesday 10:00",
     "description": "localisation-quality-monitoring use case page: scenario › events › #1 › time"
@@ -39010,6 +39158,10 @@
   "g+zgbBG1SF": {
     "defaultMessage": "Webhook",
     "description": "Trigger label for a workflow started by a webhook, in the automations list"
+  },
+  "g/DPU0Dat5": {
+    "defaultMessage": "Set a different level where the check doesn't fit the language, such as capitalization in Japanese.",
+    "description": "Help text in the per-language QA check levels popover"
   },
   "g/SyG0phTI": {
     "defaultMessage": "Status",
@@ -40442,6 +40594,10 @@
   "hbaIlBY7cG": {
     "defaultMessage": "Not listed.",
     "description": "Compare table Phrase cell for market experiments"
+  },
+  "hcDs0fvB32": {
+    "defaultMessage": "Changes apply to the next scan and to the editor.",
+    "description": "Subtitle of the project QA settings dialog"
   },
   "hcZfaMjHXW": {
     "defaultMessage": "Current translation on this occurrence",
@@ -43143,6 +43299,10 @@
     "defaultMessage": "Open pull requests with proposed localization fixes from agent review.",
     "description": "GitHub product description"
   },
+  "kiKgGxUNf6": {
+    "defaultMessage": "Escapes such as \\n differ from the source.",
+    "description": "One-line help for the escape characters QA check"
+  },
   "kiUN7wuEU1": {
     "defaultMessage": "Mark failed",
     "description": "Confirm button to mark a job as failed"
@@ -45447,6 +45607,10 @@
     "defaultMessage": "Delete",
     "description": "Confirm button to delete a workspace automation"
   },
+  "nChj44hYE1": {
+    "defaultMessage": "Checks",
+    "description": "QA settings tab listing the checks and how strict each is"
+  },
   "nCmj3mv2tP": {
     "defaultMessage": "We've reached today's limit of {limit} visitor audits. Try again tomorrow.",
     "description": "Error when the public localisation audit daily quota is exhausted"
@@ -45642,6 +45806,10 @@
   "nS7Aou3HTb": {
     "defaultMessage": "Translation could not be loaded.",
     "description": "Activity load error"
+  },
+  "nSHCi8oAWp": {
+    "defaultMessage": "Add target languages to the project to set levels per language.",
+    "description": "Shown in the per-language popover when the project has no target languages"
   },
   "nSJhwk2yNA": {
     "defaultMessage": "Start this workflow on demand.",
@@ -46451,6 +46619,10 @@
     "defaultMessage": "Request a Demo",
     "description": "Domains mock UI call-to-action button"
   },
+  "oPL0mc72rv": {
+    "defaultMessage": "Example: 1,000 source words with 2 major and 4 minor errors score {score}, which fails at {threshold}.",
+    "description": "Worked example of the MQM score when it is below the pass threshold"
+  },
   "oQ4ei78nry": {
     "defaultMessage": "Automation Workflow",
     "description": "Pricing matrix row label for Automation Workflow"
@@ -46518,6 +46690,10 @@
   "oU0PK0wDMT": {
     "defaultMessage": "Connect a TMS provider to browse live provider projects here.",
     "description": "Section description prompting the user to connect a TMS provider"
+  },
+  "oUPiaWLA28": {
+    "defaultMessage": "These QA checks must be fixed before saving: {checks}",
+    "description": "Error shown when a save hits QA checks the project marks must fix, which a translator cannot save past"
   },
   "oUymhSHd04": {
     "defaultMessage": "The team shares the launch brief and English assets: a landing page, an email, and three banner sizes.",
@@ -46910,6 +47086,10 @@
   "ovj4Hc0MYp": {
     "defaultMessage": "From social posts to campaigns",
     "description": "Supporting link line for the images format panel"
+  },
+  "ovugNTeF61": {
+    "defaultMessage": "{count} must fix",
+    "description": "Count of QA checks that are blocking and cannot be dismissed"
   },
   "ow+0+l1ZrI": {
     "defaultMessage": "Clear. Human. Confident.",
@@ -47431,6 +47611,10 @@
     "defaultMessage": "Use your root domain without a path.",
     "description": "Domain field help"
   },
+  "pSxLIZk5gb": {
+    "defaultMessage": "Same as all ({level})",
+    "description": "Per-language option that follows the QA check's own level"
+  },
   "pSyKKizgwi": {
     "defaultMessage": "Dates",
     "description": "Label of the dates filter on the Reports page"
@@ -47471,6 +47655,10 @@
     "defaultMessage": "Listed Starter and Growth prices are monthly. Enterprise pricing is custom and agreed during the demo.",
     "description": "Pricing FAQ answer about billing cadence"
   },
+  "pVnWyLPWGF": {
+    "defaultMessage": "{count, plural, =0 {Per language} one {# language differs} other {# languages differ}}",
+    "description": "Button that opens a QA check's per-language levels"
+  },
   "pW124gxXs3": {
     "defaultMessage": "Select Lokalise projects to expose in Hyperlocalise for browsing and agent workflows.",
     "description": "Lokalise setup step description"
@@ -47478,6 +47666,10 @@
   "pW1y7yrfkU": {
     "defaultMessage": "Actions for {name}",
     "description": "Accessible label for a workspace member row actions menu"
+  },
+  "pWI3p/M9Ci": {
+    "defaultMessage": "Medical, legal and financial content always gets human review in workflows and a stricter quality estimate.",
+    "description": "Short help for the content domain picker"
   },
   "pWLMdEuyPH": {
     "defaultMessage": "{requestedLocale} is not a target locale for this file. Double-click a file or use Open Editor to edit {targetLocale}.",
@@ -47698,6 +47890,10 @@
   "phqs4kYYqs": {
     "defaultMessage": "Display options",
     "description": "Tooltip and accessible label for the icon button that opens the issue list ordering"
+  },
+  "pi3ajEyfmg": {
+    "defaultMessage": "{count, plural, one {# warning} other {# warnings}}",
+    "description": "Count of QA checks set to warning"
   },
   "pi6YCralA1": {
     "defaultMessage": "Public API",
@@ -48026,6 +48222,10 @@
   "q3itCsc+YC": {
     "defaultMessage": "Future jobs and agents draw from what was learned",
     "description": "Knowledge mock UI stage 4 description"
+  },
+  "q4BMfzPt1X": {
+    "defaultMessage": "Must fix: blocking with dismissing off. It can't be saved past or ignored, and its task can't be marked done while it is open. Managers can still ignore it.",
+    "description": "Explains a must-fix QA check"
   },
   "q4WnfaCzcx": {
     "defaultMessage": "At {time}",
@@ -49519,6 +49719,10 @@
     "defaultMessage": "You need a new visual for a campaign or a market.",
     "description": "Situation for Iris image generation models on the pricing page"
   },
+  "riyEkMNjZ3": {
+    "defaultMessage": "Counts as",
+    "description": "Label before the MQM severity a QA check's findings count as in the score"
+  },
   "rjJJmHDMJh": {
     "defaultMessage": "Finding context…",
     "description": "Loading label while repository context is being looked up"
@@ -50059,6 +50263,10 @@
     "defaultMessage": "Title is required",
     "description": "Validation error when creating an issue without a title"
   },
+  "sL3sQ889aD": {
+    "defaultMessage": "Off",
+    "description": "QA check level: the check does not run"
+  },
   "sLEdMYz0jq": {
     "defaultMessage": "Minimum difficulty",
     "description": "Keyword research screen: minKd"
@@ -50314,6 +50522,10 @@
   "secVzHMFB2": {
     "defaultMessage": "Reset",
     "description": "Button to reset an edited job description to the saved value"
+  },
+  "sedmHUVgso": {
+    "defaultMessage": "The translation matches the source word for word.",
+    "description": "One-line help for the same-as-source QA check"
   },
   "sedqGJj8OE": {
     "defaultMessage": "For example: keep the brand name in English",
@@ -52675,6 +52887,10 @@
     "defaultMessage": "main",
     "description": "Placeholder for branch pattern input"
   },
+  "vKG3fWW+st": {
+    "defaultMessage": "AI review",
+    "description": "Group of QA checks run by AI: guidelines and quality estimate"
+  },
   "vKVR+7LwqC": {
     "defaultMessage": "Expression",
     "description": "Switch node expression field label"
@@ -52954,6 +53170,10 @@
   "vbaH3BSX3d": {
     "defaultMessage": "Translation Memories",
     "description": "App shell breadcrumb title for the translation memories page"
+  },
+  "vbdBx6JZWu": {
+    "defaultMessage": "Level for {check}",
+    "description": "Accessible label of a QA check's level control"
   },
   "vcIHG9+CIG": {
     "defaultMessage": "Upload a verification file.",
@@ -54691,6 +54911,10 @@
     "defaultMessage": "Channel",
     "description": "AI usage detail: how the AI was reached, such as the app, the API or Slack"
   },
+  "xUL8x7GvuT": {
+    "defaultMessage": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+    "description": "Footer note counting unsaved QA setting changes"
+  },
   "xUdbOFsZxg": {
     "defaultMessage": "Book an audit review",
     "description": "CTA to book a localisation audit review with the Hyperlocalise team"
@@ -55330,6 +55554,10 @@
   "y5oeiThV/6": {
     "defaultMessage": "Slack",
     "description": "Tool badge when an automation uses Slack"
+  },
+  "y5yDSsrdsh": {
+    "defaultMessage": "Warning",
+    "description": "QA check level: the check flags an issue and allows saving"
   },
   "y63jFiOQdg": {
     "defaultMessage": "Members & Teams",
@@ -56070,6 +56298,10 @@
   "z3rfJZn/iw": {
     "defaultMessage": "All time",
     "description": "Activity log range option for all time"
+  },
+  "z3zJZzgieG": {
+    "defaultMessage": "AI reviews each segment like an MQM reviewer and scores it out of 100.",
+    "description": "One-line help for the estimated quality QA check"
   },
   "z45OPLD254": {
     "defaultMessage": "Ask the localisation agent to prepare work",

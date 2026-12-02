@@ -34,7 +34,14 @@ import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
 import { capResolvedSpellcheckWords } from "@/lib/spellcheck-dictionary/normalize-word";
-import { DEFAULT_QA_POLICY, resolveQaPolicy, type QaCheckPolicy } from "./qa-policy";
+import {
+  applyQaPolicyForLocale,
+  DEFAULT_QA_POLICY,
+  qaCheckLevelForLocale,
+  qaPolicyForAnyLocale,
+  resolveQaPolicy,
+  type QaCheckPolicy,
+} from "./qa-policy";
 import { notifyQaScanFailed, notifyQaScanSucceeded } from "./qa-scan-notifications";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { qaSeverityForMqm } from "./mqm";
@@ -416,16 +423,21 @@ export async function scanTranslationQaPage(input: {
 
   let pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
 
+  const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
+  // One pass covers every locale, so it runs a check any locale has on; each finding then
+  // takes its own locale's level, or is dropped where that locale turns the check off.
+  const policy = qaPolicyForAnyLocale(projectPolicy);
+
   async function flushFindings() {
-    if (pendingFindings.length === 0) {
+    const rows = applyQaPolicyForLocale(pendingFindings, projectPolicy, (row) => row.targetLocale);
+    pendingFindings = [];
+    if (rows.length === 0) {
       return;
     }
-    await db.insert(schema.translationQaFindings).values(pendingFindings);
-    pendingFindings = [];
+    await db.insert(schema.translationQaFindings).values(rows);
   }
 
   const requests = keys.flatMap((key) => locales.map((targetLocale) => ({ key, targetLocale })));
-  const policy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   const segmentByKeyLocale = new Map<string, ScanGuidelineSegment>();
   for (const { key, targetLocale } of requests) {
     const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
@@ -669,8 +681,8 @@ export async function estimateTranslationQaQualityPage(input: {
 }): Promise<TranslationQaEstimatePageResult> {
   const run = await loadRunningQaScan(input.runId);
   if (!run) return { done: true };
-  const policy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
-  const setting = policy.quality_estimate;
+  const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
+  const setting = qaPolicyForAnyLocale(projectPolicy).quality_estimate;
   if (!setting.enabled) return { done: true };
 
   const project = await loadNativeQaProject(input);
@@ -679,7 +691,9 @@ export async function estimateTranslationQaQualityPage(input: {
   const threshold = effectiveEstimationThreshold(scoringPolicy);
   const domain = scoringPolicy.domain;
   const scope = run.summary.scope;
-  const locales = scopedLocales(project.targetLocales, scope);
+  const locales = scopedLocales(project.targetLocales, scope).filter(
+    (locale) => qaCheckLevelForLocale(projectPolicy.quality_estimate, locale).enabled,
+  );
   if (locales.length === 0) return { done: true };
 
   const rows = await db
@@ -888,7 +902,8 @@ export async function estimateTranslationQaQualityPage(input: {
     } else if (estimate.score < threshold) {
       findings.push({
         ...base,
-        severity: setting.severity,
+        // Marked errors take their severity from MQM; a low score takes the locale's level.
+        severity: qaCheckLevelForLocale(projectPolicy.quality_estimate, row.targetLocale).severity,
         message: qualityEstimateFindingMessage(estimate, threshold),
         relatedTokens: [],
       });
@@ -1050,7 +1065,8 @@ export async function completeTranslationQaScan(input: {
         locales,
       })
     : undefined;
-  const estimation = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY).quality_estimate.enabled
+  const estimation = qaPolicyForAnyLocale(resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY))
+    .quality_estimate.enabled
     ? await summarizeQualityEstimates({
         organizationId: input.organizationId,
         projectId: input.projectId,
@@ -1196,6 +1212,44 @@ export async function failTranslationQaRun(input: {
   if (failed.length > 0) {
     await notifyQaScanFailed(input.runId);
   }
+}
+
+/**
+ * A member stops a running scan. The run fails with `qa_scan_cancelled` and keeps no results.
+ * The workflow stops on its own: every step checks that the run is still running before it
+ * does any work, so the step in flight is the last one. No failure alert goes out, since the
+ * member chose to stop it.
+ */
+export async function stopTranslationQaRun(input: {
+    organizationId: string;
+    projectId: string;
+    runId: string;
+}): Promise<{ ok: true } | { ok: false; code: "scan_not_running" }> {
+    const stopped = await db
+        .update(schema.translationQaRuns)
+        .set({
+            status: "failed",
+            errorCode: "qa_scan_cancelled",
+            errorMessage: "A member stopped the scan.",
+            completedAt: new Date(),
+        })
+        .where(
+            and(
+                eq(schema.translationQaRuns.id, input.runId),
+                eq(schema.translationQaRuns.organizationId, input.organizationId),
+                eq(schema.translationQaRuns.projectId, input.projectId),
+                eq(schema.translationQaRuns.status, "running"),
+            ),
+        )
+        .returning({ id: schema.translationQaRuns.id });
+    if (stopped.length === 0) {
+        return { ok: false, code: "scan_not_running" };
+    }
+    logger.info(
+        { runId: input.runId, projectId: input.projectId },
+        "translation qa scan stopped by member",
+    );
+    return { ok: true };
 }
 
 export async function reclaimStaleTranslationQaRuns(input?: {
@@ -1540,7 +1594,7 @@ function uniqueSortedLocales(locales: readonly string[]) {
 }
 
 function disabledQaCheckTypes(policy: QaCheckPolicy | null | undefined) {
-  const resolved = resolveQaPolicy(policy);
+  const resolved = qaPolicyForAnyLocale(resolveQaPolicy(policy));
   return translationQaCheckTypes.filter((checkType) => !resolved[checkType].enabled);
 }
 

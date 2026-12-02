@@ -124,6 +124,8 @@ export type ProjectQaSettings = {
   lastRunAt: string | null;
   canRun: boolean;
   canManageSchedule: boolean;
+  /** The project's target locales: the languages a check can set its own level for. */
+  targetLocales?: string[];
 };
 
 export type ProjectQaSettingsUpdate = {

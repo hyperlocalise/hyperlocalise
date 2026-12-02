@@ -17,7 +17,12 @@ import type { ContentEditorFormatCheck } from "@/components/content-editor/share
 import {
   applyEditorQaPolicy,
   applyQaPolicy,
+  applyQaPolicyForLocale,
   DEFAULT_QA_POLICY,
+  isQaCheckMustFix,
+  qaCheckLevelForLocale,
+  qaPolicyForAnyLocale,
+  qaPolicyForLocale,
   resolveQaPolicy,
   type QaCheckPolicy,
 } from "./qa-policy";
@@ -257,5 +262,82 @@ describe("applyEditorQaPolicy", () => {
         unreachable_plural_case: { enabled: false, severity: "error" },
       }),
     ).toEqual([]);
+  });
+});
+
+describe("per-locale levels and must fix", () => {
+  const policy: QaCheckPolicy = {
+    ...DEFAULT_QA_POLICY,
+    character_case_mismatch: {
+      enabled: true,
+      severity: "warning",
+      locales: { "ja-jp": { enabled: false, severity: "warning" } },
+    },
+    length: {
+      enabled: true,
+      severity: "error",
+      dismissible: false,
+      locales: { "de-de": { enabled: true, severity: "warning" } },
+    },
+  };
+
+  it("reads a locale's own level, matching locale spellings", () => {
+    expect(qaCheckLevelForLocale(policy.character_case_mismatch, "ja_JP")).toEqual({
+      enabled: false,
+      severity: "warning",
+    });
+    expect(qaCheckLevelForLocale(policy.character_case_mismatch, "fr-FR")).toEqual({
+      enabled: true,
+      severity: "warning",
+    });
+  });
+
+  it("flattens the policy for one locale", () => {
+    const japanese = qaPolicyForLocale(policy, "ja-JP");
+    expect(japanese.character_case_mismatch).toEqual({ enabled: false, severity: "warning" });
+    expect(japanese.length).toEqual({ enabled: true, severity: "error", dismissible: false });
+  });
+
+  it("runs a check any locale has on", () => {
+    const any = qaPolicyForAnyLocale({
+      ...policy,
+      numbers_mismatch: {
+        enabled: false,
+        severity: "warning",
+        locales: { "fr-fr": { enabled: true, severity: "error" } },
+      },
+    });
+    expect(any.numbers_mismatch).toEqual({ enabled: true, severity: "error" });
+    expect(any.character_case_mismatch.enabled).toBe(true);
+  });
+
+  it("drops or re-levels scan findings per locale", () => {
+    const findings = [
+      { checkType: "character_case_mismatch", severity: "warning", targetLocale: "ja-JP" },
+      { checkType: "character_case_mismatch", severity: "warning", targetLocale: "fr-FR" },
+      { checkType: "length", severity: "error", targetLocale: "de-DE" },
+    ];
+    expect(applyQaPolicyForLocale(findings, policy, (finding) => finding.targetLocale)).toEqual([
+      { checkType: "character_case_mismatch", severity: "warning", targetLocale: "fr-FR" },
+      { checkType: "length", severity: "warning", targetLocale: "de-DE" },
+    ]);
+  });
+
+  it("marks a check must fix only where it blocks and cannot be dismissed", () => {
+    expect(isQaCheckMustFix(policy.length, "fr-FR")).toBe(true);
+    expect(isQaCheckMustFix(policy.length, "de-DE")).toBe(false);
+    expect(isQaCheckMustFix({ enabled: true, severity: "error" }, "fr-FR")).toBe(false);
+  });
+
+  it("flags failing editor checks from must-fix checks", () => {
+    const checks: ContentEditorFormatCheck[] = [
+      { id: "length", label: "Length", status: "warn", message: "Too long", category: "length" },
+    ];
+    expect(applyEditorQaPolicy(checks, qaPolicyForLocale(policy, "fr-FR"))).toEqual([
+      { ...checks[0], status: "fail", mustFix: true },
+    ]);
+    expect(applyEditorQaPolicy(checks, qaPolicyForLocale(policy, "de-DE"))).toEqual([
+      { ...checks[0], status: "warn" },
+    ]);
   });
 });

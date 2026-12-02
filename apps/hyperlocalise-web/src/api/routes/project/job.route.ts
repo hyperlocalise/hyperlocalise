@@ -1612,6 +1612,13 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
             return projectForbiddenResponse(c);
           case "job_not_found":
             return notFoundResponse(c, "job_not_found", "Job not found");
+          case "qa_must_fix_findings":
+            return conflictResponse(
+              c,
+              "qa_must_fix_findings",
+              "Fix the open must-fix QA findings before marking this task done",
+              { count: done.error.count },
+            );
           default:
             return assertNever(done.error);
         }

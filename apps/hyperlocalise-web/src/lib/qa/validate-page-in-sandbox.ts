@@ -123,8 +123,15 @@ function outputBytes(output: string | undefined) {
  */
 function cliQaPolicy(policy: QaCheckPolicy): Omit<QaCheckPolicy, "quality_estimate"> {
   const { quality_estimate: _qualityEstimate, ...checks } = policy;
+  // The CLI reads only a check's level; dismissible and per-locale levels stay in the app.
+  const levels = Object.fromEntries(
+    Object.entries(checks).map(([checkType, setting]) => [
+      checkType,
+      { enabled: setting.enabled, severity: setting.severity },
+    ]),
+  ) as Omit<QaCheckPolicy, "quality_estimate">;
   return {
-    ...checks,
+    ...levels,
     guideline: { enabled: policy.guideline.enabled, severity: "warning" },
   };
 }

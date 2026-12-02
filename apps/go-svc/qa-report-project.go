@@ -21,6 +21,7 @@ type nativeQaProject struct {
 	QaScanLastRunAt *time.Time
 	QaCheckPolicy   []byte
 	QaScoringPolicy []byte
+	TargetLocales   []byte
 }
 
 type qaRunRow struct {
@@ -65,12 +66,13 @@ func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportAc
 	var project nativeQaProject
 	var source string
 	err := api.pool.QueryRow(ctx, `
-        select p.id, p.source, p.qa_scan_cadence, p.qa_scan_last_run_at, p.qa_check_policy, p.qa_scoring_policy
+        select p.id, p.source, p.qa_scan_cadence, p.qa_scan_last_run_at, p.qa_check_policy, p.qa_scoring_policy,
+               coalesce(p.target_locales, '[]'::jsonb)
         from projects p
         where p.id = $1 and p.organization_id = $2
         and `+formatQaProjectTeamAccessSQL(3, 4, 2),
 		projectID, actor.organizationID, actor.canWriteProjectTeam(), actor.userID,
-	).Scan(&project.ID, &source, &project.QaScanCadence, &project.QaScanLastRunAt, &project.QaCheckPolicy, &project.QaScoringPolicy)
+	).Scan(&project.ID, &source, &project.QaScanCadence, &project.QaScanLastRunAt, &project.QaCheckPolicy, &project.QaScoringPolicy, &project.TargetLocales)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nativeQaProject{}, missingQaProject()
 	}
@@ -100,9 +102,13 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	return checks
 }
 
-func qaReportSettingsPayload(actor qaReportActor, cadence string, lastRunAt *time.Time, policy, scoring []byte) map[string]any {
+func qaReportSettingsPayload(actor qaReportActor, cadence string, lastRunAt *time.Time, policy, scoring, targetLocales []byte) map[string]any {
 	checks := qaChecksFromPolicy(policy)
+	locales := []string{}
+	_ = json.Unmarshal(targetLocales, &locales)
 	return map[string]any{
+		// The languages a check can set its own level for.
+		"targetLocales":     locales,
 		"cadence":           cadence,
 		"checks":            checks,
 		"scoring":           resolveQaScoringSetting(scoring),
@@ -166,7 +172,7 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 	}
 	return map[string]any{
 		"reports":  reports,
-		"settings": qaReportSettingsPayload(actor, project.QaScanCadence, project.QaScanLastRunAt, project.QaCheckPolicy, project.QaScoringPolicy),
+		"settings": qaReportSettingsPayload(actor, project.QaScanCadence, project.QaScanLastRunAt, project.QaCheckPolicy, project.QaScoringPolicy, project.TargetLocales),
 	}, 200, nil
 }
 
@@ -307,9 +313,48 @@ func validQaScoring(setting *qaScoringSetting) bool {
 	return true
 }
 
+// qaCheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
 type qaCheckSetting struct {
 	Enabled  bool   `json:"enabled"`
 	Severity string `json:"severity"`
+	// Dismissible is whether a translator may save past, or ignore, a blocking finding. Nil
+	// reads as true, as before the field existed.
+	Dismissible *bool `json:"dismissible,omitempty"`
+	// Locales replaces Enabled and Severity for the target locales it names.
+	Locales map[string]qaCheckLocaleSetting `json:"locales,omitempty"`
+}
+
+type qaCheckLocaleSetting struct {
+	Enabled  bool   `json:"enabled"`
+	Severity string `json:"severity"`
+}
+
+const (
+	maxQaCheckLocaleOverrides = 200
+	maxQaLocaleLength         = 35
+)
+
+// normalizeQaLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+func normalizeQaLocale(locale string) string {
+	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
+}
+
+// forLocale is the check's level for one target locale.
+func (setting qaCheckSetting) forLocale(locale string) qaCheckLocaleSetting {
+	if override, ok := setting.Locales[normalizeQaLocale(locale)]; ok {
+		return override
+	}
+	return qaCheckLocaleSetting{Enabled: setting.Enabled, Severity: setting.Severity}
+}
+
+// mustFix is whether the check blocks a locale and only a project manager may set it aside.
+func (setting qaCheckSetting) mustFix(locale string) bool {
+	level := setting.forLocale(locale)
+	return level.Enabled && level.Severity == "error" && setting.Dismissible != nil && !*setting.Dismissible
+}
+
+func validQaSeverity(severity string) bool {
+	return severity == "error" || severity == "warning"
 }
 
 var qaPolicyCheckTypes = map[string]struct{}{
@@ -333,9 +378,26 @@ func validQaPolicy(checks map[string]qaCheckSetting) bool {
 		return false
 	}
 	for key, rule := range checks {
-		if _, ok := qaPolicyCheckTypes[key]; !ok || (rule.Severity != "error" && rule.Severity != "warning") {
+		if _, ok := qaPolicyCheckTypes[key]; !ok || !validQaSeverity(rule.Severity) {
 			return false
 		}
+		if len(rule.Locales) > maxQaCheckLocaleOverrides {
+			return false
+		}
+		if len(rule.Locales) > 0 {
+			locales := make(map[string]qaCheckLocaleSetting, len(rule.Locales))
+			for locale, level := range rule.Locales {
+				normalized := normalizeQaLocale(locale)
+				if normalized == "" || len(normalized) > maxQaLocaleLength || !validQaSeverity(level.Severity) {
+					return false
+				}
+				locales[normalized] = level
+			}
+			rule.Locales = locales
+		} else {
+			rule.Locales = nil
+		}
+		checks[key] = rule
 	}
 	return true
 }
@@ -375,7 +437,7 @@ func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaRepo
 	if err != nil {
 		return nil, 0, err
 	}
-	settings := qaReportSettingsPayload(actor, cadence, lastRunAt, policy, scoring)
+	settings := qaReportSettingsPayload(actor, cadence, lastRunAt, policy, scoring, project.TargetLocales)
 	settings["canManageSchedule"] = true
 	return map[string]any{"settings": settings}, 200, nil
 }

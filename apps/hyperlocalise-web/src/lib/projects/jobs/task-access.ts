@@ -136,7 +136,7 @@ export type TaskRouteProjectAccess = { kind: "team" } | { kind: "task"; files: O
  * file, and the editor opens its latest. Keep in step with `taskFileJoinSQL` in
  * apps/go-svc/vendor-access.go.
  */
-function taskFileVersionIdSql(): SQL {
+export function taskFileVersionIdSql(): SQL {
   return sql`coalesce(${schema.translationJobDetails.sourceFileVersionId}, (
     select fv.id
     from ${schema.repositorySourceFileVersions} fv

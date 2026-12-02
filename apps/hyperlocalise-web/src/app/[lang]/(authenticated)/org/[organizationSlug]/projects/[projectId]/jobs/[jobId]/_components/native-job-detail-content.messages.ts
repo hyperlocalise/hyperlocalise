@@ -178,6 +178,13 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "xkC+jko3kk",
     description: "Error toast when marking a task done after someone else finished or cancelled it",
   },
+  taskQaMustFix: {
+    defaultMessage:
+      "{count, plural, one {# QA finding must be fixed} other {# QA findings must be fixed}} before this task can be marked done. Fix the translations, or ask a manager to ignore the findings.",
+    id: "46vD4tTdbm",
+    description:
+      "Error toast when marking a task done while findings from must-fix QA checks are still open on its file",
+  },
   taskOwnerIsYou: {
     defaultMessage: "You",
     id: "kD8yTqsdeD",

@@ -21,11 +21,25 @@ import {
   type QaFindingFilterState,
   type QaFindingFocus,
 } from "@/components/qa/qa-filters-store";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import {
+  DEFAULT_QA_POLICY,
+  normalizeQaLocale,
+  type QaCheckLevel,
+  type QaCheckPolicy,
+} from "@/lib/qa/qa-policy";
 import type { MqmSeverity, QaScoringPolicy } from "@/lib/qa/qa-scoring";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 
 export type QaCadence = "off" | "daily";
+export type QaSettingsTab = "checks" | "score" | "schedule";
+/** A check's level as the settings show it: off, warning, or blocking (`error`). */
+export type QaCheckLevelChoice = "off" | "warning" | "error";
+
+function levelFromChoice(choice: QaCheckLevelChoice, fallback: QaCheckLevel): QaCheckLevel {
+  return choice === "off"
+    ? { enabled: false, severity: fallback.severity }
+    : { enabled: true, severity: choice };
+}
 
 export class QaProjectUiStore {
   readonly organizationSlug: string;
@@ -36,6 +50,7 @@ export class QaProjectUiStore {
   status = DEFAULT_QA_STATUS_FILTER;
   selectedRunId: string | null = null;
   settingsOpen = false;
+  settingsTab: QaSettingsTab = "checks";
   draftCadence: QaCadence | null = null;
   draftPolicy: QaCheckPolicy | null = null;
   draftScoring: QaScoringPolicy | null = null;
@@ -106,7 +121,12 @@ export class QaProjectUiStore {
   /** Closing without saving discards unsaved setting changes. */
   closeSettings() {
     this.settingsOpen = false;
+    this.settingsTab = "checks";
     this.clearSettingsDraft();
+  }
+
+  setSettingsTab(tab: QaSettingsTab) {
+    this.settingsTab = tab;
   }
 
   setDraftCadence(cadence: QaCadence) {
@@ -122,6 +142,48 @@ export class QaProjectUiStore {
       ...currentPolicy,
       [check]: { ...currentPolicy[check], ...change },
     };
+  }
+
+  setCheckLevel(
+    currentPolicy: QaCheckPolicy,
+    check: TranslationQaCheckType,
+    choice: QaCheckLevelChoice,
+  ) {
+    this.updateRule(currentPolicy, check, levelFromChoice(choice, currentPolicy[check]));
+  }
+
+  setCheckDismissible(
+    currentPolicy: QaCheckPolicy,
+    check: TranslationQaCheckType,
+    dismissible: boolean,
+  ) {
+    this.updateRule(currentPolicy, check, { dismissible });
+  }
+
+  /** `null` puts the locale back on the check's own level. */
+  setLocaleLevel(
+    currentPolicy: QaCheckPolicy,
+    check: TranslationQaCheckType,
+    locale: string,
+    choice: QaCheckLevelChoice | null,
+  ) {
+    const setting = currentPolicy[check];
+    const key = normalizeQaLocale(locale);
+    const locales = { ...setting.locales };
+    if (choice === null) {
+      delete locales[key];
+    } else {
+      locales[key] = levelFromChoice(choice, locales[key] ?? setting);
+    }
+    const { locales: _previous, ...rest } = setting;
+    this.draftPolicy = {
+      ...currentPolicy,
+      [check]: Object.keys(locales).length > 0 ? { ...rest, locales } : rest,
+    };
+  }
+
+  resetChecksToDefaults() {
+    this.draftPolicy = structuredClone(DEFAULT_QA_POLICY);
   }
 
   updateScoring(currentScoring: QaScoringPolicy, change: Partial<QaScoringPolicy>) {

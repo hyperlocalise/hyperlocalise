@@ -13,14 +13,18 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useIntl } from "react-intl";
+import { useId } from "react";
+import { useIntl, type IntlShape } from "react-intl";
 
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { QaSegmentedControl } from "@/components/qa/qa-filter";
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import { QaNotice } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -31,11 +35,36 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { DEFAULT_QA_POLICY, resolveQaPolicy, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/primitives/cn";
+import {
+  DEFAULT_QA_POLICY,
+  isQaCheckDismissible,
+  normalizeQaLocale,
+  resolveQaPolicy,
+  type QaCheckLevel,
+  type QaCheckPolicy,
+  type QaCheckSetting,
+} from "@/lib/qa/qa-policy";
 import type { ProjectQaSettingsUpdate } from "@/lib/qa/qa-report-client";
 import {
   defaultMqmSeverity,
+  MQM_SEVERITY_WEIGHTS,
   QA_SCORE_THRESHOLD_MAX,
   QA_SCORE_THRESHOLD_MIN,
   resolveQaScoringPolicy,
@@ -43,13 +72,17 @@ import {
   type QaScoringPolicy,
 } from "@/lib/qa/qa-scoring";
 import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
-import { translationQaCheckTypes } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/lib/qa/types";
 
 import { qaProjectMessages as messages } from "../qa-project.messages";
 import { useQaProjectUiStore } from "../store/qa-project-store-context";
-import type { QaCadence } from "../store/qa-project-ui-store";
-
-const CHECK_LEVEL_OFF = "off";
+import type {
+  QaCadence,
+  QaCheckLevelChoice,
+  QaProjectUiStore,
+  QaSettingsTab,
+} from "../store/qa-project-ui-store";
+import { qaSettingsDialogMessages as d } from "./qa-project-settings-dialog.messages";
 
 export type QaProjectSettings = {
   cadence: QaCadence;
@@ -57,9 +90,184 @@ export type QaProjectSettings = {
   /** Missing until go-svc returns scoring; read as scoring off. */
   scoring?: QaScoringPolicy;
   canManageSchedule: boolean;
+  /** The project's target locales, for per-language levels. */
+  targetLocales?: string[];
 };
 
-/** Schedule, per-check rules and quality scoring, saved together so nothing applies half-way. */
+const CHECK_GROUPS: {
+  id: "completeness" | "format" | "language" | "ai";
+  checks: TranslationQaCheckType[];
+}[] = [
+  {
+    id: "completeness",
+    checks: ["not_localized", "whitespace_only", "same_as_source", "unreachable_plural_case"],
+  },
+  {
+    id: "format",
+    checks: [
+      "format",
+      "placeholder_mismatch",
+      "escaped_char_mismatch",
+      "length",
+      "numbers_mismatch",
+    ],
+  },
+  {
+    id: "language",
+    checks: ["spelling", "glossary_violation", "punctuation_mismatch", "character_case_mismatch"],
+  },
+  { id: "ai", checks: ["guideline", "quality_estimate"] },
+];
+
+const GROUP_TITLES = {
+  completeness: d.groupCompleteness,
+  format: d.groupFormat,
+  language: d.groupLanguage,
+  ai: d.groupAi,
+} as const;
+
+const MQM_SEVERITIES: MqmSeverity[] = ["neutral", "minor", "major", "critical"];
+
+/** Worked score example: 1,000 words, 2 major and 4 minor errors. */
+const EXAMPLE_WORDS = 1000;
+const EXAMPLE_MAJOR = 2;
+const EXAMPLE_MINOR = 4;
+
+function levelChoice(level: QaCheckLevel): QaCheckLevelChoice {
+  return level.enabled ? level.severity : "off";
+}
+
+function levelLabel(choice: QaCheckLevelChoice, intl: IntlShape) {
+  return intl.formatMessage(
+    choice === "off" ? d.levelOff : choice === "warning" ? d.levelWarning : d.levelBlocking,
+  );
+}
+
+function penaltyLabel(severity: MqmSeverity, intl: IntlShape) {
+  return intl.formatMessage(
+    {
+      neutral: messages.penaltyNeutral,
+      minor: messages.penaltyMinor,
+      major: messages.penaltyMajor,
+      critical: messages.penaltyCritical,
+    }[severity],
+  );
+}
+
+function penaltyOptionLabel(severity: MqmSeverity, intl: IntlShape) {
+  return intl.formatMessage(d.penaltyOption, {
+    severity: penaltyLabel(severity, intl),
+    points: MQM_SEVERITY_WEIGHTS[severity],
+  });
+}
+
+function localeName(locale: string, intl: IntlShape) {
+  try {
+    return new Intl.DisplayNames([intl.locale], { type: "language" }).of(locale) ?? locale;
+  } catch {
+    return locale;
+  }
+}
+
+/** Selected levels carry the same colors as findings: amber warnings, red blocking. */
+const LEVEL_SELECTED_CLASS: Record<QaCheckLevelChoice, string> = {
+  off: "bg-muted text-foreground",
+  warning:
+    "border-warning/40 bg-warning/15 text-warning-foreground hover:bg-warning/20 dark:bg-warning/25",
+  error:
+    "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15 dark:bg-destructive/20",
+};
+
+function QaLevelControl({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: QaCheckLevelChoice;
+  onChange: (value: QaCheckLevelChoice) => void;
+  disabled: boolean;
+}) {
+  const intl = useIntl();
+  const choices: QaCheckLevelChoice[] = ["off", "warning", "error"];
+  return (
+    <ButtonGroup aria-label={label}>
+      {choices.map((choice) => {
+        const selected = choice === value;
+        return (
+          <Button
+            key={choice}
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-pressed={selected}
+            disabled={disabled}
+            className={cn(selected && LEVEL_SELECTED_CLASS[choice])}
+            onClick={() => {
+              if (!selected) onChange(choice);
+            }}
+          >
+            {levelLabel(choice, intl)}
+          </Button>
+        );
+      })}
+    </ButtonGroup>
+  );
+}
+
+function summarize(policy: QaCheckPolicy, checks: readonly TranslationQaCheckType[]) {
+  const counts = { mustFix: 0, blocking: 0, warning: 0, off: 0 };
+  for (const check of checks) {
+    const setting = policy[check];
+    if (!setting.enabled) counts.off += 1;
+    else if (setting.severity === "warning") counts.warning += 1;
+    else if (isQaCheckDismissible(setting)) counts.blocking += 1;
+    else counts.mustFix += 1;
+  }
+  return counts;
+}
+
+function sameSetting(a: QaCheckSetting | undefined, b: QaCheckSetting | undefined) {
+  const shape = (setting: QaCheckSetting | undefined) =>
+    setting
+      ? JSON.stringify({
+          enabled: setting.enabled,
+          severity: setting.severity,
+          dismissible: isQaCheckDismissible(setting),
+          locales: Object.entries(setting.locales ?? {}).toSorted(([x], [y]) => x.localeCompare(y)),
+        })
+      : "";
+  return shape(a) === shape(b);
+}
+
+/** Checks, scoring fields and schedule that differ from what is saved. */
+export function countQaSettingsChanges(input: {
+  savedPolicy: QaCheckPolicy;
+  policy: QaCheckPolicy;
+  savedScoring: QaScoringPolicy;
+  scoring: QaScoringPolicy;
+  savedCadence: QaCadence;
+  cadence: QaCadence;
+}) {
+  let count = input.cadence === input.savedCadence ? 0 : 1;
+  for (const check of Object.keys(input.policy) as TranslationQaCheckType[]) {
+    if (!sameSetting(input.policy[check], input.savedPolicy[check])) count += 1;
+  }
+  for (const field of ["enabled", "passThreshold", "estimationThreshold", "domain"] as const) {
+    if (input.scoring[field] !== input.savedScoring[field]) count += 1;
+  }
+  const penaltyChecks = new Set([
+    ...Object.keys(input.scoring.penalties),
+    ...Object.keys(input.savedScoring.penalties),
+  ]) as Set<TranslationQaCheckType>;
+  for (const check of penaltyChecks) {
+    if (input.scoring.penalties[check] !== input.savedScoring.penalties[check]) count += 1;
+  }
+  return count;
+}
+
+/** Checks, quality score and schedule in tabs, saved together so nothing applies half-way. */
 export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog({
   settings,
   isSaving,
@@ -75,256 +283,579 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
   const store = useQaProjectUiStore();
   const { workspaceFeatureFlags } = useAppShellStore();
   const knowledgeEnabled = workspaceFeatureFlags.knowledge;
-  const savedPolicy = settings?.checks ?? DEFAULT_QA_POLICY;
+  const savedPolicy = resolveQaPolicy(settings?.checks ?? DEFAULT_QA_POLICY);
   const policy = resolveQaPolicy(store.draftPolicy ?? savedPolicy);
-  const cadence = store.draftCadence ?? settings?.cadence ?? "off";
+  const savedCadence = settings?.cadence ?? "off";
+  const cadence = store.draftCadence ?? savedCadence;
+  const savedScoring = resolveQaScoringPolicy(settings?.scoring);
   const scoring = resolveQaScoringPolicy(store.draftScoring ?? settings?.scoring);
   const canManage = Boolean(settings?.canManageSchedule);
   const disabled = !canManage || isSaving;
-  const visibleCheckTypes = knowledgeEnabled
-    ? translationQaCheckTypes
-    : translationQaCheckTypes.filter((check) => check !== "guideline");
-  const levelOptions = [
-    { value: CHECK_LEVEL_OFF, label: intl.formatMessage(m.checkOff) },
-    { value: "warning", label: intl.formatMessage(m.warning) },
-    { value: "error", label: intl.formatMessage(m.error) },
-  ];
-  const penaltyOptions: { value: MqmSeverity; label: string }[] = [
-    { value: "neutral", label: intl.formatMessage(messages.penaltyNeutral) },
-    { value: "minor", label: intl.formatMessage(messages.penaltyMinor) },
-    { value: "major", label: intl.formatMessage(messages.penaltyMajor) },
-    { value: "critical", label: intl.formatMessage(messages.penaltyCritical) },
-  ];
-  const domainOptions: { value: QaDomain; label: string }[] = [
-    { value: "general", label: intl.formatMessage(messages.qualityDomainGeneral) },
-    { value: "medical", label: intl.formatMessage(messages.qualityDomainMedical) },
-    { value: "legal", label: intl.formatMessage(messages.qualityDomainLegal) },
-    { value: "financial", label: intl.formatMessage(messages.qualityDomainFinancial) },
-  ];
-  const domainFloor = QA_DOMAIN_PROFILES[scoring.domain].minEstimationThreshold;
+  const targetLocales = settings?.targetLocales ?? [];
+  const groups = CHECK_GROUPS.map((group) => ({
+    ...group,
+    checks: knowledgeEnabled ? group.checks : group.checks.filter((check) => check !== "guideline"),
+  }));
+  const visibleChecks = groups.flatMap((group) => group.checks);
+  const summary = summarize(policy, visibleChecks);
+  const changes = countQaSettingsChanges({
+    savedPolicy,
+    policy,
+    savedScoring,
+    scoring,
+    savedCadence,
+    cadence,
+  });
 
   return (
     <Dialog
       open={store.settingsOpen}
       onOpenChange={(open) => (open ? store.openSettings() : store.closeSettings())}
     >
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{intl.formatMessage(m.settings)}</DialogTitle>
-          <DialogDescription>{intl.formatMessage(messages.settingsDescription)}</DialogDescription>
+          <DialogTitle>{intl.formatMessage(d.title)}</DialogTitle>
+          <DialogDescription>{intl.formatMessage(d.description)}</DialogDescription>
         </DialogHeader>
-        <div className="-mx-6 flex max-h-[60vh] flex-col gap-5 overflow-y-auto px-6">
-          {!canManage ? (
-            <p className="text-sm text-muted-foreground">
-              {intl.formatMessage(messages.settingsReadOnly)}
-            </p>
-          ) : null}
-          <Field orientation="horizontal">
-            <FieldContent>
-              <FieldLabel htmlFor="qa-daily">{intl.formatMessage(messages.schedule)}</FieldLabel>
-              <FieldDescription>{intl.formatMessage(messages.scheduleHelp)}</FieldDescription>
-            </FieldContent>
-            <Switch
-              id="qa-daily"
-              checked={cadence === "daily"}
-              disabled={disabled}
-              onCheckedChange={(checked) => store.setDraftCadence(checked ? "daily" : "off")}
-            />
-          </Field>
-          <div className="flex flex-col gap-3">
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldLabel htmlFor="qa-scoring">
-                  {intl.formatMessage(messages.qualityScore)}
-                </FieldLabel>
-                <FieldDescription>{intl.formatMessage(messages.qualityScoreHelp)}</FieldDescription>
-              </FieldContent>
-              <Switch
-                id="qa-scoring"
-                checked={scoring.enabled}
-                disabled={disabled}
-                onCheckedChange={(checked) => store.updateScoring(scoring, { enabled: checked })}
-              />
-            </Field>
-            {scoring.enabled ? (
-              <Field orientation="horizontal">
-                <FieldContent>
-                  <FieldLabel htmlFor="qa-pass-threshold">
-                    {intl.formatMessage(messages.passThreshold)}
-                  </FieldLabel>
-                  <FieldDescription>
-                    {intl.formatMessage(messages.passThresholdHelp)}
-                  </FieldDescription>
-                </FieldContent>
-                <Input
-                  id="qa-pass-threshold"
-                  type="number"
-                  inputMode="decimal"
-                  className="w-24"
-                  min={QA_SCORE_THRESHOLD_MIN}
-                  max={QA_SCORE_THRESHOLD_MAX}
-                  step={0.5}
-                  disabled={disabled}
-                  value={scoring.passThreshold}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    if (!Number.isFinite(value)) return;
-                    store.updateScoring(scoring, {
-                      passThreshold: Math.min(
-                        QA_SCORE_THRESHOLD_MAX,
-                        Math.max(QA_SCORE_THRESHOLD_MIN, value),
-                      ),
-                    });
-                  }}
-                />
-              </Field>
-            ) : null}
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium">{intl.formatMessage(messages.qualityDomain)}</p>
-                <p className="text-xs text-muted-foreground">
-                  {intl.formatMessage(messages.qualityDomainHelp)}
-                </p>
+        {!canManage ? (
+          <p className="text-sm text-muted-foreground">
+            {intl.formatMessage(messages.settingsReadOnly)}
+          </p>
+        ) : null}
+        <Tabs
+          value={store.settingsTab}
+          onValueChange={(value) => store.setSettingsTab(value as QaSettingsTab)}
+          className="min-h-0 gap-4"
+        >
+          <TabsList variant="line">
+            <TabsTrigger value="checks">{intl.formatMessage(d.tabChecks)}</TabsTrigger>
+            <TabsTrigger value="score">{intl.formatMessage(d.tabScore)}</TabsTrigger>
+            <TabsTrigger value="schedule">{intl.formatMessage(d.tabSchedule)}</TabsTrigger>
+          </TabsList>
+          <div className="-mx-6 max-h-[60vh] overflow-y-auto px-6">
+            <TabsContent value="checks" className="flex flex-col gap-5">
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {summary.mustFix > 0 ? (
+                    <Badge variant="destructive">
+                      {intl.formatMessage(d.summaryMustFix, { count: summary.mustFix })}
+                    </Badge>
+                  ) : null}
+                  <Badge variant="destructive" className="bg-destructive/5">
+                    {intl.formatMessage(d.summaryBlocking, { count: summary.blocking })}
+                  </Badge>
+                  <Badge variant="warning">
+                    {intl.formatMessage(d.summaryWarnings, { count: summary.warning })}
+                  </Badge>
+                  <Badge variant="outline">
+                    {intl.formatMessage(d.summaryOff, { count: summary.off })}
+                  </Badge>
+                  {canManage ? (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      className="ms-auto text-muted-foreground"
+                      disabled={isSaving}
+                      onClick={() => store.resetChecksToDefaults()}
+                    >
+                      {intl.formatMessage(d.resetDefaults)}
+                    </Button>
+                  ) : null}
+                </div>
+                <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <li className="flex gap-2">
+                    <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />
+                    {intl.formatMessage(d.legendWarning)}
+                  </li>
+                  <li className="flex gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive/60"
+                    />
+                    {intl.formatMessage(d.legendBlocking)}
+                  </li>
+                  <li className="flex gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive"
+                    />
+                    {intl.formatMessage(d.legendMustFix)}
+                  </li>
+                </ul>
               </div>
-              <QaSegmentedControl
-                label={intl.formatMessage(messages.qualityDomain)}
-                hideLabel
-                disabled={disabled}
-                value={scoring.domain}
-                options={domainOptions}
-                onChange={(value) => store.updateScoring(scoring, { domain: value as QaDomain })}
-              />
-            </div>
-            {policy.quality_estimate.enabled ? (
+              {groups.map((group) =>
+                group.checks.length === 0 ? null : (
+                  <section key={group.id} className="flex flex-col">
+                    <h3 className="pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      {intl.formatMessage(GROUP_TITLES[group.id])}
+                    </h3>
+                    <div className="flex flex-col divide-y divide-border border-y border-border">
+                      {group.checks.map((check) => (
+                        <QaCheckRow
+                          key={check}
+                          check={check}
+                          policy={policy}
+                          scoring={scoring}
+                          targetLocales={targetLocales}
+                          disabled={disabled}
+                          store={store}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ),
+              )}
+            </TabsContent>
+            <TabsContent value="score" className="flex flex-col gap-5">
+              <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
+            </TabsContent>
+            <TabsContent value="schedule" className="flex flex-col gap-5">
               <Field orientation="horizontal">
                 <FieldContent>
-                  <FieldLabel htmlFor="qa-estimation-threshold">
-                    {intl.formatMessage(messages.estimationThreshold)}
+                  <FieldLabel htmlFor="qa-daily">
+                    {intl.formatMessage(messages.schedule)}
                   </FieldLabel>
-                  <FieldDescription>
-                    {intl.formatMessage(messages.estimationThresholdHelp)}
-                    {domainFloor > 0
-                      ? ` ${intl.formatMessage(messages.estimationThresholdFloor, { domainFloor })}`
-                      : null}
-                  </FieldDescription>
+                  <FieldDescription>{intl.formatMessage(messages.scheduleHelp)}</FieldDescription>
                 </FieldContent>
-                <Input
-                  id="qa-estimation-threshold"
-                  type="number"
-                  inputMode="numeric"
-                  className="w-24"
-                  min={QA_SCORE_THRESHOLD_MIN}
-                  max={QA_SCORE_THRESHOLD_MAX}
-                  step={1}
+                <Switch
+                  id="qa-daily"
+                  checked={cadence === "daily"}
                   disabled={disabled}
-                  value={scoring.estimationThreshold}
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    if (!Number.isFinite(value)) return;
-                    store.updateScoring(scoring, {
-                      estimationThreshold: Math.min(
-                        QA_SCORE_THRESHOLD_MAX,
-                        Math.max(QA_SCORE_THRESHOLD_MIN, value),
-                      ),
-                    });
-                  }}
+                  onCheckedChange={(checked) => store.setDraftCadence(checked ? "daily" : "off")}
                 />
               </Field>
+            </TabsContent>
+          </div>
+        </Tabs>
+        {isError ? <QaNotice message={intl.formatMessage(m.policyError)} /> : null}
+        <DialogFooter className="items-center sm:justify-between">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {changes > 0 ? (
+              <>
+                <span>{intl.formatMessage(d.unsavedChanges, { count: changes })}</span>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  disabled={isSaving}
+                  onClick={() => store.clearSettingsDraft()}
+                >
+                  {intl.formatMessage(d.discard)}
+                </Button>
+              </>
             ) : null}
           </div>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium">{intl.formatMessage(m.coverage)}</h3>
-              <p className="text-xs text-muted-foreground">{intl.formatMessage(m.coverageHelp)}</p>
-              <p className="text-xs text-muted-foreground">
-                {intl.formatMessage(m.warningBehavior)}
-              </p>
-              <p className="text-xs text-muted-foreground">{intl.formatMessage(m.errorBehavior)}</p>
-            </div>
-            <div className="flex flex-col divide-y divide-border">
-              {visibleCheckTypes.map((check) => {
-                const label = qaCheckLabel(check, intl);
-                const defaultPenalty = defaultMqmSeverity(policy[check].severity);
-                const penalty = scoring.penalties[check] ?? defaultPenalty;
-                return (
-                  <div
-                    key={check}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <p className="text-sm font-medium">{label}</p>
-                      {check === "guideline" ? (
-                        <p className="text-xs text-muted-foreground">
-                          {intl.formatMessage(m.guidelineCheckHelp)}
-                        </p>
-                      ) : null}
-                      {check === "quality_estimate" ? (
-                        <p className="text-xs text-muted-foreground">
-                          {intl.formatMessage(m.qualityEstimateHelp)}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <QaSegmentedControl
-                        label={label}
-                        hideLabel
-                        disabled={disabled}
-                        value={policy[check].enabled ? policy[check].severity : CHECK_LEVEL_OFF}
-                        options={levelOptions}
-                        onChange={(level) =>
-                          store.updateRule(
-                            policy,
-                            check,
-                            level === CHECK_LEVEL_OFF
-                              ? { enabled: false }
-                              : { enabled: true, severity: level as "error" | "warning" },
-                          )
-                        }
-                      />
-                      {scoring.enabled && policy[check].enabled ? (
-                        <QaSegmentedControl
-                          label={intl.formatMessage(messages.penaltyLabel, { check: label })}
-                          hideLabel
-                          disabled={disabled}
-                          value={penalty}
-                          options={penaltyOptions}
-                          onChange={(value) =>
-                            store.updatePenalty(
-                              scoring,
-                              check,
-                              value === defaultPenalty ? null : (value as MqmSeverity),
-                            )
-                          }
-                        />
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          {isError ? <QaNotice message={intl.formatMessage(m.policyError)} /> : null}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => store.closeSettings()}>
-            {intl.formatMessage(m.cancel)}
-          </Button>
-          {canManage ? (
-            <Button
-              disabled={!store.hasSettingsDraft || isSaving}
-              onClick={() =>
-                onSave({
-                  cadence: store.draftCadence ?? undefined,
-                  checks: store.draftPolicy ? policy : undefined,
-                  scoring: store.draftScoring ? scoring : undefined,
-                })
-              }
-            >
-              {intl.formatMessage(messages.saveSettings)}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => store.closeSettings()}>
+              {intl.formatMessage(m.cancel)}
             </Button>
-          ) : null}
+            {canManage ? (
+              <Button
+                disabled={changes === 0 || isSaving}
+                onClick={() =>
+                  onSave({
+                    cadence: store.draftCadence ?? undefined,
+                    checks: store.draftPolicy ? policy : undefined,
+                    scoring: store.draftScoring ? scoring : undefined,
+                  })
+                }
+              >
+                {intl.formatMessage(messages.saveSettings)}
+              </Button>
+            ) : null}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+});
+
+const QaCheckRow = observer(function QaCheckRow({
+  check,
+  policy,
+  scoring,
+  targetLocales,
+  disabled,
+  store,
+}: {
+  check: TranslationQaCheckType;
+  policy: QaCheckPolicy;
+  scoring: QaScoringPolicy;
+  targetLocales: readonly string[];
+  disabled: boolean;
+  store: QaProjectUiStore;
+}) {
+  const intl = useIntl();
+  const id = useId();
+  const setting = policy[check];
+  const label = qaCheckLabel(check, intl);
+  const choice = levelChoice(setting);
+  const levels = [setting, ...Object.values(setting.locales ?? {})];
+  const blocksSomewhere = levels.some((level) => level.enabled && level.severity === "error");
+  const enabledSomewhere = levels.some((level) => level.enabled);
+  const dismissible = isQaCheckDismissible(setting);
+  const defaultPenalty = defaultMqmSeverity(setting.severity);
+  const penalty = scoring.penalties[check] ?? defaultPenalty;
+  const helpKey = `check_${check}` as keyof typeof d;
+
+  return (
+    <div className="flex flex-col gap-2 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium">{label}</p>
+            {blocksSomewhere && !dismissible ? (
+              <Badge variant="destructive">{intl.formatMessage(d.mustFixBadge)}</Badge>
+            ) : null}
+          </div>
+          {d[helpKey] ? (
+            <p className="text-xs text-muted-foreground">{intl.formatMessage(d[helpKey])}</p>
+          ) : null}
+        </div>
+        <QaLevelControl
+          label={intl.formatMessage(d.levelLabel, { check: label })}
+          value={choice}
+          disabled={disabled}
+          onChange={(next) => store.setCheckLevel(policy, check, next)}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+        {blocksSomewhere ? (
+          <label htmlFor={`${id}-dismiss`} className="flex items-center gap-2">
+            <Checkbox
+              id={`${id}-dismiss`}
+              aria-label={intl.formatMessage(d.dismissible)}
+              checked={dismissible}
+              disabled={disabled}
+              onCheckedChange={(checked) =>
+                store.setCheckDismissible(policy, check, checked === true)
+              }
+            />
+            {intl.formatMessage(d.dismissible)}
+          </label>
+        ) : null}
+        {scoring.enabled && enabledSomewhere ? (
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground">{intl.formatMessage(d.countsAs)}</span>
+            <Select
+              value={penalty}
+              disabled={disabled}
+              onValueChange={(value) => {
+                if (!value) return;
+                store.updatePenalty(
+                  scoring,
+                  check,
+                  value === defaultPenalty ? null : (value as MqmSeverity),
+                );
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label={intl.formatMessage(d.countsAsLabel, { check: label })}
+                className="h-7 text-xs"
+              >
+                <SelectValue>{penaltyOptionLabel(penalty, intl)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {MQM_SEVERITIES.map((severity) => (
+                  <SelectItem
+                    key={severity}
+                    value={severity}
+                    label={penaltyOptionLabel(severity, intl)}
+                  >
+                    {penaltyOptionLabel(severity, intl)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+        <QaLocaleLevels
+          check={check}
+          label={label}
+          policy={policy}
+          targetLocales={targetLocales}
+          disabled={disabled}
+          store={store}
+        />
+      </div>
+      {check === "quality_estimate" && enabledSomewhere ? (
+        <QaEstimationThreshold scoring={scoring} disabled={disabled} store={store} />
+      ) : null}
+    </div>
+  );
+});
+
+const QaLocaleLevels = observer(function QaLocaleLevels({
+  check,
+  label,
+  policy,
+  targetLocales,
+  disabled,
+  store,
+}: {
+  check: TranslationQaCheckType;
+  label: string;
+  policy: QaCheckPolicy;
+  targetLocales: readonly string[];
+  disabled: boolean;
+  store: QaProjectUiStore;
+}) {
+  const intl = useIntl();
+  const setting = policy[check];
+  const overrides = setting.locales ?? {};
+  const overrideCount = Object.keys(overrides).length;
+  const defaultChoice = levelChoice(setting);
+  const DEFAULT = "default";
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            className={cn(
+              "text-muted-foreground",
+              overrideCount > 0 && "text-foreground underline decoration-dotted",
+            )}
+          />
+        }
+      >
+        {intl.formatMessage(d.languages, { count: overrideCount })}
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-96">
+        <PopoverTitle className="text-sm">
+          {intl.formatMessage(d.languagesTitle, { check: label })}
+        </PopoverTitle>
+        <PopoverDescription className="text-xs">
+          {intl.formatMessage(targetLocales.length > 0 ? d.languagesHelp : d.languagesEmpty)}
+        </PopoverDescription>
+        {targetLocales.length > 0 ? (
+          <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+            {targetLocales.map((locale) => {
+              const override = overrides[normalizeQaLocale(locale)];
+              const value = override ? levelChoice(override) : DEFAULT;
+              const name = localeName(locale, intl);
+              const optionLabel = (option: string) =>
+                option === DEFAULT
+                  ? intl.formatMessage(d.levelDefault, { level: levelLabel(defaultChoice, intl) })
+                  : levelLabel(option as QaCheckLevelChoice, intl);
+              return (
+                <div key={locale} className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 flex-col text-xs">
+                    <span className="truncate">{name}</span>
+                    {name !== locale ? (
+                      <span className="text-[11px] text-muted-foreground">{locale}</span>
+                    ) : null}
+                  </span>
+                  <Select
+                    value={value}
+                    disabled={disabled}
+                    onValueChange={(next) => {
+                      if (!next) return;
+                      store.setLocaleLevel(
+                        policy,
+                        check,
+                        locale,
+                        next === DEFAULT ? null : (next as QaCheckLevelChoice),
+                      );
+                    }}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      aria-label={name}
+                      className="h-7 w-44 shrink-0 text-xs"
+                    >
+                      <SelectValue>{optionLabel(value)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[DEFAULT, "off", "warning", "error"].map((option) => (
+                        <SelectItem key={option} value={option} label={optionLabel(option)}>
+                          {optionLabel(option)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  );
+});
+
+function clampScore(value: number) {
+  return Math.min(QA_SCORE_THRESHOLD_MAX, Math.max(QA_SCORE_THRESHOLD_MIN, value));
+}
+
+const QaEstimationThreshold = observer(function QaEstimationThreshold({
+  scoring,
+  disabled,
+  store,
+}: {
+  scoring: QaScoringPolicy;
+  disabled: boolean;
+  store: QaProjectUiStore;
+}) {
+  const intl = useIntl();
+  const domainFloor = QA_DOMAIN_PROFILES[scoring.domain].minEstimationThreshold;
+  return (
+    <Field orientation="horizontal" className="rounded-lg bg-muted/40 p-3">
+      <FieldContent>
+        <FieldLabel htmlFor="qa-estimation-threshold">
+          {intl.formatMessage(messages.estimationThreshold)}
+        </FieldLabel>
+        <FieldDescription>
+          {intl.formatMessage(messages.estimationThresholdHelp)}
+          {domainFloor > 0
+            ? ` ${intl.formatMessage(messages.estimationThresholdFloor, { domainFloor })}`
+            : null}
+        </FieldDescription>
+      </FieldContent>
+      <Input
+        id="qa-estimation-threshold"
+        type="number"
+        inputMode="numeric"
+        className="w-24"
+        min={QA_SCORE_THRESHOLD_MIN}
+        max={QA_SCORE_THRESHOLD_MAX}
+        step={1}
+        disabled={disabled}
+        value={scoring.estimationThreshold}
+        onChange={(event) => {
+          const value = Number(event.target.value);
+          if (!Number.isFinite(value)) return;
+          store.updateScoring(scoring, { estimationThreshold: clampScore(value) });
+        }}
+      />
+    </Field>
+  );
+});
+
+const PENALTY_TILE_CLASS: Record<MqmSeverity, string> = {
+  neutral: "bg-muted text-muted-foreground",
+  minor: "bg-warning/10 text-warning-foreground",
+  major: "bg-destructive/10 text-destructive",
+  critical: "bg-destructive text-white",
+};
+
+const QaScoreTab = observer(function QaScoreTab({
+  scoring,
+  disabled,
+  store,
+}: {
+  scoring: QaScoringPolicy;
+  disabled: boolean;
+  store: QaProjectUiStore;
+}) {
+  const intl = useIntl();
+  const domainOptions: { value: QaDomain; label: string }[] = [
+    { value: "general", label: intl.formatMessage(messages.qualityDomainGeneral) },
+    { value: "medical", label: intl.formatMessage(messages.qualityDomainMedical) },
+    { value: "legal", label: intl.formatMessage(messages.qualityDomainLegal) },
+    { value: "financial", label: intl.formatMessage(messages.qualityDomainFinancial) },
+  ];
+  const examplePenalty =
+    EXAMPLE_MAJOR * MQM_SEVERITY_WEIGHTS.major + EXAMPLE_MINOR * MQM_SEVERITY_WEIGHTS.minor;
+  const exampleScore = 100 * (1 - examplePenalty / EXAMPLE_WORDS);
+
+  return (
+    <>
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="qa-scoring">{intl.formatMessage(d.scoringToggle)}</FieldLabel>
+          <FieldDescription>{intl.formatMessage(d.scoringHelp)}</FieldDescription>
+        </FieldContent>
+        <Switch
+          id="qa-scoring"
+          checked={scoring.enabled}
+          disabled={disabled}
+          onCheckedChange={(checked) => store.updateScoring(scoring, { enabled: checked })}
+        />
+      </Field>
+      {scoring.enabled ? (
+        <>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="qa-pass-threshold">
+                {intl.formatMessage(messages.passThreshold)}
+              </FieldLabel>
+              <FieldDescription>{intl.formatMessage(messages.passThresholdHelp)}</FieldDescription>
+            </FieldContent>
+            <Input
+              id="qa-pass-threshold"
+              type="number"
+              inputMode="decimal"
+              className="w-24"
+              min={QA_SCORE_THRESHOLD_MIN}
+              max={QA_SCORE_THRESHOLD_MAX}
+              step={0.5}
+              disabled={disabled}
+              value={scoring.passThreshold}
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                if (!Number.isFinite(value)) return;
+                store.updateScoring(scoring, { passThreshold: clampScore(value) });
+              }}
+            />
+          </Field>
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium">{intl.formatMessage(d.penaltyScale)}</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {MQM_SEVERITIES.map((severity) => (
+                <div
+                  key={severity}
+                  className={cn(
+                    "flex flex-col items-center gap-0.5 rounded-lg px-3 py-2 text-center",
+                    PENALTY_TILE_CLASS[severity],
+                  )}
+                >
+                  <span className="text-xs">{penaltyLabel(severity, intl)}</span>
+                  <span className="text-base font-semibold tabular-nums">
+                    {MQM_SEVERITY_WEIGHTS[severity] === 0
+                      ? "0"
+                      : `−${MQM_SEVERITY_WEIGHTS[severity]}`}
+                  </span>
+                  {severity === "critical" ? (
+                    <span className="text-[11px] opacity-90">
+                      {intl.formatMessage(d.criticalFails)}
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">{intl.formatMessage(d.defaultMapping)}</p>
+            <p className="text-xs text-muted-foreground">
+              {intl.formatMessage(
+                exampleScore >= scoring.passThreshold ? d.examplePasses : d.exampleFails,
+                {
+                  score: intl.formatNumber(exampleScore, { maximumFractionDigits: 1 }),
+                  threshold: intl.formatNumber(scoring.passThreshold),
+                },
+              )}
+            </p>
+          </div>
+        </>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium">{intl.formatMessage(messages.qualityDomain)}</p>
+          <p className="text-xs text-muted-foreground">{intl.formatMessage(d.domainHelp)}</p>
+        </div>
+        <QaSegmentedControl
+          label={intl.formatMessage(messages.qualityDomain)}
+          hideLabel
+          disabled={disabled}
+          value={scoring.domain}
+          options={domainOptions}
+          onChange={(value) => store.updateScoring(scoring, { domain: value as QaDomain })}
+        />
+      </div>
+    </>
   );
 });

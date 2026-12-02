@@ -247,8 +247,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA banner shown while an older scan is selected",
   },
   openSettings: {
-    defaultMessage: "Check settings",
-    id: "UGP0Yv7lV2",
+    defaultMessage: "QA settings",
+    id: "Kf7G83Gtzj",
     description: "Project QA button that opens the check settings dialog",
   },
   settingsDescription: {
