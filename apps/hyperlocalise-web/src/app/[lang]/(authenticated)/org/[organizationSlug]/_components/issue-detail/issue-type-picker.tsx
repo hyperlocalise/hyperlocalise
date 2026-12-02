@@ -23,6 +23,28 @@ import { issueTypeLabel, issueTypeValues, type IssueTypeValue } from "./issue-de
 
 const DEFAULT_TRIGGER_CLASS_NAME = "h-auto px-2 py-1.5 hover:bg-muted/60";
 
+const ISSUE_TYPE_DOT_CLASS_NAME: Record<IssueTypeValue, string> = {
+  general_question: "bg-sky-500",
+  translation_mistake: "bg-rose-500",
+  context_request: "bg-violet-500",
+  source_mistake: "bg-orange-500",
+  glossary_violation: "bg-amber-500",
+  qa_failure: "bg-red-500",
+};
+
+export function IssueTypeDot({ type, className }: { type: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-block size-2 shrink-0 rounded-full",
+        ISSUE_TYPE_DOT_CLASS_NAME[type as IssueTypeValue] ?? "bg-muted-foreground",
+        className,
+      )}
+    />
+  );
+}
+
 export function IssueTypePicker({
   value,
   onValueChange,
@@ -67,9 +89,13 @@ export function IssueTypePicker({
         className={cn(DEFAULT_TRIGGER_CLASS_NAME, triggerClassName)}
       >
         {appearance === "plain" ? (
-          <span className="truncate">{issueTypeLabel(intl, value)}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <IssueTypeDot type={value} />
+            <span className="truncate">{issueTypeLabel(intl, value)}</span>
+          </span>
         ) : (
-          <Badge variant="outline" className="rounded-full">
+          <Badge variant="outline" className="gap-1.5 rounded-full">
+            <IssueTypeDot type={value} className="size-1.5" />
             {issueTypeLabel(intl, value)}
           </Badge>
         )}
@@ -77,7 +103,10 @@ export function IssueTypePicker({
       <SelectContent>
         {items.map((type) => (
           <SelectItem key={type.value} value={type.value} label={type.label}>
-            {type.label}
+            <span className="flex items-center gap-2">
+              <IssueTypeDot type={type.value} />
+              {type.label}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
