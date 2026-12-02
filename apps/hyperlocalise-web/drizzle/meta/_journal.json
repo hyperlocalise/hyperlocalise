@@ -1443,6 +1443,13 @@
       "when": 1796075140768,
       "tag": "0205_good_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1796250009267,
+      "tag": "0206_curved_preak",
+      "breakpoints": true
     }
   ]
 }

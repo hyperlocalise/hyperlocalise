@@ -39,6 +39,7 @@ type qaRunRow struct {
 	StartedAt    *time.Time
 	CompletedAt  *time.Time
 	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func missingQaProject() error {
@@ -139,13 +140,14 @@ func serializeQaRunRow(row qaRunRow) map[string]any {
 		"startedAt":    formatQaReportTime(row.StartedAt),
 		"completedAt":  formatQaReportTime(row.CompletedAt),
 		"createdAt":    row.CreatedAt.UTC().Format("2006-01-02T15:04:05.000Z"),
+		"updatedAt":    row.UpdatedAt.UTC().Format("2006-01-02T15:04:05.000Z"),
 	}
 }
 
 func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReportActor, project nativeQaProject) (any, int, error) {
 	rows, err := api.pool.Query(ctx, `
         select id, project_id, trigger, status, segment_count, finding_count, error_count, warning_count,
-               summary, error_code, error_message, started_at, completed_at, created_at
+               summary, error_code, error_message, started_at, completed_at, created_at, updated_at
         from translation_qa_runs
         where organization_id = $1 and project_id = $2
         order by created_at desc
@@ -161,7 +163,7 @@ func (api *qaReportAPI) listProjectQaReports(ctx context.Context, actor qaReport
 		if err := rows.Scan(
 			&row.ID, &row.ProjectID, &row.Trigger, &row.Status, &row.SegmentCount, &row.FindingCount,
 			&row.ErrorCount, &row.WarningCount, &row.SummaryRaw, &row.ErrorCode, &row.ErrorMessage,
-			&row.StartedAt, &row.CompletedAt, &row.CreatedAt,
+			&row.StartedAt, &row.CompletedAt, &row.CreatedAt, &row.UpdatedAt,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -180,7 +182,7 @@ func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organiza
 	var row qaRunRow
 	err := api.pool.QueryRow(ctx, `
         select id, project_id, trigger, status, segment_count, finding_count, error_count, warning_count,
-               summary, error_code, error_message, started_at, completed_at, created_at
+               summary, error_code, error_message, started_at, completed_at, created_at, updated_at
         from translation_qa_runs
         where organization_id = $1 and project_id = $2 and status = 'succeeded' and `+qaProjectWideRunSQL+`
           and created_at <= (select created_at from translation_qa_runs where organization_id = $1 and project_id = $2 and id = $3)
@@ -188,7 +190,7 @@ func (api *qaReportAPI) lastSuccessfulProjectQaRun(ctx context.Context, organiza
         limit 1`, organizationID, projectID, beforeRunID).Scan(
 		&row.ID, &row.ProjectID, &row.Trigger, &row.Status, &row.SegmentCount, &row.FindingCount,
 		&row.ErrorCount, &row.WarningCount, &row.SummaryRaw, &row.ErrorCode, &row.ErrorMessage,
-		&row.StartedAt, &row.CompletedAt, &row.CreatedAt,
+		&row.StartedAt, &row.CompletedAt, &row.CreatedAt, &row.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -203,13 +205,13 @@ func (api *qaReportAPI) getTranslationQaRun(ctx context.Context, organizationID,
 	var row qaRunRow
 	err := api.pool.QueryRow(ctx, `
         select id, project_id, trigger, status, segment_count, finding_count, error_count, warning_count,
-               summary, error_code, error_message, started_at, completed_at, created_at
+               summary, error_code, error_message, started_at, completed_at, created_at, updated_at
         from translation_qa_runs
         where organization_id = $1 and project_id = $2 and id = $3`,
 		organizationID, projectID, runID).Scan(
 		&row.ID, &row.ProjectID, &row.Trigger, &row.Status, &row.SegmentCount, &row.FindingCount,
 		&row.ErrorCount, &row.WarningCount, &row.SummaryRaw, &row.ErrorCode, &row.ErrorMessage,
-		&row.StartedAt, &row.CompletedAt, &row.CreatedAt,
+		&row.StartedAt, &row.CompletedAt, &row.CreatedAt, &row.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, qaReportFailure(404, "project_not_found", "Project not found")

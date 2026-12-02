@@ -73,6 +73,8 @@ const FINDING_INSERT_CHUNK = 100;
 const MAX_SCAN_PAGES = 50_000;
 /** No page progress for this long means the workflow died and the row can be reclaimed. */
 export const STALE_RUNNING_SCAN_MS = 30 * 60 * 1000;
+/** Longest any one finalize carry statement may run before the step fails and retries. */
+const FINALIZE_STATEMENT_TIMEOUT_MS = 2 * 60 * 1000;
 
 type QaScanKeyRow = {
   translationKeyId: string;
@@ -978,71 +980,107 @@ export async function completeTranslationQaScan(input: {
       ),
     );
 
-  // Errors a reviewer marked by hand carry into this scan while the source and translation are
-  // unchanged. Once either changes the error is not copied, so the resolve step below closes it
-  // and the segment goes back to the review queue.
-  await db.execute(sql`insert into translation_qa_findings (run_id, organization_id, project_id,
-        translation_key_id, translation_id, source_path, key, target_locale, check_type, severity,
-        category, message, related_tokens, source_text, target_text, rule_version, origin,
-        mqm_dimension, mqm_subcategory, mqm_severity, span_start, span_end, classified_by_user_id,
-        classified_at)
-      select distinct on (old.translation_key_id, old.target_locale, old.message, old.span_start,
-          old.span_end, old.rule_version)
-        ${input.runId}, old.organization_id, old.project_id, old.translation_key_id, t.id,
-        old.source_path, old.key, old.target_locale, old.check_type, old.severity, old.category,
-        old.message, old.related_tokens, old.source_text, old.target_text, old.rule_version,
-        old.origin, old.mqm_dimension, old.mqm_subcategory, old.mqm_severity, old.span_start,
-        old.span_end, old.classified_by_user_id, old.classified_at
-      from translation_qa_findings old
-      join project_translation_keys k on k.id = old.translation_key_id and k.is_hidden = false
-      join project_translations t on t.translation_key_id = old.translation_key_id
-        and t.target_locale = old.target_locale
-      where old.organization_id = ${input.organizationId} and old.project_id = ${input.projectId}
-      and old.run_id <> ${input.runId} and old.origin = 'reviewer' and old.status = 'open'
-      and k.source_text = old.source_text and t.text = old.target_text
-      and ${JSON.stringify(locales)}::jsonb ? old.target_locale
-      and ${scopedFindingFilter(scope)}
-      order by old.translation_key_id, old.target_locale, old.message, old.span_start,
-        old.span_end, old.rule_version, old.created_at desc`);
+  // Carry reviewers' work from earlier scans onto this one. Each statement starts from this
+  // run's findings (or the project's open reviewer findings) and looks up earlier matches by
+  // segment and check through the partial indexes on `translation_qa_findings`, so the cost
+  // follows the size of this run rather than the project's whole scan history. One transaction
+  // keeps a retried step from carrying twice, and the timeout stops a slow plan from pinning
+  // the database: the step fails and the workflow retries it.
+  await db.transaction(async (tx) => {
+    await tx.execute(sql.raw(`set local statement_timeout = ${FINALIZE_STATEMENT_TIMEOUT_MS}`));
 
-  // A reviewer's MQM reclassification carries like an exception: only for the exact text, rule
-  // version, diagnostic and span.
-  await db.execute(sql`update translation_qa_findings f set mqm_dimension = previous.mqm_dimension,
-      mqm_subcategory = previous.mqm_subcategory, mqm_severity = previous.mqm_severity,
-      severity = case when f.origin = 'automatic' then f.severity else previous.severity end,
-      classified_by_user_id = previous.classified_by_user_id, classified_at = previous.classified_at
+    // Errors a reviewer marked by hand carry into this scan while the source and translation
+    // are unchanged. Once either changes the error is not copied, so the resolve step below
+    // closes it and the segment goes back to the review queue.
+    await tx.execute(sql`insert into translation_qa_findings (run_id, organization_id, project_id,
+          translation_key_id, translation_id, source_path, key, target_locale, check_type, severity,
+          category, message, related_tokens, source_text, target_text, rule_version, origin,
+          mqm_dimension, mqm_subcategory, mqm_severity, span_start, span_end, classified_by_user_id,
+          classified_at)
+        select distinct on (old.translation_key_id, old.target_locale, old.message, old.span_start,
+            old.span_end, old.rule_version)
+          ${input.runId}, old.organization_id, old.project_id, old.translation_key_id, t.id,
+          old.source_path, old.key, old.target_locale, old.check_type, old.severity, old.category,
+          old.message, old.related_tokens, old.source_text, old.target_text, old.rule_version,
+          old.origin, old.mqm_dimension, old.mqm_subcategory, old.mqm_severity, old.span_start,
+          old.span_end, old.classified_by_user_id, old.classified_at
+        from translation_qa_findings old
+        join project_translation_keys k on k.id = old.translation_key_id and k.is_hidden = false
+        join project_translations t on t.translation_key_id = old.translation_key_id
+          and t.target_locale = old.target_locale
+        where old.project_id = ${input.projectId} and old.status = 'open'
+        and old.organization_id = ${input.organizationId}
+        and old.run_id <> ${input.runId} and old.origin = 'reviewer'
+        and k.source_text = old.source_text and t.text = old.target_text
+        and ${JSON.stringify(locales)}::jsonb ? old.target_locale
+        and ${scopedFindingFilter(scope)}
+        and not exists (select 1 from translation_qa_findings cur
+          where cur.run_id = ${input.runId} and cur.translation_key_id = old.translation_key_id
+          and cur.target_locale = old.target_locale and cur.check_type = old.check_type
+          and cur.origin = 'reviewer' and cur.message = old.message
+          and cur.rule_version = old.rule_version
+          and cur.span_start is not distinct from old.span_start
+          and cur.span_end is not distinct from old.span_end)
+        order by old.translation_key_id, old.target_locale, old.message, old.span_start,
+          old.span_end, old.rule_version, old.created_at desc`);
+
+    // A reviewer's MQM reclassification carries like an exception: only for the exact text,
+    // rule version, diagnostic and span. The latest classification of that match wins.
+    await tx.execute(sql`update translation_qa_findings f set mqm_dimension = previous.mqm_dimension,
+        mqm_subcategory = previous.mqm_subcategory, mqm_severity = previous.mqm_severity,
+        severity = case when f.origin = 'automatic' then f.severity else previous.severity end,
+        classified_by_user_id = previous.classified_by_user_id,
+        classified_at = previous.classified_at
       from (
-        select distinct on (p.translation_key_id, p.target_locale, p.check_type, p.message,
-            p.source_text, p.target_text, p.rule_version, p.span_start, p.span_end) p.*
-        from translation_qa_findings p
-        where p.organization_id = ${input.organizationId} and p.project_id = ${input.projectId}
-        and p.run_id <> ${input.runId} and p.classified_at is not null
-        order by p.translation_key_id, p.target_locale, p.check_type, p.message, p.source_text,
-          p.target_text, p.rule_version, p.span_start, p.span_end, p.classified_at desc
+        select cur.id, p.mqm_dimension, p.mqm_subcategory, p.mqm_severity, p.severity,
+          p.classified_by_user_id, p.classified_at
+        from translation_qa_findings cur
+        cross join lateral (
+          select p.mqm_dimension, p.mqm_subcategory, p.mqm_severity, p.severity,
+            p.classified_by_user_id, p.classified_at
+          from translation_qa_findings p
+          where p.project_id = cur.project_id and p.classified_at is not null
+          and p.translation_key_id = cur.translation_key_id
+          and p.target_locale = cur.target_locale and p.check_type = cur.check_type
+          and p.run_id <> cur.run_id and p.organization_id = cur.organization_id
+          and p.message = cur.message and p.source_text = cur.source_text
+          and p.target_text = cur.target_text and p.rule_version = cur.rule_version
+          and p.span_start is not distinct from cur.span_start
+          and p.span_end is not distinct from cur.span_end
+          order by p.classified_at desc
+          limit 1
+        ) p
+        where cur.run_id = ${input.runId} and cur.classified_at is null
       ) previous
-      where f.run_id = ${input.runId} and f.classified_at is null
-      and previous.translation_key_id = f.translation_key_id and previous.target_locale = f.target_locale
-      and previous.check_type = f.check_type and previous.message = f.message
-      and previous.source_text = f.source_text and previous.target_text = f.target_text
-      and previous.rule_version = f.rule_version
-      and previous.span_start is not distinct from f.span_start
-      and previous.span_end is not distinct from f.span_end`);
+      where f.id = previous.id`);
 
-  // Carry exceptions only for the exact text, rule version and diagnostic. A changed
-  // translation or rule automatically returns to the review queue. This runs before the
-  // counts so the quality score leaves out findings a reviewer already ignored.
-  await db.execute(sql`update translation_qa_findings f set status = 'ignored',
-      ignore_reason = previous.ignore_reason, reviewed_at = previous.reviewed_at,
-      reviewed_by_user_id = previous.reviewed_by_user_id
-      from translation_qa_findings previous
-      where f.run_id = ${input.runId} and previous.run_id <> f.run_id
-      and previous.organization_id = f.organization_id and previous.project_id = f.project_id
-      and previous.translation_key_id = f.translation_key_id and previous.target_locale = f.target_locale
-      and previous.check_type = f.check_type and previous.message = f.message
-      and previous.source_text = f.source_text and previous.target_text = f.target_text
-      and previous.rule_version = f.rule_version and previous.status = 'ignored'
-      and previous.span_start is not distinct from f.span_start
-      and previous.span_end is not distinct from f.span_end`);
+    // Carry exceptions only for the exact text, rule version and diagnostic. A changed
+    // translation or rule automatically returns to the review queue. This runs before the
+    // counts so the quality score leaves out findings a reviewer already ignored.
+    await tx.execute(sql`update translation_qa_findings f set status = 'ignored',
+        ignore_reason = previous.ignore_reason, reviewed_at = previous.reviewed_at,
+        reviewed_by_user_id = previous.reviewed_by_user_id
+      from (
+        select cur.id, p.ignore_reason, p.reviewed_at, p.reviewed_by_user_id
+        from translation_qa_findings cur
+        cross join lateral (
+          select p.ignore_reason, p.reviewed_at, p.reviewed_by_user_id
+          from translation_qa_findings p
+          where p.project_id = cur.project_id and p.status = 'ignored'
+          and p.translation_key_id = cur.translation_key_id
+          and p.target_locale = cur.target_locale and p.check_type = cur.check_type
+          and p.run_id <> cur.run_id and p.organization_id = cur.organization_id
+          and p.message = cur.message and p.source_text = cur.source_text
+          and p.target_text = cur.target_text and p.rule_version = cur.rule_version
+          and p.span_start is not distinct from cur.span_start
+          and p.span_end is not distinct from cur.span_end
+          order by p.reviewed_at desc nulls last
+          limit 1
+        ) p
+        where cur.run_id = ${input.runId} and cur.status <> 'ignored'
+      ) previous
+      where f.id = previous.id`);
+  });
 
   const findingRows = await db
     .select({
@@ -1221,35 +1259,35 @@ export async function failTranslationQaRun(input: {
  * member chose to stop it.
  */
 export async function stopTranslationQaRun(input: {
-    organizationId: string;
-    projectId: string;
-    runId: string;
+  organizationId: string;
+  projectId: string;
+  runId: string;
 }): Promise<{ ok: true } | { ok: false; code: "scan_not_running" }> {
-    const stopped = await db
-        .update(schema.translationQaRuns)
-        .set({
-            status: "failed",
-            errorCode: "qa_scan_cancelled",
-            errorMessage: "A member stopped the scan.",
-            completedAt: new Date(),
-        })
-        .where(
-            and(
-                eq(schema.translationQaRuns.id, input.runId),
-                eq(schema.translationQaRuns.organizationId, input.organizationId),
-                eq(schema.translationQaRuns.projectId, input.projectId),
-                eq(schema.translationQaRuns.status, "running"),
-            ),
-        )
-        .returning({ id: schema.translationQaRuns.id });
-    if (stopped.length === 0) {
-        return { ok: false, code: "scan_not_running" };
-    }
-    logger.info(
-        { runId: input.runId, projectId: input.projectId },
-        "translation qa scan stopped by member",
-    );
-    return { ok: true };
+  const stopped = await db
+    .update(schema.translationQaRuns)
+    .set({
+      status: "failed",
+      errorCode: "qa_scan_cancelled",
+      errorMessage: "A member stopped the scan.",
+      completedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(schema.translationQaRuns.id, input.runId),
+        eq(schema.translationQaRuns.organizationId, input.organizationId),
+        eq(schema.translationQaRuns.projectId, input.projectId),
+        eq(schema.translationQaRuns.status, "running"),
+      ),
+    )
+    .returning({ id: schema.translationQaRuns.id });
+  if (stopped.length === 0) {
+    return { ok: false, code: "scan_not_running" };
+  }
+  logger.info(
+    { runId: input.runId, projectId: input.projectId },
+    "translation qa scan stopped by member",
+  );
+  return { ok: true };
 }
 
 export async function reclaimStaleTranslationQaRuns(input?: {
