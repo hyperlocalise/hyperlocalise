@@ -97,6 +97,21 @@ function renderProductionJobLink({
     );
   }
 
+  if (kind === "quiet") {
+    return (
+      <Button
+        nativeButton={false}
+        render={<Link href={href} aria-label={ariaLabel} />}
+        variant="ghost"
+        size="sm"
+        className={cn("w-fit text-muted-foreground", className)}
+      >
+        <TranslateIcon />
+        {children}
+      </Button>
+    );
+  }
+
   return (
     <Button
       nativeButton={false}

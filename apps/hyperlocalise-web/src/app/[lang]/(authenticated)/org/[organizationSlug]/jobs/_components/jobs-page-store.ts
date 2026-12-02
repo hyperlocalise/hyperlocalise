@@ -17,6 +17,7 @@ import {
   parseJobsListSearchParams,
   type JobsListStatusFilter,
   type JobsListUrlState,
+  type MyJobsTab,
 } from "./jobs-list-url-state";
 import { readJobsViewMode, writeJobsViewMode, type JobsViewMode } from "./jobs-view-helpers";
 
@@ -38,6 +39,10 @@ export class JobsPageStore {
 
   get statusFilter() {
     return this.state.status;
+  }
+
+  get myJobsTab() {
+    return this.state.tab;
   }
 
   get isBoardView() {
@@ -70,6 +75,10 @@ export class JobsPageStore {
 
   setStatusFilter(status: JobsListStatusFilter) {
     this.state = { ...this.state, status };
+  }
+
+  setMyJobsTab(tab: MyJobsTab) {
+    this.state = { ...this.state, tab };
   }
 
   setSearchDraft(search: string) {

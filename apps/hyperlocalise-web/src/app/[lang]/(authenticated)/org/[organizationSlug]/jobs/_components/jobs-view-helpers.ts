@@ -73,13 +73,13 @@ function toTimestamp(value: string | null) {
   return Number.isNaN(timestamp) ? null : timestamp;
 }
 
-function compareRecentFirst(a: BoardSortableJob, b: BoardSortableJob) {
+export function compareRecentFirst(a: BoardSortableJob, b: BoardSortableJob) {
   const aTime = toTimestamp(a.completedAt) ?? toTimestamp(a.updatedAt) ?? 0;
   const bTime = toTimestamp(b.completedAt) ?? toTimestamp(b.updatedAt) ?? 0;
   return bTime - aTime;
 }
 
-function compareDueSoonestFirst(a: BoardSortableJob, b: BoardSortableJob) {
+export function compareDueSoonestFirst(a: BoardSortableJob, b: BoardSortableJob) {
   const aDue = toTimestamp(jobDueDate(a));
   const bDue = toTimestamp(jobDueDate(b));
   if (aDue !== null && bDue !== null && aDue !== bDue) return aDue - bDue;

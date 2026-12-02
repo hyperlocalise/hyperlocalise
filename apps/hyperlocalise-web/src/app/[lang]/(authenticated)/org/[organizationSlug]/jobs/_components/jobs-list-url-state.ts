@@ -17,9 +17,18 @@ export const JOBS_LIST_STATUS_FILTERS = ["all", ...JOB_STATUS_FILTERS] as const;
 
 export type JobsListStatusFilter = (typeof JOBS_LIST_STATUS_FILTERS)[number];
 
+export const MY_JOBS_TABS = ["assigned", "created"] as const;
+
+export type MyJobsTab = (typeof MY_JOBS_TABS)[number];
+
+/** Not `tab`, which project pages already use for their own sections. */
+const MY_JOBS_TAB_PARAM = "list";
+
 export type JobsListUrlState = {
   search: string;
   status: JobsListStatusFilter;
+  /** My Jobs only: the open tab. Unset means the page picks one. */
+  tab?: MyJobsTab;
 };
 
 export type JobsListFilterChip =
@@ -35,11 +44,17 @@ function isJobsListStatusFilter(value: string | null): value is JobsListStatusFi
   return value != null && (JOBS_LIST_STATUS_FILTERS as readonly string[]).includes(value);
 }
 
+function isMyJobsTab(value: string | null): value is MyJobsTab {
+  return value != null && (MY_JOBS_TABS as readonly string[]).includes(value);
+}
+
 export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsListUrlState {
   const status = searchParams.get("status");
+  const tab = searchParams.get(MY_JOBS_TAB_PARAM);
   return {
     search: searchParams.get("search")?.trim() ?? "",
     status: isJobsListStatusFilter(status) ? status : "all",
+    ...(isMyJobsTab(tab) ? { tab } : {}),
   };
 }
 
@@ -58,6 +73,11 @@ export function buildJobsListSearchParams(
     params.set("status", state.status);
   } else {
     params.delete("status");
+  }
+  if (state.tab) {
+    params.set(MY_JOBS_TAB_PARAM, state.tab);
+  } else {
+    params.delete(MY_JOBS_TAB_PARAM);
   }
   return params;
 }

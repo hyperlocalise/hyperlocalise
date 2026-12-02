@@ -1,0 +1,764 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+"use client";
+
+import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import {
+  CaretDownIcon,
+  CaretRightIcon,
+  CheckCircleIcon,
+  CircleHalfIcon,
+  ClockCounterClockwiseIcon,
+  WarningCircleIcon,
+  type IconProps,
+} from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TypographyP } from "@/components/ui/typography";
+import { cn } from "@/lib/primitives/cn";
+
+import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
+import type { MyJobsTab } from "./jobs-list-url-state";
+import {
+  formatJobKind,
+  formatRelativeTime,
+  getJobName,
+  getJobTargetLocaleIds,
+  JobSourceLabel,
+  type JobRow,
+  type JobsErrorRenderer,
+  type JobsLinkRenderer,
+} from "./jobs-page-view";
+import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import { buildJobDetailHref, getDueUrgency, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
+import {
+  buildMyJobsSections,
+  countActiveJobs,
+  countAttentionJobs,
+  isClosedJob,
+  myJobRowAction,
+  pickDefaultMyJobsTab,
+  stripDefaultTitleTimestamp,
+  type MyJobsIntent,
+  type MyJobsItem,
+  type MyJobsSection,
+} from "./my-jobs-model";
+import { myJobsViewMessages as messages } from "./my-jobs-view.messages";
+import { formatLocaleList } from "./provider-crowdin-job-display";
+
+/** Long sections show this many rows, then a button for the rest. */
+const SECTION_PAGE_SIZE = 10;
+const MAX_VISIBLE_LOCALES = 3;
+const COLLAPSED_BY_DEFAULT = new Set<MyJobsIntent>(["stale", "completed"]);
+
+type SectionStyle = {
+  icon: ComponentType<IconProps>;
+  iconClassName: string;
+  borderClassName: string;
+  headerClassName: string;
+  countClassName: string;
+};
+
+/*
+ * Each section has its own hue so the page reads at a glance: amber for work that needs you, blue
+ * for work under way, grey for idle, green for done. Icons carry the same meaning without color.
+ */
+const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
+  attention: {
+    icon: WarningCircleIcon,
+    iconClassName: "text-amber-700",
+    borderClassName: "border-amber-300",
+    headerClassName: "bg-amber-50 hover:bg-amber-100/70",
+    countClassName: "bg-amber-200 text-amber-900",
+  },
+  in_progress: {
+    icon: CircleHalfIcon,
+    iconClassName: "text-blue-700",
+    borderClassName: "border-blue-200",
+    headerClassName: "bg-blue-50/60 hover:bg-blue-50",
+    countClassName: "bg-blue-100 text-blue-900",
+  },
+  stale: {
+    icon: ClockCounterClockwiseIcon,
+    iconClassName: "text-gray-600",
+    borderClassName: "border-border",
+    headerClassName: "bg-muted/40 hover:bg-muted/60",
+    countClassName: "bg-gray-200 text-gray-800",
+  },
+  completed: {
+    icon: CheckCircleIcon,
+    iconClassName: "text-green-700",
+    borderClassName: "border-border",
+    headerClassName: "hover:bg-green-50/60",
+    countClassName: "bg-green-100 text-green-900",
+  },
+};
+
+/** A colored edge on the rows that need someone, so they stand out inside their section. */
+function rowAccentClassName(job: JobRow) {
+  if (job.status === "failed") return "border-s-red-600";
+  if (job.status === "waiting_for_review") return "border-s-amber-500";
+  return "border-s-transparent";
+}
+
+type RowContext = {
+  buildDetailHref: typeof buildJobDetailHref;
+  intent: MyJobsIntent;
+  now: number;
+  organizationSlug: string;
+  renderJobLink: JobsLinkRenderer;
+  tab: MyJobsTab;
+};
+
+function statusKey(job: JobRow): ColumnKey {
+  return isKanbanStatus(job.status) ? job.status : "other";
+}
+
+function JobStatusIcon({ job }: { job: JobRow }) {
+  const intl = useIntl();
+  const style = columnStyles[statusKey(job)];
+  const label = isKanbanStatus(job.status)
+    ? intl.formatMessage(getJobStatusMessage(job.status))
+    : job.status;
+
+  return createElement(style.icon, {
+    "aria-label": label,
+    role: "img",
+    weight: style.iconWeight,
+    className: cn("size-4 shrink-0", style.iconClassName),
+  });
+}
+
+function JobStatusText({ job }: { job: JobRow }) {
+  const intl = useIntl();
+  if (!isKanbanStatus(job.status)) return null;
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded-full px-1.5 py-px text-[11px] leading-4 font-medium",
+        columnStyles[job.status].countClassName,
+      )}
+    >
+      {intl.formatMessage(getJobStatusMessage(job.status))}
+    </span>
+  );
+}
+
+function LocaleChips({ localeIds }: { localeIds: string[] }) {
+  const visible = localeIds.slice(0, MAX_VISIBLE_LOCALES);
+  const hiddenCount = localeIds.length - visible.length;
+  if (localeIds.length === 0) return null;
+
+  return (
+    <span className="hidden min-w-0 items-center gap-1 md:flex" title={formatLocaleList(localeIds)}>
+      {visible.map((localeId) => (
+        <span
+          key={localeId}
+          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground"
+        >
+          {localeId}
+        </span>
+      ))}
+      {hiddenCount > 0 ? (
+        <span className="shrink-0 text-[11px] leading-none text-muted-foreground">
+          +{hiddenCount}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+function JobTime({ job, now }: { job: JobRow; now: number }) {
+  const intl = useIntl();
+  const dueDate = jobDueDate(job);
+  const value = dueDate ?? job.completedAt ?? job.updatedAt;
+  const relative = formatRelativeTime(value, now);
+  const label = dueDate
+    ? intl.formatMessage(jobsPageViewMessages.dueMeta, { due: relative })
+    : intl.formatMessage(messages.updatedMeta, { time: relative });
+  // Due dates only matter while the job is open.
+  const urgency = dueDate && !isClosedJob(job) ? getDueUrgency(dueDate, now) : null;
+
+  return (
+    <time
+      className={cn(
+        "hidden min-w-[5.5rem] shrink-0 text-end text-xs tabular-nums sm:block",
+        urgency === "overdue"
+          ? "font-medium text-red-700"
+          : urgency === "soon"
+            ? "font-medium text-amber-800"
+            : "text-muted-foreground",
+      )}
+      dateTime={value}
+      title={label}
+    >
+      {dueDate ? label : relative}
+    </time>
+  );
+}
+
+function jobSubtitle(job: JobRow, intl: ReturnType<typeof useIntl>) {
+  return [formatJobKind(job, intl), job.projectName].filter(Boolean).join(" · ");
+}
+
+function myJobTitle(job: JobRow, intl: ReturnType<typeof useIntl>) {
+  return stripDefaultTitleTimestamp(getJobName(job, intl));
+}
+
+function MyJobActionButton({ job, context }: { job: JobRow; context: RowContext }) {
+  const intl = useIntl();
+  const projectId = job.projectId;
+  const editorHref = useJobContentEditorHref(context.organizationSlug, projectId, job);
+  const detailHref = context.buildDetailHref(context.organizationSlug, projectId, job.id);
+  const action = myJobRowAction(job, {
+    tab: context.tab,
+    intent: context.intent,
+    canOpenEditor: Boolean(editorHref),
+  });
+  if (!action) return null;
+
+  if (action.kind === "view_error" || action.kind === "details") {
+    if (!detailHref) return null;
+    return context.renderJobLink({
+      href: detailHref,
+      kind: "details",
+      children: intl.formatMessage(
+        action.kind === "view_error" ? messages.actionViewError : messages.actionDetails,
+      ),
+    });
+  }
+
+  if (!editorHref) return null;
+  return context.renderJobLink({
+    href: editorHref,
+    kind: action.emphasis === "primary" ? "content-editor" : "quiet",
+    children: intl.formatMessage(
+      action.kind === "review" ? messages.actionReview : messages.actionOpenEditor,
+    ),
+  });
+}
+
+function TitleLink({
+  children,
+  context,
+  job,
+}: {
+  children: ReactNode;
+  context: RowContext;
+  job: JobRow;
+}) {
+  const detailHref = context.buildDetailHref(context.organizationSlug, job.projectId, job.id);
+  if (!detailHref) return <div className="min-w-0 py-1">{children}</div>;
+  return context.renderJobLink({ href: detailHref, kind: "title", children });
+}
+
+function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
+  const intl = useIntl();
+
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-muted/30",
+        rowAccentClassName(job),
+      )}
+      data-job-id={job.id}
+    >
+      <JobStatusIcon job={job} />
+      <div className="min-w-0 flex-1">
+        <TitleLink context={context} job={job}>
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-foreground">
+              {myJobTitle(job, intl)}
+            </span>
+            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+              <JobStatusText job={job} />
+              <span aria-hidden>·</span>
+              <span className="truncate">{jobSubtitle(job, intl)}</span>
+            </span>
+          </span>
+        </TitleLink>
+      </div>
+      {job.externalProviderKind ? (
+        <div className="hidden shrink-0 sm:block">
+          <JobSourceLabel job={job} compact />
+        </div>
+      ) : null}
+      <LocaleChips localeIds={getJobTargetLocaleIds(job)} />
+      <JobTime job={job} now={context.now} />
+      <div className="flex w-[7.5rem] shrink-0 justify-end">
+        <MyJobActionButton job={job} context={context} />
+      </div>
+    </div>
+  );
+}
+
+function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow }) {
+  const localeIds = getJobTargetLocaleIds(job);
+  const label = formatLocaleList(localeIds);
+
+  return (
+    <div
+      className="flex items-center gap-3 py-1.5 ps-10 pe-3 text-sm hover:bg-muted/30"
+      data-job-id={job.id}
+    >
+      <JobStatusIcon job={job} />
+      <div className="min-w-0 flex-1">
+        <TitleLink context={context} job={job}>
+          <span className="block truncate text-foreground">{label}</span>
+        </TitleLink>
+      </div>
+      <JobTime job={job} now={context.now} />
+      <div className="flex w-[7.5rem] shrink-0 justify-end">
+        <MyJobActionButton job={job} context={context} />
+      </div>
+    </div>
+  );
+}
+
+function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsItem }) {
+  const intl = useIntl();
+  const [expanded, setExpanded] = useState(false);
+  const [first] = item.jobs;
+  if (!first) return null;
+  const title = myJobTitle(first, intl);
+  const localeIds = [...new Set(item.jobs.flatMap((job) => getJobTargetLocaleIds(job)))];
+
+  return (
+    <div>
+      <div
+        className={cn(
+          "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-muted/30",
+          rowAccentClassName(first),
+        )}
+      >
+        <JobStatusIcon job={first} />
+        <button
+          type="button"
+          className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-muted"
+          aria-expanded={expanded}
+          aria-label={intl.formatMessage(
+            expanded ? messages.collapseRelatedAria : messages.expandRelatedAria,
+            { count: item.jobs.length, title },
+          )}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {createElement(expanded ? CaretDownIcon : CaretRightIcon, {
+            className: "size-3.5 shrink-0 text-muted-foreground",
+          })}
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-foreground">{title}</span>
+            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+              <JobStatusText job={first} />
+              <span aria-hidden>·</span>
+              <span className="truncate">
+                {[
+                  intl.formatMessage(messages.relatedJobsCount, { count: item.jobs.length }),
+                  jobSubtitle(first, intl),
+                ].join(" · ")}
+              </span>
+            </span>
+          </span>
+        </button>
+        <LocaleChips localeIds={localeIds} />
+        <JobTime job={first} now={context.now} />
+        <div className="w-[7.5rem] shrink-0" />
+      </div>
+      {expanded ? (
+        <div className="border-t border-border/60 bg-muted/20">
+          {item.jobs.map((job) => (
+            <RelatedJobChildRow key={job.id} context={context} job={job} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function sectionTitle(intent: MyJobsIntent, intl: ReturnType<typeof useIntl>) {
+  switch (intent) {
+    case "attention":
+      return intl.formatMessage(messages.sectionAttention);
+    case "in_progress":
+      return intl.formatMessage(messages.sectionInProgress);
+    case "stale":
+      return intl.formatMessage(messages.sectionStale);
+    case "completed":
+      return intl.formatMessage(messages.sectionCompleted);
+  }
+}
+
+function sectionDescription(
+  intent: MyJobsIntent,
+  tab: MyJobsTab,
+  intl: ReturnType<typeof useIntl>,
+) {
+  if (intent === "attention") {
+    return intl.formatMessage(
+      tab === "assigned"
+        ? messages.sectionAttentionAssignedDescription
+        : messages.sectionAttentionCreatedDescription,
+    );
+  }
+  if (intent === "stale") return intl.formatMessage(messages.sectionStaleDescription);
+  return null;
+}
+
+function MyJobsSectionCard({
+  context,
+  section,
+}: {
+  context: Omit<RowContext, "intent">;
+  section: MyJobsSection;
+}) {
+  const intl = useIntl();
+  const [collapsed, setCollapsed] = useState(COLLAPSED_BY_DEFAULT.has(section.intent));
+  const [visibleCount, setVisibleCount] = useState(SECTION_PAGE_SIZE);
+  const title = sectionTitle(section.intent, intl);
+  const description = sectionDescription(section.intent, context.tab, intl);
+  const rowContext: RowContext = { ...context, intent: section.intent };
+  const visibleItems = section.items.slice(0, visibleCount);
+  const hiddenCount = section.items.length - visibleItems.length;
+  const style = sectionStyles[section.intent];
+
+  return (
+    <section
+      className={cn("overflow-hidden rounded-xl border bg-card", style.borderClassName)}
+      data-my-jobs-section={section.intent}
+      aria-label={title}
+    >
+      <button
+        type="button"
+        className={cn(
+          "flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors",
+          style.headerClassName,
+        )}
+        aria-expanded={!collapsed}
+        aria-label={intl.formatMessage(
+          collapsed ? messages.expandSectionAria : messages.collapseSectionAria,
+          { section: title },
+        )}
+        onClick={() => setCollapsed((current) => !current)}
+      >
+        {createElement(collapsed ? CaretRightIcon : CaretDownIcon, {
+          className: "size-3.5 shrink-0 text-muted-foreground",
+        })}
+        {createElement(style.icon, {
+          "aria-hidden": true,
+          weight: "fill",
+          className: cn("size-4 shrink-0", style.iconClassName),
+        })}
+        <span className="text-sm font-medium text-foreground">{title}</span>
+        <span
+          className={cn(
+            "rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums",
+            style.countClassName,
+          )}
+        >
+          {section.jobCount}
+        </span>
+        {description ? (
+          <span className="ms-2 hidden truncate text-xs text-muted-foreground sm:inline">
+            {description}
+          </span>
+        ) : null}
+      </button>
+      {collapsed ? null : (
+        <div className="divide-y divide-border/60 border-t border-border/60">
+          {visibleItems.map((item) =>
+            item.jobs.length > 1 ? (
+              <RelatedJobsRow key={item.key} context={rowContext} item={item} />
+            ) : item.jobs[0] ? (
+              <MyJobRow key={item.key} context={rowContext} job={item.jobs[0]} />
+            ) : null,
+          )}
+          {hiddenCount > 0 ? (
+            <div className="px-3 py-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setVisibleCount((current) => current + SECTION_PAGE_SIZE * 5)}
+              >
+                <FormattedMessage {...messages.showMore} values={{ count: hiddenCount }} />
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function MyJobsLoading() {
+  const intl = useIntl();
+  return (
+    <div
+      className="overflow-hidden rounded-xl border bg-card"
+      aria-busy="true"
+      aria-label={intl.formatMessage(messages.loadingAria)}
+    >
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div key={index} className="flex items-center gap-3 px-3 py-3">
+          <Skeleton className="size-4 rounded-full" />
+          <Skeleton className="h-4 w-64 max-w-[50%]" />
+          <Skeleton className="ms-auto h-4 w-16" />
+          <Skeleton className="h-7 w-24" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MyJobsNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+      {children}
+    </div>
+  );
+}
+
+type TabPanelProps = {
+  buildDetailHref: typeof buildJobDetailHref;
+  error?: unknown;
+  extraError?: unknown;
+  hasFilters: boolean;
+  isExtraLoading?: boolean;
+  isLoading: boolean;
+  jobs: JobRow[];
+  now: number;
+  organizationSlug: string;
+  renderError: JobsErrorRenderer;
+  renderJobLink: JobsLinkRenderer;
+  tab: MyJobsTab;
+};
+
+function MyJobsTabPanel({
+  buildDetailHref,
+  error,
+  extraError,
+  hasFilters,
+  isExtraLoading = false,
+  isLoading,
+  jobs,
+  now,
+  organizationSlug,
+  renderError,
+  renderJobLink,
+  tab,
+}: TabPanelProps) {
+  const intl = useIntl();
+
+  if (error) {
+    return (
+      <div className="rounded-xl border bg-card px-4 py-10 text-center">
+        {renderError({ error, organizationSlug })}
+      </div>
+    );
+  }
+
+  if (isLoading) return <MyJobsLoading />;
+
+  const sections = buildMyJobsSections(jobs, tab, now);
+  const hasOpenWork = sections.some(
+    (section) => section.intent === "attention" || section.intent === "in_progress",
+  );
+  const context = { buildDetailHref, now, organizationSlug, renderJobLink, tab };
+
+  return (
+    <div className="space-y-4">
+      {extraError ? (
+        <div className="rounded-xl border bg-card px-4 py-6 text-center">
+          {renderError({ error: extraError, organizationSlug })}
+        </div>
+      ) : null}
+      {isExtraLoading ? (
+        <MyJobsNotice>
+          <FormattedMessage {...messages.loadingProviderJobs} />
+        </MyJobsNotice>
+      ) : null}
+      {jobs.length === 0 ? (
+        <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+          {intl.formatMessage(
+            hasFilters
+              ? messages.emptyFiltered
+              : tab === "assigned"
+                ? messages.emptyAssigned
+                : messages.emptyCreated,
+          )}
+        </div>
+      ) : (
+        <>
+          {hasOpenWork ? null : (
+            <MyJobsNotice>
+              <FormattedMessage {...messages.allCaughtUp} />
+            </MyJobsNotice>
+          )}
+          {sections.map((section) => (
+            <MyJobsSectionCard key={section.intent} context={context} section={section} />
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+function TabLabel({
+  activeCount,
+  label,
+  needsAttention,
+}: {
+  activeCount: number;
+  label: string;
+  needsAttention: boolean;
+}) {
+  const intl = useIntl();
+  return (
+    <>
+      <span>{label}</span>
+      {activeCount > 0 ? (
+        <Badge
+          variant="secondary"
+          className={cn(
+            "ms-1.5 rounded-full px-1.5 tabular-nums",
+            needsAttention && "bg-amber-200 text-amber-900",
+          )}
+          aria-label={intl.formatMessage(messages.activeCountAria, { count: activeCount })}
+        >
+          {activeCount}
+        </Badge>
+      ) : null}
+    </>
+  );
+}
+
+export function MyJobsView({
+  assignedJobs,
+  buildJobDetailHref: buildDetailHref = buildJobDetailHref,
+  createdJobs,
+  hasFilters,
+  isAssignedLoading,
+  isCreatedLoading,
+  isTmsLoading = false,
+  nativeError,
+  now: nowProp,
+  onTabChange,
+  organizationSlug,
+  renderError,
+  renderJobLink,
+  showCreatedTab,
+  tab,
+  tmsError,
+}: {
+  /** Jobs assigned to you, from Hyperlocalise and the connected TMS together. */
+  assignedJobs: JobRow[];
+  buildJobDetailHref?: typeof buildJobDetailHref;
+  createdJobs: JobRow[];
+  hasFilters: boolean;
+  isAssignedLoading: boolean;
+  isCreatedLoading: boolean;
+  isTmsLoading?: boolean;
+  nativeError?: unknown;
+  now?: number;
+  onTabChange?: (tab: MyJobsTab) => void;
+  organizationSlug: string;
+  renderError: JobsErrorRenderer;
+  renderJobLink: JobsLinkRenderer;
+  /** False for a vendor, who has only the Assigned list. */
+  showCreatedTab: boolean;
+  tab?: MyJobsTab;
+  tmsError?: unknown;
+}) {
+  const intl = useIntl();
+  const [mountedAt] = useState(() => Date.now());
+  const now = nowProp ?? mountedAt;
+  const [localTab, setLocalTab] = useState<MyJobsTab | undefined>(undefined);
+  const [defaultTab, setDefaultTab] = useState<MyJobsTab | undefined>(undefined);
+  const isLoaded = !isAssignedLoading && !isCreatedLoading;
+
+  useEffect(() => {
+    if (defaultTab || !isLoaded) return;
+    setDefaultTab(
+      showCreatedTab ? pickDefaultMyJobsTab(assignedJobs, createdJobs, now) : "assigned",
+    );
+  }, [assignedJobs, createdJobs, defaultTab, isLoaded, now, showCreatedTab]);
+
+  const activeTab: MyJobsTab = showCreatedTab
+    ? (tab ?? localTab ?? defaultTab ?? "assigned")
+    : "assigned";
+  const shared = { buildDetailHref, hasFilters, now, organizationSlug, renderError, renderJobLink };
+  const assignedPanel = (
+    <MyJobsTabPanel
+      {...shared}
+      tab="assigned"
+      jobs={assignedJobs}
+      isLoading={isAssignedLoading}
+      error={nativeError}
+      extraError={tmsError}
+      isExtraLoading={isTmsLoading}
+    />
+  );
+
+  if (!showCreatedTab) {
+    return (
+      <div className="space-y-3">
+        <TypographyP size="small" weight="medium" tone="content">
+          <FormattedMessage {...jobsPageViewMessages.sectionAssignedToMe} />
+        </TypographyP>
+        {assignedPanel}
+      </div>
+    );
+  }
+
+  return (
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => {
+        const next = value as MyJobsTab;
+        setLocalTab(next);
+        onTabChange?.(next);
+      }}
+      className="gap-4"
+    >
+      <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsAriaLabel)}>
+        <TabsTrigger value="assigned">
+          <TabLabel
+            label={intl.formatMessage(jobsPageViewMessages.sectionAssignedToMe)}
+            activeCount={countActiveJobs(assignedJobs, now)}
+            needsAttention={countAttentionJobs(assignedJobs, "assigned", now) > 0}
+          />
+        </TabsTrigger>
+        <TabsTrigger value="created">
+          <TabLabel
+            label={intl.formatMessage(jobsPageViewMessages.sectionCreatedByMe)}
+            activeCount={countActiveJobs(createdJobs, now)}
+            needsAttention={countAttentionJobs(createdJobs, "created", now) > 0}
+          />
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="assigned">{assignedPanel}</TabsContent>
+      <TabsContent value="created">
+        <MyJobsTabPanel
+          {...shared}
+          tab="created"
+          jobs={createdJobs}
+          isLoading={isCreatedLoading}
+          error={nativeError}
+        />
+      </TabsContent>
+    </Tabs>
+  );
+}

@@ -65,7 +65,7 @@ import { jobsKanbanBoardMessages } from "./jobs-kanban-board.messages";
 import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { formatLocaleList } from "./provider-crowdin-job-display";
 
-type ColumnKey = KanbanStatus | "other";
+export type ColumnKey = KanbanStatus | "other";
 
 type ColumnStyle = {
   icon: ComponentType<IconProps>;
@@ -80,7 +80,7 @@ type ColumnStyle = {
  * Only the columns that need a person (review, failed) get a tinted surface, so attention
  * lands there first. Every status also carries a distinct icon so color is never the only cue.
  */
-const columnStyles: Record<ColumnKey, ColumnStyle> = {
+export const columnStyles: Record<ColumnKey, ColumnStyle> = {
   queued: {
     icon: CircleDashedIcon,
     iconWeight: "bold",
@@ -163,7 +163,7 @@ type CardSharedProps = {
  * The editor link for a job, if any. A vendor team's manager also lists the team's tasks given to
  * others, whose editor only their owner opens.
  */
-function useJobContentEditorHref(
+export function useJobContentEditorHref(
   organizationSlug: string,
   projectId: string | null | undefined,
   job: JobRow,
