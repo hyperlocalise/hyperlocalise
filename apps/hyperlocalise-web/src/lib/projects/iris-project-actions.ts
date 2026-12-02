@@ -42,6 +42,7 @@ import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files
 import { repositorySourceFileSegmentationSettingsSchema } from "@/lib/projects/files/source-file-segmentation-schema";
 import { sendTranslationAsSource } from "@/lib/projects/files/translation-as-source";
 import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
+import { createKeyJob } from "@/lib/projects/jobs/create-key-job";
 import { createWorkflowTaskJob } from "@/lib/projects/jobs/create-workflow-task-job";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
@@ -522,6 +523,31 @@ async function useTranslation(
   return ok({ sent: true, sourcePath: asString(payload.sourcePath) });
 }
 
+/** Which strings of the picked files a new job takes; `all` makes one job per file. */
+const createJobScopeNeeding = {
+  untranslated: "translation",
+  unapproved: "approval",
+} as const;
+
+type CreateJobScope = "all" | keyof typeof createJobScopeNeeding;
+
+function createJobScopeOf(value: unknown): CreateJobScope | null {
+  if (value === undefined || value === null || value === "all") return "all";
+  return value === "untranslated" || value === "unapproved" ? value : null;
+}
+
+function dueAtOf(value: unknown): Date | null | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string") return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * The app's New job dialog. `scope` `all` makes one job per file; `untranslated` or `unapproved`
+ * makes one key job holding just the files' strings still missing a translation or approval.
+ * `reviewStep` adds a proofread task after each translation job, waiting until it is done.
+ */
 async function createJob(
   organizationId: string,
   userId: string,
@@ -537,6 +563,13 @@ async function createJob(
   if (locales.length === 0) {
     return fail(400, "invalid_request_body", "At least one target locale is required");
   }
+  const scope = createJobScopeOf(payload.scope);
+  if (!scope) return fail(400, "invalid_request_body", "Unknown string scope");
+  const dueAt = dueAtOf(payload.dueAt);
+  if (dueAt === null) return fail(400, "invalid_request_body", "Invalid due date");
+  const kind = payload.kind === "proofread" ? "proofread" : "translation";
+  const reviewStep = payload.reviewStep === true && kind === "translation";
+  const reviewerUserId = asString(payload.reviewerUserId).trim() || undefined;
   const title = asString(payload.title);
   const description = typeof payload.description === "string" ? payload.description : undefined;
   const assigneeIds = Array.isArray(payload.assigneeUserIds)
@@ -545,14 +578,68 @@ async function createJob(
   const branchName = asString(payload.branch).trim() || undefined;
   const metadata: Record<string, string> = { title };
   if (description) metadata.description = description;
-  const jobs: { id: string; title: string }[] = [];
+
+  const fileIds: string[] = [];
   for (const sourcePath of files) {
     const fileId =
       sourcePath.includes("/") || sourcePath.includes(".")
         ? await storedFileIdForPath(organizationId, project.id, sourcePath, branchName)
         : sourcePath;
     if (!fileId) return fail(404, "source_file_not_found", "Source file not found");
-    if (payload.kind === "proofread") {
+    fileIds.push(fileId);
+  }
+
+  const reviewerWorkosUserId =
+    reviewStep && reviewerUserId ? await workosUserId(reviewerUserId) : undefined;
+  const jobs: { id: string; title: string }[] = [];
+
+  if (scope !== "all") {
+    const needing = createJobScopeNeeding[scope];
+    const keysInput = {
+      sourceLocale,
+      targetLocales: locales,
+      sourceFileIds: fileIds,
+      metadata,
+      ...(branchName ? { branch: branchName } : {}),
+    };
+    const created = await createKeyJob({
+      organizationId,
+      projectId: project.id,
+      createdByUserId: userId,
+      kind,
+      ownerUserId: assigneeIds[0] ?? null,
+      keysInput: {
+        ...keysInput,
+        needing,
+        // AI translation leaves not-yet-approved text alone unless asked to replace it.
+        ...(kind === "translation" && needing === "approval" ? { overwriteUnapproved: true } : {}),
+      },
+      dueAt,
+      jobQueue: deps.jobQueue,
+    });
+    if (isErr(created)) return fail(400, created.error.code, created.error.message);
+    jobs.push({ id: created.value.jobId, title });
+    if (reviewStep) {
+      // Everything the translation job takes is not approved yet, so this picks the same strings.
+      const review = await createKeyJob({
+        organizationId,
+        projectId: project.id,
+        createdByUserId: userId,
+        kind: "proofread",
+        ownerUserId: reviewerUserId ?? null,
+        keysInput: { ...keysInput, needing: "approval" },
+        dueAt,
+        afterJobId: created.value.jobId,
+        jobQueue: deps.jobQueue,
+      });
+      if (isErr(review)) return fail(400, review.error.code, review.error.message);
+      jobs.push({ id: review.value.jobId, title });
+    }
+    return ok({ jobs }, 201);
+  }
+
+  for (const fileId of fileIds) {
+    if (kind === "proofread") {
       const assigneeWorkosUserId = assigneeIds[0] ? await workosUserId(assigneeIds[0]) : undefined;
       const created = await createWorkflowTaskJob({
         organizationId,
@@ -563,6 +650,7 @@ async function createJob(
         step: "proofread",
         title,
         ...(assigneeWorkosUserId ? { assigneeWorkosUserId } : {}),
+        ...(dueAt ? { dueAt } : {}),
         metadata,
         branchName,
       });
@@ -582,10 +670,29 @@ async function createJob(
       metadata,
       jobQueue: deps.jobQueue,
       branchName,
+      dueAt,
       ...(payload.ignoreTranslationMemory === true ? { ignoreTranslationMemory: true } : {}),
     });
     if (!created.ok) return fail(400, created.code, created.message);
     jobs.push({ id: created.jobId, title });
+    if (reviewStep) {
+      const review = await createWorkflowTaskJob({
+        organizationId,
+        projectId: project.id,
+        sourceFileId: fileId,
+        sourceLocale,
+        targetLocales: locales,
+        step: "proofread",
+        title,
+        ...(reviewerWorkosUserId ? { assigneeWorkosUserId: reviewerWorkosUserId } : {}),
+        ...(dueAt ? { dueAt } : {}),
+        afterJobId: created.jobId,
+        metadata,
+        branchName,
+      });
+      if (isErr(review)) return fail(400, review.error.code, review.error.message);
+      jobs.push({ id: review.value.jobId, title });
+    }
   }
   return ok({ jobs }, 201);
 }
