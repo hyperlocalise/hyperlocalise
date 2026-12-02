@@ -85,6 +85,10 @@ test-workspace: clean ## run workspace tests
 	go tool cover -func=coverage.out | sort -rnk3
 
 .PHONY: test-go-svc
+.PHONY: db-refresh
+db-refresh: ## reset local Postgres (drops its volume), apply migrations, seed a workspace
+	./scripts/local-db-refresh.sh
+
 test-go-svc: ## run go-svc tests against live Postgres and Valkey (DATABASE_URL + VALKEY_URL)
 	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for go-svc integration tests" >&2 && exit 1)
 	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for go-svc integration tests" >&2 && exit 1)
