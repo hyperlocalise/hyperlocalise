@@ -130,6 +130,26 @@ export type OwnedTaskFile = {
  */
 export type TaskRouteProjectAccess = { kind: "team" } | { kind: "task"; files: OwnedTaskFile[] };
 
+/**
+ * The upload a task names its file by: the one it was made for or, for a task saved without it,
+ * an upload of its stored file on the task's own branch. Every upload of one file names the same
+ * file, and the editor opens its latest. Keep in step with `taskFileJoinSQL` in
+ * apps/go-svc/vendor-access.go.
+ */
+function taskFileVersionIdSql(): SQL {
+  return sql`coalesce(${schema.translationJobDetails.sourceFileVersionId}, (
+    select fv.id
+    from ${schema.repositorySourceFileVersions} fv
+    join ${schema.repositorySourceFiles} ff on ff.id = fv.repository_source_file_id
+    where fv.organization_id = ${schema.jobs.organizationId}
+      and fv.project_id = ${schema.jobs.projectId}
+      and fv.stored_file_id = ${schema.jobs.inputPayload}->>'sourceFileId'
+      and ff.branch_name = coalesce(nullif(${schema.jobs.inputPayload}->>'branch', ''), ${DEFAULT_PROJECT_BRANCH_NAME})
+    order by fv.created_at desc, fv.id desc
+    limit 1
+  ))`;
+}
+
 export async function resolveTaskRouteProjectAccess(
   auth: ApiAuthContext,
   projectId: string,
@@ -154,7 +174,7 @@ export async function resolveTaskRouteProjectAccess(
     .innerJoin(
       taskVersion,
       and(
-        eq(taskVersion.id, schema.translationJobDetails.sourceFileVersionId),
+        eq(taskVersion.id, taskFileVersionIdSql()),
         eq(taskVersion.organizationId, schema.jobs.organizationId),
         eq(taskVersion.projectId, schema.jobs.projectId),
       ),

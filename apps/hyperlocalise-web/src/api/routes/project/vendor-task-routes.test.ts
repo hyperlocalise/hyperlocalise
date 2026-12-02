@@ -636,6 +636,23 @@ describe("access through a task", () => {
     );
   });
 
+  it("finds the file of a task saved without its upload through its stored file", async () => {
+    const s = await setUp("vendor");
+    const jobId = await s.addTask();
+    await db
+      .update(schema.translationJobDetails)
+      .set({ sourceFileVersionId: null })
+      .where(eq(schema.translationJobDetails.jobId, jobId));
+
+    const auth = globalThis.__testApiAuthContext!;
+    const access = await resolveTaskRouteProjectAccess(auth, s.project.id);
+    expect(access?.kind).toBe("task");
+    expect(taskRouteAccessCovers(access!, { sourcePath: s.file.sourcePath, locale: "fr-FR" })).toBe(
+      true,
+    );
+    expect(taskRouteAccessCovers(access!, { sourceFileId: s.otherFile.storedFileId })).toBe(false);
+  });
+
   it("reads a task's step, and finds a waiting task only when asked", async () => {
     const s = await setUp("vendor");
     const ids = { organizationId: s.organization.id, userId: s.personId };

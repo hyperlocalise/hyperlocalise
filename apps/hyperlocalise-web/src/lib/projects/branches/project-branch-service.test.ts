@@ -148,6 +148,138 @@ describe("ProjectBranchService", () => {
     expect(pay?.normalizedSourceText).toBe("pay now");
   });
 
+  it("moves a merged branch's jobs to the branch it merged into", async () => {
+    const { organization, user, project } = await seedProject();
+    const created = await projectBranchService.create({
+      organizationId: organization.id,
+      projectId: project.id,
+      name: "feature",
+      createdByUserId: user.id,
+    });
+    expect(created.ok).toBe(true);
+
+    const featureFile = await ensureRepositorySourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/checkout.json",
+      branchName: "feature",
+    });
+    const storedFileId = `file_${randomUUID()}`;
+    await db.insert(schema.storedFiles).values({
+      id: storedFileId,
+      organizationId: organization.id,
+      projectId: project.id,
+      role: "source",
+      sourceKind: "repository_file",
+      storageProvider: "test",
+      storageKey: storedFileId,
+      storageUrl: storedFileId,
+      filename: "checkout.json",
+      contentType: "application/json",
+      byteSize: 2,
+      sha256: "x",
+    });
+    const [featureVersion] = await db
+      .insert(schema.repositorySourceFileVersions)
+      .values({
+        repositorySourceFileId: featureFile.id,
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "locales/checkout.json",
+        storedFileId,
+        sourceHash: "x",
+      })
+      .returning();
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: featureFile.id,
+      entries: [{ key: "pay", text: "Pay now", context: null }],
+    });
+    const [featureKey] = await db
+      .select({ id: schema.projectTranslationKeys.id })
+      .from(schema.projectTranslationKeys)
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.projectId, project.id),
+          eq(schema.projectTranslationKeys.branchName, "feature"),
+          eq(schema.projectTranslationKeys.key, "pay"),
+        ),
+      );
+
+    const fileJobId = `job_${randomUUID()}`;
+    const keyJobId = `job_${randomUUID()}`;
+    await db.insert(schema.jobs).values(
+      [fileJobId, keyJobId].map((id) => ({
+        id,
+        organizationId: organization.id,
+        projectId: project.id,
+        kind: "proofread" as const,
+        status: "waiting_for_review" as const,
+        inputPayload: { sourceFileId: storedFileId, branch: "feature", targetLocales: ["fr-FR"] },
+      })),
+    );
+    await db.insert(schema.translationJobDetails).values([
+      { jobId: fileJobId, type: "file", sourceFileVersionId: featureVersion!.id },
+      { jobId: keyJobId, type: "keys", sourceFileVersionId: null },
+    ]);
+    await db
+      .insert(schema.translationJobKeys)
+      .values({ jobId: keyJobId, translationKeyId: featureKey!.id });
+
+    const merged = await projectBranchService.merge({
+      projectId: project.id,
+      sourceName: "feature",
+      strategy: "use_branch",
+    });
+    expect(merged.ok).toBe(true);
+
+    const [fileJob] = await db
+      .select({
+        sourcePath: schema.repositorySourceFiles.sourcePath,
+        branchName: schema.repositorySourceFiles.branchName,
+      })
+      .from(schema.translationJobDetails)
+      .innerJoin(
+        schema.repositorySourceFileVersions,
+        eq(
+          schema.repositorySourceFileVersions.id,
+          schema.translationJobDetails.sourceFileVersionId,
+        ),
+      )
+      .innerJoin(
+        schema.repositorySourceFiles,
+        eq(
+          schema.repositorySourceFiles.id,
+          schema.repositorySourceFileVersions.repositorySourceFileId,
+        ),
+      )
+      .where(eq(schema.translationJobDetails.jobId, fileJobId));
+    expect(fileJob).toEqual({ sourcePath: "locales/checkout.json", branchName: "main" });
+
+    const keyJobKeys = await db
+      .select({
+        key: schema.projectTranslationKeys.key,
+        branchName: schema.projectTranslationKeys.branchName,
+      })
+      .from(schema.translationJobKeys)
+      .innerJoin(
+        schema.projectTranslationKeys,
+        eq(schema.projectTranslationKeys.id, schema.translationJobKeys.translationKeyId),
+      )
+      .where(eq(schema.translationJobKeys.jobId, keyJobId));
+    expect(keyJobKeys).toEqual([{ key: "pay", branchName: "main" }]);
+
+    const jobs = await db
+      .select({ inputPayload: schema.jobs.inputPayload })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.projectId, project.id));
+    expect(jobs.map((job) => (job.inputPayload as { branch?: string }).branch)).toEqual([
+      "main",
+      "main",
+    ]);
+  });
+
   it("blocks writes to a protected branch", async () => {
     const { project } = await seedProject();
     const protectedResult = await projectBranchService.update({

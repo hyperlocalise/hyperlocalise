@@ -931,12 +931,69 @@ func TestTaskScopeIsOneBranchOfTheFile(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"taskFile":{"sourcePath":"`+onBranch.path+`","branch":"release"}`)
 }
 
-func TestTaskWithNoUploadRecordOpensNoFile(t *testing.T) {
+// A task saved without the upload it was made for finds its file through its stored file, on the
+// task's own branch.
+func TestTaskSavedWithoutItsUploadOpensItsFile(t *testing.T) {
 	f := newTaskFixture(t, vendorRole)
 	delete(f.versions, f.storedFileID)
 	task := f.mustTask(t, taskSeed{})
 	require.Equal(t, http.StatusOK, f.jobDetailCode(task))
+	require.Equal(t, http.StatusOK, f.queue(f.path, "fr", "").Code)
+	file, err := loadJobTaskFile(t.Context(), f.scope.Pool, f.scope.OrganizationID, task)
+	require.NoError(t, err)
+	require.Equal(t, &jobTaskFile{SourcePath: f.path, Branch: "main"}, file)
+
+	// Its stored file uploaded on a branch only opens that branch when the task names it.
+	onBranch := newTaskFixture(t, vendorRole)
+	var releaseFile string
+	require.NoError(t, onBranch.scope.Pool.QueryRow(t.Context(), `
+        insert into repository_source_files (organization_id, project_id, source_path, branch_name)
+        values ($1, $2, $3, 'release') returning id`,
+		onBranch.scope.OrganizationID, onBranch.scope.ProjectID, onBranch.path).Scan(&releaseFile))
+	onBranch.mustVersion(t, releaseFile, onBranch.path, onBranch.storedFileID)
+	delete(onBranch.versions, onBranch.storedFileID)
+	branchTask := onBranch.mustTask(t, taskSeed{})
+	_, err = onBranch.scope.Pool.Exec(t.Context(),
+		`update jobs set input_payload = input_payload || '{"branch":"release"}'::jsonb where id=$1`, branchTask)
+	require.NoError(t, err)
+	file, err = loadJobTaskFile(t.Context(), onBranch.scope.Pool, onBranch.scope.OrganizationID, branchTask)
+	require.NoError(t, err)
+	require.Equal(t, &jobTaskFile{SourcePath: onBranch.path, Branch: "release"}, file)
+	require.Equal(t, http.StatusOK, onBranch.queue(onBranch.path, "fr", "&branch=release").Code)
+	require.Equal(t, http.StatusForbidden, onBranch.queue(onBranch.path, "fr", "").Code)
+}
+
+func TestTaskWithNoUploadRecordOpensNoFile(t *testing.T) {
+	f := newTaskFixture(t, vendorRole)
+	stored := "file_" + uuid.NewString()
+	f.mustStoredFile(t, stored, f.path)
+	task := f.mustTask(t, taskSeed{storedFileID: stored})
+	require.Equal(t, http.StatusOK, f.jobDetailCode(task))
 	require.Equal(t, http.StatusNotFound, f.queue(f.path, "fr", "").Code)
+}
+
+// A task opens its file's latest upload, as Crowdin and Phrase do, after the file is uploaded
+// again with changed text.
+func TestTaskOpensItsFileAfterItChanges(t *testing.T) {
+	f := newTaskFixture(t, vendorRole)
+	task := f.mustTask(t, taskSeed{})
+	var fileID string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+		`select repository_source_file_id from repository_source_file_versions where id=$1`,
+		f.versions[f.storedFileID]).Scan(&fileID))
+	next := "file_" + uuid.NewString()
+	f.mustStoredFile(t, next, f.path)
+	f.mustVersion(t, fileID, f.path, next)
+	_, err := f.scope.Pool.Exec(t.Context(),
+		`update project_translation_keys set source_text='Hello there', normalized_source_text='hello there' where id=$1`, f.keyID)
+	require.NoError(t, err)
+
+	file, err := loadJobTaskFile(t.Context(), f.scope.Pool, f.scope.OrganizationID, task)
+	require.NoError(t, err)
+	require.Equal(t, &jobTaskFile{SourcePath: f.path, Branch: "main"}, file)
+	queue := f.queue(f.path, "fr", "")
+	require.Equal(t, http.StatusOK, queue.Code, queue.Body.String())
+	require.Contains(t, queue.Body.String(), "Hello there")
 }
 
 func TestVendorSeesOnlyWhatTheTaskPageShows(t *testing.T) {
