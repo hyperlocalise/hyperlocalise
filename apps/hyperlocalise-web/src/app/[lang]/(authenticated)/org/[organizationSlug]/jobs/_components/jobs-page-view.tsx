@@ -41,6 +41,7 @@ import {
   type JobsViewMode,
 } from "./jobs-view-helpers";
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
+import { MyJobsView } from "./my-jobs-view";
 import { formatLocaleList, getCrowdinTargetLocales } from "./provider-crowdin-job-display";
 
 import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
@@ -104,7 +105,11 @@ export const jobsStatusOptions = [
 
 export type JobsStatusFilter = (typeof jobsStatusOptions)[number];
 
-type JobLinkKind = "title" | "card" | "details" | "content-editor";
+/**
+ * `quiet` is a low-emphasis editor link for finished or background work, so the rows that need
+ * someone keep the only primary buttons.
+ */
+type JobLinkKind = "title" | "card" | "details" | "content-editor" | "quiet";
 
 export type JobsLinkRenderer = (props: {
   href: string;
@@ -388,6 +393,21 @@ function defaultRenderJobLink({
         render={<a href={href} aria-label={ariaLabel} />}
         size="sm"
         className={cn("w-fit", className)}
+      >
+        <TranslateIcon />
+        {children}
+      </Button>
+    );
+  }
+
+  if (kind === "quiet") {
+    return (
+      <Button
+        nativeButton={false}
+        render={<a href={href} aria-label={ariaLabel} />}
+        variant="ghost"
+        size="sm"
+        className={cn("w-fit text-muted-foreground", className)}
       >
         <TranslateIcon />
         {children}
@@ -777,70 +797,28 @@ export const JobsPageView = observer(function JobsPageView({
       />
 
       {isPersonalWork ? (
-        <>
-          <div className="space-y-8">
-            <JobsSectionHeader
-              title={intl.formatMessage(jobsPageViewMessages.sectionAssignedToMe)}
-            />
-            {showNativeSection ? (
-              <JobsResourceSection
-                activeStatus={activeStatus}
-                buildJobDetailHref={buildDetailHref}
-                emptyLabel={intl.formatMessage(jobsPageViewMessages.emptyAssignedNative)}
-                error={nativeError}
-                isLoading={isNativeLoading}
-                jobs={visibleAssignedNativeJobs}
-                now={now}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                renderError={renderError}
-                renderJobLink={renderJobLink}
-                title={nativeJobsTitle}
-                viewMode={listViewMode}
-              />
-            ) : null}
-            {showTmsSection ? (
-              <JobsResourceSection
-                activeStatus={activeStatus}
-                buildJobDetailHref={buildDetailHref}
-                emptyLabel={intl.formatMessage(jobsPageViewMessages.emptyAssignedTms)}
-                error={tmsError}
-                isLoading={isTmsLoading}
-                jobs={visibleTmsJobs}
-                now={now}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                renderError={renderError}
-                renderJobLink={renderJobLink}
-                title={tmsJobsTitle}
-                description={intl.formatMessage(jobsPageViewMessages.tmsJobsAssignedDescription)}
-                viewMode={listViewMode}
-              />
-            ) : null}
-          </div>
-          {showCreatedByMe ? (
-            <div className="space-y-8">
-              <JobsSectionHeader
-                title={intl.formatMessage(jobsPageViewMessages.sectionCreatedByMe)}
-              />
-              <JobsResourceSection
-                activeStatus={activeStatus}
-                buildJobDetailHref={buildDetailHref}
-                emptyLabel={intl.formatMessage(jobsPageViewMessages.emptyCreatedNative)}
-                error={nativeError}
-                isLoading={isNativeLoading}
-                jobs={visibleCreatedNativeJobs}
-                now={now}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                renderError={renderError}
-                renderJobLink={renderJobLink}
-                title={nativeJobsTitle}
-                viewMode={listViewMode}
-              />
-            </div>
-          ) : null}
-        </>
+        <MyJobsView
+          assignedJobs={
+            showTmsSection
+              ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
+              : visibleAssignedNativeJobs
+          }
+          buildJobDetailHref={buildDetailHref}
+          createdJobs={visibleCreatedNativeJobs}
+          hasFilters={search.trim() !== "" || statusFilter !== "all"}
+          isAssignedLoading={isNativeLoading}
+          isCreatedLoading={isNativeLoading}
+          isTmsLoading={showTmsSection && isTmsLoading}
+          nativeError={nativeError}
+          now={now}
+          onTabChange={pageStore ? (nextTab) => pageStore.setMyJobsTab(nextTab) : undefined}
+          organizationSlug={organizationSlug}
+          renderError={renderError}
+          renderJobLink={renderJobLink}
+          showCreatedTab={showCreatedByMe}
+          tab={pageStore?.myJobsTab}
+          tmsError={showTmsSection ? tmsError : undefined}
+        />
       ) : (
         <>
           {showNativeSection ? (

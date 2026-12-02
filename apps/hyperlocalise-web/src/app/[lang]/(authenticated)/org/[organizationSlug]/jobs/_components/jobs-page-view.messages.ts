@@ -180,26 +180,6 @@ export const jobsPageViewMessages = defineMessages({
     id: "1e/ZaE2rH7",
     description: "Description under the TMS jobs section for workspace scope",
   },
-  tmsJobsAssignedDescription: {
-    defaultMessage: "Live jobs assigned to you in the connected provider.",
-    id: "TFnG73Az5B",
-    description: "Description under the TMS jobs section for personal assigned scope",
-  },
-  emptyAssignedNative: {
-    defaultMessage: "No assigned Hyperlocalise jobs found.",
-    id: "YTRbiRB1qL",
-    description: "Empty state when the user has no assigned native jobs",
-  },
-  emptyAssignedTms: {
-    defaultMessage: "No assigned TMS jobs found.",
-    id: "QkxwQQPimv",
-    description: "Empty state when the user has no assigned TMS jobs",
-  },
-  emptyCreatedNative: {
-    defaultMessage: "No Hyperlocalise jobs created by you found.",
-    id: "0JvtLHpNGT",
-    description: "Empty state when the user has created no native jobs",
-  },
   emptyNativeProject: {
     defaultMessage: "No Hyperlocalise jobs found for this project yet.",
     id: "SusA/f3CfU",

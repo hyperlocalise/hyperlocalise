@@ -75,7 +75,7 @@ describe("My jobs for a vendor team's manager", () => {
       },
     }) as unknown as JobRow;
 
-  it("offers the editor only on the tasks the manager owns", () => {
+  it("offers review only on the tasks the manager owns", () => {
     render(
       <IntlProvider locale="en" messages={{}}>
         <AppShellSessionProvider
@@ -96,7 +96,8 @@ describe("My jobs for a vendor team's manager", () => {
         </AppShellSessionProvider>
       </IntlProvider>,
     );
-    expect(screen.getAllByText("Details")).toHaveLength(2);
-    expect(screen.getAllByText("Open Editor")).toHaveLength(1);
+    // Their own task opens for review; the team's task, closed to them, offers its details.
+    expect(screen.getAllByText("Review")).toHaveLength(1);
+    expect(screen.getAllByText("Details")).toHaveLength(1);
   });
 });

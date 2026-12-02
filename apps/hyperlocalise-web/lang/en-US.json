@@ -2079,10 +2079,6 @@
     "defaultMessage": "Per character with spaces",
     "description": "Rate basis: per character including spaces"
   },
-  "0JvtLHpNGT": {
-    "defaultMessage": "No Hyperlocalise jobs created by you found.",
-    "description": "Empty state when the user has created no native jobs"
-  },
   "0K98KjAVAs": {
     "defaultMessage": "Upload",
     "description": "Button to upload the staged source files"
@@ -2847,6 +2843,10 @@
     "defaultMessage": "Default",
     "description": "Badge on the GitLab connection that chat and automations use"
   },
+  "16o+7lGUt9": {
+    "defaultMessage": "Not started, waiting for review, or failed.",
+    "description": "Description under the Needs your attention section on the Assigned to me tab"
+  },
   "16sYDMkqBx": {
     "defaultMessage": "No. Connect the site you already have. Domains publishes and checks it. You can also publish from Content Studio.",
     "description": "Domains FAQ answer about replacing a website"
@@ -3202,6 +3202,10 @@
   "1YE4km/3/U": {
     "defaultMessage": "Group by",
     "description": "Accessible name of the switch between grouping by project and by task"
+  },
+  "1YQsIz9Br4": {
+    "defaultMessage": "Nothing is assigned to you yet.",
+    "description": "Empty state on the Assigned to me tab"
   },
   "1Ybz8OXsZ7": {
     "defaultMessage": "Repository context",
@@ -5383,6 +5387,10 @@
     "defaultMessage": "Search",
     "description": "Label for the translation memories search field"
   },
+  "4+LRtrBx3P": {
+    "defaultMessage": "Loading jobs",
+    "description": "Accessible label while a My Jobs tab is loading"
+  },
   "4+YLajE++n": {
     "defaultMessage": "Read file",
     "description": "Catalog title for the stored file read node"
@@ -5987,6 +5995,10 @@
     "defaultMessage": "Create or link queries for this string. Open a query to collaborate.",
     "description": "Dialog description for managing queries linked to a CAT string"
   },
+  "4h8GxehxiY": {
+    "defaultMessage": "Needs your attention",
+    "description": "My Jobs section for jobs that need the current user: failed, waiting for review, or assigned and not started"
+  },
   "4hZBCnQwiW": {
     "defaultMessage": "Hyperlocalise scans strings",
     "description": "GitHub workflow step label"
@@ -6214,6 +6226,10 @@
   "4w/GI31xOr": {
     "defaultMessage": "No prompt sampled yet",
     "description": "Empty prompt explorer title"
+  },
+  "4wBjYLxehJ": {
+    "defaultMessage": "You're all caught up. Nothing here needs you right now.",
+    "description": "Shown on a My Jobs tab when every job on it is finished"
   },
   "4wkRisAVBi": {
     "defaultMessage": "Who should see the test. Japan only, paid plans, or a traffic source.",
@@ -8119,6 +8135,10 @@
     "defaultMessage": "Segment validation request failed.",
     "description": "Error when the CAT segment validation network request fails"
   },
+  "76ceuC+znN": {
+    "defaultMessage": "Hide the jobs for {title}",
+    "description": "Accessible label to collapse a My Jobs row that folds several locale jobs"
+  },
   "76uDSBNqg0": {
     "defaultMessage": "true",
     "description": "Label on the if-node true output handle"
@@ -8206,6 +8226,10 @@
   "7BNesLRShh": {
     "defaultMessage": "Unable to update the selected entries.",
     "description": "Error shown when bulk translation memory review fails"
+  },
+  "7C8lHx0bgo": {
+    "defaultMessage": "View error",
+    "description": "Button to open the details of a failed job"
   },
   "7CDc+swpug": {
     "defaultMessage": "Could not save the guideline.",
@@ -8879,6 +8903,10 @@
     "defaultMessage": "Your guidelines, enforced on every translation",
     "description": "localisation-quality-monitoring use case page: guide › title"
   },
+  "8+fnEqTiGB": {
+    "defaultMessage": "{count, plural, one {# job} other {# jobs}}",
+    "description": "Count of jobs folded into one My Jobs row for a source file translated into several locales"
+  },
   "8+q5tY0yg1": {
     "defaultMessage": "No proposals match the current filters.",
     "description": "Empty state when proposal filters hide all items"
@@ -9386,6 +9414,10 @@
   "8WxVSRLWX8": {
     "defaultMessage": "Guidelines that apply to every project show here once uploaded. Use Assign new guideline below to attach an organization document to this project.",
     "description": "Description when a project view has no applicable guideline documents"
+  },
+  "8Wy5rIDIWg": {
+    "defaultMessage": "You haven't started any jobs yet.",
+    "description": "Empty state on the Created by me tab"
   },
   "8Xv6VRwnt8": {
     "defaultMessage": "Text",
@@ -11943,6 +11975,10 @@
     "defaultMessage": "Blog",
     "description": "Title for the marketing blog index page"
   },
+  "BNuyPnOj05": {
+    "defaultMessage": "Completed",
+    "description": "My Jobs section for succeeded and cancelled jobs"
+  },
   "BOCey/zu13": {
     "defaultMessage": "New",
     "description": "Badge next to a marketing footer link for a recently launched page"
@@ -14299,6 +14335,10 @@
     "defaultMessage": "Pull glossary terms and market notes from Notion so agents apply consistent terminology.",
     "description": "Notion capability description"
   },
+  "E6Fn3+ogyC": {
+    "defaultMessage": "Review",
+    "description": "Button to open a job waiting for review in the editor"
+  },
   "E7BIsfV5Ko": {
     "defaultMessage": "Checked every 15 minutes. A run starts when a file in the chosen folders is added or edited. Translations written back to Drive do not start a run.",
     "description": "Explains how often the Google Drive trigger checks for changed files"
@@ -15247,6 +15287,10 @@
     "defaultMessage": "Projects are linked and every glossary and memory is copied into Hyperlocalise.",
     "description": "Smartling alternative page: timeline event 1 body"
   },
+  "F6V26YfJpm": {
+    "defaultMessage": "My jobs lists",
+    "description": "Accessible label for the tabs that switch between assigned and created jobs"
+  },
   "F6X8Sh27Q0": {
     "defaultMessage": "Approved",
     "description": "CAT queue filter option for approved segments"
@@ -15831,6 +15875,10 @@
     "defaultMessage": "Keyboard shortcuts",
     "description": "Overflow menu item that opens the keyboard shortcuts dialog"
   },
+  "FhfJcoYtH4": {
+    "defaultMessage": "Updated {time}",
+    "description": "Tooltip for when a job on My Jobs was last updated"
+  },
   "Fhrua/1XPG": {
     "defaultMessage": "Review translations without guessing what the string means",
     "description": "Hero headline for the next-gen CAT tool product page"
@@ -15866,6 +15914,10 @@
   "Fk67JJgrd4": {
     "defaultMessage": "TM segments",
     "description": "Smartling alternative page: migration step 2 visual metric label"
+  },
+  "FkCZDI3RHO": {
+    "defaultMessage": "{count, plural, one {# active job} other {# active jobs}}",
+    "description": "Accessible label for the active-job count badge on a My Jobs tab"
   },
   "FkLEYWNws0": {
     "defaultMessage": "Context",
@@ -17966,6 +18018,10 @@
   "IFClcgFpBl": {
     "defaultMessage": "Waiting for review",
     "description": "A task's state in the task picker"
+  },
+  "IFGHVN3Y8X": {
+    "defaultMessage": "Open editor",
+    "description": "Button to open a job in the editor"
   },
   "IFKnGP8d9L": {
     "defaultMessage": "A billing change reaches twelve locales the same day",
@@ -25331,10 +25387,6 @@
     "defaultMessage": "Skipped",
     "description": "Automation run status badge for skipped runs"
   },
-  "QkxwQQPimv": {
-    "defaultMessage": "No assigned TMS jobs found.",
-    "description": "Empty state when the user has no assigned TMS jobs"
-  },
   "QmB6v0UUbx": {
     "defaultMessage": "Day 1 to 3",
     "description": "Smartling alternative page: migration step 2 duration"
@@ -25531,6 +25583,10 @@
     "defaultMessage": "Team name must be 120 characters or fewer.",
     "description": "Validation error when the team name exceeds 120 characters"
   },
+  "R0ikfURm/Q": {
+    "defaultMessage": "Open, but not updated for more than 30 days.",
+    "description": "Description under the No recent activity section on My Jobs"
+  },
   "R0sPeH0dcu": {
     "defaultMessage": "You mainly need a place for translators, including a community, to translate product strings.",
     "description": "Compare page bullet: when Crowdin on its own is the better fit"
@@ -25630,6 +25686,10 @@
   "R8S6VU1Upj": {
     "defaultMessage": "{count, plural, one {# string} other {# strings}}",
     "description": "Count of source strings shown in the file preview"
+  },
+  "R8SN61XsN5": {
+    "defaultMessage": "Show {section}",
+    "description": "Accessible label to expand a My Jobs section"
   },
   "R8ceQ8PH/p": {
     "defaultMessage": "Yes. Localised templates can go out through Resend from the same workspace that holds translation memory and review history.",
@@ -27435,10 +27495,6 @@
     "defaultMessage": "Content Editor view mode",
     "description": "Accessible label for the Content Editor view mode switcher"
   },
-  "TFnG73Az5B": {
-    "defaultMessage": "Live jobs assigned to you in the connected provider.",
-    "description": "Description under the TMS jobs section for personal assigned scope"
-  },
   "TFy71zYatd": {
     "defaultMessage": "Multilingual image localisation",
     "description": "Iris schema.org feature for image localisation"
@@ -28195,6 +28251,10 @@
     "defaultMessage": "{count, plural, one {# locale} other {# locales}}",
     "description": "Fallback locale readiness summary when only a total locale count is available"
   },
+  "U5IWP4joes": {
+    "defaultMessage": "Show the {count} jobs for {title}",
+    "description": "Accessible label to expand a My Jobs row that folds several locale jobs"
+  },
   "U5XeL6tqyB": {
     "defaultMessage": "Up to date",
     "description": "help-center-localisation use case page: hero › visual › primary › locales › #2 › note"
@@ -28246,6 +28306,10 @@
   "U8D0szSX5O": {
     "defaultMessage": "Nobody knows whether AI assistants recommend you in that market.",
     "description": "market-entry use case page: shift › before › #3"
+  },
+  "U8FVKXPrrC": {
+    "defaultMessage": "Waiting for review or failed.",
+    "description": "Description under the Needs your attention section on the Created by me tab"
   },
   "U8Wsbwg96h": {
     "defaultMessage": "Query creation failed",
@@ -28902,6 +28966,10 @@
   "UrE+0+dcaN": {
     "defaultMessage": "Your guidelines stay in Drive, Notion or SharePoint and are checked on every draft. Market research shows what each market searches for, and Iris adapts images, subtitles and voice.",
     "description": "Smartling alternative page: FAQ answer"
+  },
+  "Us01Tn7QML": {
+    "defaultMessage": "In progress",
+    "description": "My Jobs section for queued and running jobs"
   },
   "UsLxkyzDYE": {
     "defaultMessage": "The automation goes back to how it was last saved. Your unsaved changes will be lost.",
@@ -30931,6 +30999,10 @@
     "defaultMessage": "maxLength\ncharacterLimit",
     "description": "Placeholder for JSON sibling character-limit fields"
   },
+  "XC51hi3M4D": {
+    "defaultMessage": "Loading jobs from your translation tool…",
+    "description": "Shown on the Assigned to me tab while jobs from the connected TMS are loading"
+  },
   "XCC6S4HjMT": {
     "defaultMessage": "Add a customer S3 bucket in workspace settings.",
     "description": "Hint linking to workspace CDN destination settings"
@@ -31074,6 +31146,10 @@
   "XN2gagpvC2": {
     "defaultMessage": "Audit criteria",
     "description": "Heading for the criteria list on a localisation audit result"
+  },
+  "XN8jBQXyWF": {
+    "defaultMessage": "Show {count} more",
+    "description": "Button that reveals more rows in a long My Jobs section"
   },
   "XOFGS0/TGY": {
     "defaultMessage": "deleted a visual workflow",
@@ -32046,10 +32122,6 @@
   "YT+yFQwxhg": {
     "defaultMessage": "These locales apply to every research view for {domain}.",
     "description": "Help text when editing saved research locales"
-  },
-  "YTRbiRB1qL": {
-    "defaultMessage": "No assigned Hyperlocalise jobs found.",
-    "description": "Empty state when the user has no assigned native jobs"
   },
   "YToRIe9hSd": {
     "defaultMessage": "Accepting invitation to {name}…",
@@ -33122,6 +33194,10 @@
   "ZkImYkaYlt": {
     "defaultMessage": "Array transform",
     "description": "Catalog title for the array transform node"
+  },
+  "ZkMfQ/KVc2": {
+    "defaultMessage": "No jobs match your search or filter.",
+    "description": "Empty state on a My Jobs tab when search or filters hide every job"
   },
   "ZkYSjdsJm0": {
     "defaultMessage": "Translate {locale} with agent",
@@ -36103,6 +36179,10 @@
     "defaultMessage": "The whole project",
     "description": "In place of the task count under the units card when a whole project is estimated"
   },
+  "d5WM9hy5Eq": {
+    "defaultMessage": "Hide {section}",
+    "description": "Accessible label to collapse a My Jobs section"
+  },
   "d5Z1STDBKG": {
     "defaultMessage": "Lokalise",
     "description": "TMS provider brand name for Lokalise"
@@ -37918,6 +37998,10 @@
   "eyp3u/Dcme": {
     "defaultMessage": "Quality estimates stopped before every segment was scored. Older estimate findings stay open.",
     "description": "QA run notice when the per-segment quality estimate did not finish"
+  },
+  "eyqUhIUZyO": {
+    "defaultMessage": "No recent activity",
+    "description": "My Jobs section for open jobs that have not been updated for a long time"
   },
   "eyqY+L+ZXJ": {
     "defaultMessage": "Ask a workspace admin to build a workflow.",
@@ -42674,6 +42758,10 @@
   "kKTupKEcTR": {
     "defaultMessage": "Approvals, comments, and file changes will appear here.",
     "description": "Empty state description for the file editor activity dialog"
+  },
+  "kKu6SyvS99": {
+    "defaultMessage": "Details",
+    "description": "Button to open a job's details"
   },
   "kKzg8D/hvU": {
     "defaultMessage": "Send",

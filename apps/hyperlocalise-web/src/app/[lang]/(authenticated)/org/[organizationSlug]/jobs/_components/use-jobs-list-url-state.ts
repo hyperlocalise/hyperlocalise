@@ -49,7 +49,7 @@ export function useJobsListUrlState(projectId?: string) {
     const currentKey = searchParamsKeyRef.current;
     const current = currentKey ? `${pathname}?${currentKey}` : pathname;
     if (href !== current) router.replace(href, { scroll: false });
-  }, [pathname, router, store, store.state.search, store.state.status]);
+  }, [pathname, router, store, store.state.search, store.state.status, store.state.tab]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => store.commitSearchDraft(), 250);

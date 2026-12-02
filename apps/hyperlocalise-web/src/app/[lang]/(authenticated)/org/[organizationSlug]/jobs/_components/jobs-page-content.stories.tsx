@@ -122,31 +122,95 @@ export const WorkspaceJobs: Story = {
   },
 };
 
+function nativeFileJob(id: string, locale: string, overrides: Partial<JobRow> = {}): JobRow {
+  return createJob({
+    id,
+    status: "succeeded",
+    projectName: "Hyperlocalise website",
+    externalProviderKind: null,
+    externalTaskId: null,
+    externalTitle: null,
+    externalStatus: null,
+    externalTargetLocales: null,
+    externalAssignedUsers: null,
+    externalDueDate: null,
+    inputPayload: {
+      sourceFileId: "file_en_us",
+      targetLocales: [locale],
+      metadata: { title: "en-US.json · 2026-06-05 11:03" },
+    },
+    createdAt: iso(-86_400_000),
+    updatedAt: iso(-86_000_000),
+    completedAt: iso(-86_000_000),
+    ...overrides,
+  });
+}
+
 export const MyJobs: Story = {
   args: {
     organizationSlug: "acme",
     scope: "personal",
     assignedNativeJobs: [],
     createdNativeJobs: [
-      createJob({
-        id: "job_created_mobile",
-        status: "queued",
-        projectId: "project_mobile",
-        projectName: "Mobile app",
-        externalProviderKind: null,
-        externalTaskId: null,
-        externalTitle: null,
-        externalTargetLocales: null,
-        externalAssignedUsers: null,
-        updatedAt: iso(-900_000),
+      nativeFileJob("job_failed_pricing", "de-DE", {
+        status: "failed",
+        lastError: "Provider timed out",
+        externalDueDate: iso(-3_600_000),
+        inputPayload: {
+          sourceFileId: "file_pricing",
+          targetLocales: ["de-DE"],
+          metadata: { title: "Pricing page" },
+        },
+        updatedAt: iso(-1_800_000),
       }),
+      nativeFileJob("job_running_blog", "fr-FR", {
+        status: "running",
+        inputPayload: {
+          sourceFileId: "file_blog",
+          targetLocales: ["fr-FR"],
+          metadata: { title: "what-the-eu-ai-act-means.md" },
+        },
+        updatedAt: iso(-300_000),
+      }),
+      nativeFileJob("job_it", "it-IT"),
+      nativeFileJob("job_es", "es-ES"),
+      nativeFileJob("job_pt", "pt-BR"),
     ],
     nativeJobs: [],
-    tmsJobs: tmsJobs.slice(0, 2),
+    tmsJobs: [
+      createJob({
+        id: "ext:crowdin:902807:6",
+        projectId: "ext:crowdin:902807",
+        projectName: "HL-Test",
+        status: "queued",
+        externalTitle: "TEst",
+        externalTaskId: "6",
+        externalTargetLocales: ["vi"],
+        externalDueDate: null,
+        updatedAt: iso(-150 * 86_400_000),
+      }),
+    ],
     hasActiveTmsConnection: true,
     isNativeLoading: false,
     isTmsLoading: false,
     now: fixedNow,
+  },
+  play: async ({ canvas, userEvent }) => {
+    // Only an idle provider task is assigned, so the page opens on the jobs you created.
+    await expect(canvas.getByRole("tab", { name: /Created by me/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(canvas.getByRole("region", { name: "Needs your attention" })).toBeInTheDocument();
+    await expect(canvas.getByText("View error")).toBeInTheDocument();
+    await expect(canvas.queryByText("en-US.json")).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Show Completed" }));
+    await expect(canvas.getByText("en-US.json")).toBeInTheDocument();
+    await expect(canvas.getByText(/3 jobs/)).toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole("tab", { name: /Assigned to me/ }));
+    await expect(canvas.getByRole("region", { name: "No recent activity" })).toBeInTheDocument();
   },
 };
 
