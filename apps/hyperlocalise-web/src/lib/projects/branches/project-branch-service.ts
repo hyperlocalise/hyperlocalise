@@ -404,6 +404,11 @@ export class ProjectBranchService extends ProjectServiceBase {
         changes: preview.value.changes,
         strategy: input.strategy,
       });
+      await moveBranchJobs(tx, {
+        projectId: input.projectId,
+        fromBranchName: source.name,
+        toBranchName: target.name,
+      });
       await tx
         .update(schema.projectBranches)
         .set({
@@ -952,6 +957,62 @@ async function copyBranchContent(
   if (translationRows.length > 0) {
     await tx.insert(schema.projectTranslations).values(translationRows);
   }
+}
+
+/**
+ * Moves the jobs on a merged branch to the branch it merged into, so they open the same files and
+ * strings there once the merged branch's content is gone. A file job moves to the latest upload
+ * of the file at the same path; a key job to the string with the same key in the same file. A
+ * file or string the target lacks stays where it was. Keep in step with `moveBranchJobs` in
+ * internal/nativeproject/branches.go.
+ */
+async function moveBranchJobs(
+  tx: DatabaseClient,
+  input: { projectId: string; fromBranchName: string; toBranchName: string },
+) {
+  await tx.execute(sql`
+    update translation_job_details tjd
+    set source_file_version_id = latest.id
+    from repository_source_file_versions v
+    join repository_source_files sf on sf.id = v.repository_source_file_id
+    join repository_source_files tf on tf.project_id = sf.project_id
+      and tf.branch_name = ${input.toBranchName} and tf.source_path = sf.source_path
+    join lateral (
+      select id from repository_source_file_versions
+      where repository_source_file_id = tf.id
+      order by created_at desc, id desc
+      limit 1
+    ) latest on true
+    where tjd.source_file_version_id = v.id
+      and sf.project_id = ${input.projectId} and sf.branch_name = ${input.fromBranchName}
+  `);
+  await tx.execute(sql`
+    with moved as (
+      select jk.job_id, jk.translation_key_id as from_id, tk.id as to_id
+      from translation_job_keys jk
+      join project_translation_keys sk on sk.id = jk.translation_key_id
+      left join repository_source_files sf on sf.id = sk.repository_source_file_id
+      join project_translation_keys tk on tk.project_id = sk.project_id
+        and tk.branch_name = ${input.toBranchName} and tk.key = sk.key
+      left join repository_source_files tf on tf.id = tk.repository_source_file_id
+      where sk.project_id = ${input.projectId} and sk.branch_name = ${input.fromBranchName}
+        and sf.source_path is not distinct from tf.source_path
+    ), linked as (
+      insert into translation_job_keys (job_id, translation_key_id)
+      select job_id, to_id from moved
+      on conflict do nothing
+    )
+    delete from translation_job_keys d
+    using moved m
+    where d.job_id = m.job_id and d.translation_key_id = m.from_id
+  `);
+  // The branch a job names opens the editor there and finds an upload saved without its file.
+  await tx.execute(sql`
+    update jobs
+    set input_payload = jsonb_set(input_payload, '{branch}', to_jsonb(${input.toBranchName}::text)),
+      updated_at = now()
+    where project_id = ${input.projectId} and input_payload->>'branch' = ${input.fromBranchName}
+  `);
 }
 
 async function applyBranchChanges(

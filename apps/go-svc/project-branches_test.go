@@ -308,3 +308,104 @@ func TestUseTranslationAsSourceRejectsProtectedOrForeignDestination(t *testing.T
 	require.Equal(t, http.StatusNotFound, foreign.Code, foreign.Body.String())
 	require.Contains(t, foreign.Body.String(), "project_not_found")
 }
+
+// Merging a branch moves its jobs to the branch it merged into, so a job still opens its file
+// and strings once the merged branch's content is gone.
+func TestProjectBranchMergeMovesItsJobs(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	ctx := t.Context()
+
+	var mainFileID string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		insert into repository_source_files (organization_id, project_id, source_path, branch_name)
+		values ($1, $2, 'lang/en.json', 'main') returning id::text`,
+		scope.OrganizationID, scope.ProjectID).Scan(&mainFileID))
+	storedID := "file_" + uuid.NewString()
+	_, err := scope.Pool.Exec(ctx, `
+		insert into stored_files (
+			id, organization_id, role, source_kind, storage_provider, storage_key, storage_url,
+			filename, content_type, byte_size, sha256
+		) values ($1, $2, 'source', 'repository_file', 'test', $1, $1, 'en.json', 'application/json', 2, 'x')`,
+		storedID, scope.OrganizationID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		insert into repository_source_file_versions (
+			organization_id, project_id, repository_source_file_id, source_path, stored_file_id, source_hash
+		) values ($1, $2, $3, 'lang/en.json', $4, 'sha256:x')`,
+		scope.OrganizationID, scope.ProjectID, mainFileID, storedID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `
+		insert into project_translation_keys (
+			organization_id, project_id, repository_source_file_id, key, branch_name, source_text, normalized_source_text
+		) values ($1, $2, $3, 'greeting', 'main', 'Hello', 'hello')`,
+		scope.OrganizationID, scope.ProjectID, mainFileID)
+	require.NoError(t, err)
+
+	created := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches"), map[string]any{
+		"name": "feature", "baseBranchName": "main",
+	})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	var featureVersionID, featureKeyID string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select v.id::text from repository_source_file_versions v
+		join repository_source_files f on f.id = v.repository_source_file_id
+		where f.project_id = $1 and f.branch_name = 'feature'`, scope.ProjectID).Scan(&featureVersionID))
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select id::text from project_translation_keys where project_id = $1 and branch_name = 'feature'`,
+		scope.ProjectID).Scan(&featureKeyID))
+	_, err = scope.Pool.Exec(ctx, `
+		update project_translation_keys set source_text = 'Hi', normalized_source_text = 'hi' where id = $1`, featureKeyID)
+	require.NoError(t, err)
+
+	mustJob := func(jobType string, version *string) string {
+		id := "job_" + uuid.NewString()
+		_, err := scope.Pool.Exec(ctx, `
+			insert into jobs (id, organization_id, project_id, kind, status, input_payload)
+			values ($1, $2, $3, 'proofread', 'waiting_for_review',
+				jsonb_build_object('sourceFileId', $4::text, 'branch', 'feature', 'targetLocales', '["fr"]'::jsonb))`,
+			id, scope.OrganizationID, scope.ProjectID, storedID)
+		require.NoError(t, err)
+		_, err = scope.Pool.Exec(ctx, `
+			insert into translation_job_details (job_id, type, source_file_version_id)
+			values ($1, $2::translation_job_type, $3)`, id, jobType, version)
+		require.NoError(t, err)
+		return id
+	}
+	fileJob := mustJob("file", &featureVersionID)
+	keyJob := mustJob("keys", nil)
+	_, err = scope.Pool.Exec(ctx, `insert into translation_job_keys (job_id, translation_key_id) values ($1, $2)`,
+		keyJob, featureKeyID)
+	require.NoError(t, err)
+
+	merged := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/"+scope.ProjectID+"/branches/feature/merge"), map[string]any{
+		"strategy": "use_branch",
+	})
+	require.Equal(t, http.StatusOK, merged.Code, merged.Body.String())
+
+	file, err := loadJobTaskFile(ctx, scope.Pool, scope.OrganizationID, fileJob)
+	require.NoError(t, err)
+	require.Equal(t, &jobTaskFile{SourcePath: "lang/en.json", Branch: "main"}, file)
+
+	var keyBranch, keyText string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+		select k.branch_name, k.source_text
+		from translation_job_keys jk join project_translation_keys k on k.id = jk.translation_key_id
+		where jk.job_id = $1`, keyJob).Scan(&keyBranch, &keyText))
+	require.Equal(t, "main", keyBranch)
+	require.Equal(t, "Hi", keyText, "the key job opens the merged text")
+
+	var branches []string
+	rows, err := scope.Pool.Query(ctx, `select input_payload->>'branch' from jobs where id = any($1) order by id`,
+		[]string{fileJob, keyJob})
+	require.NoError(t, err)
+	for rows.Next() {
+		var branch string
+		require.NoError(t, rows.Scan(&branch))
+		branches = append(branches, branch)
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, []string{"main", "main"}, branches)
+}

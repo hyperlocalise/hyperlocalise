@@ -3,6 +3,7 @@ package nativeproject
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -357,6 +358,9 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 	if err := applyBranchChanges(ctx, tx, source.OrganizationID, input.ProjectID, source.Name, target.Name, changes, input.Strategy); err != nil {
 		return BranchRecord{}, err
 	}
+	if err := moveBranchJobs(ctx, tx, input.ProjectID, source.Name, target.Name); err != nil {
+		return BranchRecord{}, err
+	}
 	if _, err := tx.Exec(ctx, `
 		update project_branches
 		set status = 'merged', merged_at = now(), merged_into_branch_id = $2, is_default = false, updated_at = now()
@@ -520,6 +524,63 @@ func recordWithCounts(ctx context.Context, db DB, projectID string, row branchRo
 			(select count(*)::int from project_translation_keys where project_id = $1 and branch_name = $2)`,
 		projectID, row.Name).Scan(&record.FileCount, &record.KeyCount)
 	return record, err
+}
+
+// moveBranchJobs moves the jobs on a merged branch to the branch it merged into, so they open
+// the same files and strings there once the merged branch's content is gone. A file job moves to
+// the latest upload of the file at the same path; a key job to the string with the same key in
+// the same file. A file or string the target lacks stays where it was. Keep in step with
+// `moveBranchJobs` in apps/hyperlocalise-web/src/lib/projects/branches/project-branch-service.ts.
+func moveBranchJobs(ctx context.Context, db DB, projectID, fromName, toName string) error {
+	if _, err := db.Exec(ctx, `
+		update translation_job_details tjd
+		set source_file_version_id = latest.id
+		from repository_source_file_versions v
+		join repository_source_files sf on sf.id = v.repository_source_file_id
+		join repository_source_files tf on tf.project_id = sf.project_id
+			and tf.branch_name = $3 and tf.source_path = sf.source_path
+		join lateral (
+			select id from repository_source_file_versions
+			where repository_source_file_id = tf.id
+			order by created_at desc, id desc
+			limit 1
+		) latest on true
+		where tjd.source_file_version_id = v.id
+			and sf.project_id = $1 and sf.branch_name = $2`,
+		projectID, fromName, toName); err != nil {
+		return fmt.Errorf("move branch file jobs: %w", err)
+	}
+	if _, err := db.Exec(ctx, `
+		with moved as (
+			select jk.job_id, jk.translation_key_id as from_id, tk.id as to_id
+			from translation_job_keys jk
+			join project_translation_keys sk on sk.id = jk.translation_key_id
+			left join repository_source_files sf on sf.id = sk.repository_source_file_id
+			join project_translation_keys tk on tk.project_id = sk.project_id
+				and tk.branch_name = $3 and tk.key = sk.key
+			left join repository_source_files tf on tf.id = tk.repository_source_file_id
+			where sk.project_id = $1 and sk.branch_name = $2
+				and sf.source_path is not distinct from tf.source_path
+		), linked as (
+			insert into translation_job_keys (job_id, translation_key_id)
+			select job_id, to_id from moved
+			on conflict do nothing
+		)
+		delete from translation_job_keys d
+		using moved m
+		where d.job_id = m.job_id and d.translation_key_id = m.from_id`,
+		projectID, fromName, toName); err != nil {
+		return fmt.Errorf("move branch key jobs: %w", err)
+	}
+	// The branch a job names opens the editor there and finds an upload saved without its file.
+	if _, err := db.Exec(ctx, `
+		update jobs
+		set input_payload = jsonb_set(input_payload, '{branch}', to_jsonb($3::text)), updated_at = now()
+		where project_id = $1 and input_payload->>'branch' = $2`,
+		projectID, fromName, toName); err != nil {
+		return fmt.Errorf("move branch jobs: %w", err)
+	}
+	return nil
 }
 
 func deleteBranchContent(ctx context.Context, db DB, projectID, name string) error {
