@@ -162,6 +162,8 @@ export type ProjectQaReport = {
   startedAt: string | null;
   completedAt: string | null;
   createdAt: string;
+  /** Last progress the scan reported. Absent from servers that predate the heartbeat. */
+  updatedAt?: string;
 };
 
 export type ProjectQaFinding = {
@@ -203,6 +205,13 @@ export function createProjectQaReportClient(goSvcClient: GoSvcClient) {
 
     startScan: async ({ param }: StartScanInput) =>
       apiClient.api.orgs[":organizationSlug"].projects[":projectId"]["qa-reports"].$post({
+        param,
+      }) as Promise<QaReportResponse<{ report: ProjectQaReport }>>,
+
+    stopScan: async ({ param }: { param: RunParams }) =>
+      apiClient.api.orgs[":organizationSlug"].projects[":projectId"]["qa-reports"][
+        ":runId"
+      ].stop.$post({
         param,
       }) as Promise<QaReportResponse<{ report: ProjectQaReport }>>,
 

@@ -174,6 +174,68 @@ export const qaMessages = defineMessages({
     description: "QA run ID copy failure",
     id: "kxPNFiSAfY",
   },
+  scanStopped: {
+    defaultMessage: "QA scan stopped",
+    description: "QA scan heading when a member stopped the scan",
+    id: "4RalXO39D+",
+  },
+  scanStoppedBadge: {
+    defaultMessage: "Stopped",
+    description: "QA workspace badge for a scan a member stopped",
+    id: "bcwWdmGLE1",
+  },
+  failureCancelled: {
+    defaultMessage: "This scan was stopped before it finished.",
+    description: "QA scan reason when a member stopped the scan",
+    id: "zAJZaYq6qB",
+  },
+  runScanAgain: {
+    defaultMessage: "Run scan again",
+    description: "QA button to start a new scan after one was stopped",
+    id: "u56soNDdsX",
+  },
+  runningStartedAt: {
+    defaultMessage: "Started {time}",
+    description: "QA running scan start time, as a relative time such as '5 minutes ago'",
+    id: "dMCvNb+c9R",
+  },
+  stalledTitle: {
+    defaultMessage: "This scan isn\u2019t making progress",
+    description: "QA heading when a running scan has not reported progress for a while",
+    id: "6jxWDDLTDN",
+  },
+  stalledBody: {
+    defaultMessage:
+      "It hasn\u2019t reported progress since {time}. Stop it and run it again. Scans with no progress for 30 minutes stop on their own.",
+    description: "QA explanation for a stalled scan; time is relative, such as '12 minutes ago'",
+    id: "FQACnnQ+d3",
+  },
+  stopScan: {
+    defaultMessage: "Stop scan",
+    description: "QA button that stops a running scan",
+    id: "CFsDuWk+re",
+  },
+  stopScanTitle: {
+    defaultMessage: "Stop this scan?",
+    description: "QA stop scan confirmation title",
+    id: "yV0xwXDW6y",
+  },
+  stopScanBody: {
+    defaultMessage:
+      "Findings from this scan won\u2019t be saved. The last completed scan stays available, and you can run a new scan any time.",
+    description: "QA stop scan confirmation body",
+    id: "eGcX9Yu5hD",
+  },
+  keepRunning: {
+    defaultMessage: "Keep running",
+    description: "QA stop scan confirmation cancel button",
+    id: "aBXnMf7EaK",
+  },
+  stopScanError: {
+    defaultMessage: "Could not stop the scan. Try again.",
+    description: "QA error when stopping a scan fails",
+    id: "/vSQgiP/E0",
+  },
   running: {
     defaultMessage: "Checking translations\u2026 Results will refresh when the scan finishes.",
     description: "QA review: running",

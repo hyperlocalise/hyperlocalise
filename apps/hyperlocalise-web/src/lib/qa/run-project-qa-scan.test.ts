@@ -62,6 +62,7 @@ import {
   reclaimStaleTranslationQaRuns,
   scanTranslationQaPage,
   startTranslationQaScan,
+  stopTranslationQaRun,
   STALE_RUNNING_SCAN_MS,
   type TranslationQaScanPageResult,
 } from "./run-project-qa-scan";
@@ -1609,6 +1610,105 @@ describe("scoped QA scans", () => {
         { translationKeyId: keyB!.id, targetLocale: "de-DE", status: "open" },
       ]),
     );
+  });
+});
+
+describe("stopTranslationQaRun", () => {
+  async function claimRun() {
+    const { organization, user } = await authFixture.createLocalWorkosIdentity();
+    const team = await ensureDefaultWorkspaceTeam(organization.id);
+    const project = await insertProject({
+      organizationId: organization.id,
+      userId: user.id,
+      teamId: team.id,
+      source: "native",
+    });
+    const claimed = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "manual",
+      createdByUserId: user.id,
+    });
+    if (!claimed.ok) {
+      throw new Error("expected claimed run");
+    }
+    return { organization, user, project, runId: claimed.runId };
+  }
+
+  it("stops a running scan so its steps exit and a new scan can start", async () => {
+    const { organization, user, project, runId } = await claimRun();
+    await db.insert(schema.projectTranslationKeys).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      key: "greeting",
+      sourceText: "Hello",
+      normalizedSourceText: "hello",
+    });
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+
+    await expect(stopTranslationQaRun(input)).resolves.toEqual({ ok: true });
+
+    const [run] = await db
+      .select({
+        status: schema.translationQaRuns.status,
+        errorCode: schema.translationQaRuns.errorCode,
+        completedAt: schema.translationQaRuns.completedAt,
+      })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, runId));
+    expect(run).toMatchObject({ status: "failed", errorCode: "qa_scan_cancelled" });
+    expect(run?.completedAt).toBeInstanceOf(Date);
+
+    // The workflow's next steps see the run is no longer running and do nothing.
+    await expect(scanTranslationQaPage({ ...input, afterKeyId: null })).resolves.toEqual({
+      done: true,
+    });
+    await expect(completeTranslationQaScan(input)).resolves.toEqual({
+      ok: true,
+      alreadyCompleted: true,
+    });
+    // The member chose to stop it, so QA managers get no failure alert.
+    const notifications = await db
+      .select({ id: schema.issueNotifications.id })
+      .from(schema.issueNotifications)
+      .where(eq(schema.issueNotifications.qaRunId, runId));
+    expect(notifications).toEqual([]);
+
+    await expect(
+      claimTranslationQaRun({
+        organizationId: organization.id,
+        projectId: project.id,
+        trigger: "manual",
+        createdByUserId: user.id,
+      }),
+    ).resolves.toMatchObject({ ok: true });
+  });
+
+  it("does not stop a scan that already ended or belongs to another project", async () => {
+    const { organization, runId } = await claimRun();
+    const other = await claimRun();
+
+    await expect(
+      stopTranslationQaRun({ runId, organizationId: organization.id, projectId: other.project.id }),
+    ).resolves.toEqual({ ok: false, code: "scan_not_running" });
+
+    await failTranslationQaRun({
+      runId: other.runId,
+      errorCode: "qa_scan_failed",
+      errorMessage: "",
+    });
+    await expect(
+      stopTranslationQaRun({
+        runId: other.runId,
+        organizationId: other.organization.id,
+        projectId: other.project.id,
+      }),
+    ).resolves.toEqual({ ok: false, code: "scan_not_running" });
+    const [run] = await db
+      .select({ errorCode: schema.translationQaRuns.errorCode })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, other.runId));
+    expect(run?.errorCode).toBe("qa_scan_failed");
   });
 });
 

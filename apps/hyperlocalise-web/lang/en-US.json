@@ -1731,6 +1731,10 @@
     "defaultMessage": "Spanish (Argentina)",
     "description": "Display name for BCP-47 locale es-AR"
   },
+  "/vSQgiP/E0": {
+    "defaultMessage": "Could not stop the scan. Try again.",
+    "description": "QA error when stopping a scan fails"
+  },
   "/vkBLbtzp+": {
     "defaultMessage": "Fixed fee (USD)",
     "description": "Label of the task's fixed fee field"
@@ -5863,6 +5867,10 @@
     "defaultMessage": "Title",
     "description": "Label for issue title field"
   },
+  "4RalXO39D+": {
+    "defaultMessage": "QA scan stopped",
+    "description": "QA scan heading when a member stopped the scan"
+  },
   "4T/AtweOC2": {
     "defaultMessage": "Filters",
     "description": "Keyword research screen: filters"
@@ -7850,6 +7858,10 @@
   "6jGL8gGwLP": {
     "defaultMessage": "Good",
     "description": "Rating label for a good localisation audit score"
+  },
+  "6jxWDDLTDN": {
+    "defaultMessage": "This scan isn’t making progress",
+    "description": "QA heading when a running scan has not reported progress for a while"
   },
   "6k1Uxt2vS8": {
     "defaultMessage": "None ticked matches any job type.",
@@ -12819,6 +12831,10 @@
     "defaultMessage": "Review state",
     "description": "Label for the review status filter"
   },
+  "CFsDuWk+re": {
+    "defaultMessage": "Stop scan",
+    "description": "QA button that stops a running scan"
+  },
   "CGTBa8RUXl": {
     "defaultMessage": "Across {count, plural, one {# scanned project} other {# scanned projects}}",
     "description": "Workspace QA metric detail naming how many projects the totals cover"
@@ -15726,6 +15742,10 @@
   "FPj5rPYXJV": {
     "defaultMessage": "Unassigned",
     "description": "Issue list assignee filter option for issues with no assignee"
+  },
+  "FQACnnQ+d3": {
+    "defaultMessage": "It hasn’t reported progress since {time}. Stop it and run it again. Scans with no progress for 30 minutes stop on their own.",
+    "description": "QA explanation for a stalled scan; time is relative, such as '12 minutes ago'"
   },
   "FRI1iIuOU/": {
     "defaultMessage": "{group}:",
@@ -33863,6 +33883,10 @@
     "defaultMessage": "Try / Catch regions cannot overlap ambiguously.",
     "description": "Validation issue for overlapping Try / Catch regions"
   },
+  "aBXnMf7EaK": {
+    "defaultMessage": "Keep running",
+    "description": "QA stop scan confirmation cancel button"
+  },
   "aBdSYSGyjv": {
     "defaultMessage": "Help Google find you.",
     "description": "Title for the Domains SEO solution panel"
@@ -35110,6 +35134,10 @@
   "bcP3Vc3lOc": {
     "defaultMessage": "Not part of a translation engine.",
     "description": "Compare table DeepL cell for approval gates"
+  },
+  "bcwWdmGLE1": {
+    "defaultMessage": "Stopped",
+    "description": "QA workspace badge for a scan a member stopped"
   },
   "bdFq+TlEbd": {
     "defaultMessage": "This page has changes that are not saved. If you leave now, they will be lost.",
@@ -36675,6 +36703,10 @@
     "defaultMessage": "Save general settings",
     "description": "Accessible name for the general project settings save button"
   },
+  "dMCvNb+c9R": {
+    "defaultMessage": "Started {time}",
+    "description": "QA running scan start time, as a relative time such as '5 minutes ago'"
+  },
   "dMFejDlTkV": {
     "defaultMessage": "Note",
     "description": "Label for an audience description field"
@@ -37566,6 +37598,10 @@
   "eG+YSYp5YT": {
     "defaultMessage": "Add note",
     "description": "Placeholder for a long-text custom column cell"
+  },
+  "eGcX9Yu5hD": {
+    "defaultMessage": "Findings from this scan won’t be saved. The last completed scan stays available, and you can run a new scan any time.",
+    "description": "QA stop scan confirmation body"
   },
   "eGggF69cbr": {
     "defaultMessage": "Route to one of several branches.",
@@ -51767,6 +51803,10 @@
     "defaultMessage": "Add Hyperlocalise review and QA on top of Smartling translation output.",
     "description": "Smartling capability description"
   },
+  "u56soNDdsX": {
+    "defaultMessage": "Run scan again",
+    "description": "QA button to start a new scan after one was stopped"
+  },
   "u5OvRKaeK4": {
     "defaultMessage": "daylight.example.com › journal › a-different-light",
     "description": "Sample search result URL in the Domains snippet mock"
@@ -55875,6 +55915,10 @@
     "defaultMessage": "This project has no open tasks made of strings.",
     "description": "Empty state when the project has no open key job"
   },
+  "yV0xwXDW6y": {
+    "defaultMessage": "Stop this scan?",
+    "description": "QA stop scan confirmation title"
+  },
   "yV7FDK28Bk": {
     "defaultMessage": "Warning",
     "description": "QA review: warning"
@@ -56434,6 +56478,10 @@
   "zAG4SwPTRF": {
     "defaultMessage": "Source edits are kept when files are imported again.",
     "description": "Hint for the source text editing setting in a project template"
+  },
+  "zAJZaYq6qB": {
+    "defaultMessage": "This scan was stopped before it finished.",
+    "description": "QA scan reason when a member stopped the scan"
   },
   "zANk4lJfGw": {
     "defaultMessage": "Opens in a new tab",

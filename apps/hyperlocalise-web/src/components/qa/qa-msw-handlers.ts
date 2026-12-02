@@ -372,6 +372,26 @@ export function createQaMswHandlers({
       projectRows = [started, ...projectRows];
       return HttpResponse.json({ report: started });
     }),
+    http.post(
+      "*/api/orgs/:organizationSlug/projects/:projectId/qa-reports/:runId/stop",
+      async ({ params }) => {
+        const row = projectRows.find((report) => report.id === params.runId);
+        if (!row) {
+          return HttpResponse.json({ error: "qa_scan_not_found" }, { status: 404 });
+        }
+        if (row.status !== "running") {
+          return HttpResponse.json({ error: "qa_scan_not_running" }, { status: 409 });
+        }
+        const stopped = {
+          ...row,
+          status: "failed",
+          errorCode: "qa_scan_cancelled",
+          completedAt: "2026-10-03T00:05:00.000Z",
+        };
+        projectRows = projectRows.map((report) => (report.id === row.id ? stopped : report));
+        return HttpResponse.json({ report: stopped });
+      },
+    ),
   ];
 }
 
@@ -423,6 +443,15 @@ export const qaProjectCleanMswHandlers = createQaMswHandlers({
 
 export const qaProjectRunningMswHandlers = createQaMswHandlers({
   projectReports: [{ ...qaRunningReport, projectId: qaWebsiteProjectId }],
+  projectFindings: [],
+});
+
+/** A running scan whose last progress was long ago, so the page offers to stop it. */
+export const qaProjectStalledMswHandlers = createQaMswHandlers({
+  projectReports: [
+    { ...qaRunningReport, projectId: qaWebsiteProjectId, updatedAt: "2026-10-02T01:05:00.000Z" },
+    qaWebsiteReport,
+  ],
   projectFindings: [],
 });
 

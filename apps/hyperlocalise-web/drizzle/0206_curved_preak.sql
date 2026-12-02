@@ -1,0 +1,4 @@
+CREATE INDEX "idx_translation_qa_findings_run_segment" ON "translation_qa_findings" USING btree ("run_id","translation_key_id","target_locale","check_type");--> statement-breakpoint
+CREATE INDEX "idx_translation_qa_findings_project_open" ON "translation_qa_findings" USING btree ("project_id","translation_key_id","target_locale","check_type") WHERE "translation_qa_findings"."status" = 'open';--> statement-breakpoint
+CREATE INDEX "idx_translation_qa_findings_project_ignored" ON "translation_qa_findings" USING btree ("project_id","translation_key_id","target_locale","check_type") WHERE "translation_qa_findings"."status" = 'ignored';--> statement-breakpoint
+CREATE INDEX "idx_translation_qa_findings_project_classified" ON "translation_qa_findings" USING btree ("project_id","translation_key_id","target_locale","check_type") WHERE "translation_qa_findings"."classified_at" is not null;

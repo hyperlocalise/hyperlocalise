@@ -172,6 +172,24 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       }
     },
   });
+  const stop = useMutation({
+    mutationFn: async (runId: string) => {
+      const response = await api.stopScan({ param: { ...param, runId } });
+      // 409 means the scan already finished or stopped; the refreshed list shows which.
+      if (!response.ok && response.status !== 409) {
+        throw new Error("Could not stop QA scan");
+      }
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: listKey }),
+        queryClient.invalidateQueries({ queryKey: workspaceQaReportsQueryKey(organizationSlug) }),
+      ]);
+    },
+    onError: () => {
+      toast.error(intl.formatMessage(m.stopScanError));
+    },
+  });
   const settingsMutation = useMutation({
     mutationFn: (json: ProjectQaSettingsUpdate) => api.updateSettings({ param, json }),
     onSuccess: async () => {
@@ -289,6 +307,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
               report={report}
               onRetry={settings?.canRun && !running ? () => start.mutate() : undefined}
               isRetrying={start.isPending}
+              onStop={
+                settings?.canRun && report && ["running", "queued"].includes(report.status)
+                  ? () => stop.mutate(report.id)
+                  : undefined
+              }
+              isStopping={stop.isPending}
               lastSuccessfulAt={lastSuccessfulReport?.completedAt}
               lastSuccessfulAction={
                 lastSuccessfulReport ? (

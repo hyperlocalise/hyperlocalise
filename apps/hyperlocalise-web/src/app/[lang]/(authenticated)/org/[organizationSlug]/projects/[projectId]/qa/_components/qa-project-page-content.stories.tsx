@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixture";
@@ -30,6 +30,7 @@ import {
   qaProjectPartialMswHandlers,
   qaProjectRunErrorMswHandlers,
   qaProjectRunningMswHandlers,
+  qaProjectStalledMswHandlers,
   qaProjectSettingsErrorMswHandlers,
   qaProjectUnsupportedMswHandlers,
 } from "@/components/qa/qa-msw-handlers";
@@ -149,6 +150,30 @@ export const Running: Story = {
     await expect(
       canvas.getByText("Checking translations… Results will refresh when the scan finishes."),
     ).toBeInTheDocument();
+    await expect(canvas.getByText(/^Started /)).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Stop scan" })).toBeEnabled();
+  },
+};
+
+export const Stalled: Story = {
+  parameters: {
+    msw: {
+      handlers: qaProjectStalledMswHandlers,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("This scan isn’t making progress")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Running…" })).toBeDisabled();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Stop scan" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Stop this scan?" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Stop scan" }));
+
+    await expect(
+      await canvas.findByRole("heading", { name: "QA scan stopped" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Run scan again" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Run QA check" })).toBeEnabled();
   },
 };
 

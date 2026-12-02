@@ -53,7 +53,12 @@ const qaReportRunParamsSchema = qaReportProjectParamsSchema.extend({
 const validateRunParams = validator("param", (value, c) => {
   const parsed = qaReportRunParamsSchema.safeParse(value);
   if (!parsed.success) {
-    return validationErrorResponse(c, "invalid_qa_run_params", "Invalid QA scan", parsed.error.issues);
+    return validationErrorResponse(
+      c,
+      "invalid_qa_run_params",
+      "Invalid QA scan",
+      parsed.error.issues,
+    );
   }
   return parsed.data;
 });

@@ -11,9 +11,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
@@ -25,6 +36,7 @@ type RunStatusReport = Pick<
   | "status"
   | "trigger"
   | "createdAt"
+  | "updatedAt"
   | "startedAt"
   | "completedAt"
   | "segmentCount"
@@ -34,8 +46,41 @@ type RunStatusReport = Pick<
   | "summary"
 >;
 
+/**
+ * A running scan reports progress after every page. Past this long without any, it is probably
+ * stuck: the page offers to stop it before the server gives up on it after 30 minutes.
+ */
+export const QA_SCAN_STALL_MS = 10 * 60 * 1000;
+const NOW_TICK_MS = 30 * 1000;
+const CANCELLED_CODE = "qa_scan_cancelled";
+
+function useNow(tickMs: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), tickMs);
+    return () => clearInterval(timer);
+  }, [tickMs]);
+  return now;
+}
+
+/** Formats a past timestamp as "5 minutes ago", picking the largest whole unit. */
+function useRelativeTime() {
+  const intl = useIntl();
+  return (date: string, now: number) => {
+    const seconds = Math.round((new Date(date).getTime() - now) / 1000);
+    const minutes = Math.round(seconds / 60);
+    const hours = Math.round(minutes / 60);
+    if (Math.abs(seconds) < 60) return intl.formatRelativeTime(Math.min(seconds, 0), "second");
+    if (Math.abs(minutes) < 60) return intl.formatRelativeTime(minutes, "minute");
+    if (Math.abs(hours) < 24) return intl.formatRelativeTime(hours, "hour");
+    return intl.formatRelativeTime(Math.round(hours / 24), "day");
+  };
+}
+
 function failureMessage(code: string | null) {
   switch (code) {
+    case CANCELLED_CODE:
+      return m.failureCancelled;
     case "qa_scan_enqueue_failed":
       return m.failureQueue;
     case "qa_scan_stale":
@@ -67,10 +112,13 @@ function QaFailureStatus({
   const intl = useIntl();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const reason = intl.formatMessage(failureMessage(report.errorCode));
+  const stopped = report.errorCode === CANCELLED_CODE;
   if (compact) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge variant="destructive">{intl.formatMessage(m.scanFailed)}</Badge>
+        <Badge variant={stopped ? "secondary" : "destructive"}>
+          {intl.formatMessage(stopped ? m.scanStoppedBadge : m.scanFailed)}
+        </Badge>
         <span className="text-pretty text-muted-foreground">{reason}</span>
       </div>
     );
@@ -78,13 +126,23 @@ function QaFailureStatus({
   const attemptedAt = report.startedAt ?? report.createdAt;
   return (
     <section
-      role="alert"
-      className="flex flex-col gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:p-5"
+      role={stopped ? "status" : "alert"}
+      className={
+        stopped
+          ? "flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:p-5"
+          : "flex flex-col gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:p-5"
+      }
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex max-w-prose flex-col gap-1">
-          <h3 className="text-balance text-base font-semibold text-destructive">
-            {intl.formatMessage(m.scanFailed)}
+          <h3
+            className={
+              stopped
+                ? "text-balance text-base font-semibold"
+                : "text-balance text-base font-semibold text-destructive"
+            }
+          >
+            {intl.formatMessage(stopped ? m.scanStopped : m.scanFailed)}
           </h3>
           <p className="text-pretty text-sm">{reason}</p>
           <p className="text-pretty text-sm text-muted-foreground">
@@ -93,7 +151,7 @@ function QaFailureStatus({
         </div>
         {onRetry ? (
           <Button variant="outline" size="sm" disabled={isRetrying} onClick={onRetry}>
-            {intl.formatMessage(m.retryScan)}
+            {intl.formatMessage(stopped ? m.runScanAgain : m.retryScan)}
           </Button>
         ) : null}
       </div>
@@ -193,6 +251,80 @@ export function QaNotice({
     </Alert>
   );
 }
+function StopScanButton({ onStop, isStopping }: { onStop: () => void; isStopping?: boolean }) {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    // Close once the stop request settles; the page then shows the stopped scan.
+    if (!isStopping) setOpen(false);
+  }, [isStopping]);
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger render={<Button variant="outline" size="sm" />}>
+        {intl.formatMessage(m.stopScan)}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{intl.formatMessage(m.stopScanTitle)}</AlertDialogTitle>
+          <AlertDialogDescription>{intl.formatMessage(m.stopScanBody)}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{intl.formatMessage(m.keepRunning)}</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" disabled={isStopping} onClick={onStop}>
+            {intl.formatMessage(m.stopScan)}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function QaRunningStatus({
+  report,
+  onStop,
+  isStopping,
+}: {
+  report: RunStatusReport;
+  onStop?: () => void;
+  isStopping?: boolean;
+}) {
+  const intl = useIntl();
+  const now = useNow(NOW_TICK_MS);
+  const relativeTime = useRelativeTime();
+  const startedAt = report.startedAt ?? report.createdAt;
+  // Older servers omit the heartbeat; without it a long scan cannot be told from a stuck one.
+  const stalled = report.updatedAt
+    ? now - new Date(report.updatedAt).getTime() > QA_SCAN_STALL_MS
+    : false;
+  const stopAction = onStop ? <StopScanButton onStop={onStop} isStopping={isStopping} /> : null;
+  if (stalled && report.updatedAt) {
+    return (
+      <Alert role="status" className="border-warning/40 bg-warning/10">
+        <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
+          <span className="max-w-prose text-pretty">
+            {intl.formatMessage(m.stalledBody, { time: relativeTime(report.updatedAt, now) })}
+          </span>
+          {stopAction}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <Alert role="status">
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+        <span className="flex flex-col gap-1">
+          <span>{intl.formatMessage(m.running)}</span>
+          <span className="text-xs text-muted-foreground">
+            {intl.formatMessage(m.runningStartedAt, { time: relativeTime(startedAt, now) })}
+          </span>
+        </span>
+        {stopAction}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 export function QaRunStatus({
   report,
   onRetry,
@@ -200,10 +332,15 @@ export function QaRunStatus({
   lastSuccessfulAt,
   lastSuccessfulAction,
   compact,
+  onStop,
+  isStopping,
 }: {
   report?: RunStatusReport;
   onRetry?: () => void;
   isRetrying?: boolean;
+  /** Offered while the scan runs, to members who can start scans. */
+  onStop?: () => void;
+  isStopping?: boolean;
   lastSuccessfulAt?: string | null;
   lastSuccessfulAction?: ReactNode;
   compact?: boolean;
@@ -229,12 +366,16 @@ export function QaRunStatus({
         compact={compact}
       />
     );
-  if (report.status !== "succeeded")
-    return (
-      <div role="status">
-        <QaNotice message={intl.formatMessage(m.running)} />
-      </div>
-    );
+  if (report.status !== "succeeded") {
+    if (compact) {
+      return (
+        <div role="status">
+          <QaNotice message={intl.formatMessage(m.running)} />
+        </div>
+      );
+    }
+    return <QaRunningStatus report={report} onStop={onStop} isStopping={isStopping} />;
+  }
   const skipped = Object.entries(report.summary.skippedChecksByLocale ?? {})
     .map(
       ([locale, checks]) =>
