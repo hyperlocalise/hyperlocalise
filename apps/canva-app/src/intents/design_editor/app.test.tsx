@@ -377,9 +377,8 @@ describe("Hyperlocalise Canva app", () => {
 
   it("opens the project in Hyperlocalise from Edit project", async () => {
     vi.mocked(loadSettings).mockReturnValue(connectedSettings());
-    const { fetchCanvaSession, fetchCanvaLocaleStatuses, openExternalUrl } = await import(
-      "./hyperlocalise-client"
-    );
+    const { fetchCanvaSession, fetchCanvaLocaleStatuses, openExternalUrl } =
+      await import("./hyperlocalise-client");
     vi.mocked(fetchCanvaSession).mockResolvedValue(session());
     vi.mocked(fetchCanvaLocaleStatuses).mockResolvedValue({ locales: [], pages: [] });
 
