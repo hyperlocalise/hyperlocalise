@@ -1450,6 +1450,13 @@
       "when": 1796250009267,
       "tag": "0206_curved_preak",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1796251410431,
+      "tag": "0207_black_squadron_sinister",
+      "breakpoints": true
     }
   ]
 }

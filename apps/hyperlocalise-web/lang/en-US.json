@@ -17247,6 +17247,10 @@
     "defaultMessage": "CDN",
     "description": "Project settings nav item for over-the-air CDN distributions"
   },
+  "H4CR8uS6e+": {
+    "defaultMessage": "{count, plural, one {# string} other {# strings}} couldn’t be checked in this scan. Their older findings stay open, and the next scan checks them again.",
+    "description": "QA run notice when some segments could not be checked"
+  },
   "H4lbxX+TrQ": {
     "defaultMessage": "Final review",
     "description": "marketing-localisation use case page: guide › steps › #4 › visual › locales › #6 › note"
@@ -36971,6 +36975,10 @@
     "defaultMessage": "Actor kind",
     "description": "Audit detail label for the actor kind"
   },
+  "dZDkxNottH": {
+    "defaultMessage": "Earlier review decisions didn’t carry over to this scan. Findings you ignored or reclassified before may show again; the next scan carries them.",
+    "description": "QA run notice when ignores and reclassifications from earlier scans were not copied"
+  },
   "dZcHfTdmF2": {
     "defaultMessage": "Numbered list",
     "description": "Tooltip and accessible label for the numbered list toolbar button"
@@ -48162,6 +48170,10 @@
   "psXoqti6i8": {
     "defaultMessage": "{actor} removed the related link to {relatedIssue}",
     "description": "Activity line when a related-issue relationship is removed"
+  },
+  "psvLPbpkVs": {
+    "defaultMessage": "The quality score couldn’t be calculated for this scan. Findings are complete.",
+    "description": "QA run notice when the MQM quality score could not be calculated"
   },
   "pt0tAxl2FT": {
     "defaultMessage": "Industry",
