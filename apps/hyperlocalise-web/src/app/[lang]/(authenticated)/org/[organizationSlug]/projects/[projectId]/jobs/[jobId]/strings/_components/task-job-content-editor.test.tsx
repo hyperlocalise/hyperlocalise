@@ -138,12 +138,12 @@ describe("the editor for someone here through a task", () => {
   it("opens nothing for a job with no file of its own, or one in another project", async () => {
     mocks.getJob.mockResolvedValue({ job: { ...task, taskFile: null } });
     renderEditor(null);
-    expect(await screen.findByText("No source file is linked to this task.")).toBeTruthy();
+    expect(await screen.findByText("This job isn't linked to a file.")).toBeTruthy();
     cleanup();
 
     mocks.getJob.mockResolvedValue({ job: { ...task, projectId: "project_other" } });
     renderEditor(null);
-    expect(await screen.findByText("No source file is linked to this task.")).toBeTruthy();
+    expect(await screen.findByText("This job isn't linked to a file.")).toBeTruthy();
     expect(mocks.workspace).not.toHaveBeenCalled();
   });
 });

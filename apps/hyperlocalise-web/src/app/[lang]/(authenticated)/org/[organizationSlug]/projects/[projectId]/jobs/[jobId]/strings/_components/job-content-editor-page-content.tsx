@@ -17,7 +17,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
@@ -102,6 +106,7 @@ type JobContentEditorGithubRepository = {
 function projectJobContentEditorTargetFileQueryKey(
   organizationSlug: string,
   projectId: string,
+  jobId: string,
   sourcePath: string | null,
   storedFileId: string | null,
 ) {
@@ -109,6 +114,7 @@ function projectJobContentEditorTargetFileQueryKey(
     "project-job-content-editor-target-file",
     organizationSlug,
     projectId,
+    jobId,
     sourcePath,
     storedFileId,
   ] as const;
@@ -440,6 +446,7 @@ export function JobContentEditorPageContent({
     queryKey: projectJobContentEditorTargetFileQueryKey(
       organizationSlug,
       projectId,
+      jobId,
       sourcePath,
       storedFileId,
     ),
@@ -449,6 +456,7 @@ export function JobContentEditorPageContent({
         goSvcClient,
         organizationSlug,
         projectId,
+        jobId,
         sourcePath,
         storedFileId,
       }),
@@ -508,6 +516,8 @@ export function JobContentEditorPageContent({
   );
 
   const selectedFile = targetFileQuery.data?.status === "found" ? targetFileQuery.data.file : null;
+  const selectedBranch =
+    targetFileQuery.data?.status === "found" ? (targetFileQuery.data.branch ?? null) : null;
   const isNativeFile = isNativeJob || Boolean(selectedFile && !selectedFile.provider);
 
   const enabledRepositoryFullNames = useMemo(
@@ -935,30 +945,36 @@ export function JobContentEditorPageContent({
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="font-mono" size="small" tone="content">
-            {targetFileQuery.data.reference}
-          </TypographyP>
-          <TypographyP className="mt-2" size="small" tone="subtle">
+          <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...jobCatPageContentMessages.listTruncated}
               values={{ fetchedCount: targetFileQuery.data.fetchedCount }}
             />
           </TypographyP>
+          <BackToJobButton href={taskHref} />
         </div>
       </ProjectPageShell>
     );
   }
 
   if (!selectedFile) {
+    // Name the file only by a name people know, never by its storage id.
+    const missingFileName = readableJobFileName(
+      (targetFileQuery.data?.status === "not_found" ? targetFileQuery.data.filename : null) ??
+        sourcePath,
+    );
     return (
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="font-mono" size="small" tone="content">
-            {sourcePath ?? storedFileId}
-          </TypographyP>
-          <TypographyP className="mt-2" size="small" tone="subtle">
+          {missingFileName ? (
+            <TypographyP className="mb-2 break-all" size="small" tone="content">
+              {missingFileName}
+            </TypographyP>
+          ) : null}
+          <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.sourceFileNoLongerLinked} />
           </TypographyP>
+          <BackToJobButton href={taskHref} />
         </div>
       </ProjectPageShell>
     );
@@ -1055,6 +1071,7 @@ export function JobContentEditorPageContent({
           projectSource={projectQuery.data?.source}
           sourceLocale={sourceLocale}
           sourcePath={selectedFile.sourcePath}
+          branch={selectedBranch}
           targetLocale={activeTargetLocale}
           highlightLocale={activeTargetLocale}
           repositoryFullName={selectedRepositoryFullName}
@@ -1205,5 +1222,27 @@ export function JobContentEditorPageContent({
         adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
       />
     </ContentEditorPageRoot>
+  );
+}
+
+function readableJobFileName(name: string | null | undefined) {
+  const trimmed = name?.trim();
+  if (!trimmed || trimmed === "file" || isInternalStorageFilename(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
+function BackToJobButton({ href }: { href: string }) {
+  return (
+    <Button
+      className="mt-4"
+      variant="outline"
+      size="sm"
+      nativeButton={false}
+      render={<Link href={href} />}
+    >
+      <FormattedMessage {...jobCatPageContentMessages.backToJob} />
+    </Button>
   );
 }

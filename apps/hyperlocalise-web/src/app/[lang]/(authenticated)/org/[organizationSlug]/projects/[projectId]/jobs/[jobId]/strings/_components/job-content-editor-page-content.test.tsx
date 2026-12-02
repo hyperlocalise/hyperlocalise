@@ -111,6 +111,7 @@ vi.mock("@/components/content-editor/project-file/project-file-content-editor-wo
   ProjectFileContentEditorWorkspace: (props: {
     repositoryFullName?: string | null;
     sourcePath: string;
+    branch?: string | null;
     initialQueueFilter?: string;
   }) => ProjectFileContentEditorWorkspaceMock(props),
 }));
@@ -310,9 +311,7 @@ describe("JobContentEditorPageContent guard ordering", () => {
       </ContentEditorTestProviders>,
     );
 
-    expect(
-      await screen.findByText("No target locale is specified for this task."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("This job has no target language.")).toBeInTheDocument();
     expect(routerReplaceMock).not.toHaveBeenCalled();
   });
 });
@@ -476,6 +475,98 @@ describe("JobContentEditorPageContent CAT shell", () => {
       );
     });
     expect(screen.getByLabelText("GitHub repository")).toHaveTextContent("acme/web");
+  });
+
+  it("never shows a storage id when the missing file has no name", async () => {
+    loadJobContentEditorTargetFileMock.mockResolvedValue({
+      status: "not_found",
+      reference: "file_ff7a144b-4b76-4ac8-8fb5-c3f9f278f647",
+      filename: "file",
+    });
+
+    render(
+      <ContentEditorTestProviders>
+        <JobContentEditorPageContent
+          organizationSlug="acme"
+          projectId="proj_1"
+          jobId="job_1"
+          sourcePath={null}
+          storedFileId="file_ff7a144b-4b76-4ac8-8fb5-c3f9f278f647"
+          targetLocale="vi"
+        />
+      </ContentEditorTestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Back to job")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/file_ff7a144b/)).not.toBeInTheDocument();
+    expect(screen.queryByText("file")).not.toBeInTheDocument();
+  });
+
+  it("opens a native task file on the branch the task is on", async () => {
+    loadJobContentEditorTargetFileMock.mockResolvedValue({
+      status: "found",
+      file: nativeFile,
+      branch: "release/2027",
+    });
+
+    render(
+      <ContentEditorTestProviders>
+        <JobContentEditorPageContent
+          organizationSlug="acme"
+          projectId="proj_1"
+          jobId="job_1"
+          sourcePath={null}
+          storedFileId="en-US.json"
+          targetLocale="vi"
+        />
+      </ContentEditorTestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(ProjectFileContentEditorWorkspaceMock).toHaveBeenCalledWith(
+        expect.objectContaining({ sourcePath: "en-US.json", branch: "release/2027" }),
+      );
+    });
+  });
+
+  it("names the source file instead of its stored id when the task file is gone", async () => {
+    loadJobContentEditorTargetFileMock.mockResolvedValue({
+      status: "not_found",
+      reference: "file_ff7a144b",
+      filename: "en-US.json",
+    });
+
+    render(
+      <ContentEditorTestProviders>
+        <JobContentEditorPageContent
+          organizationSlug="acme"
+          projectId="proj_1"
+          jobId="job_1"
+          sourcePath={null}
+          storedFileId="file_ff7a144b"
+          targetLocale="vi"
+        />
+      </ContentEditorTestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "This job's file is no longer in the project. It may have been deleted, or moved to a new path.",
+        ),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText("en-US.json")).toBeInTheDocument();
+    expect(screen.queryByText("file_ff7a144b")).not.toBeInTheDocument();
+    expect(screen.getByText("Back to job").closest("a")).toHaveAttribute(
+      "href",
+      "/org/acme/projects/proj_1/jobs/job_1",
+    );
+    expect(loadJobContentEditorTargetFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_1", storedFileId: "file_ff7a144b" }),
+    );
   });
 
   it("prompts for a repository on native task CAT when multiple repos are enabled", async () => {

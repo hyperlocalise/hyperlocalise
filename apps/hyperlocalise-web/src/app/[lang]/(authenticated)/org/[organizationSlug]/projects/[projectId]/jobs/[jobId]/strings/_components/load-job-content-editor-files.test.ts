@@ -22,6 +22,8 @@ import {
   PROJECT_FILES_FETCH_LIMIT,
   assertProviderJobBelongsToProject,
   mapSyncedProviderSourceFiles,
+  resolveJobContentEditorTargetFromJob,
+  resolveJobContentEditorTargetFromTaskFile,
   resolveJobContentEditorTargetFromStoredFileId,
   resolveSyncedProviderTargetLocales,
 } from "./load-job-content-editor-files";
@@ -71,6 +73,92 @@ describe("resolveJobContentEditorTargetFromStoredFileId", () => {
       reference: "file_missing",
       fetchedCount: PROJECT_FILES_FETCH_LIMIT,
     });
+  });
+});
+
+describe("resolveJobContentEditorTargetFromJob", () => {
+  it("opens the file by the job's source path after it was uploaded again", () => {
+    const files = [
+      createFile({ storedFileId: "file_en_v2", sourcePath: "locales/en.json" }),
+      createFile({ storedFileId: "file_fr", sourcePath: "locales/fr.json" }),
+    ];
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      sourcePath: "locales/en.json",
+    });
+
+    expect(resolveJobContentEditorTargetFromJob(files, "file_en_v1", job)).toEqual({
+      status: "found",
+      file: files[0],
+    });
+  });
+
+  it("falls back to the job's source path when it has no task file", () => {
+    const files = [createFile({ storedFileId: "file_en_v2", sourcePath: "locales/en.json" })];
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      sourcePath: "locales/en.json",
+      sourceFilename: "en.json",
+    });
+
+    expect(resolveJobContentEditorTargetFromJob(files, "file_en_v1", job)).toEqual({
+      status: "found",
+      file: files[0],
+    });
+  });
+
+  it("names the job's file when it is no longer in the project", () => {
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_gone", targetLocales: ["fr-FR"] },
+      sourcePath: "locales/removed.json",
+      sourceFilename: "removed.json",
+    });
+
+    expect(resolveJobContentEditorTargetFromJob([createFile()], "file_gone", job)).toEqual({
+      status: "not_found",
+      reference: "file_gone",
+      filename: "removed.json",
+    });
+  });
+
+  it("keeps the stored file id match when the job is unavailable", () => {
+    expect(resolveJobContentEditorTargetFromJob([createFile()], "file_missing", null)).toEqual({
+      status: "not_found",
+      reference: "file_missing",
+    });
+  });
+});
+
+describe("resolveJobContentEditorTargetFromTaskFile", () => {
+  it("opens the task file on the default branch without a branch", () => {
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      taskFile: { sourcePath: "locales/en.json", branch: "main" },
+    });
+
+    expect(resolveJobContentEditorTargetFromTaskFile(job)).toMatchObject({
+      status: "found",
+      file: { sourcePath: "locales/en.json", storedFileId: "file_en_v1", provider: null },
+      branch: null,
+    });
+  });
+
+  it("opens the task file on its own branch", () => {
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      taskFile: { sourcePath: "locales/en.json", branch: "release/2027" },
+    });
+
+    expect(resolveJobContentEditorTargetFromTaskFile(job)).toMatchObject({
+      status: "found",
+      file: { sourcePath: "locales/en.json" },
+      branch: "release/2027",
+    });
+  });
+
+  it("returns null when the job has no task file", () => {
+    expect(resolveJobContentEditorTargetFromTaskFile(createNativeJobDetail())).toBeNull();
+    expect(resolveJobContentEditorTargetFromTaskFile(null)).toBeNull();
   });
 });
 
