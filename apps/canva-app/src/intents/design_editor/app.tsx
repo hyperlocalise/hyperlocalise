@@ -19,7 +19,6 @@ import {
   Rows,
   Select,
   Text,
-  TextInput,
   Title,
 } from "@canva/app-ui-kit";
 import { ReloadIcon, RestrictedMagicGradientIcon } from "@canva/app-ui-kit/icons";

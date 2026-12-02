@@ -76,7 +76,9 @@ function isNgrokBackendHost(): boolean {
 }
 
 /** Headers for cross-origin fetches to the Hyperlocalise web API from the Canva iframe. */
-export function backendRequestHeaders(headers: Record<string, string> = {}): Record<string, string> {
+export function backendRequestHeaders(
+  headers: Record<string, string> = {},
+): Record<string, string> {
   if (!isNgrokBackendHost()) {
     return headers;
   }
