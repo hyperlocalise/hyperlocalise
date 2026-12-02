@@ -85,12 +85,15 @@ export function QaOverviewTray({
   hint,
   metrics,
   charts,
+  actions,
 }: {
   needsAction: boolean;
   isLoading?: boolean;
   hint?: string;
   metrics: ReactNode;
   charts: ReactNode;
+  /** Shown at the end of the tray's footer, such as an export button. */
+  actions?: ReactNode;
 }) {
   const intl = useIntl();
   const chartsId = useId();
@@ -160,6 +163,9 @@ export function QaOverviewTray({
             {intl.formatMessage(showCharts ? qaMessages.hideCharts : qaMessages.showCharts)}
           </Button>
           {showCharts && hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+          {actions ? (
+            <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-1">{actions}</div>
+          ) : null}
         </div>
       ) : null}
     </section>

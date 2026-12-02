@@ -387,6 +387,8 @@ type PageOutcome = {
   ) => Promise<TranslationQaSummary | undefined>;
   /** Source words of the page's keys; counted once, on the page's rule-check pass. */
   sourceWords?: number;
+  /** Source words of the page's keys that have a translation, per checked locale. */
+  translatedWordsByLocale?: Record<string, number>;
   uncheckedKeyIds?: string[];
 };
 
@@ -435,7 +437,17 @@ function withUncheckedKeysAndWords(
   outcome: PageOutcome,
 ) {
   const next = withUncheckedKeys(progress, outcome.uncheckedKeyIds ?? []);
-  return { ...next, sourceWordCount: (progress.sourceWordCount ?? 0) + (outcome.sourceWords ?? 0) };
+  const translatedWordCountByLocale = outcome.translatedWordsByLocale
+    ? { ...progress.translatedWordCountByLocale }
+    : progress.translatedWordCountByLocale;
+  for (const [locale, words] of Object.entries(outcome.translatedWordsByLocale ?? {})) {
+    translatedWordCountByLocale![locale] = (translatedWordCountByLocale![locale] ?? 0) + words;
+  }
+  return {
+    ...next,
+    sourceWordCount: (progress.sourceWordCount ?? 0) + (outcome.sourceWords ?? 0),
+    ...(translatedWordCountByLocale ? { translatedWordCountByLocale } : {}),
+  };
 }
 
 type SegmentCheckResult = Awaited<ReturnType<typeof validateQaPageInSandbox>>[number];
@@ -753,6 +765,17 @@ export async function scanTranslationQaPage(input: {
       (total, key) => total + countSourceWords(key.sourceText, project.sourceLocale || "und"),
       0,
     );
+    // The score covers translated segments only, so count each locale's translated words too.
+    const translatedWordsByLocale: Record<string, number> = {};
+    for (const { key, targetLocale } of requests) {
+      const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
+      translatedWordsByLocale[targetLocale] ??= 0;
+      if (!translation?.text.trim()) continue;
+      translatedWordsByLocale[targetLocale] += countSourceWords(
+        key.sourceText,
+        project.sourceLocale || "und",
+      );
+    }
     const planned = planScanGuidelineBatches(guidelineSegments);
     const guidelineWorkRemains =
       policy.guideline.enabled &&
@@ -764,6 +787,7 @@ export async function scanTranslationQaPage(input: {
     const committed = await commitScanPage(input, {
       result,
       sourceWords,
+      translatedWordsByLocale,
       uncheckedKeyIds: [...uncheckedKeyIds],
       write: async (tx, summary) => {
         await tx

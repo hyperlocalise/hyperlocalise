@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -232,7 +233,17 @@ type qaScoringSetting struct {
 	Penalties           map[string]string `json:"penalties"`
 	EstimationThreshold float64           `json:"estimationThreshold"`
 	Domain              string            `json:"domain"`
+	// DimensionWeights multiply the points of a dimension's errors; a dimension left out
+	// weighs 1.
+	DimensionWeights map[string]float64 `json:"dimensionWeights"`
+	// SeverityPoints replace the MQM default points of the severities it names.
+	SeverityPoints map[string]float64 `json:"severityPoints"`
 }
+
+const (
+	maxQaDimensionWeight = 10
+	maxQaSeverityPoints  = 100
+)
 
 // UnmarshalJSON fills a field the JSON leaves out with its default, so a stored policy or
 // request from before the field existed reads as the default rather than zero.
@@ -287,6 +298,20 @@ func resolveQaScoringSetting(raw []byte) qaScoringSetting {
 		}
 	}
 	setting.Penalties = penalties
+	weights := map[string]float64{}
+	for dimension, weight := range setting.DimensionWeights {
+		if validQaMqmDimension(dimension) && weight >= 0 && weight <= maxQaDimensionWeight {
+			weights[dimension] = weight
+		}
+	}
+	setting.DimensionWeights = weights
+	points := map[string]float64{}
+	for severity, value := range setting.SeverityPoints {
+		if validQaMqmSeverity(severity) && value >= 0 && value <= maxQaSeverityPoints {
+			points[severity] = value
+		}
+	}
+	setting.SeverityPoints = points
 	return setting
 }
 
@@ -309,6 +334,22 @@ func validQaScoring(setting *qaScoringSetting) bool {
 			return false
 		}
 		if !validQaMqmSeverity(severity) {
+			return false
+		}
+	}
+	if setting.DimensionWeights == nil {
+		setting.DimensionWeights = map[string]float64{}
+	}
+	for dimension, weight := range setting.DimensionWeights {
+		if !validQaMqmDimension(dimension) || math.IsNaN(weight) || weight < 0 || weight > maxQaDimensionWeight {
+			return false
+		}
+	}
+	if setting.SeverityPoints == nil {
+		setting.SeverityPoints = map[string]float64{}
+	}
+	for severity, value := range setting.SeverityPoints {
+		if !validQaMqmSeverity(severity) || math.IsNaN(value) || value < 0 || value > maxQaSeverityPoints {
 			return false
 		}
 	}

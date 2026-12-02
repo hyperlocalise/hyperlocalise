@@ -201,13 +201,20 @@ async function clearSummaryFlag(input: FinalizeInput, flag: keyof TranslationQaS
   });
 }
 
-/** Source words of the scan's visible keys, read from the keys when pages did not count them. */
+/**
+ * Source words of the scan's visible keys per locale, read from the keys when pages did not
+ * count them: every key for the total, and the keys with a translation for the score.
+ */
 async function countScanSourceWords(input: {
   organizationId: string;
   projectId: string;
   sourceLocale: string;
   scope: TranslationQaScanScope | undefined;
+  locales: readonly string[];
 }) {
+  const translatedWordCountByLocale: Record<string, number> = Object.fromEntries(
+    input.locales.map((locale) => [locale, 0]),
+  );
   let sourceWords = 0;
   let afterKeyId: string | null = null;
   for (;;) {
@@ -228,22 +235,49 @@ async function countScanSourceWords(input: {
       )
       .orderBy(asc(schema.projectTranslationKeys.id))
       .limit(WORD_COUNT_PAGE_SIZE);
-    for (const key of keys) {
-      sourceWords += countSourceWords(key.sourceText, input.sourceLocale || "und");
+    if (keys.length === 0) break;
+    const translated =
+      input.locales.length === 0
+        ? []
+        : await db
+            .select({
+              translationKeyId: schema.projectTranslations.translationKeyId,
+              targetLocale: schema.projectTranslations.targetLocale,
+            })
+            .from(schema.projectTranslations)
+            .where(
+              and(
+                inArray(
+                  schema.projectTranslations.translationKeyId,
+                  keys.map((key) => key.id),
+                ),
+                inArray(schema.projectTranslations.targetLocale, [...input.locales]),
+                sql`btrim(${schema.projectTranslations.text}) <> ''`,
+              ),
+            );
+    const wordsByKey = new Map(
+      keys.map((key) => [key.id, countSourceWords(key.sourceText, input.sourceLocale || "und")]),
+    );
+    for (const words of wordsByKey.values()) sourceWords += words;
+    for (const row of translated) {
+      if (row.targetLocale in translatedWordCountByLocale) {
+        translatedWordCountByLocale[row.targetLocale]! += wordsByKey.get(row.translationKeyId) ?? 0;
+      }
     }
     if (keys.length < WORD_COUNT_PAGE_SIZE) break;
     afterKeyId = keys[keys.length - 1]!.id;
   }
-  return sourceWords;
+  return { sourceWords, translatedWordCountByLocale };
 }
 
 /**
  * Asks go-svc for the run's MQM score and stores it on the summary. go-svc scores the findings;
- * the web app counts the words, since only it segments Chinese, Japanese and Thai text. Source
- * words of the checked, visible keys count once per checked locale, with the source locale's
- * rules; see `countSourceWords`. Pages count them as they go, so this only reads the keys for a
- * run that started before that. A go-svc failure throws: the step retries, then the scan
- * publishes without a score.
+ * the web app counts the words, since only it segments Chinese, Japanese and Thai text. A
+ * locale's score covers the source words of its checked, visible keys that have a translation,
+ * counted with the source locale's rules (see `countSourceWords`); its total also counts the
+ * untranslated keys, so completion shows apart from quality. Pages count both as they go, so
+ * this only reads the keys for a run that started before that. A go-svc failure throws: the
+ * step retries, then the scan publishes without a score.
  */
 export async function scoreTranslationQaRunForPublish(input: FinalizeInput) {
   const run = await loadTranslationQaScanRun(input.runId, input.leaseId);
@@ -254,14 +288,28 @@ export async function scoreTranslationQaRunForPublish(input: FinalizeInput) {
   if (!project.ok) return;
   const scope = run.summary.scope;
   const locales = scopedLocales(project.targetLocales, scope);
-  const sourceWords = run.progress.sourceWordsComplete
-    ? run.progress.sourceWordCount
-    : await countScanSourceWords({ ...input, sourceLocale: project.sourceLocale, scope });
+  const counted =
+    run.progress.sourceWordsComplete && run.progress.translatedWordCountByLocale
+      ? {
+          sourceWords: run.progress.sourceWordCount,
+          translatedWordCountByLocale: run.progress.translatedWordCountByLocale,
+        }
+      : await countScanSourceWords({
+          ...input,
+          sourceLocale: project.sourceLocale,
+          scope,
+          locales,
+        });
   const { quality } = await createGoSvcServerClient().qaReport.score({
     organizationId: input.organizationId,
     projectId: input.projectId,
     runId: input.runId,
-    wordCountByLocale: Object.fromEntries(locales.map((locale) => [locale, sourceWords])),
+    wordCountByLocale: Object.fromEntries(
+      locales.map((locale) => [locale, counted.translatedWordCountByLocale[locale] ?? 0]),
+    ),
+    totalWordCountByLocale: Object.fromEntries(
+      locales.map((locale) => [locale, counted.sourceWords]),
+    ),
   });
   await commitTranslationQaScanStep(input, async (_tx, state) => {
     const { scoreUnavailable: _cleared, quality: _previous, ...summary } = state.summary;

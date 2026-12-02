@@ -573,12 +573,15 @@ describe("run-project-qa-scan claim and reclaim", () => {
       .from(schema.translationQaRuns)
       .where(eq(schema.translationQaRuns.id, claimed.runId));
 
-    // go-svc scores; the scan sends the source words it counted for each checked locale.
+    // go-svc scores; the scan sends the source words it counted for each checked locale. The
+    // score covers translated keys only; these keys have no translation yet, so every word
+    // counts toward completion and none toward the score.
     expect(scoreRun).toHaveBeenCalledWith({
       organizationId: organization.id,
       projectId: project.id,
       runId: claimed.runId,
-      wordCountByLocale: { "de-DE": 20, "fr-FR": 20 },
+      wordCountByLocale: { "de-DE": 0, "fr-FR": 0 },
+      totalWordCountByLocale: { "de-DE": 20, "fr-FR": 20 },
     });
     expect(completed?.summary.quality).toEqual(goSvcQuality);
   });
@@ -2050,8 +2053,13 @@ describe("quality estimation", () => {
         "de-DE": { segmentCount: 2, estimatedCount: 2, averageScore: 62.5, belowThresholdCount: 1 },
       },
     });
+    // The whitespace-only translation is missing, so its word is left out of the score.
     expect(scoreRun).toHaveBeenCalledWith(
-      expect.objectContaining({ runId, wordCountByLocale: { "de-DE": 6 } }),
+      expect.objectContaining({
+        runId,
+        wordCountByLocale: { "de-DE": 5 },
+        totalWordCountByLocale: { "de-DE": 6 },
+      }),
     );
   });
 

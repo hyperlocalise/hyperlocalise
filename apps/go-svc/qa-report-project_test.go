@@ -203,11 +203,22 @@ func TestValidQaScoringRejectsUnknownChecksAndSeverities(t *testing.T) {
 	require.False(t, validQaScoring(&qaScoringSetting{PassThreshold: -1}))
 	require.False(t, validQaScoring(&qaScoringSetting{PassThreshold: 95, Penalties: map[string]string{"made_up": "minor"}}))
 	require.False(t, validQaScoring(&qaScoringSetting{PassThreshold: 95, Penalties: map[string]string{"spelling": "error"}}))
+	require.True(t, validQaScoring(&qaScoringSetting{
+		PassThreshold:    95,
+		DimensionWeights: map[string]float64{"accuracy": 2, "style": 0},
+		SeverityPoints:   map[string]float64{"critical": 10},
+	}))
+	require.False(t, validQaScoring(&qaScoringSetting{PassThreshold: 95, DimensionWeights: map[string]float64{"made_up": 1}}))
+	require.False(t, validQaScoring(&qaScoringSetting{PassThreshold: 95, DimensionWeights: map[string]float64{"accuracy": 11}}))
+	require.False(t, validQaScoring(&qaScoringSetting{PassThreshold: 95, SeverityPoints: map[string]float64{"major": -1}}))
+	require.False(t, validQaScoring(&qaScoringSetting{PassThreshold: 95, SeverityPoints: map[string]float64{"huge": 1}}))
 }
 
 func TestResolveQaScoringSettingDropsInvalidStoredValues(t *testing.T) {
-	setting := resolveQaScoringSetting([]byte(`{"enabled":true,"passThreshold":250,"penalties":{"spelling":"critical","made_up":"minor","length":"huge"}}`))
+	setting := resolveQaScoringSetting([]byte(`{"enabled":true,"passThreshold":250,"penalties":{"spelling":"critical","made_up":"minor","length":"huge"},"dimensionWeights":{"accuracy":2,"made_up":3,"style":50},"severityPoints":{"critical":10,"major":-2}}`))
 	require.True(t, setting.Enabled)
+	require.Equal(t, map[string]float64{"accuracy": 2}, setting.DimensionWeights)
+	require.Equal(t, map[string]float64{"critical": 10}, setting.SeverityPoints)
 	require.Equal(t, float64(defaultQaScoreThreshold), setting.PassThreshold)
 	require.Equal(t, map[string]string{"spelling": "critical"}, setting.Penalties)
 
@@ -216,6 +227,8 @@ func TestResolveQaScoringSettingDropsInvalidStoredValues(t *testing.T) {
 		Penalties:           map[string]string{},
 		EstimationThreshold: defaultQaEstimationThreshold,
 		Domain:              "general",
+		DimensionWeights:    map[string]float64{},
+		SeverityPoints:      map[string]float64{},
 	}, resolveQaScoringSetting(nil))
 
 	stored := resolveQaScoringSetting([]byte(`{"enabled":true,"passThreshold":90,"estimationThreshold":140,"domain":"aerospace"}`))
@@ -238,7 +251,7 @@ func TestProjectQaReportSettingsSaveScoring(t *testing.T) {
 	api, scope := qaReportTestAPI(t, "admin")
 	path := scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/settings")
 
-	rec := qaReportRequest(api, scope, http.MethodPatch, path, `{"scoring":{"enabled":true,"passThreshold":97.5,"penalties":{"placeholder_mismatch":"critical"}}}`)
+	rec := qaReportRequest(api, scope, http.MethodPatch, path, `{"scoring":{"enabled":true,"passThreshold":97.5,"penalties":{"placeholder_mismatch":"critical"},"dimensionWeights":{"accuracy":2},"severityPoints":{"critical":10}}}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var response struct {
 		Settings struct {
@@ -252,6 +265,8 @@ func TestProjectQaReportSettingsSaveScoring(t *testing.T) {
 		Penalties:           map[string]string{"placeholder_mismatch": "critical"},
 		EstimationThreshold: defaultQaEstimationThreshold,
 		Domain:              "general",
+		DimensionWeights:    map[string]float64{"accuracy": 2},
+		SeverityPoints:      map[string]float64{"critical": 10},
 	}, response.Settings.Scoring)
 
 	rec = qaReportRequest(api, scope, http.MethodPatch, path, `{"scoring":{"enabled":false,"passThreshold":95,"estimationThreshold":82,"domain":"legal"}}`)
@@ -261,6 +276,8 @@ func TestProjectQaReportSettingsSaveScoring(t *testing.T) {
 	require.Equal(t, "legal", response.Settings.Scoring.Domain)
 
 	rec = qaReportRequest(api, scope, http.MethodPatch, path, `{"scoring":{"enabled":true,"passThreshold":95,"domain":"aerospace"}}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	rec = qaReportRequest(api, scope, http.MethodPatch, path, `{"scoring":{"enabled":true,"passThreshold":95,"dimensionWeights":{"accuracy":20}}}`)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 
 	rec = qaReportRequest(api, scope, http.MethodPatch, path, `{"scoring":{"enabled":true,"passThreshold":120}}`)

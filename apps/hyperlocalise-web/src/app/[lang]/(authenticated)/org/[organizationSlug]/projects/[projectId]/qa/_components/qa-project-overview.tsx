@@ -12,7 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
 
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import {
@@ -45,6 +48,8 @@ export function QaProjectOverview({
   onSelectLocale,
   onSelectCheck,
   onSelectRun,
+  onExportScorecard,
+  isExportingScorecard,
 }: {
   report: ProjectQaReport;
   reports: ProjectQaReport[];
@@ -52,6 +57,8 @@ export function QaProjectOverview({
   onSelectLocale: (locale: string) => void;
   onSelectCheck: (checkType: string) => void;
   onSelectRun: (runId: string) => void;
+  onExportScorecard?: () => void;
+  isExportingScorecard?: boolean;
 }) {
   const intl = useIntl();
   const locales = breakdown(report.summary.byLocale);
@@ -80,10 +87,62 @@ export function QaProjectOverview({
   const failingLocales = quality
     ? Object.values(quality.byLocale).filter((locale) => !locale.passed).length
     : 0;
+  // The score covers translated words only; completion shows what is still missing.
+  const completion =
+    quality?.totalWordCount && quality.totalWordCount > quality.wordCount
+      ? quality.wordCount / quality.totalWordCount
+      : undefined;
+  const qualityDetail = quality
+    ? [
+        quality.passed
+          ? intl.formatMessage(messages.qualityPassedDetail, {
+              threshold: intl.formatNumber(quality.threshold),
+            })
+          : intl.formatMessage(messages.qualityFailedDetail, {
+              count: failingLocales,
+              threshold: intl.formatNumber(quality.threshold),
+            }),
+        completion == null
+          ? null
+          : intl.formatMessage(messages.completionDetail, {
+              percent: Math.floor(completion * 1000) / 1000,
+            }),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 
   return (
     <QaOverviewTray
       needsAction={quality ? !quality.passed : report.errorCount > 0}
+      actions={
+        <>
+          {quality?.human ? (
+            <span className="text-xs text-muted-foreground">
+              {quality.human.findingCount > 0
+                ? intl.formatMessage(messages.reviewedScore, {
+                    score: intl.formatNumber(quality.human.score, { maximumFractionDigits: 1 }),
+                    count: quality.human.findingCount,
+                  })
+                : intl.formatMessage(messages.reviewedScoreNone)}
+            </span>
+          ) : null}
+          {onExportScorecard ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              disabled={isExportingScorecard}
+              onClick={onExportScorecard}
+            >
+              <DownloadSimpleIcon data-icon="inline-start" />
+              {intl.formatMessage(
+                isExportingScorecard ? messages.exportingScorecard : messages.exportScorecard,
+              )}
+            </Button>
+          ) : null}
+        </>
+      }
       hint={
         locales.length || checks.length || trend.length > 1
           ? intl.formatMessage(messages.chartHint)
@@ -109,16 +168,7 @@ export function QaProjectOverview({
             <QaMetricCard
               label={intl.formatMessage(messages.qualityMetric)}
               value={intl.formatNumber(quality.score, { maximumFractionDigits: 1 })}
-              detail={
-                quality.passed
-                  ? intl.formatMessage(messages.qualityPassedDetail, {
-                      threshold: intl.formatNumber(quality.threshold),
-                    })
-                  : intl.formatMessage(messages.qualityFailedDetail, {
-                      count: failingLocales,
-                      threshold: intl.formatNumber(quality.threshold),
-                    })
-              }
+              detail={qualityDetail}
               emphasis={quality.passed ? undefined : "risk"}
             />
           ) : (

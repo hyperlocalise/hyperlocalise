@@ -297,10 +297,13 @@ func qaSameFindingRunIDs(ctx context.Context, db dictionaryDB, organizationID st
 }
 
 type qaScoreRunBody struct {
-	OrganizationID    string         `json:"organizationId"`
-	ProjectID         string         `json:"projectId"`
-	RunID             string         `json:"runId"`
-	WordCountByLocale map[string]int `json:"wordCountByLocale"`
+	OrganizationID string `json:"organizationId"`
+	ProjectID      string `json:"projectId"`
+	RunID          string `json:"runId"`
+	// WordCountByLocale is the source words of each locale's translated segments, which the
+	// score covers. TotalWordCountByLocale has every checked segment, translated or not.
+	WordCountByLocale      map[string]int `json:"wordCountByLocale"`
+	TotalWordCountByLocale map[string]int `json:"totalWordCountByLocale"`
 }
 
 // internalScore scores a finishing scan for the web app's QA workflow. It returns the score
@@ -343,10 +346,11 @@ func (api *qaReportAPI) internalScore(w http.ResponseWriter, r *http.Request) {
 		qaReportJSON(ctx, w, http.StatusOK, map[string]any{"quality": nil})
 		return
 	}
-	tallies, err := loadQaFindingTallies(ctx, api.pool, runID)
+	findings, err := loadQaScoringFindings(ctx, api.pool, runID)
 	if err != nil {
 		writeQaReportError(w, r, "tally", err)
 		return
 	}
-	qaReportJSON(ctx, w, http.StatusOK, map[string]any{"quality": newQaQuality(setting, body.WordCountByLocale, tallies)})
+	quality := newQaQuality(setting, body.WordCountByLocale, body.TotalWordCountByLocale, findings)
+	qaReportJSON(ctx, w, http.StatusOK, map[string]any{"quality": quality})
 }

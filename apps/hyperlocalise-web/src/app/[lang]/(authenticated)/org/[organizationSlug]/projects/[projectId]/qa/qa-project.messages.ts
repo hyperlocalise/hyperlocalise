@@ -382,6 +382,39 @@ export const qaProjectMessages = defineMessages({
     id: "bukf9DJ0yp",
     description: "Project QA overview: every language reached the pass threshold",
   },
+  completionDetail: {
+    defaultMessage: "{percent, number, percent} translated",
+    id: "9EnP3hx7Fr",
+    description:
+      "Project QA overview: share of source words that have a translation; the quality score covers only these",
+  },
+  reviewedScore: {
+    defaultMessage:
+      "Reviewed score {score} from {count, plural, one {# reviewed finding} other {# reviewed findings}}",
+    id: "lWD2na2Vc9",
+    description:
+      "Project QA overview: the quality score counting only findings a person added, reclassified or reviewed",
+  },
+  reviewedScoreNone: {
+    defaultMessage: "No reviewed findings yet",
+    id: "ArQdm3I5Bq",
+    description: "Project QA overview: no person has reviewed or added a finding in this scan",
+  },
+  exportScorecard: {
+    defaultMessage: "Export scorecard",
+    id: "WV8wPPAKVg",
+    description: "Project QA overview: downloads the scan's quality scorecard as a CSV file",
+  },
+  exportingScorecard: {
+    defaultMessage: "Exporting…",
+    id: "ANlet8ze24",
+    description: "Project QA overview: the scorecard CSV is being prepared",
+  },
+  scorecardExportFailed: {
+    defaultMessage: "Couldn't export the scorecard. Try again.",
+    id: "sRoS3Sh1Si",
+    description: "Toast when the QA scorecard CSV could not be prepared",
+  },
   qualityFailedDetail: {
     defaultMessage:
       "{count, plural, one {# language} other {# languages}} below threshold {threshold}",

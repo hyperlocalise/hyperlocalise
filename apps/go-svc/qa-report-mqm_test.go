@@ -16,34 +16,40 @@ func TestRescoreQaQualityUsesEachFindingsOwnMqmClassification(t *testing.T) {
 		ByLocale:  map[string]qaLocaleQuality{"de-DE": {WordCount: 100}},
 		Penalties: map[string]string{"quality_estimate": "minor"},
 	}
-	next := rescoreQaQuality(stored, []qaFindingTally{
-		// The annotator's critical wins over the check's minor penalty.
-		{CheckType: "quality_estimate", Severity: "warning", MqmSeverity: "critical", MqmDimension: "accuracy", Locale: "de-DE", Count: 1},
-		// A reviewer's neutral note costs nothing but is counted.
-		{CheckType: qaReviewerAnnotationCheckType, Severity: "warning", MqmSeverity: "neutral", MqmDimension: "style", Locale: "de-DE", Count: 2},
-		// A reclassified automatic finding reports in its new dimension.
-		{CheckType: "spelling", Severity: "warning", MqmSeverity: "major", MqmDimension: "audience_appropriateness", Locale: "de-DE", Count: 1},
-	}, nil)
+	estimate := qaTestFinding("a", "quality_estimate", "warning", "de-DE")
+	// The annotator's critical wins over the check's minor penalty.
+	estimate.Origin, estimate.MqmSeverity, estimate.MqmDimension = "ai", "critical", "accuracy"
+	// A reviewer's neutral note costs nothing but is counted.
+	noteA := qaTestFinding("b", qaReviewerAnnotationCheckType, "warning", "de-DE")
+	noteA.Origin, noteA.MqmSeverity, noteA.MqmDimension = "reviewer", "neutral", "style"
+	noteB := noteA
+	noteB.ID = "c"
+	// A reclassified automatic finding reports in its new dimension.
+	spelling := qaTestFinding("d", "spelling", "warning", "de-DE")
+	spelling.MqmSeverity, spelling.MqmDimension = "major", "audience_appropriateness"
+	next := rescoreQaQuality(stored, []qaScoringFinding{estimate, noteA, noteB, spelling}, nil)
 
-	require.Equal(t, 2, next.Version)
-	require.Equal(t, 30, next.PenaltyPoints)
+	require.Equal(t, 3, next.Version)
+	require.Equal(t, 30.0, next.PenaltyPoints)
 	require.Equal(t, 70.0, next.Score)
 	require.Equal(t, 1, next.CriticalCount)
 	require.False(t, next.Passed, "a critical error fails the locale")
-	require.Equal(t, map[string]int{"accuracy": 25, "audience_appropriateness": 5}, next.PenaltyByDimension)
+	require.Equal(t, map[string]float64{"accuracy": 25, "audience_appropriateness": 5}, next.PenaltyByDimension)
 	require.Equal(t, map[string]int{"accuracy": 1, "style": 2, "audience_appropriateness": 1}, next.ErrorsByDimension)
 	require.Equal(t, map[string]int{"critical": 1, "neutral": 2, "major": 1}, next.ErrorsBySeverity)
 }
 
 func TestNewQaQualityScoresEveryCheckedLocale(t *testing.T) {
 	setting := qaScoringSetting{Enabled: true, PassThreshold: 95, Penalties: map[string]string{"length": "neutral"}}
-	quality := newQaQuality(setting, map[string]int{"de-DE": 20, "fr-FR": 20}, []qaFindingTally{
-		{CheckType: "glossary_violation", Severity: "warning", Locale: "de-DE", Count: 1},
-		{CheckType: "length", Severity: "error", Locale: "fr-FR", Count: 3},
+	quality := newQaQuality(setting, map[string]int{"de-DE": 20, "fr-FR": 20}, map[string]int{"de-DE": 40}, []qaScoringFinding{
+		qaTestFinding("a", "glossary_violation", "warning", "de-DE"),
+		qaTestFinding("b", "length", "error", "fr-FR"),
+		qaTestFinding("c", "length", "error", "fr-FR"),
+		qaTestFinding("d", "length", "error", "fr-FR"),
 	})
 	require.Equal(t, "mqm", quality.Model)
 	require.Equal(t, 95.0, quality.Threshold)
-	require.Equal(t, qaLocaleQuality{Score: 95, Passed: true, WordCount: 20, PenaltyPoints: 1}, quality.ByLocale["de-DE"])
+	require.Equal(t, qaLocaleQuality{Score: 95, Passed: true, WordCount: 20, TotalWordCount: 40, PenaltyPoints: 1}, quality.ByLocale["de-DE"])
 	require.Equal(t, qaLocaleQuality{Score: 100, Passed: true, WordCount: 20}, quality.ByLocale["fr-FR"])
 	require.Equal(t, 97.5, quality.Score)
 	require.Equal(t, setting.Penalties, quality.Penalties)
@@ -61,6 +67,8 @@ func TestQaMqmCatalogue(t *testing.T) {
 	require.Equal(t, "major", qaEffectiveSeverity("spelling", "error", "", nil))
 	require.Equal(t, "critical", qaEffectiveSeverity("spelling", "warning", "", map[string]string{"spelling": "critical"}))
 	require.Equal(t, "neutral", qaEffectiveSeverity("spelling", "error", "neutral", map[string]string{"spelling": "critical"}))
+	require.Equal(t, "minor", qaEffectiveSeverity("length", "error", "", nil), "an overlong string is minor by default")
+	require.Equal(t, "major", qaEffectiveSeverity("length", "error", "", map[string]string{"length": "major"}))
 }
 
 func TestQaUTF16Slice(t *testing.T) {
@@ -90,9 +98,10 @@ func TestQaInternalScore(t *testing.T) {
 	api, scope := qaReportTestAPI(t, "admin")
 	ctx := t.Context()
 	runID := mustQaRun(t, scope, scope.ProjectID, "running", 1, 1, 0)
-	mustQaFinding(t, scope, runID, scope.ProjectID, "score")
+	mustQaScoredFinding(t, scope, runID, scope.ProjectID, "score")
+	mustQaFinding(t, scope, runID, scope.ProjectID, "missing")
 	body := `{"organizationId":"` + scope.OrganizationID + `","projectId":"` + scope.ProjectID +
-		`","runId":"` + runID + `","wordCountByLocale":{"de-DE":10}}`
+		`","runId":"` + runID + `","wordCountByLocale":{"de-DE":10},"totalWordCountByLocale":{"de-DE":12}}`
 
 	off := scoreQaRunRequest(t, api, body)
 	require.Equal(t, "null", string(off["quality"]))
@@ -102,10 +111,13 @@ func TestQaInternalScore(t *testing.T) {
 	on := scoreQaRunRequest(t, api, body)
 	var quality qaQuality
 	require.NoError(t, json.Unmarshal(on["quality"], &quality))
-	// One not_localized error: major, 5 points over 10 words.
+	// One numbers mismatch: major, 5 points over 10 translated words. The missing translation
+	// costs nothing.
 	require.Equal(t, 50.0, quality.Score)
-	require.Equal(t, map[string]int{"accuracy": 5}, quality.PenaltyByDimension)
+	require.Equal(t, map[string]float64{"accuracy": 5}, quality.PenaltyByDimension)
 	require.Equal(t, 10, quality.ByLocale["de-DE"].WordCount)
+	require.Equal(t, 12, quality.ByLocale["de-DE"].TotalWordCount)
+	require.Equal(t, map[string]int{"unscored": 1}, quality.UncountedFindings)
 
 	req := httptest.NewRequest(http.MethodPost, "/internal/qa/score", strings.NewReader(
 		`{"organizationId":"`+scope.OrganizationID+`","projectId":"other","runId":"`+runID+`"}`))
@@ -122,7 +134,7 @@ func TestQaReviewerAnnotationLifecycle(t *testing.T) {
         '{"quality":{"model":"mqm","version":1,"threshold":95,"score":75,"passed":false,"wordCount":20,"penaltyPoints":5,"criticalCount":0,"byLocale":{"de-DE":{"score":75,"passed":false,"wordCount":20,"penaltyPoints":5,"criticalCount":0}},"penaltyByDimension":{"accuracy":5},"penalties":{}}}'::jsonb
         where id=$1`, runID)
 	require.NoError(t, err)
-	anchorID := mustQaFinding(t, scope, runID, scope.ProjectID, "annotate")
+	anchorID := mustQaScoredFinding(t, scope, runID, scope.ProjectID, "annotate")
 	// Give the segment a translation to mark.
 	_, err = scope.Pool.Exec(ctx, `update translation_qa_findings set target_text = 'Hallo Welt 😀 heute' where id = $1`, anchorID)
 	require.NoError(t, err)
@@ -161,7 +173,7 @@ func TestQaReviewerAnnotationLifecycle(t *testing.T) {
 	require.Equal(t, []string{"Welt 😀"}, created.Finding.RelatedTokens)
 
 	quality, findings, errors := readRun()
-	require.Equal(t, 30, quality.PenaltyPoints)
+	require.Equal(t, 30.0, quality.PenaltyPoints)
 	require.Equal(t, 1, quality.CriticalCount)
 	require.False(t, quality.Passed)
 	require.Equal(t, 2, findings)
@@ -179,8 +191,8 @@ func TestQaReviewerAnnotationLifecycle(t *testing.T) {
 		`{"dimension":"style","subcategory":"awkward_style","severity":"minor"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	quality, _, errors = readRun()
-	require.Equal(t, 6, quality.PenaltyPoints)
-	require.Equal(t, map[string]int{"accuracy": 5, "style": 1}, quality.PenaltyByDimension)
+	require.Equal(t, 6.0, quality.PenaltyPoints)
+	require.Equal(t, map[string]float64{"accuracy": 5, "style": 1}, quality.PenaltyByDimension)
 	require.Equal(t, 1, errors, "a minor error shows as a warning")
 
 	// Reclassifying the automatic finding keeps its error count and can be reset.
@@ -188,14 +200,14 @@ func TestQaReviewerAnnotationLifecycle(t *testing.T) {
 		`{"dimension":"accuracy","severity":"neutral"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	quality, _, errors = readRun()
-	require.Equal(t, 1, quality.PenaltyPoints)
+	require.Equal(t, 1.0, quality.PenaltyPoints)
 	require.Equal(t, 1, errors)
 	rec = qaReportRequest(api, scope, http.MethodPatch, annotation+"/classification", `{"reset":true}`)
 	require.Equal(t, http.StatusBadRequest, rec.Code, "a reviewer's error has no default")
 	rec = qaReportRequest(api, scope, http.MethodPatch, base+"/classification", `{"reset":true}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	quality, _, _ = readRun()
-	require.Equal(t, 6, quality.PenaltyPoints)
+	require.Equal(t, 6.0, quality.PenaltyPoints)
 
 	// Automatic findings cannot be deleted; a reviewer's error can.
 	rec = qaReportRequest(api, scope, http.MethodDelete, base, "")
@@ -203,7 +215,7 @@ func TestQaReviewerAnnotationLifecycle(t *testing.T) {
 	rec = qaReportRequest(api, scope, http.MethodDelete, annotation, "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	quality, findings, _ = readRun()
-	require.Equal(t, 5, quality.PenaltyPoints)
+	require.Equal(t, 5.0, quality.PenaltyPoints)
 	require.Equal(t, 1, findings)
 }
 

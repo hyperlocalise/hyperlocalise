@@ -97,6 +97,12 @@ export type TranslationQaScanProgress = {
   sourceWordCount: number;
   /** Every key page was counted, so `sourceWordCount` covers the whole scan. */
   sourceWordsComplete?: boolean;
+  /**
+   * Source words of the checked keys that have a translation, per locale. The MQM score covers
+   * these words; `sourceWordCount` is each locale's total. Missing on runs started before it
+   * was counted.
+   */
+  translatedWordCountByLocale?: Record<string, number>;
 };
 
 /**

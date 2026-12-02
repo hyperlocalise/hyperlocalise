@@ -59,8 +59,13 @@ export type QaScoreRunBody = {
   organizationId: string;
   projectId: string;
   runId: string;
-  /** Source words checked in each locale, counted with the source locale's rules. */
+  /**
+   * Source words of each locale's translated segments, counted with the source locale's
+   * rules. The score covers these words.
+   */
   wordCountByLocale: Record<string, number>;
+  /** Source words of every checked segment in each locale, translated or not. */
+  totalWordCountByLocale: Record<string, number>;
 };
 
 export type QaMqmClassificationBody = {

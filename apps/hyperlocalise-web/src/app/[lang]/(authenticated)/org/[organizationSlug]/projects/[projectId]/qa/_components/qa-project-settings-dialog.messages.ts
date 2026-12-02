@@ -189,6 +189,45 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "8iJtYD4dYd",
     description: "Heading over the MQM severity penalty tiles",
   },
+  penaltyScaleHelp: {
+    defaultMessage:
+      "MQM defaults are 0, 1, 5 and 25. Change them to match your existing scorecard.",
+    id: "27LAR2B/RY",
+    description: "Help under the editable MQM severity points",
+  },
+  severityPointsLabel: {
+    defaultMessage: "Points for a {severity} error",
+    id: "1tNUctWLA8",
+    description: "Accessible label for the input that sets the points one MQM severity costs",
+  },
+  dimensionWeights: {
+    defaultMessage: "Weight by error type",
+    id: "iI/ge5ACSE",
+    description: "Heading over the MQM dimension weight inputs",
+  },
+  dimensionWeightsHelp: {
+    defaultMessage:
+      "An error's points are multiplied by its type's weight. Set 2 to count accuracy double, or 0 to ignore a type.",
+    id: "FAwYICN+L/",
+    description: "Help under the MQM dimension weight inputs",
+  },
+  dimensionWeightLabel: {
+    defaultMessage: "Weight for {dimension} errors",
+    id: "4XqMqp0YDz",
+    description: "Accessible label for the input that sets one MQM dimension's weight",
+  },
+  notScoredMissing: {
+    defaultMessage: "Not scored: shown as completion instead",
+    id: "r3ADCFG+9A",
+    description:
+      "Next to a QA check for missing translations: its findings do not count in the quality score",
+  },
+  notScoredEstimate: {
+    defaultMessage: "Errors it marks count at their own severity",
+    id: "go+OT9OhHS",
+    description:
+      "Next to the AI quality estimate check: each error it marks counts at its own severity, and a low score alone does not count",
+  },
   criticalFails: {
     defaultMessage: "fails the language",
     id: "fcWaHGq3Rv",
@@ -196,8 +235,8 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   defaultMapping: {
     defaultMessage:
-      "Warnings count as minor and blocking checks as major. Change a check's severity in the Checks tab.",
-    id: "27IhdP6z9j",
+      "Warnings count as minor and blocking checks as major, except overlong strings, which count as minor. Change a check's severity in the Checks tab. The same error repeated across strings is charged once.",
+    id: "nYfLAS7VGm",
     description: "Explains how QA check levels map to MQM severities by default",
   },
   examplePasses: {

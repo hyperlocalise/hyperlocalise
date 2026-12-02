@@ -73,6 +73,18 @@ func mustQaFinding(t *testing.T, scope *testenv.Scope, runID, projectID, key str
 	return id
 }
 
+// mustQaScoredFinding inserts a finding that costs points: a numbers mismatch, a major
+// accuracy error. A missing translation would not count in the score.
+func mustQaScoredFinding(t *testing.T, scope *testenv.Scope, runID, projectID, key string) string {
+	t.Helper()
+	id := mustQaFinding(t, scope, runID, projectID, key)
+	_, err := scope.Pool.Exec(t.Context(), `update translation_qa_findings
+        set check_type = 'numbers_mismatch', category = 'qa', message = 'Numbers differ', target_text = 'Hallo'
+        where id = $1`, id)
+	require.NoError(t, err)
+	return id
+}
+
 func TestQaReportUnavailableWithoutPool(t *testing.T) {
 	rec := qaReportRequestForTest(&qaReportAPI{}, http.MethodGet, testQaReportBase, "")
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)

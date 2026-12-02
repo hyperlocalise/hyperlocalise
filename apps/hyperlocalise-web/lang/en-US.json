@@ -2439,6 +2439,10 @@
     "defaultMessage": "Per hour",
     "description": "Rate basis: per hour"
   },
+  "0bI3GXCkXP": {
+    "defaultMessage": "Repeat · charged once",
+    "description": "QA review: badge on a finding that repeats the same error elsewhere, so the score charges it only once"
+  },
   "0bJOTNMqb9": {
     "defaultMessage": "Avoid wording that implies public customer reviews.",
     "description": "Intent for the QA banner segment in the hero CAT mock"
@@ -3543,6 +3547,10 @@
     "defaultMessage": "Do we have to move our guidelines into Hyperlocalise?",
     "description": "Guidelines FAQ question about moving files"
   },
+  "1tNUctWLA8": {
+    "defaultMessage": "Points for a {severity} error",
+    "description": "Accessible label for the input that sets the points one MQM severity costs"
+  },
   "1tOsR5PIC6": {
     "defaultMessage": "Webhooks",
     "description": "Settings nav item for organization webhook endpoints"
@@ -3795,13 +3803,13 @@
     "defaultMessage": "French, German",
     "description": "Placeholder for optional focus languages on the localisation audit form"
   },
-  "27IhdP6z9j": {
-    "defaultMessage": "Warnings count as minor and blocking checks as major. Change a check's severity in the Checks tab.",
-    "description": "Explains how QA check levels map to MQM severities by default"
-  },
   "27Ij3QBoyk": {
     "defaultMessage": "Add photos and files",
     "description": "Accessible label and tooltip for attaching files in the reply composer"
+  },
+  "27LAR2B/RY": {
+    "defaultMessage": "MQM defaults are 0, 1, 5 and 25. Change them to match your existing scorecard.",
+    "description": "Help under the editable MQM severity points"
   },
   "27ZkVhmhxq": {
     "defaultMessage": "Import",
@@ -5934,6 +5942,10 @@
   "4XHdLftqfc": {
     "defaultMessage": "The assistant set up this automation",
     "description": "Summary line above the form after the assistant's first change on a new automation"
+  },
+  "4XqMqp0YDz": {
+    "defaultMessage": "Weight for {dimension} errors",
+    "description": "Accessible label for the input that sets one MQM dimension's weight"
   },
   "4Xya9zkpLQ": {
     "defaultMessage": "Evaluate Hyperlocalise with a single-seat workspace.",
@@ -10179,6 +10191,10 @@
     "defaultMessage": "Translates strings in chat and creates file and batch translation jobs.",
     "description": "Hyperlocalise Agent Translation capability description"
   },
+  "9EnP3hx7Fr": {
+    "defaultMessage": "{percent, number, percent} translated",
+    "description": "Project QA overview: share of source words that have a translation; the quality score covers only these"
+  },
   "9EoxtaYiyq": {
     "defaultMessage": "How do we keep articles from drifting out of date?",
     "description": "Intercom integration FAQ about freshness"
@@ -11235,6 +11251,10 @@
     "defaultMessage": "Generating video…",
     "description": "Video refinement workspace: generating"
   },
+  "ANlet8ze24": {
+    "defaultMessage": "Exporting…",
+    "description": "Project QA overview: the scorecard CSV is being prepared"
+  },
   "ANz6lU7f0W": {
     "defaultMessage": "Compare Hyperlocalise and {competitor} on language, culture and regulation. Hyperlocalise is a full TMS with market checks built in, and it can run on top of {competitor}.",
     "description": "Meta description for a compare page against a translation management system. {competitor} is its name"
@@ -11586,6 +11606,10 @@
   "Aqg6V3NYjQ": {
     "defaultMessage": "Identify what your market is missing, create content for local demand, and optimise it for search, AI discovery, and conversion.",
     "description": "Capability carousel card 03 body"
+  },
+  "ArQdm3I5Bq": {
+    "defaultMessage": "No reviewed findings yet",
+    "description": "Project QA overview: no person has reviewed or added a finding in this scan"
   },
   "ArlyHj1L4U": {
     "defaultMessage": "Import issues",
@@ -15534,6 +15558,10 @@
   "FAiaLlxyiD": {
     "defaultMessage": "Approved glossary term",
     "description": "Description skeleton heading for the glossary violation issue template"
+  },
+  "FAwYICN+L/": {
+    "defaultMessage": "An error's points are multiplied by its type's weight. Set 2 to count accuracy double, or 0 to ignore a type.",
+    "description": "Help under the MQM dimension weight inputs"
   },
   "FB0sNVXcL0": {
     "defaultMessage": "Person",
@@ -30631,6 +30659,10 @@
     "defaultMessage": "Select {keyword}",
     "description": "Accessible label for selecting a keyword idea"
   },
+  "WV8wPPAKVg": {
+    "defaultMessage": "Export scorecard",
+    "description": "Project QA overview: downloads the scan's quality scorecard as a CSV file"
+  },
   "WW5Wdugy4j": {
     "defaultMessage": "Saving…",
     "description": "Pending label for the notify-me form on a running localisation audit"
@@ -30966,6 +30998,10 @@
   "WuqpqVYQJN": {
     "defaultMessage": "TM segments",
     "description": "Phrase alternative page: migration step 2 visual metric label"
+  },
+  "WuvfsCrtqG": {
+    "defaultMessage": "Duplicate · charged once",
+    "description": "QA review: badge on a finding that describes the same problem as another finding on the segment, so the score charges only the more severe one"
   },
   "WvlADP+aHH": {
     "defaultMessage": "Written by people",
@@ -39995,6 +40031,10 @@
     "defaultMessage": "Posted sticky review comment",
     "description": "Automations mock UI localisation review step 4"
   },
+  "go+OT9OhHS": {
+    "defaultMessage": "Errors it marks count at their own severity",
+    "description": "Next to the AI quality estimate check: each error it marks counts at its own severity, and a low score alone does not count"
+  },
   "go8T/ow9x/": {
     "defaultMessage": "{rendered} of {discovered} pages rendered",
     "description": "Progress of a running deep audit"
@@ -41306,6 +41346,10 @@
   "iHVrNAXEvt": {
     "defaultMessage": "No. DeepL translates text. Hyperlocalise runs the work around entering a market: drafting with your glossary and translation memory, checking cultural and legal fit, localising creative with Iris and routing work to reviewers.",
     "description": "Compare page FAQ answer for Hyperlocalise vs DeepL"
+  },
+  "iI/ge5ACSE": {
+    "defaultMessage": "Weight by error type",
+    "description": "Heading over the MQM dimension weight inputs"
   },
   "iI6/LawvHS": {
     "defaultMessage": "Privacy Policy",
@@ -44119,6 +44163,10 @@
     "defaultMessage": "Iris handles image copy, subtitles, dubbing with saved voices and motion graphics, with no separate Studio contract.",
     "description": "Phrase alternative page: gain card body"
   },
+  "lWD2na2Vc9": {
+    "defaultMessage": "Reviewed score {score} from {count, plural, one {# reviewed finding} other {# reviewed findings}}",
+    "description": "Project QA overview: the quality score counting only findings a person added, reclassified or reviewed"
+  },
   "lWnvtdmY79": {
     "defaultMessage": "Back to glossary guidance",
     "description": "Accessible label to leave the CAT add-concept panel"
@@ -44346,6 +44394,10 @@
   "lkoT8UVKCp": {
     "defaultMessage": "Notify #gtm when drafts are ready for review.",
     "description": "Slack tool description in campaign agent setup mock"
+  },
+  "ll+BQlJjT+": {
+    "defaultMessage": "Not scored",
+    "description": "QA review: badge on a finding the quality score leaves out: a missing translation, or a low AI estimate waiting for review"
   },
   "llbzw/iXGP": {
     "defaultMessage": "Automations",
@@ -46034,6 +46086,10 @@
   "nYOxYYV5jF": {
     "defaultMessage": "error",
     "description": "Label on error output handle"
+  },
+  "nYfLAS7VGm": {
+    "defaultMessage": "Warnings count as minor and blocking checks as major, except overlong strings, which count as minor. Change a check's severity in the Checks tab. The same error repeated across strings is charged once.",
+    "description": "Explains how QA check levels map to MQM severities by default"
   },
   "nYl8yPSIEu": {
     "defaultMessage": "No entries yet.",
@@ -49247,6 +49303,10 @@
     "defaultMessage": "Open in Content Editor",
     "description": "Button to open the linked Content Editor segment"
   },
+  "r3ADCFG+9A": {
+    "defaultMessage": "Not scored: shown as completion instead",
+    "description": "Next to a QA check for missing translations: its findings do not count in the quality score"
+  },
   "r3TGVfZPDe": {
     "defaultMessage": "Experiments",
     "description": "Hyperlab mock UI nav tab"
@@ -50506,6 +50566,10 @@
   "sQepOjPr4u": {
     "defaultMessage": "Heading 1",
     "description": "Slash menu item for a level-1 heading"
+  },
+  "sRoS3Sh1Si": {
+    "defaultMessage": "Couldn't export the scorecard. Try again.",
+    "description": "Toast when the QA scorecard CSV could not be prepared"
   },
   "sSzIe3av3r": {
     "defaultMessage": "Deadline",
