@@ -10,11 +10,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { resolveApiKeyTeamAccessContext } from "@/api/auth/api-key-access";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
+import {
+  withWorkspaceResourceLimit,
+  workspaceResourceFeatureIds,
+  type WorkspaceResourceLimitError,
+} from "@/lib/billing/workspace-resource-limits";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { ensureDefaultNativeProjectMemory } from "@/lib/memory/ensure-default-native-project-memory";
+import { insertWithAllocatedProjectIdentifier } from "@/lib/projects/issue-identifier/allocate-issue-identifier";
+import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
+import {
+  ensureDefaultWorkspaceTeam,
+  ensureTeamMembership,
+} from "@/lib/teams/default-workspace-team";
 
 import {
   generateCanvaConnectionToken,
@@ -31,6 +48,18 @@ import type {
 type CanvaConnectionRow = typeof schema.canvaConnections.$inferSelect;
 
 const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", "jobs:write"];
+const CANVA_OAUTH_CONNECTION_NAME = "Canva";
+const CANVA_OAUTH_DEFAULT_PROJECT_NAME = "Canva";
+const CANVA_OAUTH_DEFAULT_SOURCE_LOCALE = "en-US";
+/** Common locales for the OAuth-created Canva project, minus the default source. */
+export const CANVA_OAUTH_DEFAULT_TARGET_LOCALES = COMMON_LOCALES.filter(
+  (locale) => locale !== CANVA_OAUTH_DEFAULT_SOURCE_LOCALE,
+);
+
+export type EnsureCanvaOauthDefaultProjectError = {
+  code: "canva_project_limit";
+  error: WorkspaceResourceLimitError;
+};
 
 function serializeConnection(connection: CanvaConnectionRow): CanvaConnectionSummary {
   return {
@@ -322,6 +351,196 @@ export async function getCanvaConnection(input: {
     .limit(1);
 
   return connection ? serializeConnection(connection) : null;
+}
+
+async function createCanvaOAuthApiKey(input: { organizationId: string; userId: string }) {
+  const plainKey = generateApiKey();
+  const [apiKey] = await db
+    .insert(schema.organizationApiKeys)
+    .values({
+      organizationId: input.organizationId,
+      name: CANVA_OAUTH_CONNECTION_NAME,
+      keyHash: hashApiKey(plainKey),
+      keyPrefix: getApiKeyPrefix(plainKey),
+      permissions: [...REQUIRED_API_KEY_PERMISSIONS],
+      createdByUserId: input.userId,
+    })
+    .returning({ id: schema.organizationApiKeys.id });
+
+  if (!apiKey) {
+    throw new Error("canva_api_key_create_failed");
+  }
+
+  return apiKey;
+}
+
+async function replaceUnusableCanvaConnection(input: {
+  connection: CanvaConnectionSummary;
+  userId: string;
+}): Promise<CanvaConnectionSummary> {
+  try {
+    await assertApiKeyUsableForCanva({
+      organizationId: input.connection.organizationId,
+      apiKeyId: input.connection.apiKeyId,
+    });
+    return input.connection;
+  } catch {
+    const apiKey = await createCanvaOAuthApiKey({
+      organizationId: input.connection.organizationId,
+      userId: input.userId,
+    });
+    const replaced = await updateCanvaConnection({
+      organizationId: input.connection.organizationId,
+      userId: input.userId,
+      connectionId: input.connection.id,
+      apiKeyId: apiKey.id,
+    });
+    if (!replaced) {
+      throw new Error("canva_connection_replace_failed");
+    }
+    return replaced;
+  }
+}
+
+export async function ensureCanvaConnection(input: {
+  organizationId: string;
+  userId: string;
+  connectionId?: string;
+}): Promise<CanvaConnectionSummary> {
+  const existing = await listCanvaConnections({ organizationId: input.organizationId });
+  const enabled = input.connectionId
+    ? existing.find((connection) => connection.id === input.connectionId && connection.enabled)
+    : existing.find((connection) => connection.enabled);
+  if (enabled) {
+    return replaceUnusableCanvaConnection({
+      connection: enabled,
+      userId: input.userId,
+    });
+  }
+
+  const apiKey = await createCanvaOAuthApiKey({
+    organizationId: input.organizationId,
+    userId: input.userId,
+  });
+  const created = await createCanvaConnection({
+    organizationId: input.organizationId,
+    userId: input.userId,
+    displayName: CANVA_OAUTH_CONNECTION_NAME,
+    apiKeyId: apiKey.id,
+  });
+  return created.connection;
+}
+
+export function canvaOauthNeedsDefaultProject(
+  accessibleProjects: CanvaSessionProject[],
+  organizationHasNativeProjects: boolean,
+): boolean {
+  if (organizationHasNativeProjects) {
+    return false;
+  }
+
+  return accessibleProjects.length === 0;
+}
+
+export async function organizationHasNativeProjects(organizationId: string): Promise<boolean> {
+  const [project] = await db
+    .select({ id: schema.projects.id })
+    .from(schema.projects)
+    .where(
+      and(eq(schema.projects.organizationId, organizationId), eq(schema.projects.source, "native")),
+    )
+    .limit(1);
+
+  return Boolean(project);
+}
+
+export async function ensureCanvaOauthDefaultProject(input: {
+  organizationId: string;
+  userId: string;
+  connection: CanvaConnectionSummary;
+  grantUserTeamAccess?: boolean;
+}): Promise<Result<CanvaConnectionSummary, EnsureCanvaOauthDefaultProjectError>> {
+  const accessibleProjects = await listCanvaAccessibleProjects({
+    organizationId: input.organizationId,
+    apiKeyId: input.connection.apiKeyId,
+  });
+
+  const hasNativeProjects = await organizationHasNativeProjects(input.organizationId);
+  if (!canvaOauthNeedsDefaultProject(accessibleProjects, hasNativeProjects)) {
+    return ok(input.connection);
+  }
+
+  const team = await ensureDefaultWorkspaceTeam(input.organizationId);
+
+  const limitResult = await withWorkspaceResourceLimit(
+    {
+      organizationId: input.organizationId,
+      featureId: workspaceResourceFeatureIds.projects,
+      analyticsSource: "canva-oauth",
+    },
+    async (tx) =>
+      insertWithAllocatedProjectIdentifier({
+        organizationId: input.organizationId,
+        name: CANVA_OAUTH_DEFAULT_PROJECT_NAME,
+        database: tx,
+        insert: async (identifier, attemptDb) => {
+          const projectId = `project_${randomUUID()}`;
+          const [project] = await attemptDb
+            .insert(schema.projects)
+            .values({
+              id: projectId,
+              organizationId: input.organizationId,
+              teamId: team.id,
+              createdByUserId: input.userId,
+              updatedByUserId: input.userId,
+              name: CANVA_OAUTH_DEFAULT_PROJECT_NAME,
+              identifier,
+              description: "",
+              translationContext: "",
+              source: "native",
+              sourceLocale: CANVA_OAUTH_DEFAULT_SOURCE_LOCALE,
+              targetLocales: [...CANVA_OAUTH_DEFAULT_TARGET_LOCALES],
+            })
+            .returning();
+
+          if (!project) {
+            throw new Error("canva_default_project_create_failed");
+          }
+
+          await ensureDefaultNativeProjectMemory({
+            organizationId: input.organizationId,
+            projectId: project.id,
+            projectName: project.name,
+            createdByUserId: input.userId,
+            database: attemptDb,
+          });
+
+          return project;
+        },
+      }),
+  );
+
+  if (!limitResult.ok) {
+    return err({ code: "canva_project_limit", error: limitResult.error });
+  }
+
+  const project = limitResult.value;
+
+  await projectBranchService.ensureDefaultBranch({
+    organizationId: input.organizationId,
+    projectId: project.id,
+    createdByUserId: input.userId,
+  });
+
+  if (input.grantUserTeamAccess) {
+    await ensureTeamMembership({
+      teamId: team.id,
+      userId: input.userId,
+      role: "member",
+    });
+  }
+
+  return ok(input.connection);
 }
 
 export async function createCanvaConnection(input: {

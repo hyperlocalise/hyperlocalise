@@ -30,11 +30,17 @@ import {
   getCanvaOauthRedirectAllowlist,
   isAllowedCanvaOauthRedirectUri,
   isCanvaOauthConfigured,
-  listCanvaOauthConsentConnections,
+  listCanvaOauthConsentWorkspaces,
   parseCanvaOauthAuthorizationRequest,
   refreshCanvaOauthTokens,
   revokeCanvaOauthToken,
 } from "@/lib/canva/oauth";
+import {
+  ensureCanvaConnection,
+  ensureCanvaOauthDefaultProject,
+  organizationHasNativeProjects,
+} from "@/lib/canva/connections";
+import { workspaceResourceLimitMessage } from "@/lib/billing/workspace-resource-limits";
 import { env } from "@/lib/env";
 
 const authorizationQuerySchema = z.object({
@@ -48,7 +54,7 @@ const authorizationQuerySchema = z.object({
 });
 
 const consentBodySchema = z.object({
-  connectionId: z.string().uuid(),
+  organizationId: z.string().uuid(),
 });
 
 const tokenRequestSchema = z.discriminatedUnion("grant_type", [
@@ -76,6 +82,10 @@ const revokeRequestSchema = z.object({
 });
 
 function endpointOrigin(c: { req: { url: string } }) {
+  if (env.HYPERLOCALISE_PUBLIC_APP_URL) {
+    return new URL(env.HYPERLOCALISE_PUBLIC_APP_URL).origin;
+  }
+
   return new URL(c.req.url).origin;
 }
 
@@ -224,7 +234,7 @@ export function createCanvaOauthRoutes(): Hono {
             redirectUri: authRequest.redirectUri,
             state: authRequest.state,
             error: "invalid_request",
-            errorDescription: "A Canva connection is required.",
+            errorDescription: "A workspace is required.",
           }),
           302,
         );
@@ -237,23 +247,12 @@ export function createCanvaOauthRoutes(): Hono {
         return c.redirect(signInUrl.toString(), 302);
       }
 
-      const connections = await listCanvaOauthConsentConnections(auth.user.localUserId);
-      const connection = connections.find(
-        (candidate) => candidate.connectionId === parsedBody.data.connectionId,
+      const workspaces = await listCanvaOauthConsentWorkspaces(auth.user.localUserId);
+      const selectedWorkspace = workspaces.find(
+        (workspace) => workspace.organizationId === parsedBody.data.organizationId,
       );
-      if (!connection?.enabled) {
-        return c.redirect(
-          buildCanvaOauthRedirect({
-            redirectUri: authRequest.redirectUri,
-            state: authRequest.state,
-            error: "access_denied",
-            errorDescription: "The selected Canva connection is unavailable.",
-          }),
-          302,
-        );
-      }
 
-      if (!hasCapability(connection.role, "provider_credentials:write")) {
+      if (!selectedWorkspace) {
         return c.redirect(
           buildCanvaOauthRedirect({
             redirectUri: authRequest.redirectUri,
@@ -265,13 +264,59 @@ export function createCanvaOauthRoutes(): Hono {
         );
       }
 
+      const organizationId = selectedWorkspace.organizationId;
+      const writeRole = selectedWorkspace.role;
+
+      const ensuredConnection = await ensureCanvaConnection({
+        organizationId,
+        userId: auth.user.localUserId,
+      });
+
+      const hasNativeProjects = await organizationHasNativeProjects(organizationId);
+      if (!hasNativeProjects) {
+        if (!hasCapability(writeRole, "projects:write")) {
+          return c.redirect(
+            buildCanvaOauthRedirect({
+              redirectUri: authRequest.redirectUri,
+              state: authRequest.state,
+              error: "access_denied",
+              errorDescription:
+                "You need permission to create a project for Canva in this workspace.",
+            }),
+            302,
+          );
+        }
+
+        const defaultProject = await ensureCanvaOauthDefaultProject({
+          organizationId,
+          userId: auth.user.localUserId,
+          connection: ensuredConnection,
+          grantUserTeamAccess: !hasCapability(writeRole, "teams:write"),
+        });
+        if (!defaultProject.ok) {
+          const description =
+            defaultProject.error.error.code === "workspace_resource_limit_reached"
+              ? workspaceResourceLimitMessage(defaultProject.error.error.featureId)
+              : "Could not verify your workspace project limit.";
+          return c.redirect(
+            buildCanvaOauthRedirect({
+              redirectUri: authRequest.redirectUri,
+              state: authRequest.state,
+              error: "access_denied",
+              errorDescription: description,
+            }),
+            302,
+          );
+        }
+      }
+
       const code = await createCanvaOauthAuthorizationCode({
         clientId: authRequest.clientId,
         redirectUri: authRequest.redirectUri,
         codeChallenge: authRequest.codeChallenge,
         userId: auth.user.localUserId,
-        organizationId: connection.organizationId,
-        connectionId: connection.connectionId,
+        organizationId: ensuredConnection.organizationId,
+        connectionId: ensuredConnection.id,
       });
       deleteCookie(c, CANVA_OAUTH_REQUEST_COOKIE, { path: "/" });
       return c.redirect(

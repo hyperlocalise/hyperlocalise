@@ -12,11 +12,10 @@
  */
 import type { AppSettings } from "./types";
 
-const SETTINGS_STORAGE_KEY = "hyperlocalise:canva-app:settings:v8";
-const LEGACY_SETTINGS_STORAGE_KEY = "hyperlocalise:canva-app:settings:v7";
+const SETTINGS_STORAGE_KEY = "hyperlocalise:canva-app:settings:v9";
+const LEGACY_SETTINGS_STORAGE_KEY = "hyperlocalise:canva-app:settings:v8";
 
 const defaultSettings: AppSettings = {
-  connectionToken: "",
   organizationSlug: "",
   organizationName: "",
   projectId: "",
@@ -64,9 +63,10 @@ function normalizeAppliedLocaleByPage(
   return defaultSettings.appliedLocaleByPage;
 }
 
-function normalizeSettings(parsed: Partial<AppSettings> & { appliedLocale?: string }): AppSettings {
+function normalizeSettings(
+  parsed: Partial<AppSettings> & { appliedLocale?: string; connectionToken?: string },
+): AppSettings {
   return {
-    connectionToken: parsed.connectionToken ?? defaultSettings.connectionToken,
     organizationSlug: parsed.organizationSlug ?? defaultSettings.organizationSlug,
     organizationName: parsed.organizationName ?? defaultSettings.organizationName,
     projectId: parsed.projectId ?? defaultSettings.projectId,

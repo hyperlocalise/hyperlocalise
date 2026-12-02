@@ -15,9 +15,14 @@ import { createMiddleware } from "hono/factory";
 import { DEFAULT_CANVA_EDITOR_ORIGINS, isCanvaAppsIframeOrigin } from "@/lib/canva/origins";
 import { env } from "@/lib/env";
 
+import { reflectCorsAllowOrigin, splitConfiguredCorsOrigins } from "./integration-cors";
+
+const { origins: configuredOrigins } = splitConfiguredCorsOrigins(env.CANVA_CORS_ORIGINS);
+
 function parseAllowedOrigins(): Set<string> {
-  const configured = env.CANVA_CORS_ORIGINS?.split(",").map((origin) => origin.trim()) ?? [];
-  const origins = new Set<string>([...DEFAULT_CANVA_EDITOR_ORIGINS, ...configured].filter(Boolean));
+  const origins = new Set<string>(
+    [...DEFAULT_CANVA_EDITOR_ORIGINS, ...configuredOrigins].filter(Boolean),
+  );
 
   if (env.CANVA_APP_ORIGIN) {
     origins.add(env.CANVA_APP_ORIGIN);
@@ -42,17 +47,21 @@ export function isAllowedCanvaCorsOrigin(origin: string | undefined): origin is 
 }
 
 export const canvaCorsMiddleware = createMiddleware(async (c, next) => {
+  const { allowAnyInDevelopment } = splitConfiguredCorsOrigins(env.CANVA_CORS_ORIGINS);
   const origin = c.req.header("origin");
-  const allowOrigin = isAllowedCanvaCorsOrigin(origin) ? origin : null;
+  const allowOrigin = reflectCorsAllowOrigin(origin, allowAnyInDevelopment, (candidate) =>
+    isAllowedCanvaCorsOrigin(candidate),
+  );
 
   if (allowOrigin) {
     c.header("Access-Control-Allow-Origin", allowOrigin);
+    c.header("Cross-Origin-Resource-Policy", "cross-origin");
     c.header("Vary", "Origin");
   }
 
   c.header(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Hyperlocalise-Access-Token, X-Hyperlocalise-Connection-Token, X-Hyperlocalise-Claim-Token",
+    "Content-Type, Authorization, X-Hyperlocalise-Access-Token, X-Hyperlocalise-Connection-Token, X-Hyperlocalise-Claim-Token, ngrok-skip-browser-warning",
   );
   c.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 

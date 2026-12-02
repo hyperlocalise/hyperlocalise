@@ -21,6 +21,7 @@ import {
 
 import { and, eq, exists, gt, isNull } from "drizzle-orm";
 
+import { hasCapability } from "@/api/auth/policy";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { membershipIsNotVendor } from "@/lib/workos/vendor-membership";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -74,6 +75,13 @@ export type CanvaOauthConsentConnection = {
   organizationSlug: string | null;
   projectId: string | null;
   projectName: string | null;
+  role: OrganizationMembershipRole;
+};
+
+export type CanvaOauthConsentWorkspace = {
+  organizationId: string;
+  organizationName: string;
+  organizationSlug: string | null;
   role: OrganizationMembershipRole;
 };
 
@@ -573,6 +581,26 @@ async function revokeCanvaOauthTokenRow(tokenId: string): Promise<void> {
     .update(schema.canvaOauthTokens)
     .set({ revokedAt: new Date() })
     .where(and(eq(schema.canvaOauthTokens.id, tokenId), isNull(schema.canvaOauthTokens.revokedAt)));
+}
+
+export async function listCanvaOauthConsentWorkspaces(
+  userId: string,
+): Promise<CanvaOauthConsentWorkspace[]> {
+  const rows = await db
+    .select({
+      organizationId: schema.organizations.id,
+      organizationName: schema.organizations.name,
+      organizationSlug: schema.organizations.slug,
+      role: schema.organizationMemberships.role,
+    })
+    .from(schema.organizationMemberships)
+    .innerJoin(
+      schema.organizations,
+      eq(schema.organizationMemberships.organizationId, schema.organizations.id),
+    )
+    .where(and(eq(schema.organizationMemberships.userId, userId), membershipIsNotVendor));
+
+  return rows.filter((row) => hasCapability(row.role, "provider_credentials:write"));
 }
 
 export async function listCanvaOauthConsentConnections(

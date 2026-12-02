@@ -13,8 +13,15 @@
 import { handleAuth } from "@workos-inc/authkit-nextjs";
 import { NextResponse } from "next/server";
 
+import { env } from "@/lib/env";
+
+const publicAppOrigin = env.HYPERLOCALISE_PUBLIC_APP_URL
+  ? new URL(env.HYPERLOCALISE_PUBLIC_APP_URL).origin
+  : undefined;
+
 export const GET = handleAuth({
   returnPathname: "/dashboard",
+  ...(publicAppOrigin ? { baseURL: publicAppOrigin } : {}),
   onError: async ({ request }) =>
     NextResponse.redirect(new URL("/auth/access-denied?reason=callback", request.url)),
 });

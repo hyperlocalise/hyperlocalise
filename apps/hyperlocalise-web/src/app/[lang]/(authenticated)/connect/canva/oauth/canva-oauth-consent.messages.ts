@@ -22,8 +22,8 @@ export const canvaOauthConsentMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Canva is requesting access to localize designs through a Hyperlocalise workspace connection.",
-    id: "Cil9vaybzd",
+      "Canva is requesting access to localize designs through a Hyperlocalise workspace.",
+    id: "zkIb8aZFeD",
     description: "Description for the Canva OAuth consent page",
   },
   missingRequest: {
@@ -32,21 +32,26 @@ export const canvaOauthConsentMessages = defineMessages({
     id: "NyPxv6K9eG",
     description: "Error when the Canva OAuth request cookie is missing",
   },
-  noConnections: {
+  canvaLogoAlt: {
+    defaultMessage: "Canva",
+    id: "TAy0xKjrsK",
+    description: "Alt text for the Canva mark on the OAuth consent page",
+  },
+  hyperlocaliseLogoAlt: {
+    defaultMessage: "Hyperlocalise",
+    id: "RFdKNL90NT",
+    description: "Alt text for the Hyperlocalise mark on the Canva OAuth consent page",
+  },
+  workspaceLabel: {
+    defaultMessage: "Workspace",
+    id: "8VbiWRUTmS",
+    description: "Label for the workspace picker on the Canva OAuth consent page",
+  },
+  noWorkspaces: {
     defaultMessage:
-      "Create a Canva connection in workspace Integrations first, then return to Canva and try again.",
-    id: "8QmjnmRcNl",
-    description: "Empty state when the user has no Canva connections to authorize",
-  },
-  openIntegrations: {
-    defaultMessage: "Open Integrations",
-    id: "QO4tHVxQGv",
-    description: "Link to create a Canva connection before OAuth consent",
-  },
-  connectionLabel: {
-    defaultMessage: "Workspace connection",
-    id: "T8LFTkce6e",
-    description: "Label for the Canva connection picker on the OAuth consent page",
+      "You need permission to connect Canva in at least one workspace. Ask a workspace admin to grant you integration access.",
+    id: "A261QBkgJO",
+    description: "Shown when the user has no workspaces eligible for Canva OAuth consent",
   },
   allow: {
     defaultMessage: "Allow access",

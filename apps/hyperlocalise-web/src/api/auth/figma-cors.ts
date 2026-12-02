@@ -15,9 +15,14 @@ import { createMiddleware } from "hono/factory";
 import { env } from "@/lib/env";
 import { DEFAULT_FIGMA_PLUGIN_ORIGINS } from "@/lib/figma/origins";
 
+import { reflectCorsAllowOrigin, splitConfiguredCorsOrigins } from "./integration-cors";
+
+const { origins: configuredOrigins, allowAnyInDevelopment } = splitConfiguredCorsOrigins(
+  env.FIGMA_CORS_ORIGINS,
+);
+
 function parseAllowedOrigins(): Set<string> {
-  const configured = env.FIGMA_CORS_ORIGINS?.split(",").map((origin) => origin.trim()) ?? [];
-  const origins = new Set([...DEFAULT_FIGMA_PLUGIN_ORIGINS, ...configured].filter(Boolean));
+  const origins = new Set([...DEFAULT_FIGMA_PLUGIN_ORIGINS, ...configuredOrigins].filter(Boolean));
 
   if (env.NODE_ENV === "development") {
     origins.add("http://localhost:3000");
@@ -35,8 +40,12 @@ export const FIGMA_INTEGRATION_ALLOWED_HEADERS =
 
 export const figmaCorsMiddleware = createMiddleware(async (c, next) => {
   const origin = c.req.header("origin");
-  const allowOrigin =
-    !origin || origin === "null" || allowedOrigins.has(origin) ? (origin ?? "*") : null;
+  const allowOrigin = reflectCorsAllowOrigin(
+    origin,
+    allowAnyInDevelopment,
+    (candidate) => allowedOrigins.has(candidate),
+    { reflectAbsentOriginAsWildcard: true },
+  );
 
   if (allowOrigin) {
     c.header("Access-Control-Allow-Origin", allowOrigin === "null" ? "*" : allowOrigin);

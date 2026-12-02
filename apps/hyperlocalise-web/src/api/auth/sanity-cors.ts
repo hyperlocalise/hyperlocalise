@@ -12,16 +12,20 @@
  */
 import { createMiddleware } from "hono/factory";
 
+import { reflectCorsAllowOrigin, splitConfiguredCorsOrigins } from "./integration-cors";
 import { env } from "@/lib/env";
 import { listActiveSanityPluginStudioOrigins } from "@/lib/sanity/oauth";
 import { DEFAULT_SANITY_STUDIO_ORIGINS, isHostedSanityStudioOrigin } from "@/lib/sanity/origins";
+
+const { origins: configuredOrigins, allowAnyInDevelopment } = splitConfiguredCorsOrigins(
+  env.SANITY_CORS_ORIGINS,
+);
 
 const ORIGIN_CACHE_TTL_MS = 60_000;
 let cachedGrantedOrigins: { expiresAt: number; origins: Set<string> } | null = null;
 
 function parseStaticAllowedOrigins(): Set<string> {
-  const configured = env.SANITY_CORS_ORIGINS?.split(",").map((origin) => origin.trim()) ?? [];
-  const origins = new Set([...DEFAULT_SANITY_STUDIO_ORIGINS, ...configured].filter(Boolean));
+  const origins = new Set([...DEFAULT_SANITY_STUDIO_ORIGINS, ...configuredOrigins].filter(Boolean));
 
   if (env.NODE_ENV === "development" || env.NODE_ENV === "test") {
     origins.add("http://localhost:3000");
@@ -66,10 +70,12 @@ export function isTrustedSanityStudioOrigin(origin: string | undefined): origin 
 export const sanityCorsMiddleware = createMiddleware(async (c, next) => {
   const origin = c.req.header("origin");
   const allowedOrigins = await resolveAllowedOrigins();
-  const allowOrigin =
-    !origin || origin === "null" || isAllowedSanityIntegrationOrigin(origin, allowedOrigins)
-      ? (origin ?? "*")
-      : null;
+  const allowOrigin = reflectCorsAllowOrigin(
+    origin,
+    allowAnyInDevelopment,
+    (candidate) => isAllowedSanityIntegrationOrigin(candidate, allowedOrigins),
+    { reflectAbsentOriginAsWildcard: true },
+  );
 
   if (allowOrigin) {
     c.header("Access-Control-Allow-Origin", allowOrigin === "null" ? "*" : allowOrigin);

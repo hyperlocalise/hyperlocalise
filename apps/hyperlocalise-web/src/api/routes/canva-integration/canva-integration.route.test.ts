@@ -125,6 +125,9 @@ describe("canvaIntegrationRoutes", () => {
     expect(allowed.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
       "x-hyperlocalise-access-token",
     );
+    expect(allowed.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
+      "ngrok-skip-browser-warning",
+    );
 
     const denied = await createApp().request("http://localhost/api/integrations/canva/health", {
       method: "GET",

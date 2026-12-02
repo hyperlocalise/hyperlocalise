@@ -66,16 +66,39 @@ function normalizeResourceAuth(auth: string | CanvaResourceAuth): CanvaResourceA
   return typeof auth === "string" ? { connectionToken: auth } : auth;
 }
 
+function isNgrokBackendHost(): boolean {
+  try {
+    const hostname = new URL(BACKEND_HOST).hostname;
+    return hostname.endsWith(".ngrok-free.app") || hostname.endsWith(".ngrok.app");
+  } catch {
+    return BACKEND_HOST.includes("ngrok");
+  }
+}
+
+/** Headers for cross-origin fetches to the Hyperlocalise web API from the Canva iframe. */
+export function backendRequestHeaders(
+  headers: Record<string, string> = {},
+): Record<string, string> {
+  if (!isNgrokBackendHost()) {
+    return headers;
+  }
+
+  return {
+    ...headers,
+    "ngrok-skip-browser-warning": "true",
+  };
+}
+
 function buildRequestHeaders(auth: string | CanvaResourceAuth, authorization?: string) {
   const resourceAuth = normalizeResourceAuth(auth);
-  return {
+  return backendRequestHeaders({
     "Content-Type": "application/json",
     ...(resourceAuth.accessToken ? { [ACCESS_TOKEN_HEADER]: resourceAuth.accessToken } : {}),
     ...(resourceAuth.connectionToken
       ? { [CONNECTION_TOKEN_HEADER]: resourceAuth.connectionToken }
       : {}),
     ...(authorization ? { Authorization: authorization } : {}),
-  };
+  });
 }
 
 async function readError(response: Response): Promise<ErrorPayload> {
@@ -130,7 +153,7 @@ export async function createCanvaClaim(): Promise<{
 }> {
   const response = await fetch(`${BACKEND_HOST}/api/integrations/canva/claims`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: backendRequestHeaders({ "Content-Type": "application/json" }),
   });
   const payload = (await response.json().catch(() => null)) as
     | ({
@@ -162,9 +185,9 @@ export async function pollCanvaClaim(input: {
     const response = await fetch(
       `${BACKEND_HOST}/api/integrations/canva/claims/${encodeURIComponent(input.claimId)}`,
       {
-        headers: {
+        headers: backendRequestHeaders({
           [CLAIM_TOKEN_HEADER]: input.pollToken,
-        },
+        }),
       },
     );
     const payload = (await response.json().catch(() => null)) as

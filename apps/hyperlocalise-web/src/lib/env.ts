@@ -17,6 +17,10 @@ import { assertWorkosApiHostnameSafe } from "@/lib/workos/api-hostname";
 
 const isTestEnv = process.env.VITEST === "true" || process.env.NODE_ENV === "test";
 const isCI = process.env.CI === "true";
+const isDevelopmentEnv = process.env.NODE_ENV === "development";
+
+/** Local dev: reflect any integration `Origin`; production requires an explicit allowlist. */
+const defaultIntegrationCorsOriginsInDevelopment = isDevelopmentEnv ? "*" : undefined;
 
 export const env = createEnv({
   skipValidation: isCI,
@@ -265,7 +269,10 @@ export const env = createEnv({
     /** Canva app ID used to verify Canva JWTs for the integration API. */
     CANVA_APP_ID: z.string().min(1).optional(),
 
-    /** Comma-separated browser origins allowed to call the Canva integration API. */
+    /**
+     * Comma-separated browser origins for the Canva integration API. Use `*` to reflect
+     * any Origin in development. Defaults to `*` when `NODE_ENV` is `development`.
+     */
     CANVA_CORS_ORIGINS: z.string().min(1).optional(),
 
     /** Canva app origin used for local development CORS. */
@@ -283,7 +290,10 @@ export const env = createEnv({
      */
     CANVA_OAUTH_REDIRECT_URI: z.string().min(1).optional(),
 
-    /** Comma-separated browser origins allowed to call the Figma plugin API. */
+    /**
+     * Comma-separated browser origins for the Figma plugin API. Defaults to `*` in
+     * development.
+     */
     FIGMA_CORS_ORIGINS: z.string().min(1).optional(),
 
     /** Public OAuth client id for the Figma plugin (PKCE, no client secret). */
@@ -292,7 +302,10 @@ export const env = createEnv({
     /** Comma-separated redirect URIs allowed for Figma plugin OAuth. */
     FIGMA_OAUTH_REDIRECT_URI: z.string().min(1).optional(),
 
-    /** Comma-separated browser origins allowed to call the Sanity Studio plugin API. */
+    /**
+     * Comma-separated browser origins for the Sanity Studio plugin API. Defaults to `*`
+     * in development.
+     */
     SANITY_CORS_ORIGINS: z.string().min(1).optional(),
 
     /** Public OAuth client id for the Sanity Studio plugin (PKCE, no client secret). */
@@ -453,7 +466,8 @@ export const env = createEnv({
     RELEASE_QA_SANDBOX_VCR_IMAGE: process.env.RELEASE_QA_SANDBOX_VCR_IMAGE,
     TILION_API_KEY: process.env.TILION_API_KEY,
     CANVA_APP_ID: process.env.CANVA_APP_ID ?? (isTestEnv ? "test-canva-app-id" : undefined),
-    CANVA_CORS_ORIGINS: process.env.CANVA_CORS_ORIGINS,
+    CANVA_CORS_ORIGINS:
+      process.env.CANVA_CORS_ORIGINS ?? defaultIntegrationCorsOriginsInDevelopment,
     CANVA_APP_ORIGIN: process.env.CANVA_APP_ORIGIN,
     CANVA_OAUTH_CLIENT_ID:
       process.env.CANVA_OAUTH_CLIENT_ID ?? (isTestEnv ? "test-canva-oauth-client" : undefined),
@@ -464,7 +478,8 @@ export const env = createEnv({
       (isTestEnv
         ? "https://www.canva.com/apps/oauth/authorized,https://canva.example.test/oauth/callback"
         : undefined),
-    FIGMA_CORS_ORIGINS: process.env.FIGMA_CORS_ORIGINS,
+    FIGMA_CORS_ORIGINS:
+      process.env.FIGMA_CORS_ORIGINS ?? defaultIntegrationCorsOriginsInDevelopment,
     FIGMA_OAUTH_CLIENT_ID:
       process.env.FIGMA_OAUTH_CLIENT_ID ?? (isTestEnv ? "test-figma-oauth-client" : undefined),
     FIGMA_OAUTH_REDIRECT_URI:
@@ -472,7 +487,8 @@ export const env = createEnv({
       (isTestEnv
         ? "https://www.figma.com/apps/oauth/authorized,http://localhost:3000/connect/figma/oauth/callback,figma://oauth/callback"
         : undefined),
-    SANITY_CORS_ORIGINS: process.env.SANITY_CORS_ORIGINS,
+    SANITY_CORS_ORIGINS:
+      process.env.SANITY_CORS_ORIGINS ?? defaultIntegrationCorsOriginsInDevelopment,
     SANITY_OAUTH_CLIENT_ID:
       process.env.SANITY_OAUTH_CLIENT_ID ?? (isTestEnv ? "test-sanity-oauth-client" : undefined),
     SANITY_OAUTH_REDIRECT_URI:
