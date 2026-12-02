@@ -132,6 +132,7 @@ import { refuseVendorOwnerUnlessFileTask } from "@/lib/projects/jobs/job-owner";
 import { ownedFileTaskWhere } from "@/lib/projects/jobs/task-access";
 import { handOutTeamTask } from "@/lib/projects/jobs/team-task";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
+import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { hasCapability } from "@/api/auth/policy";
 
@@ -403,6 +404,9 @@ const validateCreateJobBody = validator("json", (value, c) => {
   return parsed.data;
 });
 
+/** Thrown inside the create transaction when `afterJobId` names no job of the project. */
+class AfterJobNotFoundError extends Error {}
+
 export function createJobRoutes(options: CreateJobRoutesOptions) {
   return new Hono<{ Variables: AuthVariables }>()
     .post("/", validateProjectParams, validateCreateJobBody, async (c) => {
@@ -436,6 +440,15 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         payload.kind === "proofread" || (payload.type === "keys" && payload.kind !== "translation")
           ? "proofread"
           : "translation";
+
+      // Only a task for people can wait: Retry would start the AI on a queued translation job.
+      if (payload.afterJobId && jobKind !== "proofread") {
+        return badRequestResponse(
+          c,
+          "translate_task_cannot_wait",
+          "Only a proofread task can come after another job",
+        );
+      }
 
       let enrichedInputPayload = inputPayload;
       if (title || description) {
@@ -576,6 +589,17 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
             throw new OrganizationJobBudgetExceededError(jobBudget.error);
           }
 
+          const afterStatus = payload.afterJobId
+            ? await statusForTaskAfter(tx, {
+                organizationId: c.var.auth.organization.localOrganizationId,
+                projectId: params.projectId,
+                afterJobId: payload.afterJobId,
+              })
+            : null;
+          if (payload.afterJobId && !afterStatus) {
+            throw new AfterJobNotFoundError();
+          }
+
           const sourceFileVersion =
             payload.type === "file"
               ? await ensureRepositorySourceFileVersionForStoredFile({
@@ -596,9 +620,10 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               ownerUserId,
               assigneeType: ownerUserId ? "user" : null,
               kind: jobKind,
-              status: isProofreadJob ? "waiting_for_review" : "queued",
+              status: afterStatus ?? (isProofreadJob ? "waiting_for_review" : "queued"),
               inputPayload: enrichedInputPayload,
               dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
+              afterJobId: payload.afterJobId ?? null,
             },
             returning: "all",
           });
@@ -654,6 +679,13 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         if (error instanceof KeyJobSelectionFailure) {
           const { code } = error.selectionError;
           return badRequestResponse(c, code, keyJobSelectionMessages[code]);
+        }
+        if (error instanceof AfterJobNotFoundError) {
+          return notFoundResponse(
+            c,
+            "after_job_not_found",
+            "The earlier job is not in this project",
+          );
         }
         throw error;
       }

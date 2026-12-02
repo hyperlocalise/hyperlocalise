@@ -22,7 +22,11 @@ import {
   type SQL,
 } from "drizzle-orm";
 
-import { maxKeyJobStrings, type KeysTranslationJobInput } from "@/api/routes/project/job.schema";
+import {
+  maxKeyJobStrings,
+  type KeyJobNeeding,
+  type KeysTranslationJobInput,
+} from "@/api/routes/project/job.schema";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -77,6 +81,46 @@ export function keyJobBranch(inputPayload: unknown) {
   return resolvedProjectBranchName(typeof branch === "string" ? branch : null);
 }
 
+/** The project files (`repository_source_files`) that stored files are versions of. */
+function projectFilesOfStoredFiles(
+  input: { organizationId: string; projectId: string },
+  storedFileIds: string[],
+) {
+  const versions = schema.repositorySourceFileVersions;
+  return db
+    .selectDistinct({ id: versions.repositorySourceFileId })
+    .from(versions)
+    .where(
+      and(
+        eq(versions.organizationId, input.organizationId),
+        eq(versions.projectId, input.projectId),
+        inArray(versions.storedFileId, storedFileIds),
+      ),
+    );
+}
+
+/**
+ * A string still missing work in at least one of the languages: no translation yet (no row or
+ * empty text), or, for `approval`, one that is not approved.
+ */
+function stringNeedsWorkIn(locales: string[], needing: KeyJobNeeding) {
+  const translations = schema.projectTranslations;
+  const keyId = schema.projectTranslationKeys.id;
+  const done =
+    needing === "approval"
+      ? eq(translations.status, "approved")
+      : sql`btrim(${translations.text}) <> ''`;
+  return sql`exists (
+    select 1 from unnest(${sql.param(locales)}::text[]) as wanted(locale)
+    where not exists (
+      select 1 from ${translations}
+      where ${translations.translationKeyId} = ${keyId}
+        and ${translations.targetLocale} = wanted.locale
+        and ${done}
+    )
+  )`;
+}
+
 /**
  * Links the selected visible strings of the project's files to a new key job. Hidden strings
  * are left out, as translation jobs skip them, and so are strings in no file.
@@ -92,15 +136,20 @@ export async function insertKeyJobKeys(
     organizationId: string;
     projectId: string;
     jobId: string;
-    selection: Pick<KeysTranslationJobInput, "stringIds" | "keys" | "tags" | "branch">;
+    selection: Pick<
+      KeysTranslationJobInput,
+      "stringIds" | "keys" | "tags" | "sourceFileIds" | "needing" | "branch" | "targetLocales"
+    >;
   },
 ): Promise<Result<number, KeyJobSelectionError>> {
   const keys = schema.projectTranslationKeys;
-  const { stringIds, keys: keyNames, tags } = input.selection;
+  const { stringIds, keys: keyNames, tags, sourceFileIds, needing } = input.selection;
   const askedBranch = input.selection.branch
     ? resolvedProjectBranchName(input.selection.branch)
     : null;
-  const branchFilter = askedBranch ?? (stringIds ? null : DEFAULT_PROJECT_BRANCH_NAME);
+  // Picked strings and picked files already name their branch.
+  const branchFilter =
+    askedBranch ?? (stringIds || sourceFileIds ? null : DEFAULT_PROJECT_BRANCH_NAME);
   const rows = await tx
     .select({ id: keys.id, branchName: keys.branchName })
     .from(keys)
@@ -115,6 +164,12 @@ export async function insertKeyJobKeys(
         stringIds ? inArray(keys.id, stringIds) : undefined,
         keyNames ? inArray(keys.key, keyNames) : undefined,
         tags ? arrayContains(keys.tags, tags) : undefined,
+        sourceFileIds
+          ? inArray(keys.repositorySourceFileId, projectFilesOfStoredFiles(input, sourceFileIds))
+          : undefined,
+        sourceFileIds && needing
+          ? stringNeedsWorkIn(input.selection.targetLocales, needing)
+          : undefined,
       ),
     )
     .limit(maxKeyJobStrings + 1);

@@ -98,10 +98,16 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
     type: z.literal("keys"),
     projectId: projectIdSchema,
     ...createPublicJobSharedFields,
-    keysInput: keysTranslationJobInputSchema.refine((input) => input.overwriteUnapproved !== true, {
-      message: "overwriteUnapproved is for AI translation only",
-      path: ["overwriteUnapproved"],
-    }),
+    keysInput: keysTranslationJobInputSchema
+      .refine((input) => input.overwriteUnapproved !== true, {
+        message: "overwriteUnapproved is for AI translation only",
+        path: ["overwriteUnapproved"],
+      })
+      // Picking strings by file is the app's own option, not part of the public API yet.
+      .refine((input) => input.sourceFileIds === undefined, {
+        message: "Pick strings with one of stringIds, keys, or tags",
+        path: ["sourceFileIds"],
+      }),
   }),
 ]);
 

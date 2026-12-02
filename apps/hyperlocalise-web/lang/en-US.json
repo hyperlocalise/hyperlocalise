@@ -2155,6 +2155,10 @@
     "defaultMessage": "We add new connectors regularly, and Hyperlocalise already works with {competitor}, so you can start with the tools you have today.",
     "description": "Compare page description of a Hyperlocalise good-to-know note on TMS pages. {competitor} is the TMS"
   },
+  "0Mx1Va0gEb": {
+    "defaultMessage": "{count, plural, one {# string} other {# strings}}",
+    "description": "Number of strings in a file in the create job file tree"
+  },
   "0N4BLJfDH1": {
     "defaultMessage": "Connect Bitbucket",
     "description": "Bitbucket setup step title"
@@ -2298,6 +2302,10 @@
   "0WE6pTCDCg": {
     "defaultMessage": "Remove tags",
     "description": "Label of the field listing tags to remove from the ticked strings"
+  },
+  "0WQR7HJWll": {
+    "defaultMessage": "Every string in these files is already done for the picked languages.",
+    "description": "Footer hint when a filtered scope matches no strings"
   },
   "0WhMJRn0yU": {
     "defaultMessage": "{count, plural, one {Imported # issue} other {Imported # issues}}",
@@ -4138,6 +4146,10 @@
   "2a9969NmAV": {
     "defaultMessage": "QA failure on hero headline",
     "description": "Issue row title in content ops mock"
+  },
+  "2aMkeJ/l4y": {
+    "defaultMessage": "Opens once translation is done",
+    "description": "Hint explaining when the follow-up proofread task opens"
   },
   "2awo+UeKbN": {
     "defaultMessage": "Market research",
@@ -9523,6 +9535,10 @@
     "defaultMessage": "Does this guarantee rankings?",
     "description": "market-entry use case FAQ question 7"
   },
+  "8clSgKoQVC": {
+    "defaultMessage": "Due date",
+    "description": "Create job dialog due date chip when no date is set"
+  },
   "8cqgYbmwxF": {
     "defaultMessage": "Delete template",
     "description": "Button that confirms deleting a project template"
@@ -10038,6 +10054,10 @@
   "9B07etsjy7": {
     "defaultMessage": "Push to Intercom",
     "description": "Button that opens the dialog to write approved Help Center translations to Intercom"
+  },
+  "9BvLDSnpzf": {
+    "defaultMessage": "One job per file",
+    "description": "Hint under the All strings scope option"
   },
   "9CNd/xgJVL": {
     "defaultMessage": "choose a file",
@@ -11926,6 +11946,10 @@
   "BHmWNCONbs": {
     "defaultMessage": "Demo request: Guideline",
     "description": "Email subject for guideline feature teaser contact link"
+  },
+  "BIzDz7o3O+": {
+    "defaultMessage": "Due date",
+    "description": "Create job dialog due date picker label"
   },
   "BJ6vl2NzEe": {
     "defaultMessage": "Open in chat",
@@ -14058,6 +14082,10 @@
   "Dn9lhDiLkD": {
     "defaultMessage": "Your story.\nIn sync everywhere.",
     "description": "Title for the video format panel"
+  },
+  "DnFY4NvwJp": {
+    "defaultMessage": "Files are split between {count} people by string count.",
+    "description": "Hint shown when several assignees are picked for a native job"
   },
   "DngEEdvXi7": {
     "defaultMessage": "iOS and Android app",
@@ -19487,6 +19515,10 @@
     "defaultMessage": "Feature flags and experiment targeting for localized copy.",
     "description": "Statsig integration product description on marketing detail page"
   },
+  "Jx3ULBkV9G": {
+    "defaultMessage": "In a job",
+    "description": "Badge on a file that already has an open job"
+  },
   "Jx4SYqNfS9": {
     "defaultMessage": "Ready",
     "description": "Status badge for a guideline document that is ready to use"
@@ -20050,6 +20082,10 @@
   "Kacs8vBvJh": {
     "defaultMessage": "Public rank",
     "description": "Label for the leaderboard rank stat on a localisation audit result page"
+  },
+  "Kadl1Jzwoh": {
+    "defaultMessage": "Add a title",
+    "description": "Footer hint when the job has no title"
   },
   "KagGSv+37S": {
     "defaultMessage": "Cancel",
@@ -21395,6 +21431,10 @@
     "defaultMessage": "Download the full memory, or limit the file to one source and target locale pair. Choose CSV or TMX.",
     "description": "Description for the translation memory export dialog"
   },
+  "MAEB/d0igS": {
+    "defaultMessage": "{count, plural, one {# file is} other {# files are}} already in an open job.",
+    "description": "Warning when picked files already have open jobs"
+  },
   "MAb2UWyPPS": {
     "defaultMessage": "archived the workspace",
     "description": "Action for a workspace archived activity"
@@ -22470,6 +22510,10 @@
   "NKYD4XaBpI": {
     "defaultMessage": "This file is larger than the {maxMegabytes, number} MB import limit. Split the memory into smaller TMX files.",
     "description": "Error when a create-memory upload exceeds the documented size limit"
+  },
+  "NLEX57lKCC": {
+    "defaultMessage": "{count, plural, one {# string} other {# strings}}",
+    "description": "Footer summary: number of strings the jobs hold"
   },
   "NLcieuA3S2": {
     "defaultMessage": "Machine",
@@ -26279,6 +26323,10 @@
     "defaultMessage": "Add team member",
     "description": "Title of the add team member dialog"
   },
+  "RnytY3tpCg": {
+    "defaultMessage": "Leave them out",
+    "description": "Action that deselects files that already have open jobs"
+  },
   "RoKBC0r935": {
     "defaultMessage": "The plan gets a new name",
     "description": "localisation-quality-monitoring use case page: scenario › events › #1 › title"
@@ -26890,6 +26938,10 @@
   "SX3nxPtYJ2": {
     "defaultMessage": "Connected TMS",
     "description": "AI channel: a connected translation management system"
+  },
+  "SXBUHRjqVN": {
+    "defaultMessage": "Then proofread",
+    "description": "Create job dialog toggle that adds a proofread task after the AI translation"
   },
   "SXLP18M0vY": {
     "defaultMessage": "Slack",
@@ -30887,6 +30939,10 @@
     "defaultMessage": "Space and environment targeting",
     "description": "Contentful capability title"
   },
+  "X25q1Cuo1f": {
+    "defaultMessage": "Not approved yet",
+    "description": "String scope: strings not approved in a picked language"
+  },
   "X2BIkwFIux": {
     "defaultMessage": "Glossary",
     "description": "Knowledge product visual memory node label"
@@ -31466,6 +31522,10 @@
   "XfEzga7XIQ": {
     "defaultMessage": "{source} unique · {languages}",
     "description": "Detail under the units card: how many of the units are unique source text, then how many languages, already worded"
+  },
+  "XfNjZY+QT6": {
+    "defaultMessage": "This file already has an open job",
+    "description": "Tooltip on the In a job badge"
   },
   "Xg6lYU4jUv": {
     "defaultMessage": "Query created",
@@ -34915,6 +34975,10 @@
     "defaultMessage": "Connect Slack, Notion, Contentful, and the rest. Then let the next campaign follow the same path.",
     "description": "Bottom CTA description for the agents automation product page"
   },
+  "bXzbTgctxE": {
+    "defaultMessage": "One job holding just these strings",
+    "description": "Hint under the filtered string scope options"
+  },
   "bYcdZbeKnZ": {
     "defaultMessage": "Remove mapping",
     "description": "Remove languagemap row"
@@ -36459,6 +36523,10 @@
     "defaultMessage": "Automation web searches",
     "description": "AI feature: an automation's web search step"
   },
+  "dIaZ/rej6L": {
+    "defaultMessage": "Pick at least one file",
+    "description": "Footer hint when no file is picked"
+  },
   "dIgSyZztAu": {
     "defaultMessage": "Model Selector",
     "description": "Accessible dialog title for the model selector"
@@ -37922,6 +37990,10 @@
   "es92Uya8hG": {
     "defaultMessage": "Guidelines",
     "description": "Hero eyebrow for the Guidelines product page"
+  },
+  "es9jX+OjU9": {
+    "defaultMessage": "Pick at least one language",
+    "description": "Footer hint when no language is picked"
   },
   "esU+kN70MQ": {
     "defaultMessage": "Install the CLI and localise a JSON file in a few commands.",
@@ -41027,6 +41099,10 @@
     "defaultMessage": "Saved",
     "description": "Toast after saving an issue field"
   },
+  "iGzuILkk3L": {
+    "defaultMessage": "All strings",
+    "description": "String scope: every string of the picked files"
+  },
   "iHVrNAXEvt": {
     "defaultMessage": "No. DeepL translates text. Hyperlocalise runs the work around entering a market: drafting with your glossary and translation memory, checking cultural and legal fit, localising creative with Iris and routing work to reviewers.",
     "description": "Compare page FAQ answer for Hyperlocalise vs DeepL"
@@ -41078,6 +41154,10 @@
   "iLRYt1dvNP": {
     "defaultMessage": "All intents",
     "description": "Keyword research screen: allIntents"
+  },
+  "iLbMGcVxAu": {
+    "defaultMessage": "Due {date}",
+    "description": "Create job dialog due date chip with the picked date"
   },
   "iM52fc7v5d": {
     "defaultMessage": "No time logged on this task yet.",
@@ -42598,6 +42678,10 @@
   "k8haXRuhS3": {
     "defaultMessage": "Move up",
     "description": "Button to move an issue column earlier in sort order"
+  },
+  "k8p/O2OkTh": {
+    "defaultMessage": "{count, plural, one {# job} other {# jobs}}",
+    "description": "Footer summary: number of jobs that will be created"
   },
   "k8v/v9Mn0L": {
     "defaultMessage": "Translate and review",
@@ -45035,6 +45119,10 @@
     "defaultMessage": "Create project",
     "description": "Primary button to create a project"
   },
+  "mkA3KpZhAh": {
+    "defaultMessage": "Clear due date",
+    "description": "Create job dialog action that removes the due date"
+  },
   "mkH7b+PHw3": {
     "defaultMessage": "Import translation memory",
     "description": "Title for the translation memory file picker dialog"
@@ -45782,6 +45870,10 @@
   "nclJzSwdH2": {
     "defaultMessage": "Medical, legal and financial presets treat changed doses, terms and amounts as severe, raise the score bar, and send results to human review.",
     "description": "Compare table Hyperlocalise cell for presets for regulated content"
+  },
+  "ndylEFLrbk": {
+    "defaultMessage": "Untranslated only",
+    "description": "String scope: strings missing a translation in a picked language"
   },
   "ne00IJ9KEp": {
     "defaultMessage": "Could not add that word to the dictionary.",
@@ -48546,6 +48638,10 @@
   "qfems+2CbW": {
     "defaultMessage": "Skipped guideline retrieval.",
     "description": "Job activity step when guideline retrieval is skipped"
+  },
+  "qg5PBt0HxC": {
+    "defaultMessage": "Proofreader",
+    "description": "Create job dialog proofreader chip when nobody is picked"
   },
   "qg9c/jOJZY": {
     "defaultMessage": "Scan in progress. Findings appear when it finishes.",
@@ -54335,6 +54431,10 @@
     "defaultMessage": "Select connection",
     "description": "Placeholder when no Contentful connection is selected"
   },
+  "x6LjHwe2fK": {
+    "defaultMessage": "Strings",
+    "description": "Create job dialog string scope picker label"
+  },
   "x6PqOisw0g": {
     "defaultMessage": "Translation Memories",
     "description": "Sidebar navigation item for translation memories"
@@ -54422,6 +54522,10 @@
   "xBWj7BCSI8": {
     "defaultMessage": "No projects",
     "description": "Label for a guideline document that applies to no project"
+  },
+  "xBXvZvmYX4": {
+    "defaultMessage": "at least {count, plural, one {# string} other {# strings}}",
+    "description": "Footer summary when the string count is a lower bound"
   },
   "xBscGGDXuO": {
     "defaultMessage": "Priority pages added to queue",
@@ -56119,6 +56223,10 @@
     "defaultMessage": "Label",
     "description": "Label field for an issue column"
   },
+  "z5ymak0pZv": {
+    "defaultMessage": "Translation jobs were created, but the proofread step failed: {errorMessage}",
+    "description": "Error when the follow-up proofread job could not be created"
+  },
   "z6+sAHMATn": {
     "defaultMessage": "Yes. Visual launch work can follow the same review path as product strings, including market checks before you export.",
     "description": "Canva integration FAQ answer about images"
@@ -56482,6 +56590,10 @@
   "zTWXM5pXic": {
     "defaultMessage": "Drag a file here",
     "description": "Idle label for the upload dropzone"
+  },
+  "zTcWRWpUvb": {
+    "defaultMessage": "Proofreader",
+    "description": "Create job dialog picker for who proofreads after translation"
   },
   "zU54dIP7FC": {
     "defaultMessage": "Publish articles, guides, and landing pages directly from Content Studio. Manage your content and translations in one place, then share a link with your audience.",

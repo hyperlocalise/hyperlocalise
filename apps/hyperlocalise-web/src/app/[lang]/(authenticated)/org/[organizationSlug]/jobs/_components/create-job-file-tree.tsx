@@ -36,6 +36,11 @@ import {
   type CreateJobFileTreeNode,
 } from "./create-job-file-tree-model";
 
+export type CreateJobFileTreeMeta = {
+  strings: number | null;
+  inOpenJob: boolean;
+};
+
 const ROW_CLASS =
   "flex min-h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-xs hover:bg-muted/60";
 
@@ -92,6 +97,7 @@ function FileTreeFolder({
   onToggleIds,
   onExpandedChange,
   folderIdsByPath,
+  fileMeta,
 }: {
   folder: CreateJobFileTreeFolder;
   fileIds: string[];
@@ -102,6 +108,7 @@ function FileTreeFolder({
   onToggleIds: (ids: string[], shouldSelect: boolean) => void;
   onExpandedChange: (path: string, open: boolean) => void;
   folderIdsByPath: ReadonlyMap<string, string[]>;
+  fileMeta?: ReadonlyMap<string, CreateJobFileTreeMeta>;
 }) {
   const intl = useIntl();
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -162,6 +169,7 @@ function FileTreeFolder({
               onToggleIds={onToggleIds}
               onExpandedChange={onExpandedChange}
               folderIdsByPath={folderIdsByPath}
+              fileMeta={fileMeta}
             />
           ))}
         </div>
@@ -179,6 +187,7 @@ function FileTreeNode({
   onToggleIds,
   onExpandedChange,
   folderIdsByPath,
+  fileMeta,
 }: {
   node: CreateJobFileTreeNode;
   depth: number;
@@ -188,7 +197,9 @@ function FileTreeNode({
   onToggleIds: (ids: string[], shouldSelect: boolean) => void;
   onExpandedChange: (path: string, open: boolean) => void;
   folderIdsByPath: ReadonlyMap<string, string[]>;
+  fileMeta?: ReadonlyMap<string, CreateJobFileTreeMeta>;
 }) {
+  const intl = useIntl();
   if (node.type === "folder") {
     return (
       <FileTreeFolder
@@ -201,15 +212,17 @@ function FileTreeNode({
         onToggleIds={onToggleIds}
         onExpandedChange={onExpandedChange}
         folderIdsByPath={folderIdsByPath}
+        fileMeta={fileMeta}
       />
     );
   }
 
   const checked = selectedIds.includes(node.id);
+  const meta = fileMeta?.get(node.id);
   return (
     <label
       style={{ paddingInlineStart: 20 + depth * 12 }}
-      className={cn(ROW_CLASS, "cursor-pointer")}
+      className={cn(ROW_CLASS, "cursor-pointer", checked && "bg-primary/5 hover:bg-primary/10")}
     >
       <input
         type="checkbox"
@@ -220,7 +233,20 @@ function FileTreeNode({
         onChange={() => onToggleIds([node.id], !checked)}
       />
       <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 truncate">{node.name}</span>
+      <span className="min-w-0 flex-1 truncate">{node.name}</span>
+      {meta?.inOpenJob ? (
+        <span
+          className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] leading-none text-amber-900"
+          title={intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
+        >
+          {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
+        </span>
+      ) : null}
+      {meta?.strings != null ? (
+        <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+          {intl.formatMessage(createJobDialogMessages.fileStringCount, { count: meta.strings })}
+        </span>
+      ) : null}
     </label>
   );
 }
@@ -231,12 +257,15 @@ export function CreateJobFileTree({
   onSelectedIdsChange,
   isLoading,
   disabled,
+  fileMeta,
 }: {
   files: CreateJobFileTreeItem[];
   selectedIds: string[];
   onSelectedIdsChange: (ids: string[]) => void;
   isLoading?: boolean;
   disabled?: boolean;
+  /** Per file id: its string count in the picked scope and whether it is in an open job. */
+  fileMeta?: ReadonlyMap<string, CreateJobFileTreeMeta>;
 }) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
@@ -282,7 +311,7 @@ export function CreateJobFileTree({
         <div className="flex min-w-0 items-center gap-2">
           <p className="text-xs font-medium text-muted-foreground">{filesLabel}</p>
           {selectedIds.length > 0 ? (
-            <p className="text-xs tabular-nums text-muted-foreground">
+            <p className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
               {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
                 count: selectedIds.length,
               })}
@@ -359,6 +388,7 @@ export function CreateJobFileTree({
                   onToggleIds={handleToggleIds}
                   onExpandedChange={handleExpandedChange}
                   folderIdsByPath={folderIdsByPath}
+                  fileMeta={fileMeta}
                 />
               ))}
             </div>
