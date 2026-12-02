@@ -17,6 +17,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 
 import { hasCapability } from "@/api/auth/policy";
+import { hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { badRequestResponse } from "@/api/response.schema";
 import {
@@ -35,7 +36,12 @@ import {
   refreshCanvaOauthTokens,
   revokeCanvaOauthToken,
 } from "@/lib/canva/oauth";
-import { ensureCanvaConnection } from "@/lib/canva/connections";
+import {
+  ensureCanvaConnection,
+  ensureCanvaOauthProjectBinding,
+  organizationHasNativeProjects,
+} from "@/lib/canva/connections";
+import { workspaceResourceLimitMessage } from "@/lib/billing/workspace-resource-limits";
 import { env } from "@/lib/env";
 
 const authorizationQuerySchema = z.object({
@@ -287,6 +293,44 @@ export function createCanvaOauthRoutes(): Hono {
             ? selectedConnection.connectionId
             : undefined,
       });
+
+      const hasNativeProjects = await organizationHasNativeProjects(organizationId);
+      if (!hasNativeProjects) {
+        if (!hasCapability(writeRole, "projects:write")) {
+          return c.redirect(
+            buildCanvaOauthRedirect({
+              redirectUri: authRequest.redirectUri,
+              state: authRequest.state,
+              error: "access_denied",
+              errorDescription:
+                "You need permission to create a project for Canva in this workspace.",
+            }),
+            302,
+          );
+        }
+
+        const bound = await ensureCanvaOauthProjectBinding({
+          organizationId,
+          userId: auth.user.localUserId,
+          connection: ensuredConnection,
+          grantUserTeamAccess: !hasOrganizationWideProjectAccess(auth),
+        });
+        if (!bound.ok) {
+          const description =
+            bound.error.error.code === "workspace_resource_limit_reached"
+              ? workspaceResourceLimitMessage(bound.error.error.featureId)
+              : "Could not verify your workspace project limit.";
+          return c.redirect(
+            buildCanvaOauthRedirect({
+              redirectUri: authRequest.redirectUri,
+              state: authRequest.state,
+              error: "access_denied",
+              errorDescription: description,
+            }),
+            302,
+          );
+        }
+      }
 
       const code = await createCanvaOauthAuthorizationCode({
         clientId: authRequest.clientId,

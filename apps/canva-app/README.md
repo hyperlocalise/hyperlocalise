@@ -63,7 +63,7 @@ Use your public Hyperlocalise web origin for `{ORIGIN}` (production or a tunnel 
 
 In the Canva app UI:
 
-- **Connect Hyperlocalise** (OAuth). Local development needs a public HTTPS tunnel on the web app so Canva can exchange tokens.
+- **Connect Hyperlocalise** (OAuth). For local OAuth, tunnel the web app and align `HYPERLOCALISE_PUBLIC_APP_URL`, portal URLs, and `CANVA_BACKEND_HOST` — see [Canva app OAuth](../../docs/contributing/canva-app-oauth.mdx#test-oauth-locally-tunnel).
 - **Collect texts** — select pages, then upload one JSON file per page. Each text box is one string keyed by its source text (`canva.t.<hash>`). If the design already shows a translation, Upload still sends the Hyperlocalise source string.
 - **Translate** — for the chosen target language: if selected pages are not uploaded yet, uploads source text (when the design shows the project source locale) and starts translation in one request; otherwise starts a job from the last upload. Waits for the job, then applies to the design. Use **Upload** when you only want to sync source without translating.
 - **Apply** — pull locale strings from Hyperlocalise and write them onto boxes that still match uploaded source text or a known translation. Pages uploaded with older positional keys need a fresh Upload.

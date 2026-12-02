@@ -45,6 +45,7 @@ vi.mock("@/lib/canva/auth", async (importOriginal) => {
 });
 
 import { createApp } from "@/api/app";
+import * as policy from "@/api/auth/policy";
 import { revokeOrganizationMembershipAccess } from "@/api/auth/workos-sync";
 import type { AppType } from "@/api/typed-app";
 import { createCanvaConnection, listCanvaConnections } from "@/lib/canva/connections";
@@ -557,6 +558,31 @@ describe("canvaOauthRoutes", () => {
     expect(apiKey?.permissions).toEqual(
       expect.arrayContaining(["files:read", "files:write", "jobs:read", "jobs:write"]),
     );
+    expect(created[0]?.projectId).toBeTruthy();
+
+    const [project] = await db
+      .select({
+        id: schema.projects.id,
+        name: schema.projects.name,
+        source: schema.projects.source,
+        sourceLocale: schema.projects.sourceLocale,
+        targetLocales: schema.projects.targetLocales,
+      })
+      .from(schema.projects)
+      .where(
+        and(
+          eq(schema.projects.organizationId, auth.organization.localOrganizationId),
+          eq(schema.projects.id, created[0]!.projectId!),
+        ),
+      )
+      .limit(1);
+    expect(project).toMatchObject({
+      name: "Canva",
+      source: "native",
+      sourceLocale: "en-US",
+      targetLocales: [],
+    });
+    expect(created[0]?.sourceLocale).toBe("en-US");
 
     const secondConsent = await app.request("http://localhost/api/oauth/canva/consent", {
       method: "POST",
@@ -577,6 +603,59 @@ describe("canvaOauthRoutes", () => {
     });
     expect(reused).toHaveLength(1);
     expect(reused[0]?.id).toBe(created[0]?.id);
+    expect(reused[0]?.projectId).toBe(created[0]?.projectId);
+  });
+
+  it("does not bind a project when native projects already exist", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+    const auth = globalThis.__testApiAuthContext!;
+    await projectFixture.createProjectViaApi(identity, { name: "Existing native" });
+
+    const consent = await app.request("http://localhost/api/oauth/canva/consent", {
+      method: "POST",
+      headers: {
+        cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams().toString(),
+    });
+
+    expect(consent.status).toBe(302);
+    expect(new URL(consent.headers.get("location") ?? "").searchParams.get("code")).toBeTruthy();
+
+    const connections = await listCanvaConnections({
+      organizationId: auth.organization.localOrganizationId,
+    });
+    expect(connections).toHaveLength(1);
+    expect(connections[0]?.projectId).toBeNull();
+  });
+
+  it("denies consent when a default project is required but projects:write is missing", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+
+    const originalHasCapability = policy.hasCapability;
+    vi.spyOn(policy, "hasCapability").mockImplementation((role, capability) => {
+      if (capability === "projects:write") {
+        return false;
+      }
+      return originalHasCapability(role, capability);
+    });
+
+    const consent = await app.request("http://localhost/api/oauth/canva/consent", {
+      method: "POST",
+      headers: {
+        cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams().toString(),
+    });
+
+    expect(consent.status).toBe(302);
+    const location = new URL(consent.headers.get("location") ?? "");
+    expect(location.searchParams.get("error")).toBe("access_denied");
+    expect(location.searchParams.get("error_description")).toContain("project");
   });
 
   it("denies consent when the user cancels", async () => {

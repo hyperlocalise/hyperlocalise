@@ -25,7 +25,7 @@ There is no separate Canva locale list. Jobs use the project's source locale and
 
 App developers enable OAuth in the Canva Developer Portal and on the Hyperlocalise deployment. See [Canva app OAuth](/contributing/canva-app-oauth) for authorization server URL, token exchange URL, and environment variables.
 
-On `localhost`, Integrations may show **Copy token** and **Regenerate token** for debugging API calls. The Canva app connects only through **Connect Hyperlocalise** (OAuth).
+On `localhost`, Integrations may show **Copy token** and **Regenerate token** for debugging API calls. The Canva app connects only through **Connect Hyperlocalise** (OAuth). OAuth consent may create the workspace Canva connection and, when no native projects exist yet, a default native project bound to that connection so the app can load locales immediately.
 
 Connect Canva before you collect texts. Changing the project in the app changes the next collect and apply.
 

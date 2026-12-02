@@ -44,8 +44,8 @@ export const canvaOauthConsentMessages = defineMessages({
   },
   autoCreateHint: {
     defaultMessage:
-      "Hyperlocalise will create a Canva connection in your active workspace when you allow access.",
-    id: "MqZZ4+OoqJ",
+      "Hyperlocalise will create a Canva connection in your active workspace when you allow access. If the workspace has no native projects, it also creates a default native project bound to that connection.",
+    id: "uGSt2nPZVx",
     description: "Hint on Canva OAuth consent when no existing connection is selected",
   },
   connectionLabel: {
