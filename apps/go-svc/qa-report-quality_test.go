@@ -131,6 +131,35 @@ func TestQaChargeFindingsKeepsTheMoreSevereOfADuplicate(t *testing.T) {
 	require.Equal(t, qaChargeDuplicate, charges[1].Status)
 }
 
+func TestQaChargeFindingsChargesAProblemOnceAcrossSeveralAiErrors(t *testing.T) {
+	glossary := qaTestFinding("a", "glossary_violation", "warning", "de-DE")
+	glossary.Evidence = []string{"kasse"}
+	aiError := func(id, severity string) qaScoringFinding {
+		return qaScoringFinding{
+			ID: id, Segment: "a", CheckType: "quality_estimate", Severity: "warning", Origin: "ai",
+			MqmSeverity: severity, MqmDimension: "terminology", MqmSubcategory: "wrong_term",
+			Locale: "de-DE", Evidence: []string{"kasse"},
+		}
+	}
+	charges := qaChargeFindings([]qaScoringFinding{glossary, aiError("b", "major"), aiError("c", "minor")}, qaScoringRules{})
+	require.Equal(t, []string{qaChargeDuplicate, qaChargeCharged, qaChargeDuplicate},
+		[]string{charges[0].Status, charges[1].Status, charges[2].Status})
+}
+
+func TestQaRescoreIgnoresCriticalErrorsInAZeroWeightDimension(t *testing.T) {
+	stored := qaQuality{
+		Threshold: 95, ByLocale: map[string]qaLocaleQuality{"de-DE": {WordCount: 100}},
+		DimensionWeights: map[string]float64{"style": 0},
+	}
+	critical := qaTestFinding("a", qaReviewerAnnotationCheckType, "error", "de-DE")
+	critical.Origin, critical.MqmSeverity, critical.MqmDimension, critical.HumanConfirmed = "reviewer", "critical", "style", true
+	next := rescoreQaQuality(stored, []qaScoringFinding{critical}, nil)
+	require.Equal(t, 100.0, next.Score)
+	require.Equal(t, 0, next.CriticalCount)
+	require.True(t, next.Passed)
+	require.True(t, next.Human.Passed)
+}
+
 func TestQaChargeFindingsAppliesWeightsAndSeverityPoints(t *testing.T) {
 	stored := qaQuality{
 		Threshold: 95, ByLocale: map[string]qaLocaleQuality{"de-DE": {WordCount: 500}},

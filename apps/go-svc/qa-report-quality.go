@@ -180,18 +180,25 @@ func qaChargeFindings(findings []qaScoringFinding, rules qaScoringRules) []qaFin
 			automaticBySegment[finding.Segment] = append(automaticBySegment[finding.Segment], i)
 		}
 	}
+	// keeper is the finding that holds the charge for an automatic finding's problem: the
+	// automatic finding itself, or the AI error that outranked it.
+	keeper := map[int]int{}
 	for i, finding := range findings {
 		if finding.Origin != "ai" || charges[i].Status != qaChargeCharged {
 			continue
 		}
 		for _, j := range automaticBySegment[finding.Segment] {
-			if charges[j].Status != qaChargeCharged || charges[j].Dimension != charges[i].Dimension ||
-				!qaSameProblem(findings[j], finding) {
+			if charges[j].Dimension != charges[i].Dimension || !qaSameProblem(findings[j], finding) {
 				continue
 			}
+			kept, ok := keeper[j]
+			if !ok {
+				kept = j
+			}
 			drop := i
-			if qaChargeOutranks(charges[i], charges[j]) {
-				drop = j
+			if qaChargeOutranks(charges[i], charges[kept]) {
+				drop = kept
+				keeper[j] = i
 			}
 			charges[drop].Status = qaChargeDuplicate
 			charges[drop].Charged = 0
@@ -319,7 +326,8 @@ func rescoreQaQuality(quality qaQuality, findings []qaScoringFinding, fallbackPe
 			byLocale[finding.Locale] = current
 		}
 		current.points += charge.Charged
-		if charge.Severity == "critical" {
+		// A critical error in a dimension weighted 0 is ignored, like the rest of that dimension.
+		if charge.Severity == "critical" && charge.Charged > 0 {
 			current.critical++
 		}
 		errorsBySeverity[charge.Severity]++
@@ -411,7 +419,7 @@ func qaHumanScore(quality qaQuality, findings []qaScoringFinding, rules qaScorin
 			continue
 		}
 		row.PenaltyPoints += charges[i].Charged
-		if charges[i].Severity == "critical" {
+		if charges[i].Severity == "critical" && charges[i].Charged > 0 {
 			row.CriticalCount++
 		}
 	}
