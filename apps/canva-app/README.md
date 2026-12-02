@@ -43,7 +43,6 @@ Product steps live in [Localize Canva](../../docs/platform/connections/canva.mdx
 In the Hyperlocalise web app, create a **Canva connection** for your workspace:
 
 1. Choose an API key with `files:read`, `files:write`, `jobs:read`, and `jobs:write`.
-2. Local development only: copy the one-time **connection token** shown after creation. The published Canva app uses OAuth only.
 
 Set these values in `.env`:
 
@@ -62,11 +61,9 @@ Hyperlocalise is the OAuth authorization server. In the [Developer Portal](https
 
 Use your public Hyperlocalise web origin for `{ORIGIN}` (production or a tunnel for local OAuth). Copy Canva’s **Client ID** and **Client secret** into `CANVA_OAUTH_CLIENT_ID` and `CANVA_OAUTH_CLIENT_SECRET` on `hyperlocalise-web`, along with `HYPERLOCALISE_PUBLIC_APP_URL`. Full steps: [Canva app OAuth](../../docs/contributing/canva-app-oauth.mdx).
 
-For local dev without a tunnel, paste a **connection token** from workspace Integrations instead of OAuth.
-
 In the Canva app UI:
 
-- **Connect Hyperlocalise** (OAuth). A connection-token paste field appears only in local development.
+- **Connect Hyperlocalise** (OAuth). Local development needs a public HTTPS tunnel on the web app so Canva can exchange tokens.
 - **Collect texts** — select pages, then upload one JSON file per page. Each text box is one string keyed by its source text (`canva.t.<hash>`). If the design already shows a translation, Upload still sends the Hyperlocalise source string.
 - **Translate** — for the chosen target language: if selected pages are not uploaded yet, uploads source text (when the design shows the project source locale) and starts translation in one request; otherwise starts a job from the last upload. Waits for the job, then applies to the design. Use **Upload** when you only want to sync source without translating.
 - **Apply** — pull locale strings from Hyperlocalise and write them onto boxes that still match uploaded source text or a known translation. Pages uploaded with older positional keys need a fresh Upload.

@@ -62,7 +62,6 @@ describe("settings", () => {
     });
 
     saveSettings({
-      connectionToken: "hl_canva_test_token",
       organizationSlug: "acme",
       organizationName: "Acme",
       projectId: "project_1",
@@ -78,7 +77,6 @@ describe("settings", () => {
     });
 
     expect(loadSettings()).toEqual({
-      connectionToken: "hl_canva_test_token",
       organizationSlug: "acme",
       organizationName: "Acme",
       projectId: "project_1",
@@ -94,10 +92,10 @@ describe("settings", () => {
     });
   });
 
-  it("loads v7 settings without carrying a global applied locale", () => {
+  it("loads v8 settings without carrying a connection token or global applied locale", () => {
     const storage = new Map<string, string>([
       [
-        "hyperlocalise:canva-app:settings:v7",
+        "hyperlocalise:canva-app:settings:v8",
         JSON.stringify({
           connectionToken: "hl_canva_legacy",
           organizationSlug: "acme",
@@ -124,11 +122,11 @@ describe("settings", () => {
     });
 
     expect(loadSettings()).toMatchObject({
-      connectionToken: "hl_canva_legacy",
       projectId: "project_1",
       designId: "",
       appliedLocaleByPage: {},
     });
+    expect(loadSettings()).not.toHaveProperty("connectionToken");
   });
 
   it("does not load older settings keys", () => {
@@ -152,7 +150,6 @@ describe("settings", () => {
     });
 
     expect(loadSettings()).toEqual({
-      connectionToken: "",
       organizationSlug: "",
       organizationName: "",
       projectId: "",

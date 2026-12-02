@@ -142,7 +142,6 @@ export type WorkflowStep =
   | "done";
 
 export type AppSettings = {
-  connectionToken: string;
   organizationSlug: string;
   organizationName: string;
   projectId: string;

@@ -44,7 +44,6 @@ import {
   type CanvaResourceAuth,
   collectCanvaDesign,
 } from "./hyperlocalise-client";
-import { isLocalDevelopment } from "./local-development";
 import {
   loadSettings,
   parseSelectedPageValues,
@@ -303,8 +302,6 @@ function formatActionError(error: unknown): string {
 
 export const App = () => {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
-  const [tokenDraft, setTokenDraft] = useState("");
-  const [showTokenField, setShowTokenField] = useState(false);
   const [designPages, setDesignPages] = useState<DesignPageInfo[]>([]);
   const [pagesLoading, setPagesLoading] = useState(true);
   const [localesLoading, setLocalesLoading] = useState(false);
@@ -348,9 +345,9 @@ export const App = () => {
     sorted.sort((left, right) => left - right);
     return sorted.join(",");
   }, [selectedPageIndices]);
-  const allowConnectionToken = isLocalDevelopment();
-  const legacyConnectionToken = allowConnectionToken ? settings.connectionToken.trim() : "";
-  const connected = oauthReady || legacyConnectionToken.length > 0;
+  const hasStoredSession =
+    settings.organizationSlug.trim().length > 0 && settings.projectId.trim().length > 0;
+  const connected = oauthReady || hasStoredSession;
   const selectedProject =
     projects.find((project) => project.id === settings.projectId) ??
     (settings.projectId
@@ -367,10 +364,10 @@ export const App = () => {
 
   const resolveAuth = async (): Promise<CanvaResourceAuth> => {
     const accessToken = await getHyperlocaliseAccessToken();
-    if (accessToken) {
-      return { accessToken };
+    if (!accessToken) {
+      throw new Error("Hyperlocalise is not connected.");
     }
-    return { connectionToken: legacyConnectionToken };
+    return { accessToken };
   };
 
   const sourceLocaleStatus =
@@ -505,7 +502,6 @@ export const App = () => {
     setOauthReady(false);
     persistSettings({
       ...settings,
-      connectionToken: "",
       organizationSlug: "",
       organizationName: "",
       projectId: "",
@@ -517,7 +513,6 @@ export const App = () => {
     });
     setProjects([]);
     setLocaleStatuses([]);
-    setTokenDraft("");
     setPickingProject(true);
     if (message) {
       showToast(message, tone);
@@ -711,31 +706,7 @@ export const App = () => {
       }
       const session = await fetchCanvaSession({ accessToken });
       setOauthReady(true);
-      persistSettings(
-        applySession(session, {
-          ...settings,
-          connectionToken: "",
-        }),
-      );
-    });
-
-  const handleConnectToken = () =>
-    runAction("connect", async () => {
-      if (!allowConnectionToken) {
-        throw new Error("Connection tokens are only available in local development.");
-      }
-      const connectionToken = tokenDraft.trim();
-      if (!connectionToken) {
-        throw new Error("Paste a connection token from Hyperlocalise.");
-      }
-      const session = await fetchCanvaSession(connectionToken);
-      persistSettings(
-        applySession(session, {
-          ...settings,
-          connectionToken,
-        }),
-      );
-      setTokenDraft("");
+      persistSettings(applySession(session, settings));
     });
 
   const refreshLocaleStatuses = async () => {
@@ -1347,32 +1318,6 @@ export const App = () => {
           >
             Connect Hyperlocalise
           </Button>
-          {allowConnectionToken ? (
-            <>
-              <LinkButton onClick={() => setShowTokenField((current) => !current)}>
-                {showTokenField ? "Hide connection token" : "Use a connection token"}
-              </LinkButton>
-              {showTokenField ? (
-                <Rows spacing="1u">
-                  <FormField
-                    label="Connection token"
-                    value={tokenDraft}
-                    control={(props) => (
-                      <TextInput {...props} placeholder="hl_canva_..." onChange={setTokenDraft} />
-                    )}
-                  />
-                  <Button
-                    variant="secondary"
-                    stretch
-                    onClick={handleConnectToken}
-                    disabled={busy != null || tokenDraft.trim().length === 0}
-                  >
-                    Connect with token
-                  </Button>
-                </Rows>
-              ) : null}
-            </>
-          ) : null}
           {toastMarkup}
         </div>
       )}

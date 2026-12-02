@@ -38,7 +38,6 @@ function renderInTestProvider(node: ReactNode) {
 
 function emptySettings(overrides: Partial<AppSettings> = {}): AppSettings {
   return {
-    connectionToken: "",
     organizationSlug: "",
     organizationName: "",
     projectId: "",
@@ -57,7 +56,6 @@ function emptySettings(overrides: Partial<AppSettings> = {}): AppSettings {
 
 function connectedSettings(overrides: Partial<AppSettings> = {}): AppSettings {
   return emptySettings({
-    connectionToken: "hl_canva_test",
     organizationSlug: "acme",
     organizationName: "Acme",
     projectId: "project_1",
@@ -216,10 +214,6 @@ vi.mock("./settings", async (importOriginal) => {
   };
 });
 
-vi.mock("./local-development", () => ({
-  isLocalDevelopment: vi.fn(() => true),
-}));
-
 vi.mock("./hyperlocalise-client", () => ({
   createCanvaClaim: vi.fn(),
   pollCanvaClaim: vi.fn(),
@@ -232,7 +226,7 @@ vi.mock("./hyperlocalise-client", () => ({
   getCanvaJob: vi.fn(),
   fetchCanvaLocaleStatuses: vi.fn(async () => ({ locales: [], pages: [] })),
   pullCanvaLocalePages: vi.fn(),
-  getHyperlocaliseAccessToken: vi.fn(async () => null),
+  getHyperlocaliseAccessToken: vi.fn(async () => "hl_test_access"),
   requestHyperlocaliseAuthorization: vi.fn(),
   deauthorizeHyperlocalise: vi.fn(),
   buildCanvaJobUrl: vi.fn(() => null),
@@ -248,8 +242,8 @@ vi.mock("./hyperlocalise-client", () => ({
 
 describe("Hyperlocalise Canva app", () => {
   beforeEach(async () => {
-    const { isLocalDevelopment } = await import("./local-development");
-    vi.mocked(isLocalDevelopment).mockReturnValue(true);
+    const { getHyperlocaliseAccessToken } = await import("./hyperlocalise-client");
+    vi.mocked(getHyperlocaliseAccessToken).mockResolvedValue("hl_test_access");
     vi.mocked(designContent.listDesignPages).mockResolvedValue([
       { index: 0, label: "Page 1", locked: false, editable: true },
       { index: 1, label: "Page 2", locked: false, editable: true },
@@ -263,23 +257,8 @@ describe("Hyperlocalise Canva app", () => {
   });
 
   it("renders the disconnected connect flow", async () => {
-    const result = renderInTestProvider(<App />);
-
-    expect(
-      result.getByText("Connect your Hyperlocalise account to translate your Canva designs."),
-    ).toBeTruthy();
-    expect(result.getByRole("button", { name: "Connect Hyperlocalise" })).toBeTruthy();
-    expect(result.queryByText("Connection token")).toBeNull();
-    expect(result.queryByRole("button", { name: "Upload" })).toBeNull();
-
-    fireEvent.click(result.getByText("Use a connection token"));
-    expect(result.getByText("Connection token")).toBeTruthy();
-    expect(result.getByRole("button", { name: "Connect with token" })).toBeTruthy();
-  });
-
-  it("hides the connection token fallback outside local development", async () => {
-    const { isLocalDevelopment } = await import("./local-development");
-    vi.mocked(isLocalDevelopment).mockReturnValue(false);
+    const { getHyperlocaliseAccessToken } = await import("./hyperlocalise-client");
+    vi.mocked(getHyperlocaliseAccessToken).mockResolvedValue(null);
 
     const result = renderInTestProvider(<App />);
 
@@ -289,6 +268,7 @@ describe("Hyperlocalise Canva app", () => {
     expect(result.getByRole("button", { name: "Connect Hyperlocalise" })).toBeTruthy();
     expect(result.queryByText("Use a connection token")).toBeNull();
     expect(result.queryByText("Connection token")).toBeNull();
+    expect(result.queryByRole("button", { name: "Upload" })).toBeNull();
   });
 
   it("shows language, pages, and upload after a project is bound", async () => {
