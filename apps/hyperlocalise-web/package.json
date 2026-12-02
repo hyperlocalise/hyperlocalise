@@ -10,6 +10,7 @@
     "db:check-migrations": "bun scripts/check-drizzle-migration-collisions.ts && bun scripts/check-drizzle-journal-monotonic.ts",
     "db:migrate": "bun scripts/check-drizzle-migration-collisions.ts && bun scripts/check-drizzle-journal-monotonic.ts && drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "db:seed": "bun scripts/seed-local-db.ts",
     "dev": "next dev",
     "e2e:emulator": "bash scripts/start-workos-emulator.sh",
     "e2e:install": "playwright install --with-deps chromium",
