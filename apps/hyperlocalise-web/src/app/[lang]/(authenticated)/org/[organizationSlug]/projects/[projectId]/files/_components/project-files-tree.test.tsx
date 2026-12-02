@@ -167,7 +167,9 @@ describe("ProjectFilesTree context menu", () => {
       return menu as HTMLElement;
     });
 
-    await userEvent.click(within(firstMenu).getByRole("button", { name: "Translate with agent" }));
+    await userEvent.click(
+      within(firstMenu).getByRole("menuitem", { name: "Translate with agent" }),
+    );
 
     const dialog = await screen.findByRole("dialog", { name: "Translate with agent" });
     expect(screen.getByTestId("render-count")).toHaveTextContent("1");

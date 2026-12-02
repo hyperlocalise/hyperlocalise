@@ -1363,6 +1363,105 @@ describe("project file segmentation branches", () => {
   });
 });
 
+describe("project file delete", () => {
+  async function seedProjectWithFile() {
+    const fixture = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(fixture.identity);
+    const userId = globalThis.__testApiAuthContext!.user.localUserId;
+    await projectBranchService.ensureDefaultBranch({
+      organizationId: fixture.organization.id,
+      projectId: fixture.project.id,
+      createdByUserId: userId,
+    });
+    await ensureRepositorySourceFile({
+      organizationId: fixture.organization.id,
+      projectId: fixture.project.id,
+      sourcePath: "locales/en.json",
+    });
+    const param = {
+      organizationSlug: fixture.identity.organization.slug ?? "missing-slug",
+      projectId: fixture.project.id,
+    };
+    return { ...fixture, headers, userId, param };
+  }
+
+  async function branchesWithFile(projectId: string) {
+    const rows = await db
+      .select({ branchName: schema.repositorySourceFiles.branchName })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.projectId, projectId));
+    return rows.map((row) => row.branchName).sort();
+  }
+
+  it("deletes the file on the named branch and leaves other branches alone", async () => {
+    const { organization, project, headers, userId, param } = await seedProjectWithFile();
+    const created = await projectBranchService.create({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: userId,
+      name: "feature-checkout",
+    });
+    expect(created.ok).toBe(true);
+    await ensureRepositorySourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/en.json",
+      branchName: "feature-checkout",
+    });
+
+    const response = await client.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].files.$delete(
+      { param, query: { sourcePath: "locales/en.json", branch: "feature-checkout" } },
+      { headers },
+    );
+
+    expect(response.status).toBe(204);
+    expect(await branchesWithFile(project.id)).toEqual(["main"]);
+  });
+
+  it("deletes the file on the default branch when no branch is given", async () => {
+    const { project, headers, param } = await seedProjectWithFile();
+
+    const response = await client.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].files.$delete({ param, query: { sourcePath: "locales/en.json" } }, { headers });
+
+    expect(response.status).toBe(204);
+    expect(await branchesWithFile(project.id)).toEqual([]);
+  });
+
+  it("returns 404 for a path that is not in the project", async () => {
+    const { project, headers, param } = await seedProjectWithFile();
+
+    const response = await client.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].files.$delete({ param, query: { sourcePath: "locales/missing.json" } }, { headers });
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({ error: "source_file_not_found" });
+    expect(await branchesWithFile(project.id)).toEqual(["main"]);
+  });
+
+  it("rejects deletes on a protected branch", async () => {
+    const { project, headers, param } = await seedProjectWithFile();
+    const protectedBranch = await projectBranchService.update({
+      projectId: project.id,
+      name: "main",
+      isProtected: true,
+    });
+    expect(protectedBranch.ok).toBe(true);
+
+    const response = await client.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].files.$delete({ param, query: { sourcePath: "locales/en.json" } }, { headers });
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ error: "protected_branch" });
+    expect(await branchesWithFile(project.id)).toEqual(["main"]);
+  });
+});
+
 describe("project file message format branches", () => {
   it("does not copy a message format change onto a clone of the same path", async () => {
     const { identity, organization, project } = await projectFixture.createStoredProjectFixture();

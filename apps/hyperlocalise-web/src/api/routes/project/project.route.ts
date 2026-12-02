@@ -134,6 +134,7 @@ import {
   listFilteredProjectFiles,
 } from "@/lib/projects/files/project-file-service";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
+import { deleteRepositorySourceFile } from "@/lib/projects/files/source-file-delete";
 import {
   getRepositorySourceFileSegmentation,
   updateRepositorySourceFileSegmentation,
@@ -246,6 +247,7 @@ import {
   projectFileCatVisualContextBodySchema,
   projectFileDetailQuerySchema,
   projectFileSegmentationQuerySchema,
+  projectFileDeleteQuerySchema,
   updateProjectFileSegmentationBodySchema,
   projectFileMessageFormatQuerySchema,
   updateProjectFileMessageFormatBodySchema,
@@ -610,6 +612,16 @@ const validateProjectFileDetailQuery = validator("query", (value, c) => {
 
 const validateProjectFileSegmentationQuery = validator("query", (value, c) => {
   const parsed = projectFileSegmentationQuerySchema.safeParse(value);
+
+  if (!parsed.success) {
+    return invalidProjectPayloadResponse(c);
+  }
+
+  return parsed.data;
+});
+
+const validateProjectFileDeleteQuery = validator("query", (value, c) => {
+  const parsed = projectFileDeleteQuerySchema.safeParse(value);
 
   if (!parsed.success) {
     return invalidProjectPayloadResponse(c);
@@ -4623,6 +4635,60 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           },
           201,
         );
+      },
+    )
+    .delete(
+      "/:projectId/files",
+      validateProjectParams,
+      validateProjectFileDeleteQuery,
+      async (c) => {
+        if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+
+        const params = c.req.valid("param");
+        const query = c.req.valid("query");
+        const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
+        if (target.kind === "provider_unavailable") {
+          return providerProjectUnavailableResponse(c, target);
+        }
+        if (target.kind !== "native") {
+          return badRequestResponse(
+            c,
+            "file_delete_not_supported",
+            "Only files stored in this workspace can be deleted.",
+          );
+        }
+
+        const project = await getOwnedProject(c.var.auth, params.projectId);
+        if (!project) {
+          return projectNotFoundResponse(c);
+        }
+
+        const writableBranch = await writableProjectFileBranch(c, params.projectId, query.branch);
+        if (!writableBranch.ok) {
+          return writableBranch.response;
+        }
+
+        const result = await deleteRepositorySourceFile({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          sourcePath: query.sourcePath,
+          branchName: writableBranch.branchName,
+        });
+        if (isErr(result)) {
+          return notFoundResponse(c, result.error.code, "Source file not found");
+        }
+
+        projectFileRouteLogger.info(
+          {
+            projectId: params.projectId,
+            repositorySourceFileId: result.value.repositorySourceFileId,
+          },
+          "project file deleted",
+        );
+
+        return c.body(null, 204);
       },
     )
     .post(

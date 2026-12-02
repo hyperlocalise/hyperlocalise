@@ -14,11 +14,15 @@
 
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { IntlProvider } from "react-intl";
+import { IntlProvider, createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createProjectFileRecord, providerProjectFilesFixture } from "./project-files.fixture";
-import { canUseTranslationAsSource, useProjectFileActions } from "./use-project-file-actions";
+import {
+  buildProjectFileActionCapabilities,
+  canUseTranslationAsSource,
+  useProjectFileActions,
+} from "./use-project-file-actions";
 
 function IntlWrapper({ children }: { children: ReactNode }) {
   return (
@@ -162,5 +166,50 @@ describe("canUseTranslationAsSource", () => {
     expect(canUseTranslationAsSource("project_website", wordFile, "main")).toBe(true);
     expect(canUseTranslationAsSource("project_website", wordFile, "")).toBe(true);
     expect(canUseTranslationAsSource("project_website", wordFile, "release/2.0")).toBe(false);
+  });
+});
+
+describe("delete file capability", () => {
+  const intl = createIntl({ locale: "en", messages: {} });
+  const capabilitiesFor = (
+    file: Parameters<typeof buildProjectFileActionCapabilities>[0]["file"],
+    projectId = "project_website",
+  ) =>
+    buildProjectFileActionCapabilities({
+      organizationSlug: "acme",
+      projectId,
+      file,
+      highlightLocale: null,
+      projectTargetLocales: ["fr-FR"],
+      intl,
+    });
+
+  it("lets files uploaded to this workspace be deleted", () => {
+    const capabilities = capabilitiesFor(
+      createProjectFileRecord({ metadata: { uploadSurface: "files_page" } }),
+    );
+
+    expect(capabilities.showDeleteFile).toBe(true);
+    expect(capabilities.canDeleteFile).toBe(true);
+    expect(capabilities.deleteDisabledTitle).toBeUndefined();
+  });
+
+  it("shows delete as unavailable, with a reason, for repository-synced files", () => {
+    for (const uploadSurface of ["content_sync", "gitlab_content_sync"]) {
+      const capabilities = capabilitiesFor(
+        createProjectFileRecord({ metadata: { uploadSurface } }),
+      );
+
+      expect(capabilities.showDeleteFile).toBe(true);
+      expect(capabilities.canDeleteFile).toBe(false);
+      expect(capabilities.deleteDisabledTitle).toMatch(/connected repository/);
+    }
+  });
+
+  it("leaves delete out for connected TMS files", () => {
+    const capabilities = capabilitiesFor(providerProjectFilesFixture[0]!, "ext:crowdin:42");
+
+    expect(capabilities.showDeleteFile).toBe(false);
+    expect(capabilities.canDeleteFile).toBe(false);
   });
 });

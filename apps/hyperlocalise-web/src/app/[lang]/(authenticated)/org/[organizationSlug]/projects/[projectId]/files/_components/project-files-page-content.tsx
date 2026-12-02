@@ -46,6 +46,7 @@ import {
   useProjectPageQuery,
 } from "../../_components/project-page-shell";
 import { ProjectFileActionDialogs } from "./project-file-action-dialogs";
+import { ProjectFileDeleteDialog } from "./project-file-delete-dialog";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import { ProjectFilesBranchFilter } from "./project-files-branch-filter";
 import {
@@ -500,6 +501,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const [translationAsSourceFile, setTranslationAsSourceFile] = useState<ProjectFileRecord | null>(
     null,
   );
+  const [fileToDelete, setFileToDelete] = useState<ProjectFileRecord | null>(null);
 
   const closeFileDialog = useCallback(() => {
     pageStore.closeAll();
@@ -529,6 +531,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       onMessageFormatSettings: (file) => openFileDialog(file, "messageFormat"),
       onImportSettings: (file) => openFileDialog(file, "importSettings"),
       onUseTranslationAsSource: setTranslationAsSourceFile,
+      onDeleteFile: setFileToDelete,
     }),
     [
       highlightLocale,
@@ -571,6 +574,25 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           organizationSlug={organizationSlug}
           projectId={projectId}
           sourcePath={translationAsSourceFile.sourcePath}
+        />
+      ) : null}
+      {fileToDelete ? (
+        <ProjectFileDeleteDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setFileToDelete(null);
+            }
+          }}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          file={fileToDelete}
+          branch={selectedBranch}
+          onDeleted={(file) => {
+            if (file.sourcePath === selectedSourcePath) {
+              setSelectedSourcePath(null);
+            }
+          }}
         />
       ) : null}
       <ProjectFilesPageContentView

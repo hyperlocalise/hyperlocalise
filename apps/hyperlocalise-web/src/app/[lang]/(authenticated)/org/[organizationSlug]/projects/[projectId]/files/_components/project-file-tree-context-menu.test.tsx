@@ -12,60 +12,110 @@
  */
 // @vitest-environment happy-dom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContextMenuOpenContext } from "@pierre/trees";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+
 import { createProjectFileRecord } from "./project-files.fixture";
-import { ProjectFileTreeContextMenu } from "./project-file-tree-context-menu";
+import {
+  ProjectFileTreeContextMenu,
+  resolveMenuStyle,
+  type ProjectFileTreeActionsConfig,
+} from "./project-file-tree-context-menu";
+import type { ProjectFileActionCapabilities } from "./use-project-file-actions";
 
 vi.mock("@/lib/billing/use-ai-features-access", () => ({
   useAiFeaturesAccess: () => ({ status: "allowed" }),
 }));
 
+const pricingFile = createProjectFileRecord({
+  sourcePath: "marketing/pricing.json",
+  filename: "pricing.json",
+  storedFileId: "file_pricing",
+});
+
+function capabilitiesWith(
+  overrides: Partial<ProjectFileActionCapabilities> = {},
+): ProjectFileActionCapabilities {
+  return {
+    canOpenCat: true,
+    canTranslateWithAgent: true,
+    canConfigureSegmentation: true,
+    canConfigureImportSettings: true,
+    canUseTranslationAsSource: false,
+    contentEditorHref: "/cat",
+    isNativeFile: true,
+    translateDisabledTitle: undefined,
+    showDeleteFile: true,
+    canDeleteFile: true,
+    deleteDisabledTitle: undefined,
+    ...overrides,
+  };
+}
+
+function renderMenu({
+  file = pricingFile,
+  close = vi.fn(),
+  fileActions = {},
+  capabilities = {},
+}: {
+  file?: ProjectFileRecord;
+  close?: () => void;
+  fileActions?: Partial<ProjectFileTreeActionsConfig>;
+  capabilities?: Partial<ProjectFileActionCapabilities>;
+} = {}) {
+  return render(
+    <IntlProvider locale="en" messages={{}}>
+      <ProjectFileTreeContextMenu
+        file={file}
+        context={{ close } as unknown as ContextMenuOpenContext}
+        fileActions={{
+          organizationSlug: "acme",
+          projectId: "proj_1",
+          highlightLocale: null,
+          projectTargetLocales: ["fr"],
+          onViewStrings: vi.fn(),
+          ...fileActions,
+        }}
+        capabilities={capabilitiesWith(capabilities)}
+      />
+    </IntlProvider>,
+  );
+}
+
 describe("ProjectFileTreeContextMenu", () => {
+  it("shows actions as menu rows, not a stack of buttons", () => {
+    renderMenu({
+      fileActions: { onSegmentationSettings: vi.fn(), onDeleteFile: vi.fn() },
+    });
+
+    expect(screen.getByRole("menu", { name: "Actions for pricing.json" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Open EditorDouble-click",
+      "Translate with agent",
+      "Import translations",
+      "Download",
+      "File settings",
+      "Delete file",
+    ]);
+  });
+
   it("closes the tree menu before opening the translation dialog", async () => {
     const events: string[] = [];
     const close = vi.fn(() => events.push("close"));
     const onTranslateFile = vi.fn(() => events.push("translate"));
-    const file = createProjectFileRecord({
-      sourcePath: "marketing/pricing.json",
-      storedFileId: "file_pricing",
-    });
 
-    render(
-      <IntlProvider locale="en" messages={{}}>
-        <ProjectFileTreeContextMenu
-          file={file}
-          context={{ close } as unknown as ContextMenuOpenContext}
-          fileActions={{
-            organizationSlug: "acme",
-            projectId: "proj_1",
-            highlightLocale: null,
-            projectTargetLocales: ["fr"],
-            onViewStrings: vi.fn(),
-            onTranslateFile,
-          }}
-          capabilities={{
-            canOpenCat: true,
-            canTranslateWithAgent: true,
-            canConfigureSegmentation: true,
-            canConfigureImportSettings: true,
-            canUseTranslationAsSource: false,
-            contentEditorHref: "/cat",
-            isNativeFile: true,
-            translateDisabledTitle: undefined,
-          }}
-        />
-      </IntlProvider>,
-    );
+    renderMenu({ close, fileActions: { onTranslateFile } });
 
-    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Translate with agent" }));
 
     await waitFor(() => {
-      expect(onTranslateFile).toHaveBeenCalledWith(file);
+      expect(onTranslateFile).toHaveBeenCalledWith(pricingFile);
     });
     expect(close).toHaveBeenCalledWith({ restoreFocus: false });
     expect(events).toEqual(["close", "translate"]);
@@ -76,88 +126,21 @@ describe("ProjectFileTreeContextMenu", () => {
     try {
       const events: string[] = [];
       const close = vi.fn(() => events.push("close"));
-      const onTranslateFile = vi.fn(() => events.push("translate"));
-      const onImportFile = vi.fn(() => events.push("import"));
-      const onDownloadFile = vi.fn(() => events.push("download"));
-      const file = createProjectFileRecord({
-        sourcePath: "marketing/pricing.json",
-        storedFileId: "file_pricing",
+      renderMenu({
+        close,
+        fileActions: {
+          onImportFile: () => events.push("import"),
+          onDownloadFile: () => events.push("download"),
+        },
       });
 
-      const { unmount } = render(
-        <IntlProvider locale="en" messages={{}}>
-          <ProjectFileTreeContextMenu
-            file={file}
-            context={{ close } as unknown as ContextMenuOpenContext}
-            fileActions={{
-              organizationSlug: "acme",
-              projectId: "proj_1",
-              highlightLocale: null,
-              projectTargetLocales: ["fr"],
-              onViewStrings: vi.fn(),
-              onTranslateFile,
-              onImportFile,
-              onDownloadFile,
-            }}
-            capabilities={{
-              canOpenCat: true,
-              canTranslateWithAgent: true,
-              canConfigureSegmentation: true,
-              canConfigureImportSettings: true,
-              canUseTranslationAsSource: false,
-              contentEditorHref: "/cat",
-              isNativeFile: true,
-              translateDisabledTitle: undefined,
-            }}
-          />
-        </IntlProvider>,
-      );
-
-      screen.getByRole("button", { name: "Translate with agent" }).click();
-      expect(events).toEqual(["close"]);
-      expect(onTranslateFile).not.toHaveBeenCalled();
-      vi.runAllTimers();
-      expect(events).toEqual(["close", "translate"]);
-
-      events.length = 0;
-      close.mockClear();
-      unmount();
-      render(
-        <IntlProvider locale="en" messages={{}}>
-          <ProjectFileTreeContextMenu
-            file={file}
-            context={{ close } as unknown as ContextMenuOpenContext}
-            fileActions={{
-              organizationSlug: "acme",
-              projectId: "proj_1",
-              highlightLocale: null,
-              projectTargetLocales: ["fr"],
-              onViewStrings: vi.fn(),
-              onTranslateFile,
-              onImportFile,
-              onDownloadFile,
-            }}
-            capabilities={{
-              canOpenCat: true,
-              canTranslateWithAgent: true,
-              canConfigureSegmentation: true,
-              canConfigureImportSettings: true,
-              canUseTranslationAsSource: false,
-              contentEditorHref: "/cat",
-              isNativeFile: true,
-              translateDisabledTitle: undefined,
-            }}
-          />
-        </IntlProvider>,
-      );
-
-      screen.getByRole("button", { name: "Import translations" }).click();
+      screen.getByRole("menuitem", { name: "Import translations" }).click();
       expect(events).toEqual(["close"]);
       vi.runAllTimers();
       expect(events).toEqual(["close", "import"]);
 
       events.length = 0;
-      screen.getByRole("button", { name: "Download" }).click();
+      screen.getByRole("menuitem", { name: "Download" }).click();
       expect(events).toEqual(["close"]);
       vi.runAllTimers();
       expect(events).toEqual(["close", "download"]);
@@ -166,49 +149,155 @@ describe("ProjectFileTreeContextMenu", () => {
     }
   });
 
+  it("keeps file settings in a group that expands in place", () => {
+    vi.useFakeTimers();
+    try {
+      const onSegmentationSettings = vi.fn();
+      const close = vi.fn();
+      renderMenu({
+        close,
+        fileActions: {
+          onSegmentationSettings,
+          onMessageFormatSettings: vi.fn(),
+          onImportSettings: vi.fn(),
+        },
+      });
+
+      const settings = screen.getByRole("menuitem", { name: "File settings" });
+      expect(settings).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("menuitem", { name: "Segmentation" })).toBeNull();
+
+      fireEvent.click(settings);
+      expect(close).not.toHaveBeenCalled();
+      expect(screen.getByRole("menuitem", { name: "File settings" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(screen.getByRole("menuitem", { name: "Placeholder format" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: "Import filters" })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("menuitem", { name: "Segmentation" }));
+      vi.runAllTimers();
+      expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+      expect(onSegmentationSettings).toHaveBeenCalledWith(pricingFile);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks to delete the file after the menu closes", () => {
+    vi.useFakeTimers();
+    try {
+      const events: string[] = [];
+      const close = vi.fn(() => events.push("close"));
+      const onDeleteFile = vi.fn(() => events.push("delete"));
+      renderMenu({ close, fileActions: { onDeleteFile } });
+
+      screen.getByRole("menuitem", { name: "Delete file" }).click();
+      expect(events).toEqual(["close"]);
+      vi.runAllTimers();
+      expect(events).toEqual(["close", "delete"]);
+      expect(onDeleteFile).toHaveBeenCalledWith(pricingFile);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("explains why a repository-synced file cannot be deleted here", () => {
+    vi.useFakeTimers();
+    try {
+      const close = vi.fn();
+      const onDeleteFile = vi.fn();
+      renderMenu({
+        close,
+        fileActions: { onDeleteFile },
+        capabilities: { canDeleteFile: false, deleteDisabledTitle: "Remove it in the repository" },
+      });
+
+      const deleteItem = screen.getByRole("menuitem", { name: "Delete file" });
+      expect(deleteItem).toHaveAttribute("aria-disabled", "true");
+      expect(deleteItem).toHaveAttribute("title", "Remove it in the repository");
+      deleteItem.click();
+      vi.runAllTimers();
+      expect(close).not.toHaveBeenCalled();
+      expect(onDeleteFile).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves delete out for files this workspace does not store", () => {
+    renderMenu({
+      fileActions: { onDeleteFile: vi.fn() },
+      capabilities: { isNativeFile: false, showDeleteFile: false, canDeleteFile: false },
+    });
+
+    expect(screen.queryByRole("menuitem", { name: "Delete file" })).toBeNull();
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+  });
+
+  it("moves focus through enabled rows with the arrow keys", () => {
+    renderMenu({
+      fileActions: { onDeleteFile: vi.fn() },
+      capabilities: { canTranslateWithAgent: false },
+    });
+    const menu = screen.getByRole("menu");
+
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitem", { name: "Import translations" })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(screen.getByRole("menuitem", { name: "Delete file" })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toHaveFocus();
+  });
+
   it("offers use translation as source only when the file allows it", () => {
     vi.useFakeTimers();
     try {
       const onUseTranslationAsSource = vi.fn();
       const file = createProjectFileRecord({ sourcePath: "docs/brief.docx" });
-      const renderMenu = (canUseTranslationAsSource: boolean) =>
-        render(
-          <IntlProvider locale="en" messages={{}}>
-            <ProjectFileTreeContextMenu
-              file={file}
-              context={{ close: vi.fn() } as unknown as ContextMenuOpenContext}
-              fileActions={{
-                organizationSlug: "acme",
-                projectId: "proj_1",
-                highlightLocale: null,
-                projectTargetLocales: ["en"],
-                onViewStrings: vi.fn(),
-                onUseTranslationAsSource,
-              }}
-              capabilities={{
-                canOpenCat: true,
-                canTranslateWithAgent: true,
-                canConfigureSegmentation: true,
-                canConfigureImportSettings: false,
-                canUseTranslationAsSource,
-                contentEditorHref: "/cat",
-                isNativeFile: true,
-                translateDisabledTitle: undefined,
-              }}
-            />
-          </IntlProvider>,
-        );
 
-      const hidden = renderMenu(false);
-      expect(screen.queryByRole("button", { name: "Use translation as source…" })).toBeNull();
+      const hidden = renderMenu({
+        file,
+        fileActions: { onUseTranslationAsSource },
+        capabilities: { canUseTranslationAsSource: false },
+      });
+      expect(screen.queryByRole("menuitem", { name: "Use translation as source…" })).toBeNull();
       hidden.unmount();
 
-      renderMenu(true);
-      screen.getByRole("button", { name: "Use translation as source…" }).click();
+      renderMenu({
+        file,
+        fileActions: { onUseTranslationAsSource },
+        capabilities: { canUseTranslationAsSource: true },
+      });
+      screen.getByRole("menuitem", { name: "Use translation as source…" }).click();
       vi.runAllTimers();
       expect(onUseTranslationAsSource).toHaveBeenCalledWith(file);
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("resolveMenuStyle", () => {
+  const viewport = { width: 1200, height: 800 };
+  const contextAt = (top: number, bottom: number) =>
+    ({ anchorRect: { top, bottom, left: 900, right: 920 } }) as unknown as ContextMenuOpenContext;
+
+  it("opens below the trigger, right-aligned to it, when there is room", () => {
+    expect(resolveMenuStyle(contextAt(100, 120), 300, viewport)).toMatchObject({
+      top: 124,
+      left: 680,
+    });
+  });
+
+  it("flips above the trigger when the menu would run off the bottom", () => {
+    expect(resolveMenuStyle(contextAt(600, 620), 300, viewport)).toMatchObject({ top: 296 });
+  });
+
+  it("stays below when there is no room above either", () => {
+    expect(resolveMenuStyle(contextAt(200, 220), 700, viewport)).toMatchObject({ top: 224 });
   });
 });
