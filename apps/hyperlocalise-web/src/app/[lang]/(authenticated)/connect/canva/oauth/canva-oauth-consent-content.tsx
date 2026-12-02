@@ -22,13 +22,10 @@ import { cn } from "@/lib/primitives/cn";
 
 import { canvaOauthConsentMessages } from "./canva-oauth-consent.messages";
 
-type ConsentConnectionOption = {
-  connectionId: string;
-  displayName: string;
-  enabled: boolean;
+type ConsentWorkspaceOption = {
+  organizationId: string;
   organizationName: string;
   organizationSlug: string | null;
-  projectName: string | null;
 };
 
 function OauthPartnerLogoMark({
@@ -52,13 +49,18 @@ function OauthPartnerLogoMark({
 
 export function CanvaOauthConsentContent({
   hasRequest,
-  connections,
+  workspaces,
+  defaultOrganizationId,
 }: {
   hasRequest: boolean;
-  connections: ConsentConnectionOption[];
+  workspaces: ConsentWorkspaceOption[];
+  defaultOrganizationId: string | null;
 }) {
   const intl = useIntl();
-  const enabledConnections = connections.filter((connection) => connection.enabled);
+  const defaultWorkspaceId =
+    defaultOrganizationId && workspaces.some((w) => w.organizationId === defaultOrganizationId)
+      ? defaultOrganizationId
+      : (workspaces[0]?.organizationId ?? "");
 
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-6">
@@ -98,37 +100,32 @@ export function CanvaOauthConsentContent({
           </p>
         </div>
 
-        {hasRequest ? (
+        {hasRequest && workspaces.length > 0 ? (
           <form
             method="post"
             action="/api/oauth/canva/consent"
             className="mt-5 flex flex-col gap-4"
           >
-            {enabledConnections.length > 0 ? (
-              <label className="flex flex-col gap-2 text-left text-sm font-medium text-foreground">
-                <FormattedMessage {...canvaOauthConsentMessages.connectionLabel} />
-                <select
-                  name="connectionId"
-                  required
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  defaultValue={enabledConnections[0]?.connectionId}
-                  aria-label={intl.formatMessage(canvaOauthConsentMessages.connectionLabel)}
-                >
-                  {enabledConnections.map((connection) => (
-                    <option key={connection.connectionId} value={connection.connectionId}>
-                      {connection.organizationName}
-                      {connection.organizationSlug ? ` (${connection.organizationSlug})` : ""}
-                      {` · ${connection.displayName}`}
-                      {connection.projectName ? ` · ${connection.projectName}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p className="text-left text-sm text-muted-foreground">
-                <FormattedMessage {...canvaOauthConsentMessages.autoCreateHint} />
-              </p>
-            )}
+            <label className="flex flex-col gap-2 text-left text-sm font-medium text-foreground">
+              <FormattedMessage {...canvaOauthConsentMessages.workspaceLabel} />
+              <select
+                name="organizationId"
+                required
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                defaultValue={defaultWorkspaceId}
+                aria-label={intl.formatMessage(canvaOauthConsentMessages.workspaceLabel)}
+              >
+                {workspaces.map((workspace) => (
+                  <option key={workspace.organizationId} value={workspace.organizationId}>
+                    {workspace.organizationName}
+                    {workspace.organizationSlug ? ` (${workspace.organizationSlug})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-left text-sm text-muted-foreground">
+              <FormattedMessage {...canvaOauthConsentMessages.autoCreateHint} />
+            </p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="submit">
                 <FormattedMessage {...canvaOauthConsentMessages.allow} />
@@ -138,6 +135,10 @@ export function CanvaOauthConsentContent({
               </Button>
             </div>
           </form>
+        ) : hasRequest ? (
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            <FormattedMessage {...canvaOauthConsentMessages.noWorkspaces} />
+          </p>
         ) : null}
       </div>
     </div>

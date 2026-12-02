@@ -22,8 +22,8 @@ export const canvaOauthConsentMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Canva is requesting access to localize designs through a Hyperlocalise workspace connection.",
-    id: "Cil9vaybzd",
+      "Canva is requesting access to localize designs through a Hyperlocalise workspace.",
+    id: "zkIb8aZFeD",
     description: "Description for the Canva OAuth consent page",
   },
   missingRequest: {
@@ -44,14 +44,20 @@ export const canvaOauthConsentMessages = defineMessages({
   },
   autoCreateHint: {
     defaultMessage:
-      "Hyperlocalise will create a Canva connection in your active workspace when you allow access. If the workspace has no native projects, it also creates a default native project bound to that connection.",
-    id: "uGSt2nPZVx",
-    description: "Hint on Canva OAuth consent when no existing connection is selected",
+      "Allow creates or reuses the Canva connection (API key) in the selected workspace. If that workspace has no native projects, Hyperlocalise also creates a default native project bound to that connection.",
+    id: "3JlfRFoiWe",
+    description: "Hint on Canva OAuth consent under the workspace picker",
   },
-  connectionLabel: {
-    defaultMessage: "Workspace connection",
-    id: "T8LFTkce6e",
-    description: "Label for the Canva connection picker on the OAuth consent page",
+  workspaceLabel: {
+    defaultMessage: "Workspace",
+    id: "8VbiWRUTmS",
+    description: "Label for the workspace picker on the Canva OAuth consent page",
+  },
+  noWorkspaces: {
+    defaultMessage:
+      "You need permission to connect Canva in at least one workspace. Ask a workspace admin to grant you integration access.",
+    id: "A261QBkgJO",
+    description: "Shown when the user has no workspaces eligible for Canva OAuth consent",
   },
   allow: {
     defaultMessage: "Allow access",

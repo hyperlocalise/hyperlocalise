@@ -25,7 +25,7 @@ import { lookupMembership } from "@/lib/agents/slack/helpers";
 import {
   getCanvaConnectionByOauthAccessToken,
   issueCanvaOauthTokens,
-  listCanvaOauthConsentConnections,
+  listCanvaOauthConsentWorkspaces,
   refreshCanvaOauthTokens,
 } from "@/lib/canva/oauth";
 import { db, schema } from "@/lib/database/client";
@@ -222,10 +222,19 @@ describe("plugin sign-ins", () => {
   it("do not offer the connections of a workspace where the person is a vendor", async () => {
     const s = await setUp();
     await addConnections(s);
+    await db
+      .update(schema.organizationMemberships)
+      .set({ role: "localization_manager" })
+      .where(
+        and(
+          eq(schema.organizationMemberships.userId, s.person.id),
+          eq(schema.organizationMemberships.organizationId, s.organization.id),
+        ),
+      );
     const lists = () =>
       Promise.all([
         listFigmaOauthConsentConnections(s.person.id),
-        listCanvaOauthConsentConnections(s.person.id),
+        listCanvaOauthConsentWorkspaces(s.person.id),
         listSanityOauthConsentConnections(s.person.id),
         listSanityOauthConsentOrganizations(s.person.id),
       ]);

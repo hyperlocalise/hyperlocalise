@@ -11,11 +11,11 @@ Implementation lives in `apps/hyperlocalise-web` (`/api/oauth/canva/*`) and the 
 
 1. Designer chooses **Connect Hyperlocalise** in the Canva app.
 2. Canva opens `{ORIGIN}/api/oauth/canva/authorize` (PKCE, scope `canva`).
-3. Hyperlocalise signs the user in with WorkOS if needed, then shows consent at `/en/connect/canva/oauth` to pick a workspace **Canva connection**.
+3. Hyperlocalise signs the user in with WorkOS if needed, then shows consent at `/en/connect/canva/oauth` to pick a **workspace**. Allow reuses that workspace’s Canva connection or creates the API key and connection when none exists.
 4. Canva exchanges the authorization code at `{ORIGIN}/api/oauth/canva/token` and stores `hl_canva_at_*` tokens.
 5. The app calls `/api/integrations/canva/*` with header `X-Hyperlocalise-Access-Token`.
 
-Create the Canva connection under workspace **Integrations** before consent can list any option.
+The user only needs a workspace where they can manage integrations (`provider_credentials:write`); a Canva connection does not need to exist beforehand.
 
 ## Canva Developer Portal URLs
 

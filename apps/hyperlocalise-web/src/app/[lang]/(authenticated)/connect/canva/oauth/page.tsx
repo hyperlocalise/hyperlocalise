@@ -14,7 +14,7 @@ import { cookies } from "next/headers";
 
 import {
   CANVA_OAUTH_REQUEST_COOKIE,
-  listCanvaOauthConsentConnections,
+  listCanvaOauthConsentWorkspaces,
   parseCanvaOauthAuthorizationRequest,
 } from "@/lib/canva/oauth";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
@@ -32,7 +32,13 @@ export default async function CanvaOauthConsentPage() {
   const authRequest = parseCanvaOauthAuthorizationRequest(
     cookieStore.get(CANVA_OAUTH_REQUEST_COOKIE)?.value ?? "",
   );
-  const connections = await listCanvaOauthConsentConnections(auth.user.localUserId);
+  const workspaces = await listCanvaOauthConsentWorkspaces(auth.user.localUserId);
 
-  return <CanvaOauthConsentContent hasRequest={Boolean(authRequest)} connections={connections} />;
+  return (
+    <CanvaOauthConsentContent
+      hasRequest={Boolean(authRequest)}
+      workspaces={workspaces}
+      defaultOrganizationId={auth.organization.localOrganizationId}
+    />
+  );
 }

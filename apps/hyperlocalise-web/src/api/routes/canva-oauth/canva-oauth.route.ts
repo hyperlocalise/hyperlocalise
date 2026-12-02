@@ -17,7 +17,6 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 
 import { hasCapability } from "@/api/auth/policy";
-import { hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { badRequestResponse } from "@/api/response.schema";
 import {
@@ -31,7 +30,7 @@ import {
   getCanvaOauthRedirectAllowlist,
   isAllowedCanvaOauthRedirectUri,
   isCanvaOauthConfigured,
-  listCanvaOauthConsentConnections,
+  listCanvaOauthConsentWorkspaces,
   parseCanvaOauthAuthorizationRequest,
   refreshCanvaOauthTokens,
   revokeCanvaOauthToken,
@@ -54,13 +53,8 @@ const authorizationQuerySchema = z.object({
   state: z.string().max(512).optional(),
 });
 
-const optionalUuid = z.preprocess(
-  (value) => (value === "" || value === null || value === undefined ? undefined : value),
-  z.string().uuid().optional(),
-);
-
 const consentBodySchema = z.object({
-  connectionId: optionalUuid,
+  organizationId: z.string().uuid(),
 });
 
 const tokenRequestSchema = z.discriminatedUnion("grant_type", [
@@ -240,7 +234,7 @@ export function createCanvaOauthRoutes(): Hono {
             redirectUri: authRequest.redirectUri,
             state: authRequest.state,
             error: "invalid_request",
-            errorDescription: "A Canva connection is required.",
+            errorDescription: "A workspace is required.",
           }),
           302,
         );
@@ -253,27 +247,12 @@ export function createCanvaOauthRoutes(): Hono {
         return c.redirect(signInUrl.toString(), 302);
       }
 
-      const connections = await listCanvaOauthConsentConnections(auth.user.localUserId);
-      const selectedConnection = parsedBody.data.connectionId
-        ? connections.find((candidate) => candidate.connectionId === parsedBody.data.connectionId)
-        : undefined;
+      const workspaces = await listCanvaOauthConsentWorkspaces(auth.user.localUserId);
+      const selectedWorkspace = workspaces.find(
+        (workspace) => workspace.organizationId === parsedBody.data.organizationId,
+      );
 
-      if (selectedConnection && !selectedConnection.enabled) {
-        return c.redirect(
-          buildCanvaOauthRedirect({
-            redirectUri: authRequest.redirectUri,
-            state: authRequest.state,
-            error: "access_denied",
-            errorDescription: "The selected Canva connection is unavailable.",
-          }),
-          302,
-        );
-      }
-
-      const organizationId =
-        selectedConnection?.organizationId ?? auth.organization.localOrganizationId;
-      const writeRole = selectedConnection?.role ?? auth.membership.role;
-      if (!hasCapability(writeRole, "provider_credentials:write")) {
+      if (!selectedWorkspace) {
         return c.redirect(
           buildCanvaOauthRedirect({
             redirectUri: authRequest.redirectUri,
@@ -285,13 +264,12 @@ export function createCanvaOauthRoutes(): Hono {
         );
       }
 
+      const organizationId = selectedWorkspace.organizationId;
+      const writeRole = selectedWorkspace.role;
+
       const ensuredConnection = await ensureCanvaConnection({
         organizationId,
         userId: auth.user.localUserId,
-        connectionId:
-          selectedConnection && selectedConnection.enabled
-            ? selectedConnection.connectionId
-            : undefined,
       });
 
       const hasNativeProjects = await organizationHasNativeProjects(organizationId);
@@ -313,7 +291,7 @@ export function createCanvaOauthRoutes(): Hono {
           organizationId,
           userId: auth.user.localUserId,
           connection: ensuredConnection,
-          grantUserTeamAccess: !hasOrganizationWideProjectAccess(auth),
+          grantUserTeamAccess: !hasCapability(writeRole, "teams:write"),
         });
         if (!bound.ok) {
           const description =

@@ -53,7 +53,7 @@ import {
   CANVA_OAUTH_REQUEST_COOKIE,
   createCanvaOauthAuthorizationRequest,
   digestCanvaOauthToken,
-  listCanvaOauthConsentConnections,
+  listCanvaOauthConsentWorkspaces,
 } from "@/lib/canva/oauth";
 import { env } from "@/lib/env";
 import { db, schema } from "@/lib/database/client";
@@ -108,14 +108,14 @@ async function createConnectedWorkspace() {
   return { auth, created, identity };
 }
 
-async function consentCanvaAuthorizationCode(connectionId: string) {
+async function consentCanvaAuthorizationCode(organizationId: string) {
   const consentResponse = await app.request("http://localhost/api/oauth/canva/consent", {
     method: "POST",
     headers: {
       cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
       "content-type": "application/x-www-form-urlencoded",
     },
-    body: new URLSearchParams({ connectionId }).toString(),
+    body: new URLSearchParams({ organizationId }).toString(),
   });
   const code = new URL(consentResponse.headers.get("location") ?? "").searchParams.get("code");
   expect(code).toBeTruthy();
@@ -138,9 +138,9 @@ async function exchangeCanvaAuthorizationCode(code: string) {
   });
 }
 
-async function issueCanvaOauthTokens(connectionId: string) {
+async function issueCanvaOauthTokens(organizationId: string) {
   const tokenResponse = await exchangeCanvaAuthorizationCode(
-    await consentCanvaAuthorizationCode(connectionId),
+    await consentCanvaAuthorizationCode(organizationId),
   );
   expect(tokenResponse.status).toBe(200);
   return (await tokenResponse.json()) as {
@@ -160,28 +160,43 @@ describe("canvaOauthRoutes", () => {
     await projectFixture.cleanup();
   });
 
-  it("lists unbound Canva connections for OAuth consent", async () => {
+  it("lists write-capable workspaces for OAuth consent", async () => {
     const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
     await apiKeyFixture.authHeadersFor(identity);
     const auth = globalThis.__testApiAuthContext!;
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
-      name: "Canva unbound OAuth key",
-    });
-    const created = await createCanvaConnection({
-      organizationId: auth.organization.localOrganizationId,
-      userId: auth.user.localUserId,
-      displayName: "Unbound Canva OAuth",
-      apiKeyId: apiKey.id,
+
+    const workspaces = await listCanvaOauthConsentWorkspaces(auth.user.localUserId);
+    expect(
+      workspaces.some(
+        (workspace) => workspace.organizationId === auth.organization.localOrganizationId,
+      ),
+    ).toBe(true);
+  });
+
+  it("reuses an existing Canva connection when consent selects the workspace", async () => {
+    const { auth, created } = await createConnectedWorkspace();
+
+    const consentResponse = await app.request("http://localhost/api/oauth/canva/consent", {
+      method: "POST",
+      headers: {
+        cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        organizationId: auth.organization.localOrganizationId,
+      }).toString(),
     });
 
-    const connections = await listCanvaOauthConsentConnections(auth.user.localUserId);
+    expect(consentResponse.status).toBe(302);
     expect(
-      connections.some((connection) => connection.connectionId === created.connection.id),
-    ).toBe(true);
-    expect(
-      connections.find((connection) => connection.connectionId === created.connection.id)
-        ?.projectName,
-    ).toBeNull();
+      new URL(consentResponse.headers.get("location") ?? "").searchParams.get("code"),
+    ).toBeTruthy();
+
+    const connections = await listCanvaConnections({
+      organizationId: auth.organization.localOrganizationId,
+    });
+    expect(connections).toHaveLength(1);
+    expect(connections[0]?.id).toBe(created.connection.id);
   });
 
   it("publishes authorization server metadata", async () => {
@@ -248,7 +263,7 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("issues, refreshes, and revokes Canva OAuth tokens", async () => {
-    const { created } = await createConnectedWorkspace();
+    const { auth, created } = await createConnectedWorkspace();
 
     const consentResponse = await app.request("http://localhost/api/oauth/canva/consent", {
       method: "POST",
@@ -256,7 +271,9 @@ describe("canvaOauthRoutes", () => {
         cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
         "content-type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams({ connectionId: created.connection.id }).toString(),
+      body: new URLSearchParams({
+        organizationId: auth.organization.localOrganizationId,
+      }).toString(),
     });
 
     expect(consentResponse.status).toBe(302);
@@ -367,7 +384,7 @@ describe("canvaOauthRoutes", () => {
 
   it("rejects refresh and access after the member leaves the organization", async () => {
     const { auth, created } = await createConnectedWorkspace();
-    const tokens = await issueCanvaOauthTokens(created.connection.id);
+    const tokens = await issueCanvaOauthTokens(auth.organization.localOrganizationId);
 
     await db
       .delete(schema.organizationMemberships)
@@ -413,8 +430,8 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("does not extend refresh token expiry when rotating tokens", async () => {
-    const { created } = await createConnectedWorkspace();
-    const tokens = await issueCanvaOauthTokens(created.connection.id);
+    const { auth, created } = await createConnectedWorkspace();
+    const tokens = await issueCanvaOauthTokens(auth.organization.localOrganizationId);
 
     const [before] = await db
       .select({ refreshTokenExpiresAt: schema.canvaOauthTokens.refreshTokenExpiresAt })
@@ -453,8 +470,8 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("rejects refresh after the original 90-day lifetime even if expiry was previously slid", async () => {
-    const { created } = await createConnectedWorkspace();
-    const tokens = await issueCanvaOauthTokens(created.connection.id);
+    const { auth, created } = await createConnectedWorkspace();
+    const tokens = await issueCanvaOauthTokens(auth.organization.localOrganizationId);
 
     await db
       .update(schema.canvaOauthTokens)
@@ -481,8 +498,8 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("rejects authorization-code exchange after membership removal", async () => {
-    const { created, identity } = await createConnectedWorkspace();
-    const code = await consentCanvaAuthorizationCode(created.connection.id);
+    const { auth, identity } = await createConnectedWorkspace();
+    const code = await consentCanvaAuthorizationCode(auth.organization.localOrganizationId);
 
     await revokeOrganizationMembershipAccess(db, {
       workosMembershipId: identity.membership.workosMembershipId,
@@ -495,8 +512,8 @@ describe("canvaOauthRoutes", () => {
   });
 
   it("does not leave an unrevoked Canva token when membership is removed during code exchange", async () => {
-    const { auth, created, identity } = await createConnectedWorkspace();
-    const code = await consentCanvaAuthorizationCode(created.connection.id);
+    const { auth, identity } = await createConnectedWorkspace();
+    const code = await consentCanvaAuthorizationCode(auth.organization.localOrganizationId);
 
     const [tokenResponse] = await Promise.all([
       exchangeCanvaAuthorizationCode(code),
@@ -531,7 +548,9 @@ describe("canvaOauthRoutes", () => {
         cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
         "content-type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams().toString(),
+      body: new URLSearchParams({
+        organizationId: auth.organization.localOrganizationId,
+      }).toString(),
     });
 
     expect(firstConsent.status).toBe(302);
@@ -583,27 +602,6 @@ describe("canvaOauthRoutes", () => {
       targetLocales: [],
     });
     expect(created[0]?.sourceLocale).toBe("en-US");
-
-    const secondConsent = await app.request("http://localhost/api/oauth/canva/consent", {
-      method: "POST",
-      headers: {
-        cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
-        "content-type": "application/x-www-form-urlencoded",
-      },
-      body: new URLSearchParams().toString(),
-    });
-
-    expect(secondConsent.status).toBe(302);
-    expect(
-      new URL(secondConsent.headers.get("location") ?? "").searchParams.get("code"),
-    ).toBeTruthy();
-
-    const reused = await listCanvaConnections({
-      organizationId: auth.organization.localOrganizationId,
-    });
-    expect(reused).toHaveLength(1);
-    expect(reused[0]?.id).toBe(created[0]?.id);
-    expect(reused[0]?.projectId).toBe(created[0]?.projectId);
   });
 
   it("does not bind a project when native projects already exist", async () => {
@@ -618,7 +616,9 @@ describe("canvaOauthRoutes", () => {
         cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
         "content-type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams().toString(),
+      body: new URLSearchParams({
+        organizationId: auth.organization.localOrganizationId,
+      }).toString(),
     });
 
     expect(consent.status).toBe(302);
@@ -643,13 +643,17 @@ describe("canvaOauthRoutes", () => {
       return originalHasCapability(role, capability);
     });
 
+    const auth = globalThis.__testApiAuthContext!;
+
     const consent = await app.request("http://localhost/api/oauth/canva/consent", {
       method: "POST",
       headers: {
         cookie: `${CANVA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
         "content-type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams().toString(),
+      body: new URLSearchParams({
+        organizationId: auth.organization.localOrganizationId,
+      }).toString(),
     });
 
     expect(consent.status).toBe(302);
