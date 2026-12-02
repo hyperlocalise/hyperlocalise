@@ -42,12 +42,6 @@ export const canvaOauthConsentMessages = defineMessages({
     id: "RFdKNL90NT",
     description: "Alt text for the Hyperlocalise mark on the Canva OAuth consent page",
   },
-  autoCreateHint: {
-    defaultMessage:
-      "Allow creates or reuses the Canva connection (API key) in the selected workspace. If that workspace has no native projects, Hyperlocalise also creates a default native project bound to that connection.",
-    id: "3JlfRFoiWe",
-    description: "Hint on Canva OAuth consent under the workspace picker",
-  },
   workspaceLabel: {
     defaultMessage: "Workspace",
     id: "8VbiWRUTmS",

@@ -123,9 +123,6 @@ export function CanvaOauthConsentContent({
                 ))}
               </select>
             </label>
-            <p className="text-left text-sm text-muted-foreground">
-              <FormattedMessage {...canvaOauthConsentMessages.autoCreateHint} />
-            </p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="submit">
                 <FormattedMessage {...canvaOauthConsentMessages.allow} />
