@@ -405,6 +405,19 @@ export function QaRunStatus({
       {report.summary.estimationIncomplete ? (
         <QaNotice message={intl.formatMessage(m.qualityEstimateIncomplete)} />
       ) : null}
+      {report.summary.uncheckedSegmentCount ? (
+        <QaNotice
+          message={intl.formatMessage(m.uncheckedSegments, {
+            count: report.summary.uncheckedSegmentCount,
+          })}
+        />
+      ) : null}
+      {report.summary.carryIncomplete ? (
+        <QaNotice message={intl.formatMessage(m.carryIncomplete)} />
+      ) : null}
+      {report.summary.scoreUnavailable ? (
+        <QaNotice message={intl.formatMessage(m.scoreUnavailable)} />
+      ) : null}
       {!report.summary.checkVersion ? <QaNotice message={intl.formatMessage(m.legacy)} /> : null}
     </div>
   );

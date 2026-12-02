@@ -10,11 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, count, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
 import { addAiTokenUsage, trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import type { AiTokenUsage } from "@/lib/billing/usage-control";
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
+import type {
+  TranslationQaScanProgress,
+  TranslationQaSummary,
+} from "@/lib/database/schema/translation-qa";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-model";
@@ -25,10 +29,8 @@ import { emptyTranslationQaSummary } from "./qa-report-store";
 import {
   translationQaCheckTypes,
   type TranslationQaCheckType,
-  type TranslationQaEstimationSummary,
   type TranslationQaRunTrigger,
   type TranslationQaScanScope,
-  type TranslationQaSeverity,
 } from "./types";
 import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
@@ -40,13 +42,11 @@ import {
   qaCheckLevelForLocale,
   qaPolicyForAnyLocale,
   resolveQaPolicy,
-  type QaCheckPolicy,
 } from "./qa-policy";
-import { notifyQaScanFailed, notifyQaScanSucceeded } from "./qa-scan-notifications";
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import { notifyQaScanFailed } from "./qa-scan-notifications";
 import { qaSeverityForMqm } from "./mqm";
-import { countSourceWords, resolveQaScoringPolicy, type TranslationQaQuality } from "./qa-scoring";
-import { effectiveEstimationThreshold, type QaDomain } from "./quality-domains";
+import { countSourceWords } from "./qa-scoring";
+import { effectiveEstimationThreshold } from "./quality-domains";
 import {
   estimateQualityBatch,
   isEstimableSegment,
@@ -66,15 +66,67 @@ import {
   type ScanGuidelineSegment,
 } from "./scan-guideline-check";
 import { QaCliUnavailableError, validateQaPageInSandbox } from "./validate-page-in-sandbox";
+import {
+  driveTranslationQaScan,
+  type TranslationQaEstimatePageResult,
+  type TranslationQaScanOutcome,
+  type TranslationQaScanPageResult,
+  type TranslationQaScanSteps,
+} from "./qa-scan-driver";
+import {
+  carryTranslationQaReviewWork,
+  notifyTranslationQaScanPublished,
+  publishTranslationQaRun,
+  scoreTranslationQaRunForPublish,
+  summarizeTranslationQaEstimates,
+} from "./qa-scan-finalize";
+import {
+  commitTranslationQaScanStep,
+  initialTranslationQaScanProgress,
+  loadTranslationQaScanRun,
+  markTranslationQaScanIncomplete,
+  withUncheckedKeys,
+} from "./qa-scan-progress";
+import {
+  loadNativeQaProject,
+  loadQaScoringPolicy,
+  scopedKeyFilter,
+  scopedLocales,
+  touchTranslationQaRun,
+} from "./qa-scan-shared";
+
+export type {
+  TranslationQaEstimatePageResult,
+  TranslationQaScanPageResult,
+} from "./qa-scan-driver";
 
 const logger = createLogger("translation-qa-scan");
+/** Most keys one page checks. Pages hold fewer when a project has many target languages. */
 export const KEY_PAGE_SIZE = 250;
+/** Fewest keys one page checks, however many languages the project has. */
+const MIN_KEYS_PER_PAGE = 10;
+/**
+ * Segments (keys × languages) one page aims to check, so a page fits in one step's time
+ * whatever the language count. 250 keys × 8 languages is one full page.
+ */
+export const QA_SEGMENTS_PER_PAGE = 2_000;
 const FINDING_INSERT_CHUNK = 100;
-const MAX_SCAN_PAGES = 50_000;
-/** No page progress for this long means the workflow died and the row can be reclaimed. */
-export const STALE_RUNNING_SCAN_MS = 30 * 60 * 1000;
-/** Longest any one finalize carry statement may run before the step fails and retries. */
-const FINALIZE_STATEMENT_TIMEOUT_MS = 2 * 60 * 1000;
+/** Concurrent go-svc calls when a page is checked one segment at a time. */
+const IN_PROCESS_CHECK_CONCURRENCY = 8;
+/**
+ * A page checked one segment at a time publishes without the segments that still fail, up to
+ * this share of the page. Beyond that go-svc is likely down, so the step fails and retries
+ * instead of publishing a hollow result.
+ */
+const MAX_UNCHECKED_SEGMENT_SHARE = 0.1;
+const MIN_UNCHECKED_SEGMENT_ALLOWANCE = 5;
+/**
+ * No progress for this long means the workflow died. Steps advance the heartbeat at every
+ * commit and between guideline batches; the recovery sweep then resumes or fails the run.
+ */
+export const STALE_RUNNING_SCAN_MS = 20 * 60 * 1000;
+/** Attempts per step when a scan runs inline, outside a durable workflow. */
+const INLINE_STEP_ATTEMPTS = 3;
 
 type QaScanKeyRow = {
   translationKeyId: string;
@@ -86,26 +138,15 @@ type QaScanKeyRow = {
   placeholderPatterns: string[] | null;
 };
 
-type NativeQaProject = {
-  id: string;
-  sourceLocale: string;
-  targetLocales: string[];
-};
-
 export type TranslationQaScanResult =
-  | { ok: true; runId: string }
+  | { ok: true; runId: string; leaseId: string }
   | { ok: false; code: "project_not_native" | "scan_in_progress" | "project_not_found" };
 
-export type TranslationQaScanPageResult =
-  | { done: true }
-  | { done: false; afterKeyId: string | null; guidelineBatchOffset?: number };
-
-export type TranslationQaEstimatePageResult =
-  | { done: true }
-  | { done: false; afterTranslationId: string };
-
-/** Pages of quality estimates one scan can take; far above any real project. */
-const MAX_ESTIMATE_PAGES = 100_000;
+/** Keys per page for a project checking this many languages. */
+export function keysPerScanPage(localeCount: number) {
+  const perLocale = Math.floor(QA_SEGMENTS_PER_PAGE / Math.max(localeCount, 1));
+  return Math.min(KEY_PAGE_SIZE, Math.max(MIN_KEYS_PER_PAGE, perLocale));
+}
 
 export async function startTranslationQaScan(input: {
   organizationId: string;
@@ -142,6 +183,7 @@ export async function startTranslationQaScan(input: {
       runId: run.runId,
       organizationId: input.organizationId,
       projectId: input.projectId,
+      leaseId: run.leaseId,
     });
     logger.info(
       { runId: run.runId, projectId: input.projectId, trigger: input.trigger },
@@ -166,6 +208,11 @@ export async function startTranslationQaScan(input: {
   }
 }
 
+/**
+ * Runs a scan inline and waits for it. Used where the caller needs the result at once (a visual
+ * workflow checking its own work). If a step keeps failing the scan pauses, this throws, and the
+ * recovery sweep finishes the run later.
+ */
 export async function runProjectTranslationQaScan(input: {
   organizationId: string;
   projectId: string;
@@ -188,122 +235,284 @@ export async function runProjectTranslationQaScan(input: {
     runId: run.runId,
     organizationId: input.organizationId,
     projectId: input.projectId,
+    leaseId: run.leaseId,
   });
   return run;
+}
+
+async function retrying<T>(step: (attempt: number) => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= INLINE_STEP_ATTEMPTS; attempt += 1) {
+    try {
+      return await step(attempt);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+/** The scan's steps as direct calls, each retried, for scans that run outside a workflow. */
+function inlineTranslationQaScanSteps(input: {
+  runId: string;
+  organizationId: string;
+  projectId: string;
+  leaseId?: string | null;
+}): TranslationQaScanSteps {
+  return {
+    loadProgress: () =>
+      retrying(
+        async () => (await loadTranslationQaScanRun(input.runId, input.leaseId))?.progress ?? null,
+      ),
+    scanPage: (cursor) =>
+      retrying((attempt) => scanTranslationQaPage({ ...input, ...cursor, attempt })),
+    estimatePage: (cursor) =>
+      retrying(() =>
+        estimateTranslationQaQualityPage({
+          ...input,
+          afterTranslationId: cursor.afterTranslationId,
+        }),
+      ),
+    markIncomplete: (update) =>
+      retrying(async () => {
+        await markTranslationQaScanIncomplete({
+          runId: input.runId,
+          leaseId: input.leaseId,
+          ...update,
+        });
+      }),
+    carry: () => retrying(() => carryTranslationQaReviewWork(input)),
+    score: () => retrying(() => scoreTranslationQaRunForPublish(input)),
+    summarizeEstimates: () => retrying(() => summarizeTranslationQaEstimates(input)),
+    publish: () => retrying(() => publishTranslationQaRun(input)),
+    notify: () => notifyTranslationQaScanPublished(input),
+  };
 }
 
 export async function executeTranslationQaScan(input: {
   runId: string;
   organizationId: string;
   projectId: string;
-}) {
+  leaseId?: string | null;
+}): Promise<TranslationQaScanOutcome> {
   logger.info(
     { runId: input.runId, projectId: input.projectId },
     "translation qa scan execute started",
   );
-  let failureCode = "qa_scan_processing_failed";
-  try {
-    let afterKeyId: string | null = null;
-    let guidelineBatchOffset: number | undefined;
-    for (let page = 0; page < MAX_SCAN_PAGES; page += 1) {
-      const result = await scanTranslationQaPage({
-        ...input,
-        afterKeyId,
-        page,
-        guidelineBatchOffset,
-      });
-      if (result.done) {
-        logger.info(
-          { runId: input.runId, projectId: input.projectId, page },
-          "translation qa scan pages finished",
-        );
-        break;
-      }
-      afterKeyId = result.afterKeyId;
-      guidelineBatchOffset = result.guidelineBatchOffset;
-    }
-
-    let afterTranslationId: string | null = null;
-    for (let page = 0; page < MAX_ESTIMATE_PAGES; page += 1) {
-      const result = await estimateTranslationQaQualityPage({ ...input, afterTranslationId });
-      if (result.done) break;
-      afterTranslationId = result.afterTranslationId;
-    }
-
-    failureCode = "qa_scan_finalization_failed";
-    await completeTranslationQaScan(input);
-  } catch (error) {
-    await failTranslationQaRun({
-      runId: input.runId,
-      errorCode: failureCode,
-      errorMessage: error instanceof Error ? error.message : "qa scan failed",
-    });
+  const outcome = await driveTranslationQaScan(inlineTranslationQaScanSteps(input));
+  if (outcome.status === "paused") {
     logger.error(
       {
         runId: input.runId,
         projectId: input.projectId,
-        failureCode,
-        err: serializeErrorForLog(error),
+        phase: outcome.phase,
+        error: outcome.error,
       },
-      "translation qa scan failed",
+      "translation qa scan paused; the recovery sweep resumes it",
     );
-    throw error;
+    throw new Error(outcome.error);
   }
+  logger.info(
+    { runId: input.runId, projectId: input.projectId, status: outcome.status },
+    "translation qa scan execute finished",
+  );
+  return outcome;
+}
+
+/**
+ * Finishes a scan whose checks are done: carries reviewer work, scores, summarises estimates
+ * and publishes. An extra that keeps failing is flagged and the scan still publishes.
+ */
+export async function completeTranslationQaScan(input: {
+  runId: string;
+  organizationId: string;
+  projectId: string;
+  leaseId?: string | null;
+}) {
+  const steps = inlineTranslationQaScanSteps(input);
+  const outcome = await driveTranslationQaScan({
+    ...steps,
+    loadProgress: async () => {
+      const progress = await steps.loadProgress();
+      return progress ? { ...progress, phase: "finalizing" } : null;
+    },
+  });
+  if (outcome.status === "paused") {
+    throw new Error(outcome.error);
+  }
+  return { ok: true as const, alreadyCompleted: outcome.status !== "published" };
 }
 
 function advancePastKeyPage(
   keys: readonly { translationKeyId: string }[],
+  pageSize: number,
 ): TranslationQaScanPageResult {
   const afterKeyId = keys[keys.length - 1]?.translationKeyId ?? null;
-  if (!afterKeyId || keys.length < KEY_PAGE_SIZE) {
+  if (!afterKeyId || keys.length < pageSize) {
     return { done: true };
   }
   return { done: false, afterKeyId };
 }
 
-async function persistGuidelineMarkers(
-  runId: string,
-  markers: { haltCode?: string; incomplete?: boolean; knowledgeSkipped?: boolean },
+function atPageCursor(
+  progress: TranslationQaScanProgress,
+  cursor: { afterKeyId: string | null; guidelineBatchOffset?: number },
 ) {
-  const patch: Record<string, string | boolean> = {};
-  if (markers.haltCode) {
-    patch.guidelineCheckHaltCode = markers.haltCode;
-  }
-  if (markers.incomplete) {
-    patch.guidelineChecksIncomplete = true;
-  }
-  if (markers.knowledgeSkipped) {
-    patch.guidelineKnowledgeSkipped = true;
-  }
-  if (Object.keys(patch).length === 0) {
-    return;
-  }
-  await db.execute(
-    sql`update translation_qa_runs set summary = coalesce(summary, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb
-      where id = ${runId}`,
+  return (
+    progress.phase === "checking" &&
+    (progress.afterKeyId ?? null) === (cursor.afterKeyId ?? null) &&
+    (progress.guidelineBatchOffset ?? null) === (cursor.guidelineBatchOffset ?? null)
   );
 }
 
-async function deleteGuidelineFindingsForBatches(
-  runId: string,
-  batches: readonly ScanGuidelineBatch[],
-) {
-  for (const batch of batches) {
-    const keyIds = [...new Set(batch.segments.map((segment) => segment.translationKeyId))];
-    if (keyIds.length === 0) {
-      continue;
-    }
-    await db
-      .delete(schema.translationQaFindings)
-      .where(
-        and(
-          eq(schema.translationQaFindings.runId, runId),
-          eq(schema.translationQaFindings.checkType, "guideline"),
-          eq(schema.translationQaFindings.targetLocale, batch.targetLocale),
-          inArray(schema.translationQaFindings.translationKeyId, keyIds),
-        ),
-      );
+function pageResultFromProgress(progress: TranslationQaScanProgress): TranslationQaScanPageResult {
+  if (progress.phase !== "checking") {
+    return { done: true };
   }
+  return {
+    done: false,
+    afterKeyId: progress.afterKeyId,
+    ...(progress.guidelineBatchOffset != null
+      ? { guidelineBatchOffset: progress.guidelineBatchOffset }
+      : {}),
+  };
+}
+
+type PageOutcome = {
+  result: TranslationQaScanPageResult;
+  /** Writes the page's findings and returns the run's new summary, in the commit transaction. */
+  write?: (
+    tx: DatabaseTransaction,
+    summary: TranslationQaSummary,
+  ) => Promise<TranslationQaSummary | undefined>;
+  /** Source words of the page's keys; counted once, on the page's rule-check pass. */
+  sourceWords?: number;
+  uncheckedKeyIds?: string[];
+};
+
+/** Commits a page's writes together with the cursor that moves past it. */
+async function commitScanPage(
+  input: {
+    runId: string;
+    leaseId?: string | null;
+    afterKeyId: string | null;
+    guidelineBatchOffset?: number;
+  },
+  outcome: PageOutcome,
+): Promise<TranslationQaScanPageResult> {
+  const committed = await commitTranslationQaScanStep(
+    { runId: input.runId, leaseId: input.leaseId, expect: (p) => atPageCursor(p, input) },
+    async (tx, state) => {
+      const summary = outcome.write ? await outcome.write(tx, state.summary) : undefined;
+      const base = withUncheckedKeysAndWords(state.progress, outcome);
+      const { result } = outcome;
+      const progress: TranslationQaScanProgress = result.done
+        ? {
+            ...base,
+            phase: "estimating",
+            guidelineBatchOffset: undefined,
+            page: base.page + 1,
+            sourceWordsComplete: true,
+            afterTranslationId: null,
+            estimatePage: 0,
+          }
+        : {
+            ...base,
+            afterKeyId: result.afterKeyId,
+            guidelineBatchOffset: result.guidelineBatchOffset,
+            page: base.page + 1,
+          };
+      return { progress, summary, value: undefined };
+    },
+  );
+  if (committed.kind === "stopped") return { done: true, stopped: true };
+  if (committed.kind === "already_committed") return pageResultFromProgress(committed.progress);
+  return outcome.result;
+}
+
+function withUncheckedKeysAndWords(
+  progress: TranslationQaScanProgress & { uncheckedKeyIds?: string[]; uncheckedOverflow?: boolean },
+  outcome: PageOutcome,
+) {
+  const next = withUncheckedKeys(progress, outcome.uncheckedKeyIds ?? []);
+  return { ...next, sourceWordCount: (progress.sourceWordCount ?? 0) + (outcome.sourceWords ?? 0) };
+}
+
+type SegmentCheckResult = Awaited<ReturnType<typeof validateQaPageInSandbox>>[number];
+
+/**
+ * Runs a page's rule checks. The first attempt uses the sandbox QA CLI, which checks the whole
+ * page at once. If the sandbox fails, or this is a retried step, the page is checked one segment
+ * at a time through go-svc, so a segment that breaks the checker costs only that segment. Those
+ * come back as null: the page publishes without them, up to `MAX_UNCHECKED_SEGMENT_SHARE`.
+ */
+async function checkPageSegments(input: {
+  segments: Parameters<typeof validateQaPageInSandbox>[0]["segments"];
+  inProcessSegments: Parameters<typeof validateScanSegment>[0][];
+  policy: Parameters<typeof validateQaPageInSandbox>[0]["policy"];
+  glossaryTerms: Parameters<typeof validateQaPageInSandbox>[0]["glossaryTerms"];
+  acceptedWordsByLocale: Map<string, string[]>;
+  attempt: number;
+  logContext: { runId: string; projectId: string; page?: number };
+}): Promise<Array<SegmentCheckResult | null>> {
+  const log = logger.child(input.logContext);
+  if (input.attempt <= 1) {
+    try {
+      return await validateQaPageInSandbox({
+        policy: input.policy,
+        glossaryTerms: input.glossaryTerms,
+        acceptedWordsByLocale: Object.fromEntries(input.acceptedWordsByLocale),
+        segments: input.segments,
+        logContext: input.logContext,
+      });
+    } catch (error) {
+      if (error instanceof QaCliUnavailableError) {
+        log.warn("QA CLI is not available in sandbox");
+      } else {
+        log.warn(
+          { err: serializeErrorForLog(error), segmentCount: input.segments.length },
+          "translation qa scan page sandbox validate failed; checking one segment at a time",
+        );
+      }
+    }
+  } else {
+    log.info({ attempt: input.attempt }, "translation qa scan page retried one segment at a time");
+  }
+
+  const startedAt = Date.now();
+  const results: Array<SegmentCheckResult | null> = await mapWithConcurrency(
+    input.inProcessSegments.map((segment, index) => ({ segment, index })),
+    IN_PROCESS_CHECK_CONCURRENCY,
+    async ({ segment, index }): Promise<SegmentCheckResult | null> => {
+      try {
+        const { checks, skippedChecks } = await validateScanSegment(
+          segment,
+          input.acceptedWordsByLocale.get(normalizeQaSpellcheckLocale(segment.targetLocale)) ?? [],
+          input.policy,
+        );
+        return { id: String(index), checks, skippedChecks };
+      } catch (error) {
+        log.warn(
+          { err: serializeErrorForLog(error), segmentIndex: index },
+          "translation qa scan segment could not be checked",
+        );
+        return null;
+      }
+    },
+  );
+  const unchecked = results.filter((result) => result === null).length;
+  const allowance = Math.max(
+    MIN_UNCHECKED_SEGMENT_ALLOWANCE,
+    Math.floor(input.inProcessSegments.length * MAX_UNCHECKED_SEGMENT_SHARE),
+  );
+  log.info(
+    { segmentCount: results.length, unchecked, durationMs: Date.now() - startedAt },
+    "translation qa scan page checked one segment at a time",
+  );
+  if (unchecked > allowance) {
+    throw new Error("qa_segment_checks_unavailable");
+  }
+  return results;
 }
 
 export async function scanTranslationQaPage(input: {
@@ -314,6 +523,10 @@ export async function scanTranslationQaPage(input: {
   page?: number;
   /** Set while a key page still has guideline batches left. Omit to validate that page. */
   guidelineBatchOffset?: number;
+  /** The workflow's lease. Undefined skips the lease and cursor checks, for direct callers. */
+  leaseId?: string | null;
+  /** The step's attempt. A retried page skips the sandbox and checks one segment at a time. */
+  attempt?: number;
 }): Promise<TranslationQaScanPageResult> {
   const pageStartedAt = Date.now();
   const checkingGuidelines = input.guidelineBatchOffset != null;
@@ -325,20 +538,30 @@ export async function scanTranslationQaPage(input: {
     hasAfterKeyId: Boolean(input.afterKeyId),
     guidelineBatchOffset: checkingGuidelines ? guidelineBatchOffset : undefined,
   });
-  const run = await loadRunningQaScan(input.runId);
+  const run = await loadTranslationQaScanRun(input.runId, input.leaseId);
   if (!run) {
     pageLog.info("translation qa scan page skipped; run is not running");
-    return { done: true };
+    return { done: true, stopped: true };
+  }
+  if (input.leaseId !== undefined && !atPageCursor(run.progress, input)) {
+    pageLog.info("translation qa scan page already committed");
+    return pageResultFromProgress(run.progress);
   }
 
   const project = await loadNativeQaProject(input);
   if (!project.ok) {
     pageLog.error({ code: project.code }, "translation qa scan page aborted");
-    throw new Error(project.code);
+    await failTranslationQaRun({
+      runId: input.runId,
+      errorCode: project.code,
+      errorMessage: "The project is gone or no longer native.",
+    });
+    return { done: true, stopped: true };
   }
 
   const scope = run.summary.scope;
   const locales = scopedLocales(project.targetLocales, scope);
+  const pageSize = keysPerScanPage(locales.length);
   const keys: QaScanKeyRow[] = await db
     .select({
       translationKeyId: schema.projectTranslationKeys.id,
@@ -364,41 +587,28 @@ export async function scanTranslationQaPage(input: {
       ),
     )
     .orderBy(asc(schema.projectTranslationKeys.id))
-    .limit(KEY_PAGE_SIZE);
+    .limit(pageSize);
 
   if (keys.length === 0) {
     pageLog.info({ keyCount: 0, localeCount: locales.length }, "translation qa scan page empty");
-    return { done: true };
+    return commitScanPage(input, { result: { done: true } });
   }
 
   if (checkingGuidelines && run.summary.guidelineCheckHaltCode) {
-    return advancePastKeyPage(keys);
+    return commitScanPage(input, { result: advancePastKeyPage(keys, pageSize) });
   }
 
   pageLog.info(
     {
       keyCount: keys.length,
       localeCount: locales.length,
+      pageSize,
       guidelineBatchOffset: checkingGuidelines ? guidelineBatchOffset : undefined,
     },
     "translation qa scan page loaded",
   );
 
   const keyIds = keys.map((row) => row.translationKeyId);
-  if (!checkingGuidelines) {
-    await db
-      .delete(schema.translationQaFindings)
-      .where(
-        and(
-          eq(schema.translationQaFindings.runId, input.runId),
-          inArray(schema.translationQaFindings.translationKeyId, keyIds),
-          run.summary.guidelineCheckHaltCode
-            ? ne(schema.translationQaFindings.checkType, "guideline")
-            : undefined,
-        ),
-      );
-  }
-
   const translations =
     locales.length === 0
       ? []
@@ -423,20 +633,21 @@ export async function scanTranslationQaPage(input: {
     translations.map((row) => [`${row.translationKeyId}\0${row.targetLocale}`, row]),
   );
 
-  let pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
-
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   // One pass covers every locale, so it runs a check any locale has on; each finding then
   // takes its own locale's level, or is dropped where that locale turns the check off.
   const policy = qaPolicyForAnyLocale(projectPolicy);
 
-  async function flushFindings() {
-    const rows = applyQaPolicyForLocale(pendingFindings, projectPolicy, (row) => row.targetLocale);
-    pendingFindings = [];
-    if (rows.length === 0) {
-      return;
+  async function insertFindings(
+    tx: DatabaseTransaction,
+    pending: Array<typeof schema.translationQaFindings.$inferInsert>,
+  ) {
+    const rows = applyQaPolicyForLocale(pending, projectPolicy, (row) => row.targetLocale);
+    for (let index = 0; index < rows.length; index += FINDING_INSERT_CHUNK) {
+      await tx
+        .insert(schema.translationQaFindings)
+        .values(rows.slice(index, index + FINDING_INSERT_CHUNK));
     }
-    await db.insert(schema.translationQaFindings).values(rows);
   }
 
   const requests = keys.flatMap((key) => locales.map((targetLocale) => ({ key, targetLocale })));
@@ -469,7 +680,6 @@ export async function scanTranslationQaPage(input: {
       where p.organization_id = ${input.organizationId} and p.project_id = ${input.projectId}
       order by p.priority, w.created_at, w.id`);
     const acceptedWordsByLocale = acceptedSpellcheckWordsByLocale(wordRows.rows);
-    const skippedChecksByLocale: Record<string, string[]> = {};
     const segments = requests.map(({ key, targetLocale }, index) => {
       const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
       return {
@@ -485,58 +695,35 @@ export async function scanTranslationQaPage(input: {
           : {}),
       };
     });
-    let results: Awaited<ReturnType<typeof validateQaPageInSandbox>>;
-    try {
-      results = await validateQaPageInSandbox({
-        policy,
-        glossaryTerms,
-        acceptedWordsByLocale: Object.fromEntries(acceptedWordsByLocale),
-        segments,
-        logContext: {
-          runId: input.runId,
-          projectId: input.projectId,
-          page: input.page,
-        },
-      });
-    } catch (error) {
-      if (!(error instanceof QaCliUnavailableError)) {
-        pageLog.error(
-          { err: serializeErrorForLog(error), segmentCount: segments.length },
-          "translation qa scan page sandbox validate failed",
-        );
-        throw error;
-      }
-      logger.warn(
-        { runId: input.runId, projectId: input.projectId, page: input.page },
-        "QA CLI is not available in sandbox",
-      );
-      const fallbackStartedAt = Date.now();
-      const fallbackSegments = segments.map((segment, index) => ({
+    const results = await checkPageSegments({
+      segments,
+      inProcessSegments: segments.map((segment, index) => ({
         ...segment,
         glossaryTerms,
         messageFormat: requests[index]?.key.messageFormat ?? null,
         placeholderPatterns: requests[index]?.key.placeholderPatterns ?? null,
-      }));
-      results = await mapWithConcurrency(fallbackSegments, 8, async (segment) => {
-        const { checks, skippedChecks } = await validateScanSegment(
-          segment,
-          acceptedWordsByLocale.get(normalizeQaSpellcheckLocale(segment.targetLocale)) ?? [],
-          policy,
-        );
-        return { id: segment.id, checks, skippedChecks };
-      });
-      pageLog.info(
-        {
-          segmentCount: segments.length,
-          durationMs: Date.now() - fallbackStartedAt,
-        },
-        "translation qa scan page used in-process fallback",
-      );
-    }
+      })),
+      policy,
+      glossaryTerms,
+      acceptedWordsByLocale,
+      attempt: input.attempt ?? 1,
+      logContext: { runId: input.runId, projectId: input.projectId, page: input.page },
+    });
+
+    const pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
+    const skippedChecksByLocale: Record<string, string[]> = {};
+    const uncheckedKeyIds = new Set<string>();
+    let uncheckedSegmentCount = 0;
     for (const [index, { key, targetLocale }] of requests.entries()) {
       const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
       const targetText = translation?.text ?? "";
-      const { checks, skippedChecks = [] } = results[index] ?? { checks: [], skippedChecks: [] };
+      const result = results[index];
+      if (result === null) {
+        uncheckedKeyIds.add(key.translationKeyId);
+        uncheckedSegmentCount += 1;
+        continue;
+      }
+      const { checks, skippedChecks = [] } = result ?? { checks: [], skippedChecks: [] };
       if (skippedChecks.length) skippedChecksByLocale[targetLocale] = skippedChecks;
       for (const check of checks) {
         if (!translationQaCheckTypes.includes(check.checkType as TranslationQaCheckType)) {
@@ -560,35 +747,62 @@ export async function scanTranslationQaPage(input: {
           targetText,
           ruleVersion: QA_CHECK_VERSION,
         });
-        if (pendingFindings.length >= FINDING_INSERT_CHUNK) await flushFindings();
       }
     }
-    await flushFindings();
-    await db.execute(sql`update translation_qa_runs set summary = jsonb_set(summary, '{skippedChecksByLocale}',
-      coalesce(summary->'skippedChecksByLocale', '{}'::jsonb) || ${JSON.stringify(skippedChecksByLocale)}::jsonb)
-      where id = ${input.runId}`);
+    const sourceWords = keys.reduce(
+      (total, key) => total + countSourceWords(key.sourceText, project.sourceLocale || "und"),
+      0,
+    );
     const planned = planScanGuidelineBatches(guidelineSegments);
     const guidelineWorkRemains =
       policy.guideline.enabled &&
       !run.summary.guidelineCheckHaltCode &&
       (planned.batches.length > 0 || planned.skippedOversized);
-    await touchTranslationQaRun(input.runId);
+    const result: TranslationQaScanPageResult = guidelineWorkRemains
+      ? { done: false, afterKeyId: input.afterKeyId, guidelineBatchOffset: 0 }
+      : advancePastKeyPage(keys, pageSize);
+    const committed = await commitScanPage(input, {
+      result,
+      sourceWords,
+      uncheckedKeyIds: [...uncheckedKeyIds],
+      write: async (tx, summary) => {
+        await tx
+          .delete(schema.translationQaFindings)
+          .where(
+            and(
+              eq(schema.translationQaFindings.runId, input.runId),
+              inArray(schema.translationQaFindings.translationKeyId, keyIds),
+              summary.guidelineCheckHaltCode
+                ? ne(schema.translationQaFindings.checkType, "guideline")
+                : undefined,
+            ),
+          );
+        await insertFindings(tx, pendingFindings);
+        return {
+          ...summary,
+          skippedChecksByLocale: { ...summary.skippedChecksByLocale, ...skippedChecksByLocale },
+          ...(uncheckedSegmentCount > 0
+            ? {
+                uncheckedSegmentCount: (summary.uncheckedSegmentCount ?? 0) + uncheckedSegmentCount,
+              }
+            : {}),
+        };
+      },
+    });
     pageLog.info(
       {
         keyCount: keys.length,
         localeCount: locales.length,
         segmentCount: segments.length,
-        findingCount: results.reduce((count, result) => count + result.checks.length, 0),
+        findingCount: pendingFindings.length,
+        uncheckedSegmentCount,
         skippedLocaleCount: Object.keys(skippedChecksByLocale).length,
         guidelineWorkRemains,
         durationMs: Date.now() - pageStartedAt,
       },
       "translation qa scan page validated",
     );
-    if (guidelineWorkRemains) {
-      return { done: false, afterKeyId: input.afterKeyId, guidelineBatchOffset: 0 };
-    }
-    return advancePastKeyPage(keys);
+    return committed;
   }
 
   const planned = planScanGuidelineBatches(guidelineSegments);
@@ -596,9 +810,6 @@ export async function scanTranslationQaPage(input: {
     guidelineBatchOffset,
     guidelineBatchOffset + GUIDELINE_BATCHES_PER_STEP,
   );
-  if (slice.length > 0) {
-    await deleteGuidelineFindingsForBatches(input.runId, slice);
-  }
   const guidelineResult = await runScanGuidelineChecks({
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -610,6 +821,7 @@ export async function scanTranslationQaPage(input: {
     maxBatches: GUIDELINE_BATCHES_PER_STEP,
     onBatchComplete: () => touchTranslationQaRun(input.runId),
   });
+  const pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
   for (const row of guidelineResult.findings) {
     pendingFindings.push({
       runId: input.runId,
@@ -631,18 +843,30 @@ export async function scanTranslationQaPage(input: {
       targetText: row.segment.targetText,
       ruleVersion: QA_CHECK_VERSION,
     });
-    if (pendingFindings.length >= FINDING_INSERT_CHUNK) await flushFindings();
   }
-  await flushFindings();
-  await persistGuidelineMarkers(input.runId, {
-    haltCode:
-      !guidelineResult.ok && guidelineResult.haltCode && !run.summary.guidelineCheckHaltCode
-        ? guidelineResult.haltCode
-        : undefined,
-    incomplete: guidelineResult.incomplete,
-    knowledgeSkipped: guidelineResult.knowledgeSkipped,
+  const result: TranslationQaScanPageResult =
+    guidelineResult.nextBatchOffset != null
+      ? {
+          done: false,
+          afterKeyId: input.afterKeyId,
+          guidelineBatchOffset: guidelineResult.nextBatchOffset,
+        }
+      : advancePastKeyPage(keys, pageSize);
+  const committed = await commitScanPage(input, {
+    result,
+    write: async (tx, summary) => {
+      await deleteGuidelineFindingsForBatches(tx, input.runId, slice);
+      await insertFindings(tx, pendingFindings);
+      return {
+        ...summary,
+        ...(!guidelineResult.ok && guidelineResult.haltCode && !summary.guidelineCheckHaltCode
+          ? { guidelineCheckHaltCode: guidelineResult.haltCode }
+          : {}),
+        ...(guidelineResult.incomplete ? { guidelineChecksIncomplete: true } : {}),
+        ...(guidelineResult.knowledgeSkipped ? { guidelineKnowledgeSkipped: true } : {}),
+      };
+    },
   });
-  await touchTranslationQaRun(input.runId);
   pageLog.info(
     {
       keyCount: keys.length,
@@ -656,14 +880,76 @@ export async function scanTranslationQaPage(input: {
     },
     "translation qa scan guideline slice completed",
   );
-  if (guidelineResult.nextBatchOffset != null) {
-    return {
-      done: false,
-      afterKeyId: input.afterKeyId,
-      guidelineBatchOffset: guidelineResult.nextBatchOffset,
-    };
+  return committed;
+}
+
+async function deleteGuidelineFindingsForBatches(
+  tx: DatabaseTransaction,
+  runId: string,
+  batches: readonly ScanGuidelineBatch[],
+) {
+  for (const batch of batches) {
+    const keyIds = [...new Set(batch.segments.map((segment) => segment.translationKeyId))];
+    if (keyIds.length === 0) {
+      continue;
+    }
+    await tx
+      .delete(schema.translationQaFindings)
+      .where(
+        and(
+          eq(schema.translationQaFindings.runId, runId),
+          eq(schema.translationQaFindings.checkType, "guideline"),
+          eq(schema.translationQaFindings.targetLocale, batch.targetLocale),
+          inArray(schema.translationQaFindings.translationKeyId, keyIds),
+        ),
+      );
   }
-  return advancePastKeyPage(keys);
+}
+
+function atEstimateCursor(
+  progress: TranslationQaScanProgress,
+  cursor: { afterTranslationId: string | null },
+) {
+  return (
+    progress.phase === "estimating" &&
+    (progress.afterTranslationId ?? null) === (cursor.afterTranslationId ?? null)
+  );
+}
+
+function estimateResultFromProgress(
+  progress: TranslationQaScanProgress,
+): TranslationQaEstimatePageResult {
+  return progress.phase === "estimating" && progress.afterTranslationId
+    ? { done: false, afterTranslationId: progress.afterTranslationId }
+    : { done: true };
+}
+
+/** Commits an estimate page's writes together with the cursor that moves past it. */
+async function commitEstimatePage(
+  input: { runId: string; leaseId?: string | null; afterTranslationId: string | null },
+  result: TranslationQaEstimatePageResult,
+  write?: (
+    tx: DatabaseTransaction,
+    summary: TranslationQaSummary,
+  ) => Promise<TranslationQaSummary | undefined>,
+): Promise<TranslationQaEstimatePageResult> {
+  const committed = await commitTranslationQaScanStep(
+    { runId: input.runId, leaseId: input.leaseId, expect: (p) => atEstimateCursor(p, input) },
+    async (tx, state) => {
+      const summary = write ? await write(tx, state.summary) : undefined;
+      const progress: TranslationQaScanProgress = result.done
+        ? { ...state.progress, phase: "finalizing", estimatePage: state.progress.estimatePage + 1 }
+        : {
+            ...state.progress,
+            afterTranslationId: result.afterTranslationId,
+            estimatePage: state.progress.estimatePage + 1,
+          };
+      return { progress, summary, value: undefined };
+    },
+  );
+  if (committed.kind === "stopped") return { done: true, stopped: true };
+  if (committed.kind === "already_committed") return estimateResultFromProgress(committed.progress);
+  return result;
 }
 
 /**
@@ -678,17 +964,29 @@ export async function estimateTranslationQaQualityPage(input: {
   organizationId: string;
   projectId: string;
   afterTranslationId: string | null;
+  /** The workflow's lease. Undefined skips the lease and cursor checks, for direct callers. */
+  leaseId?: string | null;
   /** Tests replace the model call. */
   generate?: QeGenerate;
 }): Promise<TranslationQaEstimatePageResult> {
-  const run = await loadRunningQaScan(input.runId);
-  if (!run) return { done: true };
+  const run = await loadTranslationQaScanRun(input.runId, input.leaseId);
+  if (!run) return { done: true, stopped: true };
+  if (input.leaseId !== undefined && !atEstimateCursor(run.progress, input)) {
+    return estimateResultFromProgress(run.progress);
+  }
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   const setting = qaPolicyForAnyLocale(projectPolicy).quality_estimate;
-  if (!setting.enabled) return { done: true };
+  if (!setting.enabled) return commitEstimatePage(input, { done: true });
 
   const project = await loadNativeQaProject(input);
-  if (!project.ok) throw new Error(project.code);
+  if (!project.ok) {
+    await failTranslationQaRun({
+      runId: input.runId,
+      errorCode: project.code,
+      errorMessage: "The project is gone or no longer native.",
+    });
+    return { done: true, stopped: true };
+  }
   const scoringPolicy = await loadQaScoringPolicy(input);
   const threshold = effectiveEstimationThreshold(scoringPolicy);
   const domain = scoringPolicy.domain;
@@ -696,7 +994,7 @@ export async function estimateTranslationQaQualityPage(input: {
   const locales = scopedLocales(project.targetLocales, scope).filter(
     (locale) => qaCheckLevelForLocale(projectPolicy.quality_estimate, locale).enabled,
   );
-  if (locales.length === 0) return { done: true };
+  if (locales.length === 0) return commitEstimatePage(input, { done: true });
 
   const rows = await db
     .select({
@@ -734,7 +1032,7 @@ export async function estimateTranslationQaQualityPage(input: {
     )
     .orderBy(asc(schema.projectTranslations.id))
     .limit(QE_SEGMENTS_PER_STEP);
-  if (rows.length === 0) return { done: true };
+  if (rows.length === 0) return commitEstimatePage(input, { done: true });
 
   const translationIds = rows.map((row) => row.translationId);
   const stored = await db
@@ -835,35 +1133,6 @@ export async function estimateTranslationQaQualityPage(input: {
       runId: input.runId,
     };
   });
-  if (upserts.length > 0) {
-    await db
-      .insert(schema.translationQualityEstimates)
-      .values(upserts)
-      .onConflictDoUpdate({
-        target: schema.translationQualityEstimates.translationId,
-        set: {
-          score: sql`excluded.score`,
-          reason: sql`excluded.reason`,
-          errors: sql`excluded.errors`,
-          sourceHash: sql`excluded.source_hash`,
-          targetHash: sql`excluded.target_hash`,
-          domain: sql`excluded.domain`,
-          estimatorVersion: sql`excluded.estimator_version`,
-          runId: sql`excluded.run_id`,
-          updatedAt: new Date(),
-        },
-      });
-  }
-
-  await db
-    .delete(schema.translationQaFindings)
-    .where(
-      and(
-        eq(schema.translationQaFindings.runId, input.runId),
-        eq(schema.translationQaFindings.checkType, "quality_estimate"),
-        inArray(schema.translationQaFindings.translationId, translationIds),
-      ),
-    );
   // Each MQM error the annotator marked is a finding go-svc scores on its own. A segment scored
   // below the threshold with no marked error gets one finding for the whole segment, scored by
   // the check's penalty.
@@ -911,18 +1180,46 @@ export async function estimateTranslationQaQualityPage(input: {
       });
     }
   }
-  for (let index = 0; index < findings.length; index += FINDING_INSERT_CHUNK) {
-    await db
-      .insert(schema.translationQaFindings)
-      .values(findings.slice(index, index + FINDING_INSERT_CHUNK));
-  }
-  if (incomplete) {
-    await db.execute(
-      sql`update translation_qa_runs set summary = coalesce(summary, '{}'::jsonb) || '{"estimationIncomplete":true}'::jsonb
-        where id = ${input.runId}`,
-    );
-  }
-  await touchTranslationQaRun(input.runId);
+  const last = rows[rows.length - 1]!.translationId;
+  const result: TranslationQaEstimatePageResult =
+    rows.length < QE_SEGMENTS_PER_STEP ? { done: true } : { done: false, afterTranslationId: last };
+  const committed = await commitEstimatePage(input, result, async (tx, summary) => {
+    if (upserts.length > 0) {
+      await tx
+        .insert(schema.translationQualityEstimates)
+        .values(upserts)
+        .onConflictDoUpdate({
+          target: schema.translationQualityEstimates.translationId,
+          set: {
+            score: sql`excluded.score`,
+            reason: sql`excluded.reason`,
+            errors: sql`excluded.errors`,
+            sourceHash: sql`excluded.source_hash`,
+            targetHash: sql`excluded.target_hash`,
+            domain: sql`excluded.domain`,
+            estimatorVersion: sql`excluded.estimator_version`,
+            runId: sql`excluded.run_id`,
+            updatedAt: new Date(),
+          },
+        });
+    }
+
+    await tx
+      .delete(schema.translationQaFindings)
+      .where(
+        and(
+          eq(schema.translationQaFindings.runId, input.runId),
+          eq(schema.translationQaFindings.checkType, "quality_estimate"),
+          inArray(schema.translationQaFindings.translationId, translationIds),
+        ),
+      );
+    for (let index = 0; index < findings.length; index += FINDING_INSERT_CHUNK) {
+      await tx
+        .insert(schema.translationQaFindings)
+        .values(findings.slice(index, index + FINDING_INSERT_CHUNK));
+    }
+    return incomplete ? { ...summary, estimationIncomplete: true } : undefined;
+  });
   logger.info(
     {
       runId: input.runId,
@@ -936,295 +1233,7 @@ export async function estimateTranslationQaQualityPage(input: {
     "translation qa scan quality estimate page completed",
   );
 
-  const last = rows[rows.length - 1]!.translationId;
-  return rows.length < QE_SEGMENTS_PER_STEP
-    ? { done: true }
-    : { done: false, afterTranslationId: last };
-}
-
-export async function completeTranslationQaScan(input: {
-  runId: string;
-  organizationId: string;
-  projectId: string;
-}) {
-  const run = await loadRunningQaScan(input.runId);
-  if (!run) {
-    logger.info(
-      { runId: input.runId, projectId: input.projectId },
-      "translation qa scan already completed",
-    );
-    return { ok: true as const, alreadyCompleted: true as const };
-  }
-
-  logger.info(
-    { runId: input.runId, projectId: input.projectId },
-    "translation qa scan finalization started",
-  );
-
-  const project = await loadNativeQaProject(input);
-  if (!project.ok) {
-    throw new Error(project.code);
-  }
-
-  const scope = run.summary.scope;
-  const locales = scopedLocales(project.targetLocales, scope);
-  const [keyCountRow] = await db
-    .select({ value: count() })
-    .from(schema.projectTranslationKeys)
-    .where(
-      and(
-        eq(schema.projectTranslationKeys.organizationId, input.organizationId),
-        eq(schema.projectTranslationKeys.projectId, input.projectId),
-        eq(schema.projectTranslationKeys.isHidden, false),
-        scopedKeyFilter(scope),
-      ),
-    );
-
-  // Carry reviewers' work from earlier scans onto this one. Each statement starts from this
-  // run's findings (or the project's open reviewer findings) and looks up earlier matches by
-  // segment and check through the partial indexes on `translation_qa_findings`, so the cost
-  // follows the size of this run rather than the project's whole scan history. One transaction
-  // keeps a retried step from carrying twice, and the timeout stops a slow plan from pinning
-  // the database: the step fails and the workflow retries it.
-  await db.transaction(async (tx) => {
-    await tx.execute(sql.raw(`set local statement_timeout = ${FINALIZE_STATEMENT_TIMEOUT_MS}`));
-
-    // Errors a reviewer marked by hand carry into this scan while the source and translation
-    // are unchanged. Once either changes the error is not copied, so the resolve step below
-    // closes it and the segment goes back to the review queue.
-    await tx.execute(sql`insert into translation_qa_findings (run_id, organization_id, project_id,
-          translation_key_id, translation_id, source_path, key, target_locale, check_type, severity,
-          category, message, related_tokens, source_text, target_text, rule_version, origin,
-          mqm_dimension, mqm_subcategory, mqm_severity, span_start, span_end, classified_by_user_id,
-          classified_at)
-        select distinct on (old.translation_key_id, old.target_locale, old.message, old.span_start,
-            old.span_end, old.rule_version)
-          ${input.runId}, old.organization_id, old.project_id, old.translation_key_id, t.id,
-          old.source_path, old.key, old.target_locale, old.check_type, old.severity, old.category,
-          old.message, old.related_tokens, old.source_text, old.target_text, old.rule_version,
-          old.origin, old.mqm_dimension, old.mqm_subcategory, old.mqm_severity, old.span_start,
-          old.span_end, old.classified_by_user_id, old.classified_at
-        from translation_qa_findings old
-        join project_translation_keys k on k.id = old.translation_key_id and k.is_hidden = false
-        join project_translations t on t.translation_key_id = old.translation_key_id
-          and t.target_locale = old.target_locale
-        where old.project_id = ${input.projectId} and old.status = 'open'
-        and old.organization_id = ${input.organizationId}
-        and old.run_id <> ${input.runId} and old.origin = 'reviewer'
-        and k.source_text = old.source_text and t.text = old.target_text
-        and ${JSON.stringify(locales)}::jsonb ? old.target_locale
-        and ${scopedFindingFilter(scope)}
-        and not exists (select 1 from translation_qa_findings cur
-          where cur.run_id = ${input.runId} and cur.translation_key_id = old.translation_key_id
-          and cur.target_locale = old.target_locale and cur.check_type = old.check_type
-          and cur.origin = 'reviewer' and cur.message = old.message
-          and cur.rule_version = old.rule_version
-          and cur.span_start is not distinct from old.span_start
-          and cur.span_end is not distinct from old.span_end)
-        order by old.translation_key_id, old.target_locale, old.message, old.span_start,
-          old.span_end, old.rule_version, old.created_at desc`);
-
-    // A reviewer's MQM reclassification carries like an exception: only for the exact text,
-    // rule version, diagnostic and span. The latest classification of that match wins.
-    await tx.execute(sql`update translation_qa_findings f set mqm_dimension = previous.mqm_dimension,
-        mqm_subcategory = previous.mqm_subcategory, mqm_severity = previous.mqm_severity,
-        severity = case when f.origin = 'automatic' then f.severity else previous.severity end,
-        classified_by_user_id = previous.classified_by_user_id,
-        classified_at = previous.classified_at
-      from (
-        select cur.id, p.mqm_dimension, p.mqm_subcategory, p.mqm_severity, p.severity,
-          p.classified_by_user_id, p.classified_at
-        from translation_qa_findings cur
-        cross join lateral (
-          select p.mqm_dimension, p.mqm_subcategory, p.mqm_severity, p.severity,
-            p.classified_by_user_id, p.classified_at
-          from translation_qa_findings p
-          where p.project_id = cur.project_id and p.classified_at is not null
-          and p.translation_key_id = cur.translation_key_id
-          and p.target_locale = cur.target_locale and p.check_type = cur.check_type
-          and p.run_id <> cur.run_id and p.organization_id = cur.organization_id
-          and p.message = cur.message and p.source_text = cur.source_text
-          and p.target_text = cur.target_text and p.rule_version = cur.rule_version
-          and p.span_start is not distinct from cur.span_start
-          and p.span_end is not distinct from cur.span_end
-          order by p.classified_at desc
-          limit 1
-        ) p
-        where cur.run_id = ${input.runId} and cur.classified_at is null
-      ) previous
-      where f.id = previous.id`);
-
-    // Carry exceptions only for the exact text, rule version and diagnostic. A changed
-    // translation or rule automatically returns to the review queue. This runs before the
-    // counts so the quality score leaves out findings a reviewer already ignored.
-    await tx.execute(sql`update translation_qa_findings f set status = 'ignored',
-        ignore_reason = previous.ignore_reason, reviewed_at = previous.reviewed_at,
-        reviewed_by_user_id = previous.reviewed_by_user_id
-      from (
-        select cur.id, p.ignore_reason, p.reviewed_at, p.reviewed_by_user_id
-        from translation_qa_findings cur
-        cross join lateral (
-          select p.ignore_reason, p.reviewed_at, p.reviewed_by_user_id
-          from translation_qa_findings p
-          where p.project_id = cur.project_id and p.status = 'ignored'
-          and p.translation_key_id = cur.translation_key_id
-          and p.target_locale = cur.target_locale and p.check_type = cur.check_type
-          and p.run_id <> cur.run_id and p.organization_id = cur.organization_id
-          and p.message = cur.message and p.source_text = cur.source_text
-          and p.target_text = cur.target_text and p.rule_version = cur.rule_version
-          and p.span_start is not distinct from cur.span_start
-          and p.span_end is not distinct from cur.span_end
-          order by p.reviewed_at desc nulls last
-          limit 1
-        ) p
-        where cur.run_id = ${input.runId} and cur.status <> 'ignored'
-      ) previous
-      where f.id = previous.id`);
-  });
-
-  const findingRows = await db
-    .select({
-      checkType: schema.translationQaFindings.checkType,
-      severity: schema.translationQaFindings.severity,
-      targetLocale: schema.translationQaFindings.targetLocale,
-      status: schema.translationQaFindings.status,
-    })
-    .from(schema.translationQaFindings)
-    .where(eq(schema.translationQaFindings.runId, input.runId));
-
-  const scoringPolicy = await loadQaScoringPolicy(input);
-  const quality = scoringPolicy.enabled
-    ? await scoreTranslationQaRun({
-        runId: input.runId,
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        sourceLocale: project.sourceLocale,
-        scope,
-        locales,
-      })
-    : undefined;
-  const estimation = qaPolicyForAnyLocale(resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY))
-    .quality_estimate.enabled
-    ? await summarizeQualityEstimates({
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        scope,
-        locales,
-        domain: scoringPolicy.domain,
-        threshold: effectiveEstimationThreshold(scoringPolicy),
-      })
-    : undefined;
-
-  const byCheckType: Partial<Record<TranslationQaCheckType, number>> = {};
-  const bySeverity: Partial<Record<TranslationQaSeverity, number>> = {};
-  const byLocale: Record<string, number> = {};
-  let errorCount = 0;
-  let warningCount = 0;
-
-  for (const row of findingRows) {
-    const checkType = row.checkType as TranslationQaCheckType;
-    const severity = row.severity as TranslationQaSeverity;
-    byCheckType[checkType] = (byCheckType[checkType] ?? 0) + 1;
-    bySeverity[severity] = (bySeverity[severity] ?? 0) + 1;
-    byLocale[row.targetLocale] = (byLocale[row.targetLocale] ?? 0) + 1;
-    if (severity === "error") {
-      errorCount += 1;
-    } else {
-      warningCount += 1;
-    }
-  }
-
-  const completedAt = new Date();
-  const updated = await db
-    .update(schema.translationQaRuns)
-    .set({
-      status: "succeeded",
-      segmentCount: (keyCountRow?.value ?? 0) * locales.length,
-      findingCount: findingRows.length,
-      errorCount,
-      warningCount,
-      summary: {
-        byCheckType,
-        bySeverity,
-        byLocale,
-        checkVersion: QA_CHECK_VERSION,
-        skippedChecksByLocale: run.summary.skippedChecksByLocale ?? {},
-        guidelineCheckHaltCode: run.summary.guidelineCheckHaltCode,
-        guidelineChecksIncomplete: run.summary.guidelineChecksIncomplete,
-        guidelineKnowledgeSkipped: run.summary.guidelineKnowledgeSkipped,
-        ...(quality ? { quality } : {}),
-        ...(estimation ? { estimation } : {}),
-        ...(run.summary.estimationIncomplete ? { estimationIncomplete: true } : {}),
-        ...(scoringPolicy.domain !== "general" ? { qualityDomain: scoringPolicy.domain } : {}),
-        ...(scope ? { scope } : {}),
-      },
-      completedAt,
-    })
-    .where(
-      and(
-        eq(schema.translationQaRuns.id, input.runId),
-        eq(schema.translationQaRuns.status, "running"),
-      ),
-    )
-    .returning({ id: schema.translationQaRuns.id });
-
-  if (updated.length === 0) {
-    return { ok: true as const, alreadyCompleted: true as const };
-  }
-
-  // Older snapshots become fixed only after this run rechecked that check and
-  // no longer finds it. Disabled policy checks were not rechecked, including
-  // spelling turned off in policy. Skipped spelling was not rechecked either.
-  // A guideline halt, a skipped batch, or a page that did not call the checker
-  // because Knowledge was off leaves previous guideline findings open.
-  const disabledCheckTypes = disabledQaCheckTypes(run.checkPolicy);
-  const guidelineUnchecked = Boolean(
-    run.summary.guidelineCheckHaltCode ||
-    run.summary.guidelineChecksIncomplete ||
-    run.summary.guidelineKnowledgeSkipped,
-  );
-  await db.execute(sql`update translation_qa_findings old set status = 'resolved', reviewed_at = ${completedAt}
-      where old.organization_id = ${input.organizationId} and old.project_id = ${input.projectId}
-      and old.run_id <> ${input.runId} and old.status = 'open'
-      and not (${JSON.stringify(disabledCheckTypes)}::jsonb ? old.check_type)
-      and not (old.check_type = 'spelling' and ${JSON.stringify(run.summary.skippedChecksByLocale ?? {})}::jsonb ? old.target_locale)
-      and not (old.check_type = 'guideline' and ${guidelineUnchecked})
-      and not (old.check_type = 'quality_estimate' and ${Boolean(run.summary.estimationIncomplete)})
-      and ${scopedFindingFilter(scope)}
-      and not exists (select 1 from translation_qa_findings current
-          where current.run_id = ${input.runId} and current.translation_key_id = old.translation_key_id
-          and current.target_locale = old.target_locale and current.check_type = old.check_type)`);
-  // A narrowed scan is a workflow's check of its own work, not the project's scheduled scan: it
-  // neither resets the schedule nor alerts QA managers.
-  if (scope) {
-    logger.info(
-      { runId: input.runId, projectId: input.projectId, findingCount: findingRows.length },
-      "scoped translation qa scan completed",
-    );
-    return { ok: true as const, alreadyCompleted: false as const };
-  }
-  await db
-    .update(schema.projects)
-    .set({ qaScanLastRunAt: completedAt })
-    .where(
-      and(
-        eq(schema.projects.organizationId, input.organizationId),
-        eq(schema.projects.id, input.projectId),
-      ),
-    );
-
-  logger.info(
-    {
-      runId: input.runId,
-      projectId: input.projectId,
-      segmentCount: (keyCountRow?.value ?? 0) * locales.length,
-      findingCount: findingRows.length,
-    },
-    "translation qa scan completed",
-  );
-  await notifyQaScanSucceeded(input.runId);
-
-  return { ok: true as const, alreadyCompleted: false as const };
+  return committed;
 }
 
 export async function failTranslationQaRun(input: {
@@ -1359,6 +1368,8 @@ export async function claimTranslationQaRun(input: {
         trigger: input.trigger,
         checkPolicy: projectPolicy?.policy ?? DEFAULT_QA_POLICY,
         status: "running",
+        leaseId: crypto.randomUUID(),
+        progress: initialTranslationQaScanProgress(),
         createdByUserId: input.createdByUserId ?? null,
         summary: {
           ...emptyTranslationQaSummary(),
@@ -1366,274 +1377,18 @@ export async function claimTranslationQaRun(input: {
         },
         startedAt: new Date(),
       })
-      .returning({ id: schema.translationQaRuns.id });
+      .returning({ id: schema.translationQaRuns.id, leaseId: schema.translationQaRuns.leaseId });
 
     if (!run) {
       return { ok: false, code: "project_not_found" };
     }
-    return { ok: true, runId: run.id };
+    return { ok: true, runId: run.id, leaseId: run.leaseId! };
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { ok: false, code: "scan_in_progress" };
     }
     throw error;
   }
-}
-
-async function loadNativeQaProject(input: {
-  organizationId: string;
-  projectId: string;
-}): Promise<
-  ({ ok: true } & NativeQaProject) | { ok: false; code: "project_not_native" | "project_not_found" }
-> {
-  const [project] = await db
-    .select({
-      id: schema.projects.id,
-      source: schema.projects.source,
-      sourceLocale: schema.projects.sourceLocale,
-      targetLocales: schema.projects.targetLocales,
-    })
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.organizationId, input.organizationId),
-        eq(schema.projects.id, input.projectId),
-      ),
-    )
-    .limit(1);
-
-  if (!project) {
-    return { ok: false, code: "project_not_found" };
-  }
-  if (project.source !== "native") {
-    return { ok: false, code: "project_not_native" };
-  }
-  return {
-    ok: true,
-    id: project.id,
-    sourceLocale: project.sourceLocale ?? "",
-    targetLocales: project.targetLocales,
-  };
-}
-
-async function loadRunningQaScan(runId: string) {
-  const [run] = await db
-    .select({
-      id: schema.translationQaRuns.id,
-      summary: schema.translationQaRuns.summary,
-      checkPolicy: schema.translationQaRuns.checkPolicy,
-    })
-    .from(schema.translationQaRuns)
-    .where(
-      and(eq(schema.translationQaRuns.id, runId), eq(schema.translationQaRuns.status, "running")),
-    )
-    .limit(1);
-  return run ?? null;
-}
-
-async function touchTranslationQaRun(runId: string) {
-  await db
-    .update(schema.translationQaRuns)
-    .set({ updatedAt: new Date() })
-    .where(
-      and(eq(schema.translationQaRuns.id, runId), eq(schema.translationQaRuns.status, "running")),
-    );
-}
-
-/** The project's target locales a scan checks: all of them, or those its scope names. */
-function scopedLocales(
-  projectLocales: readonly string[],
-  scope: TranslationQaScanScope | undefined,
-) {
-  const locales = uniqueSortedLocales(projectLocales);
-  if (!scope?.targetLocales || scope.targetLocales.length === 0) return locales;
-  const wanted = new Set(scope.targetLocales);
-  return locales.filter((locale) => wanted.has(locale));
-}
-
-async function loadQaScoringPolicy(input: { organizationId: string; projectId: string }) {
-  const [projectRow] = await db
-    .select({ policy: schema.projects.qaScoringPolicy })
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.organizationId, input.organizationId),
-        eq(schema.projects.id, input.projectId),
-      ),
-    )
-    .limit(1);
-  return resolveQaScoringPolicy(projectRow?.policy);
-}
-
-/** Keys read per query when counting source words. */
-const WORD_COUNT_PAGE_SIZE = 2_000;
-
-/**
- * MQM score for a finished run, or undefined when the project does not score translations.
- * go-svc scores the run's findings; the web app counts the words, since only it segments
- * Chinese, Japanese and Thai text. Source words of the checked, visible keys count once per
- * checked locale, with the source locale's rules; see `countSourceWords`. A go-svc failure
- * throws so the workflow step retries.
- */
-async function scoreTranslationQaRun(input: {
-  runId: string;
-  organizationId: string;
-  projectId: string;
-  sourceLocale: string;
-  scope: TranslationQaScanScope | undefined;
-  locales: readonly string[];
-}): Promise<TranslationQaQuality | undefined> {
-  let sourceWords = 0;
-  let afterKeyId: string | null = null;
-  for (;;) {
-    const keys: Array<{ id: string; sourceText: string }> = await db
-      .select({
-        id: schema.projectTranslationKeys.id,
-        sourceText: schema.projectTranslationKeys.sourceText,
-      })
-      .from(schema.projectTranslationKeys)
-      .where(
-        and(
-          eq(schema.projectTranslationKeys.organizationId, input.organizationId),
-          eq(schema.projectTranslationKeys.projectId, input.projectId),
-          eq(schema.projectTranslationKeys.isHidden, false),
-          scopedKeyFilter(input.scope),
-          afterKeyId ? gt(schema.projectTranslationKeys.id, afterKeyId) : undefined,
-        ),
-      )
-      .orderBy(asc(schema.projectTranslationKeys.id))
-      .limit(WORD_COUNT_PAGE_SIZE);
-    for (const key of keys) {
-      sourceWords += countSourceWords(key.sourceText, input.sourceLocale || "und");
-    }
-    if (keys.length < WORD_COUNT_PAGE_SIZE) break;
-    afterKeyId = keys[keys.length - 1]!.id;
-  }
-  const { quality } = await createGoSvcServerClient().qaReport.score({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    runId: input.runId,
-    wordCountByLocale: Object.fromEntries(input.locales.map((locale) => [locale, sourceWords])),
-  });
-  return quality ?? undefined;
-}
-
-function roundAverage(value: number | null) {
-  return value == null ? null : Math.round(value * 10) / 10;
-}
-
-/**
- * Current estimates of the run's translated segments: those whose stored score is for the
- * same source text, translation, domain and estimator version.
- */
-async function summarizeQualityEstimates(input: {
-  organizationId: string;
-  projectId: string;
-  scope: TranslationQaScanScope | undefined;
-  locales: readonly string[];
-  domain: QaDomain;
-  threshold: number;
-}): Promise<TranslationQaEstimationSummary> {
-  const t = schema.projectTranslations;
-  const k = schema.projectTranslationKeys;
-  const e = schema.translationQualityEstimates;
-  const rows =
-    input.locales.length === 0
-      ? []
-      : await db
-          .select({
-            locale: t.targetLocale,
-            segmentCount: sql<number>`count(*)::int`,
-            estimatedCount: sql<number>`count(${e.id})::int`,
-            scoreSum: sql<number>`coalesce(sum(${e.score}), 0)::int`,
-            belowThresholdCount: sql<number>`(count(*) filter (where ${e.score} < ${input.threshold}))::int`,
-          })
-          .from(t)
-          .innerJoin(k, eq(t.translationKeyId, k.id))
-          .leftJoin(
-            e,
-            and(
-              eq(e.translationId, t.id),
-              sql`${e.sourceHash} = md5(${k.sourceText})`,
-              sql`${e.targetHash} = md5(${t.text})`,
-              eq(e.domain, input.domain),
-              eq(e.estimatorVersion, QUALITY_ESTIMATOR_VERSION),
-            ),
-          )
-          .where(
-            and(
-              eq(t.organizationId, input.organizationId),
-              eq(t.projectId, input.projectId),
-              eq(k.isHidden, false),
-              inArray(t.targetLocale, [...input.locales]),
-              sql`btrim(${t.text}) <> ''`,
-              scopedKeyFilter(input.scope),
-            ),
-          )
-          .groupBy(t.targetLocale);
-
-  const byLocale: TranslationQaEstimationSummary["byLocale"] = {};
-  let segmentCount = 0;
-  let estimatedCount = 0;
-  let scoreSum = 0;
-  let belowThresholdCount = 0;
-  for (const row of rows.toSorted((a, b) => a.locale.localeCompare(b.locale))) {
-    byLocale[row.locale] = {
-      segmentCount: row.segmentCount,
-      estimatedCount: row.estimatedCount,
-      averageScore: roundAverage(row.estimatedCount ? row.scoreSum / row.estimatedCount : null),
-      belowThresholdCount: row.belowThresholdCount,
-    };
-    segmentCount += row.segmentCount;
-    estimatedCount += row.estimatedCount;
-    scoreSum += row.scoreSum;
-    belowThresholdCount += row.belowThresholdCount;
-  }
-  return {
-    threshold: input.threshold,
-    domain: input.domain,
-    segmentCount,
-    estimatedCount,
-    averageScore: roundAverage(estimatedCount ? scoreSum / estimatedCount : null),
-    belowThresholdCount,
-    byLocale,
-  };
-}
-
-function scopedKeyFilter(scope: TranslationQaScanScope | undefined) {
-  return scope?.repositorySourceFileId
-    ? eq(schema.projectTranslationKeys.repositorySourceFileId, scope.repositorySourceFileId)
-    : undefined;
-}
-
-/**
- * Keeps a scoped scan from resolving findings it did not recheck: those of other files or
- * languages stay open. Reads the `old` alias of the resolve query in `completeTranslationQaScan`.
- */
-function scopedFindingFilter(scope: TranslationQaScanScope | undefined) {
-  const conditions = [sql`true`];
-  if (scope?.targetLocales && scope.targetLocales.length > 0) {
-    conditions.push(
-      sql`old.target_locale in (${sql.join(
-        scope.targetLocales.map((locale) => sql`${locale}`),
-        sql`, `,
-      )})`,
-    );
-  }
-  if (scope?.repositorySourceFileId) {
-    conditions.push(sql`old.translation_key_id in (select k.id from project_translation_keys k
-        where k.repository_source_file_id = ${scope.repositorySourceFileId})`);
-  }
-  return sql.join(conditions, sql` and `);
-}
-
-function uniqueSortedLocales(locales: readonly string[]) {
-  return [...new Set(locales)].toSorted();
-}
-
-function disabledQaCheckTypes(policy: QaCheckPolicy | null | undefined) {
-  const resolved = qaPolicyForAnyLocale(resolveQaPolicy(policy));
-  return translationQaCheckTypes.filter((checkType) => !resolved[checkType].enabled);
 }
 
 function normalizeQaSpellcheckLocale(locale: string) {

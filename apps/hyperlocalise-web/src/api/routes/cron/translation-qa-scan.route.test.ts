@@ -20,6 +20,11 @@ const runDueTranslationQaScansMock = vi.fn(async () => ({
   failed: 0,
   skipped: 0,
 }));
+const runTranslationQaRecoveryMock = vi.fn(async () => ({
+  stale: { resumed: 1, failed: 0 },
+  resolves: { resolved: 0 },
+  purge: { deleted: 0 },
+}));
 
 async function createClient(input?: { cronSecret?: string | null }) {
   const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
@@ -27,6 +32,9 @@ async function createClient(input?: { cronSecret?: string | null }) {
   vi.resetModules();
   vi.doMock("@/lib/qa/schedule-due-qa-scans", () => ({
     runDueTranslationQaScans: runDueTranslationQaScansMock,
+  }));
+  vi.doMock("@/lib/qa/qa-scan-recovery", () => ({
+    runTranslationQaRecovery: runTranslationQaRecoveryMock,
   }));
   vi.doMock("@/lib/env", () => ({
     env: {
@@ -43,6 +51,8 @@ describe("translation QA scan cron route", () => {
   afterEach(() => {
     vi.resetModules();
     vi.doUnmock("@/lib/qa/schedule-due-qa-scans");
+    vi.doUnmock("@/lib/qa/qa-scan-recovery");
+    runTranslationQaRecoveryMock.mockClear();
     vi.doUnmock("@/lib/env");
     runDueTranslationQaScansMock.mockClear();
   });
@@ -62,7 +72,7 @@ describe("translation QA scan cron route", () => {
     expect(response.status).toBe(503);
   });
 
-  it("runs due scans when authorized", async () => {
+  it("runs the recovery sweep, then due scans, when authorized", async () => {
     const client = await createClient();
     const response = await client.index.$get(
       {},
@@ -78,7 +88,13 @@ describe("translation QA scan cron route", () => {
         failed: 0,
         skipped: 0,
       },
+      recovery: {
+        stale: { resumed: 1, failed: 0 },
+        resolves: { resolved: 0 },
+        purge: { deleted: 0 },
+      },
     });
+    expect(runTranslationQaRecoveryMock).toHaveBeenCalledWith({ queue: expect.any(Object) });
     expect(runDueTranslationQaScansMock).toHaveBeenCalledWith({
       limit: 10,
       queue: expect.any(Object),

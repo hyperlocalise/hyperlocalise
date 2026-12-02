@@ -12,77 +12,47 @@
  */
 import { getWorkflowMetadata } from "workflow";
 
+import { driveTranslationQaScan } from "@/lib/qa/qa-scan-driver";
 import type { TranslationQaScanEventData } from "@/lib/workflow/types";
 
 import {
-  completeTranslationQaScanStep,
+  carryTranslationQaReviewStep,
   estimateTranslationQaQualityStep,
-  failTranslationQaScanStep,
+  loadTranslationQaScanProgressStep,
+  markTranslationQaScanIncompleteStep,
+  notifyTranslationQaScanPublishedStep,
+  publishTranslationQaRunStep,
   scanTranslationQaPageStep,
+  scoreTranslationQaRunStep,
+  summarizeTranslationQaEstimatesStep,
 } from "./steps/translation-qa-scan";
 
-const MAX_SCAN_PAGES = 50_000;
-const MAX_ESTIMATE_PAGES = 100_000;
-
-function formatExecutionError(error: unknown) {
-  return error instanceof Error ? error.message : "translation qa scan failed";
-}
-
+/**
+ * Runs one QA scan. `driveTranslationQaScan` holds the rules: the rule checks are the result,
+ * the extras degrade to flags, and a step that keeps failing pauses the scan for the recovery
+ * sweep to resume instead of failing it. This workflow started fresh or resumed; it continues
+ * from the run's saved progress either way.
+ */
 export async function translationQaScanWorkflow(event: TranslationQaScanEventData) {
   "use workflow";
 
   const { workflowRunId } = getWorkflowMetadata();
-  let failureCode = "qa_scan_processing_failed";
-
-  try {
-    let afterKeyId: string | null = null;
-    let guidelineBatchOffset: number | undefined;
-    for (let page = 0; page < MAX_SCAN_PAGES; page += 1) {
-      const result = await scanTranslationQaPageStep({
-        runId: event.runId,
-        organizationId: event.organizationId,
-        projectId: event.projectId,
-        afterKeyId,
-        page,
-        guidelineBatchOffset,
-      });
-      if (result.done) {
-        break;
-      }
-      afterKeyId = result.afterKeyId;
-      guidelineBatchOffset = result.guidelineBatchOffset;
-    }
-
-    let afterTranslationId: string | null = null;
-    for (let page = 0; page < MAX_ESTIMATE_PAGES; page += 1) {
-      const result = await estimateTranslationQaQualityStep({
-        runId: event.runId,
-        organizationId: event.organizationId,
-        projectId: event.projectId,
-        afterTranslationId,
-        page,
-      });
-      if (result.done) {
-        break;
-      }
-      afterTranslationId = result.afterTranslationId;
-    }
-
-    failureCode = "qa_scan_finalization_failed";
-    const completed = await completeTranslationQaScanStep(event);
-    return { ...completed, workflowRunId };
-  } catch (error) {
-    await failTranslationQaScanStep({
-      runId: event.runId,
-      projectId: event.projectId,
-      errorCode: failureCode,
-      errorMessage: formatExecutionError(error),
-      errorType: error instanceof Error ? error.name : typeof error,
-    });
-    return {
-      ok: false as const,
-      code: failureCode,
-      workflowRunId,
-    };
-  }
+  const scan = {
+    runId: event.runId,
+    organizationId: event.organizationId,
+    projectId: event.projectId,
+    leaseId: event.leaseId,
+  };
+  const outcome = await driveTranslationQaScan({
+    loadProgress: () => loadTranslationQaScanProgressStep(scan),
+    scanPage: (cursor) => scanTranslationQaPageStep({ ...scan, ...cursor }),
+    estimatePage: (cursor) => estimateTranslationQaQualityStep({ ...scan, ...cursor }),
+    markIncomplete: (update) => markTranslationQaScanIncompleteStep({ ...scan, ...update }),
+    carry: () => carryTranslationQaReviewStep(scan),
+    score: () => scoreTranslationQaRunStep(scan),
+    summarizeEstimates: () => summarizeTranslationQaEstimatesStep(scan),
+    publish: () => publishTranslationQaRunStep(scan),
+    notify: () => notifyTranslationQaScanPublishedStep(scan),
+  });
+  return { ...outcome, workflowRunId };
 }

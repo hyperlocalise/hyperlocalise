@@ -36,10 +36,13 @@ from translation_qa_runs
 where id = $1;
 ```
 
-An `qa_scan_stale` code means no page progress was recorded before the lease
-expired. `qa_scan_processing_failed` identifies a page/check failure;
-`qa_scan_finalization_failed` identifies report completion. The run ID also
-links retry attempts to the original failure through the project run history.
+A `qa_scan_stale` code means the scan made no progress even after the recovery
+sweep resumed it `MAX_QA_SCAN_RESUMES` times; see
+[QA scan reliability](./2026-12-03-qa-scan-reliability-design.md). Runs created
+before that change may still carry `qa_scan_processing_failed` (a page/check
+failure) or `qa_scan_finalization_failed` (report completion); new scans pause
+and resume instead. The run ID also links retry attempts to the original
+failure through the project run history.
 
 ## Verification
 
