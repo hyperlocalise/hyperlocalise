@@ -22,6 +22,7 @@ import {
   PROJECT_FILES_FETCH_LIMIT,
   assertProviderJobBelongsToProject,
   mapSyncedProviderSourceFiles,
+  resolveJobContentEditorTargetFromJob,
   resolveJobContentEditorTargetFromStoredFileId,
   resolveSyncedProviderTargetLocales,
 } from "./load-job-content-editor-files";
@@ -70,6 +71,59 @@ describe("resolveJobContentEditorTargetFromStoredFileId", () => {
       status: "list_truncated",
       reference: "file_missing",
       fetchedCount: PROJECT_FILES_FETCH_LIMIT,
+    });
+  });
+});
+
+describe("resolveJobContentEditorTargetFromJob", () => {
+  it("opens the file the job is on after it was uploaded again", () => {
+    const files = [
+      createFile({ storedFileId: "file_en_v2", sourcePath: "locales/en.json" }),
+      createFile({ storedFileId: "file_fr", sourcePath: "locales/fr.json" }),
+    ];
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      taskFile: { sourcePath: "locales/en.json", branch: "main" },
+    });
+
+    expect(resolveJobContentEditorTargetFromJob(files, "file_en_v1", job)).toEqual({
+      status: "found",
+      file: files[0],
+    });
+  });
+
+  it("falls back to the job's source path when it has no task file", () => {
+    const files = [createFile({ storedFileId: "file_en_v2", sourcePath: "locales/en.json" })];
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      sourcePath: "locales/en.json",
+      sourceFilename: "en.json",
+    });
+
+    expect(resolveJobContentEditorTargetFromJob(files, "file_en_v1", job)).toEqual({
+      status: "found",
+      file: files[0],
+    });
+  });
+
+  it("names the job's file when it is no longer in the project", () => {
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_gone", targetLocales: ["fr-FR"] },
+      sourcePath: "locales/removed.json",
+      sourceFilename: "removed.json",
+    });
+
+    expect(resolveJobContentEditorTargetFromJob([createFile()], "file_gone", job)).toEqual({
+      status: "not_found",
+      reference: "file_gone",
+      filename: "removed.json",
+    });
+  });
+
+  it("keeps the stored file id match when the job is unavailable", () => {
+    expect(resolveJobContentEditorTargetFromJob([createFile()], "file_missing", null)).toEqual({
+      status: "not_found",
+      reference: "file_missing",
     });
   });
 });

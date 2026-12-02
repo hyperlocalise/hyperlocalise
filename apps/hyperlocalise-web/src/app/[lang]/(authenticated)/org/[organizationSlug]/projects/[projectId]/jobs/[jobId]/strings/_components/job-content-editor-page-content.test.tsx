@@ -478,6 +478,38 @@ describe("JobContentEditorPageContent CAT shell", () => {
     expect(screen.getByLabelText("GitHub repository")).toHaveTextContent("acme/web");
   });
 
+  it("names the source file instead of its stored id when the task file is gone", async () => {
+    loadJobContentEditorTargetFileMock.mockResolvedValue({
+      status: "not_found",
+      reference: "file_ff7a144b",
+      filename: "en-US.json",
+    });
+
+    render(
+      <ContentEditorTestProviders>
+        <JobContentEditorPageContent
+          organizationSlug="acme"
+          projectId="proj_1"
+          jobId="job_1"
+          sourcePath={null}
+          storedFileId="file_ff7a144b"
+          targetLocale="vi"
+        />
+      </ContentEditorTestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("This source file is not linked to the task anymore."),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText("en-US.json")).toBeInTheDocument();
+    expect(screen.queryByText("file_ff7a144b")).not.toBeInTheDocument();
+    expect(loadJobContentEditorTargetFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_1", storedFileId: "file_ff7a144b" }),
+    );
+  });
+
   it("prompts for a repository on native task CAT when multiple repos are enabled", async () => {
     loadJobContentEditorTargetFileMock.mockResolvedValue({ status: "found", file: nativeFile });
 

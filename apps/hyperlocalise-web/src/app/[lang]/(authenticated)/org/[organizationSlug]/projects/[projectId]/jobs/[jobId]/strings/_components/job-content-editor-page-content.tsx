@@ -102,6 +102,7 @@ type JobContentEditorGithubRepository = {
 function projectJobContentEditorTargetFileQueryKey(
   organizationSlug: string,
   projectId: string,
+  jobId: string,
   sourcePath: string | null,
   storedFileId: string | null,
 ) {
@@ -109,6 +110,7 @@ function projectJobContentEditorTargetFileQueryKey(
     "project-job-content-editor-target-file",
     organizationSlug,
     projectId,
+    jobId,
     sourcePath,
     storedFileId,
   ] as const;
@@ -440,6 +442,7 @@ export function JobContentEditorPageContent({
     queryKey: projectJobContentEditorTargetFileQueryKey(
       organizationSlug,
       projectId,
+      jobId,
       sourcePath,
       storedFileId,
     ),
@@ -449,6 +452,7 @@ export function JobContentEditorPageContent({
         goSvcClient,
         organizationSlug,
         projectId,
+        jobId,
         sourcePath,
         storedFileId,
       }),
@@ -954,7 +958,11 @@ export function JobContentEditorPageContent({
       <ProjectPageShell>
         <div className="rounded-lg border border-border bg-card p-5">
           <TypographyP className="font-mono" size="small" tone="content">
-            {sourcePath ?? storedFileId}
+            {(targetFileQuery.data?.status === "not_found"
+              ? targetFileQuery.data.filename
+              : null) ??
+              sourcePath ??
+              storedFileId}
           </TypographyP>
           <TypographyP className="mt-2" size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.sourceFileNoLongerLinked} />

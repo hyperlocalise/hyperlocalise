@@ -36,7 +36,7 @@ export const PROJECT_FILES_FETCH_LIMIT = 1_000;
 
 export type JobContentEditorTargetFileLoadResult =
   | { status: "found"; file: ProjectFileRecord }
-  | { status: "not_found"; reference: string }
+  | { status: "not_found"; reference: string; filename?: string | null }
   | { status: "list_truncated"; reference: string; fetchedCount: number };
 
 function projectFileDetailToRecord(
@@ -118,10 +118,65 @@ export function resolveJobContentEditorTargetFromStoredFileId(
   return { status: "not_found", reference: storedFileId };
 }
 
+/**
+ * The project file list holds the latest upload of each file, while a native job keeps the
+ * stored file id of the upload it was made for. Once the file is uploaded or synced again, that
+ * id is no longer listed, so look the file up by the path the job is on instead.
+ */
+export function resolveJobContentEditorTargetFromJob(
+  files: ProjectFileRecord[],
+  storedFileId: string,
+  job: JobDetailRecord | null,
+): JobContentEditorTargetFileLoadResult {
+  const byStoredFileId = resolveJobContentEditorTargetFromStoredFileId(files, storedFileId);
+  if (byStoredFileId.status === "found" || !job) {
+    return byStoredFileId;
+  }
+
+  const jobFile = nativeJobToProjectFileRecord(job);
+  const jobSourcePath = job.taskFile?.sourcePath ?? job.sourcePath ?? jobFile?.sourcePath ?? null;
+  const file = jobSourcePath
+    ? (files.find((entry) => !entry.provider && entry.sourcePath === jobSourcePath) ?? null)
+    : null;
+
+  if (file) {
+    return { status: "found", file };
+  }
+
+  if (byStoredFileId.status === "list_truncated") {
+    return byStoredFileId;
+  }
+
+  return {
+    status: "not_found",
+    reference: storedFileId,
+    filename: jobFile?.filename ?? null,
+  };
+}
+
+async function fetchNativeJobDetailOrNull(input: {
+  goSvcClient: GoSvcClient;
+  organizationSlug: string;
+  projectId: string;
+  jobId: string;
+}) {
+  if (parseProviderJobId(input.jobId)) {
+    return null;
+  }
+
+  try {
+    const job = await fetchJobDetail(input.goSvcClient, input.organizationSlug, input.jobId);
+    return job.projectId === input.projectId ? job : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadJobContentEditorTargetFile(input: {
   goSvcClient: GoSvcClient;
   organizationSlug: string;
   projectId: string;
+  jobId?: string | null;
   sourcePath: string | null;
   storedFileId: string | null;
 }): Promise<JobContentEditorTargetFileLoadResult> {
@@ -151,7 +206,18 @@ export async function loadJobContentEditorTargetFile(input: {
       projectId: input.projectId,
     });
 
-    return resolveJobContentEditorTargetFromStoredFileId(files, input.storedFileId);
+    const byStoredFileId = resolveJobContentEditorTargetFromStoredFileId(files, input.storedFileId);
+    if (byStoredFileId.status === "found" || !input.jobId) {
+      return byStoredFileId;
+    }
+
+    const job = await fetchNativeJobDetailOrNull({
+      goSvcClient: input.goSvcClient,
+      organizationSlug: input.organizationSlug,
+      projectId: input.projectId,
+      jobId: input.jobId,
+    });
+    return resolveJobContentEditorTargetFromJob(files, input.storedFileId, job);
   }
 
   return { status: "not_found", reference: "" };
