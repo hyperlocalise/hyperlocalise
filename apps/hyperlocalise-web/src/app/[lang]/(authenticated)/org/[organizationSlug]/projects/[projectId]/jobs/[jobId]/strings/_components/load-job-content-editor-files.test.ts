@@ -23,6 +23,7 @@ import {
   assertProviderJobBelongsToProject,
   mapSyncedProviderSourceFiles,
   resolveJobContentEditorTargetFromJob,
+  resolveJobContentEditorTargetFromTaskFile,
   resolveJobContentEditorTargetFromStoredFileId,
   resolveSyncedProviderTargetLocales,
 } from "./load-job-content-editor-files";
@@ -76,14 +77,14 @@ describe("resolveJobContentEditorTargetFromStoredFileId", () => {
 });
 
 describe("resolveJobContentEditorTargetFromJob", () => {
-  it("opens the file the job is on after it was uploaded again", () => {
+  it("opens the file by the job's source path after it was uploaded again", () => {
     const files = [
       createFile({ storedFileId: "file_en_v2", sourcePath: "locales/en.json" }),
       createFile({ storedFileId: "file_fr", sourcePath: "locales/fr.json" }),
     ];
     const job = createNativeJobDetail({
       inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
-      taskFile: { sourcePath: "locales/en.json", branch: "main" },
+      sourcePath: "locales/en.json",
     });
 
     expect(resolveJobContentEditorTargetFromJob(files, "file_en_v1", job)).toEqual({
@@ -125,6 +126,39 @@ describe("resolveJobContentEditorTargetFromJob", () => {
       status: "not_found",
       reference: "file_missing",
     });
+  });
+});
+
+describe("resolveJobContentEditorTargetFromTaskFile", () => {
+  it("opens the task file on the default branch without a branch", () => {
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      taskFile: { sourcePath: "locales/en.json", branch: "main" },
+    });
+
+    expect(resolveJobContentEditorTargetFromTaskFile(job)).toMatchObject({
+      status: "found",
+      file: { sourcePath: "locales/en.json", storedFileId: "file_en_v1", provider: null },
+      branch: null,
+    });
+  });
+
+  it("opens the task file on its own branch", () => {
+    const job = createNativeJobDetail({
+      inputPayload: { sourceFileId: "file_en_v1", targetLocales: ["fr-FR"] },
+      taskFile: { sourcePath: "locales/en.json", branch: "release/2027" },
+    });
+
+    expect(resolveJobContentEditorTargetFromTaskFile(job)).toMatchObject({
+      status: "found",
+      file: { sourcePath: "locales/en.json" },
+      branch: "release/2027",
+    });
+  });
+
+  it("returns null when the job has no task file", () => {
+    expect(resolveJobContentEditorTargetFromTaskFile(createNativeJobDetail())).toBeNull();
+    expect(resolveJobContentEditorTargetFromTaskFile(null)).toBeNull();
   });
 });
 

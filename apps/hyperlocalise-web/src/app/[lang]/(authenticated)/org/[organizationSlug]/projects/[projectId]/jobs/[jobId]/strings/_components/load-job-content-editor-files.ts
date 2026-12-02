@@ -17,6 +17,7 @@ import type {
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   parseProviderJobId,
   parseProviderProjectId,
@@ -35,7 +36,12 @@ import { resolveJobContentEditorSelectableTargetLocales } from "./job-content-ed
 export const PROJECT_FILES_FETCH_LIMIT = 1_000;
 
 export type JobContentEditorTargetFileLoadResult =
-  | { status: "found"; file: ProjectFileRecord }
+  | {
+      status: "found";
+      file: ProjectFileRecord;
+      /** The file's branch when it is not the default branch. */
+      branch?: string | null;
+    }
   | { status: "not_found"; reference: string; filename?: string | null }
   | { status: "list_truncated"; reference: string; fetchedCount: number };
 
@@ -119,6 +125,26 @@ export function resolveJobContentEditorTargetFromStoredFileId(
 }
 
 /**
+ * The file a native job is on, on its branch, as go-svc resolves it from the upload the job was
+ * made for. Null when the job carries no such file.
+ */
+export function resolveJobContentEditorTargetFromTaskFile(
+  job: JobDetailRecord | null,
+): JobContentEditorTargetFileLoadResult | null {
+  const taskFile = job?.taskFile ?? null;
+  const jobFile = job ? nativeJobToProjectFileRecord(job) : null;
+  if (!taskFile || !jobFile) {
+    return null;
+  }
+
+  return {
+    status: "found",
+    file: { ...jobFile, sourcePath: taskFile.sourcePath },
+    branch: taskFile.branch === DEFAULT_PROJECT_BRANCH_NAME ? null : taskFile.branch,
+  };
+}
+
+/**
  * The project file list holds the latest upload of each file, while a native job keeps the
  * stored file id of the upload it was made for. Once the file is uploaded or synced again, that
  * id is no longer listed, so look the file up by the path the job is on instead.
@@ -134,7 +160,7 @@ export function resolveJobContentEditorTargetFromJob(
   }
 
   const jobFile = nativeJobToProjectFileRecord(job);
-  const jobSourcePath = job.taskFile?.sourcePath ?? job.sourcePath ?? jobFile?.sourcePath ?? null;
+  const jobSourcePath = job.sourcePath ?? jobFile?.sourcePath ?? null;
   const file = jobSourcePath
     ? (files.find((entry) => !entry.provider && entry.sourcePath === jobSourcePath) ?? null)
     : null;
@@ -200,22 +226,24 @@ export async function loadJobContentEditorTargetFile(input: {
   }
 
   if (input.storedFileId) {
+    // The job names its own file and branch, so a large project's file list is not needed.
+    const job = input.jobId
+      ? await fetchNativeJobDetailOrNull({
+          goSvcClient: input.goSvcClient,
+          organizationSlug: input.organizationSlug,
+          projectId: input.projectId,
+          jobId: input.jobId,
+        })
+      : null;
+    const taskFileTarget = resolveJobContentEditorTargetFromTaskFile(job);
+    if (taskFileTarget) {
+      return taskFileTarget;
+    }
+
     const files = await fetchProjectFiles({
       goSvcClient: input.goSvcClient,
       organizationSlug: input.organizationSlug,
       projectId: input.projectId,
-    });
-
-    const byStoredFileId = resolveJobContentEditorTargetFromStoredFileId(files, input.storedFileId);
-    if (byStoredFileId.status === "found" || !input.jobId) {
-      return byStoredFileId;
-    }
-
-    const job = await fetchNativeJobDetailOrNull({
-      goSvcClient: input.goSvcClient,
-      organizationSlug: input.organizationSlug,
-      projectId: input.projectId,
-      jobId: input.jobId,
     });
     return resolveJobContentEditorTargetFromJob(files, input.storedFileId, job);
   }

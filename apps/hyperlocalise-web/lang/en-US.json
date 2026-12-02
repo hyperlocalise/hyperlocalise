@@ -3931,6 +3931,10 @@
     "defaultMessage": "How do I install Iris?",
     "description": "Iris page FAQ question about installing the Mac app"
   },
+  "2JSgNUI1Bs": {
+    "defaultMessage": "This job has no target language for this file.",
+    "description": "Empty state when a native job CAT file has no target locale"
+  },
   "2JTdlEzKQS": {
     "defaultMessage": "No translation yet",
     "description": "Placeholder shown in a locked side-by-side row that has no translation"
@@ -4294,6 +4298,10 @@
   "2lzLJH46+D": {
     "defaultMessage": "GPT-6.2 Astra (Fast)",
     "description": "Label for the OpenAI GPT-6.2 Astra fast automation model"
+  },
+  "2mChysVdWH": {
+    "defaultMessage": "This job has no target language.",
+    "description": "Empty state when the job has files but no target locale query param"
   },
   "2mJ+zZY2rg": {
     "defaultMessage": "Manage billing",
@@ -4991,10 +4999,6 @@
     "defaultMessage": "Enterprises that want translation software and human translation services from one provider.",
     "description": "Compare page 'best for' line describing who Smartling suits"
   },
-  "3Ze8wX3xRS": {
-    "defaultMessage": "This source file is not linked to the task anymore.",
-    "description": "Empty state when the requested CAT source file is missing from the job"
-  },
   "3ZgOHszGWN": {
     "defaultMessage": "Both are full TMSs. Hyperlocalise includes AI quality scoring, review workflows and vendor access on every plan, plus an AI that knows your code.",
     "description": "Compare page takeaway for the language section on the Crowdin page"
@@ -5367,10 +5371,6 @@
     "defaultMessage": "Help AI answer with your page.",
     "description": "Title for the Domains AEO solution panel"
   },
-  "3yxRiqmgnG": {
-    "defaultMessage": "No source file is linked to this task.",
-    "description": "Empty state when the job has no linked source file for CAT"
-  },
   "3zJmjtu7XF": {
     "defaultMessage": "Personal access token (per member)",
     "description": "Crowdin authentication option for personal access tokens"
@@ -5506,6 +5506,10 @@
   "477uPaXfz1": {
     "defaultMessage": "Block on failure",
     "description": "Label for blocking automation when localization check fails"
+  },
+  "47JbcH39cb": {
+    "defaultMessage": "This job has no target language.",
+    "description": "Empty state when all-files CAT mode has no selectable target locale"
   },
   "47LR6Yvx6z": {
     "defaultMessage": "US workspaces use api.customer.io, EU workspaces use api-eu.customer.io. The region must match the workspace that issued the key.",
@@ -9927,6 +9931,10 @@
     "defaultMessage": "Regional variants ready to publish",
     "description": "Canva workflow step label"
   },
+  "927YpMF2Xb": {
+    "defaultMessage": "This job isn't linked to a file.",
+    "description": "Empty state when the job has no linked source file for CAT"
+  },
   "92EjpHEYTE": {
     "defaultMessage": "JSON, XLIFF, ARB, gettext PO, Apple .strings, Markdown and more, synced with the CLI or GitHub Action.",
     "description": "Marketing homepage languageDetailFormatsBody"
@@ -11882,10 +11890,6 @@
   "BGPNfgj46o": {
     "defaultMessage": "Translators ask what a string means, and the AI reads your GitHub, GitLab or Bitbucket repository to explain where and how it's used.",
     "description": "Compare page description of the code-aware AI strength on TMS pages"
-  },
-  "BGQKZth3v0": {
-    "defaultMessage": "String editing is only available for supported provider task files.",
-    "description": "Empty state when the selected provider file cannot open in CAT"
   },
   "BGRs1nJYcm": {
     "defaultMessage": "Do you use this yourselves?",
@@ -14258,6 +14262,10 @@
   "E+gsjwOkn+": {
     "defaultMessage": "Keep notes in Notion",
     "description": "Proof point 2 title for the Guidelines product page"
+  },
+  "E+i4XsrZmH": {
+    "defaultMessage": "This job's file is no longer in the project. It may have been deleted, or moved to a new path.",
+    "description": "Empty state when the requested CAT source file is missing from the job"
   },
   "E+sPOppKGh": {
     "defaultMessage": "Remove {filename}",
@@ -20390,10 +20398,6 @@
   "L3ycwnosUv": {
     "defaultMessage": "• List",
     "description": "Visible label for the bullet list toolbar button"
-  },
-  "L402PDLeoZ": {
-    "defaultMessage": "No target locale is specified for this task.",
-    "description": "Empty state when the job has files but no target locale query param"
   },
   "L4XIkXC3v1": {
     "defaultMessage": "Failing",
@@ -32895,10 +32899,6 @@
     "defaultMessage": "Guideline applied",
     "description": "Guideline mock UI applied badge on after copy"
   },
-  "ZLaHigyIGc": {
-    "defaultMessage": "Unable to load task files.",
-    "description": "Fallback error when job CAT task files fail to load"
-  },
   "ZLnStxd+Wr": {
     "defaultMessage": "Based on public product information, reviewed {date}. {competitor} is a trademark of its owner.",
     "description": "Note at the end of a compare page. {date} is the review date, {competitor} the other product"
@@ -34483,6 +34483,10 @@
     "defaultMessage": "Undertranslation",
     "description": "MQM accuracy subcategory: less specific than the source"
   },
+  "b69F3+5a0u": {
+    "defaultMessage": "Back to job",
+    "description": "Link from a Content Editor error card back to the job's page"
+  },
   "b6B/tBg1a5": {
     "defaultMessage": "Sign in to workspace",
     "description": "Secondary CTA button on integration pages"
@@ -35334,10 +35338,6 @@
   "c0WQLdtGo/": {
     "defaultMessage": "Everything you paid for in Smartling comes with you",
     "description": "Smartling alternative page: keep section title"
-  },
-  "c0YVbiffzK": {
-    "defaultMessage": "No target locale is available for this task file.",
-    "description": "Empty state when a native job CAT file has no target locale"
   },
   "c0ch1EgIn0": {
     "defaultMessage": "Off",
@@ -37859,10 +37859,6 @@
     "defaultMessage": "changing a step's type",
     "description": "What an undo step did, after 'Undo' or 'Redo': a node was given another type"
   },
-  "enjVtZumks": {
-    "defaultMessage": "No target locale is available for this task.",
-    "description": "Empty state when all-files CAT mode has no selectable target locale"
-  },
   "eoEHqDK2SZ": {
     "defaultMessage": "Page {number}",
     "description": "Group heading for PDF text blocks on one page"
@@ -40083,10 +40079,6 @@
     "defaultMessage": "Translation file",
     "description": "Label for the translation file picker in the import dialog"
   },
-  "hAgLhRJv6O": {
-    "defaultMessage": "This project has more than {fetchedCount, number} files, so the source file could not be resolved from the loaded file list. Open the Content Editor from the project Files page instead, or ask support to narrow the project file list.",
-    "description": "Error when the project file list was truncated before the Content Editor source file could be found"
-  },
   "hAjH8+r2iy": {
     "defaultMessage": "Remove member",
     "description": "Tooltip and dialog action to remove a workspace member"
@@ -40114,10 +40106,6 @@
   "hCTmjlrQ7f": {
     "defaultMessage": "Import report could not be loaded",
     "description": "Retryable import report error title"
-  },
-  "hCivyG+QTC": {
-    "defaultMessage": "No target locale is available for this provider task file.",
-    "description": "Empty state when a provider job CAT file has no target locale"
   },
   "hCsDX+6VsZ": {
     "defaultMessage": "Workflow",
@@ -50263,6 +50251,10 @@
     "defaultMessage": "Zernio",
     "description": "Zernio integration product name on marketing detail page"
   },
+  "savjGXlir4": {
+    "defaultMessage": "This file type can't be edited in the Content Editor.",
+    "description": "Empty state when the selected provider file cannot open in CAT"
+  },
   "sbFxGzM9M2": {
     "defaultMessage": "Clicks",
     "description": "Search Console clicks metric label"
@@ -52023,6 +52015,10 @@
     "defaultMessage": "{position} / {total}",
     "description": "Current segment index and total count in the CAT editor header"
   },
+  "ub2wvTqNrf": {
+    "defaultMessage": "This job has no target language for this file.",
+    "description": "Empty state when a provider job CAT file has no target locale"
+  },
   "ubB8x9yhxY": {
     "defaultMessage": "Rules",
     "description": "Audiences table column for rule summary"
@@ -52662,6 +52658,10 @@
   "vI3h4gUkOd": {
     "defaultMessage": "Unidiomatic",
     "description": "MQM style subcategory"
+  },
+  "vI8CRTOs7b": {
+    "defaultMessage": "This project has more than {fetchedCount, number} files, so this job's file couldn't be found here. Open the file from the project's Files page instead.",
+    "description": "Error when the project file list was truncated before the Content Editor source file could be found"
   },
   "vJ7bwLnPwB": {
     "defaultMessage": "Connect Ahrefs to feed keyword research and ranking context into Hyperlocalise SEO workflows.",
@@ -56210,6 +56210,10 @@
   "zB4jW+ECjI": {
     "defaultMessage": "See it on a real localisation workflow",
     "description": "Headline for the bottom CTA on integration pages"
+  },
+  "zBNuwOTP+A": {
+    "defaultMessage": "Couldn't load this job's files. Refresh the page to try again.",
+    "description": "Fallback error when job CAT task files fail to load"
   },
   "zBmkUn+lbY": {
     "defaultMessage": "Current workspace: {name}. Open workspace menu",
