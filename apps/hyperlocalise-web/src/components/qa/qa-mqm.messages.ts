@@ -505,6 +505,24 @@ export const qaMqmMessages = defineMessages({
     description: "QA review: a finding's MQM severity and the points it costs",
     id: "EnOjgospJ2",
   },
+  chargeRepeat: {
+    defaultMessage: "Repeat · charged once",
+    description:
+      "QA review: badge on a finding that repeats the same error elsewhere, so the score charges it only once",
+    id: "0bI3GXCkXP",
+  },
+  chargeDuplicate: {
+    defaultMessage: "Duplicate · charged once",
+    description:
+      "QA review: badge on a finding that describes the same problem as another finding on the segment, so the score charges only the more severe one",
+    id: "WuvfsCrtqG",
+  },
+  chargeUnscored: {
+    defaultMessage: "Not scored",
+    description:
+      "QA review: badge on a finding the quality score leaves out: a missing translation, or a low AI estimate waiting for review",
+    id: "ll+BQlJjT+",
+  },
   byDimensionTitle: {
     defaultMessage: "Penalty points by error type",
     description: "QA overview: chart of MQM penalty points per dimension",

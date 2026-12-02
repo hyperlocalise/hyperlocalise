@@ -62,12 +62,20 @@ import {
   type QaCheckSetting,
 } from "@/lib/qa/qa-policy";
 import type { ProjectQaSettingsUpdate } from "@/lib/qa/qa-report-client";
+import { mqmDimensionLabel } from "@/components/qa/qa-mqm-error-form";
 import {
+  DEFAULT_QA_DIMENSION_WEIGHT,
   defaultMqmSeverity,
   MQM_SEVERITY_WEIGHTS,
+  mqmDimensions,
+  QA_DIMENSION_WEIGHT_MAX,
   QA_SCORE_THRESHOLD_MAX,
   QA_SCORE_THRESHOLD_MIN,
+  QA_SEVERITY_POINTS_MAX,
+  QA_UNSCORED_CHECK_TYPES,
+  qaSeverityPoints,
   resolveQaScoringPolicy,
+  type MqmDimension,
   type MqmSeverity,
   type QaScoringPolicy,
 } from "@/lib/qa/qa-scoring";
@@ -263,6 +271,15 @@ export function countQaSettingsChanges(input: {
   ]) as Set<TranslationQaCheckType>;
   for (const check of penaltyChecks) {
     if (input.scoring.penalties[check] !== input.savedScoring.penalties[check]) count += 1;
+  }
+  for (const dimension of mqmDimensions) {
+    const weight = input.scoring.dimensionWeights[dimension] ?? DEFAULT_QA_DIMENSION_WEIGHT;
+    const saved = input.savedScoring.dimensionWeights[dimension] ?? DEFAULT_QA_DIMENSION_WEIGHT;
+    if (weight !== saved) count += 1;
+  }
+  for (const severity of MQM_SEVERITIES) {
+    const points = qaSeverityPoints(severity, input.scoring.severityPoints);
+    if (points !== qaSeverityPoints(severity, input.savedScoring.severityPoints)) count += 1;
   }
   return count;
 }
@@ -495,7 +512,10 @@ const QaCheckRow = observer(function QaCheckRow({
   const blocksSomewhere = levels.some((level) => level.enabled && level.severity === "error");
   const enabledSomewhere = levels.some((level) => level.enabled);
   const dismissible = isQaCheckDismissible(setting);
-  const defaultPenalty = defaultMqmSeverity(setting.severity);
+  const defaultPenalty = defaultMqmSeverity(setting.severity, check);
+  // Missing translations measure completion, and a low estimate with no marked error waits
+  // for review: neither costs points, so there is no penalty to choose.
+  const scored = !QA_UNSCORED_CHECK_TYPES.has(check) && check !== "quality_estimate";
   const penalty = scoring.penalties[check] ?? defaultPenalty;
   const helpKey = `check_${check}` as keyof typeof d;
 
@@ -535,7 +555,14 @@ const QaCheckRow = observer(function QaCheckRow({
             {intl.formatMessage(d.dismissible)}
           </label>
         ) : null}
-        {scoring.enabled && enabledSomewhere ? (
+        {scoring.enabled && enabledSomewhere && !scored ? (
+          <span className="text-muted-foreground">
+            {intl.formatMessage(
+              check === "quality_estimate" ? d.notScoredEstimate : d.notScoredMissing,
+            )}
+          </span>
+        ) : null}
+        {scoring.enabled && enabledSomewhere && scored ? (
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{intl.formatMessage(d.countsAs)}</span>
             <Select
@@ -761,7 +788,8 @@ const QaScoreTab = observer(function QaScoreTab({
     { value: "financial", label: intl.formatMessage(messages.qualityDomainFinancial) },
   ];
   const examplePenalty =
-    EXAMPLE_MAJOR * MQM_SEVERITY_WEIGHTS.major + EXAMPLE_MINOR * MQM_SEVERITY_WEIGHTS.minor;
+    EXAMPLE_MAJOR * qaSeverityPoints("major", scoring.severityPoints) +
+    EXAMPLE_MINOR * qaSeverityPoints("minor", scoring.severityPoints);
   const exampleScore = 100 * (1 - examplePenalty / EXAMPLE_WORDS);
 
   return (
@@ -805,28 +833,51 @@ const QaScoreTab = observer(function QaScoreTab({
             />
           </Field>
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{intl.formatMessage(d.penaltyScale)}</p>
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium">{intl.formatMessage(d.penaltyScale)}</p>
+              <p className="text-xs text-muted-foreground">
+                {intl.formatMessage(d.penaltyScaleHelp)}
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {MQM_SEVERITIES.map((severity) => (
-                <div
+                <label
                   key={severity}
                   className={cn(
-                    "flex flex-col items-center gap-0.5 rounded-lg px-3 py-2 text-center",
+                    "flex flex-col items-center gap-1 rounded-lg px-3 py-2 text-center",
                     PENALTY_TILE_CLASS[severity],
                   )}
                 >
                   <span className="text-xs">{penaltyLabel(severity, intl)}</span>
-                  <span className="text-base font-semibold tabular-nums">
-                    {MQM_SEVERITY_WEIGHTS[severity] === 0
-                      ? "0"
-                      : `−${MQM_SEVERITY_WEIGHTS[severity]}`}
-                  </span>
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    aria-label={intl.formatMessage(d.severityPointsLabel, {
+                      severity: penaltyLabel(severity, intl),
+                    })}
+                    className="h-7 w-20 bg-background text-center text-sm font-semibold text-foreground tabular-nums"
+                    min={0}
+                    max={QA_SEVERITY_POINTS_MAX}
+                    step={1}
+                    disabled={disabled}
+                    value={qaSeverityPoints(severity, scoring.severityPoints)}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      if (event.target.value === "" || !Number.isFinite(value)) return;
+                      const points = Math.min(QA_SEVERITY_POINTS_MAX, Math.max(0, value));
+                      const severityPoints = { ...scoring.severityPoints };
+                      if (points === MQM_SEVERITY_WEIGHTS[severity])
+                        delete severityPoints[severity];
+                      else severityPoints[severity] = points;
+                      store.updateScoring(scoring, { severityPoints });
+                    }}
+                  />
                   {severity === "critical" ? (
                     <span className="text-[11px] opacity-90">
                       {intl.formatMessage(d.criticalFails)}
                     </span>
                   ) : null}
-                </div>
+                </label>
               ))}
             </div>
             <p className="text-xs text-muted-foreground">{intl.formatMessage(d.defaultMapping)}</p>
@@ -840,6 +891,7 @@ const QaScoreTab = observer(function QaScoreTab({
               )}
             </p>
           </div>
+          <QaDimensionWeights scoring={scoring} disabled={disabled} store={store} />
         </>
       ) : null}
       <div className="flex flex-col gap-2">
@@ -857,5 +909,59 @@ const QaScoreTab = observer(function QaScoreTab({
         />
       </div>
     </>
+  );
+});
+
+const QaDimensionWeights = observer(function QaDimensionWeights({
+  scoring,
+  disabled,
+  store,
+}: {
+  scoring: QaScoringPolicy;
+  disabled: boolean;
+  store: QaProjectUiStore;
+}) {
+  const intl = useIntl();
+  const setWeight = (dimension: MqmDimension, weight: number) => {
+    const dimensionWeights = { ...scoring.dimensionWeights };
+    if (weight === DEFAULT_QA_DIMENSION_WEIGHT) delete dimensionWeights[dimension];
+    else dimensionWeights[dimension] = weight;
+    store.updateScoring(scoring, { dimensionWeights });
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-medium">{intl.formatMessage(d.dimensionWeights)}</p>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage(d.dimensionWeightsHelp)}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+        {mqmDimensions.map((dimension) => {
+          const label = mqmDimensionLabel(dimension, intl);
+          return (
+            <label key={dimension} className="flex items-center justify-between gap-2 text-sm">
+              <span className="truncate">{label}</span>
+              <Input
+                type="number"
+                inputMode="decimal"
+                aria-label={intl.formatMessage(d.dimensionWeightLabel, { dimension: label })}
+                className="h-7 w-20 text-right text-sm tabular-nums"
+                min={0}
+                max={QA_DIMENSION_WEIGHT_MAX}
+                step={0.5}
+                disabled={disabled}
+                value={scoring.dimensionWeights[dimension] ?? DEFAULT_QA_DIMENSION_WEIGHT}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (event.target.value === "" || !Number.isFinite(value)) return;
+                  setWeight(dimension, Math.min(QA_DIMENSION_WEIGHT_MAX, Math.max(0, value)));
+                }}
+              />
+            </label>
+          );
+        })}
+      </div>
+    </div>
   );
 });

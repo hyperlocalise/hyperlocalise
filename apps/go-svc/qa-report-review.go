@@ -150,7 +150,7 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
           and i.project_id = f.project_id and i.metadata->'qaFinding'->>'findingId' = f.id::text limit 1),
         f.check_type, f.severity, f.origin, coalesce(f.mqm_dimension, ''), coalesce(f.mqm_subcategory, ''),
         coalesce(f.mqm_severity, ''), f.span_start, f.span_end, f.classified_at is not null,
-        r.summary ? 'quality', r.summary->'quality'->'penalties', p.qa_scoring_policy
+        r.id, r.summary->'quality', p.qa_scoring_policy
         from translation_qa_findings f
         join translation_qa_runs r on r.id = f.run_id
         join projects p on p.id = f.project_id and p.organization_id = f.organization_id
@@ -160,42 +160,88 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	type enrichedRow struct {
+		id, status, checkType, severity, origin, dimension, subcategory, mqmSeverity string
+		reason, issueIdentifier                                                      *string
+		spanStart, spanEnd                                                           *int
+		changed, classified                                                          bool
+		runID                                                                        uuid.UUID
+		quality, policy                                                              []byte
+	}
+	var enriched []enrichedRow
 	for rows.Next() {
-		var id, status, checkType, severity, origin, dimension, subcategory, mqmSeverity string
-		var reason, issueIdentifier *string
-		var spanStart, spanEnd *int
-		var changed, classified, scored bool
-		var snapshot, policy []byte
-		if err := rows.Scan(&id, &status, &reason, &changed, &issueIdentifier, &checkType, &severity,
-			&origin, &dimension, &subcategory, &mqmSeverity, &spanStart, &spanEnd, &classified,
-			&scored, &snapshot, &policy); err != nil {
+		var row enrichedRow
+		if err := rows.Scan(&row.id, &row.status, &row.reason, &row.changed, &row.issueIdentifier,
+			&row.checkType, &row.severity, &row.origin, &row.dimension, &row.subcategory, &row.mqmSeverity,
+			&row.spanStart, &row.spanEnd, &row.classified, &row.runID, &row.quality, &row.policy); err != nil {
+			rows.Close()
 			return err
 		}
-		f := byID[id]
-		f["status"] = status
-		f["ignoreReason"] = reason
-		f["needsRecheck"] = changed
-		f["issueIdentifier"] = issueIdentifier
-		// The run's penalty snapshot, else the project's current policy, as rescoring reads it.
-		penalties := map[string]string{}
-		if len(snapshot) == 0 || json.Unmarshal(snapshot, &penalties) != nil {
-			penalties = resolveQaScoringSetting(policy).Penalties
+		enriched = append(enriched, row)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	// A scored run's findings report what they cost in its score: a repeat, a duplicate or a
+	// missing translation costs nothing.
+	type runScoring struct {
+		rules   qaScoringRules
+		scored  bool
+		charges map[string]qaFindingCharge
+	}
+	runs := map[uuid.UUID]*runScoring{}
+	for _, row := range enriched {
+		if _, ok := runs[row.runID]; ok {
+			continue
 		}
-		effective := qaEffectiveSeverity(checkType, severity, mqmSeverity, penalties)
+		var quality qaQuality
+		scored := len(row.quality) > 0 && string(row.quality) != "null" && json.Unmarshal(row.quality, &quality) == nil
+		// The run's snapshot, else the project's current policy, as rescoring reads it.
+		run := &runScoring{scored: scored, rules: qaQualityRules(quality, resolveQaScoringSetting(row.policy).Penalties)}
+		if scored {
+			charges, err := qaRunCharges(ctx, api.pool, row.runID, run.rules)
+			if err != nil {
+				return err
+			}
+			run.charges = charges
+		}
+		runs[row.runID] = run
+	}
+
+	for _, row := range enriched {
+		f := byID[row.id]
+		f["status"] = row.status
+		f["ignoreReason"] = row.reason
+		f["needsRecheck"] = row.changed
+		f["issueIdentifier"] = row.issueIdentifier
+		run := runs[row.runID]
+		effective := qaEffectiveSeverity(row.checkType, row.severity, row.mqmSeverity, run.rules.Penalties)
+		dimension := qaEffectiveDimension(row.checkType, row.dimension)
+		points := run.rules.points(effective, dimension)
+		charge := qaChargeCharged
+		if _, missing := qaUnscoredCheckTypes[row.checkType]; missing ||
+			(row.checkType == "quality_estimate" && row.mqmSeverity == "") {
+			charge, points = qaChargeUnscored, 0
+		}
+		if found, ok := run.charges[row.id]; ok {
+			charge, points = found.Status, found.Charged
+		}
 		f["mqm"] = map[string]any{
-			"dimension":   qaOptionalString(qaEffectiveDimension(checkType, dimension)),
-			"subcategory": qaOptionalString(subcategory),
+			"dimension":   qaOptionalString(dimension),
+			"subcategory": qaOptionalString(row.subcategory),
 			"severity":    effective,
-			"points":      qaMqmWeights[effective],
-			"origin":      origin,
-			"spanStart":   spanStart,
-			"spanEnd":     spanEnd,
-			"classified":  classified,
-			"scored":      scored,
+			"points":      qaRoundScore(points),
+			"charge":      charge,
+			"origin":      row.origin,
+			"spanStart":   row.spanStart,
+			"spanEnd":     row.spanEnd,
+			"classified":  row.classified,
+			"scored":      run.scored,
 		}
 	}
-	return rows.Err()
+	return nil
 }
 
 // assertFindingsDismissible rejects ignoring a finding from a check the project marks must fix:

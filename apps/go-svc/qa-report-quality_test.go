@@ -8,6 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// qaTestFinding builds a scoring finding on its own segment.
+func qaTestFinding(id, checkType, severity, locale string) qaScoringFinding {
+	return qaScoringFinding{
+		ID: id, Segment: id, CheckType: checkType, Severity: severity, Origin: "automatic",
+		Locale: locale, SourceText: "source " + id, Message: "message " + id,
+	}
+}
+
 func TestRescoreQaQualityRecomputesFromRemainingFindings(t *testing.T) {
 	stored := qaQuality{
 		Model: "mqm", Version: 1, Threshold: 90,
@@ -17,9 +25,9 @@ func TestRescoreQaQualityRecomputesFromRemainingFindings(t *testing.T) {
 		},
 		Penalties: map[string]string{"placeholder_mismatch": "critical"},
 	}
-	next := rescoreQaQuality(stored, []qaFindingTally{
-		{CheckType: "glossary_violation", Severity: "warning", Locale: "de-DE", Count: 1},
-		{CheckType: "placeholder_mismatch", Severity: "error", Locale: "fr-FR", Count: 1},
+	next := rescoreQaQuality(stored, []qaScoringFinding{
+		qaTestFinding("a", "glossary_violation", "warning", "de-DE"),
+		qaTestFinding("b", "placeholder_mismatch", "error", "fr-FR"),
 	}, map[string]string{"placeholder_mismatch": "minor"})
 
 	require.Equal(t, qaLocaleQuality{Score: 95, Passed: true, WordCount: 20, PenaltyPoints: 1}, next.ByLocale["de-DE"])
@@ -27,22 +35,136 @@ func TestRescoreQaQualityRecomputesFromRemainingFindings(t *testing.T) {
 	require.Equal(t, 35.0, next.Score)
 	require.False(t, next.Passed)
 	require.Equal(t, 40, next.WordCount)
-	require.Equal(t, map[string]int{"terminology": 1, "design_and_markup": 25}, next.PenaltyByDimension)
+	require.Equal(t, map[string]float64{"terminology": 1, "design_and_markup": 25}, next.PenaltyByDimension)
 	require.Equal(t, stored.Penalties, next.Penalties)
 }
 
 func TestRescoreQaQualityUsesCurrentPolicyForOlderScans(t *testing.T) {
 	stored := qaQuality{Threshold: 95, ByLocale: map[string]qaLocaleQuality{"ja-JP": {WordCount: 3}}}
-	next := rescoreQaQuality(stored, []qaFindingTally{
-		{CheckType: "quality_estimate", Severity: "warning", Locale: "ja-JP", Count: 1},
-	}, map[string]string{"quality_estimate": "major"})
-	require.Equal(t, 5, next.PenaltyPoints)
+	next := rescoreQaQuality(stored, []qaScoringFinding{
+		qaTestFinding("a", "spelling", "warning", "ja-JP"),
+	}, map[string]string{"spelling": "major"})
+	require.Equal(t, 5.0, next.PenaltyPoints)
 	require.Equal(t, 0.0, next.Score)
-	require.Equal(t, map[string]int{"accuracy": 5}, next.PenaltyByDimension)
+	require.Equal(t, map[string]float64{"linguistic_conventions": 5}, next.PenaltyByDimension)
 
 	clean := rescoreQaQuality(stored, nil, nil)
 	require.Equal(t, 100.0, clean.Score)
 	require.True(t, clean.Passed)
+}
+
+func TestQaChargeFindingsLeavesMissingTranslationsOutOfTheScore(t *testing.T) {
+	stored := qaQuality{Threshold: 95, ByLocale: map[string]qaLocaleQuality{"de-DE": {WordCount: 100, TotalWordCount: 200}}}
+	bare := qaTestFinding("c", "quality_estimate", "warning", "de-DE")
+	bare.Origin = "ai"
+	next := rescoreQaQuality(stored, []qaScoringFinding{
+		qaTestFinding("a", "not_localized", "error", "de-DE"),
+		qaTestFinding("b", "whitespace_only", "warning", "de-DE"),
+		// A low estimate with no marked error waits for review instead of costing points.
+		bare,
+	}, nil)
+	require.Equal(t, 100.0, next.Score)
+	require.True(t, next.Passed)
+	require.Equal(t, map[string]int{"unscored": 3}, next.UncountedFindings)
+	require.Equal(t, 200, next.ByLocale["de-DE"].TotalWordCount)
+	require.Equal(t, 200, next.TotalWordCount)
+}
+
+func TestQaChargeFindingsChargesARepeatedErrorOnce(t *testing.T) {
+	findings := make([]qaScoringFinding, 0, 4)
+	for _, id := range []string{"a", "b", "c"} {
+		finding := qaTestFinding(id, "glossary_violation", "warning", "de-DE")
+		finding.Evidence = []string{"kasse"}
+		findings = append(findings, finding)
+	}
+	// The same missing placeholder in a different string is a separate error.
+	placeholder := qaTestFinding("d", "placeholder_mismatch", "error", "de-DE")
+	placeholder.Evidence = []string{"{count}"}
+	other := qaTestFinding("e", "placeholder_mismatch", "error", "de-DE")
+	other.Evidence = []string{"{count}"}
+	// An identical source segment with the same problem is a repeat.
+	same := qaTestFinding("f", "placeholder_mismatch", "error", "de-DE")
+	same.Evidence, same.SourceText, same.Message = []string{"{count}"}, other.SourceText, other.Message
+	findings = append(findings, placeholder, other, same)
+
+	charges := qaChargeFindings(findings, qaScoringRules{})
+	statuses := make([]string, len(charges))
+	for i, charge := range charges {
+		statuses[i] = charge.Status
+	}
+	require.Equal(t, []string{"charged", "repeat", "repeat", "charged", "charged", "repeat"}, statuses)
+
+	stored := qaQuality{Threshold: 95, ByLocale: map[string]qaLocaleQuality{"de-DE": {WordCount: 500}}}
+	next := rescoreQaQuality(stored, findings, nil)
+	require.Equal(t, 11.0, next.PenaltyPoints)
+	require.Equal(t, map[string]int{"repeat": 3}, next.UncountedFindings)
+}
+
+func TestQaChargeFindingsKeepsTheMoreSevereOfADuplicate(t *testing.T) {
+	glossary := qaTestFinding("a", "glossary_violation", "warning", "de-DE")
+	glossary.Evidence = []string{"kasse"}
+	ai := qaScoringFinding{
+		ID: "b", Segment: "a", CheckType: "quality_estimate", Severity: "error", Origin: "ai",
+		MqmSeverity: "major", MqmDimension: "terminology", MqmSubcategory: "wrong_term",
+		Locale: "de-DE", Evidence: []string{"die kasse"},
+	}
+	// A different AI error on the same segment still counts.
+	style := qaScoringFinding{
+		ID: "c", Segment: "a", CheckType: "quality_estimate", Severity: "warning", Origin: "ai",
+		MqmSeverity: "minor", MqmDimension: "style", MqmSubcategory: "awkward_style",
+		Locale: "de-DE", Evidence: []string{"heute"},
+	}
+	charges := qaChargeFindings([]qaScoringFinding{glossary, ai, style}, qaScoringRules{})
+	require.Equal(t, qaChargeDuplicate, charges[0].Status, "the minor glossary finding gives way")
+	require.Equal(t, qaChargeCharged, charges[1].Status)
+	require.Equal(t, 5.0, charges[1].Charged)
+	require.Equal(t, qaChargeCharged, charges[2].Status)
+
+	// Matched by subcategory when the words differ.
+	same := qaTestFinding("d", "same_as_source", "warning", "de-DE")
+	untranslated := qaScoringFinding{
+		ID: "e", Segment: "d", CheckType: "quality_estimate", Severity: "warning", Origin: "ai",
+		MqmSeverity: "minor", MqmDimension: "accuracy", MqmSubcategory: "untranslated", Locale: "de-DE",
+	}
+	charges = qaChargeFindings([]qaScoringFinding{same, untranslated}, qaScoringRules{})
+	require.Equal(t, qaChargeCharged, charges[0].Status)
+	require.Equal(t, qaChargeDuplicate, charges[1].Status)
+}
+
+func TestQaChargeFindingsAppliesWeightsAndSeverityPoints(t *testing.T) {
+	stored := qaQuality{
+		Threshold: 95, ByLocale: map[string]qaLocaleQuality{"de-DE": {WordCount: 500}},
+		DimensionWeights: map[string]float64{"accuracy": 2, "style": 0.5},
+		SeverityPoints:   map[string]float64{"critical": 10},
+	}
+	critical := qaTestFinding("a", "numbers_mismatch", "error", "de-DE")
+	critical.MqmSeverity = "critical"
+	grammar := qaTestFinding("b", "guideline", "warning", "de-DE")
+	grammar.MqmDimension = "linguistic_conventions"
+	style := qaTestFinding("c", "guideline", "warning", "de-DE")
+	next := rescoreQaQuality(stored, []qaScoringFinding{critical, grammar, style}, nil)
+	// A critical accuracy error at weight 2 with 10 points, a minor language error and a minor
+	// style error at half weight: 10 × 2 + 1 + 0.5.
+	require.Equal(t, 21.5, next.PenaltyPoints)
+	require.Equal(t, 95.7, next.Score)
+	require.False(t, next.Passed, "a critical error still fails the locale")
+	require.Equal(t, map[string]float64{"accuracy": 20, "linguistic_conventions": 1, "style": 0.5}, next.PenaltyByDimension)
+}
+
+func TestQaHumanScoreCountsOnlyConfirmedFindings(t *testing.T) {
+	stored := qaQuality{Threshold: 95, ByLocale: map[string]qaLocaleQuality{"de-DE": {WordCount: 100}, "fr-FR": {WordCount: 100}}}
+	automatic := qaTestFinding("a", "spelling", "error", "de-DE")
+	reviewer := qaTestFinding("b", qaReviewerAnnotationCheckType, "warning", "de-DE")
+	reviewer.Origin, reviewer.MqmSeverity, reviewer.MqmDimension, reviewer.HumanConfirmed = "reviewer", "minor", "style", true
+	next := rescoreQaQuality(stored, []qaScoringFinding{automatic, reviewer}, nil)
+	require.Equal(t, 6.0, next.PenaltyPoints)
+	require.NotNil(t, next.Human)
+	require.Equal(t, 1.0, next.Human.PenaltyPoints)
+	require.Equal(t, 1, next.Human.FindingCount)
+	require.Equal(t, 99.5, next.Human.Score)
+	require.True(t, next.Human.Passed)
+	require.Equal(t, qaHumanLocaleQuality{Score: 99, Passed: true, PenaltyPoints: 1, FindingCount: 1}, next.Human.ByLocale["de-DE"])
+	require.Equal(t, qaHumanLocaleQuality{Score: 100, Passed: true}, next.Human.ByLocale["fr-FR"])
 }
 
 func TestQaMqmScoreRoundsLikeTheWebApp(t *testing.T) {
@@ -61,7 +183,7 @@ func TestQaReportReviewRescoresTheRun(t *testing.T) {
         '{"quality":{"model":"mqm","version":1,"threshold":95,"score":75,"passed":false,"wordCount":20,"penaltyPoints":5,"criticalCount":0,"byLocale":{"de-DE":{"score":75,"passed":false,"wordCount":20,"penaltyPoints":5,"criticalCount":0}},"penaltyByDimension":{"accuracy":5},"penalties":{}}}'::jsonb
         where id=$1`, runID)
 	require.NoError(t, err)
-	findingID := mustQaFinding(t, scope, runID, scope.ProjectID, "rescore")
+	findingID := mustQaScoredFinding(t, scope, runID, scope.ProjectID, "rescore")
 
 	readQuality := func() qaQuality {
 		var raw []byte

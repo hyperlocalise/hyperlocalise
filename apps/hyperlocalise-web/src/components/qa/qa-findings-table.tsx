@@ -724,6 +724,17 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                                           {intl.formatMessage(mqmMessages.reclassified)}
                                         </Badge>
                                       ) : null}
+                                      {mqm.scored && mqm.charge && mqm.charge !== "charged" ? (
+                                        <Badge variant="outline">
+                                          {intl.formatMessage(
+                                            mqm.charge === "repeat"
+                                              ? mqmMessages.chargeRepeat
+                                              : mqm.charge === "duplicate"
+                                                ? mqmMessages.chargeDuplicate
+                                                : mqmMessages.chargeUnscored,
+                                          )}
+                                        </Badge>
+                                      ) : null}
                                     </>
                                   ) : (
                                     <span

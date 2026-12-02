@@ -29,8 +29,15 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import {
   createProjectQaReportClient,
+  type ProjectQaFinding,
+  type ProjectQaReport,
   type ProjectQaSettingsUpdate,
 } from "@/lib/qa/qa-report-client";
+import {
+  buildQaScorecardCsv,
+  QA_SCORECARD_MAX_FINDINGS,
+  qaScorecardFilename,
+} from "@/lib/qa/qa-scorecard";
 import { workspaceQaReportsQueryKey } from "@/lib/qa/use-workspace-qa-reports";
 import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
 import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
@@ -149,6 +156,41 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     },
   });
   const findings = detail.data?.pages.flatMap((page) => page.findings) ?? [];
+  const exportScorecard = useMutation({
+    mutationFn: async (target: ProjectQaReport) => {
+      const all: ProjectQaFinding[] = [];
+      let total = 0;
+      do {
+        const page = await api.getRun({
+          param: { ...param, runId: target.id },
+          query: { status: "all", limit: String(PAGE_SIZE), offset: String(all.length) },
+        });
+        total = page.total;
+        all.push(...page.findings);
+        if (page.findings.length === 0) break;
+      } while (all.length < total && all.length < QA_SCORECARD_MAX_FINDINGS);
+      const input = {
+        projectName: projectId,
+        report: target,
+        findings: all.slice(0, QA_SCORECARD_MAX_FINDINGS),
+        truncated: total > QA_SCORECARD_MAX_FINDINGS,
+      };
+      const blob = new Blob([buildQaScorecardCsv(input)], { type: "text/csv;charset=utf-8" });
+      const objectUrl = URL.createObjectURL(blob);
+      try {
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = qaScorecardFilename(input);
+        anchor.rel = "noopener";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    },
+    onError: () => toast.error(intl.formatMessage(messages.scorecardExportFailed)),
+  });
   const start = useMutation({
     mutationFn: async () => {
       const response = await api.startScan({ param });
@@ -298,6 +340,8 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           onSelectLocale={(value) => pageStore.showFindingsFor({ locale: value })}
           onSelectCheck={(value) => pageStore.showFindingsFor({ checkType: value })}
           onSelectRun={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
+          onExportScorecard={() => exportScorecard.mutate(report)}
+          isExportingScorecard={exportScorecard.isPending}
         />
       ) : null}
       {list.isSuccess ? (

@@ -1471,9 +1471,10 @@ const WORD_COUNT_PAGE_SIZE = 2_000;
 /**
  * MQM score for a finished run, or undefined when the project does not score translations.
  * go-svc scores the run's findings; the web app counts the words, since only it segments
- * Chinese, Japanese and Thai text. Source words of the checked, visible keys count once per
- * checked locale, with the source locale's rules; see `countSourceWords`. A go-svc failure
- * throws so the workflow step retries.
+ * Chinese, Japanese and Thai text. A locale's score covers the source words of its checked,
+ * visible keys that have a translation, counted with the source locale's rules (see
+ * `countSourceWords`). Its total also counts the untranslated keys, so the page can show
+ * completion apart from quality. A go-svc failure throws so the workflow step retries.
  */
 async function scoreTranslationQaRun(input: {
   runId: string;
@@ -1483,7 +1484,10 @@ async function scoreTranslationQaRun(input: {
   scope: TranslationQaScanScope | undefined;
   locales: readonly string[];
 }): Promise<TranslationQaQuality | undefined> {
-  let sourceWords = 0;
+  const wordCountByLocale: Record<string, number> = Object.fromEntries(
+    input.locales.map((locale) => [locale, 0]),
+  );
+  const totalWordCountByLocale: Record<string, number> = { ...wordCountByLocale };
   let afterKeyId: string | null = null;
   for (;;) {
     const keys: Array<{ id: string; sourceText: string }> = await db
@@ -1503,8 +1507,38 @@ async function scoreTranslationQaRun(input: {
       )
       .orderBy(asc(schema.projectTranslationKeys.id))
       .limit(WORD_COUNT_PAGE_SIZE);
+    if (keys.length === 0) break;
+    const translated =
+      input.locales.length === 0
+        ? []
+        : await db
+            .select({
+              translationKeyId: schema.projectTranslations.translationKeyId,
+              targetLocale: schema.projectTranslations.targetLocale,
+            })
+            .from(schema.projectTranslations)
+            .where(
+              and(
+                inArray(
+                  schema.projectTranslations.translationKeyId,
+                  keys.map((key) => key.id),
+                ),
+                inArray(schema.projectTranslations.targetLocale, [...input.locales]),
+                sql`btrim(${schema.projectTranslations.text}) <> ''`,
+              ),
+            );
+    const translatedLocales = new Map<string, string[]>();
+    for (const row of translated) {
+      const locales = translatedLocales.get(row.translationKeyId) ?? [];
+      locales.push(row.targetLocale);
+      translatedLocales.set(row.translationKeyId, locales);
+    }
     for (const key of keys) {
-      sourceWords += countSourceWords(key.sourceText, input.sourceLocale || "und");
+      const words = countSourceWords(key.sourceText, input.sourceLocale || "und");
+      for (const locale of input.locales) totalWordCountByLocale[locale]! += words;
+      for (const locale of translatedLocales.get(key.id) ?? []) {
+        if (locale in wordCountByLocale) wordCountByLocale[locale]! += words;
+      }
     }
     if (keys.length < WORD_COUNT_PAGE_SIZE) break;
     afterKeyId = keys[keys.length - 1]!.id;
@@ -1513,7 +1547,8 @@ async function scoreTranslationQaRun(input: {
     organizationId: input.organizationId,
     projectId: input.projectId,
     runId: input.runId,
-    wordCountByLocale: Object.fromEntries(input.locales.map((locale) => [locale, sourceWords])),
+    wordCountByLocale,
+    totalWordCountByLocale,
   });
   return quality ?? undefined;
 }

@@ -13,7 +13,7 @@
 import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { QaCheckPolicy } from "./qa-policy";
-import type { QaScoringPolicy, TranslationQaQuality } from "./qa-scoring";
+import type { QaScoringPolicy, QaUncountedReason, TranslationQaQuality } from "./qa-scoring";
 import type { QaDomain } from "./quality-domains";
 import type { MqmDimension, MqmFindingOrigin, MqmSeverity, MqmSubcategory } from "./mqm";
 import type { TranslationQaEstimationSummary } from "./types";
@@ -80,8 +80,17 @@ export type QaFindingMqm = {
   dimension: MqmDimension | null;
   subcategory: MqmSubcategory | null;
   severity: MqmSeverity;
-  /** Penalty points the severity costs. */
+  /**
+   * Points the finding costs in its scan's score: its severity's points times its dimension's
+   * weight, or 0 when `charge` is not `charged`.
+   */
   points: number;
+  /**
+   * How the score counts the finding: charged, a repeat of a charged error, a duplicate of
+   * another finding on the segment, or unscored (a missing translation, or a low AI estimate
+   * with no marked error). Missing on older go-svc responses.
+   */
+  charge?: "charged" | QaUncountedReason;
   origin: MqmFindingOrigin;
   /** UTF-16 offsets of the error in the translation. */
   spanStart: number | null;

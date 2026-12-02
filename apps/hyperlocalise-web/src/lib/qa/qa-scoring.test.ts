@@ -12,7 +12,13 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { countSourceWords, DEFAULT_QA_SCORING_POLICY, resolveQaScoringPolicy } from "./qa-scoring";
+import {
+  countSourceWords,
+  DEFAULT_QA_SCORING_POLICY,
+  defaultMqmSeverity,
+  qaSeverityPoints,
+  resolveQaScoringPolicy,
+} from "./qa-scoring";
 
 // go-svc scores runs (apps/go-svc/qa-report-quality_test.go and qa-report-mqm_test.go). The
 // web app keeps the policy and counts the source words.
@@ -47,6 +53,41 @@ describe("resolveQaScoringPolicy", () => {
       estimationThreshold: 0,
       domain: "general",
     });
+  });
+});
+
+describe("resolveQaScoringPolicy weights", () => {
+  it("keeps valid dimension weights and severity points, dropping the rest", () => {
+    expect(
+      resolveQaScoringPolicy({
+        dimensionWeights: {
+          accuracy: 2,
+          style: 0,
+          made_up: 3,
+          terminology: 50,
+          locale_conventions: "x",
+        },
+        severityPoints: { critical: 10, major: -1, huge: 4, minor: 1.5 },
+      }),
+    ).toMatchObject({
+      dimensionWeights: { accuracy: 2, style: 0 },
+      severityPoints: { critical: 10, minor: 1.5 },
+    });
+  });
+
+  it("uses the MQM default points for a severity the policy leaves out", () => {
+    expect(qaSeverityPoints("critical", { critical: 10 })).toBe(10);
+    expect(qaSeverityPoints("major", { critical: 10 })).toBe(5);
+    expect(qaSeverityPoints("major", undefined)).toBe(5);
+  });
+});
+
+describe("defaultMqmSeverity", () => {
+  it("follows the check's level, except an overlong string counts as minor", () => {
+    expect(defaultMqmSeverity("error")).toBe("major");
+    expect(defaultMqmSeverity("warning")).toBe("minor");
+    expect(defaultMqmSeverity("error", "placeholder_mismatch")).toBe("major");
+    expect(defaultMqmSeverity("error", "length")).toBe("minor");
   });
 });
 
