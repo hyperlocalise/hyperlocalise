@@ -61,7 +61,7 @@ export const canvaCorsMiddleware = createMiddleware(async (c, next) => {
 
   c.header(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Hyperlocalise-Access-Token, X-Hyperlocalise-Connection-Token, X-Hyperlocalise-Claim-Token",
+    "Content-Type, Authorization, X-Hyperlocalise-Access-Token, X-Hyperlocalise-Connection-Token, X-Hyperlocalise-Claim-Token, ngrok-skip-browser-warning",
   );
   c.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 
