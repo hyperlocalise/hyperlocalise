@@ -25,6 +25,7 @@ import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { ensureDefaultNativeProjectMemory } from "@/lib/memory/ensure-default-native-project-memory";
 import { insertWithAllocatedProjectIdentifier } from "@/lib/projects/issue-identifier/allocate-issue-identifier";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 import {
@@ -50,6 +51,10 @@ const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", 
 const CANVA_OAUTH_CONNECTION_NAME = "Canva";
 const CANVA_OAUTH_DEFAULT_PROJECT_NAME = "Canva";
 const CANVA_OAUTH_DEFAULT_SOURCE_LOCALE = "en-US";
+/** Common locales for the OAuth-created Canva project, minus the default source. */
+export const CANVA_OAUTH_DEFAULT_TARGET_LOCALES = COMMON_LOCALES.filter(
+  (locale) => locale !== CANVA_OAUTH_DEFAULT_SOURCE_LOCALE,
+);
 
 export type EnsureCanvaOauthDefaultProjectError = {
   code: "canva_project_limit";
@@ -494,7 +499,7 @@ export async function ensureCanvaOauthDefaultProject(input: {
               translationContext: "",
               source: "native",
               sourceLocale: CANVA_OAUTH_DEFAULT_SOURCE_LOCALE,
-              targetLocales: [],
+              targetLocales: [...CANVA_OAUTH_DEFAULT_TARGET_LOCALES],
             })
             .returning();
 

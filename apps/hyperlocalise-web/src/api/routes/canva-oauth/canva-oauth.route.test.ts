@@ -48,7 +48,11 @@ import { createApp } from "@/api/app";
 import * as policy from "@/api/auth/policy";
 import { revokeOrganizationMembershipAccess } from "@/api/auth/workos-sync";
 import type { AppType } from "@/api/typed-app";
-import { createCanvaConnection, listCanvaConnections } from "@/lib/canva/connections";
+import {
+  CANVA_OAUTH_DEFAULT_TARGET_LOCALES,
+  createCanvaConnection,
+  listCanvaConnections,
+} from "@/lib/canva/connections";
 import {
   CANVA_OAUTH_REQUEST_COOKIE,
   createCanvaOauthAuthorizationRequest,
@@ -600,7 +604,7 @@ describe("canvaOauthRoutes", () => {
       name: "Canva",
       source: "native",
       sourceLocale: "en-US",
-      targetLocales: [],
+      targetLocales: [...CANVA_OAUTH_DEFAULT_TARGET_LOCALES],
     });
   });
 

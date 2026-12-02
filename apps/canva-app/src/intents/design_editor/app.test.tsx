@@ -375,6 +375,26 @@ describe("Hyperlocalise Canva app", () => {
     expect(result.queryByRole("button", { name: "Translate" })).toBeNull();
   });
 
+  it("opens the project in Hyperlocalise from Edit project", async () => {
+    vi.mocked(loadSettings).mockReturnValue(connectedSettings());
+    const { fetchCanvaSession, fetchCanvaLocaleStatuses, openExternalUrl } = await import(
+      "./hyperlocalise-client"
+    );
+    vi.mocked(fetchCanvaSession).mockResolvedValue(session());
+    vi.mocked(fetchCanvaLocaleStatuses).mockResolvedValue({ locales: [], pages: [] });
+
+    const result = renderInTestProvider(<App />);
+
+    await waitFor(() => {
+      expect(result.getByText("Edit project")).toBeTruthy();
+    });
+    fireEvent.click(result.getByText("Edit project"));
+
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      "https://app.example.test/org/acme/projects/project_1",
+    );
+  });
+
   it("uploads selected pages after preview confirm", async () => {
     vi.mocked(loadSettings).mockReturnValue(connectedSettings({ selectedLocale: "" }));
     const {

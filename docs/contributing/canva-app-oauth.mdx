@@ -130,4 +130,4 @@ Run the web app with OAuth env set and migrations applied (`vp run db:migrate`).
 | `canva_access_token_invalid` | Expired or revoked token (access lifetime 1 hour) |
 | CORS from Canva iframe | Set `CANVA_CORS_ORIGINS` or rely on `*.canva-apps.com` matching |
 
-Consent requires org role capability `provider_credentials:write`. When no Canva connection exists, consent creates one automatically. When the workspace has no native projects the OAuth PAT can access, consent also creates a default native project named **Canva** (`en-US` source, no targets) without binding it on the connection; that step requires `projects:write`, and the designer selects a project in the Canva app.
+Consent requires org role capability `provider_credentials:write`. When no Canva connection exists, consent creates one automatically. When the workspace has no native projects the OAuth PAT can access, consent also creates a default native project named **Canva** (`en-US` source, common target locales) without binding it on the connection; that step requires `projects:write`, and the designer selects a project in the Canva app.

@@ -30,6 +30,7 @@ import { applyTranslationsToDesign, extractDesignContent, listDesignPages } from
 import { normalizeSegmentText } from "./segment-file";
 import {
   bindCanvaProject,
+  buildCanvaProjectUrl,
   deauthorizeHyperlocalise,
   fetchCanvaLocaleStatuses,
   fetchCanvaSession,
@@ -42,6 +43,7 @@ import {
   requestHyperlocaliseAuthorization,
   type CanvaResourceAuth,
   collectCanvaDesign,
+  openExternalUrl,
 } from "./hyperlocalise-client";
 import {
   loadSettings,
@@ -357,6 +359,16 @@ export const App = () => {
           targetLocales: parseTargetLocales(settings.targetLocales),
         }
       : null);
+  const selectedProjectWebUrl = useMemo(
+    () =>
+      selectedProject
+        ? buildCanvaProjectUrl({
+            organizationSlug: settings.organizationSlug,
+            projectId: selectedProject.id,
+          })
+        : null,
+    [selectedProject, settings.organizationSlug],
+  );
   const selectedLocaleStatus = localeStatuses.find(
     (entry) => entry.locale === settings.selectedLocale,
   );
@@ -1130,6 +1142,22 @@ export const App = () => {
                   ·
                 </Text>
                 <LinkButton onClick={() => setPickingProject(true)}>Change</LinkButton>
+                {selectedProjectWebUrl ? (
+                  <>
+                    <Text size="small" tone="secondary">
+                      ·
+                    </Text>
+                    <LinkButton
+                      onClick={() => {
+                        if (selectedProjectWebUrl) {
+                          void openExternalUrl(selectedProjectWebUrl);
+                        }
+                      }}
+                    >
+                      Edit project
+                    </LinkButton>
+                  </>
+                ) : null}
                 <Text size="small" tone="secondary">
                   ·
                 </Text>
