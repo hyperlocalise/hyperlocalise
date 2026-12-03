@@ -17,7 +17,7 @@ import {
   sanityConnectionAuthMiddleware,
   type SanityConnectionVariables,
 } from "@/api/auth/sanity-connection";
-import { sanityCorsMiddleware } from "@/api/auth/sanity-cors";
+import { sanityIntegrationCorsMiddleware } from "@/api/auth/sanity-cors";
 import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
 import {
   getSanityConnectionSession,
@@ -220,7 +220,7 @@ async function resolveConnectionAuth(connection: SanityConnectionVariables["sani
 
 export function createSanityIntegrationRoutes(options: CreateSanityIntegrationRoutesOptions = {}) {
   return new Hono<{ Variables: SanityConnectionVariables }>()
-    .use("*", sanityCorsMiddleware)
+    .use("*", sanityIntegrationCorsMiddleware)
     .get("/health", async (c) => {
       const sanityOauthConfigured = Boolean(env.SANITY_OAUTH_CLIENT_ID);
       return c.json(

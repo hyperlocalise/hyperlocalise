@@ -1,4 +1,5 @@
-import { Button, Card, Flex, Select, Stack, Text } from "@sanity/ui";
+import { Button, Card, Flex, Select, Stack, Text, TextInput } from "@sanity/ui";
+import { useState } from "react";
 
 import type { SanitySessionProject } from "./hyperlocalise-client";
 import { WorkflowHeader, WorkflowPanel } from "./workflow-ui";
@@ -10,26 +11,52 @@ export function ConnectScreen({
 }: {
   error: string | null;
   busy: boolean;
-  onConnect: () => void;
+  onConnect: (apiKey: string) => void;
 }) {
+  const [apiKey, setApiKey] = useState("");
+  const trimmed = apiKey.trim();
+
   return (
     <WorkflowPanel>
       <WorkflowHeader title="Connect Hyperlocalise" />
       <Text muted size={1} style={{ textAlign: "center" }}>
-        Sign in with OAuth to link this Studio to your Hyperlocalise workspace.
+        Paste a Hyperlocalise API key with read and write access to files and jobs. Create one in
+        Hyperlocalise under Settings → API keys.
       </Text>
-      {error ? (
-        <Card padding={3} tone="critical">
-          <Text size={1}>{error}</Text>
-        </Card>
-      ) : null}
-      <Button
-        text="Connect Hyperlocalise"
-        tone="primary"
-        disabled={busy}
-        loading={busy}
-        onClick={onConnect}
-      />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (trimmed) {
+            onConnect(trimmed);
+          }
+        }}
+      >
+        <Stack gap={3}>
+          <TextInput
+            type="password"
+            autoComplete="off"
+            placeholder="Hyperlocalise API key"
+            aria-label="Hyperlocalise API key"
+            value={apiKey}
+            disabled={busy}
+            onChange={(event) => {
+              setApiKey(event.currentTarget.value);
+            }}
+          />
+          {error ? (
+            <Card padding={3} tone="critical">
+              <Text size={1}>{error}</Text>
+            </Card>
+          ) : null}
+          <Button
+            type="submit"
+            text="Connect Hyperlocalise"
+            tone="primary"
+            disabled={busy || !trimmed}
+            loading={busy}
+          />
+        </Stack>
+      </form>
     </WorkflowPanel>
   );
 }
@@ -93,7 +120,7 @@ export function ProjectScreen({
                 mode="bleed"
                 padding={2}
                 fontSize={1}
-                text="Switch Account"
+                text="Change API key"
                 disabled={disabled}
                 onClick={onSwitchAccount}
               />

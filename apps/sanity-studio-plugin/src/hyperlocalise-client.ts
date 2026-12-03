@@ -2,12 +2,12 @@ import { isRecord, readResponseJson, readString } from "./json";
 import type { SanityDocumentJob, SanitySegment } from "./plugin-messages";
 import { normalizeAppUrl } from "./settings";
 
-const ACCESS_TOKEN_HEADER = "X-Hyperlocalise-Access-Token";
+const API_KEY_HEADER = "X-Hyperlocalise-Api-Key";
 export const SANITY_JOB_POLL_INTERVAL_MS = 1_500;
 export const SANITY_LOCALE_STATUS_DOCUMENT_ID_LIMIT = 50;
 
 export type SanityResourceAuth = {
-  accessToken: string;
+  apiKey: string;
 };
 
 export type SanitySessionProject = {
@@ -47,7 +47,7 @@ function apiUrl(appUrl: string, path: string) {
 function buildRequestHeaders(_appUrl: string, auth: SanityResourceAuth) {
   return {
     "Content-Type": "application/json",
-    [ACCESS_TOKEN_HEADER]: auth.accessToken,
+    [API_KEY_HEADER]: auth.apiKey,
   };
 }
 
@@ -267,13 +267,13 @@ function parseSanityDocumentJob(value: unknown): SanityDocumentJob | null {
 }
 
 export function resourceAuthFromSettings(input: {
-  accessToken?: string | null;
+  apiKey?: string | null;
 }): SanityResourceAuth | null {
-  const accessToken = input.accessToken?.trim();
-  if (!accessToken) {
+  const apiKey = input.apiKey?.trim();
+  if (!apiKey) {
     return null;
   }
-  return { accessToken };
+  return { apiKey };
 }
 
 export async function fetchSanitySession(input: {
