@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 export type VisualWorkflowAddFrom = {
   nodeId: string;
@@ -71,20 +71,34 @@ export function VisualWorkflowCanvasActionsProvider({
   memberNames?: ReadonlyMap<string, string>;
   children: ReactNode;
 }) {
+  // Every step card reads this context, so a new object on each render would re-render them all.
+  // Callers keep the props stable for this to hold.
+  const value = useMemo(
+    () => ({
+      onAddFromNode,
+      onInsertOnEdge,
+      onDuplicateNode,
+      issueNodeIds,
+      freshNodeIds,
+      pointedNodeId,
+      realNodeIds,
+      projectNames,
+      memberNames,
+    }),
+    [
+      onAddFromNode,
+      onInsertOnEdge,
+      onDuplicateNode,
+      issueNodeIds,
+      freshNodeIds,
+      pointedNodeId,
+      realNodeIds,
+      projectNames,
+      memberNames,
+    ],
+  );
   return (
-    <VisualWorkflowCanvasActionsContext.Provider
-      value={{
-        onAddFromNode,
-        onInsertOnEdge,
-        onDuplicateNode,
-        issueNodeIds,
-        freshNodeIds,
-        pointedNodeId,
-        realNodeIds,
-        projectNames,
-        memberNames,
-      }}
-    >
+    <VisualWorkflowCanvasActionsContext.Provider value={value}>
       {children}
     </VisualWorkflowCanvasActionsContext.Provider>
   );
