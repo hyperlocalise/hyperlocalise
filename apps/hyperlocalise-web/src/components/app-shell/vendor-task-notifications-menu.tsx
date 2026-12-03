@@ -1,0 +1,180 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+
+import { BellIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
+import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { cn } from "@/lib/primitives/cn";
+
+import { vendorTaskNotificationsMessages as messages } from "./vendor-task-notifications.messages";
+
+/** The fields of an Inbox notification this menu reads. go-svc limits vendors to their tasks. */
+type VendorTaskNotification = {
+  id: string;
+  projectId: string;
+  jobId?: string | null;
+  type: string;
+  payload: { issueTitle: string };
+  readAt: string | null;
+  createdAt: string;
+};
+
+const REFRESH_MS = 60_000;
+
+function typeMessage(type: string): MessageDescriptor | null {
+  switch (type) {
+    case "job_assigned":
+      return messages.assigned;
+    case "job_ready_for_review":
+      return messages.readyForReview;
+    case "job_due_soon":
+      return messages.dueSoon;
+    case "job_overdue":
+      return messages.overdue;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Task updates for a vendor, who has no Inbox: tasks given to them, ready for review, due soon
+ * or overdue. Each opens the task's page.
+ */
+export function VendorTaskNotificationsMenu({ organizationSlug }: { organizationSlug: string }) {
+  const intl = useIntl();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const queryKey = ["vendor-task-notifications", organizationSlug] as const;
+
+  const notifications = useQuery({
+    queryKey,
+    refetchInterval: REFRESH_MS,
+    retry: false,
+    queryFn: async () => {
+      const body = await goSvcClient.inbox.listNotifications<VendorTaskNotification>(
+        organizationSlug,
+        { limit: 20 },
+      );
+      return body.notifications.filter((notification) => notification.jobId);
+    },
+  });
+
+  const markRead = useMutation({
+    mutationFn: (notificationId: string) =>
+      goSvcClient.inbox.markNotificationRead(organizationSlug, notificationId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+  const markAllRead = useMutation({
+    mutationFn: () => goSvcClient.inbox.markAllNotificationsRead(organizationSlug),
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
+  const items = notifications.data ?? [];
+  const unread = items.filter((item) => !item.readAt).length;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="relative"
+            aria-label={intl.formatMessage(messages.open, { count: unread })}
+          >
+            <BellIcon className="size-4" />
+            {unread > 0 ? (
+              <span className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-medium text-primary-foreground tabular-nums">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            ) : null}
+          </Button>
+        }
+      />
+      <DropdownMenuContent className="w-80 rounded-lg" side="bottom" align="end" sideOffset={4}>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center justify-between gap-2">
+            <span>
+              <FormattedMessage {...messages.title} />
+            </span>
+            {unread > 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 px-2 text-xs"
+                onClick={() => markAllRead.mutate()}
+                disabled={markAllRead.isPending}
+              >
+                <FormattedMessage {...messages.markAllRead} />
+              </Button>
+            ) : null}
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        {items.length === 0 ? (
+          <p className="px-2 py-3 text-sm text-muted-foreground">
+            <FormattedMessage {...messages.empty} />
+          </p>
+        ) : (
+          items.map((item) => {
+            const label = typeMessage(item.type);
+            return (
+              <DropdownMenuItem
+                key={item.id}
+                className="flex flex-col items-start gap-0.5"
+                onClick={() => {
+                  if (!item.readAt) {
+                    markRead.mutate(item.id);
+                  }
+                  router.push(
+                    buildProjectPath(
+                      organizationSlug,
+                      item.projectId,
+                      `jobs/${encodeURIComponent(item.jobId!)}`,
+                    ),
+                  );
+                }}
+              >
+                <span className={cn("w-full truncate text-sm", !item.readAt && "font-medium")}>
+                  {item.payload.issueTitle}
+                </span>
+                {label ? (
+                  <span className="text-xs text-muted-foreground">
+                    <FormattedMessage {...label} />
+                  </span>
+                ) : null}
+              </DropdownMenuItem>
+            );
+          })
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

@@ -91,6 +91,8 @@ import {
 } from "./native-job-detail-helpers";
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isWaitingTask } from "@/lib/projects/jobs/person-task";
+import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
+import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
 import {
   canCancelJob,
@@ -115,6 +117,14 @@ async function parseActionError(response: Response, fallback: string) {
 
 /** The task behind a task owner's page is finished, cancelled or was given to someone else. */
 class TaskNoLongerOpenError extends Error {}
+
+/** Mark done stopped because queries are still open on the task's languages. */
+class OpenQueriesBlockMarkDoneError extends Error {
+  constructor(readonly count: number) {
+    super("open_queries");
+    this.name = "OpenQueriesBlockMarkDoneError";
+  }
+}
 
 export function NativeJobDetailContent({
   jobId,
@@ -151,6 +161,8 @@ export function NativeJobDetailContent({
   const [markFailedDialogOpen, setMarkFailedDialogOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [markDoneDialogOpen, setMarkDoneDialogOpen] = useState(false);
+  // Set when Mark done stopped on open queries; the dialog then offers to finish anyway.
+  const [openQueriesBlockingCount, setOpenQueriesBlockingCount] = useState<number | null>(null);
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
@@ -286,11 +298,12 @@ export function NativeJobDetailContent({
   });
 
   const markTaskDone = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (input?: { acknowledgeOpenQueries?: boolean }) => {
       const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"][
         "mark-done"
       ].$post({
         param: { organizationSlug, jobId },
+        query: input?.acknowledgeOpenQueries ? { acknowledgeOpenQueries: "true" } : {},
       });
 
       if (response.status === 409) {
@@ -298,6 +311,9 @@ export function NativeJobDetailContent({
           error?: string;
           details?: { count?: number };
         } | null;
+        if (body?.error === "open_queries") {
+          throw new OpenQueriesBlockMarkDoneError(body.details?.count ?? 1);
+        }
         if (body?.error === "qa_must_fix_findings") {
           throw new Error(
             intl.formatMessage(messages.taskQaMustFix, { count: body.details?.count ?? 1 }),
@@ -334,6 +350,12 @@ export function NativeJobDetailContent({
       toast.success(intl.formatMessage(messages.taskMarkedDone));
     },
     onError: async (error) => {
+      if (error instanceof OpenQueriesBlockMarkDoneError) {
+        // Keep the dialog open: it now lists the open queries and offers to finish anyway.
+        setOpenQueriesBlockingCount(error.count);
+        await queryClient.invalidateQueries({ queryKey: ["job-open-queries", organizationSlug] });
+        return;
+      }
       toast.error(
         error instanceof Error ? error.message : intl.formatMessage(messages.failedToMarkTaskDone),
       );
@@ -377,6 +399,13 @@ export function NativeJobDetailContent({
       ? canOpenJobContentEditor(job)
       : false;
   const isProviderBacked = Boolean(job && isProviderBackedJob(job));
+  const openQueryLocales =
+    job &&
+    !isProviderBacked &&
+    job.projectId &&
+    (job.status === "queued" || job.status === "running" || job.status === "waiting_for_review")
+      ? readJobTargetLocales(job.inputPayload)
+      : [];
   const isNativeEditable = Boolean(job && canEditJobFields && !isProviderBacked);
   const description = job
     ? isProviderBacked
@@ -663,9 +692,17 @@ export function NativeJobDetailContent({
         }
         renderExtraMain={
           showFailureNotice ||
+          openQueryLocales.length > 0 ||
           (job && (isProviderBackedJob(job) || (!taskOwnerOnly && hasJobActivityFeed(job))))
             ? () => (
                 <>
+                  {openQueryLocales.length > 0 ? (
+                    <JobOpenQueriesNotice
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      targetLocales={openQueryLocales}
+                    />
+                  ) : null}
                   {showFailureNotice && failureDetails ? (
                     <JobFailureNotice
                       details={failureDetails}
@@ -739,6 +776,9 @@ export function NativeJobDetailContent({
         onOpenChange={(open) => {
           if (!markTaskDone.isPending) {
             setMarkDoneDialogOpen(open);
+            if (!open) {
+              setOpenQueriesBlockingCount(null);
+            }
           }
         }}
       >
@@ -748,17 +788,31 @@ export function NativeJobDetailContent({
               <FormattedMessage {...messages.markTaskDoneTitle} />
             </AlertDialogTitle>
             <AlertDialogDescription>
-              <FormattedMessage {...messages.markTaskDoneDescription} />
+              {openQueriesBlockingCount !== null ? (
+                <FormattedMessage
+                  {...messages.markTaskDoneOpenQueries}
+                  values={{ count: openQueriesBlockingCount }}
+                />
+              ) : (
+                <FormattedMessage {...messages.markTaskDoneDescription} />
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={markTaskDone.isPending}>
               <FormattedMessage {...messages.keepTaskOpen} />
             </AlertDialogCancel>
-            <Button disabled={markTaskDone.isPending} onClick={() => markTaskDone.mutate()}>
+            <Button
+              disabled={markTaskDone.isPending}
+              onClick={() =>
+                markTaskDone.mutate({ acknowledgeOpenQueries: openQueriesBlockingCount !== null })
+              }
+            >
               <CheckIcon data-icon="inline-start" />
               {markTaskDone.isPending ? (
                 <FormattedMessage {...messages.markingTaskDone} />
+              ) : openQueriesBlockingCount !== null ? (
+                <FormattedMessage {...messages.markTaskDoneAnyway} />
               ) : (
                 <FormattedMessage {...messages.markTaskDone} />
               )}

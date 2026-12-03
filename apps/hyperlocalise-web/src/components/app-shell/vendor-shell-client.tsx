@@ -61,6 +61,7 @@ import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import { vendorShellMessages } from "./vendor-shell.messages";
+import { VendorTaskNotificationsMenu } from "./vendor-task-notifications-menu";
 
 type VendorShellClientProps = {
   children: ReactNode;
@@ -184,6 +185,7 @@ export function VendorShellClient({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <AppShellHeaderActions />
+                  <VendorTaskNotificationsMenu organizationSlug={activeOrganization.slug} />
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={

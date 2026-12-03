@@ -1606,7 +1606,7 @@ describe("project job create", () => {
 
     const markDone = () =>
       createClient.api.orgs[":organizationSlug"].jobs[":jobId"]["mark-done"].$post(
-        { param: { organizationSlug, jobId: created.job.id } },
+        { query: {}, param: { organizationSlug, jobId: created.job.id } },
         { headers },
       );
 
@@ -1617,7 +1617,7 @@ describe("project job create", () => {
     const translatorResponse = await createClient.api.orgs[":organizationSlug"].jobs[":jobId"][
       "mark-done"
     ].$post(
-      { param: { organizationSlug, jobId: created.job.id } },
+      { query: {}, param: { organizationSlug, jobId: created.job.id } },
       { headers: await createFixture.authHeadersFor(translator) },
     );
     // A translator outside the project's teams cannot see the task at all.
@@ -1699,7 +1699,7 @@ describe("project job create", () => {
 
     const markDoneAsTranslator = () =>
       createClient.api.orgs[":organizationSlug"].jobs[":jobId"]["mark-done"].$post(
-        { param: { organizationSlug, jobId: created.job.id } },
+        { query: {}, param: { organizationSlug, jobId: created.job.id } },
         { headers: translatorHeaders },
       );
 

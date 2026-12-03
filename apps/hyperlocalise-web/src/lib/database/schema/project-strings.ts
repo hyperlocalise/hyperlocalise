@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -228,6 +229,17 @@ export const projectTranslationComments = pgTable(
     authorUserId: uuid("author_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    // Replies point at the root comment of their thread. Threads are one level deep.
+    parentId: uuid("parent_id"),
+    mentionedUserIds: jsonb("mentioned_user_ids")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    // Set on a root comment when its thread is resolved; replies never carry it.
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedByUserId: uuid("resolved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -240,5 +252,11 @@ export const projectTranslationComments = pgTable(
       table.translationKeyId,
       table.targetLocale,
     ),
+    index("idx_project_translation_comments_parent").on(table.parentId),
+    foreignKey({
+      columns: [table.parentId],
+      foreignColumns: [table.id],
+      name: "project_translation_comments_parent_id_fk",
+    }).onDelete("cascade"),
   ],
 );

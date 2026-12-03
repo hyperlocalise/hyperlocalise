@@ -25,15 +25,31 @@ function focusFirstEnabled<T extends HTMLInputElement | HTMLTextAreaElement>(
   selector: string,
   options: { select?: boolean } = {},
 ) {
-  const element = document.querySelector<T>(selector);
-  if (!element || element.disabled) {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) {
     return;
   }
 
-  element.scrollIntoView({ block: "nearest" });
-  element.focus();
+  // A rich-text composer marks its wrapper; focus the editable surface inside it.
+  if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) {
+    const editable = element.querySelector<HTMLElement>("[contenteditable='true']");
+    if (!editable) {
+      return;
+    }
+    editable.scrollIntoView({ block: "nearest" });
+    editable.focus();
+    return;
+  }
+
+  const field = element as T;
+  if (field.disabled) {
+    return;
+  }
+
+  field.scrollIntoView({ block: "nearest" });
+  field.focus();
   if (options.select) {
-    element.select();
+    field.select();
   }
 }
 

@@ -988,6 +988,12 @@ export const projectFileCatCommentSchema = z.object({
   createdAt: z.string().nullable(),
   locale: z.string().nullable(),
   author: z.string().nullable().optional(),
+  // Native threads: replies name their root comment, which can be resolved.
+  authorUserId: z.string().nullable().optional(),
+  parentCommentId: z.string().nullable().optional(),
+  mentionedUserIds: z.array(z.string()).optional(),
+  resolvedAt: z.string().nullable().optional(),
+  resolvedBy: z.string().nullable().optional(),
 });
 
 export const crowdinIssueTypes = [
@@ -1011,6 +1017,8 @@ export const projectFileCatCommentBodySchema = z.object({
   text: z.string().trim().min(1).max(16_384),
   type: z.enum(["comment", "issue"]).optional(),
   issueType: z.enum(contentEditorIssueTypes).optional(),
+  parentCommentId: z.string().uuid().optional(),
+  mentionedUserIds: z.array(z.string().uuid()).max(20).optional(),
 });
 
 export const projectFileCatCommentResponseSchema = z.object({

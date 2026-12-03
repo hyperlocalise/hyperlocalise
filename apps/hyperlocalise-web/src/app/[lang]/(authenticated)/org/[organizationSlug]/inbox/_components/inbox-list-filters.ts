@@ -37,6 +37,10 @@ export const INBOX_TYPE_FILTERS = [
   "assignee_changed",
   "qa_errors_increased",
   "qa_scan_failed",
+  "job_assigned",
+  "job_ready_for_review",
+  "job_due_soon",
+  "job_overdue",
 ] as const;
 
 export type InboxTypeFilter = (typeof INBOX_TYPE_FILTERS)[number];
@@ -59,6 +63,10 @@ export const INBOX_NOTIFICATION_TYPE_FILTERS = [
   "assignee_changed",
   "qa_errors_increased",
   "qa_scan_failed",
+  "job_assigned",
+  "job_ready_for_review",
+  "job_due_soon",
+  "job_overdue",
 ] as const satisfies readonly InboxTypeFilter[];
 
 export type InboxIndexItem =
