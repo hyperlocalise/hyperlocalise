@@ -18,6 +18,8 @@ import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organiz
 
 export type AppShellSession = {
   canDeleteQueries: boolean;
+  /** Admins and localization managers select jobs in the list to assign, cancel or delete. */
+  canManageJobs?: boolean;
   currentUser: InboxCurrentUser;
   /** An outside person who reaches only their own tasks; pages skip what is closed to them. */
   isVendor?: boolean;
@@ -32,6 +34,7 @@ const AppShellSessionContext = createContext<AppShellSession | null>(null);
 
 export function AppShellSessionProvider({
   canDeleteQueries,
+  canManageJobs = false,
   children,
   currentUser,
   isVendor = false,
@@ -41,10 +44,12 @@ export function AppShellSessionProvider({
   const session = useMemo(
     () => ({
       canDeleteQueries,
+      // Present only when true, so the session is unchanged for everyone else.
+      ...(canManageJobs ? { canManageJobs } : {}),
       currentUser,
       ...(isVendor ? { isVendor, vendorUserId } : {}),
     }),
-    [canDeleteQueries, currentUser, isVendor, vendorUserId],
+    [canDeleteQueries, canManageJobs, currentUser, isVendor, vendorUserId],
   );
 
   return (

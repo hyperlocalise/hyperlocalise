@@ -30,6 +30,21 @@ export const jobsGroupedListMessages = defineMessages({
     id: "Hsz2q13V4l",
     description: "Accessible label while the grouped jobs list is loading",
   },
+  selectGroupAria: {
+    defaultMessage: "Select all {status} jobs",
+    id: "K4+AlQSHFi",
+    description: "Accessible label for the checkbox that selects every job in a status group",
+  },
+  selectJobAria: {
+    defaultMessage: "Select {name}",
+    id: "Pam6AR0JIw",
+    description: "Accessible label for the checkbox that selects one job in the jobs list",
+  },
+  selectAllLabel: {
+    defaultMessage: "Select all",
+    id: "hH1HiMFBgI",
+    description: "Label beside the checkbox that selects every job shown in a filtered jobs list",
+  },
   otherGroup: {
     defaultMessage: "Other",
     id: "f3pu4K7abu",

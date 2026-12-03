@@ -61,6 +61,7 @@ var implementedEventTypes = map[string]string{
 	"linked_domain_markets_changed":       "linked_domain",
 	"job_created":                         "job",
 	"job_cancelled":                       "job",
+	"job_deleted":                         "job",
 	"job_failed":                          "job",
 	"job_updated":                         "job",
 	"job_retried":                         "job",

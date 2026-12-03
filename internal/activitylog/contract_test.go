@@ -114,6 +114,17 @@ func TestValidateMessageAcceptsTranslationUpdated(t *testing.T) {
 	require.NoError(t, ValidateMessage(message))
 }
 
+func TestValidateMessageAcceptsJobDeleted(t *testing.T) {
+	message := validMessage()
+	message.Event.EventType = "job_deleted"
+	message.Event.TargetKind = "job"
+	message.Event.Payload = json.RawMessage(`{"jobId":"job-1","kind":"translation","projectId":"project-1"}`)
+
+	require.NoError(t, ValidateMessage(message))
+	message.Event.TargetKind = "project"
+	require.Error(t, ValidateMessage(message))
+}
+
 func TestPublicAPIEventTypes(t *testing.T) {
 	for eventType, targetKind := range map[string]string{
 		"job_updated":             "job",

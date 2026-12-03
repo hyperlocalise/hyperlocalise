@@ -70,6 +70,8 @@ type AppShellClientProps = {
   canInviteMembers?: boolean;
   canWriteProjects?: boolean;
   canDeleteQueries?: boolean;
+  /** Admins and localization managers act on many jobs at once from the jobs list. */
+  canManageJobs?: boolean;
   user: {
     id: string;
     name: string;
@@ -92,6 +94,7 @@ export function AppShellClient({
   canInviteMembers = false,
   canWriteProjects = false,
   canDeleteQueries = false,
+  canManageJobs = false,
   user,
 }: AppShellClientProps) {
   const intl = useIntl();
@@ -126,7 +129,11 @@ export function AppShellClient({
   );
 
   return (
-    <AppShellSessionProvider canDeleteQueries={canDeleteQueries} currentUser={currentUser}>
+    <AppShellSessionProvider
+      canDeleteQueries={canDeleteQueries}
+      canManageJobs={canManageJobs}
+      currentUser={currentUser}
+    >
       <AppShellStoreProvider
         defaultNavigationGroups={resolvedNavigationGroups}
         workspaceFeatureFlags={workspaceFeatureFlags}

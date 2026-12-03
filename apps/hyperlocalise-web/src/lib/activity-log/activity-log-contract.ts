@@ -87,6 +87,7 @@ export type OrganizationApiKeyActivityEventType =
 export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_created",
   "job_cancelled",
+  "job_deleted",
   "job_failed",
   "job_updated",
   "job_retried",
@@ -429,6 +430,11 @@ export type ActivityPayloadByEventType = {
     projectId?: string;
     status: "cancelled";
   };
+  job_deleted: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+  };
   job_failed: {
     errorCode: string;
     jobId: string;
@@ -673,6 +679,7 @@ export type ActivityTargetKindByEventType = {
   translation_memory_action_rejected: "translation_memory";
   job_created: "job";
   job_cancelled: "job";
+  job_deleted: "job";
   job_failed: "job";
   job_updated: "job";
   job_retried: "job";

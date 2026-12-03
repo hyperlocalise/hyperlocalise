@@ -40,6 +40,7 @@ const {
   enqueueJobCancelledActivityMock,
   enqueueJobCompletedActivityMock,
   enqueueJobCreatedActivityMock,
+  enqueueJobDeletedActivityMock,
   enqueueJobFailedActivityMock,
   enqueueJobRetriedActivityMock,
   enqueueJobUpdatedActivityMock,
@@ -51,6 +52,7 @@ const {
   enqueueJobCompletedActivityMock: vi.fn(),
   enqueueJobRetriedActivityMock: vi.fn(),
   enqueueJobCreatedActivityMock: vi.fn(),
+  enqueueJobDeletedActivityMock: vi.fn(),
   enqueueJobFailedActivityMock: vi.fn(),
   enqueueJobUpdatedActivityMock: vi.fn(),
   ensureAiFeaturesAllowedMock: vi.fn(),
@@ -88,6 +90,7 @@ vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
   enqueueJobCompletedActivity: enqueueJobCompletedActivityMock,
   enqueueJobRetriedActivity: enqueueJobRetriedActivityMock,
   enqueueJobCreatedActivity: enqueueJobCreatedActivityMock,
+  enqueueJobDeletedActivity: enqueueJobDeletedActivityMock,
   enqueueJobFailedActivity: enqueueJobFailedActivityMock,
   enqueueJobUpdatedActivity: enqueueJobUpdatedActivityMock,
   jobUpdatedFields: (
@@ -2507,5 +2510,237 @@ describe("workspace job agent AI gates", () => {
       .where(eq(schema.jobs.id, job.id))
       .limit(1);
     expect(persisted?.status).toBe("failed");
+  });
+});
+
+describe("workspace bulk job actions", () => {
+  type BulkResponse = {
+    jobs: { id: string; outcome: "updated" | "cancelled" | "deleted" | "failed"; error?: string }[];
+  };
+
+  async function postBulk(
+    identity: Awaited<ReturnType<typeof projectFixture.createStoredProjectFixture>>["identity"],
+    json: Parameters<
+      (typeof client.api.orgs)[":organizationSlug"]["jobs"]["bulk"]["$post"]
+    >[0]["json"],
+    headers: Record<string, string>,
+  ) {
+    return client.api.orgs[":organizationSlug"].jobs.bulk.$post(
+      {
+        param: { organizationSlug: identity.organization.slug ?? "missing-slug" },
+        json,
+      },
+      { headers },
+    );
+  }
+
+  it("assigns and sets a due date on many jobs, and fails only the ones that cannot take it", async () => {
+    const { identity, organization, project, user } =
+      await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const [first] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    const [second] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    const dueAt = "2026-12-24T12:00:00.000Z";
+
+    const response = await postBulk(
+      identity,
+      {
+        action: "update",
+        jobIds: [first.id, second.id, "job_missing"],
+        changes: { ownerWorkosUserId: identity.user.workosUserId, dueAt },
+      },
+      headers,
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as BulkResponse;
+    expect(body.jobs).toEqual([
+      { id: first.id, outcome: "updated" },
+      { id: second.id, outcome: "updated" },
+      { id: "job_missing", outcome: "failed", error: "job_not_found" },
+    ]);
+
+    const stored = await db
+      .select({ ownerUserId: schema.jobs.ownerUserId, dueAt: schema.jobs.dueAt })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.projectId, project.id));
+    expect(stored).toHaveLength(2);
+    for (const row of stored) {
+      expect(row.ownerUserId).toBe(user.id);
+      expect(row.dueAt?.toISOString()).toBe(dueAt);
+    }
+    expect(enqueueJobUpdatedActivityMock).toHaveBeenCalledTimes(2);
+    expect(enqueueJobUpdatedActivityMock).toHaveBeenCalledWith(
+      expect.objectContaining({ changedFields: ["dueAt", "owner"], jobId: first.id }),
+    );
+  });
+
+  it("cancels open jobs and leaves finished ones", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const [open] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    const [finished] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      status: "succeeded",
+    });
+
+    const response = await postBulk(
+      identity,
+      { action: "cancel", jobIds: [open.id, finished.id] },
+      headers,
+    );
+
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as BulkResponse).jobs).toEqual([
+      { id: open.id, outcome: "cancelled" },
+      { id: finished.id, outcome: "failed", error: "job_action_unavailable" },
+    ]);
+    const [stored] = await db
+      .select({ status: schema.jobs.status })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, open.id));
+    expect(stored?.status).toBe("cancelled");
+  });
+
+  it("deletes jobs but keeps running jobs and provider mirrors", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const [queued] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    const [failed] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      status: "failed",
+    });
+    const [running] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      status: "running",
+    });
+    await upsertExternalTmsJobRecords({
+      organizationId: organization.id,
+      projectId: project.id,
+      providerKind: "crowdin",
+      externalProjectId: "crowdin-project",
+      tasks: [
+        {
+          externalJobId: "provider-bulk-job",
+          externalStatus: "todo",
+          title: "Provider task",
+          assignedUsers: [],
+        },
+      ],
+    });
+    const [providerJob] = await db
+      .select({ id: schema.jobs.id })
+      .from(schema.jobs)
+      .innerJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
+      .where(eq(schema.externalJobDetails.externalJobId, "provider-bulk-job"))
+      .limit(1);
+
+    const response = await postBulk(
+      identity,
+      { action: "delete", jobIds: [queued.id, failed.id, running.id, providerJob!.id] },
+      headers,
+    );
+
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as BulkResponse).jobs).toEqual([
+      { id: queued.id, outcome: "deleted" },
+      { id: failed.id, outcome: "deleted" },
+      { id: running.id, outcome: "failed", error: "job_action_unavailable" },
+      { id: providerJob!.id, outcome: "failed", error: "job_action_unavailable" },
+    ]);
+    const remaining = await db
+      .select({ id: schema.jobs.id })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.organizationId, organization.id));
+    expect(remaining.map((job) => job.id).sort()).toEqual([running.id, providerJob!.id].sort());
+    expect(enqueueJobDeletedActivityMock).toHaveBeenCalledTimes(2);
+    expect(enqueueJobDeletedActivityMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jobId: queued.id,
+        kind: "translation",
+        organizationId: organization.id,
+        projectId: project.id,
+      }),
+    );
+  });
+
+  it("opens a task that was waiting for a deleted job", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const [earlier] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    const [waiting] = await db
+      .insert(schema.jobs)
+      .values({
+        id: `job_${randomUUID()}`,
+        organizationId: organization.id,
+        projectId: project.id,
+        kind: "proofread",
+        status: "queued",
+        afterJobId: earlier.id,
+        inputPayload: { targetLocales: ["fr-FR"] },
+      })
+      .returning();
+
+    const response = await postBulk(identity, { action: "delete", jobIds: [earlier.id] }, headers);
+
+    expect(response.status).toBe(200);
+    const [stored] = await db
+      .select({ status: schema.jobs.status, afterJobId: schema.jobs.afterJobId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, waiting.id));
+    expect(stored).toEqual({ status: "waiting_for_review", afterJobId: null });
+  });
+
+  it("is closed to roles that do not manage the workspace", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    await projectFixture.authHeadersFor(identity);
+    const translator = projectFixture.createWorkosIdentityForOrganization(
+      identity.organization,
+      "translator",
+    );
+    const headers = await projectFixture.authHeadersFor(translator);
+    const [job] = await insertNativeJob({ organizationId: organization.id, projectId: project.id });
+
+    const response = await postBulk(translator, { action: "delete", jobIds: [job.id] }, headers);
+
+    expect(response.status).toBe(403);
+    const [stored] = await db
+      .select({ id: schema.jobs.id })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, job.id));
+    expect(stored?.id).toBe(job.id);
+  });
+
+  it("rejects an empty or oversized selection", async () => {
+    const { identity } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+
+    const empty = await postBulk(identity, { action: "cancel", jobIds: [] }, headers);
+    expect(empty.status).toBe(400);
+
+    const oversized = await postBulk(
+      identity,
+      { action: "cancel", jobIds: Array.from({ length: 101 }, (_, index) => `job_${index}`) },
+      headers,
+    );
+    expect(oversized.status).toBe(400);
   });
 });

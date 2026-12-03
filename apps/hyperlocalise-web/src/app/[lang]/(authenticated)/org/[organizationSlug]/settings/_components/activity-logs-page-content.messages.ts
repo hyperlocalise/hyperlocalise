@@ -250,6 +250,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "2gIxGrBEow",
     description: "Activity log event type label for job cancellation",
   },
+  jobDeletedEventType: {
+    defaultMessage: "Job Deleted",
+    id: "W3hoQH3JcO",
+    description: "Activity log event type label for job deletion",
+  },
   jobFailedEventType: {
     defaultMessage: "Job Failed",
     id: "dnuXZ5sBJ3",
@@ -889,6 +894,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "cancelled a job",
     id: "mDY8Zlbd4D",
     description: "Action for job cancellation",
+  },
+  jobDeletedAction: {
+    defaultMessage: "deleted a job",
+    id: "GJJdbkKQYv",
+    description: "Action for job deletion",
   },
   jobFailedAction: {
     defaultMessage: "recorded a failed job",

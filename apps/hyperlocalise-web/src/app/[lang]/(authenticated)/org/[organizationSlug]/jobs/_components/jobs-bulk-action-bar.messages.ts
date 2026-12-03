@@ -1,0 +1,174 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const jobsBulkActionBarMessages = defineMessages({
+  toolbarAria: {
+    defaultMessage: "Actions for selected jobs",
+    id: "9HDq11xOdC",
+    description: "Accessible label for the toolbar shown while jobs are selected in the jobs list",
+  },
+  selectedCount: {
+    defaultMessage: "{count, plural, one {# job selected} other {# jobs selected}}",
+    id: "tsD6ymDY+P",
+    description: "How many jobs are selected in the jobs list",
+  },
+  assign: {
+    defaultMessage: "Assign",
+    id: "kHNm6fsfQl",
+    description: "Button that opens the member list to assign every selected job to one person",
+  },
+  searchMembers: {
+    defaultMessage: "Search members…",
+    id: "e+vqD0gRjI",
+    description: "Placeholder for the member search in the bulk assign menu",
+  },
+  membersGroup: {
+    defaultMessage: "Members",
+    id: "OS382TzzQJ",
+    description: "Heading over workspace members in the bulk assign menu",
+  },
+  membersLoading: {
+    defaultMessage: "Loading members…",
+    id: "prQmcF7eB1",
+    description: "Shown while the bulk assign menu loads workspace members",
+  },
+  membersEmpty: {
+    defaultMessage: "No members found",
+    id: "kFnh9PYZHp",
+    description: "Shown when no workspace member matches the bulk assign search",
+  },
+  membersLoadFailed: {
+    defaultMessage: "Couldn't load members",
+    id: "+oksY2C8qt",
+    description: "Error when the bulk assign menu cannot load workspace members",
+  },
+  unassign: {
+    defaultMessage: "Unassign",
+    id: "2/Q1l3nTPB",
+    description: "Bulk assign menu item that removes the assignee from every selected job",
+  },
+  dueDate: {
+    defaultMessage: "Due date",
+    id: "HaA1/spYmi",
+    description: "Button that opens the picker to set one due date on every selected job",
+  },
+  dueDateInputAria: {
+    defaultMessage: "Due date for selected jobs",
+    id: "2neBHEY1t9",
+    description: "Accessible label for the date input in the bulk due date picker",
+  },
+  applyDueDate: {
+    defaultMessage: "Set due date",
+    id: "Bhlhv8ybHD",
+    description: "Applies the picked due date to every selected job",
+  },
+  clearDueDate: {
+    defaultMessage: "Clear due date",
+    id: "yQ7gALgbJe",
+    description: "Removes the due date from every selected job",
+  },
+  cancelJobs: {
+    defaultMessage: "Cancel jobs",
+    id: "AWYMYtCbwV",
+    description: "Button that cancels every selected job, after a confirmation",
+  },
+  deleteJobs: {
+    defaultMessage: "Delete",
+    id: "O8zrLVzq23",
+    description: "Button that deletes every selected job, after a confirmation",
+  },
+  clearSelection: {
+    defaultMessage: "Clear selection",
+    id: "tvgO5kw/MP",
+    description: "Accessible label for the button that unselects every job",
+  },
+  cancelTitle: {
+    defaultMessage: "{count, plural, one {Cancel # job?} other {Cancel # jobs?}}",
+    id: "QnjLBwcjAg",
+    description: "Title of the confirmation before cancelling the selected jobs",
+  },
+  cancelDescription: {
+    defaultMessage:
+      "Open jobs stop and their unfinished work is left as it is. Jobs that are already finished stay as they are.",
+    id: "vgGY1lui1V",
+    description: "Explains what cancelling the selected jobs does",
+  },
+  deleteTitle: {
+    defaultMessage: "{count, plural, one {Delete # job?} other {Delete # jobs?}}",
+    id: "DzsEZtXGJO",
+    description: "Title of the confirmation before deleting the selected jobs",
+  },
+  deleteDescription: {
+    defaultMessage:
+      "Deleted jobs can't be restored. Translations already saved stay in the project. Running jobs and jobs from a connected TMS are skipped.",
+    id: "oAX6XY3avr",
+    description: "Explains what deleting the selected jobs does and which are skipped",
+  },
+  keepJobs: {
+    defaultMessage: "Keep jobs",
+    id: "r45xK5+EMb",
+    description: "Closes the bulk cancel or delete confirmation without changing anything",
+  },
+  confirmCancel: {
+    defaultMessage: "{count, plural, one {Cancel # job} other {Cancel # jobs}}",
+    id: "uNErakNpuD",
+    description: "Confirms cancelling the selected jobs",
+  },
+  confirmDelete: {
+    defaultMessage: "{count, plural, one {Delete # job} other {Delete # jobs}}",
+    id: "lh2h7mAqSw",
+    description: "Confirms deleting the selected jobs",
+  },
+  updatedToast: {
+    defaultMessage: "{count, plural, one {# job updated} other {# jobs updated}}",
+    id: "GctUQc8Q5V",
+    description: "Toast after a bulk assign or due date change",
+  },
+  cancelledToast: {
+    defaultMessage: "{count, plural, one {# job cancelled} other {# jobs cancelled}}",
+    id: "cCA+HcNKzl",
+    description: "Toast after cancelling selected jobs",
+  },
+  deletedToast: {
+    defaultMessage: "{count, plural, one {# job deleted} other {# jobs deleted}}",
+    id: "cN91bLLr5O",
+    description: "Toast after deleting selected jobs",
+  },
+  updateSkippedToast: {
+    defaultMessage:
+      "{count, plural, one {# job couldn't take this change and is still selected} other {# jobs couldn't take this change and are still selected}}",
+    id: "VCQH9APoU5",
+    description:
+      "Warning after a bulk assign or due date change when some jobs could not be changed",
+  },
+  cancelSkippedToast: {
+    defaultMessage:
+      "{count, plural, one {# job was already finished and is still selected} other {# jobs were already finished and are still selected}}",
+    id: "izLEWYdYz4",
+    description: "Warning after a bulk cancel when some selected jobs were not open",
+  },
+  deleteSkippedToast: {
+    defaultMessage:
+      "{count, plural, one {# job is running or from a connected TMS and is still selected} other {# jobs are running or from a connected TMS and are still selected}}",
+    id: "4UcveL+/Ux",
+    description: "Warning after a bulk delete when some selected jobs could not be deleted",
+  },
+  actionFailed: {
+    defaultMessage: "Couldn't update the selected jobs",
+    id: "SC87TwYlVI",
+    description: "Error when a bulk action on jobs fails",
+  },
+});

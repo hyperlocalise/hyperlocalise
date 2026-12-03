@@ -783,6 +783,10 @@
     "defaultMessage": "Your first two months after leaving Phrase",
     "description": "Phrase alternative page: timeline section title"
   },
+  "+oksY2C8qt": {
+    "defaultMessage": "Couldn't load members",
+    "description": "Error when the bulk assign menu cannot load workspace members"
+  },
   "+orR6Twfqf": {
     "defaultMessage": "List the Hyperlocalise projects I can access. Do not change anything.",
     "description": "localisation-for-ai-coding-agents use case page: guide › steps › #2 › visual › messages › #1 › text"
@@ -3755,6 +3759,10 @@
     "defaultMessage": "Actual result",
     "description": "Description skeleton heading for the QA failure issue template"
   },
+  "2/Q1l3nTPB": {
+    "defaultMessage": "Unassign",
+    "description": "Bulk assign menu item that removes the assignee from every selected job"
+  },
   "2/f6DOJ16h": {
     "defaultMessage": "Screenshot context for this string",
     "description": "Accessible fallback label for a screenshot preview image"
@@ -4482,6 +4490,10 @@
   "2naYn8OhpC": {
     "defaultMessage": "Copy source into translation",
     "description": "Keyboard shortcuts dialog row for copying the source text into the translation"
+  },
+  "2neBHEY1t9": {
+    "defaultMessage": "Due date for selected jobs",
+    "description": "Accessible label for the date input in the bulk due date picker"
   },
   "2nq/8qz1GB": {
     "defaultMessage": "Designs in Figma and Canva are localised in place, ready for review.",
@@ -6018,6 +6030,10 @@
   "4Te2BC2r84": {
     "defaultMessage": "Let agents propose localisation fixes and open pull requests directly from review findings.",
     "description": "GitHub capability description for agent fixes"
+  },
+  "4UcveL+/Ux": {
+    "defaultMessage": "{count, plural, one {# job is running or from a connected TMS and is still selected} other {# jobs are running or from a connected TMS and are still selected}}",
+    "description": "Warning after a bulk delete when some selected jobs could not be deleted"
   },
   "4W+Vh6QLxc": {
     "defaultMessage": "Hyperlocalise syncs the project",
@@ -10367,6 +10383,10 @@
     "defaultMessage": "Provision an empty campaign, then attach later ads with existingCampaignId.",
     "description": "Zernio product description"
   },
+  "9HDq11xOdC": {
+    "defaultMessage": "Actions for selected jobs",
+    "description": "Accessible label for the toolbar shown while jobs are selected in the jobs list"
+  },
   "9HdSrp2HI/": {
     "defaultMessage": "No glossaries match your search. <clear>Clear search</clear>",
     "description": "Empty search state for glossaries, with a clear-search action"
@@ -11555,6 +11575,10 @@
     "defaultMessage": "Assignee changed",
     "description": "Event type checkbox for job.assignee_changed webhooks"
   },
+  "AWYMYtCbwV": {
+    "defaultMessage": "Cancel jobs",
+    "description": "Button that cancels every selected job, after a confirmation"
+  },
   "AWg8odjknZ": {
     "defaultMessage": "Zernio connection deleted.",
     "description": "Toast when Zernio connection is deleted"
@@ -12566,6 +12590,10 @@
   "BhgOPviIC8": {
     "defaultMessage": "All, untranslated first",
     "description": "CAT queue filter that shows every segment with untranslated strings first"
+  },
+  "Bhlhv8ybHD": {
+    "defaultMessage": "Set due date",
+    "description": "Applies the picked due date to every selected job"
   },
   "Bhmc0ft5LM": {
     "defaultMessage": "Distributions still using this bucket cannot be deleted. Revoke or move them first.",
@@ -14622,6 +14650,10 @@
   "DznPBLz/y6": {
     "defaultMessage": "Select a project to continue.",
     "description": "Project validation error"
+  },
+  "DzsEZtXGJO": {
+    "defaultMessage": "{count, plural, one {Delete # job?} other {Delete # jobs?}}",
+    "description": "Title of the confirmation before deleting the selected jobs"
   },
   "Dzv9fpgY9X": {
     "defaultMessage": "Translated {translated}% · Approved {approved}% · {total, plural, one {# string} other {# strings}}",
@@ -16811,6 +16843,10 @@
     "defaultMessage": "Developer workflow and delivery",
     "description": "Compare table row label under Language"
   },
+  "GJJdbkKQYv": {
+    "defaultMessage": "deleted a job",
+    "description": "Action for job deletion"
+  },
   "GJZJnd3J8t": {
     "defaultMessage": "Get meaning, where it appears in the product, and how to translate it.",
     "description": "AI feature capability body: ask about strings"
@@ -17074,6 +17110,10 @@
   "GclgySWtIq": {
     "defaultMessage": "Give CI only the permissions it needs, and revoke keys from settings.",
     "description": "localisation-cli-and-api use case page: capabilities › items › #4 › body"
+  },
+  "GctUQc8Q5V": {
+    "defaultMessage": "{count, plural, one {# job updated} other {# jobs updated}}",
+    "description": "Toast after a bulk assign or due date change"
   },
   "GdufIv1RQV": {
     "defaultMessage": "Contentful",
@@ -17954,6 +17994,10 @@
   "Ha7VIKn6vj": {
     "defaultMessage": "Cancel",
     "description": "Cancel the approved-image regenerate confirmation in the gallery"
+  },
+  "HaA1/spYmi": {
+    "defaultMessage": "Due date",
+    "description": "Button that opens the picker to set one due date on every selected job"
   },
   "HaCbXbYDK2": {
     "defaultMessage": "+ Add Trigger",
@@ -20110,6 +20154,10 @@
   "K3x5cISuVg": {
     "defaultMessage": "Task marked done",
     "description": "Success toast after marking a task for people done"
+  },
+  "K4+AlQSHFi": {
+    "defaultMessage": "Select all {status} jobs",
+    "description": "Accessible label for the checkbox that selects every job in a status group"
   },
   "K4CwoA7ICc": {
     "defaultMessage": "Scanning",
@@ -23771,6 +23819,10 @@
     "defaultMessage": "Keep {competitor} as the system of record",
     "description": "Compare page step title for using Hyperlocalise on top of a TMS"
   },
+  "O8zrLVzq23": {
+    "defaultMessage": "Delete",
+    "description": "Button that deletes every selected job, after a confirmation"
+  },
   "O9HkCEOzPy": {
     "defaultMessage": "Jobs",
     "description": "Back link label from job detail to the jobs list"
@@ -24022,6 +24074,10 @@
   "OS+T5iqT3s": {
     "defaultMessage": "Set HYPERLOCALISE_PUBLIC_APP_URL",
     "description": "Placeholder when webhook URL env var is not configured"
+  },
+  "OS382TzzQJ": {
+    "defaultMessage": "Members",
+    "description": "Heading over workspace members in the bulk assign menu"
   },
   "OSLEez1pTU": {
     "defaultMessage": "From FAQ schema to cited answers",
@@ -25042,6 +25098,10 @@
   "PaaCBrDQbg": {
     "defaultMessage": "Bold",
     "description": "Document editor: toolbar action"
+  },
+  "Pam6AR0JIw": {
+    "defaultMessage": "Select {name}",
+    "description": "Accessible label for the checkbox that selects one job in the jobs list"
   },
   "PatbUgdWQn": {
     "defaultMessage": "{count, plural, one {# person} other {# people}}",
@@ -26102,6 +26162,10 @@
   "Qne7ssswyd": {
     "defaultMessage": "Its source language must be one the task's project translates into.",
     "description": "Help text under the Send to project setting of the use translation as source step"
+  },
+  "QnjLBwcjAg": {
+    "defaultMessage": "{count, plural, one {Cancel # job?} other {Cancel # jobs?}}",
+    "description": "Title of the confirmation before cancelling the selected jobs"
   },
   "Qnl5usEJ9F": {
     "defaultMessage": "Insert",
@@ -27298,6 +27362,10 @@
   "SC/0sLWYV4": {
     "defaultMessage": "Experimentation",
     "description": "Integrations page section heading for experimentation tools"
+  },
+  "SC87TwYlVI": {
+    "defaultMessage": "Couldn't update the selected jobs",
+    "description": "Error when a bulk action on jobs fails"
   },
   "SCGXq3oGQR": {
     "defaultMessage": "Could not save the selected keywords.",
@@ -30087,6 +30155,10 @@
     "defaultMessage": "Failed to load job ({status})",
     "description": "Error when the native job detail request fails"
   },
+  "VCQH9APoU5": {
+    "defaultMessage": "{count, plural, one {# job couldn't take this change and is still selected} other {# jobs couldn't take this change and are still selected}}",
+    "description": "Warning after a bulk assign or due date change when some jobs could not be changed"
+  },
   "VCwqO4O4KD": {
     "defaultMessage": "{matchScore}% match",
     "description": "Match score badge text for a translation memory hit"
@@ -30830,6 +30902,10 @@
   "W3dD2MKin0": {
     "defaultMessage": "{count, plural, one {This automation uses an account you connected and may stop working:} other {These automations use accounts you connected and may stop working:}}",
     "description": "Heading above automations that sign in to other services with the leaving person's accounts"
+  },
+  "W3hoQH3JcO": {
+    "defaultMessage": "Job Deleted",
+    "description": "Activity log event type label for job deletion"
   },
   "W3kvUxF+V1": {
     "defaultMessage": "Workflow paused",
@@ -36427,6 +36503,10 @@
     "defaultMessage": "Queries & automation",
     "description": "Pricing matrix section title for Queries and Automation Workflow"
   },
+  "cCA+HcNKzl": {
+    "defaultMessage": "{count, plural, one {# job cancelled} other {# jobs cancelled}}",
+    "description": "Toast after cancelling selected jobs"
+  },
   "cCKX0XS/5C": {
     "defaultMessage": "How can we get started?",
     "description": "Domains FAQ question about getting started"
@@ -36550,6 +36630,10 @@
   "cN7lGns1+R": {
     "defaultMessage": "Unable to save sync settings.",
     "description": "Error shown when saving the project sync settings fails"
+  },
+  "cN91bLLr5O": {
+    "defaultMessage": "{count, plural, one {# job deleted} other {# jobs deleted}}",
+    "description": "Toast after deleting selected jobs"
   },
   "cObYw5PnTj": {
     "defaultMessage": "You need a voice-over in a new language.",
@@ -38134,6 +38218,10 @@
   "e+uHL/yEUk": {
     "defaultMessage": "Quality you can see and prove",
     "description": "localisation-quality-monitoring use case page: capabilities › title"
+  },
+  "e+vqD0gRjI": {
+    "defaultMessage": "Search members…",
+    "description": "Placeholder for the member search in the bulk assign menu"
   },
   "e/0aPM+6Iw": {
     "defaultMessage": "{count, plural, one {# file} other {# files}}",
@@ -41207,6 +41295,10 @@
     "defaultMessage": "Hide source",
     "description": "Button to hide the source file pane in CAT File view"
   },
+  "hH1HiMFBgI": {
+    "defaultMessage": "Select all",
+    "description": "Label beside the checkbox that selects every job shown in a filtered jobs list"
+  },
   "hHB/Gn4ywj": {
     "defaultMessage": "Task created with {count, plural, one {# string} other {# strings}}",
     "description": "Toast after a task is created from ticked strings"
@@ -42707,6 +42799,10 @@
     "defaultMessage": "Copy key",
     "description": "Button to copy a newly created client key"
   },
+  "izLEWYdYz4": {
+    "defaultMessage": "{count, plural, one {# job was already finished and is still selected} other {# jobs were already finished and are still selected}}",
+    "description": "Warning after a bulk cancel when some selected jobs were not open"
+  },
   "izSm4OVUTX": {
     "defaultMessage": "Sync started.",
     "description": "Toast shown after Sync now starts a project sync"
@@ -43835,6 +43931,10 @@
     "defaultMessage": "Could not start this chat. Try again.",
     "description": "Error when creating a conversation from the inbox New Request page fails"
   },
+  "kFnh9PYZHp": {
+    "defaultMessage": "No members found",
+    "description": "Shown when no workspace member matches the bulk assign search"
+  },
   "kFw7vBBxbz": {
     "defaultMessage": "Failed",
     "description": "Accessible label for a locale that failed to translate"
@@ -43862,6 +43962,10 @@
   "kHLqanH9yi": {
     "defaultMessage": "Next segment ({shortcut})",
     "description": "Tooltip for the next segment navigation button"
+  },
+  "kHNm6fsfQl": {
+    "defaultMessage": "Assign",
+    "description": "Button that opens the member list to assign every selected job to one person"
   },
   "kHRyfEFkVF": {
     "defaultMessage": "Text template",
@@ -45126,6 +45230,10 @@
   "lgwEY2kWZQ": {
     "defaultMessage": "subdomain",
     "description": "Detected-locale source: found as a subdomain such as fr.example.com"
+  },
+  "lh2h7mAqSw": {
+    "defaultMessage": "{count, plural, one {Delete # job} other {Delete # jobs}}",
+    "description": "Confirms deleting the selected jobs"
   },
   "lhCQmBN6w4": {
     "defaultMessage": "Not hidden",
@@ -47435,6 +47543,10 @@
     "defaultMessage": "By Crowdin's own worked example, a project this size fits its Pro plan at about $900 a year. Multi-step workflows, vendors and custom QA checks need Crowdin Enterprise, and dubbing or MQM scoring come from marketplace apps billed separately.",
     "description": "Crowdin alternative page: Crowdin cost in the shared pricing worked example"
   },
+  "oAX6XY3avr": {
+    "defaultMessage": "Deleted jobs can't be restored. Translations already saved stay in the project. Running jobs and jobs from a connected TMS are skipped.",
+    "description": "Explains what deleting the selected jobs does and which are skipped"
+  },
   "oAaG6RQRA7": {
     "defaultMessage": "Choose one or more existing project files. Each file starts its own run.",
     "description": "Description for the existing source-file selection dialog"
@@ -49083,6 +49195,10 @@
     "defaultMessage": "Started",
     "description": "Import start time field label"
   },
+  "prQmcF7eB1": {
+    "defaultMessage": "Loading members…",
+    "description": "Shown while the bulk assign menu loads workspace members"
+  },
   "prenwNe39H": {
     "defaultMessage": "See your Crowdin projects in Hyperlocalise",
     "description": "Crowdin alternative page: closing CTA headline"
@@ -50214,6 +50330,10 @@
   "r3oSwbd71i": {
     "defaultMessage": "Keep Crowdin as your TMS. Hyperlocalise reads projects live and adds review, context, and GitHub or Slack launch workflows.",
     "description": "Crowdin integration marketing page meta description"
+  },
+  "r45xK5+EMb": {
+    "defaultMessage": "Keep jobs",
+    "description": "Closes the bulk cancel or delete confirmation without changing anything"
   },
   "r4DslyI+Ba": {
     "defaultMessage": "Quicker replies for writing",
@@ -52699,6 +52819,10 @@
     "defaultMessage": "Guidelines your team owns",
     "description": "Smartling alternative page: gain card title"
   },
+  "tsD6ymDY+P": {
+    "defaultMessage": "{count, plural, one {# job selected} other {# jobs selected}}",
+    "description": "How many jobs are selected in the jobs list"
+  },
   "tsDqk9P5Ui": {
     "defaultMessage": "Create a flag first, then add it here.",
     "description": "Empty state when attaching a flag but none exist"
@@ -52746,6 +52870,10 @@
   "tvWxEL+OeJ": {
     "defaultMessage": "Guideline retrieval failed ({code}).",
     "description": "Job activity step when guideline retrieval fails with an error code"
+  },
+  "tvgO5kw/MP": {
+    "defaultMessage": "Clear selection",
+    "description": "Accessible label for the button that unselects every job"
   },
   "tw8Dxn5ajk": {
     "defaultMessage": "Competitors added to this lookup.",
@@ -53170,6 +53298,10 @@
   "uMZ8GNZmEi": {
     "defaultMessage": "Editor with TM, glossary and validation",
     "description": "Transifex alternative page: comparison row 1, Transifex cell"
+  },
+  "uNErakNpuD": {
+    "defaultMessage": "{count, plural, one {Cancel # job} other {Cancel # jobs}}",
+    "description": "Confirms cancelling the selected jobs"
   },
   "uNsh7K2ojK": {
     "defaultMessage": "Japan checkout headline · A/B · On",
@@ -54402,6 +54534,10 @@
   "vgEORG2zYO": {
     "defaultMessage": "Create a Crowdin translate or proofread task for each language.",
     "description": "Catalog description for the Crowdin task node"
+  },
+  "vgGY1lui1V": {
+    "defaultMessage": "Open jobs stop and their unfinished work is left as it is. Jobs that are already finished stay as they are.",
+    "description": "Explains what cancelling the selected jobs does"
   },
   "vgj4VLCd7U": {
     "defaultMessage": "Backed by Australia and New Zealand's leading startup accelerator.",
@@ -57022,6 +57158,10 @@
   "yQ7T8Cq+ij": {
     "defaultMessage": "Crowdin",
     "description": "Menu item and tool title for Crowdin translation review"
+  },
+  "yQ7gALgbJe": {
+    "defaultMessage": "Clear due date",
+    "description": "Removes the due date from every selected job"
   },
   "yQ7tyKyCdt": {
     "defaultMessage": "AI runs",
