@@ -66,4 +66,15 @@ The plugin defaults to `https://www.hyperlocalise.com`. A Studio overrides it wi
 - CI: `.github/workflows/sanity-studio-plugin.yml`.
 - Publish: tag `sanity-studio-plugin-v*` triggers `.github/workflows/sanity-studio-plugin-publish.yml`.
 
+### Release a new version
+
+1. Bump `version` in `apps/sanity-studio-plugin/package.json` and merge it to `main`.
+2. Tag the merge commit with the same version and push the tag, for example `sanity-studio-plugin-v1.0.1`. The workflow fails if the tag and `version` differ.
+3. The workflow stages the release on npm with trusted publishing. Nothing is installable yet.
+4. A maintainer with 2FA approves it on npmjs.com under account settings → **Staged Packages**, or runs `npm stage list sanity-plugin-hyperlocalise` and then `npm stage approve <stage-id>`. Use `npm stage reject <stage-id>` to discard it.
+
+Versions with a prerelease suffix, such as `1.1.0-beta.1`, are staged under the `next` dist-tag.
+
+The npm trusted publisher allows `npm stage publish` only. Do not enable **Allow npm publish**, because that lets the workflow skip approval. A staged version reserves its version number, so bump the version before you retry a rejected release.
+
 Design notes: [`docs/adr/2026-10-20-sanity-studio-plugin-inspector.md`](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-10-20-sanity-studio-plugin-inspector.md).

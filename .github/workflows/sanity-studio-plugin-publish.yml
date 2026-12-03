@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Run npm publish with --dry-run"
+        description: "Run npm stage publish with --dry-run"
         type: boolean
         default: true
 
@@ -60,23 +60,16 @@ jobs:
       - name: Build sanity-studio-plugin
         run: pnpm run build
 
-      - name: Configure npm auth
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Install npm with staged publishing
+        # Staged publishing needs npm >= 11.15.0. Auth is trusted publishing
+        # (OIDC via id-token: write), so no npm token is stored.
         run: |
           set -euo pipefail
-          # Trusted publishing (OIDC via id-token: write) needs npm >= 11.5.1.
-          npm install -g npm@^11.5.1
+          npm install -g npm@^11.15.0
           npm --version
-          # Releases use trusted publishing (OIDC). NPM_TOKEN is only a fallback
-          # for a package that has no trusted publisher configured yet.
-          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" > .npmrc
-          fi
 
-      - name: Publish to npm
+      - name: Stage release on npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
@@ -85,18 +78,19 @@ jobs:
           VERSION="$(node -p "require('./package.json').version")"
 
           if npm view "${NAME}@${VERSION}" version >/dev/null 2>&1; then
-            echo "${NAME}@${VERSION} is already on npm; skipping publish."
+            echo "${NAME}@${VERSION} is already on npm; skipping."
             exit 0
           fi
 
-          # pnpm pack applies publishConfig.exports, which npm ignores. npm then
-          # publishes the tarball so trusted publishing and provenance work.
+          # pnpm pack applies publishConfig.exports, which npm ignores.
+          # npm stage publish packs the current directory, so stage from the
+          # unpacked tarball to keep the rewritten package.json.
           PACK_DIR="${RUNNER_TEMP}/sanity-plugin-pack"
           mkdir -p "${PACK_DIR}"
           pnpm pack --pack-destination "${PACK_DIR}"
-          TARBALL="$(ls "${PACK_DIR}"/*.tgz)"
+          tar -xzf "${PACK_DIR}"/*.tgz -C "${PACK_DIR}"
 
-          ARGS=(--provenance --access public)
+          ARGS=(--access public)
           if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${DRY_RUN}" = "true" ]; then
             ARGS+=(--dry-run)
           fi
@@ -104,5 +98,16 @@ jobs:
             ARGS+=(--tag next)
           fi
 
-          echo "Publishing ${NAME}@${VERSION} with: ${ARGS[*]}"
-          npm publish "${TARBALL}" "${ARGS[@]}"
+          echo "Staging ${NAME}@${VERSION} with: ${ARGS[*]}"
+          cd "${PACK_DIR}/package"
+          npm stage publish "${ARGS[@]}"
+
+          if [ "${EVENT_NAME}" != "workflow_dispatch" ] || [ "${DRY_RUN}" != "true" ]; then
+            {
+              echo "### ${NAME}@${VERSION} is staged on npm"
+              echo
+              echo "A maintainer must approve it before it is installable:"
+              echo "npmjs.com → account settings → **Staged Packages** → **Approve**,"
+              echo "or \`npm stage list ${NAME}\` then \`npm stage approve <stage-id>\`."
+            } >> "${GITHUB_STEP_SUMMARY}"
+          fi
