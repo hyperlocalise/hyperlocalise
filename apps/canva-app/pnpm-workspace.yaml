@@ -7,7 +7,7 @@ overrides:
   "js-yaml@^4.0.0": "4.3.2"
   "nanoid@^3.0.0": "6.0.2"
   "nanoid@^5.0.0": "6.0.2"
-  "brace-expansion@^5.0.0": "5.1.0"
+  "brace-expansion@^5.0.0": "5.1.2"
   "ip-address@^10.0.0": "10.7.7"
   "@hono/node-server": "2.1.11"
   shell-quote: "1.12.0"
