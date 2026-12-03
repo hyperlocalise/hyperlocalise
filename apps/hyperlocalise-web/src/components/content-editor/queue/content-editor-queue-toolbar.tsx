@@ -364,6 +364,8 @@ export function ContentEditorQueueToolbar({
                     availableQueueFilters={availableQueueFilters}
                     availableQueueSorts={availableQueueSorts}
                     providerKind={providerKind}
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
                     onSelect={(selection) => {
                       onQueueFilterChange(selection.filter);
                       onQueueFilterQualifierChange?.(selection.qualifier);

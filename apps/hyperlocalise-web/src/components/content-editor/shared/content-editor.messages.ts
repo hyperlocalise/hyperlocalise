@@ -185,6 +185,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description:
       "CAT queue filter: narrows strings by whether a machine or a person wrote the translation",
   },
+  filterTranslatedBy: {
+    defaultMessage: "Translated by",
+    id: "BlfMJIRMLW",
+    description:
+      "CAT queue filter: narrows strings to those whose current translation a chosen workspace member, the AI agent, or a job wrote",
+  },
   filterWithComments: {
     defaultMessage: "With comments",
     id: "DU3T9+E0+x",

@@ -743,6 +743,10 @@
     "defaultMessage": "Time entry deleted.",
     "description": "Message shown after a time entry is deleted"
   },
+  "+l+0DkqAPT": {
+    "defaultMessage": "Job {id}",
+    "description": "CAT queue 'Translated by' filter: label for a job with no title; {id} is the end of its id"
+  },
   "+l38vFeeBu": {
     "defaultMessage": "Summer campaign",
     "description": "Campaign name in the language review mock"
@@ -9379,6 +9383,10 @@
     "defaultMessage": "Braze copies queued",
     "description": "Toast after a Braze push automation run is queued"
   },
+  "8C+frVtyEL": {
+    "defaultMessage": "Agent",
+    "description": "CAT queue 'Translated by' filter option: strings whose current translation the AI agent or an AI translation job wrote"
+  },
   "8C/ND9Is/i": {
     "defaultMessage": "Import translations",
     "description": "Context menu action to import translations for a project file"
@@ -12686,6 +12694,10 @@
   "BlXinWb00f": {
     "defaultMessage": "Set up the workflow. Watch the next campaign follow it.",
     "description": "Bottom CTA headline for the agents automation product page"
+  },
+  "BlfMJIRMLW": {
+    "defaultMessage": "Translated by",
+    "description": "CAT queue filter: narrows strings to those whose current translation a chosen workspace member, the AI agent, or a job wrote"
   },
   "Bmh0Lmd2wi": {
     "defaultMessage": "No translated PDF yet. Showing the source file.",
@@ -46195,6 +46207,10 @@
     "defaultMessage": "Loading entries",
     "description": "Live status announced while translation memory entries are loading"
   },
+  "mSCDiOkykV": {
+    "defaultMessage": "Members",
+    "description": "CAT queue 'Translated by' filter: heading above the workspace members to pick"
+  },
   "mSHMoHI6r2": {
     "defaultMessage": "Track locale launch in sprint",
     "description": "Jira workflow example title"
@@ -48186,6 +48202,10 @@
   "ofo9o9nALD": {
     "defaultMessage": "Create Guideline",
     "description": "Button linking to the guideline upload page"
+  },
+  "ofpnIFeNnM": {
+    "defaultMessage": "Loading…",
+    "description": "CAT queue 'Translated by' filter: shown while members and jobs load"
   },
   "ogYglCWKZA": {
     "defaultMessage": "{count, plural, one {The ticked string is} other {The # ticked strings are}} translated with AI in the background. Results need review. Approved translations, locked strings and hidden strings are left as they are.",
@@ -55942,6 +55962,10 @@
   "x+tic2aBLP": {
     "defaultMessage": "Live search",
     "description": "Capability badge for translation memories that support live search"
+  },
+  "x+yn2i5fPu": {
+    "defaultMessage": "Jobs",
+    "description": "CAT queue 'Translated by' filter: heading above the project's recent jobs to pick"
   },
   "x/8ycEH29R": {
     "defaultMessage": "Authorize Hyperlocalise to access your Contentful space from workspace Integrations.",

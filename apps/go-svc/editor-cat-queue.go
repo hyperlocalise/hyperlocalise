@@ -143,7 +143,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		queueFilter = "all"
 	}
 	switch queueFilter {
-	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "with_comments":
+	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments":
 	default:
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
@@ -162,6 +162,9 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		if origin := trimEditorCat(values.Get("queueFilterQualifier")); translationorigin.Valid(origin) {
 			queueFilterQualifier = origin
 		}
+	}
+	if queueFilter == "translated_by" {
+		queueFilterQualifier = parseEditorCatTranslatedByQualifier(values.Get("queueFilterQualifier"))
 	}
 	advancedFilter, err := parseEditorCatAdvancedFilter(values.Get("queueAdvanced"))
 	if err != nil {
