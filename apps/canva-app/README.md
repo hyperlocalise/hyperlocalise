@@ -1,13 +1,15 @@
 # Hyperlocalise Canva App
 
-Canva design editor app that collects one JSON file per page, generates each project language, and applies translations back onto the design.
+Canva design editor app that collects one JSON file per page and applies translations back onto the design.
 
 ## What it does
 
 1. **Select pages** from the full design (all editable pages are selected by default).
-2. **Collect texts** to upload one JSON source file for one selected page, or for every selected page.
-3. **Generate translation** per project target locale (one file job per page file in the latest collect).
-4. **Add to design** on the source language row to restore collected copy, or on a target row to write that translation. Each row can apply one page or every matching page.
+2. **Upload** one JSON source file per selected page.
+3. Translators work on those files in Hyperlocalise.
+4. **Apply** writes the chosen language onto the selected pages, or restores the source language.
+
+AI translation from the app (**Translate**) is hidden for now.
 
 The Canva app calls `hyperlocalise-web` at `/api/integrations/canva` (`/collect`, `/locales`, `/jobs`, `/translations`). There is no separate Canva backend to deploy.
 
@@ -36,6 +38,22 @@ Production bundles for the Canva Developer Portal:
 vp run bundle
 ```
 
+The bundle always talks to `https://www.hyperlocalise.com` (the apex domain redirects, and CORS
+preflight requests do not follow redirects). `CANVA_BACKEND_HOST` in `.env` only applies to
+`vp run start`, so a local `.env` cannot leak into an upload. To build against another deployment,
+for example staging, set `CANVA_BUNDLE_BACKEND_HOST` for that build. The build prints the
+`BACKEND_HOST` it embedded. See `scripts/backend-host.ts`.
+
+## Publishing to the Canva Developer Portal
+
+1. Run `vp run bundle` and check it printed `BACKEND_HOST https://www.hyperlocalise.com`.
+2. In the [Developer Portal](https://www.canva.com/developers/apps), open the app, go to
+   **Code upload**, and upload `dist/app.js`.
+3. Make sure the portal's Authentication URLs point at production (see
+   [OAuth](#oauth-connect-hyperlocalise)).
+4. Preview the uploaded build in Canva and test Connect, Upload and Apply against production
+   before submitting for review.
+
 ## Configure Hyperlocalise
 
 Product steps live in [Localize Canva](../../docs/platform/connections/canva.mdx).
@@ -46,7 +64,7 @@ In the Hyperlocalise web app, create a **Canva connection** for your workspace:
 
 Set these values in `.env`:
 
-- `CANVA_BACKEND_HOST` — Hyperlocalise web app origin (`http://localhost:3000` in development)
+- `CANVA_BACKEND_HOST` — Hyperlocalise web app origin for `vp run start` (defaults to `http://localhost:3000`). Not used by `vp run bundle`.
 - `CANVA_APP_ID` — your Canva app ID for JWT verification
 - `CANVA_APP_ORIGIN` — app origin from Developer Portal → Settings → Security when required
 
@@ -65,8 +83,8 @@ In the Canva app UI:
 
 - **Connect Hyperlocalise** (OAuth). For local OAuth, tunnel the web app and align `HYPERLOCALISE_PUBLIC_APP_URL`, portal URLs, and `CANVA_BACKEND_HOST` — see [Canva app OAuth](../../docs/contributing/canva-app-oauth.mdx#test-oauth-locally-tunnel).
 - **Collect texts** — select pages, then upload one JSON file per page. Each text box is one string keyed by its source text (`canva.t.<hash>`). If the design already shows a translation, Upload still sends the Hyperlocalise source string.
-- **Translate** — for the chosen target language: if selected pages are not uploaded yet, uploads source text (when the design shows the project source locale) and starts translation in one request; otherwise starts a job from the last upload. Waits for the job, then applies to the design. Use **Upload** when you only want to sync source without translating.
-- **Apply** — pull locale strings from Hyperlocalise and write them onto boxes that still match uploaded source text or a known translation. Pages uploaded with older positional keys need a fresh Upload.
+- **Translate** — hidden for now (`FEATURE_FLAGS.aiTranslation` in `src/intents/design_editor/features.ts`). When on, it starts an AI translation job for the chosen target language (uploading first if needed), waits for it, then applies to the design.
+- **Apply** — pull locale strings from Hyperlocalise and write them onto boxes that still match uploaded source text or a known translation. On a page that gets at least one translation, boxes without one go back to source (`resetToSource`). Pages uploaded with older positional keys need a fresh Upload.
 
 Each collected page is stored at `canva/designs/<design-slug>/page-<n>.json`, starting at `page-1.json`. The slug is the Canva design title. Untitled designs fall back to the design id.
 

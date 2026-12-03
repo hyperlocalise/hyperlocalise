@@ -52,6 +52,8 @@ export type ApplyResult = {
   alreadyApplied: number;
   skipped: number;
   untranslated: number;
+  /** Untranslated boxes put back to source because they showed another language. */
+  resetToSource: number;
   pagesNeedingUpload: number[];
   appliedPageIndices: number[];
 };

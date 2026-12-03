@@ -381,10 +381,60 @@ describe("design-content", () => {
       alreadyApplied: 1,
       skipped: 1,
       untranslated: 0,
+      resetToSource: 0,
       pagesNeedingUpload: [],
       appliedPageIndices: [0],
     });
     expect(replacements).toEqual(["Hola"]);
+  });
+
+  it("resets untranslated boxes to source when the page gets another language", async () => {
+    // The page shows French; German has "Hello" translated but not "World".
+    const { replacements, sync } = mockDesignPages([["Bonjour", "Monde"]]);
+
+    await expect(
+      applyTranslationsToDesign([
+        pullPage({
+          entries: [
+            {
+              key: "canva.t.hello",
+              source: "Hello",
+              target: "Hallo",
+              knownTexts: ["Hello", "Bonjour", "Hallo"],
+            },
+            {
+              key: "canva.t.world",
+              source: "World",
+              target: null,
+              knownTexts: ["World", "Monde"],
+            },
+          ],
+        }),
+      ]),
+    ).resolves.toMatchObject({ replaced: 1, untranslated: 1, resetToSource: 1 });
+    expect(replacements).toEqual(["Hallo", "World"]);
+    expect(sync).toHaveBeenCalled();
+  });
+
+  it("leaves a page untouched when it has no translations", async () => {
+    const { replacements, sync } = mockDesignPages([["Monde"]]);
+
+    await expect(
+      applyTranslationsToDesign([
+        pullPage({
+          entries: [
+            {
+              key: "canva.t.world",
+              source: "World",
+              target: null,
+              knownTexts: ["World", "Monde"],
+            },
+          ],
+        }),
+      ]),
+    ).resolves.toMatchObject({ replaced: 0, untranslated: 1, resetToSource: 0 });
+    expect(replacements).toEqual([]);
+    expect(sync).not.toHaveBeenCalled();
   });
 
   it("counts a missing target as untranslated", async () => {
@@ -438,6 +488,7 @@ describe("design-content", () => {
       alreadyApplied: 0,
       skipped: 0,
       untranslated: 0,
+      resetToSource: 0,
       pagesNeedingUpload: [0],
       appliedPageIndices: [],
     });
