@@ -53,10 +53,11 @@ export function mapSegmentComments(
     createdAt: comment.createdAt,
     locale: comment.locale,
     author: comment.author ?? null,
-    authorUserId: comment.authorUserId ?? null,
-    parentId: comment.parentCommentId ?? null,
-    resolvedAt: comment.resolvedAt ?? null,
-    resolvedBy: comment.resolvedBy ?? null,
+    // Thread fields come only from native projects; leave them off otherwise.
+    ...(comment.authorUserId != null ? { authorUserId: comment.authorUserId } : {}),
+    ...(comment.parentCommentId != null ? { parentId: comment.parentCommentId } : {}),
+    ...(comment.resolvedAt != null ? { resolvedAt: comment.resolvedAt } : {}),
+    ...(comment.resolvedBy != null ? { resolvedBy: comment.resolvedBy } : {}),
   }));
 }
 
