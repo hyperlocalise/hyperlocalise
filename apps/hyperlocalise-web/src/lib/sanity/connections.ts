@@ -10,12 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 import { resolveApiKeyTeamAccessContext } from "@/api/auth/api-key-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 
 import type {
@@ -73,6 +74,75 @@ export async function assertApiKeyUsableForSanity(input: {
   }
 
   return apiKey;
+}
+
+export type SanityApiKeyConnectionError =
+  | { code: "sanity_api_key_invalid" }
+  | { code: "sanity_api_key_missing_permissions" }
+  | { code: "sanity_workspace_archived" }
+  | { code: "sanity_connection_disabled" };
+
+/**
+ * Resolves the Sanity Studio plugin connection for an API key an editor pasted into Studio.
+ * The first request with a usable key creates the connection, so admins only manage API keys.
+ */
+export async function resolveSanityConnectionForApiKey(
+  plainKey: string,
+): Promise<Result<SanityConnectionSummary, SanityApiKeyConnectionError>> {
+  const [apiKey] = await db
+    .select({
+      id: schema.organizationApiKeys.id,
+      organizationId: schema.organizationApiKeys.organizationId,
+      permissions: schema.organizationApiKeys.permissions,
+      createdByUserId: schema.organizationApiKeys.createdByUserId,
+      revokedAt: schema.organizationApiKeys.revokedAt,
+      lifecycleStatus: schema.organizations.lifecycleStatus,
+    })
+    .from(schema.organizationApiKeys)
+    .innerJoin(
+      schema.organizations,
+      eq(schema.organizationApiKeys.organizationId, schema.organizations.id),
+    )
+    .where(eq(schema.organizationApiKeys.keyHash, hashApiKey(plainKey)))
+    .limit(1);
+
+  // Unknown, revoked, and ownerless keys share one error so callers cannot probe for keys.
+  if (!apiKey || apiKey.revokedAt || !apiKey.createdByUserId) {
+    return err({ code: "sanity_api_key_invalid" });
+  }
+  if (apiKey.lifecycleStatus !== "active") {
+    return err({ code: "sanity_workspace_archived" });
+  }
+  if (REQUIRED_API_KEY_PERMISSIONS.some((permission) => !apiKey.permissions.includes(permission))) {
+    return err({ code: "sanity_api_key_missing_permissions" });
+  }
+
+  const [existing] = await db
+    .select()
+    .from(schema.sanityConnections)
+    .where(
+      and(
+        eq(schema.sanityConnections.organizationId, apiKey.organizationId),
+        eq(schema.sanityConnections.apiKeyId, apiKey.id),
+      ),
+    )
+    .orderBy(asc(schema.sanityConnections.createdAt))
+    .limit(1);
+
+  if (existing) {
+    if (!existing.enabled) {
+      return err({ code: "sanity_connection_disabled" });
+    }
+    return ok(serializeConnection(existing));
+  }
+
+  const created = await createSanityConnection({
+    organizationId: apiKey.organizationId,
+    userId: apiKey.createdByUserId,
+    displayName: STUDIO_PLUGIN_CONNECTION_NAME,
+    apiKeyId: apiKey.id,
+  });
+  return ok(created.connection);
 }
 
 function serializeSessionProject(project: {

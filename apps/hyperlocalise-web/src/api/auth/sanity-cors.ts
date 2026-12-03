@@ -50,7 +50,8 @@ async function resolveAllowedOrigins(): Promise<Set<string>> {
   return new Set([...staticOrigins, ...granted]);
 }
 
-export const SANITY_INTEGRATION_ALLOWED_HEADERS = "Content-Type, X-Hyperlocalise-Access-Token";
+export const SANITY_INTEGRATION_ALLOWED_HEADERS =
+  "Content-Type, X-Hyperlocalise-Api-Key, X-Hyperlocalise-Access-Token";
 
 export function isAllowedSanityIntegrationOrigin(
   origin: string | undefined,

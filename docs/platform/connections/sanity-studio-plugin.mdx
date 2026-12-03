@@ -14,15 +14,17 @@ For batch import and **Push to Sanity** from the Content editor, use [Localize S
 | Requirement | Description |
 | --- | --- |
 | Native project | A [native project](/platform/projects/create-project) with a source locale and the target locales you will apply. |
-| Personal access token | First **Allow** on the consent screen creates a **Sanity Studio plugin** token and connection if none exist. Integrations remains available to rename or disable the connection. |
+| API key | A Hyperlocalise API key with `files:read`, `files:write`, `jobs:read`, and `jobs:write`. Create it under **Settings → API keys**. |
 | `sanity-plugin-hyperlocalise` | The plugin added to your Studio `sanity.config` (npm package or linked build). Sanity Studio v3 or later. |
 | i18n setup | Document-level (`language` field) or field-level (`internationalizedArray*` fields), listed in plugin options. |
 
 ## Connect the workspace
 
-Editors connect with **OAuth only** from Studio. Choose **Allow** on the consent screen. If the workspace already has an enabled Studio plugin connection, consent reuses it. If it has none, Hyperlocalise creates a **Sanity Studio plugin** personal access token and connection. Use **Integrations** only to rename or disable that connection.
+Editors connect by pasting a Hyperlocalise API key into Studio. The first time a key is used, Hyperlocalise creates a **Sanity Studio plugin** connection for it. Use **Integrations** to rename or disable that connection.
 
-Each grant is bound to the Studio **origin** (for example `https://your-project.sanity.studio` or `http://localhost:3333`). Hyperlocalise rejects API calls when the `Origin` header does not match the token.
+The plugin acts with the access of the person who created the key. It sees the native projects that person can see. If they leave the workspace, create a new key and paste it into Studio again.
+
+The key is saved in each editor's browser for that Sanity project and dataset. It is never written to your Sanity dataset. Revoke the key under **Settings → API keys** to disconnect every Studio that uses it.
 
 ## Install the plugin in Studio
 
@@ -75,11 +77,10 @@ A schema type cannot be listed in both arrays.
 
 1. Open a document in Sanity Studio.
 2. Open the **Hyperlocalise** editor tab.
-3. Choose **Connect Hyperlocalise** and complete OAuth in the browser.
-4. On the consent screen, confirm the **Studio** origin and choose **Allow**.
-5. Select the native project.
+3. Paste your Hyperlocalise API key and choose **Connect Hyperlocalise**.
+4. Select the native project.
 
-The **Hyperlocalise** top-level tool uses the same OAuth session.
+The **Hyperlocalise** top-level tool asks for a key the same way. Use **Change API key** on the project screen to switch keys.
 
 ## Project locales list
 
@@ -151,15 +152,11 @@ Writing a locale version does not publish in Sanity. Publish from Studio after y
 ## Self-hosted and local Studio
 
 - Register your Studio origin in Hyperlocalise `SANITY_CORS_ORIGINS` when it is not covered by defaults (`http://localhost:3333`, hosted `*.sanity.studio`).
-- Local Hyperlocalise (`http://localhost:3000`) uses the same PKCE handoff flow as production.
+- Set `SANITY_STUDIO_HYPERLOCALISE_APP_URL` in your Studio environment when Hyperlocalise is not at `http://localhost:3000`. Use a key created in that Hyperlocalise instance.
 - Package developers can run `pnpm dev` in `apps/sanity-studio-plugin` (in-repo Studio on port 3333), or use `link-watch` plus yalc to test in an external Studio.
-
-See [Sanity Studio plugin OAuth](/contributing/sanity-studio-plugin-oauth) for authorization URLs and environment variables.
 
 ## Change or remove access
 
-Remove Studio plugin connections from **Integrations** when this workspace should stop authorizing Studio OAuth.
+Revoke the API key under **Settings → API keys**, or disable its connection under **Integrations**, when Studio should stop reaching this workspace.
 
-When a member leaves the workspace, Hyperlocalise revokes their Sanity plugin OAuth tokens for that organization.
-
-See [Connection troubleshooting](/platform/help/connections) if OAuth or apply fails.
+See [Connection troubleshooting](/platform/help/connections) if connecting or apply fails.

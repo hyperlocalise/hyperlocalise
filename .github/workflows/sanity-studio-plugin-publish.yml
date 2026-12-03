@@ -59,17 +59,43 @@ jobs:
       - name: Build sanity-studio-plugin
         run: pnpm run build
 
-      - name: Publish to npm
+      - name: Configure npm auth
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          EXTRA=()
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
-            EXTRA+=(--dry-run)
+          # Trusted publishing (OIDC via id-token: write) needs npm >= 11.5.1.
+          npm install -g npm@^11.5.1
+          npm --version
+          # A token is needed for the very first publish, before a trusted
+          # publisher can be configured on npmjs.com. Without one, npm uses OIDC.
+          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" > .npmrc
           fi
+
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          NAME="$(node -p "require('./package.json').name")"
           VERSION="$(node -p "require('./package.json').version")"
-          if echo "$VERSION" | grep -Eq '-(alpha|beta|rc)'; then
-            EXTRA+=(--tag next)
+
+          if npm view "${NAME}@${VERSION}" version >/dev/null 2>&1; then
+            echo "${NAME}@${VERSION} is already on npm; skipping publish."
+            exit 0
           fi
-          npm publish --provenance --access public "${EXTRA[@]}"
+
+          # Already built above, so skip the prepublishOnly rebuild.
+          ARGS=(--provenance --access public --ignore-scripts)
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${DRY_RUN}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          if [[ "${VERSION}" == *-* ]]; then
+            ARGS+=(--tag next)
+          fi
+
+          echo "Publishing ${NAME}@${VERSION} with: ${ARGS[*]}"
+          npm publish "${ARGS[@]}"

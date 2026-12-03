@@ -14,8 +14,7 @@ function studioAppUrl(): string | undefined {
 
 export type PluginSettings = {
   appUrl: string;
-  accessToken?: string;
-  refreshToken?: string;
+  apiKey?: string;
   projectId?: string;
   selectedLocale?: string;
   selectedDocumentIds?: string[];
@@ -53,8 +52,7 @@ export function loadSettings(sanityProjectId: string, dataset: string): PluginSe
     }
     return {
       appUrl: normalizeAppUrl(readString(parsed.appUrl) ?? DEFAULT_APP_URL),
-      accessToken: readString(parsed.accessToken),
-      refreshToken: readString(parsed.refreshToken),
+      apiKey: readString(parsed.apiKey),
       projectId: readString(parsed.projectId),
       selectedLocale: readString(parsed.selectedLocale),
       selectedDocumentIds: Array.isArray(parsed.selectedDocumentIds)

@@ -3,6 +3,10 @@ title: "Sanity Studio plugin OAuth"
 description: "Configure Hyperlocalise as the OAuth authorization server for sanity-plugin-hyperlocalise."
 ---
 
+<Note>
+The Studio plugin now connects with a Hyperlocalise API key sent in `X-Hyperlocalise-Api-Key`, and no longer uses this flow. The OAuth routes still accept existing access tokens. The first request with a usable key creates a **Sanity Studio plugin** connection for it (`resolveSanityConnectionForApiKey` in `apps/hyperlocalise-web/src/lib/sanity/connections.ts`).
+</Note>
+
 Hyperlocalise acts as the OAuth 2.0 authorization server. The Studio plugin uses PKCE as a public client. There is no client secret.
 
 Implementation lives in `apps/hyperlocalise-web` (`/api/oauth/sanity/*`, `/api/integrations/sanity/*`) and the plugin in `apps/sanity-studio-plugin`. End-user workflow is in [Localize Sanity Studio documents](/platform/connections/sanity-studio-plugin).

@@ -10,10 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import { forbiddenResponse, unauthorizedResponse } from "@/api/response.schema";
-import { assertApiKeyUsableForSanity } from "@/lib/sanity/connections";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { isErr } from "@/lib/primitives/result/results";
+import {
+  assertApiKeyUsableForSanity,
+  resolveSanityConnectionForApiKey,
+  type SanityApiKeyConnectionError,
+} from "@/lib/sanity/connections";
 import { getSanityConnectionByOauthAccessToken } from "@/lib/sanity/oauth";
 
 export type SanityConnectionVariables = {
@@ -22,21 +29,60 @@ export type SanityConnectionVariables = {
     organizationId: string;
     apiKeyId: string;
     enabled: boolean;
-    studioOrigin: string;
   };
 };
 
+const API_KEY_HEADER = "x-hyperlocalise-api-key";
 const ACCESS_TOKEN_HEADER = "x-hyperlocalise-access-token";
+
+function apiKeyErrorResponse(c: Context, error: SanityApiKeyConnectionError) {
+  switch (error.code) {
+    case "sanity_api_key_invalid":
+      return unauthorizedResponse(
+        c,
+        error.code,
+        "Hyperlocalise API key is invalid or has been revoked.",
+      );
+    case "sanity_api_key_missing_permissions":
+      return forbiddenResponse(
+        c,
+        error.code,
+        "This API key needs files:read, files:write, jobs:read, and jobs:write.",
+      );
+    case "sanity_workspace_archived":
+      return forbiddenResponse(c, error.code, "This workspace has been archived.");
+    case "sanity_connection_disabled":
+      return forbiddenResponse(c, error.code, "This Sanity connection is disabled.");
+    default:
+      return assertNever(error);
+  }
+}
 
 export const sanityConnectionAuthMiddleware = createMiddleware<{
   Variables: SanityConnectionVariables;
 }>(async (c, next) => {
+  const apiKey = c.req.header(API_KEY_HEADER)?.trim();
+  if (apiKey) {
+    const resolved = await resolveSanityConnectionForApiKey(apiKey);
+    if (isErr(resolved)) {
+      return apiKeyErrorResponse(c, resolved.error);
+    }
+    c.set("sanityConnection", {
+      id: resolved.value.id,
+      organizationId: resolved.value.organizationId,
+      apiKeyId: resolved.value.apiKeyId,
+      enabled: resolved.value.enabled,
+    });
+    await next();
+    return;
+  }
+
   const accessToken = c.req.header(ACCESS_TOKEN_HEADER)?.trim();
   if (!accessToken) {
     return unauthorizedResponse(
       c,
-      "sanity_access_token_required",
-      "A Hyperlocalise access token is required.",
+      "sanity_api_key_required",
+      "A Hyperlocalise API key is required.",
     );
   }
 
@@ -92,7 +138,6 @@ export const sanityConnectionAuthMiddleware = createMiddleware<{
     organizationId: connection.organizationId,
     apiKeyId: connection.apiKeyId,
     enabled: connection.enabled,
-    studioOrigin: connection.studioOrigin,
   });
 
   await next();

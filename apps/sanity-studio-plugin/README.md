@@ -9,7 +9,7 @@ This plugin requires either the [Sanity document internationalization plugin](ht
 - **Single document translation**: a Structure tool editor view for the open document. Supports document-level and field-level localization.
 - **Bulk document translation**: a top-level tool. Supports **document-level** localization only.
 
-Editors authenticate with Hyperlocalise **OAuth**. Org admins create a **Studio plugin connection** under Integrations first.
+Editors connect with a Hyperlocalise **API key** that has `files:read`, `files:write`, `jobs:read`, and `jobs:write`. Create one in Hyperlocalise under **Settings → API keys**.
 
 ## Installation
 
@@ -84,9 +84,11 @@ Returns a top-level Studio tool.
 
 ## Authentication
 
-Editors choose **Connect Hyperlocalise** in the view or bulk tool and complete OAuth. Each grant is bound to the Studio origin.
+Editors paste a Hyperlocalise API key in the view or bulk tool and choose **Connect Hyperlocalise**. The plugin acts with the access of the person who created the key.
 
-The plugin does not store an API key in the dataset.
+The key is saved in the editor's browser storage for that Sanity project and dataset. It is never written to the dataset. Revoke the key in Hyperlocalise to disconnect every Studio that uses it.
+
+Set `SANITY_STUDIO_HYPERLOCALISE_APP_URL` in your Studio environment when Hyperlocalise is not at `http://localhost:3000`.
 
 ## Known limitations
 
