@@ -60,6 +60,9 @@ const signedInSettings: PluginSettings = {
   appliedLocaleByPage: {},
   applyTarget: "originals",
   applyLocales: [],
+  uploadOptions: DEFAULT_SETTINGS.uploadOptions,
+  sampleValues: DEFAULT_SETTINGS.sampleValues,
+  pseudoOptions: DEFAULT_SETTINGS.pseudoOptions,
 };
 
 function jsonResponse(body: unknown, status = 200) {

@@ -26,9 +26,17 @@ import {
   type FigmaTranslationPullSummary,
   type FigmaUploadPreview,
 } from "../workflow-ui";
+import { looksLikeIcuMessage } from "../icu-format";
+import { PSEUDO_LOCALE } from "../pseudo-localize";
+import { emptyUploadStats, type UploadSegmentStats } from "../upload-segments";
 import type { PluginStore } from "./plugin-store";
 
-type Extracted = { segments: FigmaSegment[]; file: FigmaFileInfo; scope?: "selection" | "page" };
+type Extracted = {
+  segments: FigmaSegment[];
+  file: FigmaFileInfo;
+  scope?: "selection" | "page";
+  stats?: UploadSegmentStats;
+};
 
 type ApplyResult = {
   count: number;
@@ -54,9 +62,19 @@ function requireConnection(store: PluginStore) {
   return { auth, projectId, appUrl: store.settings.value.appUrl };
 }
 
-async function extractPage(store: PluginStore, pageId: string): Promise<Extracted> {
+/** With `forUpload`, the upload options filter layers, merge duplicates and name new keys. */
+async function extractPage(
+  store: PluginStore,
+  pageId: string,
+  forUpload = false,
+): Promise<Extracted> {
   const result = await requestFromSandbox(
-    { type: "extract", pageId, preserveFormatting: store.settings.value.preserveFormatting },
+    {
+      type: "extract",
+      pageId,
+      preserveFormatting: store.settings.value.preserveFormatting,
+      ...(forUpload ? { uploadOptions: store.settings.value.uploadOptions } : {}),
+    },
     "extracted",
   );
   store.file.value = result.file;
@@ -182,7 +200,7 @@ async function applyLocaleToPage(
     copyPageName = copy.copyPageName;
   }
 
-  const { preserveFormatting } = store.settings.value;
+  const { preserveFormatting, sampleValues } = store.settings.value;
   const extracted = await requestFromSandbox(
     { type: "extract", pageId: canvasPageId, preserveFormatting, wholePage: true },
     "extracted",
@@ -193,7 +211,15 @@ async function applyLocaleToPage(
   const sourceByKey = buildApplySourceByKey(await remapToStoredSource(store, pageId, extracted));
   const summary = summarizeTranslationPull(translations, sourceByKey);
   const applied = await requestFromSandbox(
-    { type: "apply", pageId: canvasPageId, translations, sourceByKey, preserveFormatting },
+    {
+      type: "apply",
+      pageId: canvasPageId,
+      translations,
+      sourceByKey,
+      preserveFormatting,
+      // Copies are never uploaded, so their placeholders can show sample values.
+      format: { locale, sampleValues, placeholders: Boolean(copyPageName) },
+    },
     "applied",
   );
   return { count: applied.count, summary, copyPageName, overflowNodeIds: applied.overflowNodeIds };
@@ -303,29 +329,67 @@ export async function openUploadPreview(store: PluginStore) {
   store.errorMessage.value = null;
   store.dismissToast();
   try {
-    const segmentsByPage: FigmaUploadPreview["segmentsByPage"] = [];
-    const selectionScopedPageIds: string[] = [];
-    let changedCount: number | null = null;
-    for (const pageId of pageIds) {
-      const extracted = await extractPage(store, pageId);
-      segmentsByPage.push({ pageId, segments: extracted.segments });
-      if (extracted.scope === "selection") {
-        selectionScopedPageIds.push(pageId);
-      }
-      const stored = await storedSourceByKey(store, pageId, extracted);
-      if (stored) {
-        changedCount = (changedCount ?? 0) + countChangedSegments(extracted.segments, stored);
-      }
-    }
-    if (segmentsByPage.every((entry) => entry.segments.length === 0)) {
-      throw new Error("Add text to the selected pages before uploading.");
-    }
-    store.uploadPreview.value = { pageIds, segmentsByPage, selectionScopedPageIds, changedCount };
+    store.uploadPreview.value = await buildUploadPreview(store, pageIds);
   } catch (error) {
     await store.handleActionError(error);
   } finally {
     store.uploadPreviewLoading.value = false;
   }
+}
+
+async function buildUploadPreview(
+  store: PluginStore,
+  pageIds: string[],
+  allowEmpty = false,
+): Promise<FigmaUploadPreview> {
+  const segmentsByPage: FigmaUploadPreview["segmentsByPage"] = [];
+  const selectionScopedPageIds: string[] = [];
+  const stats = emptyUploadStats();
+  let changedCount: number | null = null;
+  for (const pageId of pageIds) {
+    const extracted = await extractPage(store, pageId, true);
+    segmentsByPage.push({ pageId, segments: extracted.segments });
+    if (extracted.scope === "selection") {
+      selectionScopedPageIds.push(pageId);
+    }
+    for (const field of Object.keys(stats) as Array<keyof UploadSegmentStats>) {
+      stats[field] += extracted.stats?.[field] ?? 0;
+    }
+    const stored = await storedSourceByKey(store, pageId, extracted);
+    if (stored) {
+      changedCount = (changedCount ?? 0) + countChangedSegments(extracted.segments, stored);
+    }
+  }
+  if (!allowEmpty && segmentsByPage.every((entry) => entry.segments.length === 0)) {
+    throw new Error("Add text to the selected pages before uploading.");
+  }
+  const icuCount = segmentsByPage
+    .flatMap((entry) => entry.segments)
+    .filter((segment) => looksLikeIcuMessage(segment.text)).length;
+  return { pageIds, segmentsByPage, selectionScopedPageIds, changedCount, stats, icuCount };
+}
+
+/** Upload options change what is sent, so the preview is rebuilt after each change. */
+export function changeUploadOptions(
+  store: PluginStore,
+  patch: Partial<PluginStore["settings"]["value"]["uploadOptions"]>,
+) {
+  store.updateSettings({
+    uploadOptions: { ...store.settings.value.uploadOptions, ...patch },
+  });
+  const preview = store.uploadPreview.value;
+  if (!preview || store.uploadPreviewLoading.value) {
+    return Promise.resolve();
+  }
+  store.uploadPreviewLoading.value = true;
+  return buildUploadPreview(store, preview.pageIds, true)
+    .then((next) => {
+      store.uploadPreview.value = next;
+    })
+    .catch((error: unknown) => store.handleActionError(error))
+    .finally(() => {
+      store.uploadPreviewLoading.value = false;
+    });
 }
 
 export function selectFitIssues(store: PluginStore, nodeIds: string[]) {
@@ -345,10 +409,14 @@ export function confirmUpload(store: PluginStore) {
       return;
     }
     const { auth, projectId, appUrl } = requireConnection(store);
+    const { labels, keepApprovedTranslations } = store.settings.value.uploadOptions;
     store.uploadPreview.value = null;
     for (const { pageId, segments } of preview.segmentsByPage) {
+      if (segments.length === 0) {
+        continue;
+      }
       store.pageRef.current = pageId;
-      const extracted = await extractPage(store, pageId);
+      const extracted = await extractPage(store, pageId, true);
       if (store.pageRef.current !== pageId) {
         return;
       }
@@ -361,6 +429,8 @@ export function confirmUpload(store: PluginStore) {
         fileName: extracted.file.fileName,
         pageName: extracted.file.pageName,
         segments,
+        labels,
+        keepApprovedTranslations,
       });
     }
     await store.refreshLocaleStatuses();
@@ -556,6 +626,61 @@ export function translatePages(store: PluginStore) {
       store.translateProgress.value = null;
     }
   });
+}
+
+/**
+ * Writes pseudo-localized text to a "Pseudo" copy of each selected page, then lists the
+ * layers that no longer fit. Runs on the canvas only; nothing is sent to Hyperlocalise.
+ */
+export function pseudoLocalizePages(store: PluginStore) {
+  return store
+    .runAction("apply", async () => {
+      const pageIds = [...store.selectedPageIds.value];
+      if (pageIds.length === 0) {
+        throw new Error("Select a page to pseudo-localize.");
+      }
+      const { pseudoOptions, sampleValues } = store.settings.value;
+      store.fitIssues.value = [];
+      const overflowNodeIds: string[] = [];
+      const copyNames: string[] = [];
+      let count = 0;
+      for (const [index, pageId] of pageIds.entries()) {
+        store.applyProgress.value = {
+          label: `Pseudo-localizing${pageIds.length > 1 ? ` (${index + 1}/${pageIds.length})` : ""}…`,
+          value: 10 + Math.round((index / pageIds.length) * 80),
+        };
+        const result = await requestFromSandbox(
+          {
+            type: "pseudo-localize",
+            pageId,
+            sourceLocale: store.sourceLocale.value,
+            options: pseudoOptions,
+            sampleValues,
+          },
+          "pseudo-localized",
+        );
+        count += result.count;
+        copyNames.push(result.copyPageName);
+        overflowNodeIds.push(...result.overflowNodeIds);
+      }
+      store.applyProgress.value = null;
+      if (overflowNodeIds.length > 0) {
+        store.fitIssues.value = [{ locale: PSEUDO_LOCALE, nodeIds: overflowNodeIds }];
+      }
+      if (count === 0) {
+        store.showToast("No text to pseudo-localize on the selected pages.", "warn");
+        return;
+      }
+      store.showToast(
+        copyNames.length === 1
+          ? `Pseudo-localized “${copyNames[0]}”. The original page is unchanged.`
+          : `Pseudo-localized ${copyNames.length} page copies. The originals are unchanged.`,
+        overflowNodeIds.length > 0 ? "warn" : "positive",
+      );
+    })
+    .finally(() => {
+      store.applyProgress.value = null;
+    });
 }
 
 export function reloadPages(store: PluginStore) {

@@ -665,3 +665,23 @@ body {
   border-radius: 6px;
   background: var(--figma-color-bg-warning-tertiary, #fff4e5);
 }
+
+.optionList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.optionNote {
+  margin-top: 0;
+  padding-left: 24px;
+}
+
+.pluralEditor {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border: 1px solid var(--figma-color-border);
+  border-radius: 6px;
+}

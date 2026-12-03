@@ -58,6 +58,34 @@ Each page is stored at `figma/files/<file-name>-<file-id>/<page-name>-<page-id>.
 
 The plugin maps layers back to the last uploaded text before it stores the file, so a page that still shows a translation does not upload that translation as source. Line breaks and unusual spaces inside a text layer are stored as normal spaces so a later Apply can match the same string.
 
+### Upload options
+
+Open **Upload options** on the upload preview to choose what is sent. The preview updates after each change and says what was skipped or merged. Options are saved for the next upload.
+
+| Option | What it does |
+| --- | --- |
+| **Skip hidden layers** | Leaves out hidden layers and layers inside hidden frames. On by default. |
+| **Skip locked layers** | Leaves out locked layers. Locked text stays in screenshots. |
+| **Skip numbers, symbols and layers named "#…"** | Leaves out text with no letters, such as prices, and any layer whose name starts with `#`. On by default. |
+| **Upload identical texts once** | Sends each distinct text once, so translators see "Submit" one time. Apply fills every layer with that text. On a page uploaded before, the other copies' strings are removed with their translations. |
+| **Add page, frame and layer as context** | Sets each string's context to where it sits, such as "Checkout › Payment › Pay button". On by default. |
+| **Keep approved translations when text changes** | Keeps approved translations approved when the source changes. Otherwise the project's setting for changed source applies. |
+| **Character limit** | Sets a limit as a percentage of the original length. For example, 130 on a 20-character text allows 26 characters. |
+| **Labels** | Adds labels to every uploaded string, such as `checkout` or `release-12`. Labels use letters, digits, `_` and `-`. Removing a label here does not remove it from strings already uploaded. |
+| **Keys for new layers** | **Random id** (default) or **From names**, which builds keys from a pattern such as `[%page].[%frame].[%element]` in snake_case or camelCase, for example `figma.k.checkout.payment.pay_button`. Layers uploaded before keep their keys. |
+
+When you duplicate a layer in Figma, the copy keeps the original's key. If you then change the copy's text, the next upload gives it a key of its own.
+
+### Plural forms
+
+A layer such as "3 items" needs different forms in each language. In **Layout tools**, select one text layer and choose **Set plural forms for the selected layer…**. Enter the number name (for example `count`), the **One** and **Other amounts** forms, and optionally **Zero**. Use `#` where the number goes, as in `# item` and `# items`.
+
+The layer then uploads as one ICU plural string, such as `{count, plural, one {# item} other {# items}}`, and translators give every form their language needs. The character limit is measured on the **Other amounts** form.
+
+### Sample values
+
+ICU placeholders such as `{name}` and plurals render with **Sample values** (in **Layout tools**, for example `count=3, name=Alex`) on page copies and pseudo-localized pages. Original pages keep the raw placeholders, so the next upload sends them unchanged. Plural layers show the sample everywhere because their forms are saved on the layer.
+
 ## Step 4: Check where each language stands
 
 The **Languages** list shows every project language for the selected pages:
@@ -77,6 +105,26 @@ Choose **Review translations in Hyperlocalise** to open the project and review o
 For each text layer, Apply writes the translation for that layer's text. If a translation is missing, the layer shows the original text, so an earlier language never stays behind.
 
 After Apply, the plugin lists layers whose new text no longer fits its box or a clipping frame, per language. Choose **Select layers** to jump to them.
+
+## Test layouts with pseudo-localization
+
+Check a design for text that clips or overflows before any translation exists. In **Layout tools**, choose **Pseudo-localize**. The plugin writes accented, longer text in brackets, such as `[Šáávéé çĥááñĝéš]`, to a "Pseudo" copy of each selected page, then lists the layers that no longer fit. Choose **Select layers** to jump to them.
+
+- **Extra length** adds characters as a percentage of the letters. 30 to 40 covers most languages.
+- **Accented letters** shows text a font cannot render.
+- **Brackets at both ends** show text cut off at the start or the end.
+
+Placeholders, HTML tags and printf tokens such as `%s` are kept as they are. Nothing is sent to Hyperlocalise, and the original page does not change.
+
+## Translate Figma variables
+
+String variables in local collections can be translated into one mode per language. Layers bound to those variables then switch language when you switch the mode.
+
+1. Open the **Variables** tab. It lists local collections that hold string variables, with their number of strings and existing modes.
+2. Select one or more collections and choose **Send to Hyperlocalise**. Each collection's default mode is sent as its own file. Keys come from the collection, group and variable names, such as `figma.k.copy.button_primary.label`. Context, character limits and labels follow **Upload options**.
+3. When translations are ready, choose **Sync into modes**. For each project language with translations, the plugin adds or updates a mode named by the language code, such as `de` or `fr-CA`.
+
+The default mode holds the source and is never changed. Library variables, extended collections, aliases, and color, number and boolean variables are skipped. Figma plans limit how many modes a collection can have. Languages over the limit are skipped, and the plugin names them.
 
 ## Strings from code
 

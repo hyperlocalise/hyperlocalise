@@ -19,7 +19,18 @@ export const figmaSegmentSchema = z.object({
   nodeId: z.string().min(1).max(128),
   regionIndex: z.number().int().min(0).max(10_000),
   text: z.string().max(20_000),
+  /** Where the text sits in the design, stored as the string's context. */
+  context: z.string().trim().max(2_000).optional(),
+  maxLength: z.number().int().positive().max(100_000).optional(),
 });
+
+/** String labels: letters, digits, `_` and `-`, as on project keys. */
+export const figmaStringTagSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[\p{L}\p{N}_-]+$/u, { message: "labels use letters, digits, _ and -" });
 
 const stampedSegmentKeySchema = z
   .string()
@@ -43,6 +54,10 @@ export const collectFigmaPageBodySchema = z.object({
     )
     .min(1)
     .max(5_000),
+  /** Added to every string in this file. */
+  tags: z.array(figmaStringTagSchema).max(20).optional(),
+  /** Keep approved translations approved when a string's text changes. */
+  keepApprovedTranslations: z.boolean().optional(),
 });
 
 export const figmaLocalesQuerySchema = z.object({

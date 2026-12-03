@@ -166,6 +166,37 @@ export async function parseHlEntriesStep(
   return entriesFromHlOutput(payload, true);
 }
 
+/**
+ * Figma plugin uploads keep context, character limits and labels in the stored file's
+ * metadata. Puts context and limits on the entries; returns the labels for after reconcile.
+ */
+export async function applyFigmaKeyMetadataStep(input: {
+  storedFileId: string;
+  organizationId: string;
+  entries: ProjectSourceStringEntry[];
+}): Promise<{ entries: ProjectSourceStringEntry[]; tags: string[] }> {
+  "use step";
+  const { loadFigmaKeyMetadata } = await import("@/lib/figma/figma-key-tags");
+  const { mergeFigmaKeyMetadataIntoEntries } = await import("@/lib/figma/figma-key-metadata");
+  const metadata = await loadFigmaKeyMetadata(input);
+  return {
+    entries: mergeFigmaKeyMetadataIntoEntries(input.entries, metadata),
+    tags: metadata?.tags ?? [],
+  };
+}
+
+export async function addFigmaKeyTagsStep(input: {
+  organizationId: string;
+  projectId: string;
+  repositorySourceFileId: string;
+  keys: string[];
+  tags: string[];
+}) {
+  "use step";
+  const { addTagsToFigmaKeys } = await import("@/lib/figma/figma-key-tags");
+  return addTagsToFigmaKeys(input);
+}
+
 export async function extractOfficeSourceEntriesStep(input: {
   organizationId: string;
   projectId: string;

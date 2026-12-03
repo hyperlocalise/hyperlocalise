@@ -129,6 +129,10 @@ export async function collectFigmaPage(input: {
   fileName?: string;
   pageName?: string;
   segments: FigmaSegment[];
+  /** Labels added to every string in the upload. */
+  labels?: string[];
+  /** Keep approved translations approved when a string's text changes. */
+  keepApprovedTranslations?: boolean;
 }): Promise<{
   projectId: string;
   sourceFileId: string;
@@ -149,7 +153,11 @@ export async function collectFigmaPage(input: {
         nodeId: segment.nodeId,
         regionIndex: segment.regionIndex,
         text: segment.text,
+        ...(segment.context ? { context: segment.context } : {}),
+        ...(segment.maxLength ? { maxLength: segment.maxLength } : {}),
       })),
+      ...(input.labels && input.labels.length > 0 ? { tags: input.labels } : {}),
+      ...(input.keepApprovedTranslations ? { keepApprovedTranslations: true } : {}),
     }),
   });
   const payload = (await response.json().catch(() => null)) as

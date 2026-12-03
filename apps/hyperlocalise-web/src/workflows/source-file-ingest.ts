@@ -25,7 +25,10 @@ import {
 import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-release";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
+import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
 import {
+  addFigmaKeyTagsStep,
+  applyFigmaKeyMetadataStep,
   claimSourceFileIngestStep,
   createSourceIngestSandboxStep,
   dispatchSourceUploadAutomationsStep,
@@ -263,11 +266,19 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       projectId: event.projectId,
       repositorySourceFileId,
     });
-    const entries = await parseHlEntriesStep(extractedEntries, {
+    let entries = await parseHlEntriesStep(extractedEntries, {
       sourcePath: event.sourcePath,
       sourceContent: content,
       importSettings,
     });
+    let figmaTags: string[] = [];
+    if (isFigmaPluginSourcePath(event.sourcePath)) {
+      ({ entries, tags: figmaTags } = await applyFigmaKeyMetadataStep({
+        storedFileId: event.storedFileId,
+        organizationId: event.organizationId,
+        entries,
+      }));
+    }
 
     const reconciliation = await reconcileSourceFileTranslationKeysStep({
       organizationId: event.organizationId,
@@ -281,6 +292,16 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     ingestCompleted = true;
     if (reconciliation.status === "superseded") {
       return { status: "skipped" as const, reason: "superseded" };
+    }
+
+    if (figmaTags.length > 0) {
+      await addFigmaKeyTagsStep({
+        organizationId: event.organizationId,
+        projectId: event.projectId,
+        repositorySourceFileId,
+        keys: entries.map((entry) => entry.key),
+        tags: figmaTags,
+      });
     }
 
     if (!event.reingest) {

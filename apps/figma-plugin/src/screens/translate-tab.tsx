@@ -19,6 +19,7 @@ import { reloadPages, selectFitIssues } from "../store/translate-actions";
 import { TextButton } from "../text-button";
 import { TooltipWrap } from "../tooltip-wrap";
 import type { StepProgress } from "../workflow-ui";
+import { LayoutTools } from "./layout-tools";
 
 export function ProgressLine({ progress, label }: { progress: StepProgress; label?: string }) {
   return (
@@ -236,6 +237,8 @@ export function TranslateTab() {
       {polling ? <ProgressLine progress={polling} label="Translation progress" /> : null}
       {applyProgress ? <ProgressLine progress={applyProgress} /> : null}
       <FitIssues />
+      <VerticalSpace space="medium" />
+      <LayoutTools />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { HyperlocaliseClientError } from "./hyperlocalise-client";
 import type { FigmaSegment } from "./plugin-messages";
 import { normalizeSegmentText } from "./segment-normalize";
+import type { UploadSegmentStats } from "./upload-segments";
 
 export type ToastTone = "positive" | "critical" | "warn" | "info";
 
@@ -21,6 +22,10 @@ export type FigmaUploadPreview = {
   selectionScopedPageIds?: string[];
   /** New or edited texts since the last upload; null when nothing was uploaded before. */
   changedCount?: number | null;
+  /** Layers the upload options skipped or merged. */
+  stats?: UploadSegmentStats;
+  /** Texts with placeholders or plural forms. */
+  icuCount?: number;
 };
 
 /** Unique texts and their words, so a manager can see the volume before uploading. */

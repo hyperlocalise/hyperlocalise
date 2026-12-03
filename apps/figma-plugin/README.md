@@ -69,6 +69,41 @@ is hidden for now.
    (`figma.k.*`) get the translation or reset to stored source. Apply reports
    layers that overflow after writing (`overflowNodeIds`).
 
+### Upload options
+
+`uploadOptions` in settings (`src/upload-options.ts`) shape Upload. Extraction with
+`uploadOptions` runs the pure pipeline in `src/upload-segments.ts`:
+
+- skips hidden, locked, or untranslatable layers (no letters, or a layer name starting with `#`)
+- re-keys a layer that carries a copied stamp with different text (Figma duplicates keep plugin data)
+- names new stamps from a pattern (`src/key-naming.ts`, `figma.k.<page>.<frame>.<element>`) or a random id
+- optionally merges identical texts into one segment. The other layers keep their own stamps, and Apply
+  matches them by source text through `sourceByKey`.
+- adds `context` ("Page › Frame › Layer") and `maxLength` (a percentage of the source length)
+
+Collect sends `segments[].context`, `segments[].maxLength`, `tags`, and
+`keepApprovedTranslations`. The stored file stays a flat `figma.k.* → text` map. The
+metadata rides in the stored file's metadata (`figmaKeyMetadata`). Source ingest puts it on
+the keys (`apps/hyperlocalise-web/src/lib/figma/figma-key-metadata.ts`).
+
+### Plurals, placeholders and pseudo-localization
+
+- Plural forms are stored on a text layer (`hyperlocalise:plural:v1`, `src/plural-forms.ts`).
+  Upload, Apply and remapping read the ICU message built from them, not the canvas text.
+- `src/icu-format.ts` renders ICU placeholders and plurals with `sampleValues`. Apply
+  formats copies (never uploaded) and plural layers only, so original pages keep raw
+  placeholders for the next upload.
+- **Pseudo-localize** (`src/pseudo-localize.ts`) builds a locale copy for `qps-ploc` and
+  reports overflow. It runs on the canvas only.
+
+### Variables
+
+The **Variables** tab (`src/variables-sandbox.ts`) sends each local collection's default mode
+through collect with `pageId` = the collection id. Keys come from the collection, group and
+name, stamped in variable plugin data. **Sync into modes** pulls each project locale for that
+"page" and writes one mode per locale. Modes are found or created by language code. The
+default mode is never written. Figma's mode limits are reported as skipped languages.
+
 ### Strings from code
 
 For projects whose strings already exist as keys (for example repository JSON), the

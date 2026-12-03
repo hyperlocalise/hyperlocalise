@@ -1,4 +1,7 @@
 import type { PluginSettings } from "./plugin-messages";
+import { parseSampleValues, serializeSampleValues } from "./icu-format";
+import { DEFAULT_PSEUDO_OPTIONS, mergePseudoOptions } from "./pseudo-localize";
+import { DEFAULT_UPLOAD_OPTIONS, mergeUploadOptions } from "./upload-options";
 
 declare const HYPERLOCALISE_APP_URL: string | undefined;
 
@@ -24,7 +27,21 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   appliedLocaleByPage: {},
   applyTarget: "copies",
   applyLocales: [],
+  uploadOptions: DEFAULT_UPLOAD_OPTIONS,
+  sampleValues: { count: "1" },
+  pseudoOptions: DEFAULT_PSEUDO_OPTIONS,
 };
+
+function mergeSampleValues(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { ...DEFAULT_SETTINGS.sampleValues };
+  }
+  const entries = Object.entries(value).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  // Round-trip through the text form so names are checked the same way as typed values.
+  return parseSampleValues(serializeSampleValues(Object.fromEntries(entries)));
+}
 
 export function selectedPagesShowSourceLocale(
   appliedLocaleByPage: Record<string, string>,
@@ -165,5 +182,8 @@ export function mergeSettings(value: unknown): PluginSettings {
           )
           .map((locale) => locale.trim())
       : DEFAULT_SETTINGS.applyLocales,
+    uploadOptions: mergeUploadOptions(candidate.uploadOptions),
+    sampleValues: mergeSampleValues(candidate.sampleValues),
+    pseudoOptions: mergePseudoOptions(candidate.pseudoOptions),
   };
 }

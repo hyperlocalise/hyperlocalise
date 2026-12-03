@@ -32,6 +32,8 @@ const mocks = vi.hoisted(() => ({
   ensureVideoVariantsForSourceFileStep: vi.fn(),
   getProjectTargetLocalesStep: vi.fn(),
   getProjectSourceLocaleStep: vi.fn(),
+  applyFigmaKeyMetadataStep: vi.fn(),
+  addFigmaKeyTagsStep: vi.fn(),
 }));
 const cliRelease = vi.hoisted(() => ({ parsesOffice: false }));
 vi.mock("workflow", () => ({ getWorkflowMetadata: () => ({ workflowRunId: "run" }) }));
@@ -120,6 +122,52 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
     mocks.dispatchSourceUploadAutomationsStep.mockRejectedValue(new Error("Dispatch failed"));
     await expect(sourceFileIngestWorkflow(event)).rejects.toThrow("Dispatch failed");
     expect(mocks.markSourceFileIngestStateStep).not.toHaveBeenCalled();
+  });
+});
+
+describe("sourceFileIngestWorkflow Figma plugin files", () => {
+  const figmaEvent = { ...event, sourcePath: "figma/files/checkout-e0ezstb7/home-0-1.json" };
+  const parsed = [{ key: "figma.k.A", text: "Pay now", context: null, type: "string" }];
+  const enriched = [{ ...parsed[0]!, context: "Checkout › Payment", maxLength: 12 }];
+
+  it("puts Figma context on entries and labels on keys after reconcile", async () => {
+    mocks.parseHlEntriesStep.mockResolvedValue(parsed);
+    mocks.applyFigmaKeyMetadataStep.mockResolvedValue({ entries: enriched, tags: ["checkout"] });
+
+    await sourceFileIngestWorkflow(figmaEvent);
+
+    expect(mocks.applyFigmaKeyMetadataStep).toHaveBeenCalledWith({
+      storedFileId: "stored",
+      organizationId: "org",
+      entries: parsed,
+    });
+    expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: enriched }),
+    );
+    expect(mocks.addFigmaKeyTagsStep).toHaveBeenCalledWith({
+      organizationId: "org",
+      projectId: "project",
+      repositorySourceFileId: "file",
+      keys: ["figma.k.A"],
+      tags: ["checkout"],
+    });
+  });
+
+  it("skips labels when there are none or the snapshot was superseded", async () => {
+    mocks.parseHlEntriesStep.mockResolvedValue(parsed);
+    mocks.applyFigmaKeyMetadataStep.mockResolvedValue({ entries: parsed, tags: [] });
+    await sourceFileIngestWorkflow(figmaEvent);
+    expect(mocks.addFigmaKeyTagsStep).not.toHaveBeenCalled();
+
+    mocks.applyFigmaKeyMetadataStep.mockResolvedValue({ entries: parsed, tags: ["checkout"] });
+    mocks.reconcileSourceFileTranslationKeysStep.mockResolvedValue({ status: "superseded" });
+    await sourceFileIngestWorkflow(figmaEvent);
+    expect(mocks.addFigmaKeyTagsStep).not.toHaveBeenCalled();
+  });
+
+  it("does not read Figma metadata for other files", async () => {
+    await sourceFileIngestWorkflow(event);
+    expect(mocks.applyFigmaKeyMetadataStep).not.toHaveBeenCalled();
   });
 });
 

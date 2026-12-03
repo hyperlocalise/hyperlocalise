@@ -298,6 +298,8 @@ export function createFigmaIntegrationRoutes(options: CreateFigmaIntegrationRout
           fileName: payload.fileName,
           pageName: payload.pageName,
           segments: payload.segments,
+          tags: payload.tags,
+          keepApprovedTranslations: payload.keepApprovedTranslations,
           fileStorageAdapter: options.fileStorageAdapter,
         });
         return c.json(result, 201);

@@ -25,7 +25,9 @@ import type {
   FigmaPageJob,
   FigmaPageOption,
   PluginSettings,
+  PluralSelection,
 } from "../plugin-messages";
+import type { FigmaVariableCollectionSummary } from "../variables-model";
 import { postPluginMessage, requestFromSandbox } from "../sandbox-request";
 import {
   DEFAULT_APP_URL,
@@ -40,9 +42,17 @@ import {
   type StepProgress,
 } from "../workflow-ui";
 
-export type BusyAction = "login" | "bind" | "upload" | "apply" | "translate" | "design";
+export type BusyAction =
+  | "login"
+  | "bind"
+  | "upload"
+  | "apply"
+  | "translate"
+  | "design"
+  | "variables"
+  | "plural";
 
-export type WorkflowTab = "translate" | "design";
+export type WorkflowTab = "translate" | "design" | "variables";
 
 export const LEGACY_SESSION_MESSAGE =
   "Your previous Hyperlocalise sign-in is no longer supported. Connect with a connection token from Integrations.";
@@ -110,6 +120,14 @@ export class PluginStore {
   /** Layers that no longer fit after the last Apply, per language. */
   readonly fitIssues = signal<Array<{ locale: string; nodeIds: string[] }>>([]);
   readonly translateProgress = signal<StepProgress | null>(null);
+  /** The text layer whose plural forms are being edited; null when the editor is closed. */
+  readonly pluralSelection = signal<PluralSelection | null>(null);
+  readonly pluralEditorOpen = signal(false);
+
+  // Variables
+  readonly variableCollections = signal<FigmaVariableCollectionSummary[]>([]);
+  readonly variablesLoading = signal(false);
+  readonly selectedCollectionIds = signal<string[]>([]);
 
   // Feedback
   readonly busy = signal<BusyAction | null>(null);

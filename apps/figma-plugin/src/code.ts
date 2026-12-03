@@ -2,6 +2,7 @@ import { buildLocaleCopy, isLocaleCopyPage } from "./locale-copy";
 import type {
   FigmaFileInfo,
   FigmaPageOption,
+  PluralSelection,
   SandboxToUiMessage,
   UiToSandboxMessage,
 } from "./plugin-messages";
@@ -15,7 +16,28 @@ import {
 import { buildFigmaApplyTextIndex, resolveFigmaApplyTarget } from "./apply-translations";
 import { normalizeSegmentText } from "./segment-normalize";
 import { loadFontsForTextNodes } from "./load-text-node-fonts";
-import { createFigmaSegment, readStampedSegmentKey } from "./segment-file";
+import {
+  createFigmaSegment,
+  mintFigmaSegmentKey,
+  readStampedSegmentKey,
+  writeStampedSegmentKey,
+} from "./segment-file";
+import { formatIcuMessage, looksLikeIcuMessage, type SampleValues } from "./icu-format";
+import {
+  buildPluralMessage,
+  FIGMA_PLURAL_NAMESPACE,
+  parsePluralForms,
+  serializePluralForms,
+  type PluralForms,
+} from "./plural-forms";
+import { PSEUDO_LOCALE, PSEUDO_LOCALE_LABEL, pseudoLocalize } from "./pseudo-localize";
+import { buildUploadSegments, type UploadCandidate } from "./upload-segments";
+import type { UploadOptions } from "./upload-options";
+import {
+  extractVariableSegments,
+  listStringCollections,
+  syncVariableModes,
+} from "./variables-sandbox";
 import { clampPluginUiHeight, PLUGIN_UI_WIDTH } from "./plugin-ui-size";
 import { hadLegacyFigmaSession, mergeSettings } from "./settings";
 import {
@@ -117,12 +139,69 @@ figma.ui.onmessage = async (msg: UiToSandboxMessage) => {
       const page = await requirePage(msg.pageId);
       const selected = msg.wholePage ? [] : collectSelectedTextNodes(page);
       const textNodes = selected.length > 0 ? selected : collectAllTextNodesOnPage(page);
-      const segments = extractSegments(textNodes);
+      const scope = selected.length > 0 ? "selection" : "page";
+      if (msg.uploadOptions) {
+        const { segments, stats } = extractUploadSegments(page, textNodes, msg.uploadOptions);
+        postToUi({ type: "extracted", segments, file: fileInfoForPage(page), scope, stats });
+        return;
+      }
       postToUi({
         type: "extracted",
-        segments,
+        segments: extractSegments(textNodes),
         file: fileInfoForPage(page),
-        scope: selected.length > 0 ? "selection" : "page",
+        scope,
+      });
+      return;
+    }
+
+    if (msg.type === "pseudo-localize") {
+      const source = await requirePage(msg.pageId);
+      const copy = await buildLocaleCopy(source, PSEUDO_LOCALE, PSEUDO_LOCALE_LABEL);
+      const result = await writePseudoText(
+        collectAllTextNodesOnPage(copy),
+        msg.sourceLocale,
+        msg.sampleValues,
+        msg.options,
+      );
+      postToUi({ type: "pseudo-localized", copyPageName: copy.name, ...result });
+      return;
+    }
+
+    if (msg.type === "plural-read") {
+      postToUi({ type: "plural-selection", ...readPluralSelection() });
+      return;
+    }
+
+    if (msg.type === "plural-set" || msg.type === "plural-clear") {
+      const node = await figma.getNodeByIdAsync(msg.nodeId);
+      if (node?.type !== "TEXT") {
+        throw new Error("Select a text layer.");
+      }
+      node.setPluginData(
+        FIGMA_PLURAL_NAMESPACE,
+        msg.type === "plural-set" ? serializePluralForms(msg.forms) : "",
+      );
+      postToUi({ type: "plural-saved", selection: pluralSelectionOf(node) });
+      return;
+    }
+
+    if (msg.type === "variables-list") {
+      postToUi({ type: "variables-listed", collections: await listStringCollections() });
+      return;
+    }
+
+    if (msg.type === "variables-extract") {
+      postToUi({
+        type: "variables-extracted",
+        ...(await extractVariableSegments(msg.collectionId, msg.uploadOptions)),
+      });
+      return;
+    }
+
+    if (msg.type === "variables-sync") {
+      postToUi({
+        type: "variables-synced",
+        result: await syncVariableModes(msg.collectionId, msg.translationsByLocale),
       });
       return;
     }
@@ -146,6 +225,7 @@ figma.ui.onmessage = async (msg: UiToSandboxMessage) => {
         textNodes,
         msg.translations,
         msg.sourceByKey,
+        msg.format,
       );
       postToUi({ type: "applied", count, overflowNodeIds });
       return;
@@ -322,12 +402,127 @@ function collectAllTextNodesOnPage(page: PageNode): TextNode[] {
   return page.findAll((node) => node.type === "TEXT") as TextNode[];
 }
 
+function pluralFormsOf(node: TextNode): PluralForms | null {
+  return parsePluralForms(node.getPluginData(FIGMA_PLURAL_NAMESPACE));
+}
+
+/** Plural layers upload their forms as one ICU message; others upload their text. */
+function segmentSourceText(node: TextNode): string {
+  const forms = pluralFormsOf(node);
+  // A design-context preview keeps the real source text in plugin data.
+  return forms ? buildPluralMessage(forms) : sourceTextOf(node);
+}
+
+function isHiddenInTree(node: SceneNode): boolean {
+  for (let current: BaseNode | null = node; current && current.type !== "PAGE";) {
+    if ("visible" in current && current.visible === false) {
+      return true;
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
+function isLockedInTree(node: SceneNode): boolean {
+  for (let current: BaseNode | null = node; current && current.type !== "PAGE";) {
+    if ("locked" in current && current.locked === true) {
+      return true;
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
+/** Name of the top-level frame (on the page or in a section) that holds the node. */
+function frameNameOf(node: SceneNode): string | null {
+  let current: BaseNode = node;
+  while (current.parent && current.parent.type !== "PAGE" && current.parent.type !== "SECTION") {
+    current = current.parent;
+  }
+  return current === node ? null : current.name;
+}
+
+function extractUploadSegments(page: PageNode, nodes: TextNode[], options: UploadOptions) {
+  const usedKeys = new Set(
+    collectAllTextNodesOnPage(page)
+      .map((node) => readStampedSegmentKey(node))
+      .filter((key): key is string => Boolean(key)),
+  );
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const candidates: UploadCandidate[] = nodes.map((node) => {
+    const forms = pluralFormsOf(node);
+    return {
+      nodeId: node.id,
+      text: normalizeSegmentText(forms ? buildPluralMessage(forms) : sourceTextOf(node)),
+      ...(forms ? { limitText: forms.other } : {}),
+      existingKey: readStampedSegmentKey(node),
+      hidden: isHiddenInTree(node),
+      locked: isLockedInTree(node),
+      layerName: node.name,
+      frameName: frameNameOf(node),
+      pageName: page.name,
+    };
+  });
+  const result = buildUploadSegments(candidates, options, {
+    usedKeys,
+    mintRandomKey: mintFigmaSegmentKey,
+  });
+  for (const { nodeId, key } of result.stamps) {
+    const node = byId.get(nodeId);
+    if (node) {
+      writeStampedSegmentKey(node, key);
+    }
+  }
+  return result;
+}
+
+function pluralSelectionOf(node: TextNode): PluralSelection {
+  return {
+    nodeId: node.id,
+    layerName: node.name,
+    text: sourceTextOf(node),
+    forms: pluralFormsOf(node),
+  };
+}
+
+function readPluralSelection(): { selection: PluralSelection | null; reason: string | null } {
+  const selected = figma.currentPage.selection;
+  if (selected.length !== 1) {
+    return { selection: null, reason: "Select one text layer on the canvas." };
+  }
+  const [node] = selected;
+  if (node?.type !== "TEXT") {
+    return { selection: null, reason: "The selected layer is not a text layer." };
+  }
+  return { selection: pluralSelectionOf(node), reason: null };
+}
+
+async function writePseudoText(
+  nodes: TextNode[],
+  locale: string,
+  sampleValues: SampleValues,
+  options: Parameters<typeof pseudoLocalize>[1],
+) {
+  const writable = nodes.filter(
+    (node) => !node.hasMissingFont && segmentSourceText(node).trim().length > 0,
+  );
+  await loadFontsForTextNodes(writable);
+  for (const node of writable) {
+    const source = formatIcuMessage(segmentSourceText(node), locale, sampleValues);
+    node.characters = pseudoLocalize(source, options);
+    clearPreviewSource(node);
+  }
+  return {
+    count: writable.length,
+    overflowNodeIds: writable.filter((node) => textOverflows(node)).map((node) => node.id),
+  };
+}
+
 function extractSegments(nodes: TextNode[]) {
   const segments = [];
 
   for (const node of nodes) {
-    // A design-context preview keeps the real source text in plugin data.
-    const text = sourceTextOf(node);
+    const text = segmentSourceText(node);
     if (!text.trim()) {
       continue;
     }
@@ -348,6 +543,7 @@ async function applyTranslations(
   nodes: TextNode[],
   translations: Record<string, string>,
   sourceByKey: Record<string, string>,
+  format?: { locale: string; sampleValues: SampleValues; placeholders: boolean },
 ) {
   let applied = 0;
   const textIndex = buildFigmaApplyTextIndex({ sourceByKey, translations });
@@ -355,22 +551,28 @@ async function applyTranslations(
 
   for (const node of nodes) {
     // During a design-context preview the canvas shows a translation; match on the source.
-    const nodeText = sourceTextOf(node);
+    const nodeText = segmentSourceText(node);
     if (!nodeText.trim()) {
       continue;
     }
 
     const stampedKey = readStampedSegmentKey(node);
-    const nextText = resolveFigmaApplyTarget({
+    const resolved = resolveFigmaApplyTarget({
       nodeText,
       stampedKey,
       translations,
       textIndex,
       sourceByKey,
     });
-    if (!nextText) {
+    if (!resolved) {
       continue;
     }
+    // Plural layers keep their forms in plugin data, so their canvas text can always show a
+    // sample. Other layers only show samples on copies, which are never uploaded.
+    const nextText =
+      format && (format.placeholders || pluralFormsOf(node)) && looksLikeIcuMessage(resolved)
+        ? formatIcuMessage(resolved, format.locale, format.sampleValues)
+        : resolved;
     if (nextText === node.characters) {
       clearPreviewSource(node);
       continue;
