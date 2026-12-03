@@ -35,13 +35,6 @@ import {
   listFigmaOauthConsentConnections,
   refreshFigmaOauthTokens,
 } from "@/lib/figma/oauth";
-import {
-  getSanityConnectionByOauthAccessToken,
-  issueSanityOauthTokens,
-  listSanityOauthConsentConnections,
-  listSanityOauthConsentOrganizations,
-  refreshSanityOauthTokens,
-} from "@/lib/sanity/oauth";
 
 import { isVendorMember } from "./vendor-membership";
 
@@ -162,11 +155,7 @@ describe("plugin sign-ins", () => {
         connectionTokenPrefix: "hl_canva",
       })
       .returning({ id: schema.canvaConnections.id });
-    const [sanity] = await db
-      .insert(schema.sanityConnections)
-      .values({ ...shared, displayName: "Sanity" })
-      .returning({ id: schema.sanityConnections.id });
-    return { figma: figma!.id, canva: canva!.id, sanity: sanity!.id };
+    return { figma: figma!.id, canva: canva!.id };
   }
 
   it("stop working, and cannot be renewed or made, once the person is a vendor", async () => {
@@ -186,17 +175,6 @@ describe("plugin sign-ins", () => {
         issue: () => issueCanvaOauthTokens({ ...owner, connectionId: connections.canva }),
         read: getCanvaConnectionByOauthAccessToken,
         refresh: refreshCanvaOauthTokens,
-      },
-      {
-        name: "Sanity",
-        issue: () =>
-          issueSanityOauthTokens({
-            ...owner,
-            connectionId: connections.sanity,
-            studioOrigin: "https://studio.example.com",
-          }),
-        read: getSanityConnectionByOauthAccessToken,
-        refresh: refreshSanityOauthTokens,
       },
     ];
 
@@ -235,13 +213,11 @@ describe("plugin sign-ins", () => {
       Promise.all([
         listFigmaOauthConsentConnections(s.person.id),
         listCanvaOauthConsentWorkspaces(s.person.id),
-        listSanityOauthConsentConnections(s.person.id),
-        listSanityOauthConsentOrganizations(s.person.id),
       ]);
 
-    expect((await lists()).map((list) => list.length)).toEqual([1, 1, 1, 1]);
+    expect((await lists()).map((list) => list.length)).toEqual([1, 1]);
     await s.setRole("vendor");
-    expect((await lists()).map((list) => list.length)).toEqual([0, 0, 0, 0]);
+    expect((await lists()).map((list) => list.length)).toEqual([0, 0]);
   });
 });
 

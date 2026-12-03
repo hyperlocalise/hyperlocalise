@@ -4397,9 +4397,6 @@
   "3NV0GFE6VT": {
     "defaultMessage": "Ghi chú của diễn giả, trang chiếu {number}"
   },
-  "3Na7+Ls1qd": {
-    "defaultMessage": "Deny"
-  },
   "3NiEPa2gwT": {
     "defaultMessage": "dự án"
   },
@@ -12800,9 +12797,6 @@
   "Dzv9fpgY9X": {
     "defaultMessage": "Đã dịch {translated}% · Đã phê duyệt {approved}% · {total, plural, one {# chuỗi} other {# chuỗi}}"
   },
-  "E+8Fn+px7Y": {
-    "defaultMessage": "Sanity đang yêu cầu quyền truy cập để tải tài liệu lên, bắt đầu các tác vụ dịch và ghi dữ liệu bản địa hóa thông qua không gian làm việc Hyperlocalise này."
-  },
   "E+E8CAWOEz": {
     "defaultMessage": "Không hỗ trợ các vùng thử lại lồng nhau."
   },
@@ -18230,9 +18224,6 @@
   "Kx/HoZ+1yJ": {
     "defaultMessage": "Nhập tiêu đề công việc."
   },
-  "Kx1E4UHhnr": {
-    "defaultMessage": "Kết nối không gian làm việc"
-  },
   "KxBxzMbBct": {
     "defaultMessage": "Bạn chỉ áp dụng cho các loại nội dung cần bản địa hóa. Phần còn lại của không gian sẽ được giữ nguyên."
   },
@@ -20648,6 +20639,9 @@
   "NxZ1+uFfVi": {
     "defaultMessage": "Thứ hạng tìm kiếm và lượt được AI nhắc đến đều tăng. Chiến lược tương tự đang được chuẩn bị để triển khai tại Nhật Bản."
   },
+  "NxiJon5OaM": {
+    "defaultMessage": "Đang chuyển hướng…"
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "Yêu cầu ủy quyền Canva này bị thiếu hoặc đã hết hạn. Vui lòng bắt đầu lại từ Canva."
   },
@@ -20776,9 +20770,6 @@
   },
   "O7tg9OZcEc": {
     "defaultMessage": "Phát hiện thay đổi chuỗi, thu thập bối cảnh PR, soạn bản dịch và chặn phát hành — để các nhóm kỹ thuật phát hiện vấn đề bản địa hoá trước khi hợp nhất, chứ không phải sau khi ra mắt."
-  },
-  "O8GZ8KEQlv": {
-    "defaultMessage": "Kết nối Sanity với Hyperlocalise"
   },
   "O8QpBLhNQX": {
     "defaultMessage": "Giữ {competitor} làm hệ thống lưu trữ dữ liệu chính"
@@ -25406,6 +25397,9 @@
   "U6z1gdRGY3": {
     "defaultMessage": "Mẫu vấn đề"
   },
+  "U73OA4TcfM": {
+    "defaultMessage": "Ủy quyền với Sanity"
+  },
   "U76tWGMJVU": {
     "defaultMessage": "đã bắt đầu chạy một tự động hóa"
   },
@@ -25852,9 +25846,6 @@
   },
   "UeADOH2IXX": {
     "defaultMessage": "Iris"
-  },
-  "UeIGZOrfgq": {
-    "defaultMessage": "Yêu cầu cấp quyền Sanity này bị thiếu hoặc đã hết hạn. Hãy bắt đầu lại từ Sanity."
   },
   "UeLBtvYSfh": {
     "defaultMessage": "Không có loại sự kiện nào phù hợp với tìm kiếm của bạn."
@@ -30923,9 +30914,6 @@
   "ayQm+lJH/B": {
     "defaultMessage": "{hour}:00"
   },
-  "aygAD3uUfX": {
-    "defaultMessage": "Sanity"
-  },
   "ayl3/ZVjNl": {
     "defaultMessage": "Dự án ứng dụng web"
   },
@@ -32425,9 +32413,6 @@
   },
   "csuMeaGNQo": {
     "defaultMessage": "Tạo dự án mới"
-  },
-  "cszcBIv646": {
-    "defaultMessage": "Hyperlocalise"
   },
   "ct3IfkjjG0": {
     "defaultMessage": "Ngôn ngữ nguồn"
@@ -36797,6 +36782,9 @@
   "i3xNDFJAo9": {
     "defaultMessage": "Loại tệp này không có bộ lọc nhập bổ sung."
   },
+  "i43mUVka9x": {
+    "defaultMessage": "Phương thức xác thực"
+  },
   "i4A8tgsl1c": {
     "defaultMessage": "Thời gian ước tính"
   },
@@ -37204,9 +37192,6 @@
   },
   "iZP5T1j4Xm": {
     "defaultMessage": "Đầu ra"
-  },
-  "iZS+Jl1+Sh": {
-    "defaultMessage": "Không gian làm việc"
   },
   "iZaQ7K2itB": {
     "defaultMessage": "Nhập URL..."
@@ -43040,9 +43025,6 @@
   "plpqSFRajq": {
     "defaultMessage": "Lưu phân công dự án"
   },
-  "pm1TRAF3RM": {
-    "defaultMessage": "Đang chuyển hướng…"
-  },
   "pm6XQRllKJ": {
     "defaultMessage": "Iris chuyển thể nội dung quảng cáo, banner và video cho từng thị trường. Với email, hãy kết nối Braze, HubSpot, Mailchimp, Iterable hoặc Customer.io để bản địa hóa mẫu và chiến dịch ngay tại nơi nhóm của bạn đang tạo chúng."
   },
@@ -44734,9 +44716,6 @@
   },
   "rqKQ19f7kE": {
     "defaultMessage": "Di chuyển các tệp nguồn vào dự án này và ghi lại các bản dịch đã hoàn chỉnh. Không cần lời nhắc."
-  },
-  "rqU5fqNTYZ": {
-    "defaultMessage": "Ủy quyền với Sanity"
   },
   "rqW//zBYSL": {
     "defaultMessage": "Các thay đổi chuỗi ẩn mình trong các pull request lớn mà không có tác động rõ ràng đến bản địa hóa."
@@ -46835,9 +46814,6 @@
   "uT9Dk2E9I0": {
     "defaultMessage": "Bản dịch đích của nhà cung cấp hiện tại"
   },
-  "uTZgj87WJT": {
-    "defaultMessage": "Cho phép truy cập"
-  },
   "uTvnPE4eRG": {
     "defaultMessage": "Lớp đánh giá"
   },
@@ -48613,9 +48589,6 @@
   },
   "wdhrNg8UHz": {
     "defaultMessage": "Mở công việc"
-  },
-  "wdsH3flxH3": {
-    "defaultMessage": "Phương thức xác thực"
   },
   "we+P5cHH+C": {
     "defaultMessage": "Sử dụng dữ liệu kiểm thử ở mọi nơi"

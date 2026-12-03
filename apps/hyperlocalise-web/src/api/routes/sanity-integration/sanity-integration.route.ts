@@ -39,7 +39,6 @@ import {
 import { createLogger } from "@/lib/log";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
-import { env } from "@/lib/env";
 import { buildSanityPluginWritePlan } from "@/lib/sanity/build-write-plan";
 import type { SanityDocumentRecord } from "@/lib/sanity/sanity-field-value";
 
@@ -221,19 +220,7 @@ async function resolveConnectionAuth(connection: SanityConnectionVariables["sani
 export function createSanityIntegrationRoutes(options: CreateSanityIntegrationRoutesOptions = {}) {
   return new Hono<{ Variables: SanityConnectionVariables }>()
     .use("*", sanityIntegrationCorsMiddleware)
-    .get("/health", async (c) => {
-      const sanityOauthConfigured = Boolean(env.SANITY_OAUTH_CLIENT_ID);
-      return c.json(
-        {
-          ok: true,
-          sanityOauthConfigured,
-          ...(sanityOauthConfigured && env.SANITY_OAUTH_CLIENT_ID
-            ? { sanityOauthClientId: env.SANITY_OAUTH_CLIENT_ID }
-            : {}),
-        },
-        200,
-      );
-    })
+    .get("/health", (c) => c.json({ ok: true }, 200))
     .get("/session", sanityConnectionAuthMiddleware, async (c) => {
       const connection = c.var.sanityConnection;
       await touchSanityConnectionUsage(connection.id);

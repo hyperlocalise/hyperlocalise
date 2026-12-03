@@ -4397,9 +4397,6 @@
   "3NV0GFE6VT": {
     "defaultMessage": "Notes du présentateur, diapositive {number}"
   },
-  "3Na7+Ls1qd": {
-    "defaultMessage": "Deny"
-  },
   "3NiEPa2gwT": {
     "defaultMessage": "le projet"
   },
@@ -12800,9 +12797,6 @@
   "Dzv9fpgY9X": {
     "defaultMessage": "Traduit à {translated} % · Approuvé à {approved} % · {total, plural, one {# chaîne} other {# chaînes}}"
   },
-  "E+8Fn+px7Y": {
-    "defaultMessage": "Sanity demande l’accès à cet espace de travail Hyperlocalise pour importer des documents, lancer des tâches de traduction et écrire dans les locales."
-  },
   "E+E8CAWOEz": {
     "defaultMessage": "Les régions de nouvelle tentative imbriquées ne sont pas prises en charge."
   },
@@ -18230,9 +18224,6 @@
   "Kx/HoZ+1yJ": {
     "defaultMessage": "Saisissez un titre de mission."
   },
-  "Kx1E4UHhnr": {
-    "defaultMessage": "Connexion à l’espace de travail"
-  },
   "KxBxzMbBct": {
     "defaultMessage": "Vous ciblez les types de contenu qui doivent être localisés. Le reste de l’espace reste inchangé."
   },
@@ -20648,6 +20639,9 @@
   "NxZ1+uFfVi": {
     "defaultMessage": "Les classements et les mentions par l’IA progressent. Le même plan d’action est prévu pour le Japon."
   },
+  "NxiJon5OaM": {
+    "defaultMessage": "Redirection…"
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "Cette demande d’autorisation Canva est absente ou a expiré. Recommencez depuis Canva."
   },
@@ -20776,9 +20770,6 @@
   },
   "O7tg9OZcEc": {
     "defaultMessage": "Détectez les modifications de chaînes, recueillez le contexte des PR, rédigez les traductions et bloquez les versions — afin que les équipes d’ingénierie détectent les problèmes de localisation avant la fusion, et non après le lancement."
-  },
-  "O8GZ8KEQlv": {
-    "defaultMessage": "Connecter Sanity à Hyperlocalise"
   },
   "O8QpBLhNQX": {
     "defaultMessage": "Conservez {competitor} comme système de référence."
@@ -25406,6 +25397,9 @@
   "U6z1gdRGY3": {
     "defaultMessage": "Modèles de tickets"
   },
+  "U73OA4TcfM": {
+    "defaultMessage": "Autoriser avec Sanity"
+  },
   "U76tWGMJVU": {
     "defaultMessage": "a lancé une automatisation"
   },
@@ -25852,9 +25846,6 @@
   },
   "UeADOH2IXX": {
     "defaultMessage": "Iris"
-  },
-  "UeIGZOrfgq": {
-    "defaultMessage": "Cette demande d’autorisation Sanity est absente ou a expiré. Recommencez depuis Sanity."
   },
   "UeLBtvYSfh": {
     "defaultMessage": "Aucun type d’événement ne correspond à votre recherche."
@@ -30923,9 +30914,6 @@
   "ayQm+lJH/B": {
     "defaultMessage": "{hour}:00"
   },
-  "aygAD3uUfX": {
-    "defaultMessage": "Sanity"
-  },
   "ayl3/ZVjNl": {
     "defaultMessage": "Projet d’application web"
   },
@@ -32425,9 +32413,6 @@
   },
   "csuMeaGNQo": {
     "defaultMessage": "Créer un nouveau projet"
-  },
-  "cszcBIv646": {
-    "defaultMessage": "Hyperlocalise"
   },
   "ct3IfkjjG0": {
     "defaultMessage": "Paramètres régionaux source"
@@ -36797,6 +36782,9 @@
   "i3xNDFJAo9": {
     "defaultMessage": "Ce type de fichier ne dispose d’aucun filtre d’importation supplémentaire."
   },
+  "i43mUVka9x": {
+    "defaultMessage": "Méthode d’authentification"
+  },
   "i4A8tgsl1c": {
     "defaultMessage": "Durée estimée"
   },
@@ -37204,9 +37192,6 @@
   },
   "iZP5T1j4Xm": {
     "defaultMessage": "Sortie"
-  },
-  "iZS+Jl1+Sh": {
-    "defaultMessage": "Espace de travail"
   },
   "iZaQ7K2itB": {
     "defaultMessage": "Entrez une URL…"
@@ -43040,9 +43025,6 @@
   "plpqSFRajq": {
     "defaultMessage": "Enregistrer l’affectation du projet"
   },
-  "pm1TRAF3RM": {
-    "defaultMessage": "Redirection…"
-  },
   "pm6XQRllKJ": {
     "defaultMessage": "Iris adapte les textes publicitaires, les bannières et les vidéos à chaque marché. Pour les e-mails, connectez Braze, HubSpot, Mailchimp, Iterable ou Customer.io et localisez les modèles et les campagnes là où votre équipe les crée déjà."
   },
@@ -44734,9 +44716,6 @@
   },
   "rqKQ19f7kE": {
     "defaultMessage": "Déplacez les fichiers source dans ce projet et réécrivez-y les traductions prêtes à l’emploi. Aucune invite n’est nécessaire."
-  },
-  "rqU5fqNTYZ": {
-    "defaultMessage": "Autoriser avec Sanity"
   },
   "rqW//zBYSL": {
     "defaultMessage": "Les changements de chaîne se cachent dans les grandes pull requests sans impact clair sur la localisation."
@@ -46835,9 +46814,6 @@
   "uT9Dk2E9I0": {
     "defaultMessage": "Cible du fournisseur actuel"
   },
-  "uTZgj87WJT": {
-    "defaultMessage": "Autoriser l’accès"
-  },
   "uTvnPE4eRG": {
     "defaultMessage": "Couche de révision"
   },
@@ -48613,9 +48589,6 @@
   },
   "wdhrNg8UHz": {
     "defaultMessage": "Ouvrir la tâche"
-  },
-  "wdsH3flxH3": {
-    "defaultMessage": "Méthode d’authentification"
   },
   "we+P5cHH+C": {
     "defaultMessage": "Utiliser les données de test partout"

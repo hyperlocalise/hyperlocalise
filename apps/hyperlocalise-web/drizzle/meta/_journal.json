@@ -1457,6 +1457,13 @@
       "when": 1796251410431,
       "tag": "0207_black_squadron_sinister",
       "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1796285030739,
+      "tag": "0208_drop_sanity_plugin_oauth",
+      "breakpoints": true
     }
   ]
 }

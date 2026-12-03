@@ -83,8 +83,8 @@ export const sanityConnectionPanelMessages = defineMessages({
   },
   authenticationMethodLabel: {
     defaultMessage: "Authentication method",
-    id: "wdsH3flxH3",
-    description: "Label for Sanity OAuth vs API token selector",
+    id: "i43mUVka9x",
+    description: "Label for the Sanity sign-in vs API token selector",
   },
   authenticationMethodDescription: {
     defaultMessage:
@@ -160,13 +160,13 @@ export const sanityConnectionPanelMessages = defineMessages({
   },
   oauthConnectButton: {
     defaultMessage: "Authorize with Sanity",
-    id: "rqU5fqNTYZ",
-    description: "Button to start Sanity OAuth via WorkOS Pipes",
+    id: "U73OA4TcfM",
+    description: "Button to start connecting by signing in to Sanity",
   },
   oauthConnectingButton: {
     defaultMessage: "Redirecting…",
-    id: "pm1TRAF3RM",
-    description: "Button label while Sanity OAuth URL loads",
+    id: "NxiJon5OaM",
+    description: "Button label while the Sanity sign-in page loads",
   },
   saveApiToken: {
     defaultMessage: "Save token",
