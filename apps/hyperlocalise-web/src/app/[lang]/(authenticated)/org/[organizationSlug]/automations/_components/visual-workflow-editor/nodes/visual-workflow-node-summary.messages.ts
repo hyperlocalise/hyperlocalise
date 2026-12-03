@@ -121,6 +121,12 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "ypmogGOdWG",
     description: "Card subtitle of a step that still needs a project",
   },
+  onlyEnabledRepository: {
+    defaultMessage: "Only enabled repository",
+    id: "XoCdiT65X/",
+    description:
+      "Card subtitle of a Find string context step that searches the workspace's one enabled GitHub repository",
+  },
   allSourceFiles: {
     defaultMessage: "All source files",
     id: "ix289x9OKd",

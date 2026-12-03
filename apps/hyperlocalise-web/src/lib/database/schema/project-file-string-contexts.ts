@@ -26,11 +26,17 @@ export const projectFileStringRepositoryContexts = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     projectId: text("project_id").notNull(),
+    /** The project branch the string belongs to; the same path can hold other text on another branch. */
+    branchName: text("branch_name").notNull().default("main"),
     sourcePath: text("source_path").notNull(),
     stringKey: text("string_key").notNull(),
     repositoryFullName: text("repository_full_name").notNull(),
     sourceTextHash: text("source_text_hash").notNull(),
     summary: text("summary").notNull(),
+    /** `not_found` records that the agent searched and found nothing, so automations do not search again until the text changes. */
+    status: text("status").notNull().default("found"),
+    /** The visual workflow run that wrote this row, when an automation looked it up. */
+    visualWorkflowRunId: uuid("visual_workflow_run_id"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -41,9 +47,10 @@ export const projectFileStringRepositoryContexts = pgTable(
       .$onUpdateFn(() => new Date()),
   },
   (table) => [
-    uniqueIndex("project_file_string_repository_contexts_lookup").on(
+    uniqueIndex("project_file_string_repository_contexts_branch_lookup").on(
       table.organizationId,
       table.projectId,
+      table.branchName,
       table.sourcePath,
       table.stringKey,
       table.repositoryFullName,
@@ -51,7 +58,13 @@ export const projectFileStringRepositoryContexts = pgTable(
     index("idx_project_file_string_repository_contexts_file").on(
       table.organizationId,
       table.projectId,
+      table.branchName,
       table.sourcePath,
+    ),
+    index("idx_project_file_string_repository_contexts_run").on(table.visualWorkflowRunId),
+    check(
+      "project_file_string_repository_contexts_status_check",
+      sql`${table.status} in ('found', 'not_found')`,
     ),
     check(
       "project_file_string_repository_contexts_summary_length_check",

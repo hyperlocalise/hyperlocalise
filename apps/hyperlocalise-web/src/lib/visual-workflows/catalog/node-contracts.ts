@@ -367,6 +367,36 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       stringCount: 12,
     },
   },
+  "action.find_string_context": {
+    inputs: [
+      field("projectId"),
+      field("sourcePath"),
+      field("branchName", "string", false),
+      field("repositoryFullName", "string", false),
+    ],
+    outputs: [
+      output("repositoryFullName"),
+      output("sourcePath"),
+      output("foundCount", "number"),
+      output("notFoundCount", "number"),
+      output("skippedCount", "number"),
+      output("previouslyNotFoundCount", "number", true),
+      output("truncated", "boolean"),
+      output("foundKeys", "array"),
+      output("notFoundKeys", "array"),
+    ],
+    mock: {
+      repositoryFullName: "acme/web",
+      sourcePath: "locales/en/app.json",
+      foundCount: 2,
+      notFoundCount: 1,
+      skippedCount: 4,
+      previouslyNotFoundCount: 0,
+      truncated: false,
+      foundKeys: ["checkout.pay_button", "checkout.summary_title"],
+      notFoundKeys: ["legacy.banner"],
+    },
+  },
   "action.file_read": {
     inputs: [field("fileId"), field("encoding")],
     outputs: [

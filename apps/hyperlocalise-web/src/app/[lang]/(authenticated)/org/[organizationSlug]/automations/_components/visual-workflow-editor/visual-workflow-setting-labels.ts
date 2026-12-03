@@ -126,6 +126,15 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     pathPrefix: messages.listFilesPathPrefix,
     ...ON_ERROR,
   },
+  "action.find_string_context": {
+    projectId: messages.localizationProjectId,
+    sourcePath: messages.findStringContextSourcePath,
+    branchName: messages.findStringContextBranch,
+    repositoryFullName: messages.githubRepository,
+    refresh: messages.findStringContextRefresh,
+    maxKeys: messages.findStringContextMaxKeys,
+    ...ON_ERROR,
+  },
   "action.list_source_files": {
     projectId: messages.localizationProjectId,
     pathPrefix: messages.listFilesPathPrefix,

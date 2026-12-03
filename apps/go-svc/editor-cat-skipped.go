@@ -19,6 +19,7 @@ func (api *editorCatAPI) stringContext(r *http.Request, actor editorCatActor, pr
 	var body struct {
 		SourcePath         string  `json:"sourcePath"`
 		RepositoryFullName *string `json:"repositoryFullName"`
+		BranchName         *string `json:"branchName"`
 		Key                string  `json:"key"`
 		Text               string  `json:"text"`
 		Context            *string `json:"context"`
@@ -44,13 +45,19 @@ func (api *editorCatAPI) stringContext(r *http.Request, actor editorCatActor, pr
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	requestedHash := projectFileStringSourceTextHash(body.Text)
-	args := []any{actor.organizationID, project.ID, sourcePath, key}
+	branchName := "main"
+	if body.BranchName != nil && trimEditorCat(*body.BranchName) != "" {
+		branchName = trimEditorCat(*body.BranchName)
+	}
+	args := []any{actor.organizationID, project.ID, sourcePath, key, branchName}
+	// not_found rows record that an automation searched and found nothing; they are not context.
 	sql := `
         select source_text_hash, summary from project_file_string_repository_contexts
-        where organization_id=$1 and project_id=$2 and source_path=$3 and string_key=$4`
+        where organization_id=$1 and project_id=$2 and source_path=$3 and string_key=$4
+          and branch_name=$5 and status='found'`
 	if body.RepositoryFullName != nil && trimEditorCat(*body.RepositoryFullName) != "" {
 		args = append(args, trimEditorCat(*body.RepositoryFullName))
-		sql += ` and repository_full_name=$5`
+		sql += ` and repository_full_name=$6`
 	}
 	sql += ` order by updated_at desc limit 1`
 	var storedHash string

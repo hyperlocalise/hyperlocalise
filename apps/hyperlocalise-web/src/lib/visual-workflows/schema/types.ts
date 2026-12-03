@@ -46,6 +46,7 @@ export type VisualCatalogType =
   | "action.list_source_files"
   | "action.list_review_work"
   | "action.translation_as_source"
+  | "action.find_string_context"
   | "action.file_read"
   | "action.file_write"
   | "action.file_convert"
@@ -410,6 +411,21 @@ export type VisualNodeConfig =
       allowAnyProject?: boolean;
       /** The project that takes the file as its source, in its source language. */
       destinationProjectId: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.find_string_context";
+      /** Wired from the Source upload trigger by default. */
+      projectId: string;
+      sourcePath: string;
+      /** Empty means `main`. */
+      branchName: string;
+      /** The GitHub repository to search; empty uses the workspace's only enabled repository. */
+      repositoryFullName: string;
+      /** Whether strings that already have context for their current text are looked up again. */
+      refresh: boolean;
+      /** The most strings this step looks up in one run; the rest are left for the next run. */
+      maxKeys: number;
       onError?: VisualNodeErrorBehavior;
     }
   | {

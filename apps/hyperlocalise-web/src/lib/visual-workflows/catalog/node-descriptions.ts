@@ -90,6 +90,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Send a finished task's Word or Excel file to another project as its source file, with its approved translation in that project's source language. Takes jobId from a Job changed trigger on Proofread tasks with Changes set to status changed and New status Succeeded; the trigger's project must be the project the files are in, which the person chooses, and Send to project must be a different project. When nothing should be sent, sent is false and reason is one of already_sent, sent_from_destination, task_has_no_file, task_in_other_language, source_file_not_found, unsupported_file_format, no_strings, not_on_default_branch. When a person must act first (translations_not_approved, destination_file_replaced, destination_branch_protected, source_file_not_ready, source_file_read_failed, file_reads_differently, file_cannot_be_written, same_project, project_not_native) the step fails with that code: with On error set to stop, the run fails and can be retried once fixed; with an error branch, later steps can read error.code and error.message; with an error branch or continue, the run cannot be retried and the file is sent from the Files page.",
   },
+  "action.find_string_context": {
+    title: "Find string context",
+    purpose:
+      "Search the workspace's GitHub repository for where each string of a source file is used and save what it is, where it shows and how to translate it, so translators and machine translation see it. Wire projectId, sourcePath and branchName from a Source upload trigger. By default only strings with no saved context for their current text are looked up (refresh looks every string up again), up to maxKeys per run; truncated is true when strings were left for the next run. A string the repository had nothing for is searched again after 7 days. Outputs foundCount, notFoundCount, skippedCount (already had context), previouslyNotFoundCount (found nothing in the last 7 days, not searched again yet), foundKeys and notFoundKeys. Runs before Create translation job so the job uses the context. Needs exactly one enabled GitHub repository, or repositoryFullName set.",
+  },
   "action.file_read": {
     title: "Read file",
     purpose: "Read bounded content and metadata from an organization-scoped stored file.",

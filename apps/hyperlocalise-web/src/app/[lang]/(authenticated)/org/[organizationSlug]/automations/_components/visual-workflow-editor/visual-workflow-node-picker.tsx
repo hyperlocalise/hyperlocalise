@@ -185,6 +185,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeRunQa;
     case "action.translation_as_source":
       return messages.nodeTranslationAsSource;
+    case "action.find_string_context":
+      return messages.nodeFindStringContext;
     case "action.list_source_files":
       return messages.nodeListSourceFiles;
     case "action.list_review_work":
@@ -294,6 +296,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeRunQaHint;
     case "action.translation_as_source":
       return messages.nodeTranslationAsSourceHint;
+    case "action.find_string_context":
+      return messages.nodeFindStringContextHint;
     case "action.list_source_files":
       return messages.nodeListSourceFilesHint;
     case "action.list_review_work":

@@ -318,6 +318,22 @@ export async function executeVisualWorkflowNode(input: {
         idempotencyKey: input.idempotencyKey,
       });
     }
+    case "action.find_string_context": {
+      // Loaded when used: the lookup pulls in the repository agent and its sandbox.
+      const { runFindStringContextAction } = await import("./find-string-context-node");
+      return runFindStringContextAction({
+        organizationId: input.organizationId,
+        projectId: text(node.config.projectId).trim(),
+        sourcePath: text(node.config.sourcePath).trim(),
+        branchName: text(node.config.branchName).trim(),
+        repositoryFullName: text(node.config.repositoryFullName).trim(),
+        refresh: node.config.refresh,
+        maxKeys: node.config.maxKeys,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        idempotencyKey: input.idempotencyKey,
+        signal: input.signal,
+      });
+    }
     case "action.update_job":
       return runUpdateJobAction({
         organizationId: input.organizationId,
