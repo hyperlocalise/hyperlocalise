@@ -246,3 +246,43 @@ describe("QaFindingsTable guideline explain", () => {
     resolveExplain({ finding: { id: "finding-1" } });
   });
 });
+
+describe("QaFindingsTable whitespace findings", () => {
+  const nbspFinding = finding({
+    checkType: "format",
+    severity: "error",
+    key: "credit",
+    targetLocale: "de-DE",
+    message:
+      'translation invariant violation: whitespace profile mismatch (non-breaking space count differs from source) | source="a" candidate="b"',
+    sourceText: "$2,000 per month AI credit",
+    targetText: "2.000 $ KI-Guthaben pro Monat",
+  });
+
+  it("says a dropped non-breaking space keeps words together", () => {
+    renderTable([{ ...nbspFinding, sourceText: "5\u00a0kg", targetText: "5 kg" }]);
+
+    expect(screen.getByText(/drops a non-breaking space the source uses/)).toBeInTheDocument();
+  });
+
+  it("marks an older added-space finding as no longer flagged and shows space marks", async () => {
+    const user = userEvent.setup();
+    renderTable([nbspFinding], true);
+
+    expect(screen.getByText(/New scans no longer flag this/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show or hide details for credit" }));
+    expect(screen.getByRole("button", { name: "Hide spaces" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("explains why errors cannot be marked on an unscored scan", async () => {
+    const user = userEvent.setup();
+    renderTable([nbspFinding], true);
+
+    await user.click(screen.getByRole("button", { name: "Show or hide details for credit" }));
+    expect(screen.getByText(/Turn on Score scans in QA settings/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark an error" })).not.toBeInTheDocument();
+  });
+});

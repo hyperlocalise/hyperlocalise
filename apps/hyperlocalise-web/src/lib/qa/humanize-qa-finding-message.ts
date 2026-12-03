@@ -38,3 +38,25 @@ export function humanizeQaFindingMessage(message: string): string {
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
+
+const WHITESPACE_PROFILE_MISMATCH = /whitespace profile mismatch \(([^)]*)\)/i;
+
+/** Which parts of a whitespace check failed: the edges, or the non-breaking space count. */
+export type WhitespaceMismatch = { leading: boolean; trailing: boolean; nbsp: boolean };
+
+/** Reads a whitespace check's finding message; null when the finding is about something else. */
+export function parseWhitespaceMismatch(message: string): WhitespaceMismatch | null {
+  const detail = message.match(WHITESPACE_PROFILE_MISMATCH)?.[1];
+  if (!detail) return null;
+  const mismatch = {
+    leading: /leading whitespace/i.test(detail),
+    trailing: /trailing whitespace/i.test(detail),
+    nbsp: /non-breaking space/i.test(detail),
+  };
+  return mismatch.leading || mismatch.trailing || mismatch.nbsp ? mismatch : null;
+}
+
+/** Non-breaking spaces (U+00A0) in a text, counted as the whitespace check counts them. */
+export function countNonBreakingSpaces(text: string): number {
+  return text.split(" ").length - 1;
+}
