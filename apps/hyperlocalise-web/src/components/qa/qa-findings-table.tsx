@@ -41,7 +41,11 @@ import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
-import { humanizeQaFindingMessage } from "@/lib/qa/humanize-qa-finding-message";
+import {
+  countNonBreakingSpaces,
+  humanizeQaFindingMessage,
+  parseWhitespaceMismatch,
+} from "@/lib/qa/humanize-qa-finding-message";
 import {
   createProjectQaReportClient,
   createWorkspaceQaReportClient,
@@ -115,6 +119,22 @@ function findingDisplayMessage(finding: QaFindingRow, intl: ReturnType<typeof us
     return intl.formatMessage(mqmMessages.noComment, {
       dimension: mqmDimensionLabel(mqm.dimension, intl),
     });
+  }
+  const whitespace = parseWhitespaceMismatch(finding.message);
+  if (whitespace) {
+    const parts: string[] = [];
+    if (whitespace.nbsp) {
+      const dropped =
+        countNonBreakingSpaces(finding.sourceText) - countNonBreakingSpaces(finding.targetText);
+      parts.push(
+        dropped > 0
+          ? intl.formatMessage(m.whitespaceNbsp, { count: dropped })
+          : intl.formatMessage(m.whitespaceNbspAdded),
+      );
+    }
+    if (whitespace.leading) parts.push(intl.formatMessage(m.whitespaceLeading));
+    if (whitespace.trailing) parts.push(intl.formatMessage(m.whitespaceTrailing));
+    return parts.join(" ");
   }
   return humanizeQaFindingMessage(finding.message);
 }
@@ -573,7 +593,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   const canShowWhitespace =
                     hasNotableWhitespace(first.sourceText) ||
                     hasNotableWhitespace(first.targetText);
-                  const showWhitespace = canShowWhitespace && store.showsWhitespace(groupId);
+                  // Space markers start on for a whitespace finding, where they are the point;
+                  // the toggle then hides them.
+                  const whitespaceFinding = rows.some((f) => parseWhitespaceMismatch(f.message));
+                  const showWhitespace =
+                    canShowWhitespace && store.showsWhitespace(groupId) !== whitespaceFinding;
                   const tokens = rows.flatMap((f) => f.relatedTokens ?? []);
                   const expanded = store.isGroupExpanded(groupId);
                   const rowEligibleIds = canPromote
@@ -747,6 +771,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                               ) : null}
                             </div>
                             <div className="flex items-center gap-1">
+                              {canPromote && rowOpen && !rows.some((f) => f.mqm?.scored) ? (
+                                <span className="text-xs text-muted-foreground">
+                                  {intl.formatMessage(mqmMessages.markErrorNeedsScoring)}
+                                </span>
+                              ) : null}
                               {anchor ? (
                                 <Button
                                   type="button"

@@ -75,6 +75,12 @@ func TestValidateWhitespaceProfile(t *testing.T) {
 	if err := validateWhitespaceProfile("Hello&nbsp;world", "Hello world"); err == nil {
 		t.Fatal("expected nbsp count mismatch")
 	}
+	if err := validateWhitespaceProfile("$2,000 per month AI credit", "2.000\u00a0$ KI-Guthaben pro Monat"); err != nil {
+		t.Fatalf("expected an added nbsp to pass, got %v", err)
+	}
+	if err := validateWhitespaceProfile("Ready to publish?", "Prêt à publier\u00a0?"); err != nil {
+		t.Fatalf("expected French nbsp before punctuation to pass, got %v", err)
+	}
 	if err := validateWhitespaceProfile("Hello\t", "Hello\t"); err != nil {
 		t.Fatalf("expected trailing tab parity, got %v", err)
 	}

@@ -339,6 +339,30 @@ export const qaMessages = defineMessages({
     description: "QA finding card action to show spaces, tabs and line breaks as markers",
     id: "iP04ulaRdB",
   },
+  whitespaceNbsp: {
+    defaultMessage:
+      "The translation drops {count, plural, one {a non-breaking space} other {# non-breaking spaces}} the source uses to keep words on one line, such as a number and its unit.",
+    description:
+      "QA finding: the translation has fewer non-breaking spaces than the source. count is how many are missing.",
+    id: "iTZsf9zDK/",
+  },
+  whitespaceNbspAdded: {
+    defaultMessage:
+      "The translation adds a non-breaking space, which its language often needs, such as before a currency sign. New scans no longer flag this.",
+    description:
+      "QA finding from an older scan: the translation has more non-breaking spaces than the source, which newer scans accept",
+    id: "opgD8FCarz",
+  },
+  whitespaceLeading: {
+    defaultMessage: "The spaces at the start differ from the source.",
+    description: "QA finding: leading whitespace in the translation differs from the source",
+    id: "TzjdqS0PA4",
+  },
+  whitespaceTrailing: {
+    defaultMessage: "The spaces at the end differ from the source.",
+    description: "QA finding: trailing whitespace in the translation differs from the source",
+    id: "18HIjOM1rM",
+  },
   nbsp: {
     defaultMessage: "Non-breaking space",
     description: "QA review: visible non-breaking space mark",

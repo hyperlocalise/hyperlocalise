@@ -337,6 +337,12 @@ export const qaMqmMessages = defineMessages({
     description: "QA review: opens the form to mark an MQM error in a translation",
     id: "H1IaDl9v2X",
   },
+  markErrorNeedsScoring: {
+    defaultMessage: "Turn on Score scans in QA settings, then rescan, to mark errors here.",
+    description:
+      "QA review: shown on a finding row when reviewers cannot mark errors because the scan was not scored",
+    id: "zv0NBcuWfp",
+  },
   markErrorTitle: {
     defaultMessage: "Mark an error in this translation",
     description: "QA review: heading of the form to mark an MQM error",

@@ -72,9 +72,12 @@ func validateWhitespaceProfileWithTokens(source, translated string) (bool, error
 	if !equivalentTrailingWhitespace(sourceTrailing, targetTrailing) {
 		parts = append(parts, "trailing whitespace differs from source")
 	}
+	// A translation may add non-breaking spaces its language's typography needs, such as
+	// before a currency sign in German or before "?" and ":" in French. Only dropping one the
+	// source has is an error, since the source used it to keep words on one line.
 	srcNBSP := countNBSP(sourceNorm)
-	if srcNBSP != countNBSP(targetNorm) {
-		parts = append(parts, "non-breaking space count differs from source")
+	if countNBSP(targetNorm) < srcNBSP {
+		parts = append(parts, "translation has fewer non-breaking spaces than source")
 	}
 	if len(parts) == 0 {
 		hasWS := sourceLeading != "" || sourceTrailing != "" || srcNBSP > 0
