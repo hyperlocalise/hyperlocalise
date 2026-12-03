@@ -92,7 +92,38 @@ import { inArray } from "drizzle-orm";
 import {
   importApprovedProjectTranslationsFromEntries,
   PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
+  resolveImportedEntryKeys,
 } from "./project-translation-service";
+
+describe("resolveImportedEntryKeys", () => {
+  const sourceKeys = [
+    { id: "k1", key: "common.systemDefault" },
+    { id: "k2", key: "common.create" },
+  ];
+
+  it("matches an entry by its alias when its own key is not a source key", () => {
+    expect(
+      resolveImportedEntryKeys(
+        { u1: "Préférences système", u2: "Créer", u3: "Orphelin" },
+        { u1: "common.systemDefault", u2: "common.create", u3: "common.gone" },
+        sourceKeys,
+      ),
+    ).toEqual({
+      keys: sourceKeys,
+      entries: { "common.systemDefault": "Préférences système", "common.create": "Créer" },
+    });
+  });
+
+  it("keeps an entry matched by its own key over another entry's alias", () => {
+    const result = resolveImportedEntryKeys(
+      { u1: "Par alias", "common.create": "Par clé" },
+      { u1: "common.create" },
+      sourceKeys,
+    );
+    expect(result.entries).toEqual({ "common.create": "Par clé" });
+    expect(result.keys).toEqual([{ id: "k2", key: "common.create" }]);
+  });
+});
 
 describe("importApprovedTranslationsFromEntries", () => {
   beforeEach(() => {

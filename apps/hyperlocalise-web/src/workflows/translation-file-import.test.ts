@@ -25,6 +25,7 @@ const importSteps = vi.hoisted(() => ({
   extractTranslationImportEntriesStep: vi.fn(),
   extractOfficeTranslationImportEntriesStep: vi.fn(),
   importTranslationsFromEntriesStep: vi.fn(),
+  readXliffUnitKeyAliasesStep: vi.fn(),
   getSourceIngestReadinessStep: vi.fn(),
   recordTranslationFileImportStateStep: vi.fn(),
 }));
@@ -173,6 +174,46 @@ describe("translationFileImportWorkflow workbooks", () => {
     );
     expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
       expect.objectContaining({ sourcePath: "locales/en.json" }),
+    );
+  });
+
+  it("passes XLIFF unit names as key aliases when the source is another format", async () => {
+    cliRelease.parsesOffice = true;
+    ingestSteps.getStoredFileMetadataStep.mockResolvedValue({ filename: "common_fr.xliff" });
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ u610579: "Préférences" });
+    importSteps.readXliffUnitKeyAliasesStep.mockResolvedValue({
+      u610579: "common.systemDefault",
+    });
+
+    await translationFileImportWorkflow({
+      ...event,
+      sourcePath: "locales/en/common.json",
+      translationFilename: "common_fr.xliff",
+    });
+    expect(importSteps.readXliffUnitKeyAliasesStep).toHaveBeenCalledWith({
+      organizationId: "org",
+      storedFileId: "stored",
+    });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entries: { u610579: "Préférences" },
+        keyAliases: { u610579: "common.systemDefault" },
+      }),
+    );
+  });
+
+  it("keeps XLIFF unit ids alone when the source is XLIFF too", async () => {
+    cliRelease.parsesOffice = true;
+    ingestSteps.getStoredFileMetadataStep.mockResolvedValue({ filename: "app-fr.xliff" });
+
+    await translationFileImportWorkflow({
+      ...event,
+      sourcePath: "locales/app.xliff",
+      translationFilename: "app-fr.xliff",
+    });
+    expect(importSteps.readXliffUnitKeyAliasesStep).not.toHaveBeenCalled();
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.not.objectContaining({ keyAliases: expect.anything() }),
     );
   });
 

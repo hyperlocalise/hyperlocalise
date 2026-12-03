@@ -35,6 +35,7 @@ import {
   extractOfficeTranslationImportEntriesStep,
   getSourceIngestReadinessStep,
   importTranslationsFromEntriesStep,
+  readXliffUnitKeyAliasesStep,
   recordTranslationFileImportStateStep,
 } from "./steps/translation-file-import";
 
@@ -102,10 +103,11 @@ function recordState(event: TranslationFileImportEventData, state: TranslationFi
 async function extractAndImport(event: TranslationFileImportEventData) {
   // An XLIFF upload names the source keys in its unit ids, so it is read as XLIFF even when
   // the source is JSON, YAML or another format. Anything else is read as the source format.
+  const isXliffTranslation = Boolean(
+    event.translationFilename && isXliffFilename(event.translationFilename),
+  );
   const parsePath =
-    event.translationFilename && isXliffFilename(event.translationFilename)
-      ? event.translationFilename
-      : event.sourcePath;
+    isXliffTranslation && event.translationFilename ? event.translationFilename : event.sourcePath;
   const officeFormat = inferSupportedOfficeTranslationFileFormat(parsePath);
   const isSpreadsheet = Boolean(inferSupportedSegmentedSpreadsheetTranslationFileFormat(parsePath));
   // .xls sources download as .xlsx, so either may come back; the CLI reads neither as .xls.
@@ -147,8 +149,16 @@ async function extractAndImport(event: TranslationFileImportEventData) {
       sourceLocale,
     });
     const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
+    // XLIFF units are read by id; an id that is not a source key falls back to the unit's name.
+    const keyAliases =
+      isXliffTranslation && !isXliffFilename(event.sourcePath)
+        ? await readXliffUnitKeyAliasesStep({
+            organizationId: event.organizationId,
+            storedFileId: event.storedFileId,
+          })
+        : undefined;
 
-    return await importAndRecord(event, hlEntriesPayloadToStringMap(extractedEntries));
+    return await importAndRecord(event, hlEntriesPayloadToStringMap(extractedEntries), keyAliases);
   } finally {
     if (sandboxId) {
       await stopSourceIngestSandboxStep(sandboxId).catch(() => undefined);
@@ -159,6 +169,7 @@ async function extractAndImport(event: TranslationFileImportEventData) {
 async function importAndRecord(
   event: TranslationFileImportEventData,
   entries: Record<string, string>,
+  keyAliases?: Record<string, string>,
 ) {
   const result = await importTranslationsFromEntriesStep({
     organizationId: event.organizationId,
@@ -169,6 +180,7 @@ async function importAndRecord(
     actorUserId: event.actorUserId ?? null,
     branchName: event.branchName,
     status: event.importStatus,
+    ...(keyAliases ? { keyAliases } : {}),
   });
 
   await recordState(event, {

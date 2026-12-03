@@ -1488,6 +1488,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
     branchName?: string | null;
     /** Status the imported translations take. Defaults to approved. */
     status?: ImportedTranslationStatus;
+    /**
+     * Another key to try for an entry whose own key is not a source key, such as an XLIFF
+     * unit's `name` when its `id` is a translation tool's own id.
+     */
+    keyAliases?: Record<string, string>;
   }): Promise<ImportedTranslationCounts> {
     const entryKeys = Object.keys(input.entries);
     if (entryKeys.length === 0) {
@@ -1539,8 +1544,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
       keepUnchangedInReview = project?.approvedTranslationsOnSourceChange === "needs_review";
     }
 
-    const keys: Array<{ id: string; key: string }> = [];
-    for (const keyBatch of chunkItems(entryKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+    const keyAliases = input.keyAliases ?? {};
+    const lookupKeys = [
+      ...new Set([
+        ...entryKeys,
+        ...entryKeys.flatMap((key) => (Object.hasOwn(keyAliases, key) ? [keyAliases[key]!] : [])),
+      ]),
+    ];
+    const sourceKeys: Array<{ id: string; key: string }> = [];
+    for (const keyBatch of chunkItems(lookupKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
       const rows = await this.database
         .select({
           id: schema.projectTranslationKeys.id,
@@ -1554,8 +1566,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
             inArray(schema.projectTranslationKeys.key, keyBatch),
           ),
         );
-      keys.push(...rows);
+      sourceKeys.push(...rows);
     }
+
+    const { keys, entries } = resolveImportedEntryKeys(input.entries, keyAliases, sourceKeys);
 
     const approved = importStatus === "approved";
     const reviewedAt = approved ? new Date() : null;
@@ -1563,7 +1577,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const actorUserId = input.actorUserId ?? null;
 
     const translationValues = keys.flatMap((key) => {
-      const text = input.entries[key.key];
+      const text = entries[key.key];
       if (!text?.trim()) {
         return [];
       }
@@ -1747,6 +1761,35 @@ export const persistStringJobTranslations = (
 export const persistFileJobTranslations = (
   input: Parameters<ProjectTranslationService["persistFileJobTranslations"]>[0],
 ) => projectTranslationService.persistFileJobTranslations(input);
+
+/**
+ * Matches each imported entry to a source key: its own key first, then its alias. A source key
+ * takes the first entry that names it, so an alias never overwrites an entry matched by key.
+ */
+export function resolveImportedEntryKeys(
+  importedEntries: Record<string, string>,
+  keyAliases: Record<string, string>,
+  sourceKeys: ReadonlyArray<{ id: string; key: string }>,
+) {
+  const sourceKeyByKey = new Map(sourceKeys.map((sourceKey) => [sourceKey.key, sourceKey]));
+  const entries: Record<string, string> = {};
+  const keys: Array<{ id: string; key: string }> = [];
+  const claim = (key: string, text: string) => {
+    const sourceKey = sourceKeyByKey.get(key);
+    if (!sourceKey || Object.hasOwn(entries, key)) return false;
+    entries[key] = text;
+    keys.push(sourceKey);
+    return true;
+  };
+  const aliased: Array<[string, string]> = [];
+  for (const [key, text] of Object.entries(importedEntries)) {
+    if (claim(key, text)) continue;
+    const alias = Object.hasOwn(keyAliases, key) ? keyAliases[key] : undefined;
+    if (alias !== undefined) aliased.push([alias, text]);
+  }
+  for (const [alias, text] of aliased) claim(alias, text);
+  return { keys, entries };
+}
 
 export const importApprovedProjectTranslationsFromEntries = (
   input: Parameters<ProjectTranslationService["importApprovedTranslationsFromEntries"]>[0],

@@ -19,7 +19,32 @@ import {
   isTranslationFileCompatible,
   matchProjectLocale,
   matchSourcePathForTranslationFile,
+  xliffUnitKeyAliases,
 } from "./bilingual-file-inspection";
+
+describe("xliffUnitKeyAliases", () => {
+  it("maps Crowdin XLIFF 2.0 unit ids to the keys their names carry", () => {
+    const text = `<xliff version="2.0" srcLang="en" trgLang="fr" xmlns="urn:oasis:names:tc:xliff:document:2.0">
+  <file id="5141" original="/src/locales/en/common.json">
+    <unit id="u610579" name="common.systemDefault"><segment><source>System Default</source><target>Préférences système</target></segment></unit>
+    <unit id="u610581" name="common.a&amp;b"><segment><source>A</source></segment></unit>
+  </file>
+</xliff>`;
+    expect(xliffUnitKeyAliases(text)).toEqual({
+      u610579: "common.systemDefault",
+      u610581: "common.a&b",
+    });
+  });
+
+  it("reads XLIFF 1.2 resname and skips units without a different alias", () => {
+    const text = `<xliff version="1.2"><file><body>
+      <trans-unit id="1" resname="home.title"><source>Home</source></trans-unit>
+      <trans-unit id="home.subtitle" resname="home.subtitle"><source>Sub</source></trans-unit>
+      <trans-unit id="plain"><source>Plain</source></trans-unit>
+    </body></file></xliff>`;
+    expect(xliffUnitKeyAliases(text)).toEqual({ "1": "home.title" });
+  });
+});
 
 const XLIFF_12 = `<?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2">
