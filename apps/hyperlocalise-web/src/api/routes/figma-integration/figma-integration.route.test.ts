@@ -373,6 +373,68 @@ describe("figmaIntegrationRoutes", () => {
     expect(mocks.startFigmaLocalizationMock).not.toHaveBeenCalled();
   });
 
+  it("passes string context, limits, labels and keep-approved through collect", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+    const auth = globalThis.__testApiAuthContext!;
+    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+      name: "Figma collect metadata key",
+    });
+    const projectResponse = await projectFixture.createProjectViaApi(identity);
+    const projectBody = (await projectResponse.json()) as { project: { id: string } };
+    const created = await createFigmaConnection({
+      organizationId: auth.organization.localOrganizationId,
+      userId: auth.user.localUserId,
+      displayName: "Figma collect metadata",
+      apiKeyId: apiKey.id,
+    });
+    mocks.collectFigmaPageMock.mockResolvedValue({
+      projectId: projectBody.project.id,
+      sourceFileId: "file_collected",
+      sourcePath: "figma/files/file-key/page-id.json",
+      segmentCount: 1,
+    });
+    const headers = { "X-Hyperlocalise-Connection-Token": created.connectionToken };
+    const segment = { ...sampleSegment, context: "Checkout › Payment", maxLength: 24 };
+
+    const response = await client.api.integrations.figma.collect.$post(
+      {
+        json: {
+          projectId: projectBody.project.id,
+          fileKey: "file-key",
+          pageId: "page-id",
+          segments: [segment],
+          tags: ["checkout", "release-12"],
+          keepApprovedTranslations: true,
+        },
+      },
+      { headers },
+    );
+
+    expect(response.status).toBe(201);
+    expect(mocks.collectFigmaPageMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        segments: [expect.objectContaining({ context: "Checkout › Payment", maxLength: 24 })],
+        tags: ["checkout", "release-12"],
+        keepApprovedTranslations: true,
+      }),
+    );
+
+    const invalid = await client.api.integrations.figma.collect.$post(
+      {
+        json: {
+          projectId: projectBody.project.id,
+          fileKey: "file-key",
+          pageId: "page-id",
+          segments: [sampleSegment],
+          tags: ["not a label!"],
+        },
+      },
+      { headers },
+    );
+    expect(invalid.status).toBe(400);
+  });
+
   it("lists locale status from collected pages and jobs", async () => {
     const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
     await apiKeyFixture.authHeadersFor(identity);

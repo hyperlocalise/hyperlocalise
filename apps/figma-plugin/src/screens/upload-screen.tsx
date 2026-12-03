@@ -4,6 +4,7 @@ import { useStore } from "../store/store-context";
 import { cancelUploadPreview, confirmUpload } from "../store/translate-actions";
 import { uploadVolume, type FigmaUploadPreview } from "../workflow-ui";
 import { Notice } from "./notice";
+import { UploadOptionsPanel, uploadStatsLine } from "./upload-options-panel";
 
 function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -30,6 +31,8 @@ export function UploadScreen() {
   const scopedPages = (preview.selectionScopedPageIds ?? [])
     .map((pageId) => store.pages.value.find((page) => page.pageId === pageId)?.pageName)
     .filter((name): name is string => Boolean(name));
+  const statsLine = uploadStatsLine(preview.stats, preview.icuCount);
+  const nothingToSend = volume.texts === 0;
 
   return (
     <div className="body uploadScreen" key="upload-preview">
@@ -49,6 +52,14 @@ export function UploadScreen() {
           <Text>
             <Muted>{changeLine(preview)}</Muted>
           </Text>
+          {statsLine ? (
+            <>
+              <VerticalSpace space="extraSmall" />
+              <Text>
+                <Muted>{statsLine}</Muted>
+              </Text>
+            </>
+          ) : null}
           {scopedPages.length > 0 ? (
             <div className="scopeNote" role="note">
               <Text>
@@ -57,6 +68,8 @@ export function UploadScreen() {
               </Text>
             </div>
           ) : null}
+          <VerticalSpace space="small" />
+          <UploadOptionsPanel />
         </Container>
         <div className="uploadScreenFooter">
           <Notice />
@@ -64,7 +77,7 @@ export function UploadScreen() {
             <Button
               onClick={() => void confirmUpload(store)}
               loading={busy === "upload"}
-              disabled={busy != null}
+              disabled={busy != null || store.uploadPreviewLoading.value || nothingToSend}
             >
               Upload pages
             </Button>

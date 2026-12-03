@@ -31,6 +31,8 @@ Figma bundling uses two Vite builds:
 - Stamped nodes get the requested locale or reset to stored source. They must not keep a previous target locale when the new locale has no real translation.
 - **Design context** links text layers to existing project keys (`hyperlocalise:key-link:v1`), not to `figma.k.*` stamps. Match never overwrites an existing link.
 - **Preview** keeps the original text in `hyperlocalise:preview-source:v1` until Restore. Upload and design scans read that text (`sourceTextOf`), never the preview. Apply clears it.
+- **Sample values** (ICU placeholders and plurals) render only on page copies, pseudo pages, and plural layers (`hyperlocalise:plural:v1`). Original pages keep raw placeholders, because Upload reads their canvas text as source.
+- **Upload metadata** (context, character limit, labels) never goes into the stored `figma.k.* → text` file. It rides in the stored file's `figmaKeyMetadata`, and source ingest applies it.
 - **Sync to editor** sends one frame per request (PNG, or JPEG when the PNG is over ~4 MB of base64) to `POST /api/integrations/figma/visual-context`. Keep requests under Vercel's 4.5 MB body limit.
 
 End-user steps: [Localize Figma](../../docs/platform/connections/figma.mdx). Plugin overview: [README.md](./README.md).

@@ -7,11 +7,13 @@ import { useStore } from "../store/store-context";
 import { AccountActions } from "./account-actions";
 import { LanguageField } from "./language-field";
 import { TranslateTab } from "./translate-tab";
+import { VariablesTab } from "./variables-tab";
 import { WorkflowFooter } from "./workflow-footer";
 
 const TAB_OPTIONS = [
   { value: "translate", children: "Translations" },
   { value: "design", children: "Strings from code" },
+  { value: "variables", children: "Variables" },
 ];
 
 function DesignTab() {
@@ -65,7 +67,13 @@ export function WorkflowScreen() {
               onValueChange={(value: string) => (store.workflowTab.value = value as WorkflowTab)}
             />
             <VerticalSpace space="medium" />
-            {tab === "translate" ? <TranslateTab /> : <DesignTab />}
+            {tab === "translate" ? (
+              <TranslateTab />
+            ) : tab === "variables" ? (
+              <VariablesTab />
+            ) : (
+              <DesignTab />
+            )}
             <VerticalSpace space="small" />
           </Container>
         )}

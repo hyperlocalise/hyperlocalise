@@ -5,12 +5,22 @@ import type {
   TextFitIssue,
 } from "./design-context";
 import type { FigmaPageJobBinding } from "./page-binding";
+import type { SampleValues } from "./icu-format";
+import type { PluralForms } from "./plural-forms";
+import type { PseudoOptions } from "./pseudo-localize";
+import type { UploadSegmentStats } from "./upload-segments";
+import type { UploadOptions } from "./upload-options";
+import type { FigmaVariableCollectionSummary, VariableModeSyncResult } from "./variables-model";
 
 export type FigmaSegment = {
   key: string;
   nodeId: string;
   regionIndex: number;
   text: string;
+  /** Where the text sits, such as "Checkout › Payment › CTA". */
+  context?: string;
+  /** Character limit for translations. */
+  maxLength?: number;
 };
 
 export type FigmaFileInfo = {
@@ -47,6 +57,19 @@ export type PluginSettings = {
   applyTarget: ApplyTarget;
   /** Languages Apply writes in one run when applying to copies. */
   applyLocales: string[];
+  /** Which layers Upload sends and how it names and describes them. */
+  uploadOptions: UploadOptions;
+  /** Values shown for ICU placeholders and plurals on page copies and previews. */
+  sampleValues: SampleValues;
+  pseudoOptions: PseudoOptions;
+};
+
+/** The text layer selected for plural forms. */
+export type PluralSelection = {
+  nodeId: string;
+  layerName: string;
+  text: string;
+  forms: PluralForms | null;
 };
 
 export type ApplyTarget = "copies" | "originals";
@@ -72,6 +95,8 @@ export type UiToSandboxMessage =
       preserveFormatting: boolean;
       /** When true, ignore the canvas selection and read every text node on the page. */
       wholePage?: boolean;
+      /** Set for Upload: filters layers, merges duplicates and names new keys. */
+      uploadOptions?: UploadOptions;
     }
   | {
       type: "apply";
@@ -79,6 +104,8 @@ export type UiToSandboxMessage =
       translations: Record<string, string>;
       sourceByKey: Record<string, string>;
       preserveFormatting: boolean;
+      /** Render ICU placeholders and plurals with sample values in this locale. */
+      format?: { locale: string; sampleValues: SampleValues; placeholders: boolean };
     }
   | { type: "binding-read"; pageId: string }
   | { type: "design-scan"; pageId: string; selectionOnly: boolean }
@@ -99,7 +126,25 @@ export type UiToSandboxMessage =
   | { type: "locale-copy"; pageId: string; locale: string; localeLabel: string }
   /** Plugin iframes cannot open windows; the sandbox opens the URL in the browser. */
   | { type: "open-external"; url: string }
-  | { type: "cancel" };
+  | { type: "cancel" }
+  /** Rebuilds the pseudo-localized copy of a page from the original. */
+  | {
+      type: "pseudo-localize";
+      pageId: string;
+      sourceLocale: string;
+      options: PseudoOptions;
+      sampleValues: SampleValues;
+    }
+  | { type: "plural-read" }
+  | { type: "plural-set"; nodeId: string; forms: PluralForms }
+  | { type: "plural-clear"; nodeId: string }
+  | { type: "variables-list" }
+  | { type: "variables-extract"; collectionId: string; uploadOptions: UploadOptions }
+  | {
+      type: "variables-sync";
+      collectionId: string;
+      translationsByLocale: Record<string, Record<string, string>>;
+    };
 
 export type SandboxToUiMessage =
   | {
@@ -123,6 +168,8 @@ export type SandboxToUiMessage =
       file: FigmaFileInfo;
       /** "selection" when only the selected layers on the page were read. */
       scope: "selection" | "page";
+      /** Set for Upload: what the options skipped or merged. */
+      stats?: UploadSegmentStats;
     }
   | { type: "applied"; count: number; overflowNodeIds: string[] }
   | { type: "locale-copy-ready"; pageId: string; copyPageId: string; copyPageName: string }
@@ -150,6 +197,16 @@ export type SandboxToUiMessage =
   | { type: "design-restored"; count: number }
   | { type: "design-nodes-selected"; count: number }
   | { type: "design-file-link-saved" }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "pseudo-localized"; copyPageName: string; count: number; overflowNodeIds: string[] }
+  | { type: "plural-selection"; selection: PluralSelection | null; reason: string | null }
+  | { type: "plural-saved"; selection: PluralSelection }
+  | { type: "variables-listed"; collections: FigmaVariableCollectionSummary[] }
+  | {
+      type: "variables-extracted";
+      collection: FigmaVariableCollectionSummary;
+      segments: FigmaSegment[];
+    }
+  | { type: "variables-synced"; result: VariableModeSyncResult };
 
 export const SETTINGS_STORAGE_KEY = "hyperlocalise:figma-plugin:settings:v1";
