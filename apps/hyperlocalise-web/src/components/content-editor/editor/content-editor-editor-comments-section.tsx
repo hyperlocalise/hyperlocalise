@@ -349,7 +349,7 @@ function ContentEditorCommentThreadItem({
             </Button>
           </div>
         </div>
-      ) : isThreadRoot && canAddComment ? (
+      ) : isThreadRoot && canAddComment && (threads.canResolve || !isResolved) ? (
         <div className="flex justify-end gap-1">
           {!isResolved && onAddComment ? (
             <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
@@ -357,7 +357,7 @@ function ContentEditorCommentThreadItem({
               <FormattedMessage {...threadMessages.reply} />
             </Button>
           ) : null}
-          {isResolved ? (
+          {!threads.canResolve ? null : isResolved ? (
             <Button
               variant="ghost"
               size="sm"
@@ -494,7 +494,7 @@ export function ContentEditorEditorCommentsSection({
                 isResolvingComment={isResolvingComment}
                 isPostingComment={isPostingComment}
                 resolvingCommentId={resolvingCommentId}
-                onResolveComment={onResolveComment}
+                onResolveComment={threads.canResolve ? onResolveComment : undefined}
               />
             ) : (
               <ContentEditorCommentThreadItem

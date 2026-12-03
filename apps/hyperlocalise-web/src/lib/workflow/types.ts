@@ -178,8 +178,7 @@ export type TranslationFileImportQueue = JobQueue<TranslationFileImportEventData
 export type IssueNotificationEmailEventData = {
   kind: "issue_notification_email";
   recipientUserId: string;
-  /** `direct` is a mention or assignment sent on its own, under `directEmailEnabled`. */
-  emailFormat: UserNotificationEmailFormat | "direct";
+  emailFormat: UserNotificationEmailFormat;
   to: string;
   subject: string;
   html: string;

@@ -68,18 +68,12 @@ export async function sendIssueNotificationEmailStep(event: IssueNotificationEma
       .select({
         emailEnabled: schema.userNotificationPreferences.emailEnabled,
         emailFormat: schema.userNotificationPreferences.emailFormat,
-        directEmailEnabled: schema.userNotificationPreferences.directEmailEnabled,
       })
       .from(schema.userNotificationPreferences)
       .where(eq(schema.userNotificationPreferences.userId, event.recipientUserId))
       .limit(1)
       .for("update");
-    // Direct emails (mentions, assignments) are on by default, so a missing row allows them.
-    const allowed =
-      event.emailFormat === "direct"
-        ? (preferences?.directEmailEnabled ?? true)
-        : Boolean(preferences?.emailEnabled) && preferences?.emailFormat === event.emailFormat;
-    if (!allowed) {
+    if (!preferences?.emailEnabled || preferences.emailFormat !== event.emailFormat) {
       return { ok: true as const, skipped: true as const, reason: "delivery_preferences_changed" };
     }
 

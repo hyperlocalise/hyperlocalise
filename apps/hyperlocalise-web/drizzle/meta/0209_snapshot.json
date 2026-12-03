@@ -1,5 +1,5 @@
 {
-  "id": "2df33f69-3896-4871-8de4-24bf5dabfd35",
+  "id": "0b3227ce-7523-440a-b11e-b600e78105d5",
   "prevId": "21236a15-a122-47dc-a172-17b0c466ee7d",
   "version": "7",
   "dialect": "postgresql",
@@ -21472,6 +21472,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_jobs_open_owned_due_at": {
+          "name": "idx_jobs_open_owned_due_at",
+          "columns": [
+            {
+              "expression": "due_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"jobs\".\"due_at\" IS NOT NULL AND \"jobs\".\"owner_user_id\" IS NOT NULL AND \"jobs\".\"status\" IN ('queued', 'running', 'waiting_for_review')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -32382,13 +32398,6 @@
           "notNull": true,
           "default": false
         },
-        "direct_email_enabled": {
-          "name": "direct_email_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
         "email_format": {
           "name": "email_format",
           "type": "text",
@@ -42586,6 +42595,12 @@
           "name": "assignee_type",
           "type": "job_assignee_type",
           "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

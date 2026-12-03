@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,8 +12,6 @@ import (
 type notificationPreferencesBody struct {
 	EmailEnabled *bool   `json:"emailEnabled"`
 	EmailFormat  *string `json:"emailFormat"`
-	// Optional so older clients that only send the two fields above keep the stored value.
-	DirectEmailEnabled *bool `json:"directEmailEnabled"`
 }
 
 func invalidNotificationPreferencesPayload() error {
@@ -33,78 +30,27 @@ func readNotificationPreferencesBody(r *http.Request, dest *notificationPreferen
 	return nil
 }
 
-// validNotificationPreferencesBody reports whether a PUT/PATCH body carries the required fields.
-func validNotificationPreferencesBody(body notificationPreferencesBody) bool {
-	if body.EmailEnabled == nil || body.EmailFormat == nil {
-		return false
-	}
-	switch *body.EmailFormat {
-	case "digest", "immediate":
-		return true
-	default:
-		return false
-	}
-}
-
-// defaultNotificationPreferences matches the column defaults: activity email off, but mentions
-// and assignments emailed straight away.
 func defaultNotificationPreferences() map[string]any {
-	return map[string]any{"emailEnabled": false, "emailFormat": "digest", "directEmailEnabled": true}
-}
-
-func notificationPreferencesMap(emailEnabled bool, emailFormat string, directEmailEnabled bool) map[string]any {
-	return map[string]any{
-		"emailEnabled":       emailEnabled,
-		"emailFormat":        emailFormat,
-		"directEmailEnabled": directEmailEnabled,
-	}
-}
-
-func loadNotificationPreferences(ctx context.Context, db dictionaryDB, userID string) (map[string]any, error) {
-	var emailEnabled, directEmailEnabled bool
-	var emailFormat string
-	err := db.QueryRow(ctx, `
-        select email_enabled, email_format, direct_email_enabled
-        from user_notification_preferences where user_id = $1`,
-		userID,
-	).Scan(&emailEnabled, &emailFormat, &directEmailEnabled)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return defaultNotificationPreferences(), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return notificationPreferencesMap(emailEnabled, emailFormat, directEmailEnabled), nil
-}
-
-// saveNotificationPreferences upserts a validated body. A missing directEmailEnabled keeps the
-// stored value, or the column default for a new row.
-func saveNotificationPreferences(ctx context.Context, db dictionaryDB, userID string, body notificationPreferencesBody) (map[string]any, error) {
-	var emailEnabled, directEmailEnabled bool
-	var emailFormat string
-	err := db.QueryRow(ctx, `
-        insert into user_notification_preferences (user_id, email_enabled, email_format, direct_email_enabled, updated_at)
-        values ($1, $2, $3, coalesce($4::boolean, true), now())
-        on conflict (user_id) do update set
-            email_enabled = excluded.email_enabled,
-            email_format = excluded.email_format,
-            direct_email_enabled = coalesce($4::boolean, user_notification_preferences.direct_email_enabled),
-            updated_at = excluded.updated_at
-        returning email_enabled, email_format, direct_email_enabled`,
-		userID, *body.EmailEnabled, *body.EmailFormat, body.DirectEmailEnabled,
-	).Scan(&emailEnabled, &emailFormat, &directEmailEnabled)
-	if err != nil {
-		return nil, err
-	}
-	return notificationPreferencesMap(emailEnabled, emailFormat, directEmailEnabled), nil
+	return map[string]any{"emailEnabled": false, "emailFormat": "digest"}
 }
 
 func (api *notificationsAPI) getPreferencesHandler(r *http.Request, actor notificationsActor) (any, int, error) {
-	preferences, err := loadNotificationPreferences(r.Context(), api.pool, actor.userID)
+	var emailEnabled bool
+	var emailFormat string
+	err := api.pool.QueryRow(r.Context(), `
+        select email_enabled, email_format from user_notification_preferences where user_id = $1`,
+		actor.userID,
+	).Scan(&emailEnabled, &emailFormat)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return map[string]any{"preferences": defaultNotificationPreferences()}, 200, nil
+	}
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"preferences": preferences}, 200, nil
+	return map[string]any{"preferences": map[string]any{
+		"emailEnabled": emailEnabled,
+		"emailFormat":  emailFormat,
+	}}, 200, nil
 }
 
 func (api *notificationsAPI) putPreferencesHandler(r *http.Request, actor notificationsActor) (any, int, error) {
@@ -112,12 +58,28 @@ func (api *notificationsAPI) putPreferencesHandler(r *http.Request, actor notifi
 	if err := readNotificationPreferencesBody(r, &body); err != nil {
 		return nil, 0, err
 	}
-	if !validNotificationPreferencesBody(body) {
+	if body.EmailEnabled == nil || body.EmailFormat == nil {
 		return nil, 0, invalidNotificationPreferencesPayload()
 	}
-	preferences, err := saveNotificationPreferences(r.Context(), api.pool, actor.userID, body)
-	if err != nil {
+	switch *body.EmailFormat {
+	case "digest", "immediate":
+	default:
+		return nil, 0, invalidNotificationPreferencesPayload()
+	}
+
+	if _, err := api.pool.Exec(r.Context(), `
+        insert into user_notification_preferences (user_id, email_enabled, email_format, updated_at)
+        values ($1, $2, $3, now())
+        on conflict (user_id) do update set
+            email_enabled = excluded.email_enabled,
+            email_format = excluded.email_format,
+            updated_at = excluded.updated_at`,
+		actor.userID, *body.EmailEnabled, *body.EmailFormat,
+	); err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"preferences": preferences}, 200, nil
+	return map[string]any{"preferences": map[string]any{
+		"emailEnabled": *body.EmailEnabled,
+		"emailFormat":  *body.EmailFormat,
+	}}, 200, nil
 }

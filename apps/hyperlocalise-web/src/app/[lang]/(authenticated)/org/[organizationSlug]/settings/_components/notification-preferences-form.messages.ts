@@ -26,26 +26,14 @@ export const notificationPreferencesFormMessages = defineMessages({
     id: "MsQL5pndXv",
     description: "Helper text under notification preferences on account settings",
   },
-  directEmailEnabledLabel: {
-    defaultMessage: "Email me when I'm mentioned or assigned",
-    id: "raRwJH/Fqn",
-    description: "Label for the setting that emails mentions and assignments straight away",
-  },
-  directEmailEnabledDescription: {
-    defaultMessage:
-      "Sent straight away for mentions in comments and for queries or tasks given to you.",
-    id: "EKKT8ksvic",
-    description: "Description for the setting that emails mentions and assignments straight away",
-  },
   emailEnabledLabel: {
     defaultMessage: "Email notifications",
     id: "0uQydL2hST",
     description: "Label for enabling Issue Sheet email notifications",
   },
   emailEnabledDescription: {
-    defaultMessage:
-      "Also email other unread Inbox activity, such as comments and status changes on queries you watch.",
-    id: "wz36K3tWkX",
+    defaultMessage: "Send email for unread Inbox notifications on issues you subscribe to.",
+    id: "E2gAmHwHN8",
     description: "Description for enabling Issue Sheet email notifications",
   },
   emailFormatLabel: {

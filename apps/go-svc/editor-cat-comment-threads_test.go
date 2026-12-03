@@ -55,18 +55,3 @@ func TestThreadRootID(t *testing.T) {
 		t.Fatalf("root comment root = %q", got)
 	}
 }
-
-func TestValidNotificationPreferencesBody(t *testing.T) {
-	on := true
-	digest := "digest"
-	weekly := "weekly"
-	if !validNotificationPreferencesBody(notificationPreferencesBody{EmailEnabled: &on, EmailFormat: &digest}) {
-		t.Fatal("body without directEmailEnabled should stay valid for older clients")
-	}
-	if validNotificationPreferencesBody(notificationPreferencesBody{EmailEnabled: &on, EmailFormat: &weekly}) {
-		t.Fatal("unknown format accepted")
-	}
-	if validNotificationPreferencesBody(notificationPreferencesBody{EmailFormat: &digest}) {
-		t.Fatal("missing emailEnabled accepted")
-	}
-}

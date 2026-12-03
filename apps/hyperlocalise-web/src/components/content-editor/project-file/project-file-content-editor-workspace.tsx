@@ -1182,9 +1182,14 @@ export function ProjectFileContentEditorWorkspace({
   const commentThreads = useMemo(
     () =>
       isNativeProject
-        ? { organizationSlug, projectId, onReopenComment: handleReopenComment }
+        ? {
+            organizationSlug,
+            projectId,
+            onReopenComment: handleReopenComment,
+            canResolve: !taskScoped,
+          }
         : null,
-    [handleReopenComment, isNativeProject, organizationSlug, projectId],
+    [handleReopenComment, isNativeProject, organizationSlug, projectId, taskScoped],
   );
 
   const handleSetStringsHidden = useCallback(

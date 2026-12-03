@@ -130,6 +130,13 @@ export const jobs = pgTable(
     index("idx_jobs_after_job_id")
       .on(table.afterJobId)
       .where(sql`${table.afterJobId} IS NOT NULL`),
+    // Due-date reminders (`runJobDueReminderSweep`) read open, owned tasks by due date across
+    // every workspace; idx_jobs_org_due_at leads with the workspace and cannot serve that.
+    index("idx_jobs_open_owned_due_at")
+      .on(table.dueAt)
+      .where(
+        sql`${table.dueAt} IS NOT NULL AND ${table.ownerUserId} IS NOT NULL AND ${table.status} IN ('queued', 'running', 'waiting_for_review')`,
+      ),
   ],
 );
 

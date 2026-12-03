@@ -130,7 +130,6 @@ async function createAssignedNotificationFixture() {
   await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
     emailEnabled: true,
     emailFormat: "immediate",
-    directEmailEnabled: true,
   });
 
   const event: IssueNotificationEmailEventData = {
@@ -213,7 +212,6 @@ describe("sendIssueNotificationEmailStep", () => {
       .upsertForUser(assigneeUserId, {
         emailEnabled: false,
         emailFormat: "immediate",
-        directEmailEnabled: true,
       })
       .then(() => {
         preferenceUpdateFinished = true;
@@ -255,7 +253,6 @@ describe("sendIssueNotificationEmailStep", () => {
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
       emailEnabled: true,
       emailFormat: "immediate",
-      directEmailEnabled: true,
     });
 
     const result = await sendIssueNotificationEmailStep(event);

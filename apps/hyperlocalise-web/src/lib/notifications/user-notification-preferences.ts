@@ -13,15 +13,11 @@
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
 
 export type UserNotificationPreferences = {
-  /** Email about other activity (comments, status changes, QA), as a digest or immediately. */
   emailEnabled: boolean;
   emailFormat: UserNotificationEmailFormat;
-  /** Email mentions and assignments straight away. On unless the person turned it off. */
-  directEmailEnabled: boolean;
 };
 
 export const DEFAULT_USER_NOTIFICATION_PREFERENCES: UserNotificationPreferences = {
   emailEnabled: false,
   emailFormat: "digest",
-  directEmailEnabled: true,
 };

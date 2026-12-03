@@ -93,6 +93,7 @@ async function recordChanges(
   rows: TrackedRow[],
   previousById: Map<string, PreviousState>,
   write: "insert" | "update",
+  actorUserId: string | null,
 ) {
   const events = rows.flatMap((row) => {
     const previous = previousById.get(row.__jobId);
@@ -109,6 +110,7 @@ async function recordChanges(
       fromStatus: previous?.status ?? null,
       toStatus: row.__status,
       assigneeType: row.__assigneeType,
+      actorUserId,
     }));
   });
   if (events.length > 0) {
@@ -144,7 +146,12 @@ async function lockPreviousStates(tx: DatabaseTransaction, where: SQL | undefine
   return new Map(rows.map(({ id, ...state }) => [id, state]));
 }
 
-type UpdateJobsInput = { set: JobSet; where: SQL | undefined };
+type UpdateJobsInput = {
+  set: JobSet;
+  where: SQL | undefined;
+  /** The person making the change, recorded on its events. */
+  actorUserId?: string | null;
+};
 
 /** `update jobs set … where …`, recording each change for each row it changes. */
 export async function updateJobs(database: DatabaseClient, input: UpdateJobsInput): Promise<void>;
@@ -174,7 +181,7 @@ export async function updateJobs<TFields extends SelectedFieldsFlat>(
       .set(input.set)
       .where(input.where)
       .returning({ ...fields, ...trackedColumns })) as (TrackedRow & Record<string, unknown>)[];
-    await recordChanges(tx, updated, previousById, "update");
+    await recordChanges(tx, updated, previousById, "update", input.actorUserId ?? null);
     return updated;
   });
 
@@ -185,6 +192,8 @@ type InsertJobsInput = {
   values: JobInsert | JobInsert[];
   /** `doNothing` skips rows whose id exists; `doUpdate` applies `set` to them instead. */
   onConflict?: { action: "doNothing" } | { action: "doUpdate"; set: JobSet };
+  /** The person making the change, recorded on its events. */
+  actorUserId?: string | null;
 };
 
 /** `insert into jobs …`, recording `job.created` for new rows and changes for upserted ones. */
@@ -233,7 +242,7 @@ export async function insertJobs<TFields extends SelectedFieldsFlat>(
       ...fields,
       ...trackedColumns,
     })) as (TrackedRow & Record<string, unknown>)[];
-    await recordChanges(tx, inserted, previousById, "insert");
+    await recordChanges(tx, inserted, previousById, "insert", input.actorUserId ?? null);
     return inserted;
   });
 

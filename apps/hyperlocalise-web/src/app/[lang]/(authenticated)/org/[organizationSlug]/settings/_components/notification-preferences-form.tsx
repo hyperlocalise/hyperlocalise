@@ -36,7 +36,6 @@ import { SettingsSectionHeader } from "./settings-page-chrome";
 export type NotificationPreferencesFormValues = {
   emailEnabled: boolean;
   emailFormat: UserNotificationEmailFormat;
-  directEmailEnabled: boolean;
 };
 
 export type NotificationPreferencesFormProps = {
@@ -45,7 +44,6 @@ export type NotificationPreferencesFormProps = {
   disabled?: boolean;
   onEmailEnabledChange: (emailEnabled: boolean) => void;
   onEmailFormatChange: (emailFormat: UserNotificationEmailFormat) => void;
-  onDirectEmailEnabledChange: (directEmailEnabled: boolean) => void;
 };
 
 export function NotificationPreferencesForm({
@@ -54,7 +52,6 @@ export function NotificationPreferencesForm({
   disabled = false,
   onEmailEnabledChange,
   onEmailFormatChange,
-  onDirectEmailEnabledChange,
 }: NotificationPreferencesFormProps) {
   const intl = useIntl();
   const controlsDisabled = disabled || isSaving;
@@ -65,33 +62,6 @@ export function NotificationPreferencesForm({
         title={intl.formatMessage(messages.sectionTitle)}
         description={intl.formatMessage(messages.sectionDescription)}
       />
-
-      <Box paddingX="2u" paddingY="1.5u" border="standard" borderRadius="large">
-        <Columns spacing="2u" align="spaceBetween" alignY="center">
-          <Column width="fluid">
-            <Rows spacing="0.5u">
-              <FieldLabel
-                htmlFor="notification-direct-email-enabled"
-                className="text-sm font-medium"
-              >
-                <FormattedMessage {...messages.directEmailEnabledLabel} />
-              </FieldLabel>
-              <TypographyP className="leading-tight" size="small" tone="subtle">
-                <FormattedMessage {...messages.directEmailEnabledDescription} />
-              </TypographyP>
-            </Rows>
-          </Column>
-          <Column width="content">
-            <Switch
-              id="notification-direct-email-enabled"
-              checked={values.directEmailEnabled}
-              disabled={controlsDisabled}
-              onCheckedChange={onDirectEmailEnabledChange}
-              aria-label={intl.formatMessage(messages.directEmailEnabledLabel)}
-            />
-          </Column>
-        </Columns>
-      </Box>
 
       <Box paddingX="2u" paddingY="1.5u" border="standard" borderRadius="large">
         <Columns spacing="2u" align="spaceBetween" alignY="center">

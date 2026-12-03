@@ -878,6 +878,7 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
                   jobId,
                   body: body.changes,
                   accessWhere,
+                  actorUserId: c.var.auth.user.localUserId,
                 });
                 if (isErr(updated)) {
                   return { id: jobId, outcome: "failed", error: updated.error.code };
@@ -1607,6 +1608,7 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
           jobId: params.jobId,
           body,
           accessWhere: await buildAccessibleJobsWhere(c.var.auth),
+          actorUserId: c.var.auth.user.localUserId,
         });
 
         if (isErr(result)) {

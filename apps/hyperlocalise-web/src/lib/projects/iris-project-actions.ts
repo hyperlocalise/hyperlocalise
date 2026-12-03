@@ -756,7 +756,13 @@ async function jobAction(
         ? { dueAt: payload.dueAt === null ? null : asString(payload.dueAt) }
         : {}),
     };
-    const updated = await updateNativeJob({ organizationId, jobId, accessWhere, body });
+    const updated = await updateNativeJob({
+      organizationId,
+      jobId,
+      accessWhere,
+      body,
+      actorUserId: userId,
+    });
     if (isErr(updated)) return fail(400, updated.error.code, "Could not update the job");
     const changedFields = jobUpdatedFields(body);
     if (changedFields.length > 0) {

@@ -535,6 +535,11 @@ export class IssueNotificationService extends ProjectServiceBase {
     >;
     dedupeKeyFor: (recipientUserId: string) => string;
     payload: IssueNotificationPayload;
+    /**
+     * Leave email to the caller, which sends one batch for many notifications
+     * (`issueNotificationEmailService.scheduleImmediateDelivery`).
+     */
+    deferEmail?: boolean;
     database?: DatabaseClient;
   }): Promise<string[]> {
     const database = input.database ?? this.database;
@@ -565,8 +570,10 @@ export class IssueNotificationService extends ProjectServiceBase {
       .returning({ id: schema.issueNotifications.id });
 
     const notificationIds = inserted.map((row) => row.id);
-    const { issueNotificationEmailService } = await import("./issue-notification-email-service");
-    await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
+    if (!input.deferEmail) {
+      const { issueNotificationEmailService } = await import("./issue-notification-email-service");
+      await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
+    }
     return notificationIds;
   }
 

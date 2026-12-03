@@ -25,6 +25,11 @@ export type ContentEditorCommentThreads = {
   projectId: string;
   /** Reopens a resolved thread. Resolving goes through the section's onResolveComment. */
   onReopenComment: (segmentId: string, commentId: string) => Promise<void>;
+  /**
+   * Whether this person may resolve and reopen threads. Not someone here only through a task
+   * (vendors): those routes stay closed to them, so the buttons are hidden.
+   */
+  canResolve: boolean;
 };
 
 const ContentEditorCommentThreadsContext = createContext<ContentEditorCommentThreads | null>(null);

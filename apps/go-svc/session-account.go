@@ -61,15 +61,31 @@ func (api *sessionAccountAPI) patchPreferences(w http.ResponseWriter, r *http.Re
 		})
 		return
 	}
-	if !validNotificationPreferencesBody(body) {
+	if body.EmailEnabled == nil || body.EmailFormat == nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error":   "invalid_notification_preferences_payload",
 			"message": "Invalid notification preferences payload",
 		})
 		return
 	}
-	preferences, err := saveNotificationPreferences(r.Context(), api.pool, account.ID, body)
-	if err != nil {
+	switch *body.EmailFormat {
+	case "digest", "immediate":
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error":   "invalid_notification_preferences_payload",
+			"message": "Invalid notification preferences payload",
+		})
+		return
+	}
+	if _, err := api.pool.Exec(r.Context(), `
+        insert into user_notification_preferences (user_id, email_enabled, email_format, updated_at)
+        values ($1, $2, $3, now())
+        on conflict (user_id) do update set
+            email_enabled = excluded.email_enabled,
+            email_format = excluded.email_format,
+            updated_at = excluded.updated_at`,
+		account.ID, *body.EmailEnabled, *body.EmailFormat,
+	); err != nil {
 		logRequestFailure(r, "session_account_request_failed", "update_preferences", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":   "internal_error",
@@ -77,7 +93,10 @@ func (api *sessionAccountAPI) patchPreferences(w http.ResponseWriter, r *http.Re
 		})
 		return
 	}
-	account.NotificationPreferences = preferences
+	account.NotificationPreferences = map[string]any{
+		"emailEnabled": *body.EmailEnabled,
+		"emailFormat":  *body.EmailFormat,
+	}
 	writeJSON(w, http.StatusOK, account)
 }
 
@@ -153,11 +172,22 @@ func loadSessionAccount(ctx context.Context, db dictionaryDB, workosUserID strin
 	if err != nil {
 		return sessionAccount{}, err
 	}
-	notificationPreferences, err := loadNotificationPreferences(ctx, db, account.ID)
-	if err != nil {
+	var emailEnabled bool
+	var emailFormat string
+	err = db.QueryRow(ctx, `
+        select email_enabled, email_format from user_notification_preferences where user_id = $1`,
+		account.ID,
+	).Scan(&emailEnabled, &emailFormat)
+	if errors.Is(err, pgx.ErrNoRows) {
+		account.NotificationPreferences = defaultNotificationPreferences()
+	} else if err != nil {
 		return sessionAccount{}, err
+	} else {
+		account.NotificationPreferences = map[string]any{
+			"emailEnabled": emailEnabled,
+			"emailFormat":  emailFormat,
+		}
 	}
-	account.NotificationPreferences = notificationPreferences
 	preferences, err := loadUserAppearancePreferences(ctx, db, account.ID)
 	if err != nil {
 		return sessionAccount{}, err

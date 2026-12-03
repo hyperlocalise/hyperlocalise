@@ -39,7 +39,6 @@ export class UserNotificationPreferencesService {
       .select({
         emailEnabled: schema.userNotificationPreferences.emailEnabled,
         emailFormat: schema.userNotificationPreferences.emailFormat,
-        directEmailEnabled: schema.userNotificationPreferences.directEmailEnabled,
       })
       .from(schema.userNotificationPreferences)
       .where(eq(schema.userNotificationPreferences.userId, userId))
@@ -52,7 +51,6 @@ export class UserNotificationPreferencesService {
     return {
       emailEnabled: row.emailEnabled,
       emailFormat: row.emailFormat,
-      directEmailEnabled: row.directEmailEnabled,
     };
   }
 
@@ -70,7 +68,6 @@ export class UserNotificationPreferencesService {
         userId,
         emailEnabled: input.emailEnabled,
         emailFormat,
-        directEmailEnabled: input.directEmailEnabled,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -78,14 +75,12 @@ export class UserNotificationPreferencesService {
         set: {
           emailEnabled: input.emailEnabled,
           emailFormat,
-          directEmailEnabled: input.directEmailEnabled,
           updatedAt: new Date(),
         },
       })
       .returning({
         emailEnabled: schema.userNotificationPreferences.emailEnabled,
         emailFormat: schema.userNotificationPreferences.emailFormat,
-        directEmailEnabled: schema.userNotificationPreferences.directEmailEnabled,
       });
 
     if (!row) {
@@ -96,7 +91,6 @@ export class UserNotificationPreferencesService {
     return {
       emailEnabled: row.emailEnabled,
       emailFormat: row.emailFormat,
-      directEmailEnabled: row.directEmailEnabled,
     };
   }
 }

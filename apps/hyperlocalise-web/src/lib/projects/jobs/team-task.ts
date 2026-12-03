@@ -204,6 +204,7 @@ export async function handOutTeamTask(input: {
     }
 
     const [updated] = await updateJobs(tx, {
+      actorUserId: input.managerUserId,
       set: {
         ownerUserId: input.ownerUserId,
         assigneeType: input.ownerUserId ? "user" : null,

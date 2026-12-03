@@ -20,6 +20,7 @@ import {
   type DeliverDueWebhooksResult,
   type WebhookSender,
 } from "@/lib/outbound-webhooks/webhook-deliveries";
+import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 import { notifyForJobChangeEvent } from "@/lib/projects/jobs/job-notifications";
 import { openWaitingTasks } from "@/lib/projects/jobs/waiting-task";
 import {
@@ -52,6 +53,7 @@ function toRecord(row: JobChangeEventRow): JobChangeEventRecord {
     fromStatus: row.fromStatus,
     toStatus: row.toStatus,
     assigneeType: row.assigneeType,
+    actorUserId: row.actorUserId,
     occurredAt: row.occurredAt,
   };
 }
@@ -132,6 +134,9 @@ export async function dispatchJobChangeEvents(input?: {
     notifications: 0,
   };
   const workflowCache: ActiveVisualWorkflowCache = new Map();
+  // Emailed in one batch after the loop, so a burst of assignments does not render and queue
+  // emails one event at a time inside the tick.
+  const notificationIds: string[] = [];
 
   for (const row of rows) {
     const event = toRecord(row);
@@ -149,7 +154,9 @@ export async function dispatchJobChangeEvents(input?: {
       result.workflowRuns += runs.filter((run) => run.outcome === "enqueued").length;
       // Best effort: telling people must never hold back the webhooks and workflows above.
       try {
-        result.notifications += await (input?.notifyPeople ?? notifyForJobChangeEvent)(event);
+        const ids = await (input?.notifyPeople ?? notifyForJobChangeEvent)(event);
+        notificationIds.push(...ids);
+        result.notifications += ids.length;
       } catch (error) {
         logger.warn(
           {
@@ -184,6 +191,9 @@ export async function dispatchJobChangeEvents(input?: {
       );
     }
   }
+
+  // Never throws: delivery failures are logged inside.
+  await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
 
   return result;
 }

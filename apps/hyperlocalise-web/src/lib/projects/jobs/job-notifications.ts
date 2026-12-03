@@ -16,6 +16,7 @@ import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
 import type { JobChangeEventRecord } from "@/lib/job-change-events/job-change-events-contract";
 import { createLogger } from "@/lib/log";
+import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
 
 import { readJobTargetLocales } from "./job-target-locales";
@@ -60,7 +61,7 @@ function isOpenStatus(status: string): boolean {
  * no-op while assigning someone again later notifies them again.
  */
 export function decideJobChangeNotification(
-  event: Pick<JobChangeEventRecord, "id" | "type" | "fromStatus" | "toStatus">,
+  event: Pick<JobChangeEventRecord, "id" | "type" | "fromStatus" | "toStatus" | "actorUserId">,
   job: JobNotificationSnapshot,
 ): JobNotificationDecision | null {
   if (!job.projectId || !job.ownerUserId || !isOpenStatus(job.status)) {
@@ -69,11 +70,14 @@ export function decideJobChangeNotification(
 
   if (event.type === "job.created" || event.type === "job.assignee_changed") {
     if (job.assigneeType === "agent") return null;
-    if (event.type === "job.created" && job.ownerUserId === job.createdByUserId) return null;
+    const actorUserId =
+      event.actorUserId ?? (event.type === "job.created" ? job.createdByUserId : null);
+    // Nobody is told about a task they gave themselves.
+    if (actorUserId && actorUserId === job.ownerUserId) return null;
     return {
       type: "job_assigned",
       recipientUserId: job.ownerUserId,
-      actorUserId: event.type === "job.created" ? job.createdByUserId : null,
+      actorUserId,
       dedupeKey: `job_assigned:${job.id}:${job.ownerUserId}:${event.id}`,
     };
   }
@@ -136,20 +140,32 @@ const jobSnapshotColumns = {
   inputPayload: schema.jobs.inputPayload,
 };
 
+/** Events that can never tell anyone, decided from the event alone so the job is not read. */
+export function isJobChangeEventSilent(
+  event: Pick<JobChangeEventRecord, "type" | "toStatus" | "assigneeType">,
+): boolean {
+  switch (event.type) {
+    case "job.created":
+    case "job.assignee_changed":
+      return event.assigneeType === "agent";
+    case "job.status_changed":
+      return event.toStatus !== "waiting_for_review";
+    default:
+      return true;
+  }
+}
+
 /**
  * Notifies people about one job change from the outbox. Reads the job as it is now, so a change
- * already overtaken (reassigned again, finished) tells nobody about the stale state.
+ * already overtaken (reassigned again, finished) tells nobody about the stale state. Returns the
+ * new notification ids; the caller sends their email in one batch.
  */
 export async function notifyForJobChangeEvent(
   event: JobChangeEventRecord,
   database: DatabaseClient = db,
-): Promise<number> {
-  if (
-    event.type !== "job.created" &&
-    event.type !== "job.assignee_changed" &&
-    event.type !== "job.status_changed"
-  ) {
-    return 0;
+): Promise<string[]> {
+  if (isJobChangeEventSilent(event)) {
+    return [];
   }
 
   const [job] = await database
@@ -160,15 +176,15 @@ export async function notifyForJobChangeEvent(
     )
     .limit(1);
   if (!job) {
-    return 0;
+    return [];
   }
 
   const decision = decideJobChangeNotification(event, job);
   if (!decision) {
-    return 0;
+    return [];
   }
 
-  const ids = await issueNotificationService.notifyJob({
+  return issueNotificationService.notifyJob({
     organizationId: job.organizationId,
     projectId: job.projectId!,
     jobId: job.id,
@@ -177,9 +193,9 @@ export async function notifyForJobChangeEvent(
     type: decision.type,
     dedupeKeyFor: () => decision.dedupeKey,
     payload: jobPayload(job),
+    deferEmail: true,
     database,
   });
-  return ids.length;
 }
 
 /** "Due soon" before the due date, "overdue" after it; once per due date. */
@@ -222,7 +238,7 @@ export async function runJobDueReminderSweep(input?: {
     .orderBy(schema.jobs.dueAt)
     .limit(DUE_SWEEP_LIMIT);
 
-  let notified = 0;
+  const notificationIds: string[] = [];
   for (const job of jobs) {
     const reminder = decideJobDueReminder(job, now);
     if (!reminder || !job.ownerUserId) continue;
@@ -236,9 +252,10 @@ export async function runJobDueReminderSweep(input?: {
         type: reminder.type,
         dedupeKeyFor: () => reminder.dedupeKey,
         payload: jobPayload(job),
+        deferEmail: true,
         database,
       });
-      notified += ids.length;
+      notificationIds.push(...ids);
     } catch (error) {
       logger.warn(
         { jobId: job.id, error: error instanceof Error ? error.name : "unknown" },
@@ -247,5 +264,6 @@ export async function runJobDueReminderSweep(input?: {
     }
   }
 
-  return { considered: jobs.length, notified };
+  await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
+  return { considered: jobs.length, notified: notificationIds.length };
 }

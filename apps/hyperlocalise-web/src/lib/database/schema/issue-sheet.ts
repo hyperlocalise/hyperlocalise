@@ -387,20 +387,6 @@ export type IssueNotificationType =
   | "job_due_soon"
   | "job_overdue";
 
-/**
- * Types about the recipient directly: someone assigned them work or mentioned them. These are
- * emailed straight away unless the recipient turned that off (`directEmailEnabled`).
- */
-export const DIRECT_NOTIFICATION_TYPES = [
-  "assigned",
-  "mentioned",
-  "job_assigned",
-] as const satisfies readonly IssueNotificationType[];
-
-export function isDirectNotificationType(type: string): boolean {
-  return (DIRECT_NOTIFICATION_TYPES as readonly string[]).includes(type);
-}
-
 export type IssueNotificationPayload = {
   /**
    * Notification subject: the issue title, the project name for QA alerts, the job title for
@@ -538,8 +524,6 @@ export const userNotificationPreferences = pgTable("user_notification_preference
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   emailEnabled: boolean("email_enabled").notNull().default(false),
-  // Email mentions and assignments straight away, whatever emailEnabled says.
-  directEmailEnabled: boolean("direct_email_enabled").notNull().default(true),
   emailFormat: text("email_format")
     .$type<UserNotificationEmailFormat>()
     .notNull()

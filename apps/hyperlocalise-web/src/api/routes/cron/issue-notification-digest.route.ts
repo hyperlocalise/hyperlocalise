@@ -41,12 +41,10 @@ export function createIssueNotificationDigestRoutes() {
       return c.json({ error: "unauthorized" }, 401);
     }
 
-    // Reminders first so their emails can go out in this tick; direct emails before the digest
-    // so the digest never repeats a mention or assignment.
+    // Reminders first so they can go out in this tick's digest.
     const dueReminders = await runJobDueReminderSweep();
-    const direct = await issueNotificationEmailService.runDirectTick();
     const digest = await issueNotificationEmailService.runDigestTick();
-    const results = { ...digest, dueReminders, direct };
+    const results = { ...digest, dueReminders };
     logger.info(results, "cron tick completed");
     return c.json({ results }, 200);
   });

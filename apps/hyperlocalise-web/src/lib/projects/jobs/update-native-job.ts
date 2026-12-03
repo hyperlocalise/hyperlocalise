@@ -97,6 +97,8 @@ export async function updateNativeJob(input: {
   jobId: string;
   body: UpdateNativeJobInput;
   accessWhere: SQL;
+  /** The person making the change; recorded so they are not told about their own assignment. */
+  actorUserId?: string;
   database?: DatabaseClient;
 }): Promise<Result<{ id: string; kind: string; projectId: string | null }, UpdateNativeJobError>> {
   const database = input.database ?? db;
@@ -265,6 +267,7 @@ export async function updateNativeJob(input: {
     }
 
     const [updated] = await updateJobs(tx, {
+      actorUserId: input.actorUserId,
       set: updates,
       where: and(
         eq(schema.jobs.id, input.jobId),

@@ -47,6 +47,10 @@ func parseMentionSuggestionsQuery(r *http.Request) (mentionSuggestionsQuery, err
 }
 
 func (api *notificationsAPI) mentionSuggestionsHandler(r *http.Request, actor notificationsActor) (any, int, error) {
+	if actor.vendor {
+		// A vendor reaches no one in the workspace but their own tasks.
+		return nil, 0, notificationsFailure(403, "forbidden", "Forbidden")
+	}
 	query, err := parseMentionSuggestionsQuery(r)
 	if err != nil {
 		return nil, 0, err

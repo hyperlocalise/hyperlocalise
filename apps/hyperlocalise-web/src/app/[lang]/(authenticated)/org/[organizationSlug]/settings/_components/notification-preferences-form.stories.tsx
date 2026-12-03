@@ -31,7 +31,6 @@ const meta = {
   args: {
     onEmailEnabledChange: fn(),
     onEmailFormatChange: fn(),
-    onDirectEmailEnabledChange: fn(),
   },
 } satisfies Meta<typeof NotificationPreferencesForm>;
 
@@ -43,7 +42,6 @@ export const EmailOff: Story = {
     values: {
       emailEnabled: false,
       emailFormat: "digest",
-      directEmailEnabled: true,
     },
   },
   play: async ({ canvasElement }) => {
@@ -58,7 +56,6 @@ export const Digest: Story = {
     values: {
       emailEnabled: true,
       emailFormat: "digest",
-      directEmailEnabled: true,
     },
   },
   play: async ({ canvasElement }) => {
@@ -72,7 +69,6 @@ export const Immediate: Story = {
     values: {
       emailEnabled: true,
       emailFormat: "immediate",
-      directEmailEnabled: true,
     },
   },
 };
@@ -82,7 +78,6 @@ export const Saving: Story = {
     values: {
       emailEnabled: true,
       emailFormat: "digest",
-      directEmailEnabled: true,
     },
     isSaving: true,
   },

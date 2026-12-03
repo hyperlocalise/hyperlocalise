@@ -1065,7 +1065,6 @@ describe("GoSvcClient", () => {
     await client.inbox.updatePreferences("acme / eu", {
       emailEnabled: false,
       emailFormat: "digest",
-      directEmailEnabled: true,
     });
     await client.inbox.mentions("acme / eu", { q: "ada", projectId: "project/1", limit: 8 });
     await client.account.get();

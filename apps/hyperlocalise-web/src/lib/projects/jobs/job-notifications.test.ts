@@ -16,6 +16,7 @@ import {
   JOB_DUE_SOON_WINDOW_MS,
   decideJobChangeNotification,
   decideJobDueReminder,
+  isJobChangeEventSilent,
   jobNotificationTitle,
   type JobNotificationSnapshot,
 } from "./job-notifications";
@@ -56,6 +57,21 @@ describe("decideJobChangeNotification", () => {
     expect(decideJobChangeNotification(created, { ...job, projectId: null })).toBeNull();
     expect(decideJobChangeNotification(created, { ...job, ownerUserId: null })).toBeNull();
     expect(decideJobChangeNotification({ ...event, type: "job.details_changed" }, job)).toBeNull();
+  });
+
+  it("does not tell someone about a task they assigned to themselves", () => {
+    expect(
+      decideJobChangeNotification(
+        { ...event, type: "job.assignee_changed", actorUserId: "owner" },
+        job,
+      ),
+    ).toBeNull();
+    expect(
+      decideJobChangeNotification(
+        { ...event, type: "job.assignee_changed", actorUserId: "manager" },
+        job,
+      ),
+    ).toMatchObject({ type: "job_assigned", actorUserId: "manager" });
   });
 
   it("tells the owner when the task reaches review", () => {
@@ -136,5 +152,41 @@ describe("jobNotificationTitle", () => {
     expect(jobNotificationTitle({ kind: "asset_management", inputPayload: null })).toBe(
       "Asset management task",
     );
+  });
+});
+
+describe("isJobChangeEventSilent", () => {
+  it("skips the job lookup for events that can never notify", () => {
+    expect(
+      isJobChangeEventSilent({ type: "job.created", toStatus: "queued", assigneeType: "agent" }),
+    ).toBe(true);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.status_changed",
+        toStatus: "running",
+        assigneeType: null,
+      }),
+    ).toBe(true);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.due_date_changed",
+        toStatus: "queued",
+        assigneeType: "user",
+      }),
+    ).toBe(true);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.assignee_changed",
+        toStatus: "queued",
+        assigneeType: "user",
+      }),
+    ).toBe(false);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.status_changed",
+        toStatus: "waiting_for_review",
+        assigneeType: null,
+      }),
+    ).toBe(false);
   });
 });

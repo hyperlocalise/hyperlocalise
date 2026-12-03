@@ -10,17 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, eq, gte, inArray, isNull, lte, not, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { render } from "@react-email/render";
 
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
-import {
-  DIRECT_NOTIFICATION_TYPES,
-  isDirectNotificationType,
-  type IssueNotificationType,
-} from "@/lib/database/schema/issue-sheet";
+import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
 import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
@@ -48,10 +44,6 @@ const actorUsers = alias(schema.users, "issue_notification_actor_users");
 const DIGEST_MIN_AGE_MS = 5 * 60 * 1000;
 const DIGEST_BATCH_CAP = 50;
 const DIGEST_USER_CONCURRENCY = 5;
-/** Direct notifications written outside this service (go-svc) are picked up once this old. */
-const DIRECT_MIN_AGE_MS = 60 * 1000;
-/** Never email a mention or assignment older than this; it is stale by then. */
-const DIRECT_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 
 type EmailEnqueueError = {
   code: "email_not_configured" | "enqueue_failed" | "skipped";
@@ -218,7 +210,33 @@ export class IssueNotificationEmailService {
       return;
     }
 
-    const { accessible, inaccessible } = await this.partitionByProjectAccess(open, database);
+    // Preferences first: most people do not want immediate email, and their rows should not
+    // cost a project access check each (the digest tick handles them).
+    const openByRecipient = new Map<string, NotificationEmailRow[]>();
+    for (const row of open) {
+      const list = openByRecipient.get(row.recipientUserId) ?? [];
+      list.push(row);
+      openByRecipient.set(row.recipientUserId, list);
+    }
+    const wanted: NotificationEmailRow[] = [];
+    await mapWithConcurrency(
+      [...openByRecipient.entries()],
+      DIGEST_USER_CONCURRENCY,
+      async ([recipientUserId, recipientRows]) => {
+        const prefs = await userNotificationPreferencesService.getForUser(
+          recipientUserId,
+          database,
+        );
+        if (prefs.emailEnabled && prefs.emailFormat === "immediate") {
+          wanted.push(...recipientRows);
+        }
+      },
+    );
+    if (wanted.length === 0) {
+      return;
+    }
+
+    const { accessible, inaccessible } = await this.partitionByProjectAccess(wanted, database);
     await this.suppressEmailForInaccessible(
       inaccessible.map((row) => row.id),
       database,
@@ -238,18 +256,8 @@ export class IssueNotificationEmailService {
       [...byRecipient.entries()],
       DIGEST_USER_CONCURRENCY,
       async ([recipientUserId, recipientRows]) => {
-        const prefs = await userNotificationPreferencesService.getForUser(
-          recipientUserId,
-          database,
-        );
-        const { direct, rest } = splitDirectRows(recipientRows, prefs.directEmailEnabled);
-        const sendRest = prefs.emailEnabled && prefs.emailFormat === "immediate";
-
-        for (const { row, emailFormat } of [
-          ...direct.map((row) => ({ row, emailFormat: "direct" as const })),
-          ...(sendRest ? rest : []).map((row) => ({ row, emailFormat: "immediate" as const })),
-        ]) {
-          const result = await this.enqueueEmailForRows([row], emailFormat, database);
+        for (const row of recipientRows) {
+          const result = await this.enqueueEmailForRows([row], "immediate", database);
           if (!result.ok) {
             logger.warn(
               {
@@ -264,46 +272,6 @@ export class IssueNotificationEmailService {
         }
       },
     );
-  }
-
-  /**
-   * Emails mentions and assignments that nobody emailed yet: those go-svc wrote, and those whose
-   * immediate send failed. Recipients without a preferences row get them (the default is on).
-   */
-  async runDirectTick(
-    database: DatabaseClient = this.database,
-    now = new Date(),
-  ): Promise<{ notificationsConsidered: number }> {
-    const candidateRows = await database
-      .select({ id: schema.issueNotifications.id })
-      .from(schema.issueNotifications)
-      .leftJoin(
-        schema.userNotificationPreferences,
-        eq(schema.userNotificationPreferences.userId, schema.issueNotifications.recipientUserId),
-      )
-      .where(
-        and(
-          isNull(schema.issueNotifications.readAt),
-          isNull(schema.issueNotifications.emailedAt),
-          inArray(schema.issueNotifications.type, [...DIRECT_NOTIFICATION_TYPES]),
-          lte(schema.issueNotifications.createdAt, new Date(now.getTime() - DIRECT_MIN_AGE_MS)),
-          gte(schema.issueNotifications.createdAt, new Date(now.getTime() - DIRECT_MAX_AGE_MS)),
-          or(
-            isNull(schema.userNotificationPreferences.userId),
-            eq(schema.userNotificationPreferences.directEmailEnabled, true),
-          ),
-        ),
-      )
-      .orderBy(asc(schema.issueNotifications.createdAt))
-      .limit(200);
-
-    if (candidateRows.length > 0) {
-      await this.deliverImmediate(
-        candidateRows.map((row) => row.id),
-        database,
-      );
-    }
-    return { notificationsConsidered: candidateRows.length };
   }
 
   async runDigestTick(database: DatabaseClient = this.database): Promise<{
@@ -329,11 +297,6 @@ export class IssueNotificationEmailService {
           lte(schema.issueNotifications.createdAt, cutoff),
           eq(schema.userNotificationPreferences.emailEnabled, true),
           eq(schema.userNotificationPreferences.emailFormat, "digest"),
-          // Direct ones go out on their own (runDirectTick), never in a digest as well.
-          or(
-            eq(schema.userNotificationPreferences.directEmailEnabled, false),
-            not(inArray(schema.issueNotifications.type, [...DIRECT_NOTIFICATION_TYPES])),
-          ),
         ),
       )
       .orderBy(asc(schema.issueNotifications.createdAt))
@@ -368,10 +331,7 @@ export class IssueNotificationEmailService {
         }
 
         const rows = await this.loadNotificationRows(notificationIds, database);
-        const open = splitDirectRows(
-          rows.filter((row) => row.readAt == null && row.emailedAt == null),
-          prefs.directEmailEnabled,
-        ).rest;
+        const open = rows.filter((row) => row.readAt == null && row.emailedAt == null);
         if (open.length === 0) {
           return;
         }
@@ -432,12 +392,15 @@ export class IssueNotificationEmailService {
     const inaccessible: NotificationEmailRow[] = [];
 
     await mapWithConcurrency(rows, DIGEST_USER_CONCURRENCY, async (row) => {
-      const hasAccess = await userHasIssueProjectAccess({
-        organizationId: row.organizationId,
-        projectId: row.projectId,
-        userId: row.recipientUserId,
-        database,
-      });
+      // A task's owner hears about it whatever the project's team, vendors included.
+      const hasAccess =
+        (row.jobId !== null && (await recipientOwnsJob(row, database))) ||
+        (await userHasIssueProjectAccess({
+          organizationId: row.organizationId,
+          projectId: row.projectId,
+          userId: row.recipientUserId,
+          database,
+        }));
       if (hasAccess) {
         accessible.push(row);
       } else {
@@ -528,7 +491,7 @@ export class IssueNotificationEmailService {
 
   private async enqueueEmailForRows(
     rows: NotificationEmailRow[],
-    emailFormat: IssueNotificationEmailEventData["emailFormat"],
+    emailFormat: "digest" | "immediate",
     database: DatabaseClient,
   ): Promise<Result<{ ids: string[] }, EmailEnqueueError>> {
     if (rows.length === 0) {
@@ -620,23 +583,22 @@ export class IssueNotificationEmailService {
   }
 }
 
-/**
- * Mentions and assignments go out on their own when the recipient wants that; everything else
- * follows their activity email setting.
- */
-export function splitDirectRows<TRow extends { type: string }>(
-  rows: TRow[],
-  directEmailEnabled: boolean,
-): { direct: TRow[]; rest: TRow[] } {
-  if (!directEmailEnabled) {
-    return { direct: [], rest: rows };
-  }
-  const direct: TRow[] = [];
-  const rest: TRow[] = [];
-  for (const row of rows) {
-    (isDirectNotificationType(row.type) ? direct : rest).push(row);
-  }
-  return { direct, rest };
+async function recipientOwnsJob(
+  row: Pick<NotificationEmailRow, "jobId" | "organizationId" | "recipientUserId">,
+  database: DatabaseClient,
+): Promise<boolean> {
+  const [job] = await database
+    .select({ id: schema.jobs.id })
+    .from(schema.jobs)
+    .where(
+      and(
+        eq(schema.jobs.id, row.jobId!),
+        eq(schema.jobs.organizationId, row.organizationId),
+        eq(schema.jobs.ownerUserId, row.recipientUserId),
+      ),
+    )
+    .limit(1);
+  return Boolean(job);
 }
 
 export const issueNotificationEmailService = new IssueNotificationEmailService();
