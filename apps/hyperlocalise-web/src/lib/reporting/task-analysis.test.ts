@@ -23,7 +23,7 @@ import { db, schema } from "@/lib/database/client";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 
-import { markSummaryDays, refreshPendingSummary } from "./summary";
+import { refreshPendingSummary } from "./summary";
 import {
   personTasksForString,
   analyseTaskLanguage,
@@ -31,7 +31,6 @@ import {
   openPersonTaskForString,
   personTaskAt,
   personTaskForSave,
-  refreshTaskDays,
 } from "./task-analysis";
 import { setTaskAnalysisStatus } from "./task-analysis-status";
 
@@ -169,7 +168,7 @@ describe("analyseTaskStrings", () => {
     ]);
   });
 
-  it("shows the task's strings in its report once its days are refreshed, before any scheduled run", async () => {
+  it("marks the task's days, so the scheduled run shows its strings in its report", async () => {
     const { organization, project, sourceFile, createPersonTask } = await createFileWithStrings();
     const task = await createPersonTask({ kind: "proofread" });
     const { days } = await analyseTaskStrings({
@@ -181,55 +180,16 @@ describe("analyseTaskStrings", () => {
       targetLocales: ["fr-FR"],
       repositorySourceFileId: sourceFile.id,
     });
-    const words = () => summaryWords(task.id);
-    // Recorded, but the summary the report reads does not have it yet.
-    expect(await words()).toBe(0);
-
-    await refreshTaskDays({ organizationId: organization.id, projectId: project.id, days });
-    expect(await words()).toBe(5);
-    // The task's refresh leaves the project's current rows, and the days' marks, to the
-    // scheduled run, which then rewrites both.
-    const current = () =>
-      db
-        .select({ strings: schema.reportingCurrentByProject.arrivedStrings })
-        .from(schema.reportingCurrentByProject)
-        .where(eq(schema.reportingCurrentByProject.projectId, project.id));
-    expect(await current()).toEqual([]);
+    // Recorded, but the summary the report reads does not have it until the scheduled run.
+    expect(await summaryWords(task.id)).toBe(0);
     const marks = await db
       .select({ day: schema.reportingSummaryQueue.day })
       .from(schema.reportingSummaryQueue)
       .where(eq(schema.reportingSummaryQueue.projectId, project.id));
     expect(marks.map((mark) => mark.day)).toEqual(days);
-    await refreshPendingSummary({ organizationIds: [organization.id] });
-    expect(await current()).toEqual([{ strings: 2 }]);
-  });
 
-  it("refreshes only the days still marked, so a run that did them meanwhile is not repeated", async () => {
-    const { organization, project, sourceFile, createPersonTask } = await createFileWithStrings();
-    const task = await createPersonTask({ kind: "proofread" });
-    const { days } = await analyseTaskStrings({
-      organizationId: organization.id,
-      projectId: project.id,
-      jobId: task.id,
-      step: "review",
-      sourceLocale: "en-US",
-      targetLocales: ["fr-FR"],
-      repositorySourceFileId: sourceFile.id,
-    });
-    // A scheduled run refreshed the day already and cleared its mark.
-    await db
-      .delete(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
-    await refreshTaskDays({ organizationId: organization.id, projectId: project.id, days });
-    const words = () => summaryWords(task.id);
-    // Nothing was written, as the refresh found no day to do.
-    expect(await words()).toBe(0);
-    // A day marked again is refreshed.
-    await db.transaction((tx) =>
-      markSummaryDays(tx, organization.id, [{ projectId: project.id, day: days[0] }]),
-    );
-    await refreshTaskDays({ organizationId: organization.id, projectId: project.id, days });
-    expect(await words()).toBe(5);
+    await refreshPendingSummary({ organizationIds: [organization.id] });
+    expect(await summaryWords(task.id)).toBe(5);
   });
 });
 

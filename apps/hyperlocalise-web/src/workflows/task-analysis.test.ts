@@ -19,7 +19,6 @@ const steps = vi.hoisted(() => ({
       days: string[];
     }>
   >(),
-  refreshTaskDaysStep: vi.fn<(input: unknown) => Promise<void>>(),
   setTaskAnalysisStatusStep: vi.fn<(input: unknown) => Promise<void>>(),
 }));
 
@@ -41,12 +40,11 @@ const recorded = (day: string) => Promise.resolve({ strings: 2, days: [day] });
 
 beforeEach(() => {
   for (const step of Object.values(steps)) step.mockReset();
-  steps.refreshTaskDaysStep.mockResolvedValue(undefined);
   steps.setTaskAnalysisStatusStep.mockResolvedValue(undefined);
 });
 
 describe("taskAnalysisWorkflow", () => {
-  it("records each language, refreshes the task's days once, and marks the analysis done", async () => {
+  it("records each language and marks the analysis done", async () => {
     steps.analyseTaskLanguageStep
       .mockReturnValueOnce(recorded("2026-06-01"))
       .mockReturnValueOnce(recorded("2026-06-01"));
@@ -55,11 +53,6 @@ describe("taskAnalysisWorkflow", () => {
       "fr-FR",
       "de-DE",
     ]);
-    expect(steps.refreshTaskDaysStep).toHaveBeenCalledWith({
-      organizationId: "org_1",
-      projectId: "project_1",
-      days: ["2026-06-01"],
-    });
     expect(steps.setTaskAnalysisStatusStep).toHaveBeenCalledWith({
       ...state,
       status: "done",
@@ -96,25 +89,11 @@ describe("taskAnalysisWorkflow", () => {
     await expect(taskAnalysisWorkflow(input)).rejects.toThrow("connection reset");
     // No recording without bands: strings without a band are priced as new work, and that stays.
     expect(steps.analyseTaskLanguageStep).toHaveBeenCalledTimes(2);
-    expect(steps.refreshTaskDaysStep).not.toHaveBeenCalled();
     expect(steps.setTaskAnalysisStatusStep).toHaveBeenCalledWith({
       ...state,
       status: "failed",
       strings: 2,
       error: "connection reset",
-    });
-  });
-
-  it("marks the analysis done, with the error, when the summary stays busy: the scheduled run refreshes the days", async () => {
-    steps.analyseTaskLanguageStep.mockReturnValue(recorded("2026-06-01"));
-    steps.refreshTaskDaysStep.mockRejectedValue(new Error("reporting_summary_busy"));
-    await expect(taskAnalysisWorkflow(input)).resolves.toEqual({ strings: 2 });
-    expect(steps.setTaskAnalysisStatusStep).toHaveBeenCalledWith({
-      ...state,
-      status: "done",
-      incomplete: false,
-      strings: 2,
-      error: "reporting_summary_busy",
     });
   });
 });

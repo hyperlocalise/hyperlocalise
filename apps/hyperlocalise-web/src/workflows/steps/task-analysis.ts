@@ -10,8 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { RetryableError } from "workflow";
-
 import type { ReportStep, TaskAnalysisStatus } from "@/lib/reporting/report-units";
 import type { TaskLanguageAnalysisInput } from "@/lib/reporting/task-analysis";
 
@@ -26,31 +24,6 @@ export async function analyseTaskLanguageStep(input: TaskLanguageAnalysisInput) 
   const { analyseTaskLanguage } = await import("@/lib/reporting/task-analysis");
   return analyseTaskLanguage(input);
 }
-
-/** How long to wait before trying again while a scheduled run holds the task's project. */
-const SUMMARY_BUSY_RETRY_AFTER = "30s";
-
-/**
- * Brings the task's days in the summary up to date, so its strings show without waiting for the
- * scheduled run. Its own step, so a retry while that run holds the project reads no memory again,
- * and it is retried for some minutes: a scheduled run holds a large project for seconds.
- */
-export async function refreshTaskDaysStep(input: {
-  organizationId: string;
-  projectId: string;
-  days: string[];
-}) {
-  "use step";
-  const { refreshTaskDays } = await import("@/lib/reporting/task-analysis");
-  try {
-    await refreshTaskDays(input);
-  } catch (error) {
-    if (error instanceof Error && error.message === "reporting_summary_busy")
-      throw new RetryableError(error.message, { retryAfter: SUMMARY_BUSY_RETRY_AFTER });
-    throw error;
-  }
-}
-refreshTaskDaysStep.maxRetries = 10;
 
 /** Records how the task's analysis ended, for its Report tab. */
 export async function setTaskAnalysisStatusStep(input: {
