@@ -65,6 +65,7 @@ import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
@@ -156,6 +157,9 @@ import {
   useProjectSpellcheckDictionary,
 } from "./spellcheck-dictionary-context";
 import { useCatScanFindings } from "./use-cat-scan-findings";
+import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
+import { qaMqmAnnotationBody, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
+import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
 import {
   useContentEditorMutations,
   type ContentEditorSegmentFileIdentity,
@@ -178,6 +182,15 @@ function initialTargetLocale(targetLocales: string[], highlightLocale: string | 
 
 function toServerQueueFilterForExport(filter: ContentEditorQueueFilter) {
   return isServerQueueFilter(filter) ? filter : "all";
+}
+
+/** The message for a refused MQM error: why the latest scan cannot take it, or a retry hint. */
+function mqmErrorFailureMessage(error: unknown) {
+  const code = error instanceof GoSvcClientError ? error.code : null;
+  if (code === "qa_scan_not_found") return mqmErrorSectionMessages.scanNotFound;
+  if (code === "qa_scan_not_scored") return mqmErrorSectionMessages.scanNotScored;
+  if (code === "qa_segment_not_scanned") return mqmErrorSectionMessages.segmentNotScanned;
+  return qaMqmMessages.annotateFailed;
 }
 
 export function ProjectFileContentEditorWorkspace({
@@ -209,6 +222,7 @@ export function ProjectFileContentEditorWorkspace({
   adaptiveWorkspaceEnabled = false,
   taskScoped = false,
   taskAiSuggestionAllowed = false,
+  canReviewQaFindings = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -245,6 +259,8 @@ export function ProjectFileContentEditorWorkspace({
   taskScoped?: boolean;
   /** For someone here through a task: whether their role runs AI actions. */
   taskAiSuggestionAllowed?: boolean;
+  /** Whether the person's role may review QA findings and mark MQM errors. */
+  canReviewQaFindings?: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -1311,6 +1327,59 @@ export function ProjectFileContentEditorWorkspace({
     [canEditKeyDetails, contentEditorFile, isGrouped, isSavingKeyDetails, setDesignUrl, setTags],
   );
 
+  const canMarkMqmErrors =
+    isNativeProject &&
+    !taskScoped &&
+    canReviewQaFindings &&
+    qaPolicyQuery.data?.settings.scoring?.enabled === true;
+  const handleMarkMqmError = useCallback(
+    async (segmentId: string, values: QaMqmFormValues) => {
+      const segment = contentEditorFile?.segments.find(
+        (item) => item.externalStringId === segmentId,
+      );
+      const translationKeyId = segment
+        ? resolveCatLinkedIssueTranslationKeyId({
+            isNativeProject,
+            segmentId,
+            contentKind: segment.contentKind,
+          })
+        : null;
+      if (!translationKeyId) {
+        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.segmentNotFound));
+        throw new Error("segment_not_found");
+      }
+      try {
+        await goSvcClient.qaReport.project.annotateTranslation(organizationSlug, projectId, {
+          translationKeyId,
+          targetLocale,
+          ...qaMqmAnnotationBody(values),
+        });
+      } catch (error) {
+        toast.error(intl.formatMessage(mqmErrorFailureMessage(error)));
+        throw error;
+      }
+      toast.success(intl.formatMessage(qaMqmMessages.errorAdded));
+      await Promise.all(
+        [
+          "project-qa-reports",
+          "workspace-qa-findings",
+          "workspace-qa-reports",
+          "cat-qa-scan-findings",
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key, organizationSlug] })),
+      );
+    },
+    [
+      contentEditorFile?.segments,
+      goSvcClient,
+      intl,
+      isNativeProject,
+      organizationSlug,
+      projectId,
+      queryClient,
+      targetLocale,
+    ],
+  );
+
   const handleAddToIssueSheet = useCallback(
     async (segmentId: string) => {
       const segment = contentEditorFile?.segments.find(
@@ -2018,6 +2087,7 @@ export function ProjectFileContentEditorWorkspace({
                               onSaveDraft: isNativeProject ? handleSaveDraft : undefined,
                               onAddComment: handleAddComment,
                               onAddToIssueSheet: taskScoped ? undefined : handleAddToIssueSheet,
+                              onMarkMqmError: canMarkMqmErrors ? handleMarkMqmError : undefined,
                               onResolveComment:
                                 contentEditorFile?.provider?.kind === "crowdin"
                                   ? handleResolveComment

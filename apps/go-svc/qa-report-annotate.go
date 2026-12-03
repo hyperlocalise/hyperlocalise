@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -80,8 +81,37 @@ type qaAnnotationBody struct {
 	Comment   string `json:"comment"`
 }
 
+// markedTokens checks the comment and reads the marked span of target. The
+// span is in UTF-16 offsets of the translation, as the browser counts. It returns the related
+// tokens to store: the marked text, or none.
+func (body *qaAnnotationBody) markedTokens(target string) ([]byte, []string, error) {
+	body.Comment = strings.TrimSpace(body.Comment)
+	if utf8.RuneCountInString(body.Comment) > qaAnnotationCommentLimit {
+		return nil, nil, qaReportFailure(400, "invalid_qa_annotation", "Keep the comment under 1000 characters")
+	}
+	if (body.SpanStart == nil) != (body.SpanEnd == nil) {
+		return nil, nil, qaReportFailure(400, "invalid_qa_annotation", "Mark a span with both a start and an end")
+	}
+	marked := ""
+	if body.SpanStart != nil {
+		marked = qaUTF16Slice(target, *body.SpanStart, *body.SpanEnd)
+		if marked == "" {
+			return nil, nil, qaReportFailure(400, "invalid_qa_annotation", "The marked text is not in the translation")
+		}
+	}
+	relatedTokens := []string{}
+	if strings.TrimSpace(marked) != "" {
+		relatedTokens = append(relatedTokens, marked)
+	}
+	tokens, err := json.Marshal(relatedTokens)
+	if err != nil {
+		return nil, nil, err
+	}
+	return tokens, relatedTokens, nil
+}
+
 // annotateFindingHandler adds an MQM error a reviewer marked by hand to the segment of an
-// existing finding. The span is in UTF-16 offsets of the translation, as the browser counts.
+// existing finding.
 func (api *qaReportAPI) annotateFindingHandler(r *http.Request, actor qaReportActor) (any, int, error) {
 	if !actor.canPromoteFindings() {
 		return nil, 0, qaReportFailure(403, "forbidden", "You cannot review findings")
@@ -93,30 +123,12 @@ func (api *qaReportAPI) annotateFindingHandler(r *http.Request, actor qaReportAc
 	if err := body.validate(); err != nil {
 		return nil, 0, err
 	}
-	body.Comment = strings.TrimSpace(body.Comment)
-	if utf8.RuneCountInString(body.Comment) > qaAnnotationCommentLimit {
-		return nil, 0, qaReportFailure(400, "invalid_qa_annotation", "Keep the comment under 1000 characters")
-	}
 	ctx := r.Context()
 	anchor, err := api.loadReviewableFinding(ctx, actor, r.PathValue("findingId"))
 	if err != nil {
 		return nil, 0, err
 	}
-	marked := ""
-	if (body.SpanStart == nil) != (body.SpanEnd == nil) {
-		return nil, 0, qaReportFailure(400, "invalid_qa_annotation", "Mark a span with both a start and an end")
-	}
-	if body.SpanStart != nil {
-		marked = qaUTF16Slice(anchor.TargetText, *body.SpanStart, *body.SpanEnd)
-		if marked == "" {
-			return nil, 0, qaReportFailure(400, "invalid_qa_annotation", "The marked text is not in the translation")
-		}
-	}
-	relatedTokens := []string{}
-	if strings.TrimSpace(marked) != "" {
-		relatedTokens = append(relatedTokens, marked)
-	}
-	tokens, err := json.Marshal(relatedTokens)
+	tokens, relatedTokens, err := body.markedTokens(anchor.TargetText)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -143,20 +155,153 @@ func (api *qaReportAPI) annotateFindingHandler(r *http.Request, actor qaReportAc
 	if err != nil {
 		return nil, 0, err
 	}
-	runIDs := []uuid.UUID{anchor.RunID}
+	if err := commitQaAnnotation(ctx, tx, actor.organizationID, anchor.RunID); err != nil {
+		return nil, 0, err
+	}
+	return qaAnnotationResponse(id, anchor.RunID, body, relatedTokens), 201, nil
+}
+
+func commitQaAnnotation(ctx context.Context, tx pgx.Tx, organizationID string, runID uuid.UUID) error {
+	runIDs := []uuid.UUID{runID}
 	if err := refreshQaRunCounts(ctx, tx, runIDs); err != nil {
-		return nil, 0, err
+		return err
 	}
-	if err := rescoreQaRuns(ctx, tx, actor.organizationID, runIDs); err != nil {
-		return nil, 0, err
+	if err := rescoreQaRuns(ctx, tx, organizationID, runIDs); err != nil {
+		return err
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, 0, err
-	}
+	return tx.Commit(ctx)
+}
+
+func qaAnnotationResponse(id string, runID uuid.UUID, body qaAnnotationBody, relatedTokens []string) map[string]any {
 	return map[string]any{"finding": map[string]any{
-		"id": id, "runId": anchor.RunID.String(), "checkType": qaReviewerAnnotationCheckType,
+		"id": id, "runId": runID.String(), "checkType": qaReviewerAnnotationCheckType,
 		"severity": qaLegacySeverity(body.Severity), "message": body.Comment, "relatedTokens": relatedTokens,
-	}}, 201, nil
+	}}
+}
+
+type qaTranslationAnnotationBody struct {
+	qaAnnotationBody
+	TranslationKeyID string `json:"translationKeyId"`
+	TargetLocale     string `json:"targetLocale"`
+}
+
+// qaUntranslatedCheckTypes flag a segment the scan found untranslated, which its score leaves
+// out of the word count.
+var qaUntranslatedCheckTypes = []string{"not_localized", "whitespace_only"}
+
+// annotateTranslationHandler adds an MQM error a reviewer marked on a translation that may have
+// no finding, to the project's latest successful scored project-wide scan. Source and target
+// text come from the current translation.
+//
+// The score divides penalties by the source words of the translated segments the scan
+// counted, so the segment must be one of them: a visible key in a scored locale, translated
+// when the scan started (key and translation existed then and the scan did not flag it
+// untranslated). A segment added since needs a new scan.
+func (api *qaReportAPI) annotateTranslationHandler(r *http.Request, actor qaReportActor) (any, int, error) {
+	if !actor.canPromoteFindings() {
+		return nil, 0, qaReportFailure(403, "forbidden", "You cannot review findings")
+	}
+	var body qaTranslationAnnotationBody
+	if err := readQaReportBody(r, &body); err != nil {
+		return nil, 0, err
+	}
+	if err := body.validate(); err != nil {
+		return nil, 0, err
+	}
+	notFound := qaReportFailure(404, "qa_translation_not_found", "Translation not found")
+	keyID, err := uuid.Parse(body.TranslationKeyID)
+	body.TargetLocale = strings.TrimSpace(body.TargetLocale)
+	if err != nil || body.TargetLocale == "" {
+		return nil, 0, notFound
+	}
+	ctx := r.Context()
+	project, err := api.withOwnedProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	var runID uuid.UUID
+	var runCreatedAt time.Time
+	var rawQuality []byte
+	err = api.pool.QueryRow(ctx, `select id, created_at, summary->'quality' from translation_qa_runs
+        where organization_id = $1 and project_id = $2 and status = 'succeeded' and `+qaProjectWideRunSQL+`
+        order by completed_at desc nulls last, created_at desc limit 1`,
+		actor.organizationID, project.ID).Scan(&runID, &runCreatedAt, &rawQuality)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, qaReportFailure(409, "qa_scan_not_found", "Run a QA scan of the whole project first")
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	var quality qaQuality
+	if len(rawQuality) == 0 || json.Unmarshal(rawQuality, &quality) != nil {
+		return nil, 0, qaReportFailure(409, "qa_scan_not_scored", "The latest QA scan has no score. Turn on Score scans and run a new scan")
+	}
+	if _, ok := quality.ByLocale[body.TargetLocale]; !ok {
+		return nil, 0, qaReportFailure(409, "qa_segment_not_scanned", "The latest QA scan did not score this language")
+	}
+
+	var translationID uuid.UUID
+	var key, sourceText, targetText string
+	var sourcePath *string
+	var keyCreatedAt, translationCreatedAt time.Time
+	err = api.pool.QueryRow(ctx, `select t.id, k.key, f.source_path, k.source_text, t.text,
+            k.created_at, t.created_at
+        from project_translation_keys k
+        join project_translations t on t.translation_key_id = k.id and t.organization_id = k.organization_id
+            and t.target_locale = $4
+        left join repository_source_files f on f.id = k.repository_source_file_id
+        where k.organization_id = $1 and k.project_id = $2 and k.id = $3 and not k.is_hidden`,
+		actor.organizationID, project.ID, keyID, body.TargetLocale).Scan(
+		&translationID, &key, &sourcePath, &sourceText, &targetText, &keyCreatedAt, &translationCreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, notFound
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	if strings.TrimSpace(targetText) == "" {
+		return nil, 0, qaReportFailure(400, "invalid_qa_annotation", "Mark errors on a translated string")
+	}
+	var flaggedUntranslated bool
+	if err := api.pool.QueryRow(ctx, `select exists (select 1 from translation_qa_findings
+            where run_id = $1 and translation_key_id = $2 and target_locale = $3 and check_type = any($4))`,
+		runID, keyID, body.TargetLocale, qaUntranslatedCheckTypes).Scan(&flaggedUntranslated); err != nil {
+		return nil, 0, err
+	}
+	if flaggedUntranslated || keyCreatedAt.After(runCreatedAt) || translationCreatedAt.After(runCreatedAt) {
+		return nil, 0, qaReportFailure(409, "qa_segment_not_scanned", "This translation was added after the latest QA scan. Run a new scan to mark errors on it")
+	}
+	tokens, relatedTokens, err := body.markedTokens(targetText)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var id string
+	err = tx.QueryRow(ctx, `insert into translation_qa_findings (
+            run_id, organization_id, project_id, translation_key_id, translation_id, source_path, key,
+            target_locale, check_type, severity, category, message, related_tokens, source_text,
+            target_text, origin, mqm_dimension, mqm_subcategory, mqm_severity, span_start, span_end,
+            classified_by_user_id, classified_at)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'mqm', $11, $12::jsonb, $13, $14, 'reviewer',
+            $15, $16, $17, $18, $19, $20, now())
+        returning id::text`,
+		runID, actor.organizationID, project.ID, keyID, translationID, sourcePath, key, body.TargetLocale,
+		qaReviewerAnnotationCheckType, qaLegacySeverity(body.Severity), body.Comment, tokens, sourceText,
+		targetText, body.Dimension, qaOptionalString(body.Subcategory), body.Severity, body.SpanStart,
+		body.SpanEnd, actor.userID).Scan(&id)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := commitQaAnnotation(ctx, tx, actor.organizationID, runID); err != nil {
+		return nil, 0, err
+	}
+	return qaAnnotationResponse(id, runID, body.qaAnnotationBody, relatedTokens), 201, nil
 }
 
 type qaClassificationBody struct {

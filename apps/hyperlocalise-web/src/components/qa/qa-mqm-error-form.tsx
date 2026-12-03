@@ -57,6 +57,19 @@ export type QaMqmFormValues = {
 
 const NO_SUBCATEGORY = "none";
 
+/** The go-svc annotation body for a marked error: the span only when one was marked. */
+export function qaMqmAnnotationBody(values: QaMqmFormValues) {
+  return {
+    dimension: values.dimension,
+    subcategory: values.subcategory,
+    severity: values.severity,
+    ...(values.spanStart != null && values.spanEnd != null
+      ? { spanStart: values.spanStart, spanEnd: values.spanEnd }
+      : {}),
+    comment: values.comment,
+  };
+}
+
 export function mqmDimensionLabel(dimension: MqmDimension, intl: IntlShape) {
   return intl.formatMessage(dimensionMessages[dimension]);
 }

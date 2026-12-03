@@ -111,6 +111,7 @@ async function ProjectFileContentEditorPageLoader({
       branch={parsedSearchParams.branch}
       sourcePaths={parsedSearchParams.sourcePaths}
       canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
+      canReviewQaFindings={hasCapability(auth.membership.role, "write_back:translation")}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
     />
   );

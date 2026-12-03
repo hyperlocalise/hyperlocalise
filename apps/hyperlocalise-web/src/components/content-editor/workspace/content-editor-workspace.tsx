@@ -963,6 +963,11 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           onExplainGuideline={
             explainGuideline ? (check) => explainGuideline(editorSegment.id, check) : undefined
           }
+          onMarkMqmError={
+            review.onMarkMqmError
+              ? (values) => review.onMarkMqmError!(editorSegment.id, values)
+              : undefined
+          }
           onApprove={() => void review.onApprove(editorSegment.id, editorSegment.targetText)}
           onSaveDraft={
             review.onSaveDraft
