@@ -25,6 +25,16 @@ const mocks = vi.hoisted(() => ({
   listAccessibleGitLabProjects: vi.fn(),
   withPublicHttpFetch: vi.fn(),
   assertProviderUrlResolvable: vi.fn(async () => undefined),
+  enqueueIntegrationConnectedActivity: vi.fn(async () => undefined),
+  enqueueIntegrationCredentialRotatedActivity: vi.fn(async () => undefined),
+  enqueueIntegrationDisconnectedActivity: vi.fn(async () => undefined),
+}));
+
+vi.mock("@/lib/activity-log/integration-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/integration-events")>()),
+  enqueueIntegrationConnectedActivity: mocks.enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity: mocks.enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity: mocks.enqueueIntegrationDisconnectedActivity,
 }));
 
 vi.mock("@/lib/security/public-http-fetch", async (importOriginal) => ({
@@ -279,6 +289,16 @@ describe("gitlabRoutes", () => {
         { headers },
       );
       expect(removed.status).toBe(204);
+
+      const gitlabEvent = (connectionId: string) =>
+        expect.objectContaining({ connectionId, integrationKind: "gitlab" });
+      expect(mocks.enqueueIntegrationConnectedActivity).toHaveBeenCalledWith(gitlabEvent(secondId));
+      expect(mocks.enqueueIntegrationCredentialRotatedActivity).toHaveBeenCalledWith(
+        gitlabEvent(firstId),
+      );
+      expect(mocks.enqueueIntegrationDisconnectedActivity).toHaveBeenCalledWith(
+        gitlabEvent(secondId),
+      );
       expect(await removed.text()).toBe("");
       const after = await gitlab.connection.$get({ param }, { headers });
       expect(await after.json()).toMatchObject({ gitlabConnection: { id: firstId } });

@@ -16,6 +16,12 @@ import { eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+// Activity events go to SQS; keep route tests off the network.
+vi.mock("@/lib/activity-log/configuration-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/configuration-events")>()),
+  enqueueConfigurationActivity: vi.fn(async () => undefined),
+}));
+
 import { app } from "@/api/app";
 import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
