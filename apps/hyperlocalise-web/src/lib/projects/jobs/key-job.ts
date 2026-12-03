@@ -81,19 +81,23 @@ export function keyJobBranch(inputPayload: unknown) {
   return resolvedProjectBranchName(typeof branch === "string" ? branch : null);
 }
 
-/** The project files (`repository_source_files`) that stored files are versions of. */
+/** The project files (`repository_source_files`) that stored files are versions of on one branch. */
 function projectFilesOfStoredFiles(
   input: { organizationId: string; projectId: string },
   storedFileIds: string[],
+  branchName: string,
 ) {
   const versions = schema.repositorySourceFileVersions;
+  const files = schema.repositorySourceFiles;
   return db
     .selectDistinct({ id: versions.repositorySourceFileId })
     .from(versions)
+    .innerJoin(files, eq(files.id, versions.repositorySourceFileId))
     .where(
       and(
         eq(versions.organizationId, input.organizationId),
         eq(versions.projectId, input.projectId),
+        eq(files.branchName, branchName),
         inArray(versions.storedFileId, storedFileIds),
       ),
     );
@@ -126,9 +130,10 @@ function stringNeedsWorkIn(locales: string[], needing: KeyJobNeeding) {
  * are left out, as translation jobs skip them, and so are strings in no file.
  *
  * Every branch has its own copy of a file's strings, and the content editor shows one branch at
- * a time, so a key job holds strings of one branch. Keys and tags are matched on the asked
- * branch (the default branch when none is given). Picked string ids already name their branch:
- * they must all be on one, and the job records it.
+ * a time, so a key job holds strings of one branch. Keys, tags, and picked files are matched on
+ * the asked branch (the default branch when none is given). A stored file id is shared by clone
+ * versions, so it does not name a branch on its own. Picked string ids already name their
+ * branch: they must all be on one, and the job records it.
  */
 export async function insertKeyJobKeys(
   tx: DatabaseTransaction,
@@ -147,9 +152,9 @@ export async function insertKeyJobKeys(
   const askedBranch = input.selection.branch
     ? resolvedProjectBranchName(input.selection.branch)
     : null;
-  // Picked strings and picked files already name their branch.
-  const branchFilter =
-    askedBranch ?? (stringIds || sourceFileIds ? null : DEFAULT_PROJECT_BRANCH_NAME);
+  // Picked string ids already name their branch. Picked files share a blob across version
+  // branches, so match the asked branch (default: main), same as keys and tags.
+  const branchFilter = askedBranch ?? (stringIds ? null : DEFAULT_PROJECT_BRANCH_NAME);
   const rows = await tx
     .select({ id: keys.id, branchName: keys.branchName })
     .from(keys)
@@ -165,7 +170,14 @@ export async function insertKeyJobKeys(
         keyNames ? inArray(keys.key, keyNames) : undefined,
         tags ? arrayContains(keys.tags, tags) : undefined,
         sourceFileIds
-          ? inArray(keys.repositorySourceFileId, projectFilesOfStoredFiles(input, sourceFileIds))
+          ? inArray(
+              keys.repositorySourceFileId,
+              projectFilesOfStoredFiles(
+                input,
+                sourceFileIds,
+                branchFilter ?? DEFAULT_PROJECT_BRANCH_NAME,
+              ),
+            )
           : undefined,
         sourceFileIds && needing
           ? stringNeedsWorkIn(input.selection.targetLocales, needing)

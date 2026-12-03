@@ -547,6 +547,113 @@ describe("project job create", () => {
     );
   });
 
+  it("creates a key job from a stored file on the asked branch when a clone shares the blob", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const storedFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "en.json",
+      contentType: "application/json",
+    });
+    const [mainFile, cloneFile] = await db
+      .insert(schema.repositorySourceFiles)
+      .values([
+        { organizationId: organization.id, projectId: project.id, sourcePath: "en.json" },
+        {
+          organizationId: organization.id,
+          projectId: project.id,
+          sourcePath: "en.json",
+          branchName: "feature-checkout",
+        },
+      ])
+      .returning({ id: schema.repositorySourceFiles.id });
+    await db.insert(schema.repositorySourceFileVersions).values([
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: mainFile!.id,
+        sourcePath: "en.json",
+        storedFileId: storedFile.id,
+      },
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: cloneFile!.id,
+        sourcePath: "en.json",
+        storedFileId: storedFile.id,
+      },
+    ]);
+    const [onMain, onClone] = await db
+      .insert(schema.projectTranslationKeys)
+      .values([
+        {
+          organizationId: organization.id,
+          projectId: project.id,
+          repositorySourceFileId: mainFile!.id,
+          key: "cta.buy",
+          sourceText: "Buy",
+          normalizedSourceText: "buy",
+        },
+        {
+          organizationId: organization.id,
+          projectId: project.id,
+          repositorySourceFileId: cloneFile!.id,
+          branchName: "feature-checkout",
+          key: "cta.buy",
+          sourceText: "Buy",
+          normalizedSourceText: "buy",
+        },
+      ])
+      .returning({ id: schema.projectTranslationKeys.id });
+    const param = {
+      organizationSlug: identity.organization.slug ?? "missing-slug",
+      projectId: project.id,
+    };
+    const create = (keysInput: Record<string, unknown>) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param,
+          json: {
+            type: "keys",
+            title: "Untranslated",
+            keysInput: {
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+              sourceFileIds: [storedFile.id],
+              needing: "translation",
+              ...keysInput,
+            },
+          } as never,
+        },
+        { headers },
+      );
+    const linked = async (response: Response) => {
+      const body = (await response.json()) as { job: { id: string } };
+      const rows = await db
+        .select({ id: schema.translationJobKeys.translationKeyId })
+        .from(schema.translationJobKeys)
+        .where(eq(schema.translationJobKeys.jobId, body.job.id));
+      return { jobId: body.job.id, ids: rows.map((row) => row.id) };
+    };
+
+    // Jobs → New job lists main files and omits branch. A clone of the same blob must not 400.
+    const onDefaultBranch = await create({});
+    expect(onDefaultBranch.status).toBe(201);
+    const defaultJob = await linked(onDefaultBranch);
+    expect(defaultJob.ids).toEqual([onMain!.id]);
+
+    const onCloneBranch = await create({ branch: "feature-checkout" });
+    expect(onCloneBranch.status).toBe(201);
+    const cloneJob = await linked(onCloneBranch);
+    expect(cloneJob.ids).toEqual([onClone!.id]);
+    const [clonePayload] = await db
+      .select({ inputPayload: schema.jobs.inputPayload })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, cloneJob.jobId));
+    expect(clonePayload?.inputPayload).toMatchObject({ branch: "feature-checkout" });
+  });
+
   it("creates a proofread job that waits for the job it comes after", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);
