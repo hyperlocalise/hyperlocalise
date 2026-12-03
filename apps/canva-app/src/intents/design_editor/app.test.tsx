@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { App } from "./app";
 import * as designContent from "./design-content";
+import { FEATURE_FLAGS } from "./features";
 import { loadSettings } from "./settings";
 import type {
   AppSettings,
@@ -182,6 +183,7 @@ function applied(overrides: Partial<ApplyResult> = {}): ApplyResult {
     alreadyApplied: 0,
     skipped: 0,
     untranslated: 0,
+    resetToSource: 0,
     pagesNeedingUpload: [],
     appliedPageIndices: [0],
     ...overrides,
@@ -215,8 +217,6 @@ vi.mock("./settings", async (importOriginal) => {
 });
 
 vi.mock("./hyperlocalise-client", () => ({
-  createCanvaClaim: vi.fn(),
-  pollCanvaClaim: vi.fn(),
   fetchCanvaSession: vi.fn(),
   bindCanvaProject: vi.fn(),
   collectCanvaDesign: vi.fn(),
@@ -229,7 +229,6 @@ vi.mock("./hyperlocalise-client", () => ({
   getHyperlocaliseAccessToken: vi.fn(async () => "hl_test_access"),
   requestHyperlocaliseAuthorization: vi.fn(),
   deauthorizeHyperlocalise: vi.fn(),
-  buildCanvaJobUrl: vi.fn(() => null),
   buildCanvaProjectUrl: vi.fn((input: { organizationSlug: string; projectId: string }) =>
     input.organizationSlug && input.projectId
       ? `https://app.example.test/org/${input.organizationSlug}/projects/${input.projectId}`
@@ -250,6 +249,7 @@ describe("Hyperlocalise Canva app", () => {
     ]);
     vi.mocked(getDesignToken).mockResolvedValue({ token: "design-token" });
     vi.mocked(loadSettings).mockReturnValue(emptySettings());
+    FEATURE_FLAGS.aiTranslation = false;
   });
 
   afterEach(() => {
@@ -298,10 +298,11 @@ describe("Hyperlocalise Canva app", () => {
 
     await waitFor(() => {
       expect(result.getByRole("button", { name: "Upload" })).toBeTruthy();
-      expect(result.getByText("Pages to translate")).toBeTruthy();
+      expect(result.getByText("Pages")).toBeTruthy();
     });
 
-    expect(result.getByText("Translate to")).toBeTruthy();
+    expect(result.getByText("Language")).toBeTruthy();
+    expect(result.getByText("Original language: English (en-US)")).toBeTruthy();
     expect(result.getByText("Project: Marketing")).toBeTruthy();
     expect(result.getByText("Change")).toBeTruthy();
     expect(result.getByText("Switch Account")).toBeTruthy();
@@ -310,7 +311,8 @@ describe("Hyperlocalise Canva app", () => {
     expect(result.getByRole("button", { name: "Apply" }).getAttribute("aria-disabled")).toBe(
       "true",
     );
-    expect(result.getByRole("button", { name: "Translate" })).toBeTruthy();
+    // AI translation is hidden for now.
+    expect(result.queryByRole("button", { name: "Translate" })).toBeNull();
     expect(result.getByRole("button", { name: "Reload languages" })).toBeTruthy();
     expect(result.getByRole("button", { name: "Reload pages" })).toBeTruthy();
     expect(result.getByRole("combobox", { name: "Page 1" })).toBeTruthy();
@@ -637,9 +639,6 @@ describe("Hyperlocalise Canva app", () => {
         "true",
       );
     });
-    expect(
-      result.getByRole("button", { name: "Translate" }).getAttribute("aria-disabled"),
-    ).not.toBe("true");
   });
 
   it("disables Upload when the design is not on the source locale", async () => {
@@ -759,6 +758,7 @@ describe("Hyperlocalise Canva app", () => {
   });
 
   it("disables Translate for unuploaded pages while a target locale is applied", async () => {
+    FEATURE_FLAGS.aiTranslation = true;
     vi.mocked(loadSettings).mockReturnValue(
       connectedSettings({ appliedLocaleByPage: { "0": "fr-FR" } }),
     );
@@ -786,6 +786,7 @@ describe("Hyperlocalise Canva app", () => {
   });
 
   it("uploads unuploaded pages before translating when the source is applied", async () => {
+    FEATURE_FLAGS.aiTranslation = true;
     vi.mocked(loadSettings).mockReturnValue(
       connectedSettings({ appliedLocaleByPage: { "0": "en-US" } }),
     );
@@ -941,6 +942,7 @@ describe("Hyperlocalise Canva app", () => {
   });
 
   it("shows progress while translating", async () => {
+    FEATURE_FLAGS.aiTranslation = true;
     vi.mocked(loadSettings).mockReturnValue(connectedSettings());
     const {
       fetchCanvaSession,
@@ -995,6 +997,7 @@ describe("Hyperlocalise Canva app", () => {
   });
 
   it("translates uploaded pages without collecting again", async () => {
+    FEATURE_FLAGS.aiTranslation = true;
     vi.mocked(loadSettings).mockReturnValue(connectedSettings());
     const {
       fetchCanvaSession,
@@ -1128,6 +1131,84 @@ describe("Hyperlocalise Canva app", () => {
       expect(vi.mocked(fetchCanvaLocaleStatuses).mock.calls.length).toBeGreaterThan(
         statusCallsAfterLoad,
       );
+    });
+  });
+
+  it("keeps the default page selection when the session loads after the pages", async () => {
+    vi.mocked(loadSettings).mockReturnValue(connectedSettings({ selectedPageIndices: [] }));
+    const { fetchCanvaSession, fetchCanvaLocaleStatuses } = await import("./hyperlocalise-client");
+    let resolveSession: ((value: CanvaSession) => void) | undefined;
+    vi.mocked(fetchCanvaSession).mockImplementation(
+      () =>
+        new Promise<CanvaSession>((resolve) => {
+          resolveSession = resolve;
+        }),
+    );
+    vi.mocked(fetchCanvaLocaleStatuses).mockResolvedValue({ locales: [], pages: [] });
+
+    const result = renderInTestProvider(<App />);
+
+    await waitFor(() => {
+      expect(result.getByRole("combobox", { name: "Page 1, Page 2" })).toBeTruthy();
+      expect(resolveSession).toBeDefined();
+    });
+    resolveSession?.(session());
+
+    await waitFor(() => {
+      expect(vi.mocked(fetchCanvaLocaleStatuses)).toHaveBeenCalled();
+    });
+    expect(result.getByRole("combobox", { name: "Page 1, Page 2" })).toBeTruthy();
+  });
+
+  it("explains when the project fails to load", async () => {
+    vi.mocked(loadSettings).mockReturnValue(connectedSettings());
+    const { fetchCanvaSession } = await import("./hyperlocalise-client");
+    vi.mocked(fetchCanvaSession).mockRejectedValue(new Error("Network down"));
+
+    const result = renderInTestProvider(<App />);
+
+    await waitFor(() => {
+      expect(
+        result.getByText(
+          "Couldn't load your project from Hyperlocalise. Reload languages to try again. Network down",
+        ),
+      ).toBeTruthy();
+    });
+  });
+
+  it("notes untranslated boxes after Apply", async () => {
+    vi.mocked(loadSettings).mockReturnValue(connectedSettings());
+    const { fetchCanvaSession, fetchCanvaLocaleStatuses, pullCanvaLocalePages } =
+      await import("./hyperlocalise-client");
+    vi.mocked(fetchCanvaSession).mockResolvedValue(session());
+    vi.mocked(fetchCanvaLocaleStatuses).mockResolvedValue({
+      locales: [readySourceStatus(), readyFrenchStatus()],
+      pages: [],
+    });
+    vi.mocked(pullCanvaLocalePages).mockResolvedValue({
+      locale: "fr-FR",
+      projectId: "project_1",
+      pages: [pullPage()],
+    });
+    vi.mocked(designContent.applyTranslationsToDesign).mockResolvedValue(
+      applied({ untranslated: 2, resetToSource: 1 }),
+    );
+
+    const result = renderInTestProvider(<App />);
+
+    await waitFor(() => {
+      expect(result.getByRole("button", { name: "Apply" }).getAttribute("aria-disabled")).not.toBe(
+        "true",
+      );
+    });
+    fireEvent.click(result.getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => {
+      expect(
+        result.getByText(
+          "Applied French (fr-FR) to 1 page. 2 text boxes have no French (fr-FR) translation yet and show the original.",
+        ),
+      ).toBeTruthy();
     });
   });
 

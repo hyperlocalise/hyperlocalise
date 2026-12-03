@@ -13,7 +13,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  buildCanvaJobUrl,
   buildCanvaProjectUrl,
   CANVA_JOB_POLL_INTERVAL_MS,
   CANVA_JOB_WAIT_TIMEOUT_MS,
@@ -50,16 +49,6 @@ describe("hyperlocalise-client", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-  });
-
-  it("builds a safe Hyperlocalise job URL", () => {
-    expect(
-      buildCanvaJobUrl({
-        organizationSlug: "acme",
-        projectId: "project_1",
-        jobId: "job_1",
-      }),
-    ).toBe("https://app.example.test/org/acme/projects/project_1/jobs/job_1");
   });
 
   it("builds a Hyperlocalise project URL", () => {

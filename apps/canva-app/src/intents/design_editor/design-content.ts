@@ -148,22 +148,44 @@ export function buildApplyTextIndex(entries: CanvaPullEntry[]): Map<string, Canv
   return index;
 }
 
-function applyEntryToRange(range: RichtextRange, entry: CanvaPullEntry, result: ApplyResult): void {
-  if (entry.target == null) {
-    result.untranslated += 1;
-    return;
-  }
-
+/** Writes `text` over the whole box. Returns false when the box already shows it. */
+function writeRangeText(range: RichtextRange, text: string): boolean {
   const plaintext = range.readPlaintext();
-  if (plaintext === entry.target) {
-    result.alreadyApplied += 1;
-    return;
+  if (plaintext === text) {
+    return false;
   }
-
   // One Hyperlocalise string per text box: replace the full plaintext range even when Canva
   // exposes multiple styled runs (e.g. "Buy " + "Now"), so the complete translation is applied.
-  range.replaceText({ index: 0, length: plaintext.length }, entry.target);
-  result.replaced += 1;
+  range.replaceText({ index: 0, length: plaintext.length }, text);
+  return true;
+}
+
+/**
+ * Applies one page's matched boxes. When the page has at least one translation, boxes without
+ * one go back to the source text, so an earlier language never stays behind. A page with no
+ * translations at all is left untouched.
+ */
+function applyPageMatches(
+  matches: Array<{ range: RichtextRange; entry: CanvaPullEntry }>,
+  result: ApplyResult,
+): void {
+  const pageHasTranslation = matches.some(({ entry }) => entry.target != null);
+
+  for (const { range, entry } of matches) {
+    if (entry.target != null) {
+      if (writeRangeText(range, entry.target)) {
+        result.replaced += 1;
+      } else {
+        result.alreadyApplied += 1;
+      }
+      continue;
+    }
+
+    result.untranslated += 1;
+    if (pageHasTranslation && writeRangeText(range, entry.source)) {
+      result.resetToSource += 1;
+    }
+  }
 }
 
 export function buildPageSummaries(pageRefs: PageRef[]): DesignPageInfo[] {
@@ -230,6 +252,7 @@ export async function applyTranslationsToDesign(pages: CanvaPullPage[]): Promise
     alreadyApplied: 0,
     skipped: 0,
     untranslated: 0,
+    resetToSource: 0,
     pagesNeedingUpload: [],
     appliedPageIndices: [],
   };
@@ -262,9 +285,9 @@ export async function applyTranslationsToDesign(pages: CanvaPullPage[]): Promise
           }
 
           const matchedBefore = result.replaced + result.alreadyApplied;
+          const matches: Array<{ range: RichtextRange; entry: CanvaPullEntry }> = [];
           walkTextElements(pageResult.page.elements, (range) => {
-            const plaintext = range.readPlaintext();
-            const norm = normalizeSegmentText(plaintext);
+            const norm = normalizeSegmentText(range.readPlaintext());
             if (!norm) {
               return;
             }
@@ -273,8 +296,9 @@ export async function applyTranslationsToDesign(pages: CanvaPullPage[]): Promise
               result.skipped += 1;
               return;
             }
-            applyEntryToRange(range, entry, result);
+            matches.push({ range, entry });
           });
+          applyPageMatches(matches, result);
           if (result.replaced + result.alreadyApplied > matchedBefore) {
             result.appliedPageIndices.push(pageIndex);
           }
@@ -285,7 +309,7 @@ export async function applyTranslationsToDesign(pages: CanvaPullPage[]): Promise
         }
       }
 
-      if (result.replaced > 0) {
+      if (result.replaced > 0 || result.resetToSource > 0) {
         await session.sync();
       }
     });
