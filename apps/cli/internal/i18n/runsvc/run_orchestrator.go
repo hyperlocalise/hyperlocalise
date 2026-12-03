@@ -316,12 +316,16 @@ func applyPrefilledEntries(
 		if trimmedTargetPath == "" {
 			return nil, 0, nil, fmt.Errorf("prefilled entries: --prefilled-target-path is required for flat entry maps")
 		}
-		filtered, reused, err = applyFlatPrefilledEntries(tasks, staged, flatEntries, trimmedTargetPath)
+		var rejected int
+		filtered, reused, rejected, err = applyFlatPrefilledEntries(tasks, staged, flatEntries, trimmedTargetPath)
 		if err != nil {
 			return nil, 0, nil, err
 		}
 		if reused > 0 {
 			warnings = append(warnings, fmt.Sprintf("prefilled_entries_reused target=%s count=%d", trimmedTargetPath, reused))
+		}
+		if rejected > 0 {
+			warnings = append(warnings, fmt.Sprintf("prefilled_entries_rejected target=%s count=%d", trimmedTargetPath, rejected))
 		}
 		return filtered, reused, warnings, nil
 	}
@@ -331,7 +335,7 @@ func applyPrefilledEntries(
 	return applyLocaleKeyedPrefilledEntries(tasks, staged, byLocale)
 }
 
-func applyFlatPrefilledEntries(tasks []Task, staged map[string]stagedOutput, entries map[string]string, targetPath string) (filtered []Task, reused int, err error) {
+func applyFlatPrefilledEntries(tasks []Task, staged map[string]stagedOutput, entries map[string]string, targetPath string) (filtered []Task, reused, rejected int, err error) {
 	trimmedTargetPath := filepath.Clean(strings.TrimSpace(targetPath))
 	filtered = make([]Task, 0, len(tasks))
 	for _, task := range tasks {
@@ -344,15 +348,23 @@ func applyFlatPrefilledEntries(tasks []Task, staged map[string]stagedOutput, ent
 			filtered = append(filtered, task)
 			continue
 		}
-		if err := stageTaskOutput(staged, task, value, nil); err != nil {
-			return nil, 0, fmt.Errorf("stage prefilled output for %s: %w", taskIdentity(task.TargetPath, task.EntryKey), err)
+		accepted, valid := acceptPrefilledEntry(task, value)
+		if !valid {
+			// Translated like any other task, within this session's limit.
+			filtered = append(filtered, task)
+			rejected++
+			continue
+		}
+		if err := stageTaskOutput(staged, task, accepted, nil); err != nil {
+			return nil, 0, 0, fmt.Errorf("stage prefilled output for %s: %w", taskIdentity(task.TargetPath, task.EntryKey), err)
 		}
 		reused++
 	}
-	return filtered, reused, nil
+	return filtered, reused, rejected, nil
 }
 
 func applyLocaleKeyedPrefilledEntries(tasks []Task, staged map[string]stagedOutput, byLocale map[string]map[string]string) (filtered []Task, reused int, warnings []string, err error) {
+	var rejected int
 	localeKeys := make([]string, 0, len(byLocale))
 	for locale := range byLocale {
 		localeKeys = append(localeKeys, locale)
@@ -373,7 +385,14 @@ func applyLocaleKeyedPrefilledEntries(tasks []Task, staged map[string]stagedOutp
 			filtered = append(filtered, task)
 			continue
 		}
-		if err := stageTaskOutput(staged, task, value, nil); err != nil {
+		accepted, valid := acceptPrefilledEntry(task, value)
+		if !valid {
+			// Translated like any other task, within this session's limit.
+			filtered = append(filtered, task)
+			rejected++
+			continue
+		}
+		if err := stageTaskOutput(staged, task, accepted, nil); err != nil {
 			return nil, 0, nil, fmt.Errorf("stage prefilled output for %s: %w", taskIdentity(task.TargetPath, task.EntryKey), err)
 		}
 		reused++
@@ -390,6 +409,9 @@ func applyLocaleKeyedPrefilledEntries(tasks []Task, staged map[string]stagedOutp
 	}
 	if reused > 0 {
 		warnings = append(warnings, fmt.Sprintf("prefilled_entries_reused_by_locale count=%d locales=%d", reused, len(matchedLocales)))
+	}
+	if rejected > 0 {
+		warnings = append(warnings, fmt.Sprintf("prefilled_entries_rejected_by_locale count=%d", rejected))
 	}
 	return filtered, reused, warnings, nil
 }

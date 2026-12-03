@@ -25,6 +25,22 @@ func acceptTranslatedOutput(task Task, translated string) (string, error) {
 	return accepted, nil
 }
 
+// acceptPrefilledEntry checks a reused translation (translation memory, machine translation or an
+// earlier edit) the way a model's markdown output is checked, before it is staged. Reused values
+// skip the model, so without this a broken one is first caught when the whole file is composed,
+// and the parity retry then retranslates the file's segments. Only markdown is checked: other
+// formats' checks (ICU plural categories, for one) can reject valid human translations.
+func acceptPrefilledEntry(task Task, value string) (string, bool) {
+	if segmentvalidate.KindForSourcePath(task.SourcePath) != segmentvalidate.FormatMarkdown {
+		return value, true
+	}
+	accepted, err := acceptTranslatedOutput(task, value)
+	if err != nil {
+		return "", false
+	}
+	return accepted, true
+}
+
 // validateTranslatedOutput runs all applicable post-translate checks for the task's source path kind.
 //
 //   - Markdown / MDX: cheap single-line-segment block-structure heuristic, then internal HLMDPH sentinel multiset (ICU rules are not applied; see check command). Full composed files still use AST parity at flush.
