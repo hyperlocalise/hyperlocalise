@@ -27,9 +27,10 @@ const (
 )
 
 type irisChatBody struct {
-	Model    string            `json:"model"`
-	Messages []irisChatMessage `json:"messages"`
-	Tools    []irisChatTool    `json:"tools,omitempty"`
+	Model      string            `json:"model"`
+	Messages   []irisChatMessage `json:"messages"`
+	Tools      []irisChatTool    `json:"tools,omitempty"`
+	ToolChoice string            `json:"tool_choice,omitempty"`
 }
 
 type irisChatMessage struct {
@@ -79,6 +80,7 @@ type irisChatStreamRequest struct {
 	GatewayModel string
 	Messages     []map[string]any
 	Tools        []map[string]any
+	ToolChoice   string
 }
 
 type irisChatStreamer interface {
@@ -117,6 +119,10 @@ func (api *irisGenerationAPI) chat(w http.ResponseWriter, r *http.Request) {
 	messages, err := irisChatGatewayMessages(body.Messages)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_input", "message": err.Error()})
+		return
+	}
+	if message, ok := irisChatToolChoiceAccepted(body.ToolChoice); !ok {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_input", "message": message})
 		return
 	}
 	if status, code, message, allowed := api.ensureAIAllowed(r.Context(), scope.OrganizationID); !allowed {
@@ -182,6 +188,7 @@ func (api *irisGenerationAPI) chat(w http.ResponseWriter, r *http.Request) {
 		GatewayModel: irisChatGatewayID,
 		Messages:     messages,
 		Tools:        tools,
+		ToolChoice:   strings.TrimSpace(body.ToolChoice),
 	}, record)
 	// The gateway bills a turn that was stopped or failed after it started,
 	// but reports usage only at the end, so such a turn is charged on an
@@ -303,6 +310,15 @@ func irisChatGatewayMessages(messages []irisChatMessage) ([]map[string]any, erro
 	return out, nil
 }
 
+func irisChatToolChoiceAccepted(choice string) (string, bool) {
+	switch strings.TrimSpace(choice) {
+	case "", "auto", "none", "required":
+		return "", true
+	default:
+		return "unknown tool_choice", false
+	}
+}
+
 func irisChatGatewayTools(tools []irisChatTool) []map[string]any {
 	if len(tools) == 0 {
 		return nil
@@ -358,6 +374,9 @@ func (p *irisGatewayProvider) StreamChat(ctx context.Context, req irisChatStream
 	}
 	if len(req.Tools) > 0 {
 		payload["tools"] = req.Tools
+	}
+	if choice := strings.TrimSpace(req.ToolChoice); choice != "" && len(req.Tools) > 0 {
+		payload["tool_choice"] = choice
 	}
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.baseURL+"/chat/completions", bytes.NewReader(mustJSON(payload)))
 	if err != nil {

@@ -165,6 +165,65 @@ func TestIrisChatRejectsInvalidMessagesBeforeBilling(t *testing.T) {
 	}
 }
 
+func TestIrisChatRejectsUnknownToolChoiceBeforeBilling(t *testing.T) {
+	meter := &stubIrisMeter{features: false, tokens: false}
+	api := irisChatAPI(t, &stubIrisChatStream{reply: "hi"}, meter)
+	rec := irisRequest(api, http.MethodPost, irisTestPath+"/chat", map[string]any{
+		"messages":     []map[string]any{{"role": "user", "content": "hello"}},
+		"tool_choice":  "force",
+		"tools":        []map[string]any{{"type": "function", "function": map[string]any{"name": "capture"}}},
+	})
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	var body map[string]string
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, "invalid_input", body["error"])
+	require.Equal(t, "unknown tool_choice", body["message"])
+	require.Empty(t, meter.tokenTracks)
+}
+
+func TestIrisChatForwardsToolChoiceToGateway(t *testing.T) {
+	meter := &stubIrisMeter{features: true, tokens: true}
+	stream := &stubIrisChatStream{reply: "wrapped", usage: irisChatUsage{InputTokens: 2, OutputTokens: 1}}
+	api := irisChatAPI(t, stream, meter)
+	rec := irisRequest(api, http.MethodPost, irisTestPath+"/chat", map[string]any{
+		"model": irisChatModelID,
+		"messages": []map[string]any{
+			{"role": "user", "content": "summarise"},
+		},
+		"tool_choice": "none",
+		"tools": []map[string]any{
+			{"type": "function", "function": map[string]any{"name": "capture", "description": "Preview"}},
+		},
+	})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "none", stream.request.ToolChoice)
+	require.Len(t, stream.request.Tools, 1)
+}
+
+func TestIrisGatewayStreamChatForwardsToolChoice(t *testing.T) {
+	var payloads []map[string]any
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		payloads = append(payloads, payload)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\n")
+		_, _ = io.WriteString(w, "data: [DONE]\n\n")
+	}))
+	t.Cleanup(server.Close)
+	provider := &irisGatewayProvider{baseURL: server.URL, apiKey: "test-key", httpClient: server.Client()}
+	require.NoError(t, provider.StreamChat(context.Background(), irisChatStreamRequest{
+		GatewayModel: irisChatGatewayID,
+		Messages:     []map[string]any{{"role": "user", "content": "hi"}},
+		Tools:        []map[string]any{{"type": "function", "function": map[string]any{"name": "capture"}}},
+		ToolChoice:   "none",
+	}, func(irisChatStreamEvent) error { return nil }))
+	require.Len(t, payloads, 1)
+	require.Equal(t, "none", payloads[0]["tool_choice"])
+}
+
 func TestIrisChatGatewayMessagesAndTools(t *testing.T) {
 	_, err := irisChatGatewayMessages(nil)
 	require.EqualError(t, err, "messages are required")
