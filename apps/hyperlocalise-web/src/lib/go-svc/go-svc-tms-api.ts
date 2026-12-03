@@ -33,8 +33,67 @@ export type GoSvcTmsUpdateJobBody = {
   assigneeExternalUserIds?: string[];
 };
 
+/** The workspace's active TMS connection, as go-svc reports it. */
+export type GoSvcTmsConnection = {
+  credentialId: string;
+  providerKind: string;
+  displayName: string;
+};
+
+/** A glossary or translation memory in the connected TMS. */
+export type GoSvcTmsLibraryResource = {
+  externalId: string;
+  name: string;
+  sourceLocale: string | null;
+  targetLocales: string[] | null;
+  termCount?: number | null;
+  segmentCount?: number | null;
+};
+
+export type GoSvcTmsImportBody = { credentialId: string; externalId: string };
+
 export class GoSvcTmsApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  listGlossaries(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{
+      connection: GoSvcTmsConnection | null;
+      glossaries: GoSvcTmsLibraryResource[];
+    }>(orgPath(organizationSlug, "tms", "glossaries"), options);
+  }
+
+  listTranslationMemories(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{
+      connection: GoSvcTmsConnection | null;
+      memories: GoSvcTmsLibraryResource[];
+    }>(orgPath(organizationSlug, "tms", "translation-memories"), options);
+  }
+
+  /** Copies a TMS glossary into an existing native glossary, in the background. */
+  importGlossary(
+    organizationSlug: string,
+    glossaryId: string,
+    body: GoSvcTmsImportBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ reportId: string; status: string }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "concepts", "import", "from-tms"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Copies a TMS translation memory into an existing native memory, in the background. */
+  importTranslationMemory(
+    organizationSlug: string,
+    memoryId: string,
+    body: GoSvcTmsImportBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ attemptId: string; status: string }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "import", "from-tms"),
+      { method: "POST", body, ...options },
+    );
+  }
 
   listJobs<T>(
     organizationSlug: string,

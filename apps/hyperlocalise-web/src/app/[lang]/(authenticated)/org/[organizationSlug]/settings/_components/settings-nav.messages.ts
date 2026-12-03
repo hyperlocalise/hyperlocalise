@@ -110,6 +110,11 @@ export const settingsNavMessages = defineMessages({
     id: "lPfrAUX2bp",
     description: "Settings nav item for organization API keys",
   },
+  migration: {
+    defaultMessage: "Migration",
+    id: "UtaHz2xzmS",
+    description: "Settings nav item for moving content from another platform into Hyperlocalise",
+  },
   projectTemplates: {
     defaultMessage: "Project templates",
     id: "MoLG2DoOuG",

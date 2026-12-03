@@ -199,6 +199,10 @@
     "defaultMessage": "Multilingual SEO is sold as a service.",
     "description": "Compare table Smartling cell for search research for each market"
   },
+  "+A4O5PSZKh": {
+    "defaultMessage": "{count, plural, one {and # more project} other {and # more projects}}",
+    "description": "Shown below the review list when more projects are selected than listed"
+  },
   "+A4wJ1M5iF": {
     "defaultMessage": "Which words",
     "description": "Accessible name of the switch between words that arrived and words finished"
@@ -1166,6 +1170,10 @@
   "/DB1faJtU5": {
     "defaultMessage": "more AI assistant sessions",
     "description": "Label under the '5x' customer result on an alternative page"
+  },
+  "/DL89OiIbD": {
+    "defaultMessage": "Bringing translations: {done} of {total}",
+    "description": "Progress text while translations are imported"
   },
   "/DcDBSwhiD": {
     "defaultMessage": "Summary counts and import metadata remain available.",
@@ -2299,6 +2307,10 @@
     "defaultMessage": "Is Jira available now?",
     "description": "Jira integration FAQ about availability"
   },
+  "0TwuOhRzLX": {
+    "defaultMessage": "{source} to {count, plural, one {# language} other {# languages}}",
+    "description": "Summary of a project's source language and target language count"
+  },
   "0TyqYRp5ot": {
     "defaultMessage": "Pricing is a per-word rate on what the AI translates. That's simple, but you pay the platform's rate rather than the model's, and human review is billed separately by your linguists.",
     "description": "Transifex alternative page: reason 2 body"
@@ -2839,6 +2851,10 @@
     "defaultMessage": "What kinds of files can agents use?",
     "description": "Guidelines FAQ question about file types"
   },
+  "11k8ke92lr": {
+    "defaultMessage": "Loading what you can move…",
+    "description": "Loading state while the migration page reads the connected platform"
+  },
   "11wuxnX/XF": {
     "defaultMessage": "Triggers",
     "description": "Triggers section heading in the marketing automation editor mock"
@@ -3350,6 +3366,10 @@
   "1eCICarqN0": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the create job dialog footer"
+  },
+  "1eGtVVgs+k": {
+    "defaultMessage": "{count, plural, one {# segment} other {# segments}}",
+    "description": "Number of segments in a translation memory"
   },
   "1eMnlR8DFD": {
     "defaultMessage": "Which check failed",
@@ -5691,6 +5711,10 @@
     "defaultMessage": "Save draft",
     "description": "Secondary action to save the current translation as a draft"
   },
+  "4FmuBgwAFG": {
+    "defaultMessage": "The move stopped unexpectedly. Try moving it again.",
+    "description": "Why a move failed, when nothing more specific is known"
+  },
   "4GcT6yvYDX": {
     "defaultMessage": "Bitbucket couldn't be reached. Try again or check the connection in Integrations.",
     "description": "Error shown when Bitbucket can't be reached while saving the project sync"
@@ -6702,6 +6726,10 @@
   "5Hth+Ot9Y5": {
     "defaultMessage": "Move value {index} down",
     "description": "Move a Coalesce input later"
+  },
+  "5IGu3N4RNY": {
+    "defaultMessage": "Open Integrations",
+    "description": "Button that opens the integrations settings page"
   },
   "5IldWcgBYw": {
     "defaultMessage": "Which file formats and frameworks do you support?",
@@ -8707,6 +8735,10 @@
     "defaultMessage": "Hyperlocalise researches each market before you write. Domains shows search terms, rankings and AI visibility per market, and the audit checks your live site for cultural and layout misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris rewrites image copy and dubs video without an add-on, and Hyperlab tests a feature in one market first.",
     "description": "Compare page discussion of how Hyperlocalise handles culture, on the Phrase page"
   },
+  "7eI57M39bV": {
+    "defaultMessage": "The connection was removed before the move started.",
+    "description": "Why a move failed: the platform was disconnected"
+  },
   "7eZfUxSh+m": {
     "defaultMessage": "Each item",
     "description": "Workflow loop body connection"
@@ -8786,6 +8818,10 @@
   "7lRnvA2tB9": {
     "defaultMessage": "Sync",
     "description": "Label for the translation memory sync state filter"
+  },
+  "7leloRO9Gs": {
+    "defaultMessage": "Your plan's project limit was reached.",
+    "description": "Why a move failed: the workspace hit its project limit"
   },
   "7lj/bHhabs": {
     "defaultMessage": "Concordance search",
@@ -10271,6 +10307,10 @@
     "defaultMessage": "Latest decision",
     "description": "Knowledge product visual decision panel label"
   },
+  "9KLhykcvtE": {
+    "defaultMessage": "took too long to read",
+    "description": "Reason a file was not moved: reading it timed out"
+  },
   "9KWpst0O1R": {
     "defaultMessage": "Time",
     "description": "Column heading: time spent"
@@ -11110,6 +11150,10 @@
   "AFid22/7fj": {
     "defaultMessage": "Manage provider",
     "description": "Button to open BYOK provider configuration"
+  },
+  "AGD2DuW8Y/": {
+    "defaultMessage": "{count, plural, one {# language} other {# languages}}",
+    "description": "Number of target languages in a project being moved"
   },
   "AGTfsc7LIQ": {
     "defaultMessage": "Failed to resolve issue",
@@ -12022,6 +12066,10 @@
   "BGn+NvicLw": {
     "defaultMessage": "Top-10 rankings",
     "description": "Overview metric for top ten rankings"
+  },
+  "BGnqgc0CWO": {
+    "defaultMessage": "Nothing has been moved yet.",
+    "description": "Shown when no migrations have run"
   },
   "BGzLEF7KOj": {
     "defaultMessage": "Push source files",
@@ -13627,6 +13675,10 @@
     "defaultMessage": "HubSpot push queued",
     "description": "Toast after a HubSpot push automation run is queued"
   },
+  "D3m/M40Gwb": {
+    "defaultMessage": "Select {name}",
+    "description": "Accessible label for a glossary or memory checkbox"
+  },
   "D3oSomBKCv": {
     "defaultMessage": "Hosted words",
     "description": "Lokalise alternative page: Lokalise pricing chip"
@@ -14199,6 +14251,10 @@
     "defaultMessage": "Files are split between {count} people by string count.",
     "description": "Hint shown when several assignees are picked for a native job"
   },
+  "DnQUOGNodV": {
+    "defaultMessage": "Failed",
+    "description": "Status badge for a failed migration"
+  },
   "DngEEdvXi7": {
     "defaultMessage": "iOS and Android app",
     "description": "Lokalise alternative page: migration step 1 visual item label"
@@ -14306,6 +14362,10 @@
   "Dtz2jDuBau": {
     "defaultMessage": "Nothing slips through",
     "description": "localisation-quality-monitoring use case page: scenario › events › #4 › title"
+  },
+  "DtzzlaqjxJ": {
+    "defaultMessage": "Moving",
+    "description": "Status badge for a migration in progress"
   },
   "DuGUFMT/N4": {
     "defaultMessage": "imported queries",
@@ -14582,6 +14642,10 @@
   "ECh2wuwOCJ": {
     "defaultMessage": "Markdown content",
     "description": "Default accessible label for read-only rendered markdown content"
+  },
+  "ECqDZhs2Lo": {
+    "defaultMessage": "could not be copied",
+    "description": "Reason a file or translation was not moved, when nothing more specific is known"
   },
   "ECvp3Us0vA": {
     "defaultMessage": "Loading source files…",
@@ -15123,6 +15187,10 @@
     "defaultMessage": "Week 1",
     "description": "Crowdin alternative page: timeline event 2 time"
   },
+  "EjJvW5KVIb": {
+    "defaultMessage": "Each project becomes a Hyperlocalise project with its files, languages, versions and translations.",
+    "description": "Description of the projects section on the migration page"
+  },
   "Eja7ryRh39": {
     "defaultMessage": "Use headers.X-API-Key or body.fieldName. The value is loaded only during live execution.",
     "description": "Workflow secret binding instructions"
@@ -15286,6 +15354,10 @@
   "EvosppVkdU": {
     "defaultMessage": "Studio plugin, dataset imports, and locale draft writeback.",
     "description": "Sanity integration product description on marketing detail page"
+  },
+  "Ew+tn9qQdR": {
+    "defaultMessage": "Migration",
+    "description": "Title of the workspace migration settings page"
   },
   "Ew6icN4mB3": {
     "defaultMessage": "Previous untranslated string",
@@ -17763,6 +17835,10 @@
     "defaultMessage": "Web chat",
     "description": "AI channel: the public web chat"
   },
+  "HhhXjNsYCt": {
+    "defaultMessage": "Translation memory",
+    "description": "Label for a translation memory row on the migration page"
+  },
   "HhtmIaBPEp": {
     "defaultMessage": "Each repository has its own scripts, and they break when the TMS changes.",
     "description": "localisation-cli-and-api use case page: shift › before › #2"
@@ -18342,6 +18418,10 @@
   "IOmySBLwfP": {
     "defaultMessage": "Retry",
     "description": "Button to retry loading one glossary source"
+  },
+  "IP2khO7AP9": {
+    "defaultMessage": "There are no glossaries or translation memories to move.",
+    "description": "Shown when the connected platform has no glossaries or memories"
   },
   "IR5pE8HjYQ": {
     "defaultMessage": "App",
@@ -19855,6 +19935,10 @@
     "defaultMessage": "Push {count, plural, one {# story} other {# stories}}",
     "description": "Confirm pushing the selected Storyblok stories as field-level translations"
   },
+  "K9NkOV75tR": {
+    "defaultMessage": "{count, plural, one {Moving # project} other {Moving # projects}}. Follow progress below.",
+    "description": "Toast after a project move starts"
+  },
   "K9UI7j8gyt": {
     "defaultMessage": "No. Intercom stays where customers read the help center. Hyperlocalise is where copy is translated, checked, and approved.",
     "description": "Intercom integration FAQ answer about replacement"
@@ -19978,6 +20062,10 @@
   "KHmNU2OTMW": {
     "defaultMessage": "localization",
     "description": "Placeholder for the team slug field"
+  },
+  "KHs82QVOnW": {
+    "defaultMessage": "{count, plural, one {Move # item} other {Move # items}}",
+    "description": "Button that moves the selected glossaries and memories"
   },
   "KJB+hJ9sBt": {
     "defaultMessage": "A checkout test in Japan becomes a win in Korea",
@@ -21042,6 +21130,10 @@
   "LZCFkSSHP6": {
     "defaultMessage": "Source ({locale})",
     "description": "Heading for the source file pane in CAT File view"
+  },
+  "LZNUqCmSDS": {
+    "defaultMessage": "A different platform was connected before the move started.",
+    "description": "Why a move failed: the connection changed"
   },
   "LZxIZH8h0g": {
     "defaultMessage": "Japan",
@@ -22939,6 +23031,10 @@
     "defaultMessage": "Approved",
     "description": "Filter option for approved translations"
   },
+  "Nes7EqOLwY": {
+    "defaultMessage": "Counting files…",
+    "description": "Loading state while the review dialog reads each project"
+  },
   "NesSqnxifw": {
     "defaultMessage": "Add placeholder",
     "description": "Add text template placeholder button"
@@ -23531,6 +23627,10 @@
     "defaultMessage": "Move output {index} up",
     "description": "Move a Sequence output upward"
   },
+  "OLJzdTudEz": {
+    "defaultMessage": "Moving from {name}",
+    "description": "Names the connected platform content is being moved from"
+  },
   "OLKEPlyZiF": {
     "defaultMessage": "Switch workspace",
     "description": "Label above the list of workspaces in the sidebar workspace switcher"
@@ -23614,6 +23714,10 @@
   "OReg6GVERD": {
     "defaultMessage": "Phrase job overdue",
     "description": "Phrase workflow step label"
+  },
+  "ORtiaJkDvj": {
+    "defaultMessage": "could not be read",
+    "description": "Reason a file was not moved: it could not be read into strings"
   },
   "OS+T5iqT3s": {
     "defaultMessage": "Set HYPERLOCALISE_PUBLIC_APP_URL",
@@ -23746,6 +23850,10 @@
   "OawVGF0jzY": {
     "defaultMessage": "Save",
     "description": "Button that saves the project sync settings"
+  },
+  "ObHwjVbUIf": {
+    "defaultMessage": "Review the move",
+    "description": "Title of the dialog that reviews selected projects before moving them"
   },
   "ObS0tdzBTB": {
     "defaultMessage": "Rotate hash",
@@ -23918,6 +24026,10 @@
   "Omjxdb7wIl": {
     "defaultMessage": "Include key paths",
     "description": "Label for JSON key paths to import"
+  },
+  "OmnK79YmuP": {
+    "defaultMessage": "Projects",
+    "description": "Heading of the projects section on the migration page"
   },
   "Onn6EwAIjq": {
     "defaultMessage": "No description",
@@ -24555,6 +24667,10 @@
     "defaultMessage": "Copy from",
     "description": "Label for the branch to clone from"
   },
+  "PVKyg++fvj": {
+    "defaultMessage": "There are no projects to move.",
+    "description": "Shown when the connected platform has no projects"
+  },
   "PVV5kzeiKe": {
     "defaultMessage": "Chat string translation",
     "description": "AI feature: strings the chat assistants translate"
@@ -24754,6 +24870,10 @@
   "Pmd/DH6eoc": {
     "defaultMessage": "Steady voice-over in many languages",
     "description": "Card summary for the ElevenLabs v3 voice model on the pricing page"
+  },
+  "PmlSm2Shkx": {
+    "defaultMessage": "{count, plural, one {# term} other {# terms}}",
+    "description": "Number of terms in a glossary"
   },
   "Pn+G9vzgVQ": {
     "defaultMessage": "Properties",
@@ -25182,6 +25302,10 @@
   "QG9yuQhA60": {
     "defaultMessage": "Sync",
     "description": "Project settings nav item for syncing files with a repository"
+  },
+  "QGUB7J3fFS": {
+    "defaultMessage": "Once it is connected, its projects, glossaries and translation memories show up here, ready to move.",
+    "description": "Empty state description when no platform is connected for migration"
   },
   "QGaxqP2Jqi": {
     "defaultMessage": "No. Hyperlab works with the site and content you already have. It decides which version each visitor sees.",
@@ -26255,6 +26379,10 @@
     "defaultMessage": "Applying for the Growth plan",
     "description": "Startup program eligibility: Growth plan"
   },
+  "RXYjOrANG0": {
+    "defaultMessage": "Select {name}",
+    "description": "Accessible label for a project checkbox on the migration page"
+  },
   "RXclhblLSq": {
     "defaultMessage": "Volume",
     "description": "Keyword research column for search volume"
@@ -26631,6 +26759,10 @@
     "defaultMessage": "Catch",
     "description": "Try / Catch handled failure exit"
   },
+  "Rwtu/1jh7r": {
+    "defaultMessage": "Could not count this project's files. It can still be moved.",
+    "description": "Shown when the review dialog could not read a project"
+  },
   "RxGgbJ88Yv": {
     "defaultMessage": "Review, translate, check quality, write a report",
     "description": "Examples of the work an automation does, in the automation explainer"
@@ -26658,6 +26790,10 @@
   "RyeyBYrwhA": {
     "defaultMessage": "Review",
     "description": "The review step of a task"
+  },
+  "RzUZjq3JHu": {
+    "defaultMessage": "Something went wrong. Try again.",
+    "description": "Generic error for a failed migration action"
   },
   "S+EhEWSUFI": {
     "defaultMessage": "Save template",
@@ -27595,6 +27731,10 @@
     "defaultMessage": "Previous",
     "description": "Button that shows the previous page of a table"
   },
+  "T6RjdkPgbE": {
+    "defaultMessage": "{path}: {reason}",
+    "description": "One failed file in a migration"
+  },
   "T7hOj18tKO": {
     "defaultMessage": "No due date",
     "description": "Job detail due date value when none is set; click to pick one"
@@ -27650,6 +27790,10 @@
   "TAZHwB45oC": {
     "defaultMessage": "Spotted something out of date? Tell us.",
     "description": "Link at the end of a compare page asking readers to report outdated claims"
+  },
+  "TB3wDQV9DN": {
+    "defaultMessage": "Moving projects from this platform is coming soon",
+    "description": "Shown when the connected platform does not support project migration yet"
   },
   "TBJOxmjAZX": {
     "defaultMessage": "Why teams look beyond Crowdin",
@@ -29255,6 +29399,10 @@
     "defaultMessage": "How traffic is split",
     "description": "Hyperlab mock UI rollout section label"
   },
+  "UtaHz2xzmS": {
+    "defaultMessage": "Migration",
+    "description": "Settings nav item for moving content from another platform into Hyperlocalise"
+  },
   "UuTkueZecb": {
     "defaultMessage": "Imported from Phrase",
     "description": "Phrase alternative page: migration step 2 visual title"
@@ -30263,6 +30411,10 @@
     "defaultMessage": "No. Jira stays the issue tracker. Hyperlocalise would open or update issues when localisation work is blocked.",
     "description": "Jira integration FAQ answer about replacement"
   },
+  "W/vHu6sp1B": {
+    "defaultMessage": "Moves",
+    "description": "Heading of the migration history section"
+  },
   "W096IYoO8c": {
     "defaultMessage": "30+ engines with autoselect",
     "description": "Phrase alternative page: comparison row 6, Phrase cell"
@@ -30911,6 +31063,10 @@
     "defaultMessage": "Jobs",
     "description": "Overview metric card title for jobs created in the last 7 days"
   },
+  "Wpg3pPR7hE": {
+    "defaultMessage": "{count, plural, one {Move # project} other {Move # projects}}",
+    "description": "Button that opens the review step for the selected projects"
+  },
   "WphJEETLKL": {
     "defaultMessage": "Try again",
     "description": "Button that loads an automation again after it failed to load"
@@ -30930,6 +31086,10 @@
   "WpmxmqAZMQ": {
     "defaultMessage": "Could not create the project.",
     "description": "Project creation error"
+  },
+  "Wq1cUVx8h3": {
+    "defaultMessage": "format not supported yet",
+    "description": "Reason a file was not moved: unsupported format"
   },
   "Wq2O6lVhWX": {
     "defaultMessage": "Translate with agent",
@@ -31891,6 +32051,10 @@
     "defaultMessage": "Webflow connection saved.",
     "description": "Success toast when the Webflow connection is saved."
   },
+  "XsuRpdQ0H9": {
+    "defaultMessage": "Glossary",
+    "description": "Label for a glossary row on the migration page"
+  },
   "Xt6yJ82jLR": {
     "defaultMessage": "Product and open-source teams that want a mature TMS with a large integration ecosystem and community translation.",
     "description": "Compare page 'best for' line describing who Crowdin suits"
@@ -32487,6 +32651,10 @@
     "defaultMessage": "Yes. Connect Phrase and keep it as your system of record. Hyperlocalise reads projects and job status, adds culture and regulation checks, and keeps the two in sync.",
     "description": "Compare page FAQ answer for Hyperlocalise vs Phrase"
   },
+  "Yb/GYsmLa+": {
+    "defaultMessage": "{count, plural, one {# item could not be moved.} other {# items could not be moved.}}",
+    "description": "Toast when some glossaries or memories could not start importing"
+  },
   "Yb4Y1JetMA": {
     "defaultMessage": "Localize Braze email templates and Content Blocks. Campaigns and Canvas are upcoming.",
     "description": "Braze integration description on the integrations page"
@@ -32782,6 +32950,10 @@
   "YvOtHkprF2": {
     "defaultMessage": "{providerName} is connected via OAuth",
     "description": "Status heading when a TMS provider is connected with OAuth"
+  },
+  "YvPXqur3eu": {
+    "defaultMessage": "{count, plural, one {# item is importing.} other {# items are importing.}} Each shows its import progress on its own page.",
+    "description": "Toast after glossaries and memories start importing"
   },
   "Yvpi2I1ADA": {
     "defaultMessage": "Contentful",
@@ -34015,6 +34187,10 @@
     "defaultMessage": "Project",
     "description": "Feature teaser page label for project reports"
   },
+  "aDd3mbtEOB": {
+    "defaultMessage": "Connect the platform you are moving from",
+    "description": "Empty state title when no platform is connected for migration"
+  },
   "aEJ2kyKHZN": {
     "defaultMessage": "Back to automations",
     "description": "Link back to the workspace automations list"
@@ -34078,6 +34254,10 @@
   "aIt1FmuvOJ": {
     "defaultMessage": "Forecast",
     "description": "Column heading: spent plus still to come"
+  },
+  "aJ15ZHFhRo": {
+    "defaultMessage": "Select all projects",
+    "description": "Accessible label for the select-all checkbox of the projects list"
   },
   "aJ5xMxl4tC": {
     "defaultMessage": "Track rankings and AI answers",
@@ -34214,6 +34394,10 @@
   "aSbWUydH7e": {
     "defaultMessage": "Hyperlocalise builds it into the product. Medical, legal and financial presets raise the score bar and force human review. Every draft is checked against the policy files legal maintains, automations re-audit on a schedule, and publishing waits until critical issues are fixed or approved.",
     "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Smartling page"
+  },
+  "aSmIRDCvUD": {
+    "defaultMessage": "Waiting to start",
+    "description": "Progress text before a project move starts"
   },
   "aTMMaZ/NIC": {
     "defaultMessage": "See localisation operations",
@@ -34767,6 +34951,10 @@
     "defaultMessage": "Provider",
     "description": "Label for the provider provenance field"
   },
+  "b6mHo4h4Xe": {
+    "defaultMessage": "Also bring unapproved translations",
+    "description": "Switch that brings unapproved translations as well as approved ones"
+  },
   "b7cQsDBNuy": {
     "defaultMessage": "Format",
     "description": "Warning type label for format issues on an agent proposal"
@@ -34898,6 +35086,10 @@
   "bFtb6TziqW": {
     "defaultMessage": "Market features",
     "description": "Hyperlab mock UI flags use case title"
+  },
+  "bG7S7IWEfT": {
+    "defaultMessage": "Translations arrive approved in Hyperlocalise.",
+    "description": "Explains how imported translations are marked"
   },
   "bGKZH2d5Vc": {
     "defaultMessage": "Culture and regulation built in",
@@ -35443,6 +35635,10 @@
     "defaultMessage": "You run a large translation programme with vendors and need deep workflow and cost controls.",
     "description": "Compare page bullet: when Phrase on its own is the better fit"
   },
+  "bpo5s5k3MM": {
+    "defaultMessage": "Open",
+    "description": "Link that opens the Hyperlocalise project, glossary or memory a move created"
+  },
   "bpqqgx/kva": {
     "defaultMessage": "Your role",
     "description": "Teams table column header for the current user’s role"
@@ -35942,6 +36138,10 @@
   "cT5B3xRjNb": {
     "defaultMessage": "Are prices billed monthly?",
     "description": "Pricing FAQ question about billing cadence"
+  },
+  "cTDlDkldGL": {
+    "defaultMessage": "{path} ({locale}): {reason}",
+    "description": "One failed locale file in a migration"
   },
   "cTTX9n9kbk": {
     "defaultMessage": "$20",
@@ -37583,6 +37783,10 @@
     "defaultMessage": "Default model is required.",
     "description": "Validation error when default model is missing during onboarding"
   },
+  "e6Z4fiacAE": {
+    "defaultMessage": "Copying files: {done} of {total}",
+    "description": "Progress text while source files are copied"
+  },
   "e6oA9b7w1i": {
     "defaultMessage": "Built for engineering teams",
     "description": "localisation-cli-and-api use case page: capabilities › title"
@@ -37859,6 +38063,10 @@
     "defaultMessage": "Loading items",
     "description": "Shown while mapped Mailchimp items load"
   },
+  "eRjLA9Gi1s": {
+    "defaultMessage": "{count, plural, one {# file is in a format Hyperlocalise cannot read yet and will be skipped.} other {# files are in formats Hyperlocalise cannot read yet and will be skipped.}}",
+    "description": "Warning about files that cannot be moved"
+  },
   "eS0AxLvf9R": {
     "defaultMessage": "Is Hyperlocalise more expensive than {competitor}?",
     "description": "Compare page FAQ question about pricing on machine translation pages. {competitor} is the other product"
@@ -37998,6 +38206,10 @@
   "ebSc/SgRuM": {
     "defaultMessage": "OpenAI",
     "description": "OpenAI provider name on the pricing BYOK section"
+  },
+  "ebX5RsTXis": {
+    "defaultMessage": "Start move",
+    "description": "Button that starts moving the selected projects"
   },
   "ec1GED0x/h": {
     "defaultMessage": "Unable to update the guideline.",
@@ -38635,6 +38847,10 @@
     "defaultMessage": "Hyperlocalise reloads in the language you pick.",
     "description": "Helper text under the language picker dialog title"
   },
+  "fHgVnHeDaB": {
+    "defaultMessage": "Each one becomes a Hyperlocalise glossary or translation memory shared across the workspace.",
+    "description": "Description of the glossaries and memories section"
+  },
   "fHlu5dBILg": {
     "defaultMessage": "Search event types…",
     "description": "Search placeholder for the activity log event type picker"
@@ -38878,6 +39094,10 @@
   "fYLfw9YZEc": {
     "defaultMessage": "Archive",
     "description": "Button to archive an experiment"
+  },
+  "fYSJhQpqAo": {
+    "defaultMessage": "Bring branches as versions",
+    "description": "Label of the switch that brings branches across as project versions"
   },
   "fYSMRQdEKp": {
     "defaultMessage": "Keep localization tasks synchronized with your existing Jira boards and sprints.",
@@ -42391,6 +42611,10 @@
     "defaultMessage": "Failed to upload {sourcePath}",
     "description": "Fallback API error when a specific source file upload fails"
   },
+  "jWKDIFG9ur": {
+    "defaultMessage": "{count, plural, =0 {no versions} one {# version} other {# versions}}",
+    "description": "Number of versions (branches) in a project being moved"
+  },
   "jWbeH4RHvb": {
     "defaultMessage": "Get field",
     "description": "Catalog title for the select path node"
@@ -43446,6 +43670,10 @@
   "kg1/W3O+Sr": {
     "defaultMessage": "Guidelines",
     "description": "Integrations page section heading for guideline source connectors"
+  },
+  "kgCC1V7EGu": {
+    "defaultMessage": "Try again",
+    "description": "Button that retries loading the migration page"
   },
   "kgTonvWs7w": {
     "defaultMessage": "Workflow limits by plan",
@@ -46151,6 +46379,10 @@
     "defaultMessage": "No comments yet.",
     "description": "Empty state when a task has no comments"
   },
+  "neDvgsUXW6": {
+    "defaultMessage": "Move your projects, glossaries and translation memories into Hyperlocalise. Nothing changes where you are moving from, so your team can keep working there until you are ready.",
+    "description": "Description of the workspace migration settings page"
+  },
   "neWkpSwiZQ": {
     "defaultMessage": "Branches and string version history.",
     "description": "Compare table Crowdin cell for version branches"
@@ -47903,6 +48135,10 @@
     "defaultMessage": "Generating response",
     "description": "Accessible label for a streaming chat tab indicator"
   },
+  "pYAZ2biHiM": {
+    "defaultMessage": "Moved",
+    "description": "Status badge for a finished migration"
+  },
   "pYN51VY5nF": {
     "defaultMessage": "Rejected",
     "description": "Filter option for rejected proposals"
@@ -48955,6 +49191,10 @@
     "defaultMessage": "Company",
     "description": "Marketing footer resource link label for the company page"
   },
+  "qgRpicCpvr": {
+    "defaultMessage": "Glossaries and translation memories",
+    "description": "Heading of the glossaries and memories section on the migration page"
+  },
   "qh1KvSzeYI": {
     "defaultMessage": "This part of the reply hit an error. Retry it, or continue with the rest of the conversation.",
     "description": "Error boundary description when an AI element crashes"
@@ -49342,6 +49582,10 @@
   "r7/0syRDA9": {
     "defaultMessage": "required",
     "description": "Badge label for a required schema property"
+  },
+  "r7ECTmAxea": {
+    "defaultMessage": "Hyperlocalise creates a new project for each one and copies its content in the background. You can leave this page.",
+    "description": "Description of the review dialog"
   },
   "r7RydtSsLa": {
     "defaultMessage": "Where Hyperlocalise is stronger",
@@ -50099,6 +50343,10 @@
     "defaultMessage": "It replaced the version added on {date}.",
     "description": "Tooltip line after where a file was sent from: the send replaced a version an integration or the app had added here"
   },
+  "rwGIpGPbT9": {
+    "defaultMessage": "Could not reach the platform you are moving from.",
+    "description": "Error when the connected platform could not be reached"
+  },
   "rwIwJbZFBf": {
     "defaultMessage": "Use keyword and competitive research to choose markets before translation starts.",
     "description": "Semrush integration short description"
@@ -50143,6 +50391,10 @@
     "defaultMessage": "Project created",
     "description": "Toast after a project is created successfully"
   },
+  "s+2XVdLAfI": {
+    "defaultMessage": "This platform gives each member their own access. Connect your account in Integrations, then come back to start the move.",
+    "description": "Explains why the member must connect their own account"
+  },
   "s+9kMIBKb0": {
     "defaultMessage": "{count, plural, one {# loaded} other {# loaded}}{more}",
     "description": "Infinite-scroll summary for loaded CAT queue segments"
@@ -50162,6 +50414,10 @@
   "s/g9Iuph++": {
     "defaultMessage": "Prices, dates and examples for each market",
     "description": "Marketing homepage auditContextualBody"
+  },
+  "s/qIuCXtfX": {
+    "defaultMessage": "You can still bring its glossaries and translation memories across below.",
+    "description": "Explains that libraries can move even when projects cannot"
   },
   "s08zNUwVe0": {
     "defaultMessage": "They are this team's only manager. Tasks given to the team that no one in it has yet will wait unseen until the team has a manager again.",
@@ -50670,6 +50926,10 @@
   "savjGXlir4": {
     "defaultMessage": "This file type can't be edited in the Content Editor.",
     "description": "Empty state when the selected provider file cannot open in CAT"
+  },
+  "sb7c+cOZvH": {
+    "defaultMessage": "Import started",
+    "description": "Summary of a glossary or memory move"
   },
   "sbFxGzM9M2": {
     "defaultMessage": "Clicks",
@@ -51851,6 +52111,10 @@
     "defaultMessage": "Disconnect",
     "description": "Button label to disconnect Braze"
   },
+  "tz48OsJu5/": {
+    "defaultMessage": "{count, plural, one {# file} other {# files}}",
+    "description": "Number of files in a project being moved"
+  },
   "tz78TaaqjA": {
     "defaultMessage": "The folder in the repository that holds the source files, for example locales. Every supported file in it is imported.",
     "description": "Help text for the repository folder field of a GitHub project sync"
@@ -52034,6 +52298,10 @@
   "u9Z5lV8isJ": {
     "defaultMessage": "Failed to download translations",
     "description": "Fallback toast when downloading translations fails"
+  },
+  "u9xuE5ejpO": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the review dialog"
   },
   "uArB+a1gRA": {
     "defaultMessage": "Input",
@@ -55143,6 +55411,10 @@
     "defaultMessage": "2,000 guideline checks per week",
     "description": "Growth plan feature: weekly guideline check quota"
   },
+  "xVIZBUEDIP": {
+    "defaultMessage": "The project is no longer available.",
+    "description": "Why a move failed: the source project disappeared"
+  },
   "xVKDOCgxu7": {
     "defaultMessage": "Pre-publish compliance checks against your legal policies and each market's regulations, from GDPR claims to AI disclosures.",
     "description": "Marketing homepage growth stack column body for compliance"
@@ -55502,6 +55774,10 @@
   "xpTr69QuG7": {
     "defaultMessage": "Queries",
     "description": "Overview section label for open Queries issues"
+  },
+  "xqTRbYjSAP": {
+    "defaultMessage": "{count, plural, one {# issue} other {# issues}}",
+    "description": "Toggle that shows the issues of a migration"
   },
   "xqyGtroaKn": {
     "defaultMessage": "Select {key}, {locale}, {check}",
@@ -56027,6 +56303,10 @@
     "defaultMessage": "Can each market have a different feature?",
     "description": "Hyperlab FAQ question about flags"
   },
+  "yQ3UgCb0g+": {
+    "defaultMessage": "Moved with issues",
+    "description": "Status badge for a migration that finished with some failures"
+  },
   "yQ7T8Cq+ij": {
     "defaultMessage": "Crowdin",
     "description": "Menu item and tool title for Crowdin translation review"
@@ -56278,6 +56558,10 @@
   "yhk0AaA8SA": {
     "defaultMessage": "Primary CTA",
     "description": "Segment context label for the primary CTA in the CAT mock"
+  },
+  "yhx9+Q7nri": {
+    "defaultMessage": "Connect your own account first",
+    "description": "Shown when the member must connect their personal account to the platform"
   },
   "yid8b+P/VX": {
     "defaultMessage": "Product copy · app and CMS strings",
@@ -56778,6 +57062,10 @@
   "zHmiYq4Tm1": {
     "defaultMessage": "Translation Memories",
     "description": "Translation memories page heading"
+  },
+  "zI/8WWCgid": {
+    "defaultMessage": "{count, plural, one {# project was already moving.} other {# projects were already moving.}}",
+    "description": "Toast when some selected projects were already moving"
   },
   "zI9Ceuo8wd": {
     "defaultMessage": "Queries",

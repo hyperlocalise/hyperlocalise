@@ -76,6 +76,7 @@ export * from "./schema/domain-research";
 export * from "./schema/experiments";
 export * from "./schema/activity-log";
 export * from "./schema/ota";
+export * from "./schema/workspace-migrations";
 
 export * from "./schema/reporting";
 export * from "./schema/job-change-events";

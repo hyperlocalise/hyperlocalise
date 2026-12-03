@@ -2175,6 +2175,26 @@ export class CrowdinApiClient {
   }
 
   /**
+   * Build one file in one target language and return a temporary download link.
+   * Untranslated strings are left out, so the import never mistakes source text for a translation.
+   */
+  async buildFileTranslation(
+    projectId: number,
+    fileId: number,
+    input: { targetLanguageId: string; exportApprovedOnly?: boolean },
+  ): Promise<CrowdinDownloadLink> {
+    const response = await this.post<CrowdinGetResponse<CrowdinDownloadLink>>(
+      `/projects/${projectId}/translations/builds/files/${fileId}`,
+      {
+        targetLanguageId: input.targetLanguageId,
+        exportApprovedOnly: input.exportApprovedOnly ?? false,
+        skipUntranslatedStrings: true,
+      },
+    );
+    return response.data;
+  }
+
+  /**
    * Get a temporary download link for a source file.
    */
   async downloadFile(projectId: number, fileId: number): Promise<CrowdinDownloadLink> {

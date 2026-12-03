@@ -174,6 +174,14 @@ export type TranslationFileImportEventData = {
 
 export type TranslationFileImportQueue = JobQueue<TranslationFileImportEventData>;
 
+/** One project moving from the connected TMS through the Migration settings page. */
+export type ProjectMigrationEventData = {
+  organizationId: string;
+  migrationId: string;
+};
+
+export type ProjectMigrationQueue = JobQueue<ProjectMigrationEventData>;
+
 /** Pre-rendered Issue Sheet Inbox email for the Resend delivery workflow. */
 export type IssueNotificationEmailEventData = {
   kind: "issue_notification_email";
