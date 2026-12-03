@@ -822,6 +822,15 @@ func (api *linkedDomainAPI) updateProject(r *http.Request, a workspaceActor) (an
 	if err != nil {
 		return nil, 0, err
 	}
+	var nextProjectID any
+	if body.ProjectID != nil {
+		nextProjectID = *body.ProjectID
+	}
+	api.publishLinkedDomainActivity(r.Context(), a, "linked_domain_project_changed", d, map[string]any{
+		"name":       d.DomainKey,
+		"projectId":  nextProjectID,
+		"resourceId": d.ID,
+	})
 	return map[string]any{"linkedDomain": updated.public()}, 200, nil
 }
 

@@ -12,6 +12,8 @@
  */
 import { and, eq, isNull, ne, notExists, or, type SQL } from "drizzle-orm";
 
+import type { ActivityActor } from "@/lib/activity-log/file-segment-events";
+import { enqueueJobCompletedActivity } from "@/lib/activity-log/job-automation-events";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { countOpenMustFixFindings } from "@/lib/qa/qa-completion-gate";
@@ -41,6 +43,8 @@ export async function markTaskDone(input: {
   actorUserId: string;
   actorMayFinishAnyTask: boolean;
   accessWhere: SQL | undefined;
+  /** Who the activity log names. Every caller passes one, so no Mark done goes unlogged. */
+  activityActor: ActivityActor;
   database?: DatabaseClient;
 }): Promise<Result<{ id: string }, MarkTaskDoneError>> {
   const database = input.database ?? db;
@@ -73,7 +77,7 @@ export async function markTaskDone(input: {
           .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
       ),
     ),
-    returning: { id: schema.jobs.id },
+    returning: { id: schema.jobs.id, kind: schema.jobs.kind, projectId: schema.jobs.projectId },
   });
 
   if (!done) {
@@ -111,6 +115,15 @@ export async function markTaskDone(input: {
   // must already be succeeded when this runs. Never throws.
   await captureJobStatus({
     jobId: done.id,
+    status: "succeeded",
+  });
+
+  await enqueueJobCompletedActivity({
+    ...input.activityActor,
+    jobId: done.id,
+    kind: done.kind,
+    organizationId: input.organizationId,
+    projectId: done.projectId,
     status: "succeeded",
   });
 

@@ -17,6 +17,12 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+// Activity events go to SQS; keep these tests off the network.
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
+  enqueueJobUpdatedActivity: vi.fn(async () => undefined),
+}));
+
 import { generateMcpToken, hashMcpToken } from "@/api/auth/mcp";
 import { createMcpTestApp } from "@/api/routes/mcp/mcp.fixture";
 import { insertPublicTranslationJob } from "@/api/routes/public-jobs/public-jobs.fixture";

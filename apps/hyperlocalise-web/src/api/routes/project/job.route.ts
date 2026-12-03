@@ -62,6 +62,7 @@ import { isErr } from "@/lib/primitives/result/results";
 import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
+  enqueueJobRetriedActivity,
 } from "@/lib/activity-log/job-automation-events";
 import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import {
@@ -1288,6 +1289,17 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
         events: [{ type: "job_retried", payload: {} }],
       });
 
+      await enqueueJobRetriedActivity({
+        actorCredentialId: null,
+        actorKind: "user",
+        actorUserId: c.var.auth.user.localUserId,
+        jobId: retriedJob.id,
+        kind: job.kind,
+        organizationId: c.var.auth.organization.localOrganizationId,
+        projectId: retriedJob.projectId,
+        status: "queued",
+      });
+
       try {
         await options.jobQueue.enqueue({
           kind: "translation",
@@ -1634,6 +1646,11 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
         actorMayFinishAnyTask:
           !isVendor && hasCapability(c.var.auth.membership.role, "reviews:approve"),
         accessWhere: isVendor ? ownTask : or(await buildAccessibleJobsWhere(c.var.auth), ownTask),
+        activityActor: {
+          actorCredentialId: null,
+          actorKind: "user",
+          actorUserId: c.var.auth.user.localUserId,
+        },
       });
 
       if (isErr(done)) {

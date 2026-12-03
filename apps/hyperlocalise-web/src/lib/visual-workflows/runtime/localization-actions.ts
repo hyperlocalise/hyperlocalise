@@ -14,6 +14,10 @@ import { createHash } from "node:crypto";
 
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 
+import {
+  enqueueJobUpdatedActivity,
+  jobUpdatedFields,
+} from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
 import { isErr } from "@/lib/primitives/result/results";
@@ -612,14 +616,15 @@ export async function runUpdateJobAction(
   }
 
   const { updateNativeJob } = await import("@/lib/projects/jobs/update-native-job");
+  const body = {
+    ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
+    ...(title ? { title } : {}),
+    ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
+  };
   const result = await updateNativeJob({
     organizationId: input.organizationId,
     jobId: input.jobId,
-    body: {
-      ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
-      ...(title ? { title } : {}),
-      ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
-    },
+    body,
     accessWhere: eq(schema.jobs.organizationId, input.organizationId),
   });
   if (isErr(result)) {
@@ -629,6 +634,17 @@ export async function runUpdateJobAction(
       error.code === "job_not_found" ? "The job to update was not found." : error.message,
     );
   }
+  // A workflow run makes this change, so the log names the system, as it does for approvals.
+  await enqueueJobUpdatedActivity({
+    actorCredentialId: null,
+    actorKind: "system",
+    actorUserId: null,
+    changedFields: jobUpdatedFields(body),
+    jobId: result.value.id,
+    kind: result.value.kind,
+    organizationId: input.organizationId,
+    projectId: result.value.projectId,
+  });
 
   return {
     ok: true,

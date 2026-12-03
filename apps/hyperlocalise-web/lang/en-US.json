@@ -1395,6 +1395,10 @@
     "defaultMessage": "You want a second writer for longer text.",
     "description": "Situation for Claude Sonnet on the pricing page"
   },
+  "/T/7uCXhU3": {
+    "defaultMessage": "Webhook Endpoint Deleted",
+    "description": "Activity log event type label for webhook endpoint deleted"
+  },
   "/TETuqYPDH": {
     "defaultMessage": "Select at least one source file.",
     "description": "Toast when download is attempted without selecting source files"
@@ -1434,6 +1438,10 @@
   "/Vytq8laTc": {
     "defaultMessage": "SOURCE · ENGLISH",
     "description": "Source-language label in the image format mock"
+  },
+  "/WMRO5lYlg": {
+    "defaultMessage": "published an over-the-air release",
+    "description": "Activity log action for ota distribution released"
   },
   "/WSX2GW1p1": {
     "defaultMessage": "Recall",
@@ -1586,6 +1594,10 @@
   "/gyx1EdG+j": {
     "defaultMessage": "Started translating into {count, plural, one {# locale} other {# locales}}",
     "description": "Run step when the agent starts"
+  },
+  "/h/BcgXFlz": {
+    "defaultMessage": "Project Template Created",
+    "description": "Activity log event type label for project template created"
   },
   "/h0YnXent+": {
     "defaultMessage": "Apply",
@@ -2034,6 +2046,10 @@
   "0C/YKQiT4r": {
     "defaultMessage": "Greater than or equal",
     "description": "Greater than or equal operator"
+  },
+  "0CGUZ9JAc6": {
+    "defaultMessage": "updated a team",
+    "description": "Activity log action for team updated"
   },
   "0D0RSYOy2x": {
     "defaultMessage": "{unit} in each band, as the table's total counts them.",
@@ -2935,6 +2951,14 @@
     "defaultMessage": "No. Connect the site you already have. Domains publishes and checks it. You can also publish from Content Studio.",
     "description": "Domains FAQ answer about replacing a website"
   },
+  "16uENkF1Cz": {
+    "defaultMessage": "deleted a CDN destination",
+    "description": "Activity log action for cdn destination deleted"
+  },
+  "173XL/3S70": {
+    "defaultMessage": "CDN Destination Created",
+    "description": "Activity log event type label for cdn destination created"
+  },
   "17X5du4fQ1": {
     "defaultMessage": "Job changes",
     "description": "Label above the event type checkboxes when adding a webhook endpoint"
@@ -3018,6 +3042,10 @@
   "1ExZP1KV4o": {
     "defaultMessage": "Keep original speech",
     "description": "Video refinement workspace: preserveSpeech"
+  },
+  "1FQrlojTUC": {
+    "defaultMessage": "Team Updated",
+    "description": "Activity log event type label for team updated"
   },
   "1FrqZ8RCIU": {
     "defaultMessage": "Task details",
@@ -3402,6 +3430,10 @@
   "1eMnlR8DFD": {
     "defaultMessage": "Which check failed",
     "description": "Description skeleton heading for the QA failure issue template"
+  },
+  "1evA/SrITC": {
+    "defaultMessage": "removed TMS agent automation settings",
+    "description": "Activity log action for tms agent automation removed"
   },
   "1fG/7mjDdt": {
     "defaultMessage": "Connect {provider}",
@@ -3799,6 +3831,10 @@
     "defaultMessage": "Not mentioned",
     "description": "Brand missing from an AI answer"
   },
+  "23cNCf4Pzf": {
+    "defaultMessage": "Webhook Secret Rotated",
+    "description": "Activity log event type label for webhook endpoint secret rotated"
+  },
   "23h4hqtfua": {
     "defaultMessage": "Teams shipping with Hyperlocalise",
     "description": "Eyebrow above customer logos on an alternative page"
@@ -4010,6 +4046,10 @@
   "2HoetXShu0": {
     "defaultMessage": "This will merge an estimated {occurrences, number} occurrences into {groups, number} strings. Existing translations will not be changed.",
     "description": "Enable merging confirmation description"
+  },
+  "2HqIpYjQv7": {
+    "defaultMessage": "uploaded a guideline document",
+    "description": "Activity log action for guideline document uploaded"
   },
   "2IB+W+9a77": {
     "defaultMessage": "Use default",
@@ -4751,6 +4791,10 @@
     "defaultMessage": "Choose OAuth or an API token. OAuth is recommended when your Sanity org supports it.",
     "description": "Helper text for Sanity authentication method selector"
   },
+  "3845QE1ghg": {
+    "defaultMessage": "created a team",
+    "description": "Activity log action for team created"
+  },
   "387cF7V3kv": {
     "defaultMessage": "{count} in progress",
     "description": "Badge showing in-progress issue count on the Issue Sheet page"
@@ -5014,6 +5058,10 @@
   "3TmQkI/Dh2": {
     "defaultMessage": "Not listed",
     "description": "Accessible label for a compare table cell where the feature isn't listed for the product"
+  },
+  "3TtLgNRz+0": {
+    "defaultMessage": "Webhooks and delivery",
+    "description": "Activity log event type group for webhooks, CDN destinations and over-the-air distributions"
   },
   "3U55zi8ElG": {
     "defaultMessage": "Markets",
@@ -6898,6 +6946,10 @@
   "5RYXpxJmvr": {
     "defaultMessage": "Workspace",
     "description": "Sidebar group label for workspace navigation items"
+  },
+  "5SA5kAzVbS": {
+    "defaultMessage": "updated a project template",
+    "description": "Activity log action for project template updated"
   },
   "5SC8fmjKp8": {
     "defaultMessage": "Added {word} to {dictionary}.",
@@ -9499,6 +9551,10 @@
     "defaultMessage": "Thread on issues, assign owners, and relate work across projects.",
     "description": "Pricing matrix detail for Queries collaboration features"
   },
+  "8PVKJlAr7V": {
+    "defaultMessage": "changed a linked domain's project",
+    "description": "Activity log action for linked domain project changed"
+  },
   "8PVN0y9Mu9": {
     "defaultMessage": "Permission",
     "description": "Label for the forbidden/allowed filter"
@@ -10207,6 +10263,10 @@
     "defaultMessage": "Hide API key",
     "description": "Aria label for the button that hides the API key input"
   },
+  "98swJOkrbB": {
+    "defaultMessage": "detached a guideline document from a project",
+    "description": "Activity log action for guideline document project detached"
+  },
   "990m1OXu8v": {
     "defaultMessage": "Simple API",
     "description": "Compare page title of a DeepL strength"
@@ -10394,6 +10454,10 @@
   "9M6xjAhsYc": {
     "defaultMessage": "Look through every model, or clear the search.",
     "description": "Help text when the recommended pricing models do not match the search"
+  },
+  "9MLd3x7ZnF": {
+    "defaultMessage": "updated a branch",
+    "description": "Activity log action for project branch updated"
   },
   "9MUWVfK9J8": {
     "defaultMessage": "Works with your repo and toolchain",
@@ -11383,6 +11447,10 @@
     "defaultMessage": "Subtitle and dub product videos and video ads for each market, without going back to the edit suite.",
     "description": "Marketing homepage cultureDetailVideoBody"
   },
+  "AQ2cKmeFri": {
+    "defaultMessage": "Webhook Endpoint Updated",
+    "description": "Activity log event type label for webhook endpoint updated"
+  },
   "AQFTimLagD": {
     "defaultMessage": "of any content type",
     "description": "Prose after the Contentful trigger name when every content type starts a run"
@@ -11435,6 +11503,10 @@
     "defaultMessage": "Approved translations go back as one pull request per sync, written in the same file shapes and language codes your repository already uses.",
     "description": "Bitbucket integration marketing overview paragraph"
   },
+  "AUB4iqeq0/": {
+    "defaultMessage": "updated a webhook endpoint",
+    "description": "Activity log action for webhook endpoint updated"
+  },
   "AURVSCrpqB": {
     "defaultMessage": "Uses the original image. Extract text layers first when you need exact wording or replacements.",
     "description": "Image viewer: noLayerContext"
@@ -11450,6 +11522,10 @@
   "AVXDmG66Yd": {
     "defaultMessage": "A sync is already running.",
     "description": "Error shown when Sync now is clicked while a project sync is running"
+  },
+  "AVgFR11gVG": {
+    "defaultMessage": "OTA Distribution Revoked",
+    "description": "Activity log event type label for ota distribution revoked"
   },
   "AVmUu2nyDh": {
     "defaultMessage": "Include the agency rounds, legal reviews and creative rework that happen after translation. That's where Hyperlocalise saves the most time.",
@@ -11803,6 +11879,10 @@
     "defaultMessage": "Save",
     "description": "Submit button to save workspace settings"
   },
+  "AyMUW3lmMs": {
+    "defaultMessage": "TMS Agent Automation Removed",
+    "description": "Activity log event type label for tms agent automation removed"
+  },
   "AyOOZuZfFU": {
     "defaultMessage": "A rate card with this name exists.",
     "description": "Error when a new card's name is taken"
@@ -11870,6 +11950,10 @@
   "B0ISyUzO3h": {
     "defaultMessage": "{count} not scanned",
     "description": "Workspace QA count of projects that were never scanned"
+  },
+  "B0U6S8KXaY": {
+    "defaultMessage": "Guidelines",
+    "description": "Activity log event type group for guideline document changes"
   },
   "B17gDUeMj6": {
     "defaultMessage": "Applied while drafting Q2 global launch campaign",
@@ -12883,6 +12967,10 @@
     "defaultMessage": "Check and save",
     "description": "Button that checks and saves a GitLab server connection"
   },
+  "C7roe81PQS": {
+    "defaultMessage": "retried a job",
+    "description": "Action for a job sent back to the queue"
+  },
   "C8EQKZcuek": {
     "defaultMessage": "Crowdin Alternative: Workflows Without Enterprise | Hyperlocalise",
     "description": "Crowdin alternative page: meta title"
@@ -13022,6 +13110,10 @@
   "CGzpmDlpq3": {
     "defaultMessage": "Needs recheck",
     "description": "QA badge for a finding whose translation changed after the scan"
+  },
+  "CHcGePOe5U": {
+    "defaultMessage": "Project Template Updated",
+    "description": "Activity log event type label for project template updated"
   },
   "CHjEMV0nUm": {
     "defaultMessage": "Showing {pageStart}–{pageEnd} of {memoryTotal} translation memories",
@@ -13874,6 +13966,10 @@
   "DDsxRVuOKN": {
     "defaultMessage": "Sign-in could not be completed",
     "description": "Access denied page title when the auth callback fails"
+  },
+  "DEFsHe4667": {
+    "defaultMessage": "deleted a guideline document",
+    "description": "Activity log action for guideline document deleted"
   },
   "DEPkaaTeib": {
     "defaultMessage": "The legal team's market claims policy is linked, and the financial preset is applied to the pricing pages.",
@@ -15358,6 +15454,10 @@
   "EqTEhbXnWU": {
     "defaultMessage": "Not a real issue",
     "description": "QA preset reason for ignoring a false positive finding"
+  },
+  "EqaOIrWxpn": {
+    "defaultMessage": "marked a task done",
+    "description": "Action for a task marked done"
   },
   "EqlihiOWKx": {
     "defaultMessage": "Assign works when selected issues belong to one project",
@@ -20003,6 +20103,10 @@
     "defaultMessage": "Message the automation assistant",
     "description": "Accessible name of the box in the assistant panel where a request is typed"
   },
+  "K4Vv0h6O4B": {
+    "defaultMessage": "merged a branch",
+    "description": "Activity log action for project branch merged"
+  },
   "K4rbhysR0U": {
     "defaultMessage": "Additional prompt",
     "description": "Label for the shared Auto-review additional prompt"
@@ -20178,6 +20282,10 @@
   "KHmNU2OTMW": {
     "defaultMessage": "localization",
     "description": "Placeholder for the team slug field"
+  },
+  "KIEZn1Ex9X": {
+    "defaultMessage": "Guideline Detached",
+    "description": "Activity log event type label for guideline document project detached"
   },
   "KJB+hJ9sBt": {
     "defaultMessage": "A checkout test in Japan becomes a win in Korea",
@@ -22247,6 +22355,10 @@
     "defaultMessage": "Review queue updated",
     "description": "Crowdin workflow step label"
   },
+  "MedaYcnkyH": {
+    "defaultMessage": "synced a branch",
+    "description": "Activity log action for project branch synced"
+  },
   "Mepjj5xstx": {
     "defaultMessage": "Connect every step to the workflow.",
     "description": "Validation message when a node has no incoming edge"
@@ -22751,6 +22863,10 @@
     "defaultMessage": "Artifact reference (optional)",
     "description": "Human Approval protected artifact reference field"
   },
+  "NCcxOgSdxx": {
+    "defaultMessage": "Team Created",
+    "description": "Activity log event type label for team created"
+  },
   "NCjyt8kRik": {
     "defaultMessage": "Project and job data is read from Crowdin when you open it, so reviewers and agents work from the current TMS state.",
     "description": "Crowdin integration FAQ answer about data"
@@ -22762,6 +22878,10 @@
   "ND4e1PLXki": {
     "defaultMessage": "Target locales",
     "description": "Smartling alternative page: hero animation asset label"
+  },
+  "NDUJKZx1Ez": {
+    "defaultMessage": "Guideline Attached",
+    "description": "Activity log event type label for guideline document project attached"
   },
   "NDXmA1pbVL": {
     "defaultMessage": "We'll email a short summary — score, top fixes, and a link back to this report — so it's easy to forward.",
@@ -22802,6 +22922,14 @@
   "NEzvK9axzr": {
     "defaultMessage": "Query deleted",
     "description": "Toast after a query is deleted"
+  },
+  "NF0B7tXSfx": {
+    "defaultMessage": "Guideline Updated",
+    "description": "Activity log event type label for guideline document updated"
+  },
+  "NFE4s2+MVp": {
+    "defaultMessage": "added a webhook endpoint",
+    "description": "Activity log action for webhook endpoint created"
   },
   "NFSiCA4x/F": {
     "defaultMessage": "On error",
@@ -23215,6 +23343,10 @@
     "defaultMessage": "Unit {unit, number}",
     "description": "Import diagnostic unit index"
   },
+  "NfuqoqqC9O": {
+    "defaultMessage": "Job Retried",
+    "description": "Activity log event type label for a job sent back to the queue"
+  },
   "Nfx6HTcwHn": {
     "defaultMessage": "Automation GitHub steps",
     "description": "AI feature: an automation's GitHub step"
@@ -23378,6 +23510,10 @@
   "NsQEnPkjfU": {
     "defaultMessage": "From one country to a full rollout",
     "description": "Supporting line for the Hyperlab experiments solution panel"
+  },
+  "NsQFAfTMYz": {
+    "defaultMessage": "attached a guideline document to a project",
+    "description": "Activity log action for guideline document project attached"
   },
   "NsRFCasvcn": {
     "defaultMessage": "Filters",
@@ -26503,6 +26639,10 @@
     "defaultMessage": "A tag is up to 64 letters, digits, _ or -, with no spaces.",
     "description": "Error when a typed tag breaks the tag rule"
   },
+  "RVK2maVnBg": {
+    "defaultMessage": "Branch Deleted",
+    "description": "Activity log event type label for project branch deleted"
+  },
   "RVPD+KpnUx": {
     "defaultMessage": "Hyperlocalise plans include the TMS, guidelines, quality scoring and Iris. AI usage draws down a monthly credit at model rates, and you choose your own vendors.",
     "description": "Smartling alternative page: how Hyperlocalise pricing works"
@@ -27739,6 +27879,10 @@
     "defaultMessage": "Deleted task",
     "description": "Row for a task that no longer exists"
   },
+  "Swdop++JgF": {
+    "defaultMessage": "TMS Agent Automation Updated",
+    "description": "Activity log event type label for tms agent automation updated"
+  },
   "Sx16JBIdCa": {
     "defaultMessage": "{hours, plural, one {In # hour} other {In # hours}}",
     "description": "Row value on an Assign task card due some hours after it runs"
@@ -28454,6 +28598,10 @@
   "TfjiaDPI2s": {
     "defaultMessage": "French launch",
     "description": "Third breadcrumb in the marketing hero CAT workspace mock"
+  },
+  "Tg1gKa0ede": {
+    "defaultMessage": "Branch Merged",
+    "description": "Activity log event type label for project branch merged"
   },
   "TgL4sBNIk6": {
     "defaultMessage": "requested visual workflow approval",
@@ -29959,6 +30107,10 @@
     "defaultMessage": "Track localization launch tasks alongside product delivery in Linear.",
     "description": "Linear capability description"
   },
+  "VFR4FnBr2H": {
+    "defaultMessage": "CDN Destination Deleted",
+    "description": "Activity log event type label for cdn destination deleted"
+  },
   "VFS/q4p0GR": {
     "defaultMessage": "Schedule timezone",
     "description": "Accessible label for the schedule timezone input"
@@ -30050,6 +30202,10 @@
   "VL1n4lhYVe": {
     "defaultMessage": "Changes to this file and its strings.",
     "description": "Description for the file editor activity dialog"
+  },
+  "VL6Z/GXgU4": {
+    "defaultMessage": "updated a guideline document",
+    "description": "Activity log action for guideline document updated"
   },
   "VLSAkxahzf": {
     "defaultMessage": "GitHub localisation workflow",
@@ -31103,6 +31259,10 @@
     "defaultMessage": "Next issue",
     "description": "Button that shows the next validation issue of a visual workflow"
   },
+  "WeHzraAErU": {
+    "defaultMessage": "created a project template",
+    "description": "Activity log action for project template created"
+  },
   "WeOIzTovo9": {
     "defaultMessage": "Note",
     "description": "Label of the optional note"
@@ -31694,6 +31854,10 @@
   "XH7dsb84Ea": {
     "defaultMessage": "An AI-native TMS for product, website and docs localisation: translation memory, glossaries, QA and in-context review, built into every release.",
     "description": "Marketing homepage stackLanguageBody"
+  },
+  "XHB2MLfBn5": {
+    "defaultMessage": "Branch Updated",
+    "description": "Activity log event type label for project branch updated"
   },
   "XHDLKsDqnu": {
     "defaultMessage": "Shipped",
@@ -32459,6 +32623,10 @@
     "defaultMessage": "Remove {name}",
     "description": "Accessible label to remove a project from a dictionary"
   },
+  "Y4ZDuaIEPV": {
+    "defaultMessage": "Webhook Endpoint Created",
+    "description": "Activity log event type label for webhook endpoint created"
+  },
   "Y4dn5J3q9d": {
     "defaultMessage": "Cancel",
     "description": "Closes the bulk tag dialog without saving"
@@ -32622,6 +32790,10 @@
   "YGFB2mB2iu": {
     "defaultMessage": "Choose how many models to show",
     "description": "Accessible label for the pricing model list scope"
+  },
+  "YGSgJgjRNo": {
+    "defaultMessage": "added a team member",
+    "description": "Activity log action for team member added"
   },
   "YGfWnIp6A9": {
     "defaultMessage": "Loading issues",
@@ -32887,6 +33059,10 @@
     "defaultMessage": "Cost estimate",
     "description": "Accessible name of the estimate table"
   },
+  "YbsktAuT6Q": {
+    "defaultMessage": "Project Template Deleted",
+    "description": "Activity log event type label for project template deleted"
+  },
   "Ybuu2P0L4t": {
     "defaultMessage": "Hid occurrence",
     "description": "Activity action"
@@ -32946,6 +33122,10 @@
   "YgXBEI+WDA": {
     "defaultMessage": "Import localization guidance from SharePoint.",
     "description": "SharePoint integration description on the integrations page"
+  },
+  "YgXhmICSty": {
+    "defaultMessage": "CDN Destination Updated",
+    "description": "Activity log event type label for cdn destination updated"
   },
   "Ygi+pnLdm5": {
     "defaultMessage": "Select {key}",
@@ -33183,6 +33363,10 @@
     "defaultMessage": "Loading project settings...",
     "description": "Loading state for the project settings page"
   },
+  "YwwsEozv5N": {
+    "defaultMessage": "removed a team member",
+    "description": "Activity log action for team member removed"
+  },
   "YxHZB+SRUr": {
     "defaultMessage": "Not scored",
     "description": "Score range label for checks that do not affect the score on the localisation audit landing page"
@@ -33418,6 +33602,10 @@
   "ZBij4iUX44": {
     "defaultMessage": "For organizations that need custom limits and support.",
     "description": "Enterprise plan description on the pricing page"
+  },
+  "ZC2V6sXxau": {
+    "defaultMessage": "deleted a webhook endpoint",
+    "description": "Activity log action for webhook endpoint deleted"
   },
   "ZC65JlwD3i": {
     "defaultMessage": "Loading API keys...",
@@ -34098,6 +34286,10 @@
   "ZvFzVdCf0G": {
     "defaultMessage": "Model context usage",
     "description": "Accessible label for the circular model context usage indicator"
+  },
+  "Zw/JCAADto": {
+    "defaultMessage": "Team Deleted",
+    "description": "Activity log event type label for team deleted"
   },
   "ZwAUDRMMpe": {
     "defaultMessage": "All projects",
@@ -35443,9 +35635,17 @@
     "defaultMessage": "Separate IDs with commas, for example fr, de. Leave empty for every target language of the project.",
     "description": "Help text under the Crowdin language IDs setting"
   },
+  "bLvB8HvQZe": {
+    "defaultMessage": "Guideline Uploaded",
+    "description": "Activity log event type label for guideline document uploaded"
+  },
   "bLxAA9y5l3": {
     "defaultMessage": "Connected Phrase Strings projects",
     "description": "Phrase alternative page: migration step 1 visual title"
+  },
+  "bM232L0uCf": {
+    "defaultMessage": "deleted a team",
+    "description": "Activity log action for team deleted"
   },
   "bM4e1lioLc": {
     "defaultMessage": "Unable to load memory",
@@ -35630,6 +35830,10 @@
   "bZmWrWqZb+": {
     "defaultMessage": "Push source",
     "description": "Push source toggle label"
+  },
+  "bZu8WSu4tY": {
+    "defaultMessage": "OTA Distribution Created",
+    "description": "Activity log event type label for ota distribution created"
   },
   "ba52MnbtYg": {
     "defaultMessage": "Lowest passing score, from 0 to 100.",
@@ -36190,6 +36394,10 @@
   "cCjEeqCM8J": {
     "defaultMessage": "Try",
     "description": "Sidebar group label for gated features that are not yet enabled"
+  },
+  "cCowrSX60/": {
+    "defaultMessage": "detached a dictionary from a project",
+    "description": "Activity log action for dictionary project detached"
   },
   "cCr/fhUFwD": {
     "defaultMessage": "Proofread",
@@ -37359,6 +37567,10 @@
     "defaultMessage": "Use a default value",
     "description": "Select Path default missing value option"
   },
+  "dTyc9/yQa2": {
+    "defaultMessage": "Linked Domain Project Changed",
+    "description": "Activity log event type label for linked domain project changed"
+  },
   "dU3FCBwd7f": {
     "defaultMessage": "Token ending in {suffix}",
     "description": "Shows last four characters of connected token"
@@ -37626,6 +37838,10 @@
   "dm/0dsDRmT": {
     "defaultMessage": "Open AI",
     "description": "OpenAI BYOK provider name on the AI Engine page"
+  },
+  "dmASeTi/eb": {
+    "defaultMessage": "Job Completed",
+    "description": "Activity log event type label for a task marked done"
   },
   "dmWGvUNewd": {
     "defaultMessage": "Choose push or scheduled triggers when workflows are enabled.",
@@ -38231,6 +38447,10 @@
     "defaultMessage": "Not listed.",
     "description": "Compare table DeepL cell for presets for regulated content"
   },
+  "eKqrePZxeF": {
+    "defaultMessage": "rotated an over-the-air distribution link",
+    "description": "Activity log action for ota distribution rotated"
+  },
   "eL6tF0+mE9": {
     "defaultMessage": "Your launches include ads, video and voice as well as product strings.",
     "description": "Compare page bullet: when to choose Hyperlocalise over a TMS"
@@ -38426,6 +38646,10 @@
   "eaNtS/5vOt": {
     "defaultMessage": "Collapse properties",
     "description": "Aria label to collapse the issue detail properties sidebar"
+  },
+  "eaQ/bhuqO+": {
+    "defaultMessage": "OTA Release Published",
+    "description": "Activity log event type label for ota distribution released"
   },
   "ebEQpyBobz": {
     "defaultMessage": "14 locales · 3 branches",
@@ -39130,6 +39354,10 @@
   "fJsJ6erjDq": {
     "defaultMessage": "Subtitling and voice-over are human services. Adobe and Figma connectors handle design files.",
     "description": "Compare table Smartling cell for images, video and voice"
+  },
+  "fKWDQFkL+8": {
+    "defaultMessage": "deleted a branch",
+    "description": "Activity log action for project branch deleted"
   },
   "fKmUmenDYW": {
     "defaultMessage": "File Translations Imported",
@@ -40022,6 +40250,10 @@
   "gFGTS6Ys58": {
     "defaultMessage": "GitHub PR opened with locale files",
     "description": "Crowdin workflow step label"
+  },
+  "gFf/y1IqOt": {
+    "defaultMessage": "created an over-the-air distribution",
+    "description": "Activity log action for ota distribution created"
   },
   "gFvQ/JVP4A": {
     "defaultMessage": "Errors and warnings over time",
@@ -40995,6 +41227,10 @@
     "defaultMessage": "Messages failed to load",
     "description": "Error boundary title when the inbox messages panel crashes"
   },
+  "hMSOT7gDCB": {
+    "defaultMessage": "Team Member Added",
+    "description": "Activity log event type label for team member added"
+  },
   "hMhzJOyOF3": {
     "defaultMessage": "Compare Free, Starter, Growth, and Enterprise plans for Hyperlocalise — agentic localisation for teams shipping global product content.",
     "description": "Meta description for the marketing pricing page"
@@ -41162,6 +41398,10 @@
   "hXu3TQ7nei": {
     "defaultMessage": "Japan market notes",
     "description": "Example Notion page title in the source preview"
+  },
+  "hYEAM1vQWZ": {
+    "defaultMessage": "Guideline Deleted",
+    "description": "Activity log event type label for guideline document deleted"
   },
   "hYf59A1gvw": {
     "defaultMessage": "Strings fit, but does the message?",
@@ -43127,6 +43367,10 @@
     "defaultMessage": "Workspace",
     "description": "Eyebrow label above the translation memories page title"
   },
+  "jpNQBPTTKF": {
+    "defaultMessage": "deleted a project template",
+    "description": "Activity log action for project template deleted"
+  },
   "jqb6LSQ7FV": {
     "defaultMessage": "Unable to delete automation right now",
     "description": "Toast when deleting a workspace automation fails"
@@ -43658,6 +43902,10 @@
   "kNmR4YupCp": {
     "defaultMessage": "Add rule",
     "description": "Button to add an audience rule"
+  },
+  "kNppD3Ao1U": {
+    "defaultMessage": "Branch Created",
+    "description": "Activity log event type label for project branch created"
   },
   "kNzPwDjtB/": {
     "defaultMessage": "Sync",
@@ -44646,6 +44894,10 @@
   "lV1uls2wmK": {
     "defaultMessage": "Show only {name}",
     "description": "Accessible name of a button that narrows AI usage to one row"
+  },
+  "lV2azDaFhc": {
+    "defaultMessage": "Dictionary Detached",
+    "description": "Activity log event type label for dictionary project detached"
   },
   "lV6tIpjosi": {
     "defaultMessage": "Translate",
@@ -45890,6 +46142,10 @@
   "mlKUWelgXh": {
     "defaultMessage": "Failed",
     "description": "Failed glossary interchange status"
+  },
+  "mlQ9PYEvFo": {
+    "defaultMessage": "created a branch",
+    "description": "Activity log action for project branch created"
   },
   "mlbMDyLQpv": {
     "defaultMessage": "Brief received · 4 markets, 12 assets",
@@ -47219,6 +47475,10 @@
     "defaultMessage": "Terms synced to Hyperlocalise",
     "description": "Notion workflow step label"
   },
+  "oHfwjpu2Ru": {
+    "defaultMessage": "updated an over-the-air distribution",
+    "description": "Activity log action for ota distribution updated"
+  },
   "oHlz44sQOv": {
     "defaultMessage": "Save glossary name",
     "description": "Accessible label for saving the glossary name"
@@ -47738,6 +47998,10 @@
   "oo/YC7RzA/": {
     "defaultMessage": "Back",
     "description": "Back button label"
+  },
+  "ooZNGD32Ji": {
+    "defaultMessage": "Teams",
+    "description": "Activity log event type group for team changes"
   },
   "ooiw35Ukww": {
     "defaultMessage": "Compare",
@@ -48718,6 +48982,10 @@
   "pnBGoxuR5t": {
     "defaultMessage": "The settings and the run history are deleted. Files already in the project stay.",
     "description": "Description of the dialog confirming removal of the project sync settings"
+  },
+  "pnh890ym2u": {
+    "defaultMessage": "updated a CDN destination",
+    "description": "Activity log action for cdn destination updated"
   },
   "pnhrsfcx7g": {
     "defaultMessage": "Collaboration",
@@ -52079,6 +52347,10 @@
     "defaultMessage": "Previous file",
     "description": "Accessible label for previous-file navigation in CAT File view"
   },
+  "tUrOmhZRpe": {
+    "defaultMessage": "Team Member Removed",
+    "description": "Activity log event type label for team member removed"
+  },
   "tUtjQfuwWO": {
     "defaultMessage": "Members",
     "description": "Workspace members link in the user menu"
@@ -52118,6 +52390,10 @@
   "tY/EOkL8C4": {
     "defaultMessage": "Could not remove the Storyblok connection.",
     "description": "Error when removing a Storyblok connection fails"
+  },
+  "tY83B+cS+b": {
+    "defaultMessage": "added a CDN destination",
+    "description": "Activity log action for cdn destination created"
   },
   "tYBVGxIBlg": {
     "defaultMessage": "Syntax",
@@ -54003,6 +54279,10 @@
     "defaultMessage": "Upload a verification file.",
     "description": "Verification method help"
   },
+  "vcPfrsW8/o": {
+    "defaultMessage": "OTA Distribution Rotated",
+    "description": "Activity log event type label for ota distribution rotated"
+  },
   "vcWN5oIVkw": {
     "defaultMessage": "Name",
     "description": "Label for a GitLab connection's name field"
@@ -54655,6 +54935,10 @@
     "defaultMessage": "{filename} · {format}",
     "description": "Selected translation memory import filename and format"
   },
+  "wLlQgd3wcj": {
+    "defaultMessage": "changed TMS agent automation settings",
+    "description": "Activity log action for tms agent automation updated"
+  },
   "wLreqnuDf7": {
     "defaultMessage": "Unable to load source files",
     "description": "Error in the source-file selection dialog"
@@ -54714,6 +54998,10 @@
   "wOweFU6gYj": {
     "defaultMessage": "All locales",
     "description": "Locales pill value when no locale is selected"
+  },
+  "wPR0dVkwxh": {
+    "defaultMessage": "revoked an over-the-air distribution",
+    "description": "Activity log action for ota distribution revoked"
   },
   "wPTA4YSzzl": {
     "defaultMessage": "Due date changed",
@@ -55358,6 +55646,10 @@
   "x5RsQtpxzS": {
     "defaultMessage": "Order",
     "description": "Accessible label for the translation memory entry sort direction"
+  },
+  "x5a5B38YnZ": {
+    "defaultMessage": "OTA Distribution Updated",
+    "description": "Activity log event type label for ota distribution updated"
   },
   "x5b2BktTkL": {
     "defaultMessage": "Parse JSON text into a structured value.",
@@ -56955,6 +57247,10 @@
     "defaultMessage": "Create issue",
     "description": "Menu item and tool title for creating Queries issues"
   },
+  "ykpbb8nqna": {
+    "defaultMessage": "Branch Synced",
+    "description": "Activity log event type label for project branch synced"
+  },
   "ylYyK6Ghj/": {
     "defaultMessage": "Everyone else",
     "description": "The last row of the Pick assignee rule list: the people for work no rule matches"
@@ -57078,6 +57374,10 @@
   "ytXJ9hE4wk": {
     "defaultMessage": "Verification failed.",
     "description": "Verification error"
+  },
+  "yuUUPOGzAZ": {
+    "defaultMessage": "rotated a webhook signing secret",
+    "description": "Activity log action for webhook endpoint secret rotated"
   },
   "yuuXlWLDOS": {
     "defaultMessage": "Could not inspect this URL.",

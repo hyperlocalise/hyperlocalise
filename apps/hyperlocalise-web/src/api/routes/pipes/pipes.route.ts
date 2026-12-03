@@ -28,6 +28,8 @@ import { createPipesAuthorizeUrl, deletePipesConnectedAccount } from "@/lib/pipe
 import { getWorkosPipesProviderAvailability, supportsPipesOAuth } from "@/lib/pipes/availability";
 import { getPipesConnectionStatus } from "@/lib/pipes/status";
 import type { PipesStatus } from "@/lib/pipes/types";
+import { enqueueIntegrationDisconnectedActivity } from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import { pipesProviderParamSchema } from "./pipes.schema";
@@ -128,6 +130,13 @@ export function createPipesRoutes() {
           workosUserId: c.var.auth.user.workosUserId,
         });
       }
+
+      await enqueueIntegrationDisconnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: provider,
+        integrationKind: provider,
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
 
       return c.body(null, 204);
     })

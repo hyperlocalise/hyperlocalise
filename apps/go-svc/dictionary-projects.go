@@ -148,8 +148,24 @@ func (api *dictionaryAPI) detachDictionaryProject(r *http.Request, actor diction
 	if err != nil {
 		return nil, 0, err
 	}
-	_, err = api.pool.Exec(r.Context(), `delete from project_spellcheck_word_libraries where library_id=$1 and project_id=$2 and organization_id=$3`, d.ID, projectID, actor.organizationID)
-	return nil, 204, err
+	tag, err := api.pool.Exec(r.Context(), `delete from project_spellcheck_word_libraries where library_id=$1 and project_id=$2 and organization_id=$3`, d.ID, projectID, actor.organizationID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if tag.RowsAffected() > 0 {
+		api.publishActivity(r.Context(), activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "dictionary_project_detached",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"projectId":  projectID,
+				"resourceId": d.ID,
+			},
+			TargetID:   projectID,
+			TargetKind: "project",
+		})
+	}
+	return nil, 204, nil
 }
 
 func (api *dictionaryAPI) projectDictionaries(ctx context.Context, actor dictionaryActor, projectID string, activeOnly bool) ([]dictionaryRecord, error) {
@@ -234,8 +250,24 @@ func (api *dictionaryAPI) detachProjectDictionary(r *http.Request, actor diction
 	if !validDictionaryID(dictionaryID) {
 		return nil, 0, missingDictionary()
 	}
-	_, err = api.pool.Exec(ctx, `delete from project_spellcheck_word_libraries where project_id=$1 and library_id=$2 and organization_id=$3`, projectID, dictionaryID, actor.organizationID)
-	return nil, 204, err
+	tag, err := api.pool.Exec(ctx, `delete from project_spellcheck_word_libraries where project_id=$1 and library_id=$2 and organization_id=$3`, projectID, dictionaryID, actor.organizationID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if tag.RowsAffected() > 0 {
+		api.publishActivity(r.Context(), activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "dictionary_project_detached",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"projectId":  projectID,
+				"resourceId": dictionaryID,
+			},
+			TargetID:   projectID,
+			TargetKind: "project",
+		})
+	}
+	return nil, 204, nil
 }
 
 func (api *dictionaryAPI) listResolvedProjectWords(r *http.Request, actor dictionaryActor) (any, int, error) {

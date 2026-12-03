@@ -33,6 +33,11 @@ import {
   updateWebhookEndpoint,
   type WebhookEndpointError,
 } from "@/lib/outbound-webhooks/webhook-endpoints";
+import {
+  changedFieldNames,
+  enqueueConfigurationActivity,
+} from "@/lib/activity-log/configuration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import {
@@ -111,20 +116,38 @@ export function createWebhookEndpointRoutes() {
       if (isErr(result)) {
         return webhookEndpointErrorResponse(c, result.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "webhook_endpoint_created",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: { resourceId: result.value.endpoint.id },
+        targetId: result.value.endpoint.id,
+        targetKind: "webhook_endpoint",
+      });
       return c.json({ webhookEndpoint: result.value.endpoint, secret: result.value.secret }, 201);
     })
     .patch("/:endpointId", validateParams, validateUpdateBody, async (c) => {
       if (!hasCapability(c.var.auth.membership.role, WRITE_CAPABILITY)) {
         return forbiddenResponse(c);
       }
+      const { endpointId } = c.req.valid("param");
+      const body = c.req.valid("json");
       const result = await updateWebhookEndpoint({
         organizationId: c.var.auth.organization.localOrganizationId,
-        endpointId: c.req.valid("param").endpointId,
-        ...c.req.valid("json"),
+        endpointId,
+        ...body,
       });
       if (isErr(result)) {
         return webhookEndpointErrorResponse(c, result.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "webhook_endpoint_updated",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: { changedFields: changedFieldNames(body), resourceId: endpointId },
+        targetId: endpointId,
+        targetKind: "webhook_endpoint",
+      });
       return c.json({ webhookEndpoint: result.value }, 200);
     })
     .delete("/:endpointId", validateParams, async (c) => {
@@ -138,6 +161,14 @@ export function createWebhookEndpointRoutes() {
       if (isErr(result)) {
         return webhookEndpointErrorResponse(c, result.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "webhook_endpoint_deleted",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: { resourceId: c.req.valid("param").endpointId },
+        targetId: c.req.valid("param").endpointId,
+        targetKind: "webhook_endpoint",
+      });
       return c.body(null, 204);
     })
     .post("/:endpointId/rotate-secret", validateParams, async (c) => {
@@ -151,6 +182,14 @@ export function createWebhookEndpointRoutes() {
       if (isErr(result)) {
         return webhookEndpointErrorResponse(c, result.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "webhook_endpoint_secret_rotated",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: { resourceId: c.req.valid("param").endpointId },
+        targetId: c.req.valid("param").endpointId,
+        targetKind: "webhook_endpoint",
+      });
       return c.json({ secret: result.value.secret }, 200);
     })
     .post("/:endpointId/test", validateParams, async (c) => {

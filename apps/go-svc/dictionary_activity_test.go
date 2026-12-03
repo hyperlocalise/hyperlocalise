@@ -66,3 +66,32 @@ func TestDictionaryWordCreateDoesNotPublishImportActivity(t *testing.T) {
 	require.Equal(t, 201, rec.Code, rec.Body.String())
 	require.Empty(t, publisher.recorded())
 }
+
+func TestDictionaryDetachPublishesActivityOnce(t *testing.T) {
+	api, scope := dictionaryTestAPI(t, "admin")
+	publisher := &recordingActivityLogPublisher{}
+	api.activityLog = publisher
+	projectID := scope.MustProject(t, scope.ProjectID, "Project")
+
+	created := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries"), `{"name":"Product names"}`)
+	require.Equal(t, 201, created.Code, created.Body.String())
+	var body struct {
+		Dictionary dictionaryRecord `json:"dictionary"`
+	}
+	require.NoError(t, json.Unmarshal(created.Body.Bytes(), &body))
+	attached := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries/"+body.Dictionary.ID+"/projects"), `{"projectId":"`+projectID+`"}`)
+	require.Equal(t, 200, attached.Code, attached.Body.String())
+
+	detached := dictionaryRequest(api, scope, "DELETE", scope.OrgPath("/dictionaries/"+body.Dictionary.ID+"/projects/"+projectID), "")
+	require.Equal(t, 204, detached.Code, detached.Body.String())
+	// Detaching again from the project side removes nothing, so nothing more is recorded.
+	again := dictionaryRequest(api, scope, "DELETE", scope.OrgPath("/projects/"+projectID+"/dictionaries/"+body.Dictionary.ID), "")
+	require.Equal(t, 204, again.Code, again.Body.String())
+
+	events := publisher.recorded()
+	require.Len(t, events, 3)
+	require.Equal(t, "dictionary_project_detached", events[2].EventType)
+	require.Equal(t, "project", events[2].TargetKind)
+	require.Equal(t, projectID, events[2].TargetID)
+	require.Equal(t, map[string]any{"projectId": projectID, "resourceId": body.Dictionary.ID}, events[2].Payload)
+}

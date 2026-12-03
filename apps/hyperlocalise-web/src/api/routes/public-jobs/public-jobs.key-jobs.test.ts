@@ -31,6 +31,7 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
 });
 
 vi.mock("@/lib/activity-log/job-automation-events", () => ({
+  enqueueJobCompletedActivity: vi.fn(),
   enqueueJobCreatedActivity: vi.fn(),
   enqueueJobFailedActivity: vi.fn(),
 }));

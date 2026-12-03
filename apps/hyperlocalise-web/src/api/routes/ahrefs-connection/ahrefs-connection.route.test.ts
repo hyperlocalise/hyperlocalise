@@ -15,6 +15,14 @@ import "dotenv/config";
 import { testClient } from "hono/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+// Activity events go to SQS; keep route tests off the network.
+vi.mock("@/lib/activity-log/integration-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/integration-events")>()),
+  enqueueIntegrationConnectedActivity: vi.fn(async () => undefined),
+  enqueueIntegrationCredentialRotatedActivity: vi.fn(async () => undefined),
+  enqueueIntegrationDisconnectedActivity: vi.fn(async () => undefined),
+}));
+
 const mocks = vi.hoisted(() => ({
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>

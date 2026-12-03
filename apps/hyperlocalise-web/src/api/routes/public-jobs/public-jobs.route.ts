@@ -744,6 +744,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
           actorUserId: teamAccess.user.localUserId,
           actorMayFinishAnyTask: hasCapability(role, "reviews:approve"),
           accessWhere: await buildAccessibleJobsWhere(teamAccess),
+          activityActor: publicApiActivityActor(c.var.auth),
         });
         if (isErr(done)) {
           switch (done.error.code) {

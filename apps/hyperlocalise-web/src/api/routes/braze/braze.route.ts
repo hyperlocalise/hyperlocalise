@@ -35,6 +35,11 @@ import {
   upsertBrazeConnectionSettings,
 } from "@/lib/braze/settings";
 import type { BrazePipesError, BrazeSettingsError } from "@/lib/braze/types";
+import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import { brazeLibraryQuerySchema, upsertBrazeConnectionBodySchema } from "./braze.schema";
@@ -212,6 +217,18 @@ export function createBrazeRoutes() {
       });
       if (isErr(result)) {
         return badRequestResponse(c, result.error.code, result.error.message);
+      }
+
+      if (trimmedApiKey) {
+        const logKeySaved = statusResult.value.connected
+          ? enqueueIntegrationCredentialRotatedActivity
+          : enqueueIntegrationConnectedActivity;
+        await logKeySaved({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: "braze",
+          integrationKind: "braze",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
       }
 
       return c.json({ braze: result.value }, 200);
