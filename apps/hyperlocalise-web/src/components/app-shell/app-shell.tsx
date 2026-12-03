@@ -12,7 +12,7 @@
  */
 import type { ReactNode } from "react";
 
-import { hasCapability } from "@/api/auth/policy";
+import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { AppShellClient } from "@/components/app-shell/app-shell-client";
 import { VendorShellClient } from "@/components/app-shell/vendor-shell-client";
@@ -105,6 +105,10 @@ export async function AppShell({
       canInviteMembers={hasCapability(auth.membership.role, "members:invite")}
       canWriteProjects={hasCapability(auth.membership.role, "projects:write")}
       canDeleteQueries={hasCapability(auth.membership.role, "write_back:translation")}
+      canManageJobs={
+        isWorkspaceOperatorRole(auth.membership.role) &&
+        hasCapability(auth.membership.role, "jobs:write")
+      }
       user={{
         id: auth.user.localUserId,
         name: displayName,

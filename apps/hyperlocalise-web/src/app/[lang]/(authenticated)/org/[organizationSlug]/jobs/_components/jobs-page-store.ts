@@ -28,6 +28,8 @@ export class JobsPageStore {
   viewMode: JobsViewMode;
   viewModeRestored = false;
   createJobOpen = false;
+  /** Jobs ticked in the list for a bulk action, in the order they were ticked. */
+  selectedJobIds: string[] = [];
 
   constructor(projectId: string | undefined, searchParams: URLSearchParams) {
     this.isProject = Boolean(projectId);
@@ -98,5 +100,40 @@ export class JobsPageStore {
 
   setCreateJobOpen(open: boolean) {
     this.createJobOpen = open;
+  }
+
+  get selectedCount() {
+    return this.selectedJobIds.length;
+  }
+
+  isJobSelected(jobId: string) {
+    return this.selectedJobIds.includes(jobId);
+  }
+
+  toggleJobSelected(jobId: string) {
+    this.setJobsSelected([jobId], !this.isJobSelected(jobId));
+  }
+
+  /** Ticks or unticks several jobs at once, such as every job in a status group. */
+  setJobsSelected(jobIds: readonly string[], selected: boolean) {
+    if (selected) {
+      const next = new Set(this.selectedJobIds);
+      for (const jobId of jobIds) next.add(jobId);
+      this.selectedJobIds = [...next];
+      return;
+    }
+    const removed = new Set(jobIds);
+    this.selectedJobIds = this.selectedJobIds.filter((jobId) => !removed.has(jobId));
+  }
+
+  /** Drops ticks on jobs no longer shown, after a filter change or a delete. */
+  retainSelectedJobs(visibleJobIds: readonly string[]) {
+    const visible = new Set(visibleJobIds);
+    if (this.selectedJobIds.every((jobId) => visible.has(jobId))) return;
+    this.selectedJobIds = this.selectedJobIds.filter((jobId) => visible.has(jobId));
+  }
+
+  clearSelectedJobs() {
+    this.selectedJobIds = [];
   }
 }

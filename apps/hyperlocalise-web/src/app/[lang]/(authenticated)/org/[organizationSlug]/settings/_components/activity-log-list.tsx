@@ -93,6 +93,7 @@ const eventActions = {
   translation_memory_action_rejected: messages.translationMemoryActionRejectedAction,
   job_created: messages.jobCreatedAction,
   job_cancelled: messages.jobCancelledAction,
+  job_deleted: messages.jobDeletedAction,
   job_failed: messages.jobFailedAction,
   job_updated: messages.jobUpdatedAction,
   job_retried: messages.jobRetriedAction,

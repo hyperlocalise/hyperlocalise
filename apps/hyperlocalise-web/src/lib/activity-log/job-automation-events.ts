@@ -92,6 +92,22 @@ export async function enqueueJobCancelledActivity(
   });
 }
 
+/** A job removed for good. The payload names only the job, never what it held. */
+export async function enqueueJobDeletedActivity(input: Omit<JobActivityInput, "status">) {
+  return enqueueActivityLogEvent({
+    ...activityActor(input),
+    eventType: "job_deleted",
+    organizationId: input.organizationId,
+    payload: {
+      jobId: input.jobId,
+      kind: input.kind,
+      ...(input.projectId ? { projectId: input.projectId } : {}),
+    },
+    targetId: input.jobId,
+    targetKind: "job",
+  });
+}
+
 export type JobUpdatedField = "title" | "description" | "dueAt" | "owner";
 
 /**

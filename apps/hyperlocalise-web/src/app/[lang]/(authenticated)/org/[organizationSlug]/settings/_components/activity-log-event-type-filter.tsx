@@ -151,6 +151,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     eventTypes: [
       "job_created",
       "job_cancelled",
+      "job_deleted",
       "job_failed",
       "job_updated",
       "job_retried",
@@ -309,6 +310,7 @@ const eventTypeLabels = {
   translation_memory_action_rejected: messages.translationMemoryActionRejectedEventType,
   job_created: messages.jobCreatedEventType,
   job_cancelled: messages.jobCancelledEventType,
+  job_deleted: messages.jobDeletedEventType,
   job_failed: messages.jobFailedEventType,
   job_updated: messages.jobUpdatedEventType,
   job_retried: messages.jobRetriedEventType,

@@ -16,6 +16,7 @@ import { createElement, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -39,6 +40,14 @@ import {
   kanbanStatusColumns,
   type KanbanStatus,
 } from "./jobs-view-helpers";
+
+/** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
+export type JobsListSelection = {
+  isSelected: (jobId: string) => boolean;
+  onToggle: (jobId: string) => void;
+  onSetMany: (jobIds: readonly string[], selected: boolean) => void;
+  disabled?: boolean;
+};
 
 type JobStatusGroup = {
   status: KanbanStatus | "other";
@@ -91,6 +100,42 @@ function groupJobsByStatus(jobs: JobRow[], activeStatus?: string): JobStatusGrou
   return groups;
 }
 
+function GroupSelectCheckbox({
+  jobs,
+  label,
+  selection,
+}: {
+  jobs: JobRow[];
+  label: string;
+  selection: JobsListSelection;
+}) {
+  const intl = useIntl();
+  const selectedCount = jobs.filter((job) => selection.isSelected(job.id)).length;
+  const checked =
+    selectedCount === 0 ? false : selectedCount === jobs.length ? true : "indeterminate";
+
+  return (
+    <Checkbox
+      className="ms-3"
+      checked={checked}
+      disabled={selection.disabled}
+      aria-label={intl.formatMessage(messages.selectGroupAria, { status: label })}
+      onCheckedChange={() =>
+        selection.onSetMany(
+          jobs.map((job) => job.id),
+          checked !== true,
+        )
+      }
+    />
+  );
+}
+
+function statusGroupLabel(status: JobStatusGroup["status"], intl: ReturnType<typeof useIntl>) {
+  return status === "other"
+    ? intl.formatMessage(messages.otherGroup)
+    : intl.formatMessage(getJobStatusMessage(status));
+}
+
 function StatusGroupHeader({
   status,
   count,
@@ -103,10 +148,7 @@ function StatusGroupHeader({
   onToggle: () => void;
 }) {
   const intl = useIntl();
-  const label =
-    status === "other"
-      ? intl.formatMessage(messages.otherGroup)
-      : intl.formatMessage(getJobStatusMessage(status));
+  const label = statusGroupLabel(status, intl);
   const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
 
   return (
@@ -155,6 +197,7 @@ function JobListRow({
   organizationSlug,
   projectId,
   renderJobLink,
+  selection,
   showProject,
 }: {
   buildDetailHref: typeof buildJobDetailHref;
@@ -163,15 +206,31 @@ function JobListRow({
   organizationSlug: string;
   projectId?: string;
   renderJobLink: JobsLinkRenderer;
+  selection?: JobsListSelection;
   showProject: boolean;
 }) {
   const intl = useIntl();
   const detailHref = buildDetailHref(organizationSlug, projectId ?? job.projectId, job.id);
   const summary = taskDetailSummary(job, intl);
   const dueDate = jobDueDate(job);
+  const isSelected = selection?.isSelected(job.id) ?? false;
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted/30">
+    <div
+      className={cn(
+        "flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted/30",
+        isSelected && "bg-muted/40",
+      )}
+      data-selected={isSelected || undefined}
+    >
+      {selection ? (
+        <Checkbox
+          checked={isSelected}
+          disabled={selection.disabled}
+          aria-label={intl.formatMessage(messages.selectJobAria, { name: getJobName(job, intl) })}
+          onCheckedChange={() => selection.onToggle(job.id)}
+        />
+      ) : null}
       <div className="min-w-0 flex-1">
         {detailHref ? (
           renderJobLink({
@@ -242,6 +301,7 @@ export function JobsGroupedList({
   projectId,
   renderJobLink,
   activeStatus,
+  selection,
 }: {
   buildJobDetailHref?: typeof buildJobDetailHref;
   emptyLabel: string;
@@ -252,6 +312,7 @@ export function JobsGroupedList({
   projectId?: string;
   renderJobLink: JobsLinkRenderer;
   activeStatus?: string;
+  selection?: JobsListSelection;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -295,21 +356,36 @@ export function JobsGroupedList({
             className={cn(groupIndex > 0 && "border-t")}
             data-status-group={group.status}
           >
-            {hideHeaders ? null : (
-              <StatusGroupHeader
-                status={group.status}
-                count={group.count}
-                collapsed={isCollapsed}
-                onToggle={() =>
-                  setCollapsed((current) => ({
-                    ...current,
-                    [group.status]: !isCollapsed,
-                  }))
-                }
-              />
+            {hideHeaders && !selection ? null : (
+              <div className="flex items-center">
+                {selection ? (
+                  <GroupSelectCheckbox
+                    jobs={group.jobs}
+                    label={statusGroupLabel(group.status, intl)}
+                    selection={selection}
+                  />
+                ) : null}
+                {hideHeaders ? (
+                  <span className="px-3 py-2 text-sm text-muted-foreground">
+                    <FormattedMessage {...messages.selectAllLabel} />
+                  </span>
+                ) : (
+                  <StatusGroupHeader
+                    status={group.status}
+                    count={group.count}
+                    collapsed={isCollapsed}
+                    onToggle={() =>
+                      setCollapsed((current) => ({
+                        ...current,
+                        [group.status]: !isCollapsed,
+                      }))
+                    }
+                  />
+                )}
+              </div>
             )}
             {isCollapsed ? null : (
-              <div className={cn(!hideHeaders && "border-t border-border/60")}>
+              <div className={cn((!hideHeaders || selection) && "border-t border-border/60")}>
                 {group.jobs.map((job) => (
                   <JobListRow
                     key={job.id}
@@ -319,6 +395,7 @@ export function JobsGroupedList({
                     organizationSlug={organizationSlug}
                     projectId={projectId}
                     renderJobLink={renderJobLink}
+                    selection={selection}
                     showProject={showProject}
                   />
                 ))}

@@ -68,6 +68,7 @@ var implementedActivityEventTypes = []string{
 	"linked_domain_markets_changed",
 	"job_created",
 	"job_cancelled",
+	"job_deleted",
 	"job_failed",
 	"job_updated",
 	"job_retried",
