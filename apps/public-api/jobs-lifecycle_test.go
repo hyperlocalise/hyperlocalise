@@ -130,6 +130,11 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		require.True(t, completed)
 		require.Equal(t, [][2]string{{"waiting_for_review", "succeeded"}}, changeEvents(t, jobID))
 		require.Equal(t, []string{"job_marked_done"}, jobEvents(t, jobID))
+		completedEvents := f.activities(t, "job_completed")
+		require.Len(t, completedEvents, 1)
+		require.Equal(t, jobID, completedEvents[0].TargetID)
+		require.Equal(t, "proofread", completedEvents[0].Payload["kind"])
+		require.Equal(t, "succeeded", completedEvents[0].Payload["status"])
 
 		var started bool
 		require.NoError(t, f.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reporting_workspaces WHERE organization_id = $1)`,

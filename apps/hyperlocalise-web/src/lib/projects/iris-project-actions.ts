@@ -41,6 +41,12 @@ import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lotti
 import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
 import { repositorySourceFileSegmentationSettingsSchema } from "@/lib/projects/files/source-file-segmentation-schema";
 import { sendTranslationAsSource } from "@/lib/projects/files/translation-as-source";
+import {
+  enqueueJobFailedActivity,
+  enqueueJobRetriedActivity,
+  enqueueJobUpdatedActivity,
+  jobUpdatedFields,
+} from "@/lib/activity-log/job-automation-events";
 import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
 import { createKeyJob } from "@/lib/projects/jobs/create-key-job";
 import { createWorkflowTaskJob } from "@/lib/projects/jobs/create-workflow-task-job";
@@ -717,6 +723,12 @@ async function jobAction(
   const jobId = asString(payload.jobId);
   const action = asString(payload.action);
   const accessWhere = jobAccessWhere(organizationId, projectId);
+  // go-svc forwards these for the signed-in member, as cancelNativeJob logs them.
+  const activityActor = {
+    actorCredentialId: null,
+    actorKind: "user" as const,
+    actorUserId: userId,
+  };
   if (action === "cancel") {
     const cancelled = await cancelNativeJob({
       organizationId,
@@ -738,18 +750,25 @@ async function jobAction(
         .limit(1);
       ownerWorkosUserId = member?.workosUserId ?? null;
     }
-    const updated = await updateNativeJob({
-      organizationId,
-      jobId,
-      accessWhere,
-      body: {
-        ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
-        ...(action === "due"
-          ? { dueAt: payload.dueAt === null ? null : asString(payload.dueAt) }
-          : {}),
-      },
-    });
+    const body = {
+      ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
+      ...(action === "due"
+        ? { dueAt: payload.dueAt === null ? null : asString(payload.dueAt) }
+        : {}),
+    };
+    const updated = await updateNativeJob({ organizationId, jobId, accessWhere, body });
     if (isErr(updated)) return fail(400, updated.error.code, "Could not update the job");
+    const changedFields = jobUpdatedFields(body);
+    if (changedFields.length > 0) {
+      await enqueueJobUpdatedActivity({
+        ...activityActor,
+        changedFields,
+        jobId: updated.value.id,
+        kind: updated.value.kind,
+        organizationId,
+        projectId: updated.value.projectId,
+      });
+    }
     return ok({ id: jobId, action });
   }
   if (action === "mark_done") {
@@ -759,6 +778,7 @@ async function jobAction(
       actorUserId: userId,
       actorMayFinishAnyTask: hasCapability(role, "reviews:approve"),
       accessWhere,
+      activityActor,
     });
     if (isErr(done)) {
       if (done.error.code === "not_task_assignee") {
@@ -794,7 +814,7 @@ async function jobAction(
             .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
         ),
       ),
-      returning: { id: schema.jobs.id },
+      returning: { id: schema.jobs.id, kind: schema.jobs.kind },
     });
     if (!failed) {
       const [existing] = await db
@@ -806,6 +826,15 @@ async function jobAction(
         ? fail(409, "job_action_unavailable", "Job action is not available")
         : fail(404, "job_not_found", "Job not found");
     }
+    await enqueueJobFailedActivity({
+      ...activityActor,
+      errorCode: "manual_failure",
+      jobId: failed.id,
+      kind: failed.kind,
+      organizationId,
+      projectId,
+      status: "failed",
+    });
     return ok({ id: jobId, action });
   }
   if (action === "retry") {
@@ -829,6 +858,14 @@ async function jobAction(
         ? fail(409, "job_action_unavailable", "Job action is not available")
         : fail(404, "job_not_found", "Job not found");
     }
+    await enqueueJobRetriedActivity({
+      ...activityActor,
+      jobId: retried.id,
+      kind: "translation",
+      organizationId,
+      projectId,
+      status: "queued",
+    });
     await deps.jobQueue.enqueue({
       kind: "translation",
       jobId,

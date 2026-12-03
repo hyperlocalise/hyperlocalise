@@ -31,6 +31,12 @@ import {
 } from "@/lib/billing/workspace-resource-limits";
 import { isErr } from "@/lib/primitives/result/results";
 import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
+import {
   createStoryblokConnection,
   deleteStoryblokConnection,
   discoverStoryblokConnection,
@@ -188,6 +194,13 @@ export function createStoryblokConnectionRoutes() {
         return badRequestResponse(c, createResult.error.code, createResult.error.message);
       }
 
+      await enqueueIntegrationConnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: createResult.value.id,
+        integrationKind: "storyblok",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
+
       return c.json({ storyblokConnection: createResult.value }, 201);
     })
     .get("/:connectionId", validateConnectionParams, async (c) => {
@@ -273,6 +286,15 @@ export function createStoryblokConnectionRoutes() {
         return notFoundResponse(c, "storyblok_connection_not_found");
       }
 
+      if (payload.accessToken !== undefined) {
+        await enqueueIntegrationCredentialRotatedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: connectionId,
+          integrationKind: "storyblok",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
+      }
+
       return c.json({ storyblokConnection: storyblokConnection.value }, 200);
     })
     .delete("/:connectionId", validateConnectionParams, async (c) => {
@@ -288,6 +310,13 @@ export function createStoryblokConnectionRoutes() {
       if (!deleted) {
         return notFoundResponse(c, "storyblok_connection_not_found");
       }
+
+      await enqueueIntegrationDisconnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: connectionId,
+        integrationKind: "storyblok",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
 
       return c.body(null, 204);
     })

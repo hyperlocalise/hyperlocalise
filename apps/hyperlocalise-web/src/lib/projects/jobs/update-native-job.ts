@@ -98,7 +98,7 @@ export async function updateNativeJob(input: {
   body: UpdateNativeJobInput;
   accessWhere: SQL;
   database?: DatabaseClient;
-}): Promise<Result<{ id: string }, UpdateNativeJobError>> {
+}): Promise<Result<{ id: string; kind: string; projectId: string | null }, UpdateNativeJobError>> {
   const database = input.database ?? db;
   const ownerChanging = Object.hasOwn(input.body, "ownerWorkosUserId");
   const titleChanging = input.body.title !== undefined;
@@ -277,6 +277,7 @@ export async function updateNativeJob(input: {
       return err({ code: "job_not_found" as const });
     }
 
-    return ok(updated);
+    // Callers log job_updated after the transaction commits, so they need the job's kind.
+    return ok({ id: updated.id, kind: existing.kind, projectId: existing.projectId });
   });
 }

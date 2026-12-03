@@ -44,6 +44,11 @@ import { listAssignableIssueMembers } from "@/lib/projects/issue-sheet/issue-she
 import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
 import {
+  enqueueJobUpdatedActivity,
+  jobUpdatedFields,
+} from "@/lib/activity-log/job-automation-events";
+import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
+import {
   AI_CHANNELS,
   AI_KEY_TYPES,
   AI_ORIGINS,
@@ -459,23 +464,31 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       }
 
       const accessWhere = await buildAccessibleJobsWhere(apiAuth);
-      const result = await updateNativeJob({
-        organizationId,
-        jobId,
-        body: {
-          ...(title !== undefined ? { title } : {}),
-          ...(description !== undefined ? { description } : {}),
-          ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
-          ...(dueAt !== undefined ? { dueAt } : {}),
-        },
-        accessWhere,
-      });
+      const body = {
+        ...(title !== undefined ? { title } : {}),
+        ...(description !== undefined ? { description } : {}),
+        ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
+        ...(dueAt !== undefined ? { dueAt } : {}),
+      };
+      const result = await updateNativeJob({ organizationId, jobId, body, accessWhere });
 
       if (isErr(result)) {
         if (result.error.code === "job_not_found") {
           return mcpToolError("job_not_found", "Job not found");
         }
         return mcpToolError(result.error.code, result.error.message);
+      }
+
+      const changedFields = jobUpdatedFields(body);
+      if (changedFields.length > 0) {
+        await enqueueJobUpdatedActivity({
+          ...mcpActivityActor(apiAuth.user.localUserId),
+          changedFields,
+          jobId: result.value.id,
+          kind: result.value.kind,
+          organizationId,
+          projectId: result.value.projectId,
+        });
       }
 
       const [row] = await jobSummaryQuery(and(eq(schema.jobs.id, jobId), accessWhere)).limit(1);

@@ -38,14 +38,18 @@ import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 
 const {
   enqueueJobCancelledActivityMock,
+  enqueueJobCompletedActivityMock,
   enqueueJobCreatedActivityMock,
   enqueueJobFailedActivityMock,
+  enqueueJobRetriedActivityMock,
   enqueueJobUpdatedActivityMock,
   ensureAiFeaturesAllowedMock,
   resolveApiAuthContextFromSessionMock,
   startTaskAnalysisMock,
 } = vi.hoisted(() => ({
   enqueueJobCancelledActivityMock: vi.fn(),
+  enqueueJobCompletedActivityMock: vi.fn(),
+  enqueueJobRetriedActivityMock: vi.fn(),
   enqueueJobCreatedActivityMock: vi.fn(),
   enqueueJobFailedActivityMock: vi.fn(),
   enqueueJobUpdatedActivityMock: vi.fn(),
@@ -81,6 +85,8 @@ vi.mock("@/lib/reporting/task-analysis-start", () => ({
 
 vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
   enqueueJobCancelledActivity: enqueueJobCancelledActivityMock,
+  enqueueJobCompletedActivity: enqueueJobCompletedActivityMock,
+  enqueueJobRetriedActivity: enqueueJobRetriedActivityMock,
   enqueueJobCreatedActivity: enqueueJobCreatedActivityMock,
   enqueueJobFailedActivity: enqueueJobFailedActivityMock,
   enqueueJobUpdatedActivity: enqueueJobUpdatedActivityMock,
@@ -1516,6 +1522,15 @@ describe("project job create", () => {
       .from(schema.jobEvents)
       .where(eq(schema.jobEvents.jobId, created.job.id));
     expect(events).toEqual([{ type: "job_marked_done" }]);
+    expect(enqueueJobCompletedActivityMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorKind: "user",
+        jobId: created.job.id,
+        kind: "proofread",
+        projectId: project.id,
+        status: "succeeded",
+      }),
+    );
 
     expect((await markDone()).status).toBe(409);
   });

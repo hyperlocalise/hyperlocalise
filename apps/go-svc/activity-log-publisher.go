@@ -462,3 +462,30 @@ func (api *memoryAPI) publishActivity(ctx context.Context, input activityLogEven
 		)
 	}
 }
+
+// publishActivityEvent sends one activity event without failing the request that made the
+// change. scope names the API in log lines, such as "pipes" or "team".
+func publishActivityEvent(ctx context.Context, publisher activityLogPublisher, scope string, input activityLogEventInput) {
+	if publisher == nil {
+		slog.WarnContext(ctx, scope+"_activity_log_publish_skipped",
+			"reason", "publisher_disabled",
+			"environment_variable", activityLogQueueURLEnv,
+			"event_type", input.EventType,
+			"organization_id", input.OrganizationID,
+			"target_id", input.TargetID,
+			"target_kind", input.TargetKind,
+		)
+		return
+	}
+	publishCtx, cancel := context.WithTimeout(ctx, activityLogPublishTimeout)
+	defer cancel()
+	if err := publisher.Publish(publishCtx, input); err != nil {
+		slog.ErrorContext(ctx, scope+"_activity_log_publish_failed",
+			"event_type", input.EventType,
+			"organization_id", input.OrganizationID,
+			"target_id", input.TargetID,
+			"target_kind", input.TargetKind,
+			"error", err,
+		)
+	}
+}

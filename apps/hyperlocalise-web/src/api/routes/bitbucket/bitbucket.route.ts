@@ -24,6 +24,8 @@ import {
   getBitbucketConnectionStatus,
   loadBitbucketAccess,
 } from "@/lib/bitbucket/pipes";
+import { enqueueIntegrationDisconnectedActivity } from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 /** Connecting Bitbucket changes what every project sync in the workspace reaches. */
@@ -118,6 +120,12 @@ export function createBitbucketRoutes() {
         if (isErr(result)) {
           return serviceUnavailableResponse(c, result.error.code, result.error.message);
         }
+        await enqueueIntegrationDisconnectedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: "bitbucket",
+          integrationKind: "bitbucket",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
         return c.body(null, 204);
       })
   );

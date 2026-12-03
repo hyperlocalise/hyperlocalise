@@ -24,6 +24,12 @@ import {
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
+import {
   createSemrushConnection,
   deleteSemrushConnection,
   getSemrushConnection,
@@ -134,6 +140,13 @@ export function createSemrushConnectionRoutes() {
         source: "semrush",
       });
 
+      await enqueueIntegrationConnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: result.value.id,
+        integrationKind: "semrush",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
+
       return c.json({ semrushConnection: result.value }, 201);
     })
     .get("/:connectionId", validateConnectionParams, async (c) => {
@@ -178,6 +191,15 @@ export function createSemrushConnectionRoutes() {
         return notFoundResponse(c, "semrush_connection_not_found");
       }
 
+      if (body.apiKey !== undefined) {
+        await enqueueIntegrationCredentialRotatedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: connectionId,
+          integrationKind: "semrush",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
+      }
+
       return c.json({ semrushConnection: result.value }, 200);
     })
     .delete("/:connectionId", validateConnectionParams, async (c) => {
@@ -198,6 +220,13 @@ export function createSemrushConnectionRoutes() {
       if (!result.value) {
         return notFoundResponse(c, "semrush_connection_not_found");
       }
+
+      await enqueueIntegrationDisconnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: connectionId,
+        integrationKind: "semrush",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
 
       return c.body(null, 204);
     });

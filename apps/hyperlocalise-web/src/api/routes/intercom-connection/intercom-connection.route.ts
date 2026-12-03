@@ -23,6 +23,12 @@ import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/r
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
+import {
   createIntercomConnection,
   deleteIntercomConnection,
   getIntercomConnection,
@@ -131,6 +137,13 @@ export function createIntercomConnectionRoutes() {
         source: "intercom",
       });
 
+      await enqueueIntegrationConnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: result.value.id,
+        integrationKind: "intercom",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
+
       return c.json({ intercomConnection: result.value }, 201);
     })
     .get("/:connectionId", validateConnectionParams, async (c) => {
@@ -178,6 +191,15 @@ export function createIntercomConnectionRoutes() {
         return notFoundResponse(c, "intercom_connection_not_found");
       }
 
+      if (body.accessToken !== undefined) {
+        await enqueueIntegrationCredentialRotatedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: connectionId,
+          integrationKind: "intercom",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
+      }
+
       return c.json({ intercomConnection: result.value }, 200);
     })
     .delete("/:connectionId", validateConnectionParams, async (c) => {
@@ -194,6 +216,13 @@ export function createIntercomConnectionRoutes() {
       if (!deleted) {
         return notFoundResponse(c, "intercom_connection_not_found");
       }
+
+      await enqueueIntegrationDisconnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: connectionId,
+        integrationKind: "intercom",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
 
       return c.body(null, 204);
     });

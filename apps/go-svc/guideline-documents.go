@@ -313,6 +313,7 @@ func (api *guidelineDocumentAPI) upload(_ http.ResponseWriter, r *http.Request, 
 		return 0, nil, err
 	}
 	record = api.publishExtract(r.Context(), record)
+	api.publishDocumentActivity(r.Context(), actor, "guideline_document_uploaded", record)
 	return http.StatusAccepted, map[string]any{"guidelineDocument": record}, nil
 }
 
@@ -360,6 +361,7 @@ func (api *guidelineDocumentAPI) update(_ http.ResponseWriter, r *http.Request, 
 			return 0, nil, err
 		}
 		api.deleteObject(r.Context(), previous.storageLocationID, previous.storageKey)
+		api.publishDocumentActivity(r.Context(), actor, "guideline_document_updated", record)
 		return http.StatusAccepted, map[string]any{"guidelineDocument": api.publishExtract(r.Context(), record)}, nil
 	}
 
@@ -377,6 +379,7 @@ func (api *guidelineDocumentAPI) update(_ http.ResponseWriter, r *http.Request, 
 	if !found {
 		return 0, nil, guidelineDocumentNotFound()
 	}
+	api.publishDocumentActivity(r.Context(), actor, "guideline_document_updated", record)
 	if record.Status == "failed" {
 		return http.StatusOK, map[string]any{"guidelineDocument": record}, nil
 	}
@@ -419,6 +422,7 @@ func (api *guidelineDocumentAPI) remove(_ http.ResponseWriter, r *http.Request, 
 		}
 	}
 	api.deleteObject(r.Context(), record.storageLocationID, record.storageKey)
+	api.publishDocumentActivity(r.Context(), actor, "guideline_document_deleted", record)
 	return http.StatusNoContent, nil, nil
 }
 

@@ -128,3 +128,74 @@ func TestPublicAPIEventTypes(t *testing.T) {
 		require.Error(t, ValidateMessage(message), eventType)
 	}
 }
+
+func TestValidateMessageAcceptsVisualWorkflowApprovalEvents(t *testing.T) {
+	cases := []struct {
+		eventType string
+		payload   string
+	}{
+		{"visual_workflow_approval_requested", `{"approvalRequestId":"approval-1","nodeId":"node-1","reviewerId":"user-1","reviewerType":"user","runId":"run-1","status":"pending","visualWorkflowId":"workflow-1"}`},
+		{"visual_workflow_approval_decided", `{"approvalRequestId":"approval-1","decision":"approved","nodeId":"node-1","runId":"run-1","visualWorkflowId":"workflow-1"}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.eventType, func(t *testing.T) {
+			message := validMessage()
+			message.Event.EventType = tc.eventType
+			message.Event.TargetKind = "visual_workflow"
+			message.Event.TargetID = "workflow-1"
+			message.Event.Payload = json.RawMessage(tc.payload)
+			require.NoError(t, ValidateMessage(message))
+		})
+	}
+}
+
+func TestValidateMessageAcceptsJobLifecycleEvents(t *testing.T) {
+	cases := []struct {
+		eventType string
+		payload   string
+	}{
+		{"job_retried", `{"jobId":"job-1","kind":"translation","projectId":"project-1","status":"queued"}`},
+		{"job_completed", `{"jobId":"job-1","kind":"review","projectId":"project-1","status":"succeeded"}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.eventType, func(t *testing.T) {
+			message := validMessage()
+			message.Event.EventType = tc.eventType
+			message.Event.TargetKind = "job"
+			message.Event.TargetID = "job-1"
+			message.Event.Payload = json.RawMessage(tc.payload)
+			require.NoError(t, ValidateMessage(message))
+		})
+	}
+}
+
+func TestValidateMessageAcceptsConfigurationEvents(t *testing.T) {
+	cases := []struct {
+		eventType  string
+		targetKind string
+	}{
+		{"webhook_endpoint_created", "webhook_endpoint"},
+		{"webhook_endpoint_secret_rotated", "webhook_endpoint"},
+		{"cdn_destination_updated", "cdn_destination"},
+		{"ota_distribution_revoked", "ota_distribution"},
+		{"tms_agent_automation_updated", "organization"},
+		{"team_member_added", "team"},
+		{"dictionary_project_detached", "project"},
+		{"guideline_document_uploaded", "guideline_document"},
+		{"guideline_document_project_attached", "project"},
+		{"project_branch_merged", "project"},
+		{"project_template_deleted", "project_template"},
+		{"linked_domain_project_changed", "linked_domain"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.eventType, func(t *testing.T) {
+			message := validMessage()
+			message.Event.EventType = tc.eventType
+			message.Event.TargetKind = tc.targetKind
+			message.Event.Payload = json.RawMessage(`{"resourceId":"resource-1"}`)
+			require.NoError(t, ValidateMessage(message))
+			message.Event.TargetKind = "glossary"
+			require.Error(t, ValidateMessage(message))
+		})
+	}
+}

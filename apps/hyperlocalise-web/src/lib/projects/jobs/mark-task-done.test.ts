@@ -24,10 +24,14 @@ import { isErr, isOk } from "@/lib/primitives/result/results";
 const mocks = vi.hoisted(() => ({
   captureJobStatus: vi.fn(async (_input: { jobId: string }) => undefined),
   recordJobEvents: vi.fn(async () => undefined),
+  enqueueJobCompletedActivity: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/reporting/capture", () => ({ captureJobStatus: mocks.captureJobStatus }));
 vi.mock("@/lib/job-events/job-events-writer", () => ({ recordJobEvents: mocks.recordJobEvents }));
+vi.mock("@/lib/activity-log/job-automation-events", () => ({
+  enqueueJobCompletedActivity: mocks.enqueueJobCompletedActivity,
+}));
 
 import { markTaskDone } from "./mark-task-done";
 
@@ -68,6 +72,7 @@ async function createTask(values: Partial<typeof schema.jobs.$inferInsert> = {})
       actorUserId: user.id,
       actorMayFinishAnyTask: true,
       accessWhere: eq(schema.jobs.organizationId, organization.id),
+      activityActor: { actorCredentialId: null, actorKind: "user" as const, actorUserId: user.id },
     },
   };
 }
@@ -103,6 +108,16 @@ describe("markTaskDone", () => {
       jobId: task.id,
       actorUserId: user.id,
       events: [{ type: "job_marked_done", payload: {} }],
+    });
+    expect(mocks.enqueueJobCompletedActivity).toHaveBeenCalledWith({
+      actorCredentialId: null,
+      actorKind: "user",
+      actorUserId: user.id,
+      jobId: task.id,
+      kind: "proofread",
+      organizationId: input.organizationId,
+      projectId: task.projectId,
+      status: "succeeded",
     });
   });
 

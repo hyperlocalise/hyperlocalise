@@ -34,6 +34,12 @@ import {
   setDefaultGitLabConnection,
 } from "@/lib/gitlab/connections";
 import { listAccessibleGitLabProjects } from "@/lib/gitlab/repository-context";
+import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import { gitlabConnectionParamsSchema, saveGitLabConnectionBodySchema } from "./gitlab.schema";
@@ -142,6 +148,13 @@ export function createGitlabRoutes() {
           });
         }
 
+        await enqueueIntegrationConnectedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: result.value.connection.id,
+          integrationKind: "gitlab",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
+
         return c.json(
           { gitlabConnection: result.value.connection, check: result.value.check },
           201,
@@ -201,6 +214,13 @@ export function createGitlabRoutes() {
               : badRequestResponse(c, result.error.code, result.error.message);
           }
 
+          await enqueueIntegrationCredentialRotatedActivity({
+            ...sessionActivityActor(c.var.auth.user.localUserId),
+            connectionId: c.req.valid("param").connectionId,
+            integrationKind: "gitlab",
+            organizationId: c.var.auth.organization.localOrganizationId,
+          });
+
           return c.json(
             { gitlabConnection: result.value.connection, check: result.value.check },
             200,
@@ -237,6 +257,13 @@ export function createGitlabRoutes() {
         if (!deleted) {
           return notFoundResponse(c, "gitlab_connection_not_found");
         }
+
+        await enqueueIntegrationDisconnectedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: c.req.valid("param").connectionId,
+          integrationKind: "gitlab",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
 
         return c.body(null, 204);
       })

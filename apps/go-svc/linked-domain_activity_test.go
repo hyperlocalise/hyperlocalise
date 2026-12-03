@@ -108,3 +108,39 @@ func TestLinkedDomainVerifyPublishesActivity(t *testing.T) {
 	require.Equal(t, id, events[0].TargetID)
 	require.Equal(t, "dns_txt", events[0].Payload["verifiedMethod"])
 }
+
+func TestLinkedDomainProjectChangePublishesActivity(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	publisher := &recordingActivityLogPublisher{}
+	h := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: true})
+	h.workspace.activityLog = publisher
+	domain := fmt.Sprintf("project-%s.example", strings.ReplaceAll(uuid.NewString(), "-", ""))
+
+	create := workspaceRequest(t, h, scope, http.MethodPost, scope.OrgPath("/domains/linked-domains"), `{"domain":"`+domain+`","marketIds":["france-fr"]}`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var created struct {
+		LinkedDomain struct {
+			ID string `json:"id"`
+		} `json:"linkedDomain"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
+	_, err := scope.Pool.Exec(t.Context(), `
+		update linked_domains
+		set status='verified', verified_at=now(), verified_method='dns_txt', updated_at=now()
+		where id=$1`, created.LinkedDomain.ID)
+	require.NoError(t, err)
+
+	assigned := workspaceRequest(t, h, scope, http.MethodPatch, scope.OrgPath("/domains/linked-domains/"+created.LinkedDomain.ID+"/project"), `{"projectId":"`+scope.ProjectID+`"}`)
+	require.Equal(t, http.StatusOK, assigned.Code, assigned.Body.String())
+	cleared := workspaceRequest(t, h, scope, http.MethodPatch, scope.OrgPath("/domains/linked-domains/"+created.LinkedDomain.ID+"/project"), `{"projectId":null}`)
+	require.Equal(t, http.StatusOK, cleared.Code, cleared.Body.String())
+
+	events := publisher.recorded()
+	require.Len(t, events, 3)
+	require.Equal(t, "linked_domain_project_changed", events[1].EventType)
+	require.Equal(t, created.LinkedDomain.ID, events[1].TargetID)
+	require.Equal(t, scope.ProjectID, events[1].Payload["projectId"])
+	require.Equal(t, domain, events[1].Payload["name"])
+	require.Equal(t, "linked_domain_project_changed", events[2].EventType)
+	require.Nil(t, events[2].Payload["projectId"])
+}
