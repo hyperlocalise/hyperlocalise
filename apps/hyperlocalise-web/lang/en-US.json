@@ -9519,10 +9519,6 @@
     "defaultMessage": "Done by",
     "description": "Label for the activity filter on who made a change"
   },
-  "8QmjnmRcNl": {
-    "defaultMessage": "Create a Canva connection in workspace Integrations first, then return to Canva and try again.",
-    "description": "Empty state when the user has no Canva connections to authorize"
-  },
   "8QnsMQk5Mf": {
     "defaultMessage": "Hindi (India)",
     "description": "Display name for BCP-47 locale hi-IN"
@@ -9582,6 +9578,10 @@
   "8UnBVLcjgq": {
     "defaultMessage": "{position} / {total}",
     "description": "Current segment index and total count in the compact CAT workspace header"
+  },
+  "8VbiWRUTmS": {
+    "defaultMessage": "Workspace",
+    "description": "Label for the workspace picker on the Canva OAuth consent page"
   },
   "8Vh8Ae/7DJ": {
     "defaultMessage": "Get notified when jobs finish, so your pipeline can react.",
@@ -11042,6 +11042,10 @@
   "A25a0/iNnR": {
     "defaultMessage": "Paste a Customer.io App API key and choose the region for that workspace.",
     "description": "Intro text shown before a Customer.io API key is saved"
+  },
+  "A261QBkgJO": {
+    "defaultMessage": "You need permission to connect Canva in at least one workspace. Ask a workspace admin to grant you integration access.",
+    "description": "Shown when the user has no workspaces eligible for Canva OAuth consent"
   },
   "A28XuP7g0c": {
     "defaultMessage": "Contact",
@@ -13418,10 +13422,6 @@
   "CikP+wjwXP": {
     "defaultMessage": "Time entry saved.",
     "description": "Message shown after a time entry is changed"
-  },
-  "Cil9vaybzd": {
-    "defaultMessage": "Canva is requesting access to localize designs through a Hyperlocalise workspace connection.",
-    "description": "Description for the Canva OAuth consent page"
   },
   "CivmESJtKy": {
     "defaultMessage": "CDN destinations",
@@ -25575,10 +25575,6 @@
     "defaultMessage": "Compare search volume and intent across locales.",
     "description": "Search tool description in SEO agent setup mock"
   },
-  "QO4tHVxQGv": {
-    "defaultMessage": "Open Integrations",
-    "description": "Link to create a Canva connection before OAuth consent"
-  },
   "QOKexdLasq": {
     "defaultMessage": "Any locale",
     "description": "Option to clear the issue locale filter"
@@ -27927,10 +27923,6 @@
     "defaultMessage": "Remove link",
     "description": "Button that clears the string's design link"
   },
-  "T8LFTkce6e": {
-    "defaultMessage": "Workspace connection",
-    "description": "Label for the Canva connection picker on the OAuth consent page"
-  },
   "T9ANM0G41m": {
     "defaultMessage": "Localise Canva creative without rebuilding the layout",
     "description": "Canva integration marketing page headline"
@@ -27958,6 +27950,10 @@
   "TAZHwB45oC": {
     "defaultMessage": "Spotted something out of date? Tell us.",
     "description": "Link at the end of a compare page asking readers to report outdated claims"
+  },
+  "TAy0xKjrsK": {
+    "defaultMessage": "Canva",
+    "description": "Alt text for the Canva mark on the OAuth consent page"
   },
   "TBJOxmjAZX": {
     "defaultMessage": "Why teams look beyond Crowdin",
@@ -57862,6 +57858,10 @@
   "zjx5sBHSz8": {
     "defaultMessage": "Automation",
     "description": "Label for choosing which Webflow automation to push with"
+  },
+  "zkIb8aZFeD": {
+    "defaultMessage": "Canva is requesting access to localize designs through a Hyperlocalise workspace.",
+    "description": "Description for the Canva OAuth consent page"
   },
   "zl0IG8reHJ": {
     "defaultMessage": "Website translation without code",
