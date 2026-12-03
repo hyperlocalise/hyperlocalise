@@ -29,6 +29,7 @@ import { ContentEditorEditorAiRecommendation } from "./content-editor-editor-ai-
 import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
 import { ContentEditorEditorFormatChecksSection } from "./content-editor-editor-format-checks-section";
 import { ContentEditorEditorHeader } from "./content-editor-editor-header";
+import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";
 import { useContentEditorEditorHotkeys } from "./content-editor-editor-hotkeys";
 import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
 import {
@@ -110,6 +111,7 @@ export function ContentEditorEditorPanel({
   onRegenerateImage,
   onUploadImage,
   onToggleLocked,
+  onMarkMqmError,
   showKeyboardHints = false,
 }: ContentEditorEditorPanelProps) {
   const intl = useIntl();
@@ -325,6 +327,23 @@ export function ContentEditorEditorPanel({
                 isLoading={isFormatChecksLoading}
                 explainingCheckId={explainingGuidelineCheckId}
                 onExplain={onExplainGuideline}
+              />
+            </ContentEditorSectionErrorBoundary>
+          ) : null}
+
+          {onMarkMqmError &&
+          !isAssetSegment &&
+          !hasTranslationVariants &&
+          !isTargetDirty &&
+          segment.targetText.trim() ? (
+            <ContentEditorSectionErrorBoundary
+              section="editor.mqmError"
+              resetKeys={sectionResetKeys}
+            >
+              <ContentEditorEditorMqmErrorSection
+                key={segment.id}
+                targetText={segment.targetText}
+                onSubmit={onMarkMqmError}
               />
             </ContentEditorSectionErrorBoundary>
           ) : null}

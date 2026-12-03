@@ -1096,4 +1096,64 @@ describe("GoSvcClient", () => {
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/me`, "PATCH"],
     ]);
   });
+  it("marks an MQM error on a project translation without a finding", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ finding: { id: "finding-1", runId: "run-1" } }, { status: 201 }),
+      );
+    const client = clientWith(fetchMock);
+
+    const result = await client.qaReport.project.annotateTranslation("acme", "project_1", {
+      translationKeyId: "key-1",
+      targetLocale: "de-DE",
+      dimension: "accuracy",
+      subcategory: "mistranslation",
+      severity: "major",
+      spanStart: 6,
+      spanEnd: 10,
+      comment: "Wrong word",
+    });
+
+    expect(result).toEqual({ finding: { id: "finding-1", runId: "run-1" } });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/project_1/qa-reports/annotations`,
+    );
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({
+      translationKeyId: "key-1",
+      targetLocale: "de-DE",
+      dimension: "accuracy",
+      subcategory: "mistranslation",
+      severity: "major",
+      spanStart: 6,
+      spanEnd: 10,
+      comment: "Wrong word",
+    });
+  });
+
+  it("surfaces the reason go-svc refuses a translation annotation", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json(
+          { error: "qa_segment_not_scanned", message: "Run a new scan" },
+          { status: 409 },
+        ),
+      );
+    const client = clientWith(fetchMock);
+
+    const error = await client.qaReport.project
+      .annotateTranslation("acme", "project_1", {
+        translationKeyId: "key-1",
+        targetLocale: "de-DE",
+        dimension: "style",
+        severity: "minor",
+      })
+      .catch((cause: unknown) => cause);
+
+    expect(error).toBeInstanceOf(GoSvcClientError);
+    expect(error).toMatchObject({ code: "qa_segment_not_scanned", status: 409 });
+  });
 });

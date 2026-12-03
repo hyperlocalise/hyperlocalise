@@ -17879,6 +17879,10 @@
     "defaultMessage": "Your crowdin.yml and release scripts",
     "description": "Crowdin alternative page: keep list item"
   },
+  "HS0HYJHKvE": {
+    "defaultMessage": "The latest QA scan has no score. Turn on Score scans and run a new scan.",
+    "description": "Content editor: marking an MQM error failed because the latest QA scan was not scored"
+  },
   "HS6xLp94fT": {
     "defaultMessage": "Source upload",
     "description": "Run history trigger source for source upload runs"
@@ -29727,6 +29731,10 @@
     "defaultMessage": "Never",
     "description": "Last run cell when an automation has not run yet"
   },
+  "UoFzmQt+xd": {
+    "defaultMessage": "Run a QA scan of the whole project before marking errors.",
+    "description": "Content editor: marking an MQM error failed because the project has no QA scan"
+  },
   "UoGzrmcHW5": {
     "defaultMessage": "Within limit",
     "description": "Character meter status when the CAT target translation fits its character limit"
@@ -32022,6 +32030,10 @@
   "XK9KRqSJsS": {
     "defaultMessage": "Time format",
     "description": "MQM locale convention subcategory"
+  },
+  "XKtguFBAXd": {
+    "defaultMessage": "The latest QA scan did not check this translation. Run a new scan, then try again.",
+    "description": "Content editor: marking an MQM error failed because the translation is newer than the latest QA scan"
   },
   "XL3HPQrRJ1": {
     "defaultMessage": "This document has no readable text yet.",
@@ -34390,6 +34402,10 @@
   "Zuqyt5ss4U": {
     "defaultMessage": "Enter an amount in US dollars, such as 5000.",
     "description": "Error when the amount is not valid"
+  },
+  "Zv0jr9nrPB": {
+    "defaultMessage": "Quality review",
+    "description": "Content editor: heading of the section where a reviewer marks MQM errors"
   },
   "ZvDB2JJIOx": {
     "defaultMessage": "Clear",
@@ -52806,6 +52822,10 @@
   "trS29lmrge": {
     "defaultMessage": "Choose tasks to estimate",
     "description": "Shown on the cost estimate tab before any task is chosen"
+  },
+  "trdOLZ16sx": {
+    "defaultMessage": "Mark an error the checks missed. It counts in the latest scan's score.",
+    "description": "Content editor: explains that an MQM error marked on a string counts in the latest QA scan's score"
   },
   "trfEkJX1W1": {
     "defaultMessage": "Import your guidelines",
