@@ -64,7 +64,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 # keeps an older Node layer across security releases.
 ARG NODE_VERSION=24.23.0
 ARG RIPGREP_VERSION=15.2.0
-ARG HYPERLOCALISE_VERSION=1.15.0
+ARG HYPERLOCALISE_VERSION=1.15.1
 ARG PLAYWRIGHT_VERSION=1.65.2
 # Optional pin; omit / leave empty to install the latest Volta release.
 ARG VOLTA_VERSION=
