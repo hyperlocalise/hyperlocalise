@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -130,8 +131,8 @@ func (api *irisGenerationAPI) chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	flusher, ok := w.(http.Flusher)
-	if !ok {
+	rc := http.NewResponseController(w)
+	if err := rc.Flush(); err != nil && errors.Is(err, http.ErrNotSupported) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":   "internal_error",
 			"message": "Streaming is not available",
@@ -143,7 +144,7 @@ func (api *irisGenerationAPI) chat(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
-	flusher.Flush()
+	_ = rc.Flush()
 
 	emit := func(event irisChatStreamEvent) error {
 		payload, err := json.Marshal(event)
@@ -153,7 +154,7 @@ func (api *irisGenerationAPI) chat(w http.ResponseWriter, r *http.Request) {
 		if _, err := fmt.Fprintf(w, "data: %s\n\n", payload); err != nil {
 			return err
 		}
-		flusher.Flush()
+		_ = rc.Flush()
 		return nil
 	}
 

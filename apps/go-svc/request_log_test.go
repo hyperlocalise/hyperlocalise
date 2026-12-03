@@ -26,6 +26,24 @@ func (w *writeDeadlineRecorder) SetWriteDeadline(deadline time.Time) error {
 	return nil
 }
 
+type trackingFlusher struct {
+	http.ResponseWriter
+	flushes int
+}
+
+func (t *trackingFlusher) Flush() {
+	t.flushes++
+}
+
+func TestStatusRecorderForwardsFlush(t *testing.T) {
+	inner := &trackingFlusher{ResponseWriter: httptest.NewRecorder()}
+	wrapped := &statusRecorder{ResponseWriter: inner}
+	_, ok := any(wrapped).(http.Flusher)
+	require.True(t, ok)
+	wrapped.Flush()
+	require.Equal(t, 1, inner.flushes)
+}
+
 func TestStatusRecorderUnwrapsWriteDeadline(t *testing.T) {
 	inner := &writeDeadlineRecorder{}
 	wrapped := &statusRecorder{ResponseWriter: &statusRecorder{ResponseWriter: inner}}

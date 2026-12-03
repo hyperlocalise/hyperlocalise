@@ -216,6 +216,48 @@ func TestIrisChatUnavailableWhenTextModelMissing(t *testing.T) {
 	require.Equal(t, "service_unavailable", body["error"])
 }
 
+func irisRequestWithMiddleware(
+	api *irisGenerationAPI,
+	middleware func(http.Handler) http.Handler,
+	method, path string,
+	body any,
+) *httptest.ResponseRecorder {
+	mux := http.NewServeMux()
+	api.register(mux, stubSessionVerifier{claims: AuthClaims{UserID: "user_iris", OrgID: "org_1"}})
+	var handler http.Handler = mux
+	if middleware != nil {
+		handler = middleware(mux)
+	}
+	var reader io.Reader
+	if body != nil {
+		raw, _ := json.Marshal(body)
+		reader = bytes.NewReader(raw)
+	}
+	req := httptest.NewRequest(method, path, reader)
+	req.Header.Set("Authorization", "Bearer token")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestIrisChatStreamsThroughRequestLog(t *testing.T) {
+	meter := &stubIrisMeter{features: true, tokens: true}
+	stream := &stubIrisChatStream{reply: "edited", usage: irisChatUsage{InputTokens: 3, OutputTokens: 2}}
+	api := irisChatAPI(t, stream, meter)
+	rec := irisRequestWithMiddleware(api, requestLogMiddleware, http.MethodPost, irisTestPath+"/chat", map[string]any{
+		"model":    irisChatModelID,
+		"messages": []map[string]any{{"role": "user", "content": "tighten the headline"}},
+	})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "text/event-stream", rec.Header().Get("Content-Type"))
+	require.NotContains(t, rec.Body.String(), "Streaming is not available")
+	events := readIrisChatSSE(t, rec)
+	require.Contains(t, events, irisChatStreamEvent{Type: "delta", Text: "edited"})
+}
+
 func TestIrisChatStreamsProductModel(t *testing.T) {
 	meter := &stubIrisMeter{features: true, tokens: true}
 	stream := &stubIrisChatStream{
