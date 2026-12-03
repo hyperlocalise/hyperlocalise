@@ -16,11 +16,22 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 
+const IMPORT_ID = "00000000-0000-4000-8000-000000000001";
 const fetchMock = vi.fn();
+
+const BILINGUAL_XLIFF = `<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2">
+  <file original="checkout" source-language="en-US" target-language="fr-FR" datatype="plaintext">
+    <body>
+      <trans-unit id="title"><source>Checkout</source><target>Paiement</target></trans-unit>
+      <trans-unit id="cta"><source>Pay now</source><target></target></trans-unit>
+    </body>
+  </file>
+</xliff>`;
 
 function createQueryClient() {
   return new QueryClient({
@@ -28,7 +39,20 @@ function createQueryClient() {
   });
 }
 
-function dialogTree(queryClient: QueryClient, { branch }: { branch?: string } = {}) {
+function dialogTree(
+  queryClient: QueryClient,
+  {
+    branch,
+    sourcePaths = ["locales/en.json"],
+    initialSourcePath = "locales/en.json",
+    targetLocales = ["fr"],
+  }: {
+    branch?: string;
+    sourcePaths?: string[];
+    initialSourcePath?: string | null;
+    targetLocales?: string[];
+  } = {},
+) {
   return (
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
@@ -37,8 +61,9 @@ function dialogTree(queryClient: QueryClient, { branch }: { branch?: string } = 
           onOpenChange={() => undefined}
           organizationSlug="acme"
           projectId="project_1"
-          sourcePath="locales/en.json"
-          targetLocales={["fr"]}
+          sourcePaths={sourcePaths}
+          initialSourcePath={initialSourcePath}
+          targetLocales={targetLocales}
           branch={branch}
         />
       </IntlProvider>
@@ -46,52 +71,184 @@ function dialogTree(queryClient: QueryClient, { branch }: { branch?: string } = 
   );
 }
 
-async function chooseTranslationFile() {
+async function chooseFiles(files: File[]) {
   const input = document.querySelector('input[type="file"]');
   expect(input).toBeInstanceOf(HTMLInputElement);
-  await userEvent.upload(
-    input as HTMLInputElement,
-    new File(['{"greeting":"Salut"}'], "fr.json", { type: "application/json" }),
-  );
+  await userEvent.upload(input as HTMLInputElement, files);
 }
 
-describe("ImportTranslationsDialog", () => {
-  afterEach(() => {
-    fetchMock.mockReset();
-    vi.unstubAllGlobals();
-  });
+function jsonFile() {
+  return new File(['{"greeting":"Salut"}'], "fr.json", { type: "application/json" });
+}
 
-  it("sends the selected version branch so imports bind that file", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ import: { status: "queued" } }), { status: 200 }),
+function postedForms() {
+  return fetchMock.mock.calls
+    .filter(([, init]) => (init as RequestInit | undefined)?.method === "POST")
+    .map(([, init]) => (init as RequestInit).body as FormData);
+}
+
+beforeEach(() => {
+  fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      return new Response(JSON.stringify({ import: { id: IMPORT_ID, status: "queued" } }), {
+        status: 200,
+      });
+    }
+    const url = input instanceof Request ? input.url : String(input);
+    expect(url).toContain(`/files/translations/import/${IMPORT_ID}`);
+    return new Response(
+      JSON.stringify({
+        import: {
+          id: IMPORT_ID,
+          filename: "fr.json",
+          sourcePath: "locales/en.json",
+          locale: "fr",
+          importStatus: "approved",
+          state: { status: "imported", imported: 12, empty: 3, unmatched: 1 },
+        },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
     );
-    vi.stubGlobal("fetch", fetchMock);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
 
+afterEach(() => {
+  fetchMock.mockReset();
+  vi.unstubAllGlobals();
+});
+
+describe("ImportTranslationsDialog", () => {
+  it("sends the selected version branch so imports bind that file", async () => {
     render(dialogTree(createQueryClient(), { branch: "feature-checkout" }));
-    await chooseTranslationFile();
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await chooseFiles([jsonFile()]);
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    const form = init.body as FormData;
-    expect(form.get("sourcePath")).toBe("locales/en.json");
-    expect(form.get("locale")).toBe("fr");
-    expect(form.get("branch")).toBe("feature-checkout");
+    const [form] = postedForms();
+    expect(form?.get("sourcePath")).toBe("locales/en.json");
+    expect(form?.get("locale")).toBe("fr");
+    expect(form?.get("branch")).toBe("feature-checkout");
+    expect(form?.get("status")).toBe("approved");
   });
 
   it("omits branch when the files page is on the default line", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ import: { status: "queued" } }), { status: 200 }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
     render(dialogTree(createQueryClient()));
-    await chooseTranslationFile();
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await chooseFiles([jsonFile()]);
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    const form = init.body as FormData;
-    expect(form.get("branch")).toBeNull();
+    const [form] = postedForms();
+    expect(form?.get("branch")).toBeNull();
+  });
+
+  it("shows what each import saved once it finishes", async () => {
+    render(dialogTree(createQueryClient()));
+    await chooseFiles([jsonFile()]);
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+
+    expect(await screen.findByText("Translations imported")).toBeTruthy();
+    expect(screen.getByText("12 imported")).toBeTruthy();
+    expect(screen.getByText("3 empty, skipped")).toBeTruthy();
+    expect(screen.getByText("1 no match")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Open in editor/ }).getAttribute("href")).toBe(
+      "/org/acme/projects/project_1/files/content-editor?sourcePath=locales%2Fen.json&locale=fr",
+    );
+  });
+
+  it("imports as translated when review is still wanted", async () => {
+    render(dialogTree(createQueryClient()));
+    await chooseFiles([jsonFile()]);
+    await userEvent.click(screen.getByRole("button", { name: "Translated" }));
+    expect(
+      screen.getByText("Translated strings still need review in the Content Editor."),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+
+    expect(postedForms()[0]?.get("status")).toBe("needs_review");
+  });
+
+  it("reads the target locale and source file from a bilingual XLIFF file", async () => {
+    render(
+      dialogTree(createQueryClient(), {
+        sourcePaths: ["checkout/acme-checkout.xliff", "locales/en.json"],
+        initialSourcePath: null,
+        targetLocales: ["de-DE", "fr-FR"],
+      }),
+    );
+    await chooseFiles([new File([BILINGUAL_XLIFF], "acme-checkout.fr.xliff")]);
+
+    expect(await screen.findByText("fr-FR · from file")).toBeTruthy();
+    expect(screen.getByText("checkout/acme-checkout.xliff")).toBeTruthy();
+    expect(screen.getByText("1 of 2 units translated")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+    const [form] = postedForms();
+    expect(form?.get("sourcePath")).toBe("checkout/acme-checkout.xliff");
+    expect(form?.get("locale")).toBe("fr-FR");
+  });
+
+  it("imports each translated locale of a String Catalog", async () => {
+    const catalog = JSON.stringify({
+      sourceLanguage: "en",
+      strings: {
+        greeting: {
+          localizations: {
+            en: { stringUnit: { value: "Hello" } },
+            fr: { stringUnit: { value: "Bonjour" } },
+            de: { stringUnit: { value: "Hallo" } },
+            ja: { stringUnit: { value: "" } },
+          },
+        },
+      },
+    });
+    render(
+      dialogTree(createQueryClient(), {
+        sourcePaths: ["ios/Localizable.xcstrings", "locales/en.json"],
+        initialSourcePath: null,
+        targetLocales: ["de-DE", "fr-FR", "ja-JP"],
+      }),
+    );
+    await chooseFiles([new File([catalog], "Localizable.xcstrings")]);
+
+    expect(await screen.findByText("de-DE · from file")).toBeTruthy();
+    expect(screen.getByText("fr-FR · from file")).toBeTruthy();
+    expect(screen.queryByText("ja-JP · from file")).toBeNull();
+
+    // One catalog is one file, imported once per locale.
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+    const forms = postedForms();
+    expect(forms.map((form) => form.get("locale"))).toEqual(["de-DE", "fr-FR"]);
+    expect(forms.every((form) => form.get("sourcePath") === "ios/Localizable.xcstrings")).toBe(
+      true,
+    );
+  });
+
+  it("accepts an XLIFF file for a JSON source but not another format", async () => {
+    render(dialogTree(createQueryClient()));
+    await chooseFiles([new File(['msgid "a"'], "fr.po")]);
+
+    expect(
+      await screen.findByText("Upload a .json file or an XLIFF file for this source file."),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+    expect(
+      screen.getByText("Some files can't import into the source file you chose."),
+    ).toBeTruthy();
+    expect(postedForms()).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove fr.po" }));
+    await chooseFiles([new File([BILINGUAL_XLIFF], "fr.xliff")]);
+    await userEvent.click(await screen.findByRole("button", { name: "Import file" }));
+    expect(postedForms()[0]?.get("sourcePath")).toBe("locales/en.json");
+  });
+
+  it("asks for a locale before importing when the file names none", async () => {
+    render(dialogTree(createQueryClient(), { targetLocales: ["de", "fr"] }));
+    await chooseFiles([jsonFile()]);
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+
+    expect(
+      screen.getByText("Choose a source file and a target locale for each file."),
+    ).toBeTruthy();
+    expect(postedForms()).toHaveLength(0);
   });
 });

@@ -70,6 +70,8 @@ import {
   parseCatSourcePathsFilter,
 } from "@/lib/projects/content-editor-all-files";
 import { importCatBilingualRows } from "@/lib/projects/content-editor/content-editor-bilingual-import-apply";
+import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
+import { getTranslationFileImport } from "@/lib/projects/files/translation-file-import-state";
 import {
   inferCatBilingualFormat,
   maxCatFilteredExportSegments,
@@ -256,6 +258,7 @@ import {
   projectFileStringContextBodySchema,
   projectFileUploadBodySchema,
   projectFileTranslationImportBodySchema,
+  projectFileTranslationImportParamsSchema,
   projectFileTranslationDownloadQuerySchema,
   projectFileProgressQuerySchema,
   projectFilesQuerySchema,
@@ -585,6 +588,16 @@ const validateProjectParams = validator("param", (value, c) => {
       "project id param validation failed",
     );
     return projectNotFoundResponse(c);
+  }
+
+  return parsed.data;
+});
+
+const validateProjectFileTranslationImportParams = validator("param", (value, c) => {
+  const parsed = projectFileTranslationImportParamsSchema.safeParse(value);
+
+  if (!parsed.success) {
+    return invalidProjectPayloadResponse(c);
   }
 
   return parsed.data;
@@ -4729,6 +4742,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           sourcePath: asString(body.sourcePath),
           locale: asString(body.locale),
           branch: asString(body.branch),
+          status: asString(body.status),
         });
 
         if (!parsed.success) {
@@ -4738,6 +4752,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const file = asFile(body.file);
         if (!file) {
           return invalidProjectPayloadResponse(c);
+        }
+        const importStatus = parsed.data.status ?? "approved";
+        if (!isTranslationFileCompatible(file.name, parsed.data.sourcePath)) {
+          return badRequestResponse(
+            c,
+            "translation_file_format_mismatch",
+            "Upload a file in the source file's format, or an XLIFF file.",
+          );
         }
 
         if (
@@ -4795,6 +4817,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           metadata: {
             sourcePath: parsed.data.sourcePath,
             targetLocale: parsed.data.locale,
+            importStatus,
+            translationImport: { status: "queued" },
             uploadSurface: "files_page_translation_import",
           },
           adapter,
@@ -4809,6 +4833,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             targetLocale: parsed.data.locale,
             actorUserId: c.var.auth.user.localUserId,
             branchName: importBranchName,
+            importStatus,
+            translationFilename: file.name,
           });
         } catch (error) {
           await db
@@ -4822,13 +4848,37 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         return c.json(
           {
             import: {
+              id: storedFile.id,
               status: "queued" as const,
               sourcePath: parsed.data.sourcePath,
               locale: parsed.data.locale,
+              importStatus,
             },
           },
           200,
         );
+      },
+    )
+    .get(
+      "/:projectId/files/translations/import/:importId",
+      validateProjectFileTranslationImportParams,
+      async (c) => {
+        const params = c.req.valid("param");
+        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
+        if (!project) {
+          return projectNotFoundResponse(c);
+        }
+
+        const record = await getTranslationFileImport({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          importId: params.importId,
+        });
+        if (!record) {
+          return notFoundResponse(c, "translation_import_not_found", "Import not found.");
+        }
+
+        return c.json({ import: record }, 200);
       },
     )
     .post(

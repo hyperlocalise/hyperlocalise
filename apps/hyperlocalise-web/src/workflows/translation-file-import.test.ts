@@ -25,9 +25,13 @@ const importSteps = vi.hoisted(() => ({
   extractTranslationImportEntriesStep: vi.fn(),
   extractOfficeTranslationImportEntriesStep: vi.fn(),
   importTranslationsFromEntriesStep: vi.fn(),
+  getSourceIngestReadinessStep: vi.fn(),
+  recordTranslationFileImportStateStep: vi.fn(),
 }));
 const cliRelease = vi.hoisted(() => ({ parsesOffice: false }));
+const workflowRuntime = vi.hoisted(() => ({ sleep: vi.fn() }));
 
+vi.mock("workflow", () => workflowRuntime);
 vi.mock("./steps/source-file-ingest", () => ingestSteps);
 vi.mock("./steps/translation-file-import", () => importSteps);
 vi.mock("./steps/translation-job", () => ({
@@ -64,7 +68,12 @@ beforeEach(() => {
     matched: 1,
     imported: 1,
     skipped: 0,
+    empty: 0,
+    unmatched: 0,
   });
+  importSteps.getSourceIngestReadinessStep.mockResolvedValue("ready");
+  importSteps.recordTranslationFileImportStateStep.mockResolvedValue(undefined);
+  workflowRuntime.sleep.mockResolvedValue(undefined);
 });
 
 describe("translationFileImportWorkflow workbooks", () => {
@@ -126,6 +135,89 @@ describe("translationFileImportWorkflow workbooks", () => {
     expect(ingestSteps.getProjectSourceLocaleStep).not.toHaveBeenCalled();
     expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith(
       expect.objectContaining({ filePath: "en.json", sourceLocale: null }),
+    );
+  });
+
+  it("passes the chosen status through and records what it saved", async () => {
+    importSteps.importTranslationsFromEntriesStep.mockResolvedValue({
+      matched: 9,
+      imported: 7,
+      skipped: 3,
+      empty: 2,
+      unmatched: 1,
+    });
+
+    await translationFileImportWorkflow({ ...event, importStatus: "needs_review" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "needs_review" }),
+    );
+    expect(
+      importSteps.recordTranslationFileImportStateStep.mock.calls.map(([call]) => call.state),
+    ).toEqual([
+      { status: "importing" },
+      { status: "imported", imported: 7, empty: 2, unmatched: 1 },
+    ]);
+  });
+
+  it("reads an XLIFF upload as XLIFF when the source is another format", async () => {
+    cliRelease.parsesOffice = true;
+    ingestSteps.getStoredFileMetadataStep.mockResolvedValue({ filename: "client-fr.xliff" });
+
+    await translationFileImportWorkflow({
+      ...event,
+      sourcePath: "locales/en.json",
+      translationFilename: "client-fr.xliff",
+    });
+    expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ filePath: "client-fr.xliff", sourceLocale: null }),
+    );
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ sourcePath: "locales/en.json" }),
+    );
+  });
+
+  it("reads an XLIFF upload for a workbook source in the sandbox, not as a workbook", async () => {
+    await translationFileImportWorkflow({ ...event, translationFilename: "strings-fr.xlf" });
+    expect(importSteps.extractOfficeTranslationImportEntriesStep).not.toHaveBeenCalled();
+    expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ filePath: "strings-fr.xlf", sourceLocale: null }),
+    );
+  });
+
+  it("waits for the source file to be read before importing", async () => {
+    importSteps.getSourceIngestReadinessStep
+      .mockResolvedValueOnce("waiting")
+      .mockResolvedValueOnce("waiting")
+      .mockResolvedValue("ready");
+
+    await expect(translationFileImportWorkflow(event)).resolves.toMatchObject({ imported: 1 });
+    expect(workflowRuntime.sleep).toHaveBeenCalledTimes(2);
+    expect(importSteps.recordTranslationFileImportStateStep.mock.calls[0]?.[0].state).toEqual({
+      status: "waiting_for_source",
+    });
+  });
+
+  it("stops without importing when the source file failed to read", async () => {
+    importSteps.getSourceIngestReadinessStep.mockResolvedValue("failed");
+
+    await expect(translationFileImportWorkflow(event)).resolves.toEqual({
+      status: "failed",
+      reason: "source_ingest_failed",
+    });
+    expect(importSteps.importTranslationsFromEntriesStep).not.toHaveBeenCalled();
+    expect(importSteps.recordTranslationFileImportStateStep).toHaveBeenCalledWith({
+      organizationId: "org",
+      storedFileId: "stored",
+      state: { status: "failed", error: "source_ingest_failed" },
+    });
+  });
+
+  it("records a failed import before rethrowing", async () => {
+    importSteps.extractOfficeTranslationImportEntriesStep.mockRejectedValue(new Error("bad file"));
+
+    await expect(translationFileImportWorkflow(event)).rejects.toThrow("bad file");
+    expect(importSteps.recordTranslationFileImportStateStep).toHaveBeenLastCalledWith(
+      expect.objectContaining({ state: { status: "failed", error: "import_failed" } }),
     );
   });
 

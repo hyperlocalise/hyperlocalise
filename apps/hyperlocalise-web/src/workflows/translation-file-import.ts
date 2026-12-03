@@ -10,11 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { sleep } from "workflow";
+
 import {
   inferSupportedOfficeTranslationFileFormat,
   inferSupportedSegmentedSpreadsheetTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
+import { isXliffFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
 import type { TranslationFileImportEventData } from "@/lib/workflow/types";
 import {
   createSourceIngestSandboxStep,
@@ -29,8 +33,15 @@ import {
   enqueueFileTranslationsImportedActivityStep,
   extractTranslationImportEntriesStep,
   extractOfficeTranslationImportEntriesStep,
+  getSourceIngestReadinessStep,
   importTranslationsFromEntriesStep,
+  recordTranslationFileImportStateStep,
 } from "./steps/translation-file-import";
+
+/** How often an import checks whether the source file's keys are ready. */
+const SOURCE_INGEST_POLL_INTERVAL_MS = 5_000;
+/** Checks before an import gives up waiting for its source: ten minutes. */
+const SOURCE_INGEST_MAX_POLLS = 120;
 
 function sanitizeSandboxFilename(filename: string): string {
   return filename.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -45,10 +56,58 @@ function basename(filePath: string): string {
 export async function translationFileImportWorkflow(event: TranslationFileImportEventData) {
   "use workflow";
 
-  const officeFormat = inferSupportedOfficeTranslationFileFormat(event.sourcePath);
-  const isSpreadsheet = Boolean(
-    inferSupportedSegmentedSpreadsheetTranslationFileFormat(event.sourcePath),
-  );
+  try {
+    // A file uploaded with its translations is still being read when the import starts.
+    const readiness = await waitForSourceIngest(event);
+    if (readiness !== "ready") {
+      const error = readiness === "failed" ? "source_ingest_failed" : "source_ingest_timeout";
+      await recordState(event, { status: "failed", error });
+      return { status: "failed" as const, reason: error };
+    }
+
+    await recordState(event, { status: "importing" });
+    return await extractAndImport(event);
+  } catch (error) {
+    await recordState(event, { status: "failed", error: "import_failed" }).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function waitForSourceIngest(event: TranslationFileImportEventData) {
+  const scope = {
+    organizationId: event.organizationId,
+    projectId: event.projectId,
+    sourcePath: event.sourcePath,
+    branchName: event.branchName,
+  };
+  let readiness = await getSourceIngestReadinessStep(scope);
+  if (readiness === "waiting") {
+    await recordState(event, { status: "waiting_for_source" });
+  }
+  for (let poll = 0; readiness === "waiting" && poll < SOURCE_INGEST_MAX_POLLS; poll += 1) {
+    await sleep(SOURCE_INGEST_POLL_INTERVAL_MS);
+    readiness = await getSourceIngestReadinessStep(scope);
+  }
+  return readiness;
+}
+
+function recordState(event: TranslationFileImportEventData, state: TranslationFileImportState) {
+  return recordTranslationFileImportStateStep({
+    organizationId: event.organizationId,
+    storedFileId: event.storedFileId,
+    state,
+  });
+}
+
+async function extractAndImport(event: TranslationFileImportEventData) {
+  // An XLIFF upload names the source keys in its unit ids, so it is read as XLIFF even when
+  // the source is JSON, YAML or another format. Anything else is read as the source format.
+  const parsePath =
+    event.translationFilename && isXliffFilename(event.translationFilename)
+      ? event.translationFilename
+      : event.sourcePath;
+  const officeFormat = inferSupportedOfficeTranslationFileFormat(parsePath);
+  const isSpreadsheet = Boolean(inferSupportedSegmentedSpreadsheetTranslationFileFormat(parsePath));
   // .xls sources download as .xlsx, so either may come back; the CLI reads neither as .xls.
   if (officeFormat && (officeFormat === "xls" || !sandboxCliParsesOffice())) {
     const entries = await extractOfficeTranslationImportEntriesStep({
@@ -69,9 +128,7 @@ export async function translationFileImportWorkflow(event: TranslationFileImport
       getStoredFileContentStep(event.storedFileId, event.organizationId),
     ]);
 
-    const inputFilename = sanitizeSandboxFilename(
-      basename(event.sourcePath) || storedFile.filename,
-    );
+    const inputFilename = sanitizeSandboxFilename(basename(parsePath) || storedFile.filename);
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
@@ -111,6 +168,14 @@ async function importAndRecord(
     entries,
     actorUserId: event.actorUserId ?? null,
     branchName: event.branchName,
+    status: event.importStatus,
+  });
+
+  await recordState(event, {
+    status: "imported",
+    imported: result.imported,
+    empty: result.empty,
+    unmatched: result.unmatched,
   });
 
   await enqueueFileTranslationsImportedActivityStep({

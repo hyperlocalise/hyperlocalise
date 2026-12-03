@@ -3407,6 +3407,10 @@
     "defaultMessage": "Research for every market",
     "description": "Phrase alternative page: gain card title"
   },
+  "1d5p/VMJA4": {
+    "defaultMessage": "{translated, number} of {total, number} units are translated. Empty targets are skipped.",
+    "description": "Help under the bilingual import checkbox"
+  },
   "1d8EA4SWUv": {
     "defaultMessage": "Localisation",
     "description": "Domains mock UI audit dimension label"
@@ -3571,6 +3575,10 @@
     "defaultMessage": "Navigation",
     "description": "Keyboard shortcuts dialog section for moving between strings"
   },
+  "1omeAeCqti": {
+    "defaultMessage": "{count, number} no match",
+    "description": "Number of units an import skipped because their key is not in the source file"
+  },
   "1p9uyaJHJT": {
     "defaultMessage": "Style guides, market notes and legal files stay where they are in Google Drive, Notion or SharePoint. If you connect {competitor}, strings and jobs stay there too.",
     "description": "Compare page description of a decision consideration on TMS pages. {competitor} is the TMS"
@@ -3694,6 +3702,10 @@
   "1xfAnPlbdy": {
     "defaultMessage": "invited a member",
     "description": "Action for a member invitation activity"
+  },
+  "1y8stUMXYO": {
+    "defaultMessage": "Add a source file before importing its translations.",
+    "description": "Shown in the import dialog when the project has no source files to match"
   },
   "1ycXUHLHvW": {
     "defaultMessage": "No timezones found.",
@@ -6031,6 +6043,10 @@
     "defaultMessage": "Let agents propose localisation fixes and open pull requests directly from review findings.",
     "description": "GitHub capability description for agent fixes"
   },
+  "4UY5GiLH78": {
+    "defaultMessage": "Bilingual · {source} → {target}",
+    "description": "Badge on a picked XLIFF file that already carries translations. {source} and {target} are the locales the file names"
+  },
   "4UcveL+/Ux": {
     "defaultMessage": "{count, plural, one {# job is running or from a connected TMS and is still selected} other {# jobs are running or from a connected TMS and are still selected}}",
     "description": "Warning after a bulk delete when some selected jobs could not be deleted"
@@ -6766,6 +6782,10 @@
   "5Eha9aNTjn": {
     "defaultMessage": "Built for teams scaling into new markets",
     "description": "Heading for the why-startups benefits section"
+  },
+  "5EuBLuAe+6": {
+    "defaultMessage": "{translated, number} of {total, number} strings translated",
+    "description": "How many strings of a String Catalog carry a translation in this row's locale"
   },
   "5EvVEEZZG4": {
     "defaultMessage": "Locales already translated from this source",
@@ -7602,10 +7622,6 @@
   "6At7mQKfX7": {
     "defaultMessage": "Loading activity…",
     "description": "Loading state for activity logs"
-  },
-  "6BAhCIK1FN": {
-    "defaultMessage": "No file selected",
-    "description": "Placeholder when no translation file has been chosen for import"
   },
   "6BRIA8dBnx": {
     "defaultMessage": "Hyperlocalise covers all of it in one product: a full TMS, market research, compliance checks with citations, and creative localisation with no Studio add-on. Run everything in Hyperlocalise, or connect Phrase and add the market layer without a migration project.",
@@ -8954,6 +8970,10 @@
   "7mOZ9ibLkT": {
     "defaultMessage": "Uploaded",
     "description": "Status badge when a native project file has no latest job"
+  },
+  "7mk/WTtE6u": {
+    "defaultMessage": "{count, number} empty, skipped",
+    "description": "Number of units an import skipped because they had no translation"
   },
   "7mkm3YXe+D": {
     "defaultMessage": "Check settings",
@@ -11627,6 +11647,10 @@
     "defaultMessage": "Domains crawls your sites and scores localisation, SEO, and AEO readiness. Fix the highest-impact issues first. Available in early access. Book a demo to run an audit.",
     "description": "Feature teaser early access description for domains"
   },
+  "AZGIKMXV8R": {
+    "defaultMessage": "{locale} {translated, number} of {total, number}",
+    "description": "One locale's translated string count in a String Catalog, such as fr-FR 120 of 150"
+  },
   "Aa0lbVkG8M": {
     "defaultMessage": "Connect {provider}",
     "description": "Button label to start connecting a TMS user account"
@@ -11803,6 +11827,10 @@
     "defaultMessage": "Assign",
     "description": "Assign the selected guideline to this project"
   },
+  "AoxtpKAk4T": {
+    "defaultMessage": "Some imports didn't finish",
+    "description": "Title of the import dialog when at least one import failed"
+  },
   "Ap20zmqiKe": {
     "defaultMessage": "AI drafts a translation for each block. Drafts appear as suggestions, and nothing changes until you accept them.",
     "description": "Document editor: translate document dialog description"
@@ -11874,6 +11902,10 @@
   "AuCHneqNSE": {
     "defaultMessage": "Save this automation to get a public chat URL.",
     "description": "Hint shown before a web chat automation has been saved"
+  },
+  "AuDvdjdWQI": {
+    "defaultMessage": "Translations imported",
+    "description": "Title of the import dialog once every import finished"
   },
   "AuEwPzJu/g": {
     "defaultMessage": "A clip has the right words but the wrong mix or the wrong voice.",
@@ -13590,6 +13622,10 @@
   "CkyeuxhCTF": {
     "defaultMessage": "{provider} translation memories appear here after sync. Connect or resync from Integrations if you expected to see one.",
     "description": "Empty state description when a TMS provider is connected but no memories exist"
+  },
+  "CkzJ46WuI5": {
+    "defaultMessage": "Import as",
+    "description": "Label of the control that picks the status imported translations take"
   },
   "CluVavzlk9": {
     "defaultMessage": "Description",
@@ -15423,6 +15459,10 @@
     "defaultMessage": "What you get beyond Lokalise",
     "description": "Lokalise alternative page: gains section title"
   },
+  "EkgcvdL6P0": {
+    "defaultMessage": "{locales} {count, plural, one {isn't a target locale, so it's} other {aren't target locales, so they're}} skipped.",
+    "description": "Follows the bilingual import help when some locales in the file are not project target locales. {locales} lists them"
+  },
   "Ekttc96ASG": {
     "defaultMessage": "Google Drive · syncing",
     "description": "localisation-quality-monitoring use case page: guide › steps › #1 › visual › items › #4 › meta"
@@ -15642,6 +15682,10 @@
   "F/3zp/X191": {
     "defaultMessage": "Connect Slack",
     "description": "Primary action label to start Slack OAuth"
+  },
+  "F/6Arqp5F+": {
+    "defaultMessage": "Some files can't import into the source file you chose.",
+    "description": "Inline error when Import is pressed while a row has a format mismatch"
   },
   "F/8QmcZXn2": {
     "defaultMessage": "Failed",
@@ -15991,6 +16035,10 @@
     "defaultMessage": "Push to Sanity",
     "description": "Button that opens the dialog to write approved translations to Sanity"
   },
+  "FIt4eaikXg": {
+    "defaultMessage": "Add a translated file to import.",
+    "description": "Inline error when Import is pressed with no files listed"
+  },
   "FJ2ymqjEF1": {
     "defaultMessage": "Something else",
     "description": "Option to type a custom audience attribute"
@@ -16299,6 +16347,10 @@
     "defaultMessage": "Hyperlocalise logo",
     "description": "Alt text for the Hyperlocalise logo image in the marketing navbar"
   },
+  "FeGX7BabZc": {
+    "defaultMessage": "Remove {filename}",
+    "description": "Accessible label of the button that removes a file from the import list"
+  },
   "FeKzTc49sM": {
     "defaultMessage": "File formats from XLIFF to Office",
     "description": "Phrase alternative page: keep list item"
@@ -16446,10 +16498,6 @@
   "FmBlA1hHCL": {
     "defaultMessage": "Turn scattered knowledge into memory.",
     "description": "Knowledge hero signal card description"
-  },
-  "FmXSWHs9O2": {
-    "defaultMessage": "Failed to import translations",
-    "description": "Fallback error when importing translations fails"
   },
   "Fn/nrZx7P/": {
     "defaultMessage": "Permissions",
@@ -16759,6 +16807,10 @@
     "defaultMessage": "{preset} · {range}",
     "description": "The dates filter's button: a ready-made range's name, then its dates"
   },
+  "GB6BSfC/1J": {
+    "defaultMessage": "Drop to add",
+    "description": "Drop area text while files are dragged over it"
+  },
   "GBKBJKkpNl": {
     "defaultMessage": "Cross-platform ads",
     "description": "Zernio capability title"
@@ -17006,6 +17058,10 @@
   "GUexEsRfuY": {
     "defaultMessage": "These shortcuts work on this automation while you edit it.",
     "description": "Description of the workspace automation shortcuts dialog"
+  },
+  "GUl9962HVy": {
+    "defaultMessage": "String Catalog · {source} → {count, plural, one {# locale} other {# locales}}",
+    "description": "Badge on a picked .xcstrings file that already carries translations. {source} is its source language, {count} how many locales it translates"
   },
   "GWSh8gMiHL": {
     "defaultMessage": "GB",
@@ -17282,6 +17338,10 @@
   "GpCoXXS8l1": {
     "defaultMessage": "Filter by billing",
     "description": "Accessible label for the pricing model billing filter"
+  },
+  "GpD0A+xU3l": {
+    "defaultMessage": "{locale} · from file",
+    "description": "Target locale select value when the locale was read from the file. {locale} is the locale code"
   },
   "GpFbhWSjDE": {
     "defaultMessage": "Does Hyperlocalise check content against local regulations?",
@@ -18643,6 +18703,10 @@
     "defaultMessage": "Loading issue",
     "description": "Accessible label while the full-page issue detail loads"
   },
+  "ILLhkG4cbg": {
+    "defaultMessage": "{count, plural, =0 {Import} one {Import file} other {Import # files}}",
+    "description": "Starts importing the listed translation files. {count} is how many"
+  },
   "ILNKwHSRC9": {
     "defaultMessage": "Pull request opened on checkout-fr",
     "description": "Automations mock UI localisation review step 1"
@@ -18978,6 +19042,10 @@
   "InvanO3f/L": {
     "defaultMessage": "Code",
     "description": "Document editor: code block type"
+  },
+  "IonU5Wu5GQ": {
+    "defaultMessage": "You can close this. A notice appears when the import finishes.",
+    "description": "Hint in the import dialog while imports are still running"
   },
   "IpEMzDRMOg": {
     "defaultMessage": "Looking for a Smartling alternative? Keep your TM and glossaries for good, connect Smartling first, and get branches, webhooks, OTA and self-serve market tools.",
@@ -19715,10 +19783,6 @@
     "defaultMessage": "Translate",
     "description": "Automations mock UI tool label"
   },
-  "JZfUqPa7pu": {
-    "defaultMessage": "Select a target locale.",
-    "description": "Validation error when importing without a target locale"
-  },
   "Ja/m0N2Vv1": {
     "defaultMessage": "Who sees it, and how many",
     "description": "Heading for experiment rollout card"
@@ -19943,10 +20007,6 @@
     "defaultMessage": "API Key Created",
     "description": "Activity log event type label for creating an organization API key"
   },
-  "JrFNiTkZaR": {
-    "defaultMessage": "This file format is not supported for translation import.",
-    "description": "Validation error when the source file format cannot be imported"
-  },
   "JrJci92i6o": {
     "defaultMessage": "One brief",
     "description": "marketing-localisation use case page: scenario › events › #1 › title"
@@ -20098,6 +20158,10 @@
   "K0b5lD+tXn": {
     "defaultMessage": "Glossaries and guidelines",
     "description": "localisation-for-ai-coding-agents use case page: capabilities › items › #4 › title"
+  },
+  "K1BSw5q5xo": {
+    "defaultMessage": "Upload translated files. Keys are matched to the source file.",
+    "description": "Description of the import translations dialog"
   },
   "K1MRv38zLH": {
     "defaultMessage": "Filters",
@@ -20627,6 +20691,10 @@
     "defaultMessage": "Could not queue ingest",
     "description": "Toast when queuing an automation ingest run fails"
   },
+  "KcFRn7ISfg": {
+    "defaultMessage": "{details}. Empty strings are skipped.",
+    "description": "Help under the String Catalog import checkbox. {details} lists each locale with its translated count"
+  },
   "KcOHml/Q0u": {
     "defaultMessage": "MDX code, kept as written",
     "description": "Document editor: label for MDX source that cannot be edited in the page view"
@@ -21047,6 +21115,10 @@
     "defaultMessage": "One locale, or several for a job in many locales.",
     "description": "Help text under the pick assignee locale input"
   },
+  "LBjFq15UFX": {
+    "defaultMessage": "Choose a source file",
+    "description": "Placeholder of the source file select when no source file matched"
+  },
   "LC11FQ5Dwr": {
     "defaultMessage": "Try a path",
     "description": "Label of the box where a person types a file path to see whether it matches"
@@ -21346,6 +21418,10 @@
   "LSlfg5k13a": {
     "defaultMessage": "Checks ICU arguments, plurals, and selects only. Double braces and nesting such as $t(key) are treated as plain text.",
     "description": "Explanation of the strict ICU placeholder syntax"
+  },
+  "LSloL5oS0G": {
+    "defaultMessage": "Approved translations are ready to download.",
+    "description": "Help text under the import status control when Approved is picked"
   },
   "LSs2GWeMba": {
     "defaultMessage": "Live Google results in {market}. Your domain is highlighted when it appears.",
@@ -21711,6 +21787,10 @@
     "defaultMessage": "ICU",
     "description": "Filter option for ICU source strings"
   },
+  "LsfCnA8Jav": {
+    "defaultMessage": "Also import the {locale} translations",
+    "description": "Checkbox that imports a bilingual file's translations along with its source"
+  },
   "LskMKNMd3j": {
     "defaultMessage": "No TMS projects found",
     "description": "Title when the TMS projects list is empty"
@@ -21930,6 +22010,10 @@
   "M50sgwhgz2": {
     "defaultMessage": "Show Germany a new headline. Keep France on the current one. Ship the version people actually use.",
     "description": "Body for the Hyperlab experiments solution panel"
+  },
+  "M5LY0iL3nL": {
+    "defaultMessage": "Drop files or <choose>choose files</choose>",
+    "description": "Drop area in the import translations dialog. <choose> wraps the button that opens the file picker"
   },
   "M5yyhs+NHe": {
     "defaultMessage": "Review done: QA, then fix or deliver",
@@ -23739,6 +23823,10 @@
     "defaultMessage": "Release",
     "description": "Button to publish a CDN distribution snapshot"
   },
+  "O1QOqGJcSm": {
+    "defaultMessage": "The source file couldn't be read, so nothing was imported.",
+    "description": "Import row error when the source file failed to ingest"
+  },
   "O1hmkcilYp": {
     "defaultMessage": "Insights on hyperlocalisation, translation intelligence, and building localisation workflows for global teams.",
     "description": "Supporting copy below the marketing homepage recent blog posts heading"
@@ -24119,6 +24207,10 @@
     "defaultMessage": "Publish Multilingual Blog",
     "description": "Content ops mock tab label for SEO blog publishing"
   },
+  "OU8fBJwEsj": {
+    "defaultMessage": "The source file took too long to read. Import this file again.",
+    "description": "Import row error when the source file was not ready in time"
+  },
   "OUBWr2tI7F": {
     "defaultMessage": "You",
     "description": "Badge shown next to the current user’s member row"
@@ -24470,6 +24562,10 @@
   "OtEc1KRK1p": {
     "defaultMessage": "Not listed.",
     "description": "Compare table Crowdin cell for search research for each market"
+  },
+  "OtHoHODwSx": {
+    "defaultMessage": "Couldn't start the import. Try again.",
+    "description": "Shown for one file when its import could not be started"
   },
   "OtMLs9Sjwt": {
     "defaultMessage": "Info",
@@ -25663,6 +25759,10 @@
     "defaultMessage": "No files match the accepted types.",
     "description": "Error when dropped or selected files do not match accepted MIME types"
   },
+  "QEPhyQWQ0e": {
+    "defaultMessage": "Couldn't import {locale} translations for {filename}",
+    "description": "Notice when an import fails after its dialog closed"
+  },
   "QEYs+4IKQU": {
     "defaultMessage": "Locale fails QA check",
     "description": "Slack workflow step label"
@@ -25902,6 +26002,10 @@
   "QXD+22ZDb1": {
     "defaultMessage": "Pricing saved.",
     "description": "Message shown after a step's pricing is saved"
+  },
+  "QXephha9hX": {
+    "defaultMessage": "Importing…",
+    "description": "Import row status while translations are being imported"
   },
   "QY5XGw6GQT": {
     "defaultMessage": "Smartling suits teams that want software and translators from one provider. Getting a market right takes more than translation, though.",
@@ -26758,6 +26862,10 @@
   "RWrEpStLhj": {
     "defaultMessage": "Failed to start {provider} connection",
     "description": "Toast error when starting a TMS OAuth connection fails"
+  },
+  "RWwt+wNllz": {
+    "defaultMessage": "Close",
+    "description": "Closes the import dialog while imports keep running"
   },
   "RX7jcy2gor": {
     "defaultMessage": "Add column",
@@ -28391,6 +28499,10 @@
     "defaultMessage": "Request a Demo",
     "description": "Call-to-action to request a Hyperlab demo"
   },
+  "TMzPcKK2V4": {
+    "defaultMessage": "Upload a {format} file or an XLIFF file for this source file.",
+    "description": "Error when a translated file's format cannot import into the chosen source file. {format} is the source file extension, such as .json"
+  },
   "TN1PxXk6zi": {
     "defaultMessage": "Selected entry",
     "description": "Heading for the currently selected translation memory entry"
@@ -28426,10 +28538,6 @@
   "TP5Mnh6pdF": {
     "defaultMessage": "AI Engine",
     "description": "Settings nav item for AI engine providers"
-  },
-  "TP90PKsFP9": {
-    "defaultMessage": "Import started — translations will appear once processing completes.",
-    "description": "Toast when a translation import is started successfully"
   },
   "TPD0ka6ZHC": {
     "defaultMessage": "Pick an organization guideline that is not scoped to all projects and assign it to this project.",
@@ -29599,6 +29707,10 @@
     "defaultMessage": "Unassigned",
     "description": "Option for clearing issue assignee"
   },
+  "UfoOEVtq8y": {
+    "defaultMessage": "Done",
+    "description": "Closes the import dialog after imports finished"
+  },
   "UfyoQ9IKvC": {
     "defaultMessage": "Code block",
     "description": "Slash menu item for a fenced code block"
@@ -30251,6 +30363,10 @@
     "defaultMessage": "Remove this Zernio connection from automations before deleting it.",
     "description": "Error when deleting a Zernio connection still used by automations"
   },
+  "VH4h83wlBX": {
+    "defaultMessage": "Translated strings still need review in the Content Editor.",
+    "description": "Help text under the import status control when Translated is picked"
+  },
   "VH9bOCu5nr": {
     "defaultMessage": "Create API key",
     "description": "Button to open the create API key dialog"
@@ -30414,6 +30530,10 @@
   "VSVVptSaLR": {
     "defaultMessage": "Hide secret",
     "description": "Aria label for hiding a credential secret field"
+  },
+  "VSgGcyCUYv": {
+    "defaultMessage": "{locale} {count, plural, one {isn't a target locale} other {aren't target locales}}. Choose one.",
+    "description": "Warning when a file names locales the project does not translate into. {locale} lists the locales from the file, {count} how many"
   },
   "VSkZLgqs80": {
     "defaultMessage": "Import the TMX into a Hyperlocalise memory and the glossary as TBX, CSV or XLSX. Terms merge with anything you already have.",
@@ -31118,6 +31238,10 @@
   "WIwcX3Fw30": {
     "defaultMessage": "Current translation",
     "description": "Description skeleton heading for the translation mistake issue template"
+  },
+  "WJfywsEm7X": {
+    "defaultMessage": "This file doesn't name its target locale. After uploading, use Import translations to choose one.",
+    "description": "Shown on a bilingual XLIFF file that has translations but no target locale"
   },
   "WJlozROrx5": {
     "defaultMessage": "Version branches copy files and strings. Sync from the parent, then merge when the work is ready.",
@@ -32515,6 +32639,10 @@
     "defaultMessage": "Locale",
     "description": "Label for the dictionary word locale field"
   },
+  "Xr6vM4uiCp": {
+    "defaultMessage": "{count, plural, one {{locale} isn't a target locale of this project, so only the source is uploaded. Add it in project settings to import translations.} other {{locale} aren't target locales of this project, so only the source is uploaded. Add them in project settings to import translations.}}",
+    "description": "Shown on a bilingual file whose target locales the project does not translate into. {locale} lists the locales from the file, {count} how many"
+  },
   "XrHgNqTVDc": {
     "defaultMessage": "Translations",
     "description": "Overview metric card title for translations updated in the last 7 days"
@@ -32603,6 +32731,10 @@
     "defaultMessage": "Schedule an Automation to check live pages and product copy against the same Drive, Notion, or SharePoint files. Flags show up in the morning instead of after a launch.",
     "description": "Body for the Guidelines daily-audit section"
   },
+  "XxOzGSZfRZ": {
+    "defaultMessage": "Choose a locale",
+    "description": "Placeholder of the target locale select when no locale was found in the file"
+  },
   "XxW+2ikX1s": {
     "defaultMessage": "Unavailable",
     "description": "Name shown for a memory or glossary the viewer can't load"
@@ -32622,6 +32754,10 @@
   "XyeB8BzsGz": {
     "defaultMessage": "2 versions behind",
     "description": "help-center-localisation use case page: hero › visual › primary › locales › #4 › note"
+  },
+  "XzCAhLx62S": {
+    "defaultMessage": "Cancel",
+    "description": "Closes the import translations dialog without importing"
   },
   "XzGaaTP1ZJ": {
     "defaultMessage": "No mapped items",
@@ -32786,6 +32922,10 @@
   "Y7IbUoDXiT": {
     "defaultMessage": "Some strings have no match band: the translation memory could not be read when they were counted. They are priced as new work.",
     "description": "Note under a task's match analysis when some strings were counted without a match band"
+  },
+  "Y7LalP4Vpz": {
+    "defaultMessage": "{count, plural, one {Imported # translation} other {Imported # translations}} into {locale} for {filename}",
+    "description": "Notice when an import finishes after its dialog closed. {count} saved translations, {locale} the locale, {filename} the source file name"
   },
   "Y7XT7zpg39": {
     "defaultMessage": "Configure {providerLabel}",
@@ -33110,6 +33250,10 @@
   "YWltwemH+8": {
     "defaultMessage": "Member Joined",
     "description": "Activity log event type label for members joining the workspace"
+  },
+  "YWu3dyjdeY": {
+    "defaultMessage": "Importing translations",
+    "description": "Title of the import dialog while imports are still running"
   },
   "YXFxRGJgKh": {
     "defaultMessage": "Help Centers",
@@ -34250,6 +34394,10 @@
   "Zmyn4vetdi": {
     "defaultMessage": "URL path",
     "description": "Detected-locale source: found as a URL path prefix such as /fr/"
+  },
+  "ZnT0J4K4dA": {
+    "defaultMessage": "The file couldn't be imported. Check that it matches the source file.",
+    "description": "Import row error when the import itself failed"
   },
   "ZnePSPl942": {
     "defaultMessage": "Localise this image or upload a localised version to compare it with the original.",
@@ -35538,6 +35686,10 @@
   "b95XI61qEi": {
     "defaultMessage": "3.2 German advertising — no superlatives",
     "description": "Clause row value in the attached guidelines mock"
+  },
+  "b9SUUbCSr9": {
+    "defaultMessage": "Choose a source file and a target locale for each file.",
+    "description": "Inline error when a listed file is missing its source file or target locale"
   },
   "b9pqYzF7KI": {
     "defaultMessage": "{actor} changed type from {previousIssueType} to {nextIssueType}",
@@ -37170,6 +37322,10 @@
   "d/k+UaUVvy": {
     "defaultMessage": "Score",
     "description": "Label for the overall deep audit score"
+  },
+  "d/kJ5CSZD/": {
+    "defaultMessage": "Open in editor",
+    "description": "Link that opens an imported file in the Content Editor for its locale"
   },
   "d0ATgb33fq": {
     "defaultMessage": "Multilingual Content Studio",
@@ -39163,6 +39319,10 @@
     "defaultMessage": "Legal",
     "description": "Project QA settings: legal content domain option"
   },
+  "f+aX1sx5sP": {
+    "defaultMessage": "Approved",
+    "description": "Option to import translations as approved"
+  },
   "f+cpbxZH+C": {
     "defaultMessage": "Sync localized strings and run validation on push.",
     "description": "GitHub integration description on the dashboard"
@@ -39206,6 +39366,10 @@
   "f0r7Ci89gS": {
     "defaultMessage": "Select source files",
     "description": "Title for the existing source-file selection dialog"
+  },
+  "f19014LSal": {
+    "defaultMessage": "{count, number} imported",
+    "description": "Number of translations an import saved"
   },
   "f1fSWAH3FD": {
     "defaultMessage": "Destination saved. Projects can select it on a distribution.",
@@ -40627,10 +40791,6 @@
     "defaultMessage": "Developers",
     "description": "Persona card title for developers"
   },
-  "gW2WlKWiCg": {
-    "defaultMessage": "Upload an already-translated file for {path}. Keys are matched to the source file and imported as approved.",
-    "description": "Description of the import translations dialog, with the source file path"
-  },
   "gWJIlIDF6/": {
     "defaultMessage": "Library preview",
     "description": "Label above the SharePoint guideline preview"
@@ -41207,10 +41367,6 @@
     "defaultMessage": "Undo {action}",
     "description": "Tooltip of the visual editor's undo button; {action} is what the step did, such as 'adding a step'"
   },
-  "hAPzbQIEDY": {
-    "defaultMessage": "Translation file",
-    "description": "Label for the translation file picker in the import dialog"
-  },
   "hAjH8+r2iy": {
     "defaultMessage": "Remove member",
     "description": "Tooltip and dialog action to remove a workspace member"
@@ -41546,10 +41702,6 @@
   "hYx7Vbi5IN": {
     "defaultMessage": "Connect a provider",
     "description": "Empty-state button linking to integrations to connect a TMS provider"
-  },
-  "hZ+ve9l5zX": {
-    "defaultMessage": "Choose a translation file to import.",
-    "description": "Validation error when importing without a selected file"
   },
   "hZ7gIyvYMF": {
     "defaultMessage": "No limit",
@@ -43350,6 +43502,10 @@
   "jckUF1wthf": {
     "defaultMessage": "Linear issue created",
     "description": "Linear workflow step label"
+  },
+  "jcrH8PK7xS": {
+    "defaultMessage": "Target locale",
+    "description": "Accessible label of the target locale select for one import file"
   },
   "jcrqVLZQ2k": {
     "defaultMessage": "Localise designs in Figma and Canva without rebuilding them by hand.",
@@ -45567,6 +45723,10 @@
     "defaultMessage": "Source mistake",
     "description": "Label for the source mistake issue template"
   },
+  "m2blG6jQZC": {
+    "defaultMessage": "Reading the source file…",
+    "description": "Import row status while the uploaded source file is still being read"
+  },
   "m2dlmQn3d/": {
     "defaultMessage": "What they will see",
     "description": "Hyperlab mock UI evaluate result heading"
@@ -47755,6 +47915,10 @@
     "defaultMessage": "Drive, Notion, and SharePoint stay the source of truth",
     "description": "Subtitle of the connected guidelines file board"
   },
+  "oNz0Z5CJKk": {
+    "defaultMessage": "{translated, number} of {total, number} units translated",
+    "description": "How many units of a bilingual XLIFF file already carry a translation"
+  },
   "oOO1v0uB+g": {
     "defaultMessage": "Hyperlocalise",
     "description": "Heading for workspace glossaries"
@@ -49075,6 +49239,10 @@
     "defaultMessage": "Public API",
     "description": "Developer resources link title for the public HTTP API docs"
   },
+  "piXpCuggpA": {
+    "defaultMessage": "Also import translations for {locales}",
+    "description": "Checkbox that imports a String Catalog's translations along with its source. {locales} lists the project locales it translates"
+  },
   "pj3dDbWu7o": {
     "defaultMessage": "Hyperlocalise memories created here stay available to every project you attach.",
     "description": "Empty state description for workspace translation memories"
@@ -49618,6 +49786,10 @@
   "qGYTsk/C8o": {
     "defaultMessage": "General",
     "description": "Settings nav item for workspace general settings"
+  },
+  "qGyBLDEXmx": {
+    "defaultMessage": "Add target locales in project settings before importing translations.",
+    "description": "Shown in the import dialog when the project has no target locales"
   },
   "qHIrsw44x4": {
     "defaultMessage": "{count, plural, one {# error needs fixing in total.} other {# errors need fixing in total.}}",
@@ -50918,10 +51090,6 @@
   "rh4QHX9qYb": {
     "defaultMessage": "No provider files were found for this project.",
     "description": "Empty-state description for provider projects with no files"
-  },
-  "rh90m8ZlQ4": {
-    "defaultMessage": "Import",
-    "description": "Submit button in the import translations dialog footer"
   },
   "rhfG3eu2aR": {
     "defaultMessage": "Check mode",
@@ -52547,10 +52715,6 @@
     "defaultMessage": "No description",
     "description": "Empty state when an issue has no description"
   },
-  "tX7cZ1uzA9": {
-    "defaultMessage": "Choose file",
-    "description": "Button to open the file picker for importing translations"
-  },
   "tXZ8YklgV8": {
     "defaultMessage": "What you get",
     "description": "Heading for the integration capabilities section"
@@ -54090,6 +54254,10 @@
   "vEQ9DrE0lq": {
     "defaultMessage": "AI-assessed, not scored",
     "description": "Group heading for AI-assessed deep audit checks that do not affect the score"
+  },
+  "vEbPV7+gns": {
+    "defaultMessage": "Import translations",
+    "description": "Toolbar button that opens the dialog for importing translated files"
   },
   "vEkHJ8imQe": {
     "defaultMessage": "Agent fix proposals",
@@ -56150,6 +56318,10 @@
   "xMon4OObQB": {
     "defaultMessage": "Cannot save translation because the provider file identifier is missing.",
     "description": "Error when a CAT save cannot resolve the TMS provider file identifier"
+  },
+  "xN5eRC7ipk": {
+    "defaultMessage": "Translated",
+    "description": "Option to import translations as translated, so they still need review"
   },
   "xNyLesbCJO": {
     "defaultMessage": "Could not load segmentation settings.",
@@ -58410,6 +58582,10 @@
   "zpXEO84HvX": {
     "defaultMessage": "A run uses the automation as it was last saved. Save your changes to run with them, or discard them and run the saved automation.",
     "description": "Body of the dialog shown when a run is started while the automation has unsaved changes"
+  },
+  "zqDK72D1PI": {
+    "defaultMessage": "Source file",
+    "description": "Accessible label of the select that picks which source file a translation belongs to"
   },
   "zqqpXZqkv/": {
     "defaultMessage": "AI answer mentions",

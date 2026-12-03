@@ -217,6 +217,22 @@ export function buildProjectFileContentEditorHref(
   return `${base}?${params.toString()}`;
 }
 
+/** Content Editor link for a workspace source file in one locale. */
+export function buildProjectSourceFileContentEditorHref(
+  organizationSlug: string,
+  projectId: string,
+  sourcePath: string,
+  locale: string,
+  branch: string | null = null,
+) {
+  const params = new URLSearchParams({ sourcePath, locale });
+  const trimmedBranch = branch?.trim();
+  if (trimmedBranch) {
+    params.set("branch", trimmedBranch);
+  }
+  return `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/files/content-editor?${params.toString()}`;
+}
+
 export function buildProjectFileContentEditorAllFilesHref(
   organizationSlug: string,
   projectId: string,
