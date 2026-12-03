@@ -74,6 +74,7 @@ import type {
 import type { VisualWorkflowStatus } from "@/lib/visual-workflows/visual-workflow-types";
 import type { UndoOrigin } from "@/lib/undo-stack/undo-stack";
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
+import { useStableSet } from "@/hooks/use-stable-set";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 import { validateVisualWorkflowV3Definition } from "@/lib/visual-workflows/validation/validate-workflow-v3";
 import {
@@ -97,6 +98,7 @@ import {
 import {
   VisualWorkflowCanvasActionsProvider,
   type VisualWorkflowAddFrom,
+  type VisualWorkflowInsertOnEdge,
 } from "./visual-workflow-canvas-actions";
 import { VisualWorkflowChrome } from "./visual-workflow-chrome";
 import {
@@ -468,9 +470,12 @@ export function VisualWorkflowEditor({
   useEffect(() => {
     onUnsavedChangesChange?.(hasUnsavedChanges);
   }, [hasUnsavedChanges, onUnsavedChangesChange]);
-  const issueNodeIds = useMemo(
-    () => new Set(issues.flatMap((issue) => (issue.nodeId ? [issue.nodeId] : []))),
-    [issues],
+  // Kept by members, since the issues are rebuilt on every change to the graph, drags included.
+  const issueNodeIds = useStableSet(
+    useMemo(
+      () => new Set(issues.flatMap((issue) => (issue.nodeId ? [issue.nodeId] : []))),
+      [issues],
+    ),
   );
   const hasTrigger = nodes.some((node) => isTriggerType(node.data.catalogType));
   const showConfig = panelMode === "config" && selectedNode !== null;
@@ -871,6 +876,12 @@ export function VisualWorkflowEditor({
     duplicateNodes(selectedIds);
   }, [duplicateNodes, selectedNodeId]);
 
+  const insertOnEdge = useCallback(
+    ({ edgeId, client, position }: VisualWorkflowInsertOnEdge) =>
+      openContextPicker({ client, intent: { spliceEdgeId: edgeId, position } }),
+    [openContextPicker],
+  );
+
   const duplicateNode = useCallback(
     (nodeId: string) => duplicateNodes(new Set([nodeId])),
     [duplicateNodes],
@@ -1028,9 +1039,8 @@ export function VisualWorkflowEditor({
     () => findMissingTestValues({ nodes, edges, setup: effectiveTestSetup }),
     [edges, effectiveTestSetup, nodes],
   );
-  const realNodeIds = useMemo(
-    () => realTestNodeIds(nodes, effectiveTestSetup),
-    [effectiveTestSetup, nodes],
+  const realNodeIds = useStableSet(
+    useMemo(() => realTestNodeIds(nodes, effectiveTestSetup), [effectiveTestSetup, nodes]),
   );
   const stepTitle = useCallback(
     (nodeId: string) => {
@@ -1383,12 +1393,7 @@ export function VisualWorkflowEditor({
           <div className="relative flex min-h-0 min-w-0 flex-1">
             <VisualWorkflowCanvasActionsProvider
               onAddFromNode={openPicker}
-              onInsertOnEdge={({ edgeId, client, position }) =>
-                openContextPicker({
-                  client,
-                  intent: { spliceEdgeId: edgeId, position },
-                })
-              }
+              onInsertOnEdge={insertOnEdge}
               onDuplicateNode={duplicateNode}
               issueNodeIds={issueNodeIds}
               freshNodeIds={freshNodeIds}
