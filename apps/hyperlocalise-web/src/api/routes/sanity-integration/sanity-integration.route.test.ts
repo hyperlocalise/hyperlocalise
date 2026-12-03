@@ -146,24 +146,26 @@ describe("sanityIntegrationRoutes", () => {
     });
   });
 
-  it("allows Sanity plugin origins on OPTIONS", async () => {
-    const sanityOrigin = "http://localhost:3333";
-    const allowed = await createApp().request("http://localhost/api/integrations/sanity/session", {
-      method: "OPTIONS",
-      headers: { Origin: sanityOrigin },
-    });
-    expect(allowed.status).toBe(204);
-    expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe(sanityOrigin);
-    expect(allowed.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
-      "x-hyperlocalise-access-token",
-    );
+  it("allows any Studio origin without credentials", async () => {
+    for (const origin of ["http://localhost:3333", "https://cms.acme.example"]) {
+      const preflight = await createApp().request(
+        "http://localhost/api/integrations/sanity/session",
+        { method: "OPTIONS", headers: { Origin: origin } },
+      );
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(preflight.headers.get("Access-Control-Allow-Credentials")).toBeNull();
+      expect(preflight.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
+        "x-hyperlocalise-access-token",
+      );
+    }
 
-    const denied = await createApp().request("http://localhost/api/integrations/sanity/health", {
+    const health = await createApp().request("http://localhost/api/integrations/sanity/health", {
       method: "GET",
-      headers: { Origin: "https://evil.example" },
+      headers: { Origin: "https://cms.acme.example" },
     });
-    expect(denied.status).toBe(200);
-    expect(denied.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(health.status).toBe(200);
+    expect(health.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
   it("allows the API key header on OPTIONS", async () => {

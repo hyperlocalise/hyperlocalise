@@ -52,7 +52,7 @@ curl -s "{ORIGIN}/api/oauth/sanity/.well-known/oauth-authorization-server" | jq 
 | --- | --- |
 | `SANITY_OAUTH_CLIENT_ID` | OAuth client id registered for the Studio plugin |
 | `SANITY_OAUTH_REDIRECT_URI` | Optional comma-separated extra redirect URIs |
-| `SANITY_CORS_ORIGINS` | Optional comma-separated Studio origins beyond defaults (`localhost:3333`, `*.sanity.studio`) |
+| `SANITY_CORS_ORIGINS` | Optional comma-separated Studio origins beyond defaults (`localhost:3333`, `*.sanity.studio`). Applies to the OAuth routes only. `/api/integrations/sanity/*` allows any origin, because it authenticates by header and never with cookies. |
 
 Local `.env` can omit `SANITY_OAUTH_CLIENT_ID`; `/api/integrations/sanity/health` reports `sanityOauthConfigured: false` until it is set.
 

@@ -68,6 +68,24 @@ export function isTrustedSanityStudioOrigin(origin: string | undefined): origin 
   return isAllowedSanityIntegrationOrigin(origin, parseStaticAllowedOrigins());
 }
 
+/**
+ * CORS for `/api/integrations/sanity/*`. These routes authenticate only with a header
+ * (API key or OAuth access token), never cookies, and do not allow credentials, so any
+ * Studio origin may call them. Self-hosted Studios on custom domains need no allowlist.
+ */
+export const sanityIntegrationCorsMiddleware = createMiddleware(async (c, next) => {
+  c.header("Access-Control-Allow-Origin", "*");
+  c.header("Access-Control-Allow-Headers", SANITY_INTEGRATION_ALLOWED_HEADERS);
+  c.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+
+  if (c.req.method === "OPTIONS") {
+    return c.body(null, 204);
+  }
+
+  await next();
+});
+
+/** CORS for the Sanity OAuth routes, limited to trusted and granted Studio origins. */
 export const sanityCorsMiddleware = createMiddleware(async (c, next) => {
   const origin = c.req.header("origin");
   const allowedOrigins = await resolveAllowedOrigins();

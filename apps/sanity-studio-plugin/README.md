@@ -125,7 +125,7 @@ pnpm install
 pnpm dev
 ```
 
-The in-repo Studio runs at `http://localhost:3333` and imports the plugin from `src/`. `.env.example` sets `SANITY_STUDIO_HYPERLOCALISE_APP_URL` to your local Hyperlocalise at `http://localhost:3000`. Without it, the plugin uses production. `SANITY_CORS_ORIGINS` already includes `http://localhost:3333` by default.
+The in-repo Studio runs at `http://localhost:3333` and imports the plugin from `src/`. `.env.example` sets `SANITY_STUDIO_HYPERLOCALISE_APP_URL` to your local Hyperlocalise at `http://localhost:3000`. Without it, the plugin uses production.
 
 To test in an external Studio:
 
