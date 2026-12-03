@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/icuparser"
 )
@@ -118,6 +120,12 @@ func extractClassicExtraPlaceholders(text string) []string {
 			pos = advanceExtraPlaceholderPos(pos, matchEnd)
 			continue
 		}
+		// Bare printf tokens that are really a literal percent followed by a
+		// word ("80% gói", "50% d'argent") are not placeholders.
+		if isLiteralPercentPrintfMatch(text, matchStart, matchEnd) {
+			pos = matchStart + 1
+			continue
+		}
 		// Bare Qt tokens (%1, %n, %L1) must not steal printf/ObjC tails such as %1$s or %10@.
 		if isQtBarePlaceholder(match) && extraPlaceholderHasFormatContinuation(text, matchEnd) {
 			pos = matchStart + 1
@@ -162,6 +170,34 @@ func advanceExtraPlaceholderPos(pos, matchEnd int) int {
 		return pos + 1
 	}
 	return matchEnd
+}
+
+var barePrintfPlaceholderPattern = regexp.MustCompile(`^%([-+ #0]*)[0-9]*(?:\.[0-9]*)?(?:ll|l|hh|h)?[diuXxfsSFeEgGcC]$`)
+
+// isLiteralPercentPrintfMatch reports whether a bare printf match (no
+// positional index or named key) that uses the space flag is really a literal
+// percent sign followed by ordinary text. Go's \b only knows ASCII word
+// characters, so "% g" in "80% gói" passes the regex boundary even though
+// "gói" is one word, and "% d" in "50 % d'argent" is a percentage, not a
+// placeholder. Matches without a space flag are left alone: "%d개" and "%sの"
+// are real placeholders in languages that do not put spaces between words.
+func isLiteralPercentPrintfMatch(text string, start, end int) bool {
+	groups := barePrintfPlaceholderPattern.FindStringSubmatch(text[start:end])
+	if groups == nil || !strings.ContainsRune(groups[1], ' ') {
+		return false
+	}
+	if end < len(text) {
+		next, _ := utf8.DecodeRuneInString(text[end:])
+		if unicode.IsLetter(next) || unicode.IsDigit(next) || unicode.IsMark(next) {
+			return true
+		}
+	}
+	before := strings.TrimRightFunc(text[:start], unicode.IsSpace)
+	if before == "" {
+		return false
+	}
+	prev, _ := utf8.DecodeLastRuneInString(before)
+	return unicode.IsDigit(prev)
 }
 
 var qtBarePlaceholderPattern = regexp.MustCompile(`^%(?:L?(?:\d+|n))$`)
