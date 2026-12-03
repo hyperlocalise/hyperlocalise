@@ -12,16 +12,17 @@ Jobs use the project's source locale and target locales. `en` is not `en-US`. `z
 | Requirement | Description |
 | --- | --- |
 | Native project | A [native project](/platform/projects/create-project) with a source locale and the target locales you will apply. |
-| Personal access token | A [personal access token](/platform/settings#personal-access-tokens) with `files:read`, `files:write`, `jobs:read`, and `jobs:write`. The token inherits your workspace role and project access. |
+| Workspace admin | The first person to connect Figma must be able to manage integrations in the workspace. |
 | Hyperlocalise Figma plugin | The plugin installed in the Figma editor for your team. |
 | Editable text | Each text layer you upload becomes one segment keyed with `figma.k.*` in plugin data. |
 
 ## Connect Figma
 
-1. Open workspace **Integrations** and find **Figma**.
-2. Enter a display name.
-3. Select the personal access token. The dropdown shows the token name.
-4. Save. You do not choose a project or locales on this form.
+1. Run the Hyperlocalise plugin in the Figma editor and choose **Connect**.
+2. Sign in to Hyperlocalise and pick the workspace.
+3. Choose **Allow access**. If the workspace has not connected Figma yet, Hyperlocalise sets it up. You do not need to create a token or open Integrations first.
+
+The plugin sees the projects that the person who first connected Figma can open. Turn the connection off or remove it in workspace **Integrations** > **Figma**.
 
 App developers enable OAuth in the Figma Developer settings and on the Hyperlocalise deployment. See [Figma plugin OAuth](/contributing/figma-plugin-oauth) for authorization server URL, token exchange URL, and environment variables.
 

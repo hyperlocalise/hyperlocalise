@@ -18,9 +18,7 @@ import { FigmaOauthCallbackContent } from "@/app/connect/figma/oauth/callback/fi
 import { FigmaOauthConsentContent } from "./figma-oauth-consent-content";
 
 const acme = {
-  connectionId: "conn_acme",
-  displayName: "Design team",
-  enabled: true,
+  organizationId: "org_acme",
   organizationName: "Acme",
   organizationSlug: "acme",
 };
@@ -29,40 +27,33 @@ const meta = {
   title: "Connect/Figma",
   component: FigmaOauthConsentContent,
   parameters: { layout: "fullscreen" },
-  args: { hasRequest: true, connections: [acme], defaultOrganizationSlug: "acme" },
+  args: { hasRequest: true, workspaces: [acme], defaultOrganizationId: "org_acme" },
 } satisfies Meta<typeof FigmaOauthConsentContent>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const OneConnection: Story = {
+export const OneWorkspace: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Connecting through")).toBeInTheDocument();
+    await expect(canvas.getByText("Connecting to")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Allow access" })).toBeInTheDocument();
   },
 };
 
-export const SeveralConnections: Story = {
+export const SeveralWorkspaces: Story = {
   args: {
-    connections: [
+    workspaces: [
       acme,
-      { ...acme, connectionId: "conn_mkt", displayName: "Marketing" },
-      { ...acme, connectionId: "conn_beta", organizationName: "Beta", organizationSlug: "beta" },
-      { ...acme, connectionId: "conn_off", displayName: "Old", enabled: false },
+      { organizationId: "org_beta", organizationName: "Beta", organizationSlug: "beta" },
     ],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Connect through")).toBeInTheDocument();
-    await expect(canvas.getByText(/1 connection is turned off/)).toBeInTheDocument();
+    await expect(canvas.getByText("Workspace")).toBeInTheDocument();
   },
 };
 
-export const NoConnections: Story = {
-  args: { connections: [] },
-};
-
-export const ConnectionsTurnedOff: Story = {
-  args: { connections: [{ ...acme, enabled: false }] },
+export const NoWorkspaces: Story = {
+  args: { workspaces: [] },
 };
 
 export const ExpiredRequest: Story = {
