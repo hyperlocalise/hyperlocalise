@@ -25,4 +25,8 @@ export const WORKFLOW_LIMITS = {
   leaseRenewIntervalMs: 60000,
   attempts: 3,
   subworkflowDepth: 8,
+  // Find string context: strings per repository-agent run (one durable slice each, so a batch
+  // must finish well inside the step's maxDuration), and the most strings one step looks up.
+  stringContextBatchSize: 8,
+  stringContextMaxKeys: 100,
 } as const;

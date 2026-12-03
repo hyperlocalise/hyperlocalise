@@ -17,6 +17,7 @@ import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
   MAX_SOURCE_PATH_PATTERNS,
 } from "../dispatch/source-path-filter";
+import { WORKFLOW_LIMITS } from "../runtime/limits";
 
 import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
@@ -106,6 +107,7 @@ export const visualCatalogTypeSchema = z.enum([
   "action.list_source_files",
   "action.list_review_work",
   "action.translation_as_source",
+  "action.find_string_context",
   "action.file_read",
   "action.file_write",
   "action.file_convert",
@@ -511,6 +513,16 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     jobId: z.string().trim().max(256),
     allowAnyProject: z.boolean().optional(),
     destinationProjectId: z.string().trim().max(128),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.find_string_context"),
+    projectId: z.string().trim().max(256),
+    sourcePath: z.string().trim().max(1024),
+    branchName: z.string().trim().max(256),
+    repositoryFullName: z.string().trim().max(256),
+    refresh: z.boolean(),
+    maxKeys: z.number().int().min(1).max(WORKFLOW_LIMITS.stringContextMaxKeys),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({

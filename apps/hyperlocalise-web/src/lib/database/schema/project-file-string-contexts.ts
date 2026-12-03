@@ -31,6 +31,10 @@ export const projectFileStringRepositoryContexts = pgTable(
     repositoryFullName: text("repository_full_name").notNull(),
     sourceTextHash: text("source_text_hash").notNull(),
     summary: text("summary").notNull(),
+    /** `not_found` records that the agent searched and found nothing, so automations do not search again until the text changes. */
+    status: text("status").notNull().default("found"),
+    /** The visual workflow run that wrote this row, when an automation looked it up. */
+    visualWorkflowRunId: uuid("visual_workflow_run_id"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -52,6 +56,11 @@ export const projectFileStringRepositoryContexts = pgTable(
       table.organizationId,
       table.projectId,
       table.sourcePath,
+    ),
+    index("idx_project_file_string_repository_contexts_run").on(table.visualWorkflowRunId),
+    check(
+      "project_file_string_repository_contexts_status_check",
+      sql`${table.status} in ('found', 'not_found')`,
     ),
     check(
       "project_file_string_repository_contexts_summary_length_check",

@@ -126,6 +126,7 @@ import {
   upstreamNodeIds,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import { getWorkflowInputFields } from "@/lib/visual-workflows/catalog/node-contracts";
+import { WORKFLOW_LIMITS } from "@/lib/visual-workflows/runtime/limits";
 import { cn } from "@/lib/primitives/cn";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
@@ -159,6 +160,7 @@ import {
 const ANY_PROJECT_VALUE = "__any_project__";
 const UNASSIGNED_VALUE = "__unassigned__";
 const KEEP_ASSIGNEE_VALUE = "__keep_assignee__";
+const ONLY_ENABLED_REPOSITORY_VALUE = "__only_enabled_repository__";
 // Content sync runs for GitHub and GitLab only; other providers fail at run time.
 const CONTENT_SYNC_PROVIDERS: ContentSyncProvider[] = ["github", "gitlab", "bitbucket"];
 
@@ -2869,7 +2871,8 @@ export function VisualWorkflowConfigPanel({
         config.kind === "action.check_progress" ||
         config.kind === "action.run_qa" ||
         config.kind === "action.list_source_files" ||
-        config.kind === "action.list_review_work" ? (
+        config.kind === "action.list_review_work" ||
+        config.kind === "action.find_string_context" ? (
           <ProjectIdField
             projects={resources.projects}
             value={config.projectId}
@@ -3135,6 +3138,83 @@ export function VisualWorkflowConfigPanel({
               />
               <Label htmlFor="vw-translation-as-source-any-project" className="text-sm font-normal">
                 {intl.formatMessage(messages.translationAsSourceAnyProject)}
+              </Label>
+            </div>
+          </>
+        ) : null}
+        {config.kind === "action.find_string_context" ? (
+          <>
+            <TypographyP className="text-xs text-muted-foreground">
+              <FormattedMessage {...messages.findStringContextHint} />
+            </TypographyP>
+            <TextField
+              id="vw-find-string-context-source-path"
+              label={intl.formatMessage(messages.findStringContextSourcePath)}
+              value={config.sourcePath}
+              {...connectedInputProps("sourcePath")}
+              onChange={(value) => onChangeConfig({ ...config, sourcePath: value })}
+              placeholder="{{ trigger.sourcePath }}"
+            />
+            <TextField
+              id="vw-find-string-context-branch"
+              label={intl.formatMessage(messages.findStringContextBranch)}
+              value={config.branchName}
+              {...connectedInputProps("branchName")}
+              onChange={(value) => onChangeConfig({ ...config, branchName: value })}
+              placeholder="{{ trigger.branchName }}"
+            />
+            <SelectField
+              id="vw-find-string-context-repository"
+              label={intl.formatMessage(messages.githubRepository)}
+              description={intl.formatMessage(messages.findStringContextRepositoryHint)}
+              value={config.repositoryFullName || ONLY_ENABLED_REPOSITORY_VALUE}
+              items={[
+                {
+                  value: ONLY_ENABLED_REPOSITORY_VALUE,
+                  label: intl.formatMessage(messages.findStringContextOnlyEnabledRepository),
+                },
+                ...resources.repositories.map((repository) => ({
+                  value: repository.fullName,
+                  label: repository.fullName,
+                })),
+              ]}
+              onValueChange={(value) => {
+                if (!value) {
+                  return;
+                }
+                onChangeConfig({
+                  ...config,
+                  repositoryFullName: value === ONLY_ENABLED_REPOSITORY_VALUE ? "" : value,
+                });
+              }}
+            />
+            <NumberField
+              id="vw-find-string-context-max-keys"
+              label={intl.formatMessage(messages.findStringContextMaxKeys)}
+              description={intl.formatMessage(messages.findStringContextMaxKeysHint, {
+                max: WORKFLOW_LIMITS.stringContextMaxKeys,
+              })}
+              value={config.maxKeys}
+              onChange={(value) => {
+                const parsed = Number.parseInt(value, 10);
+                onChangeConfig({
+                  ...config,
+                  maxKeys: Number.isFinite(parsed)
+                    ? Math.min(Math.max(parsed, 1), WORKFLOW_LIMITS.stringContextMaxKeys)
+                    : 1,
+                });
+              }}
+            />
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="vw-find-string-context-refresh"
+                checked={config.refresh}
+                onCheckedChange={(checked) =>
+                  onChangeConfig({ ...config, refresh: checked === true })
+                }
+              />
+              <Label htmlFor="vw-find-string-context-refresh" className="text-sm font-normal">
+                {intl.formatMessage(messages.findStringContextRefresh)}
               </Label>
             </div>
           </>

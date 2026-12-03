@@ -25,6 +25,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.file_convert",
   "action.run_qa",
   "action.translation_as_source",
+  "action.find_string_context",
   "action.update_job",
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
@@ -46,6 +47,8 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   // A try with the same key finds its own send; any other try answers already_sent unless the
   // file's translations changed in between.
   "action.translation_as_source",
+  // Saves are upserts keyed by string, and a try skips strings this run already saved.
+  "action.find_string_context",
   "action.file_read",
   "action.file_write",
   "action.file_convert",

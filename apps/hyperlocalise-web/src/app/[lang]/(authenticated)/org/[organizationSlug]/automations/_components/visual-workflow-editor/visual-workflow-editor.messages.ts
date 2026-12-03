@@ -270,6 +270,64 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "srA8Bg6NQQ",
     description: "Catalog description for the translation QA node",
   },
+  nodeFindStringContext: {
+    defaultMessage: "Find string context",
+    id: "CwLq4VyZEe",
+    description:
+      "Catalog title for the step that looks up where each source string is used in code",
+  },
+  nodeFindStringContextHint: {
+    defaultMessage:
+      "Search your GitHub repository for where new strings are used and save context for translators.",
+    id: "nqMUHl72yz",
+    description: "Catalog description for the find string context step",
+  },
+  findStringContextHint: {
+    defaultMessage:
+      "Looks up each string of the file in your code and saves what it is, where it shows and how to translate it. Strings that already have context for their current text are skipped. Put this step before Create translation job so the job uses the context.",
+    id: "fbQxDPYe82",
+    description: "Help text at the top of the find string context step settings",
+  },
+  findStringContextSourcePath: {
+    defaultMessage: "Source file path",
+    id: "ndIY35R+tI",
+    description:
+      "Setting on the find string context step: the source file whose strings are looked up",
+  },
+  findStringContextBranch: {
+    defaultMessage: "Branch",
+    id: "uSt5V3Uke0",
+    description: "Setting on the find string context step: the project branch of the source file",
+  },
+  findStringContextRepositoryHint: {
+    defaultMessage:
+      "Only enabled repository works when the workspace has one GitHub repository turned on.",
+    id: "NwpD5HVupn",
+    description: "Help text under the repository setting of the find string context step",
+  },
+  findStringContextOnlyEnabledRepository: {
+    defaultMessage: "Only enabled repository",
+    id: "DGOZoSSMRz",
+    description:
+      "Repository option on the find string context step that uses the workspace's one enabled GitHub repository",
+  },
+  findStringContextRefresh: {
+    defaultMessage: "Look up strings that already have context",
+    id: "DjOiF+FSvx",
+    description:
+      "Checkbox on the find string context step that looks every string up again instead of only new or changed ones",
+  },
+  findStringContextMaxKeys: {
+    defaultMessage: "Most strings per run",
+    id: "UrTO3u5T62",
+    description:
+      "Setting on the find string context step: the limit of strings looked up in one run",
+  },
+  findStringContextMaxKeysHint: {
+    defaultMessage: "Up to {max}. Strings over the limit are looked up on the next run.",
+    id: "L2W/rBeeMM",
+    description: "Help text under the strings-per-run setting of the find string context step",
+  },
   nodeListSourceFiles: {
     defaultMessage: "List source files",
     id: "GowAdbMOGm",

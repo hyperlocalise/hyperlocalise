@@ -185,7 +185,18 @@ On **Pick assignee**, rules are checked from top to bottom; the first rule whose
 
 Job types accept common aliases such as `post-edit`, `MTPE`, and `review` for translate, edit, and proofread steps.
 
-## Create translation jobs
+## Find context for new strings
+
+**Find string context** searches your GitHub repository for where each string of a source file is used, and saves what the string is, where it shows and how to translate it. Translators see the context in the editor, and translation jobs started afterwards use it.
+
+1. Start from a **Source upload** trigger. The step reads **Project**, **Source file path** and **Branch** from the trigger by default.
+2. Add **Find string context** before **Create translation job**, so the job uses the context.
+3. Choose the **GitHub repository**, or keep **Only enabled repository** when the workspace has one repository turned on.
+
+Only strings without context for their current text are looked up, so a re-upload looks up only new and changed strings. Tick **Look up strings that already have context** to look every string up again, for example after a large code change. **Most strings per run** limits how many strings one run looks up (up to 100). When strings are left over, `{{ nodes.find_string_context.truncated }}` is `true`, and the next run continues with them.
+
+The step outputs `foundCount`, `notFoundCount` (strings with no usage in the repository), `skippedCount` (strings that already had context), `foundKeys` and `notFoundKeys`. Each run of the step uses agent runs from your plan, one for every 8 strings.
+
 
 **Create translation job** enqueues a durable [AI translation job](/platform/translation/jobs) and exposes `jobId`, `status`, `targetLocales`, and `createdAt`. Wire `jobId` into **Check progress**, **Wait**, **Run QA**, or an **Assign task** step's **Comes after** field.
 

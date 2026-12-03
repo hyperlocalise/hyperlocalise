@@ -13707,6 +13707,10 @@
     "defaultMessage": "Delete this flag?",
     "description": "Confirm dialog title for deleting a flag"
   },
+  "CwLq4VyZEe": {
+    "defaultMessage": "Find string context",
+    "description": "Catalog title for the step that looks up where each source string is used in code"
+  },
   "CwUciV9/fZ": {
     "defaultMessage": "{count, plural, one {Required for skill} other {Required for # skills}}",
     "description": "Badge on a tool row that one or more attached skills need"
@@ -13986,6 +13990,10 @@
   "DFNppqOCak": {
     "defaultMessage": "Create project",
     "description": "Title of the create project dialog"
+  },
+  "DGOZoSSMRz": {
+    "defaultMessage": "Only enabled repository",
+    "description": "Repository option on the find string context step that uses the workspace's one enabled GitHub repository"
   },
   "DGiD4orSjR": {
     "defaultMessage": "Connect to",
@@ -14382,6 +14390,10 @@
   "Diw4K6SV2n": {
     "defaultMessage": "Connect GitLab in Integrations to sync from GitLab.",
     "description": "Shown in the project Sync panel when GitLab is chosen and the workspace has no GitLab connection"
+  },
+  "DjOiF+FSvx": {
+    "defaultMessage": "Look up strings that already have context",
+    "description": "Checkbox on the find string context step that looks every string up again instead of only new or changed ones"
   },
   "DjXHKF/eLm": {
     "defaultMessage": "No endpoints yet",
@@ -20867,6 +20879,10 @@
     "defaultMessage": "Show more",
     "description": "Expands long evidence on a localisation audit finding"
   },
+  "L2W/rBeeMM": {
+    "defaultMessage": "Up to {max}. Strings over the limit are looked up on the next run.",
+    "description": "Help text under the strings-per-run setting of the find string context step"
+  },
   "L2f4AH9U80": {
     "defaultMessage": "04 Get found",
     "description": "Domains workflow step 4"
@@ -23582,6 +23598,10 @@
   "Nwo7t+Ovaq": {
     "defaultMessage": "updated a job",
     "description": "Action for job detail changes"
+  },
+  "NwpD5HVupn": {
+    "defaultMessage": "Only enabled repository works when the workspace has one GitHub repository turned on.",
+    "description": "Help text under the repository setting of the find string context step"
   },
   "Nx+ZrjUtj2": {
     "defaultMessage": "Cancel",
@@ -29699,6 +29719,10 @@
     "defaultMessage": "Your guidelines stay in Drive, Notion or SharePoint and are checked on every draft. Market research shows what each market searches for, and Iris adapts images, subtitles and voice.",
     "description": "Smartling alternative page: FAQ answer"
   },
+  "UrTO3u5T62": {
+    "defaultMessage": "Most strings per run",
+    "description": "Setting on the find string context step: the limit of strings looked up in one run"
+  },
   "Us01Tn7QML": {
     "defaultMessage": "In progress",
     "description": "My Jobs section for queued and running jobs"
@@ -32346,6 +32370,10 @@
   "Xo2+rtWc3U": {
     "defaultMessage": "Newest first",
     "description": "Crowdin glossary ordering option for newest glossaries"
+  },
+  "XoCdiT65X/": {
+    "defaultMessage": "Only enabled repository",
+    "description": "Card subtitle of a Find string context step that searches the workspace's one enabled GitHub repository"
   },
   "Xop9+UWzYg": {
     "defaultMessage": "See plans and model rates",
@@ -39598,6 +39626,10 @@
   "fbDRVz3ymz": {
     "defaultMessage": "Returns translations without QA checks or a quality score.",
     "description": "Compare table DeepL cell for quality checks and scoring"
+  },
+  "fbQxDPYe82": {
+    "defaultMessage": "Looks up each string of the file in your code and saves what it is, where it shows and how to translate it. Strings that already have context for their current text are skipped. Put this step before Create translation job so the job uses the context.",
+    "description": "Help text at the top of the find string context step settings"
   },
   "fbw3y8puRl": {
     "defaultMessage": "Unknown",
@@ -46899,6 +46931,10 @@
     "defaultMessage": "Medical, legal and financial presets treat changed doses, terms and amounts as severe, raise the score bar, and send results to human review.",
     "description": "Compare table Hyperlocalise cell for presets for regulated content"
   },
+  "ndIY35R+tI": {
+    "defaultMessage": "Source file path",
+    "description": "Setting on the find string context step: the source file whose strings are looked up"
+  },
   "ndylEFLrbk": {
     "defaultMessage": "Untranslated only",
     "description": "String scope: strings missing a translation in a picked language"
@@ -47118,6 +47154,10 @@
   "npZ0SJKA7k": {
     "defaultMessage": "Is the Statsig connector available?",
     "description": "Statsig integration FAQ about availability"
+  },
+  "nqMUHl72yz": {
+    "defaultMessage": "Search your GitHub repository for where new strings are used and save context for translators.",
+    "description": "Catalog description for the find string context step"
   },
   "nqNDxngDZS": {
     "defaultMessage": "Convert to {format}",
@@ -53202,6 +53242,10 @@
   "uSp36HVYw0": {
     "defaultMessage": "Loading domains…",
     "description": "Loading state for the workspace domains list"
+  },
+  "uSt5V3Uke0": {
+    "defaultMessage": "Branch",
+    "description": "Setting on the find string context step: the project branch of the source file"
   },
   "uT4xUx84dP": {
     "defaultMessage": "Customer.io disconnected.",

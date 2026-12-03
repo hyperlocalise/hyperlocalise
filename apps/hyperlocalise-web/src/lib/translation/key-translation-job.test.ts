@@ -98,6 +98,7 @@ import {
   captureKeyTranslationAnalysis,
   chargeFailedKeyTranslationRun,
   completeKeyTranslationJob,
+  joinStringContext,
   planKeyTranslationJob,
   translateKeyBatch,
 } from "./key-translation-job";
@@ -219,6 +220,18 @@ async function readTranslation(translationKeyId: string, targetLocale: string) {
 function sorted(items: Array<{ translationKeyId: string; targetLocales: string[] }>) {
   return [...items].sort((a, b) => a.translationKeyId.localeCompare(b.translationKeyId));
 }
+
+describe("joinStringContext", () => {
+  it("puts the string's note before the repository context", () => {
+    expect(joinStringContext(" Button label ", "Pay button on checkout.")).toBe(
+      "Button label\n\nWhere this string is used in the product:\nPay button on checkout.",
+    );
+    expect(joinStringContext(null, "Pay button on checkout.")).toBe(
+      "Where this string is used in the product:\nPay button on checkout.",
+    );
+    expect(joinStringContext("  ", undefined)).toBeNull();
+  });
+});
 
 describe("planKeyTranslationJob", () => {
   const specs: KeySpec[] = [

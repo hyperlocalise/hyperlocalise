@@ -32,6 +32,7 @@ import {
   WebhooksLogoIcon,
   ListChecksIcon,
   FilesIcon,
+  FileMagnifyingGlassIcon,
   ListMagnifyingGlassIcon,
   UserSwitchIcon,
   UsersThreeIcon,
@@ -165,6 +166,12 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "localization",
     enabled: true,
     icon: UploadSimpleIcon,
+  },
+  {
+    type: "action.find_string_context",
+    category: "localization",
+    enabled: true,
+    icon: FileMagnifyingGlassIcon,
   },
   {
     type: "action.file_read",
@@ -508,6 +515,17 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         kind: "action.translation_as_source",
         jobId: "{{ trigger.jobId }}",
         destinationProjectId: "",
+        onError: "stop",
+      };
+    case "action.find_string_context":
+      return {
+        kind: "action.find_string_context",
+        projectId: "{{ trigger.projectId }}",
+        sourcePath: "{{ trigger.sourcePath }}",
+        branchName: "{{ trigger.branchName }}",
+        repositoryFullName: "",
+        refresh: false,
+        maxKeys: 50,
         onError: "stop",
       };
     case "action.file_read":
@@ -880,6 +898,8 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.pathPrefix.trim() || "All files";
     case "action.translation_as_source":
       return config.destinationProjectId ? "Send to project" : "Select project";
+    case "action.find_string_context":
+      return config.repositoryFullName.trim() || "Only enabled repository";
     case "action.file_read":
       return config.encoding === "base64" ? "Read as base64" : "Read as UTF-8";
     case "action.file_write":

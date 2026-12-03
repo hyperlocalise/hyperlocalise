@@ -334,6 +334,11 @@ export function describeVisualWorkflowNode(
         subtitle: t(config.destinationProjectId ? messages.sendToProject : messages.selectProject),
         rows: [],
       };
+    case "action.find_string_context":
+      return {
+        subtitle: config.repositoryFullName.trim() || t(messages.onlyEnabledRepository),
+        rows: [],
+      };
     case "action.file_read":
       return {
         subtitle: t(config.encoding === "base64" ? messages.readBase64 : messages.readUtf8),

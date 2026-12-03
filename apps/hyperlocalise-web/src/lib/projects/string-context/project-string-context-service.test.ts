@@ -55,8 +55,14 @@ import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 
 import {
+  getCachedProjectFileStringRepositoryContext,
+  listCachedProjectStringRepositoryContexts,
   lookupCachedProjectFileStringRepositoryContext,
   lookupProjectFileStringRepositoryContext,
+  lookupProjectFileStringRepositoryContextBatch,
+  parseBatchFindContextAnswer,
+  saveProjectFileStringRepositoryContext,
+  stringContextKey,
 } from "./project-string-context-service";
 
 const fixture = createProjectTestFixture();
@@ -505,5 +511,198 @@ describe("lookupCachedProjectFileStringRepositoryContext", () => {
       throw new Error("expected cached lookup to succeed");
     }
     expect(result.value.summary).toBe("Web repository context.");
+  });
+});
+
+describe("parseBatchFindContextAnswer", () => {
+  it("reads each numbered block and ignores ids outside the batch", () => {
+    const answers = parseBatchFindContextAnswer(
+      [
+        "Inventory: two keys.",
+        '<string-context id="0">**What it is:** Pay button.</string-context>',
+        '<string-context id="1" status="not_found">Searched src/ and app/.</string-context>',
+        '<string-context id="7">Out of range.</string-context>',
+        '<string-context id="0">A second answer for the same string.</string-context>',
+      ].join("\n"),
+      2,
+    );
+
+    expect(answers).toEqual(
+      new Map([
+        [0, { status: "found", summary: "**What it is:** Pay button." }],
+        [1, { status: "not_found", summary: "Searched src/ and app/." }],
+      ]),
+    );
+  });
+});
+
+describe("lookupProjectFileStringRepositoryContextBatch", () => {
+  beforeEach(() => {
+    createRepositorySandboxMock.mockResolvedValue("sandbox-batch");
+    resolveWebProjectRepositoryGitHubContextMock.mockImplementation(
+      async (input: { repositoryFullName: string }) => ({
+        status: "resolved",
+        source: "workspace_config",
+        context: {
+          resolved: true,
+          installationId: 12345,
+          repositoryFullName: input.repositoryFullName,
+        },
+      }),
+    );
+    stopRepositorySandboxMock.mockResolvedValue(undefined);
+    reserveAgentRuntimeUsageMock.mockResolvedValue(true);
+    trackSucceededAgentRuntimeUsageMock.mockResolvedValue(undefined);
+  });
+
+  afterEach(async () => {
+    vi.clearAllMocks();
+    await fixture.cleanup();
+  });
+
+  it("saves found and not-found rows for the run with one sandbox", async () => {
+    const { organization, project } = await fixture.createStoredProjectFixture();
+    runSubagentMock.mockResolvedValue({
+      text: [
+        '<string-context id="0">Checkout pay button.</string-context>',
+        '<string-context id="1" status="not_found">No usage found.</string-context>',
+      ].join("\n"),
+    });
+    const runId = crypto.randomUUID();
+
+    const result = await lookupProjectFileStringRepositoryContextBatch({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/en.json",
+      repositoryFullName: "hyperlocalise/web",
+      items: [
+        { stringKey: "checkout.pay", sourceText: "Pay now", contextNote: null },
+        { stringKey: "legacy.banner", sourceText: "Old banner", contextNote: "Unused?" },
+        { stringKey: "omitted.key", sourceText: "Left out", contextNote: null },
+      ],
+      visualWorkflowRunId: runId,
+      usageOperationKey: "test-batch",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        repositoryFullName: "hyperlocalise/web",
+        found: ["checkout.pay"],
+        notFound: ["legacy.banner", "omitted.key"],
+      },
+    });
+    expect(createRepositorySandboxMock).toHaveBeenCalledTimes(1);
+    expect(stopRepositorySandboxMock).toHaveBeenCalledWith("sandbox-batch");
+    expect(runSubagentMock).toHaveBeenCalledWith(
+      "repository",
+      expect.objectContaining({
+        instructions: expect.stringContaining('[1] {"key":"legacy.banner"'),
+      }),
+      { usageSource: "visual_workflow_string_context" },
+    );
+
+    const rows = await db
+      .select({
+        stringKey: schema.projectFileStringRepositoryContexts.stringKey,
+        status: schema.projectFileStringRepositoryContexts.status,
+        visualWorkflowRunId: schema.projectFileStringRepositoryContexts.visualWorkflowRunId,
+        createdByUserId: schema.projectFileStringRepositoryContexts.createdByUserId,
+      })
+      .from(schema.projectFileStringRepositoryContexts)
+      .where(eq(schema.projectFileStringRepositoryContexts.projectId, project.id));
+    expect(rows).toHaveLength(3);
+    expect(rows.every((row) => row.visualWorkflowRunId === runId)).toBe(true);
+    expect(rows.every((row) => row.createdByUserId === null)).toBe(true);
+    expect(Object.fromEntries(rows.map((row) => [row.stringKey, row.status]))).toEqual({
+      "checkout.pay": "found",
+      "legacy.banner": "not_found",
+      "omitted.key": "not_found",
+    });
+
+    // A not-found row never reads as context.
+    await expect(
+      getCachedProjectFileStringRepositoryContext({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "locales/en.json",
+        stringKey: "legacy.banner",
+        repositoryFullName: "hyperlocalise/web",
+        sourceText: "Old banner",
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it("saves nothing and stops the sandbox when the agent fails", async () => {
+    const { organization, project } = await fixture.createStoredProjectFixture();
+    runSubagentMock.mockRejectedValue(new Error("model down"));
+
+    const result = await lookupProjectFileStringRepositoryContextBatch({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/en.json",
+      repositoryFullName: "hyperlocalise/web",
+      items: [{ stringKey: "checkout.pay", sourceText: "Pay now", contextNote: null }],
+      visualWorkflowRunId: crypto.randomUUID(),
+      usageOperationKey: "test-batch-fail",
+    });
+
+    expect(isErr(result) && result.error.code).toBe("agent_failed");
+    expect(stopRepositorySandboxMock).toHaveBeenCalledWith("sandbox-batch");
+    const rows = await db
+      .select({ id: schema.projectFileStringRepositoryContexts.id })
+      .from(schema.projectFileStringRepositoryContexts)
+      .where(eq(schema.projectFileStringRepositoryContexts.projectId, project.id));
+    expect(rows).toHaveLength(0);
+  });
+});
+
+describe("listCachedProjectStringRepositoryContexts", () => {
+  afterEach(async () => {
+    await fixture.cleanup();
+  });
+
+  it("returns found context across files whose text still matches", async () => {
+    const { organization, project, user } = await fixture.createStoredProjectFixture();
+    const base = {
+      organizationId: organization.id,
+      projectId: project.id,
+      repositoryFullName: "hyperlocalise/web",
+      createdByUserId: user.id,
+    };
+    await saveProjectFileStringRepositoryContext({
+      ...base,
+      sourcePath: "a.json",
+      stringKey: "title",
+      sourceText: "Title A",
+      summary: "Page title on A.",
+    });
+    await saveProjectFileStringRepositoryContext({
+      ...base,
+      sourcePath: "b.json",
+      stringKey: "title",
+      sourceText: "Old title B",
+      summary: "Stale.",
+    });
+    await saveProjectFileStringRepositoryContext({
+      ...base,
+      sourcePath: "b.json",
+      stringKey: "missing",
+      sourceText: "Missing",
+      summary: "Searched src/.",
+      status: "not_found",
+    });
+
+    const summaries = await listCachedProjectStringRepositoryContexts({
+      organizationId: organization.id,
+      projectId: project.id,
+      strings: [
+        { sourcePath: "a.json", stringKey: "title", sourceText: "Title A" },
+        { sourcePath: "b.json", stringKey: "title", sourceText: "New title B" },
+        { sourcePath: "b.json", stringKey: "missing", sourceText: "Missing" },
+      ],
+    });
+
+    expect(summaries).toEqual(new Map([[stringContextKey("a.json", "title"), "Page title on A."]]));
   });
 });

@@ -279,6 +279,10 @@ const PERSON_ONLY_SETTINGS: Partial<Record<VisualCatalogType, Readonly<Record<st
     allowAnyProject:
       "it sends finished tasks from every project instead of one, which is the person's decision",
   },
+  "action.find_string_context": {
+    repositoryFullName:
+      "it is one of the repositories connected to the workspace, which the assistant cannot see",
+  },
   "action.http": {
     auth: "it signs the request in with one of the workspace's saved credentials, which the assistant cannot see",
   },
