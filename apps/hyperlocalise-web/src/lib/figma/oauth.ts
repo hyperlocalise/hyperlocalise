@@ -21,6 +21,7 @@ import {
 
 import { and, eq, exists, gt, isNull } from "drizzle-orm";
 
+import { hasCapability } from "@/api/auth/policy";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { membershipIsNotVendor } from "@/lib/workos/vendor-membership";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -61,10 +62,7 @@ export type FigmaOauthConnectionRecord = {
   enabled: boolean;
 };
 
-export type FigmaOauthConsentConnection = {
-  connectionId: string;
-  displayName: string;
-  enabled: boolean;
+export type FigmaOauthConsentWorkspace = {
   organizationId: string;
   organizationName: string;
   organizationSlug: string | null;
@@ -652,14 +650,12 @@ export async function readFigmaOauthHandoff(readKey: string): Promise<FigmaOauth
   };
 }
 
-export async function listFigmaOauthConsentConnections(
+/** Workspaces where the user may connect Figma: the consent page lists these. */
+export async function listFigmaOauthConsentWorkspaces(
   userId: string,
-): Promise<FigmaOauthConsentConnection[]> {
+): Promise<FigmaOauthConsentWorkspace[]> {
   const rows = await db
     .select({
-      connectionId: schema.figmaConnections.id,
-      displayName: schema.figmaConnections.displayName,
-      enabled: schema.figmaConnections.enabled,
       organizationId: schema.organizations.id,
       organizationName: schema.organizations.name,
       organizationSlug: schema.organizations.slug,
@@ -670,13 +666,9 @@ export async function listFigmaOauthConsentConnections(
       schema.organizations,
       eq(schema.organizationMemberships.organizationId, schema.organizations.id),
     )
-    .innerJoin(
-      schema.figmaConnections,
-      eq(schema.figmaConnections.organizationId, schema.organizations.id),
-    )
     .where(and(eq(schema.organizationMemberships.userId, userId), membershipIsNotVendor));
 
-  return rows;
+  return rows.filter((row) => hasCapability(row.role, "provider_credentials:write"));
 }
 
 export function buildFigmaOauthRedirect(input: {

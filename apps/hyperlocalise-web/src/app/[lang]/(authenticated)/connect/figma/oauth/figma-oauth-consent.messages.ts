@@ -37,38 +37,21 @@ export const figmaOauthConsentMessages = defineMessages({
     id: "TJ/qBjm18F",
     description: "Alt text for the Figma mark on the OAuth consent page",
   },
-  noConnections: {
+  workspaceLabel: {
+    defaultMessage: "Workspace",
+    id: "I83rkJFROQ",
+    description: "Label for the workspace picker on the Figma OAuth consent page",
+  },
+  singleWorkspaceLabel: {
+    defaultMessage: "Connecting to",
+    id: "GJ1IIevIsj",
+    description: "Label above the only workspace available on the Figma OAuth consent page",
+  },
+  noWorkspaces: {
     defaultMessage:
-      "No workspace has a Figma connection yet. Add one in Integrations, then choose Connect in the Figma plugin again.",
-    id: "BnvdfMajWx",
-    description: "Empty state when the user has no Figma connections to authorize",
-  },
-  allConnectionsOff: {
-    defaultMessage:
-      "Your Figma connections are turned off. Turn one on in Integrations, then choose Connect in the Figma plugin again.",
-    id: "GqfELcBm9a",
-    description: "Empty state when every Figma connection the user can see is disabled",
-  },
-  openIntegrations: {
-    defaultMessage: "Open Integrations",
-    id: "zL1SPi+Eok",
-    description: "Link to create a Figma connection before OAuth consent",
-  },
-  connectionLabel: {
-    defaultMessage: "Connect through",
-    id: "rtnWVtRFRR",
-    description: "Label for the Figma connection picker on the OAuth consent page",
-  },
-  connectionOption: {
-    defaultMessage: "{workspace} · {connection}",
-    id: "iYrJ9kmjG2",
-    description:
-      "Option in the Figma connection picker: workspace name, then the connection's display name",
-  },
-  singleConnectionLabel: {
-    defaultMessage: "Connecting through",
-    id: "zVt/d7DlCW",
-    description: "Label above the only Figma connection available on the OAuth consent page",
+      "You need to be an admin of a workspace to connect Figma. Ask a workspace admin to connect it, or to change your role.",
+    id: "Gwjw9LRUUj",
+    description: "Empty state when the user cannot connect Figma to any workspace",
   },
   permissionsTitle: {
     defaultMessage: "The plugin will be able to",
@@ -95,17 +78,6 @@ export const figmaOauthConsentMessages = defineMessages({
       "It works with your role in the workspace. You can turn the connection off in Integrations at any time.",
     id: "72G8ilJ+Qg",
     description: "Note under the Figma consent permission list",
-  },
-  disabledConnections: {
-    defaultMessage:
-      "{count, plural, one {# connection is} other {# connections are}} turned off and not listed.",
-    id: "BBqZcjVr7t",
-    description: "Note that some Figma connections are disabled and hidden from the picker",
-  },
-  manageConnections: {
-    defaultMessage: "Manage connections",
-    id: "RyxFrW+kY8",
-    description: "Link to Integrations from the Figma consent page",
   },
   allow: {
     defaultMessage: "Allow access",

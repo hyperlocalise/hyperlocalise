@@ -12051,10 +12051,6 @@
     "defaultMessage": "Name Z–A",
     "description": "Crowdin glossary ordering option for descending names"
   },
-  "BBqZcjVr7t": {
-    "defaultMessage": "{count, plural, one {# connection is} other {# connections are}} turned off and not listed.",
-    "description": "Note that some Figma connections are disabled and hidden from the picker"
-  },
   "BBrh+7z4Oj": {
     "defaultMessage": "Could not load linked domains.",
     "description": "Error when the domains list fails to load"
@@ -12562,10 +12558,6 @@
   "BntV+FD+ax": {
     "defaultMessage": "Connection",
     "description": "Label for the Contentful connection select"
-  },
-  "BnvdfMajWx": {
-    "defaultMessage": "No workspace has a Figma connection yet. Add one in Integrations, then choose Connect in the Figma plugin again.",
-    "description": "Empty state when the user has no Figma connections to authorize"
   },
   "BoSN5gM5EB": {
     "defaultMessage": "Built-in",
@@ -16695,6 +16687,10 @@
     "defaultMessage": "Found the web app project",
     "description": "localisation-for-ai-coding-agents use case page: hero › visual › primary › tools › #1 › detail"
   },
+  "GJ1IIevIsj": {
+    "defaultMessage": "Connecting to",
+    "description": "Label above the only workspace available on the Figma OAuth consent page"
+  },
   "GJ6v0l+DaJ": {
     "defaultMessage": "Developer workflow and delivery",
     "description": "Compare table row label under Language"
@@ -17155,10 +17151,6 @@
     "defaultMessage": "No icons match",
     "description": "Empty state when the icon picker search has no results"
   },
-  "GqfELcBm9a": {
-    "defaultMessage": "Your Figma connections are turned off. Turn one on in Integrations, then choose Connect in the Figma plugin again.",
-    "description": "Empty state when every Figma connection the user can see is disabled"
-  },
   "GqfMhL6Yw/": {
     "defaultMessage": "Users",
     "description": "Section header for people in the @ mention popover"
@@ -17258,6 +17250,10 @@
   "GweWalaerg": {
     "defaultMessage": "Found {strings, plural, one {# string} other {# strings}} to translate.",
     "description": "Run card summary after the file was read"
+  },
+  "Gwjw9LRUUj": {
+    "defaultMessage": "You need to be an admin of a workspace to connect Figma. Ask a workspace admin to connect it, or to change your role.",
+    "description": "Empty state when the user cannot connect Figma to any workspace"
   },
   "Gwl9Xy1ZJk": {
     "defaultMessage": "Select entry {sourceText}",
@@ -18334,6 +18330,10 @@
   "I7cGK7f56O": {
     "defaultMessage": "Import website",
     "description": "Button to import knowledge from a website"
+  },
+  "I83rkJFROQ": {
+    "defaultMessage": "Workspace",
+    "description": "Label for the workspace picker on the Figma OAuth consent page"
   },
   "I9H84YoLOE": {
     "defaultMessage": "Enable Auto-review",
@@ -26954,10 +26954,6 @@
   "RyeyBYrwhA": {
     "defaultMessage": "Review",
     "description": "The review step of a task"
-  },
-  "RyxFrW+kY8": {
-    "defaultMessage": "Manage connections",
-    "description": "Link to Integrations from the Figma consent page"
   },
   "S+EhEWSUFI": {
     "defaultMessage": "Save template",
@@ -42071,10 +42067,6 @@
     "defaultMessage": "Target keywords identified",
     "description": "Ahrefs workflow step label"
   },
-  "iYrJ9kmjG2": {
-    "defaultMessage": "{workspace} · {connection}",
-    "description": "Option in the Figma connection picker: workspace name, then the connection's display name"
-  },
   "iZDkCT6NKD": {
     "defaultMessage": "of",
     "description": "Prose between the branch selector and the repository selector"
@@ -50643,10 +50635,6 @@
     "defaultMessage": "Unable to send that message right now.",
     "description": "Toast when a public web chat message fails"
   },
-  "rtnWVtRFRR": {
-    "defaultMessage": "Connect through",
-    "description": "Label for the Figma connection picker on the OAuth consent page"
-  },
   "rttw694uiK": {
     "defaultMessage": "Retry",
     "description": "Retry button for the file editor activity dialog"
@@ -57491,10 +57479,6 @@
     "defaultMessage": "Applied while reviewing DE checkout CTA",
     "description": "Brand style guide panel subtitle"
   },
-  "zL1SPi+Eok": {
-    "defaultMessage": "Open Integrations",
-    "description": "Link to create a Figma connection before OAuth consent"
-  },
   "zLa51T7B2l": {
     "defaultMessage": "Checking repository config",
     "description": "Live explore status when the agent inspects repository localization config"
@@ -57650,10 +57634,6 @@
   "zVk2EFJa3O": {
     "defaultMessage": "Required tokens",
     "description": "Label for required ICU and placeholder tokens below the CAT target editor"
-  },
-  "zVt/d7DlCW": {
-    "defaultMessage": "Connecting through",
-    "description": "Label above the only Figma connection available on the OAuth consent page"
   },
   "zWF8Xri9PZ": {
     "defaultMessage": "Before break (regex)",
