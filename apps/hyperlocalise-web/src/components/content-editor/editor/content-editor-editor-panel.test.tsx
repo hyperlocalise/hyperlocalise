@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -213,12 +213,15 @@ describe("ContentEditorEditorPanel MQM errors", () => {
 
     await user.click(screen.getByRole("button", { name: "Mark an error" }));
     const form = screen.getByRole("form", { name: "Mark an error in this translation" });
-    await user.type(
-      within(form).getByRole("textbox", { name: /Words with the error/i }),
-      props.segment.targetText.split(" ")[0]!,
-    );
+    const text = within(form).getByText(props.segment.targetText);
+    const range = document.createRange();
+    range.setStart(text.firstChild!, 0);
+    range.setEnd(text.firstChild!, props.segment.targetText.split(" ")[0]!.length);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+    fireEvent.mouseUp(text);
     await user.click(within(form).getByRole("radio", { name: /Major/ }));
-    await user.click(within(form).getByRole("button", { name: "Add error" }));
+    await user.click(within(form).getByRole("button", { name: /^Add error/ }));
 
     expect(onMarkMqmError).toHaveBeenCalledOnce();
     expect(onMarkMqmError.mock.calls[0]![0]).toMatchObject({
@@ -235,7 +238,7 @@ describe("ContentEditorEditorPanel MQM errors", () => {
     renderEditorPanel({ onMarkMqmError });
 
     await user.click(screen.getByRole("button", { name: "Mark an error" }));
-    await user.click(screen.getByRole("button", { name: "Add error" }));
+    await user.click(screen.getByRole("button", { name: /^Add error/ }));
 
     expect(onMarkMqmError).toHaveBeenCalledOnce();
     expect(screen.getByRole("form", { name: "Mark an error in this translation" })).toBeVisible();
