@@ -99,6 +99,7 @@ import {
   chargeFailedKeyTranslationRun,
   completeKeyTranslationJob,
   joinStringContext,
+  MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH,
   planKeyTranslationJob,
   translateKeyBatch,
 } from "./key-translation-job";
@@ -230,6 +231,13 @@ describe("joinStringContext", () => {
       "Where this string is used in the product:\nPay button on checkout.",
     );
     expect(joinStringContext("  ", undefined)).toBeNull();
+  });
+
+  it("cuts long repository context so prompts stay small", () => {
+    const joined = joinStringContext(null, "x".repeat(MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH + 500));
+    expect(joined).toBe(
+      `Where this string is used in the product:\n${"x".repeat(MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH)}…`,
+    );
   });
 });
 

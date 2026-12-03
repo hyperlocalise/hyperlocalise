@@ -34,6 +34,7 @@ import { buildFindContextSkillInstructions } from "@/lib/agent-runtime/skills/fi
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { serializeErrorForLog, type Logger } from "@/lib/log";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
@@ -74,9 +75,13 @@ export type ProjectFileStringContextError =
   | { code: "repository_access_failed"; message: string }
   | { code: "agent_failed"; message: string };
 
-/** Identifies a string across a project's files in `listCachedForStrings` results. */
-export function stringContextKey(sourcePath: string, stringKey: string): string {
-  return `${sourcePath}\0${stringKey}`;
+/** Identifies a string across a project's branches and files in `listCachedForStrings` results. */
+export function stringContextKey(
+  branchName: string,
+  sourcePath: string,
+  stringKey: string,
+): string {
+  return `${branchName}\0${sourcePath}\0${stringKey}`;
 }
 
 /** Tool-context user id for lookups an automation runs, which have no signed-in member. */
@@ -142,6 +147,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
   async getCached(input: {
     organizationId: string;
     projectId: string;
+    branchName?: string | null;
     sourcePath: string;
     stringKey: string;
     repositoryFullName: string;
@@ -157,6 +163,10 @@ export class ProjectStringContextService extends ProjectServiceBase {
         and(
           eq(schema.projectFileStringRepositoryContexts.organizationId, input.organizationId),
           eq(schema.projectFileStringRepositoryContexts.projectId, input.projectId),
+          eq(
+            schema.projectFileStringRepositoryContexts.branchName,
+            input.branchName || DEFAULT_PROJECT_BRANCH_NAME,
+          ),
           eq(schema.projectFileStringRepositoryContexts.sourcePath, input.sourcePath),
           eq(schema.projectFileStringRepositoryContexts.stringKey, input.stringKey),
           eq(
@@ -211,6 +221,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
   async listCached(input: {
     organizationId: string;
     projectId: string;
+    branchName?: string | null;
     sourcePath: string;
     stringKeys: string[];
     preferredRepositoryFullName?: string | null;
@@ -245,6 +256,10 @@ export class ProjectStringContextService extends ProjectServiceBase {
         and(
           eq(schema.projectFileStringRepositoryContexts.organizationId, input.organizationId),
           eq(schema.projectFileStringRepositoryContexts.projectId, input.projectId),
+          eq(
+            schema.projectFileStringRepositoryContexts.branchName,
+            input.branchName || DEFAULT_PROJECT_BRANCH_NAME,
+          ),
           eq(schema.projectFileStringRepositoryContexts.sourcePath, input.sourcePath),
           inArray(schema.projectFileStringRepositoryContexts.stringKey, input.stringKeys),
           eq(schema.projectFileStringRepositoryContexts.status, "found"),
@@ -299,7 +314,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
   async listCachedForStrings(input: {
     organizationId: string;
     projectId: string;
-    strings: { sourcePath: string; stringKey: string; sourceText: string }[];
+    strings: { branchName: string; sourcePath: string; stringKey: string; sourceText: string }[];
   }): Promise<Map<string, string>> {
     const summaries = new Map<string, string>();
     if (input.strings.length === 0) {
@@ -307,13 +322,14 @@ export class ProjectStringContextService extends ProjectServiceBase {
     }
     const hashByString = new Map(
       input.strings.map((item) => [
-        stringContextKey(item.sourcePath, item.stringKey),
+        stringContextKey(item.branchName, item.sourcePath, item.stringKey),
         this.hashSourceText(item.sourceText),
       ]),
     );
     const contexts = schema.projectFileStringRepositoryContexts;
     const rows = await this.database
       .select({
+        branchName: contexts.branchName,
         sourcePath: contexts.sourcePath,
         stringKey: contexts.stringKey,
         sourceTextHash: contexts.sourceTextHash,
@@ -326,6 +342,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
           eq(contexts.organizationId, input.organizationId),
           eq(contexts.projectId, input.projectId),
           eq(contexts.status, "found"),
+          inArray(contexts.branchName, [...new Set(input.strings.map((item) => item.branchName))]),
           inArray(contexts.sourcePath, [...new Set(input.strings.map((item) => item.sourcePath))]),
           inArray(contexts.stringKey, [...new Set(input.strings.map((item) => item.stringKey))]),
         ),
@@ -333,7 +350,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
 
     const updatedAtByString = new Map<string, number>();
     for (const row of rows) {
-      const id = stringContextKey(row.sourcePath, row.stringKey);
+      const id = stringContextKey(row.branchName, row.sourcePath, row.stringKey);
       if (hashByString.get(id) !== row.sourceTextHash || !row.summary.trim()) {
         continue;
       }
@@ -349,6 +366,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
   async save(input: {
     organizationId: string;
     projectId: string;
+    branchName?: string | null;
     sourcePath: string;
     stringKey: string;
     repositoryFullName: string;
@@ -366,6 +384,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       .values({
         organizationId: input.organizationId,
         projectId: input.projectId,
+        branchName: input.branchName || DEFAULT_PROJECT_BRANCH_NAME,
         sourcePath: input.sourcePath,
         stringKey: input.stringKey,
         repositoryFullName: input.repositoryFullName,
@@ -381,6 +400,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
         target: [
           schema.projectFileStringRepositoryContexts.organizationId,
           schema.projectFileStringRepositoryContexts.projectId,
+          schema.projectFileStringRepositoryContexts.branchName,
           schema.projectFileStringRepositoryContexts.sourcePath,
           schema.projectFileStringRepositoryContexts.stringKey,
           schema.projectFileStringRepositoryContexts.repositoryFullName,
@@ -448,6 +468,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
     organizationId: string;
     projectId: string;
     repositoryFullName: string | null;
+    branchName?: string | null;
     sourcePath: string;
     key: string;
     text: string;
@@ -484,6 +505,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       const cachedSummary = await this.getCached({
         organizationId: input.organizationId,
         projectId: input.projectId,
+        branchName: input.branchName,
         sourcePath: input.sourcePath,
         stringKey: input.key,
         repositoryFullName,
@@ -604,6 +626,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       await this.save({
         organizationId: input.organizationId,
         projectId: input.projectId,
+        branchName: input.branchName,
         sourcePath: input.sourcePath,
         stringKey: input.key,
         repositoryFullName,
@@ -705,11 +728,13 @@ export class ProjectStringContextService extends ProjectServiceBase {
   async lookupBatch(input: {
     organizationId: string;
     projectId: string;
+    branchName: string;
     sourcePath: string;
     repositoryFullName: string | null;
     items: StringContextBatchItem[];
     visualWorkflowRunId: string | null;
     usageOperationKey: string;
+    /** Ends the agent run; the step passes its cancel signal and a deadline inside its slice. */
     signal?: AbortSignal;
   }): Promise<Result<StringContextBatchResult, ProjectFileStringContextError>> {
     const log = this.log.child({
@@ -728,6 +753,10 @@ export class ProjectStringContextService extends ProjectServiceBase {
     const repositoryFullName = repositoryResult.value;
     if (input.items.length === 0) {
       return ok({ repositoryFullName, found: [], notFound: [] });
+    }
+
+    if (input.signal?.aborted) {
+      return err({ code: "agent_failed", message: "The lookup was cancelled before it started." });
     }
 
     const usageDimensions = {
@@ -785,6 +814,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
           ].join("\n\n"),
         },
         { usageSource: "visual_workflow_string_context" },
+        { abortSignal: input.signal },
       );
 
       const answers = parseBatchFindContextAnswer(result.text, input.items.length);
@@ -798,6 +828,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
         await this.save({
           organizationId: input.organizationId,
           projectId: input.projectId,
+          branchName: input.branchName,
           sourcePath: input.sourcePath,
           stringKey: item.stringKey,
           repositoryFullName,
@@ -838,6 +869,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
     organizationId: string;
     projectId: string;
     repositoryFullName: string | null;
+    branchName?: string | null;
     sourcePath: string;
     key: string;
     text: string;
@@ -852,6 +884,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
     const summaries = await this.listCached({
       organizationId: input.organizationId,
       projectId: input.projectId,
+      branchName: input.branchName,
       sourcePath: input.sourcePath,
       stringKeys: [input.key],
       preferredRepositoryFullName: input.repositoryFullName,

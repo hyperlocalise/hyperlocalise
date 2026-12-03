@@ -3188,22 +3188,18 @@ export function VisualWorkflowConfigPanel({
                 });
               }}
             />
-            <NumberField
+            <BoundedCountField
               id="vw-find-string-context-max-keys"
               label={intl.formatMessage(messages.findStringContextMaxKeys)}
               description={intl.formatMessage(messages.findStringContextMaxKeysHint, {
                 max: WORKFLOW_LIMITS.stringContextMaxKeys,
               })}
               value={config.maxKeys}
-              onChange={(value) => {
-                const parsed = Number.parseInt(value, 10);
-                onChangeConfig({
-                  ...config,
-                  maxKeys: Number.isFinite(parsed)
-                    ? Math.min(Math.max(parsed, 1), WORKFLOW_LIMITS.stringContextMaxKeys)
-                    : 1,
-                });
-              }}
+              min={1}
+              max={WORKFLOW_LIMITS.stringContextMaxKeys}
+              onChange={(maxKeys) => onChangeConfig({ ...config, maxKeys })}
+              // The panel stays mounted from step to step; the field's draft must not.
+              key={node.id}
             />
             <div className="flex items-center gap-2">
               <Checkbox
@@ -4609,6 +4605,60 @@ function RuleLocalesField({
           <FormattedMessage {...messages.pickAssigneeLocalesRegionHint} />
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * A whole-number setting kept between `min` and `max`. The typed text stays as typed while the
+ * field has focus, so it can be cleared and retyped; a value in range is saved as it is typed,
+ * and leaving the field puts it back in range.
+ */
+function BoundedCountField({
+  id,
+  label,
+  description,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description?: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (next: number) => Math.min(Math.max(next, min), max);
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={draft ?? String(value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          const parsed = Number.parseInt(event.target.value, 10);
+          if (Number.isFinite(parsed) && parsed >= min && parsed <= max && parsed !== value) {
+            onChange(parsed);
+          }
+        }}
+        onBlur={() => {
+          const parsed = Number.parseInt(draft ?? "", 10);
+          if (draft !== null && Number.isFinite(parsed) && clamp(parsed) !== value) {
+            onChange(clamp(parsed));
+          }
+          setDraft(null);
+        }}
+      />
+      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
     </div>
   );
 }

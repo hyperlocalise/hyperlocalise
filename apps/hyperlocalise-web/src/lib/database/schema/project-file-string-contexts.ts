@@ -26,6 +26,8 @@ export const projectFileStringRepositoryContexts = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     projectId: text("project_id").notNull(),
+    /** The project branch the string belongs to; the same path can hold other text on another branch. */
+    branchName: text("branch_name").notNull().default("main"),
     sourcePath: text("source_path").notNull(),
     stringKey: text("string_key").notNull(),
     repositoryFullName: text("repository_full_name").notNull(),
@@ -45,9 +47,10 @@ export const projectFileStringRepositoryContexts = pgTable(
       .$onUpdateFn(() => new Date()),
   },
   (table) => [
-    uniqueIndex("project_file_string_repository_contexts_lookup").on(
+    uniqueIndex("project_file_string_repository_contexts_branch_lookup").on(
       table.organizationId,
       table.projectId,
+      table.branchName,
       table.sourcePath,
       table.stringKey,
       table.repositoryFullName,
@@ -55,6 +58,7 @@ export const projectFileStringRepositoryContexts = pgTable(
     index("idx_project_file_string_repository_contexts_file").on(
       table.organizationId,
       table.projectId,
+      table.branchName,
       table.sourcePath,
     ),
     index("idx_project_file_string_repository_contexts_run").on(table.visualWorkflowRunId),

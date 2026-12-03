@@ -1,5 +1,5 @@
 {
-  "id": "65480236-db0f-4505-9c87-670e5d4926c0",
+  "id": "21236a15-a122-47dc-a172-17b0c466ee7d",
   "prevId": "40578fd0-ea20-451e-b836-8ab349001a1f",
   "version": "7",
   "dialect": "postgresql",
@@ -33498,6 +33498,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "branch_name": {
+          "name": "branch_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'main'"
+        },
         "source_path": {
           "name": "source_path",
           "type": "text",
@@ -33563,8 +33570,8 @@
         }
       },
       "indexes": {
-        "project_file_string_repository_contexts_lookup": {
-          "name": "project_file_string_repository_contexts_lookup",
+        "project_file_string_repository_contexts_branch_lookup": {
+          "name": "project_file_string_repository_contexts_branch_lookup",
           "columns": [
             {
               "expression": "organization_id",
@@ -33574,6 +33581,12 @@
             },
             {
               "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "branch_name",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -33613,6 +33626,12 @@
             },
             {
               "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "branch_name",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

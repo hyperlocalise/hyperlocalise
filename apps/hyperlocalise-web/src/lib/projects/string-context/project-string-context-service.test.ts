@@ -573,6 +573,7 @@ describe("lookupProjectFileStringRepositoryContextBatch", () => {
     const result = await lookupProjectFileStringRepositoryContextBatch({
       organizationId: organization.id,
       projectId: project.id,
+      branchName: "main",
       sourcePath: "locales/en.json",
       repositoryFullName: "hyperlocalise/web",
       items: [
@@ -600,6 +601,7 @@ describe("lookupProjectFileStringRepositoryContextBatch", () => {
         instructions: expect.stringContaining('[1] {"key":"legacy.banner"'),
       }),
       { usageSource: "visual_workflow_string_context" },
+      { abortSignal: undefined },
     );
 
     const rows = await db
@@ -640,6 +642,7 @@ describe("lookupProjectFileStringRepositoryContextBatch", () => {
     const result = await lookupProjectFileStringRepositoryContextBatch({
       organizationId: organization.id,
       projectId: project.id,
+      branchName: "main",
       sourcePath: "locales/en.json",
       repositoryFullName: "hyperlocalise/web",
       items: [{ stringKey: "checkout.pay", sourceText: "Pay now", contextNote: null }],
@@ -662,7 +665,7 @@ describe("listCachedProjectStringRepositoryContexts", () => {
     await fixture.cleanup();
   });
 
-  it("returns found context across files whose text still matches", async () => {
+  it("returns found context across files whose text and branch still match", async () => {
     const { organization, project, user } = await fixture.createStoredProjectFixture();
     const base = {
       organizationId: organization.id,
@@ -676,6 +679,14 @@ describe("listCachedProjectStringRepositoryContexts", () => {
       stringKey: "title",
       sourceText: "Title A",
       summary: "Page title on A.",
+    });
+    await saveProjectFileStringRepositoryContext({
+      ...base,
+      branchName: "release",
+      sourcePath: "a.json",
+      stringKey: "title",
+      sourceText: "Title A",
+      summary: "Release page title.",
     });
     await saveProjectFileStringRepositoryContext({
       ...base,
@@ -697,12 +708,18 @@ describe("listCachedProjectStringRepositoryContexts", () => {
       organizationId: organization.id,
       projectId: project.id,
       strings: [
-        { sourcePath: "a.json", stringKey: "title", sourceText: "Title A" },
-        { sourcePath: "b.json", stringKey: "title", sourceText: "New title B" },
-        { sourcePath: "b.json", stringKey: "missing", sourceText: "Missing" },
+        { branchName: "main", sourcePath: "a.json", stringKey: "title", sourceText: "Title A" },
+        { branchName: "release", sourcePath: "a.json", stringKey: "title", sourceText: "Title A" },
+        { branchName: "main", sourcePath: "b.json", stringKey: "title", sourceText: "New title B" },
+        { branchName: "main", sourcePath: "b.json", stringKey: "missing", sourceText: "Missing" },
       ],
     });
 
-    expect(summaries).toEqual(new Map([[stringContextKey("a.json", "title"), "Page title on A."]]));
+    expect(summaries).toEqual(
+      new Map([
+        [stringContextKey("main", "a.json", "title"), "Page title on A."],
+        [stringContextKey("release", "a.json", "title"), "Release page title."],
+      ]),
+    );
   });
 });

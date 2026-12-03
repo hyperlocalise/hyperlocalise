@@ -1332,6 +1332,7 @@ export function ProjectFileContentEditorWorkspace({
           const body = await goSvcClient.cat.stringContext(organizationSlug, projectId, {
             sourcePath,
             ...(repositoryFullName ? { repositoryFullName } : {}),
+            ...(branch ? { branchName: branch } : {}),
             key: segment.key,
             text: segment.sourceText,
             context: segment.contextLabel ?? null,
@@ -1352,6 +1353,7 @@ export function ProjectFileContentEditorWorkspace({
         json: {
           sourcePath,
           ...(repositoryFullName ? { repositoryFullName } : {}),
+          ...(branch ? { branchName: branch } : {}),
           key: segment.key,
           text: segment.sourceText,
           context: segment.contextLabel ?? null,
@@ -1368,6 +1370,7 @@ export function ProjectFileContentEditorWorkspace({
       return body.stringContext.summary;
     },
     [
+      branch,
       goSvcClient,
       intl,
       isNativeProject,

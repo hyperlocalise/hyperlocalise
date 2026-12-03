@@ -34,46 +34,72 @@ type SavedContext = {
   sourceTextHash: string;
   status: string;
   visualWorkflowRunId: string | null;
+  updatedAt: Date;
 };
 
 export type FindStringContextPlan = {
-  /** Strings this run already looked up, by what the agent answered. */
+  /** Strings looked up since this run started (by this run, or by another lookup meanwhile). */
   foundThisRun: string[];
   notFoundThisRun: string[];
   /** Strings that had context for their current text before this run and were left alone. */
   skipped: string[];
-  /** Strings still to look up, in key order, before the step's limit is applied. */
+  /** Strings an earlier lookup found nothing for, recently enough not to search again yet. */
+  previouslyNotFound: string[];
+  /** Strings still to look up, in this run's order, before the step's limit is applied. */
   pending: SourceString[];
 };
 
 /**
- * Sorts a file's strings for one try of the step. A string this run already saved is done, so a
- * try after a yield or a retry carries on where the last one stopped. Otherwise a string is
- * pending when it has no saved answer for its current text, or always when `refresh` is set.
+ * Sorts a file's strings for one try of the step. A string saved since the run started is done,
+ * so a try after a yield or a retry carries on where the last one stopped, and a string another
+ * run saved meanwhile is not looked up twice. Otherwise a string is pending when it has no saved
+ * answer for its current text, when its not-found answer is older than the retry window, or
+ * always when `refresh` is set. Pending strings are ordered by a hash of the run and key, so two
+ * runs on one file mostly take different batches, and a retry takes the same one.
  */
 export function planFindStringContext(input: {
   strings: SourceString[];
   saved: ReadonlyMap<string, SavedContext>;
   refresh: boolean;
   visualWorkflowRunId: string;
+  runStartedAt: Date | null;
+  now: Date;
 }): FindStringContextPlan {
   const plan: FindStringContextPlan = {
     foundThisRun: [],
     notFoundThisRun: [],
     skipped: [],
+    previouslyNotFound: [],
     pending: [],
   };
   for (const item of input.strings) {
     const saved = input.saved.get(item.stringKey);
     const current = saved?.sourceTextHash === item.sourceTextHash ? saved : undefined;
-    if (current && current.visualWorkflowRunId === input.visualWorkflowRunId) {
+    const savedThisRun =
+      current &&
+      (current.visualWorkflowRunId === input.visualWorkflowRunId ||
+        (input.runStartedAt !== null && current.updatedAt >= input.runStartedAt));
+    if (current && savedThisRun) {
       (current.status === "found" ? plan.foundThisRun : plan.notFoundThisRun).push(item.stringKey);
-    } else if (current && !input.refresh) {
+    } else if (current && !input.refresh && current.status === "found") {
       plan.skipped.push(item.stringKey);
+    } else if (
+      current &&
+      !input.refresh &&
+      input.now.getTime() - current.updatedAt.getTime() <
+        WORKFLOW_LIMITS.stringContextNotFoundRetryMs
+    ) {
+      plan.previouslyNotFound.push(item.stringKey);
     } else {
       plan.pending.push(item);
     }
   }
+  const order = (item: SourceString) =>
+    createHash("sha256").update(`${input.visualWorkflowRunId}\0${item.stringKey}`).digest("hex");
+  const orderByKey = new Map(plan.pending.map((item) => [item.stringKey, order(item)] as const));
+  plan.pending.sort((left, right) =>
+    orderByKey.get(left.stringKey)!.localeCompare(orderByKey.get(right.stringKey)!),
+  );
   return plan;
 }
 
@@ -113,6 +139,7 @@ async function loadSourceStrings(input: {
 async function loadSavedContexts(input: {
   organizationId: string;
   projectId: string;
+  branchName: string;
   sourcePath: string;
   repositoryFullName: string;
 }): Promise<Map<string, SavedContext>> {
@@ -123,12 +150,14 @@ async function loadSavedContexts(input: {
       sourceTextHash: contexts.sourceTextHash,
       status: contexts.status,
       visualWorkflowRunId: contexts.visualWorkflowRunId,
+      updatedAt: contexts.updatedAt,
     })
     .from(contexts)
     .where(
       and(
         eq(contexts.organizationId, input.organizationId),
         eq(contexts.projectId, input.projectId),
+        eq(contexts.branchName, input.branchName),
         eq(contexts.sourcePath, input.sourcePath),
         eq(contexts.repositoryFullName, input.repositoryFullName),
       ),
@@ -198,17 +227,32 @@ export async function runFindStringContextAction(input: {
     branchName,
   });
 
+  const [run] = await db
+    .select({ startedAt: schema.visualWorkflowRuns.startedAt })
+    .from(schema.visualWorkflowRuns)
+    .where(
+      and(
+        eq(schema.visualWorkflowRuns.id, visualWorkflowRunId),
+        eq(schema.visualWorkflowRuns.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+  const runStartedAt = run?.startedAt ? new Date(run.startedAt) : null;
+
   const loadPlan = async () =>
     planFindStringContext({
       strings,
       saved: await loadSavedContexts({
         organizationId: input.organizationId,
         projectId: input.projectId,
+        branchName,
         sourcePath: input.sourcePath,
         repositoryFullName,
       }),
       refresh: input.refresh,
       visualWorkflowRunId,
+      runStartedAt,
+      now: new Date(),
     });
 
   let plan = await loadPlan();
@@ -219,18 +263,22 @@ export async function runFindStringContextAction(input: {
       .update(batch.map((item) => `${item.stringKey}\0${item.sourceTextHash}`).join("\0"))
       .digest("hex")
       .slice(0, 32);
+    const timeout = AbortSignal.timeout(WORKFLOW_LIMITS.stringContextBatchTimeoutMs);
     const result = await lookupProjectFileStringRepositoryContextBatch({
       organizationId: input.organizationId,
       projectId: input.projectId,
+      branchName,
       sourcePath: input.sourcePath,
       repositoryFullName,
       items: batch.map(({ sourceTextHash: _hash, ...item }) => item),
       visualWorkflowRunId,
       usageOperationKey: `visual-workflow-string-context:${input.idempotencyKey ?? visualWorkflowRunId}:${batchHash}:agent_runs`,
-      signal: input.signal,
+      signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
     });
     if (isErr(result)) {
-      return { ok: false, error: { ...result.error } };
+      // A failed agent run is not tried again inside this slice: another try could run past the
+      // step's time limit. The step's On error setting and the run's retry handle it instead.
+      return { ok: false, error: { ...result.error, automaticRetry: false } };
     }
     if (plan.pending.length > batch.length && budget > batch.length) {
       // The next slice runs this step again and picks up after the strings just saved.
@@ -254,6 +302,7 @@ export async function runFindStringContextAction(input: {
       foundCount: foundKeys.length,
       notFoundCount: notFoundKeys.length,
       skippedCount: plan.skipped.length,
+      previouslyNotFoundCount: plan.previouslyNotFound.length,
       truncated,
       foundKeys,
       notFoundKeys,

@@ -404,16 +404,25 @@ export async function persistKeyJobTranslations(input: {
   return written;
 }
 
-/** The string's own note, then what the repository agent found about where it is used. */
+/** Most characters of saved repository context sent with a string, so prompts stay small. */
+export const MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH = 2000;
+
+/**
+ * The string's own note, then what the repository agent found about where it is used, cut to
+ * `MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH` characters.
+ */
 export function joinStringContext(
   note: string | null | undefined,
   repositoryContext: string | null | undefined,
 ): string | null {
+  const repository = repositoryContext?.trim();
+  const capped =
+    repository && repository.length > MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH
+      ? `${repository.slice(0, MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH).trimEnd()}…`
+      : repository;
   const parts = [
     note?.trim(),
-    repositoryContext?.trim()
-      ? `Where this string is used in the product:\n${repositoryContext.trim()}`
-      : null,
+    capped ? `Where this string is used in the product:\n${capped}` : null,
   ].filter((part): part is string => Boolean(part));
   return parts.length > 0 ? parts.join("\n\n") : null;
 }
@@ -456,6 +465,7 @@ export async function translateKeyBatch(input: {
     .select({
       id: keys.id,
       key: keys.key,
+      branchName: keys.branchName,
       sourceText: keys.sourceText,
       context: keys.context,
       maxLength: keys.maxLength,
@@ -484,7 +494,14 @@ export async function translateKeyBatch(input: {
     projectId: input.projectId,
     strings: keyRows.flatMap((row) =>
       row.sourcePath
-        ? [{ sourcePath: row.sourcePath, stringKey: row.key, sourceText: row.sourceText }]
+        ? [
+            {
+              branchName: row.branchName,
+              sourcePath: row.sourcePath,
+              stringKey: row.key,
+              sourceText: row.sourceText,
+            },
+          ]
         : [],
     ),
   });
@@ -506,7 +523,9 @@ export async function translateKeyBatch(input: {
     try {
       const stringContext = joinStringContext(
         key.context,
-        key.sourcePath ? repositoryContexts.get(stringContextKey(key.sourcePath, key.key)) : null,
+        key.sourcePath
+          ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
+          : null,
       );
       const context = await contextBuilder.build(
         input.projectId,

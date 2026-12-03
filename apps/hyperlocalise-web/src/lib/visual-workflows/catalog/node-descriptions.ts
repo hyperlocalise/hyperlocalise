@@ -93,7 +93,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.find_string_context": {
     title: "Find string context",
     purpose:
-      "Search the workspace's GitHub repository for where each string of a source file is used and save what it is, where it shows and how to translate it, so translators and machine translation see it. Wire projectId, sourcePath and branchName from a Source upload trigger. By default only strings with no saved context for their current text are looked up (refresh looks every string up again), up to maxKeys per run; truncated is true when strings were left for the next run. Outputs foundCount, notFoundCount, skippedCount (already had context), foundKeys and notFoundKeys. Runs before Create translation job so the job uses the context. Needs exactly one enabled GitHub repository, or repositoryFullName set.",
+      "Search the workspace's GitHub repository for where each string of a source file is used and save what it is, where it shows and how to translate it, so translators and machine translation see it. Wire projectId, sourcePath and branchName from a Source upload trigger. By default only strings with no saved context for their current text are looked up (refresh looks every string up again), up to maxKeys per run; truncated is true when strings were left for the next run. A string the repository had nothing for is searched again after 7 days. Outputs foundCount, notFoundCount, skippedCount (already had context), previouslyNotFoundCount (found nothing in the last 7 days, not searched again yet), foundKeys and notFoundKeys. Runs before Create translation job so the job uses the context. Needs exactly one enabled GitHub repository, or repositoryFullName set.",
   },
   "action.file_read": {
     title: "Read file",
