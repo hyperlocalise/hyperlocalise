@@ -37,8 +37,7 @@
       ".": "./dist/index.js",
       "./package.json": "./package.json"
     },
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "scripts": {
     "build": "plugin-kit verify-package --silent && pkg-utils build --strict --check --clean",

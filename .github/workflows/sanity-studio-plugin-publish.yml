@@ -22,7 +22,8 @@ concurrency:
 jobs:
   publish:
     name: Publish sanity-plugin-hyperlocalise
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # npm provenance and trusted publishing only work on GitHub-hosted runners.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: apps/sanity-studio-plugin
@@ -67,8 +68,8 @@ jobs:
           # Trusted publishing (OIDC via id-token: write) needs npm >= 11.5.1.
           npm install -g npm@^11.5.1
           npm --version
-          # A token is needed for the very first publish, before a trusted
-          # publisher can be configured on npmjs.com. Without one, npm uses OIDC.
+          # Releases use trusted publishing (OIDC). NPM_TOKEN is only a fallback
+          # for a package that has no trusted publisher configured yet.
           if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
             echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" > .npmrc
           fi
@@ -88,8 +89,14 @@ jobs:
             exit 0
           fi
 
-          # Already built above, so skip the prepublishOnly rebuild.
-          ARGS=(--provenance --access public --ignore-scripts)
+          # pnpm pack applies publishConfig.exports, which npm ignores. npm then
+          # publishes the tarball so trusted publishing and provenance work.
+          PACK_DIR="${RUNNER_TEMP}/sanity-plugin-pack"
+          mkdir -p "${PACK_DIR}"
+          pnpm pack --pack-destination "${PACK_DIR}"
+          TARBALL="$(ls "${PACK_DIR}"/*.tgz)"
+
+          ARGS=(--provenance --access public)
           if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${DRY_RUN}" = "true" ]; then
             ARGS+=(--dry-run)
           fi
@@ -98,4 +105,4 @@ jobs:
           fi
 
           echo "Publishing ${NAME}@${VERSION} with: ${ARGS[*]}"
-          npm publish "${ARGS[@]}"
+          npm publish "${TARBALL}" "${ARGS[@]}"
