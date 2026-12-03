@@ -13,15 +13,19 @@
  * Version 2.0 or later.
  */
 import { createElement, useState } from "react";
-import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import {
+  formatJobFailureReason,
+  readJobFailureDetails,
+} from "@/lib/projects/jobs/job-failure-details";
 
-import { JobRowActions } from "./jobs-kanban-board";
+import { columnStyles, DueChip, JobRowActions } from "./jobs-kanban-board";
 import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
 import {
   formatJobKind,
@@ -150,6 +154,7 @@ function StatusGroupHeader({
   const intl = useIntl();
   const label = statusGroupLabel(status, intl);
   const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
+  const style = columnStyles[status];
 
   return (
     <button
@@ -165,14 +170,42 @@ function StatusGroupHeader({
       onClick={onToggle}
     >
       {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
+      {createElement(style.icon, {
+        "aria-hidden": true,
+        className: cn("size-4 shrink-0", style.iconClassName),
+        weight: style.iconWeight,
+      })}
       <span>{label}</span>
-      <span className="text-muted-foreground tabular-nums">{count}</span>
+      <span
+        className={cn(
+          "rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums",
+          style.countClassName,
+        )}
+      >
+        {count}
+      </span>
     </button>
   );
 }
 
+function jobFailureSummary(job: JobRow, intl: ReturnType<typeof useIntl>) {
+  if (job.status !== "failed") return "";
+  const details = readJobFailureDetails(job);
+  return [
+    details.reason ? formatJobFailureReason(details.reason) : null,
+    details.failedLocales.length > 0
+      ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
+          locales: details.failedLocales.join(", "),
+        })
+      : null,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" · ");
+}
+
 function JobListItemTitle({ job }: { job: JobRow }) {
   const intl = useIntl();
+  const failureSummary = jobFailureSummary(job, intl);
 
   return (
     <span className="min-w-0">
@@ -186,6 +219,15 @@ function JobListItemTitle({ job }: { job: JobRow }) {
           }}
         />
       </span>
+      {failureSummary ? (
+        <span
+          className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-red-900"
+          title={failureSummary}
+        >
+          <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
+          <span className="truncate">{failureSummary}</span>
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -214,6 +256,10 @@ function JobListRow({
   const summary = taskDetailSummary(job, intl);
   const dueDate = jobDueDate(job);
   const isSelected = selection?.isSelected(job.id) ?? false;
+  const statusStyle = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
+  const statusLabel = isKanbanStatus(job.status)
+    ? intl.formatMessage(getJobStatusMessage(job.status))
+    : intl.formatMessage(messages.otherGroup);
 
   return (
     <div
@@ -231,6 +277,13 @@ function JobListRow({
           onCheckedChange={() => selection.onToggle(job.id)}
         />
       ) : null}
+      <span className="shrink-0" title={statusLabel}>
+        {createElement(statusStyle.icon, {
+          "aria-label": statusLabel,
+          className: cn("size-4", statusStyle.iconClassName),
+          weight: statusStyle.iconWeight,
+        })}
+      </span>
       <div className="min-w-0 flex-1">
         {detailHref ? (
           renderJobLink({
@@ -265,19 +318,19 @@ function JobListRow({
       >
         {summary}
       </span>
-      <time
-        className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums"
-        dateTime={dueDate ?? job.updatedAt}
-        title={
-          dueDate
-            ? intl.formatMessage(jobsPageViewMessages.dueMeta, {
-                due: formatRelativeTime(dueDate, now),
-              })
-            : formatRelativeTime(job.updatedAt, now)
-        }
-      >
-        {dueDate ? formatRelativeTime(dueDate, now) : formatRelativeTime(job.updatedAt, now)}
-      </time>
+      {dueDate ? (
+        <span className="flex min-w-[4.75rem] shrink-0 justify-end tabular-nums">
+          <DueChip job={job} now={now} />
+        </span>
+      ) : (
+        <time
+          className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums"
+          dateTime={job.updatedAt}
+          title={formatRelativeTime(job.updatedAt, now)}
+        >
+          {formatRelativeTime(job.updatedAt, now)}
+        </time>
+      )}
       <div className="shrink-0">
         <JobRowActions
           buildJobDetailHref={buildDetailHref}
@@ -357,7 +410,12 @@ export function JobsGroupedList({
             data-status-group={group.status}
           >
             {hideHeaders && !selection ? null : (
-              <div className="flex items-center">
+              <div
+                className={cn(
+                  "flex items-center",
+                  !hideHeaders && columnStyles[group.status].surfaceClassName,
+                )}
+              >
                 {selection ? (
                   <GroupSelectCheckbox
                     jobs={group.jobs}

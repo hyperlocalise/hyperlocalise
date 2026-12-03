@@ -250,7 +250,7 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
   );
 }
 
-function DueChip({ job, now }: { job: JobRow; now?: number }) {
+export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const intl = useIntl();
   const dueDate = jobDueDate(job);
   const urgency = getDueUrgency(dueDate, now ?? Date.now());
