@@ -1,0 +1,148 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import Image from "next/image";
+import type { ReactNode } from "react";
+import { useIntl } from "react-intl";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { brandLogomarkLightModeSvgSrc } from "@/lib/brand/brand-assets";
+import { cn } from "@/lib/primitives/cn";
+
+import { oauthConsentCardMessages } from "./oauth-consent-card.messages";
+
+export function OauthPartnerLogoMark({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background p-1.5",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Centered card for connecting another app to Hyperlocalise: the app's mark and ours, a
+ * title, a description, then the page's own content (a form, a status, an empty state).
+ */
+export function OauthConsentCard({
+  partnerLogoSrc,
+  partnerLogoAlt,
+  title,
+  description,
+  status,
+  children,
+}: {
+  partnerLogoSrc: string;
+  partnerLogoAlt: string;
+  title: ReactNode;
+  description?: ReactNode;
+  /** Replaces the connector line between the marks, such as a spinner or a check. */
+  status?: ReactNode;
+  children?: ReactNode;
+}) {
+  const intl = useIntl();
+  return (
+    <div className="flex min-h-dvh items-center justify-center px-4 py-6">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div className="mb-5 flex items-center justify-center gap-3">
+          <OauthPartnerLogoMark>
+            <Image
+              src={partnerLogoSrc}
+              alt={partnerLogoAlt}
+              width={32}
+              height={32}
+              className="size-full object-contain"
+            />
+          </OauthPartnerLogoMark>
+          {status ?? <span aria-hidden className="h-px w-6 shrink-0 bg-border" />}
+          <OauthPartnerLogoMark>
+            <Image
+              src={brandLogomarkLightModeSvgSrc}
+              alt={intl.formatMessage(oauthConsentCardMessages.hyperlocaliseLogoAlt)}
+              width={32}
+              height={32}
+              className="size-full object-contain"
+            />
+          </OauthPartnerLogoMark>
+        </div>
+
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+        </div>
+
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function OauthConsentSelectField({
+  fieldId,
+  name,
+  value,
+  onValueChange,
+  options,
+}: {
+  fieldId: string;
+  name: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+}) {
+  const selected = options.find((option) => option.value === value);
+
+  return (
+    <>
+      {/* Native POST: Base UI Select hidden inputs are not reliable form participants. */}
+      <input type="hidden" name={name} value={value} />
+      <Select
+        value={value}
+        items={options}
+        onValueChange={(next) => {
+          if (next) {
+            onValueChange(next);
+          }
+        }}
+      >
+        <SelectTrigger id={fieldId} className="h-9 w-full bg-background">
+          <SelectValue>{selected?.label ?? value}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value} label={option.label}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
+  );
+}
