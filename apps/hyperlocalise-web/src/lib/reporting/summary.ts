@@ -175,14 +175,6 @@ export async function refreshSummaryDays(
     scanCompletionsAbove?: number;
     /** Wait a few seconds for another refresh of the project rather than answering "busy" at once. */
     waitForLock?: boolean;
-    /** Refresh only the days still marked: a task's refresh skips days a scheduled run did meanwhile. */
-    onlyMarked?: boolean;
-    /**
-     * Leave the project's current rows to the scheduled run, which rewrites them once per project.
-     * The days' marks are kept too, so that run still comes: a refresh that clears them would
-     * leave the current rows behind until some other write to the project.
-     */
-    skipCurrentRows?: boolean;
     /** Overrides `STATEMENT_TIMEOUT_MS`, so tests can run past it. */
     statementTimeoutMs?: number;
   },
@@ -244,8 +236,7 @@ async function refreshSummaryDaysInTransaction(
       )
       // Day order, as writers lock them, so a refresh and a write cannot deadlock.
       .orderBy(asc(schema.reportingSummaryQueue.day));
-    const days = input.onlyMarked ? queued.map((mark) => mark.day) : askedDays;
-    if (days.length === 0) return "refreshed";
+    const days = askedDays;
     const dayList = sql`${`{${days.join(",")}}`}::date[]`;
     // The index covers the range from the first to the last day; the list then picks the
     // marked days inside it.
@@ -434,7 +425,6 @@ async function refreshSummaryDaysInTransaction(
       group by job_id, actor_user_id, source_locale, target_locale, step, bucket, post_edit_bucket,
         source, day
     `);
-    if (input.skipCurrentRows) return "refreshed";
     await refreshCurrentByProject(tx, organizationId, projectId);
     // A write that marked a day while this ran bumped its generation: keep that mark.
     for (const mark of queued) {
@@ -526,7 +516,10 @@ export type SummaryRefreshResult = {
 
 /**
  * Refreshes marked days until none are left or `signal` fires: the project with the oldest mark
- * first, all of its marked days at once (up to `MAX_DAYS_PER_REFRESH`).
+ * first, all of its marked days at once (up to `MAX_DAYS_PER_REFRESH`). Only marks made before
+ * the run started bring a project back: a day marked again while the run refreshes it waits for
+ * the next run, or a project that keeps being written to (an agent translating, a burst of new
+ * tasks) would be rebuilt over and over until the run's time ran out.
  */
 export async function refreshPendingSummary(
   input: {
@@ -544,12 +537,16 @@ export async function refreshPendingSummary(
         sql`, `,
       )})`
     : sql``;
+  // Database time, as marks are stamped with it.
+  const [run] = (await db.execute<{ startedAt: string }>(sql`select now()::text as "startedAt"`))
+    .rows;
+  const markedBeforeRun = sql`marked_at < ${run!.startedAt}::timestamptz`;
   for (;;) {
     if (input.signal?.aborted) break;
     const projects = (
       await db.execute<{ organizationId: string; projectId: string }>(sql`
         select organization_id as "organizationId", project_id as "projectId"
-        from reporting_summary_queue where true ${scope}
+        from reporting_summary_queue where ${markedBeforeRun} ${scope}
         group by organization_id, project_id order by min(marked_at)
         limit ${skipped.size + 1}
       `)
