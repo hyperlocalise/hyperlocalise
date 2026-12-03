@@ -152,7 +152,7 @@ Writing a locale version does not publish in Sanity. Publish from Studio after y
 ## Self-hosted and local Studio
 
 - Register your Studio origin in Hyperlocalise `SANITY_CORS_ORIGINS` when it is not covered by defaults (`http://localhost:3333`, hosted `*.sanity.studio`).
-- Set `SANITY_STUDIO_HYPERLOCALISE_APP_URL` in your Studio environment when Hyperlocalise is not at `http://localhost:3000`. Use a key created in that Hyperlocalise instance.
+- The plugin connects to `https://www.hyperlocalise.com`. For a local or self-hosted Hyperlocalise, set `SANITY_STUDIO_HYPERLOCALISE_APP_URL` in your Studio environment and use a key created in that instance.
 - Package developers can run `pnpm dev` in `apps/sanity-studio-plugin` (in-repo Studio on port 3333), or use `link-watch` plus yalc to test in an external Studio.
 
 ## Change or remove access

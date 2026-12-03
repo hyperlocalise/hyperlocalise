@@ -58,7 +58,7 @@ Local `.env` can omit `SANITY_OAUTH_CLIENT_ID`; `/api/integrations/sanity/health
 
 ### `apps/sanity-studio-plugin`
 
-Build with `HYPERLOCALISE_APP_URL` when the default `http://localhost:3000` is wrong for your Studio users. The plugin reads the app URL from settings storage per Sanity project and dataset.
+The plugin defaults to `https://www.hyperlocalise.com`. A Studio overrides it with `SANITY_STUDIO_HYPERLOCALISE_APP_URL`, which Sanity's build reads from the Studio environment. The in-repo dev studio's `.env.example` sets it to `http://localhost:3000`. The plugin saves the app URL in settings storage per Sanity project and dataset.
 
 ## Package and CI
 

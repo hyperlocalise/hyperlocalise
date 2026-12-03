@@ -88,7 +88,7 @@ Editors paste a Hyperlocalise API key in the view or bulk tool and choose **Conn
 
 The key is saved in the editor's browser storage for that Sanity project and dataset. It is never written to the dataset. Revoke the key in Hyperlocalise to disconnect every Studio that uses it.
 
-Set `SANITY_STUDIO_HYPERLOCALISE_APP_URL` in your Studio environment when Hyperlocalise is not at `http://localhost:3000`.
+The plugin connects to `https://www.hyperlocalise.com`. To use a local or self-hosted Hyperlocalise, set `SANITY_STUDIO_HYPERLOCALISE_APP_URL` in your Studio environment.
 
 ## Known limitations
 
@@ -125,7 +125,7 @@ pnpm install
 pnpm dev
 ```
 
-The in-repo Studio runs at `http://localhost:3333` and imports the plugin from `src/`. Point Hyperlocalise at `http://localhost:3000` (or `SANITY_STUDIO_HYPERLOCALISE_APP_URL`). `SANITY_CORS_ORIGINS` already includes `http://localhost:3333` by default.
+The in-repo Studio runs at `http://localhost:3333` and imports the plugin from `src/`. `.env.example` sets `SANITY_STUDIO_HYPERLOCALISE_APP_URL` to your local Hyperlocalise at `http://localhost:3000`. Without it, the plugin uses production. `SANITY_CORS_ORIGINS` already includes `http://localhost:3333` by default.
 
 To test in an external Studio:
 
