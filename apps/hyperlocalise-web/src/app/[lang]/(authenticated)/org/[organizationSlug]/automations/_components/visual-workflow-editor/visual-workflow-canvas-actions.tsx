@@ -32,6 +32,7 @@ const NO_NAMES: ReadonlyMap<string, string> = new Map();
 const VisualWorkflowCanvasActionsContext = createContext<{
   onAddFromNode: (from: VisualWorkflowAddFrom) => void;
   onInsertOnEdge?: (insert: VisualWorkflowInsertOnEdge) => void;
+  onDuplicateNode?: (nodeId: string) => void;
   issueNodeIds: ReadonlySet<string>;
   freshNodeIds: ReadonlySet<string>;
   pointedNodeId: string | null;
@@ -43,6 +44,7 @@ const VisualWorkflowCanvasActionsContext = createContext<{
 export function VisualWorkflowCanvasActionsProvider({
   onAddFromNode,
   onInsertOnEdge,
+  onDuplicateNode,
   issueNodeIds = NO_NODE_IDS,
   freshNodeIds = NO_NODE_IDS,
   pointedNodeId = null,
@@ -53,6 +55,8 @@ export function VisualWorkflowCanvasActionsProvider({
 }: {
   onAddFromNode: (from: VisualWorkflowAddFrom) => void;
   onInsertOnEdge?: (insert: VisualWorkflowInsertOnEdge) => void;
+  /** Copies one step beside itself. Without it, a selected step shows no toolbar. */
+  onDuplicateNode?: (nodeId: string) => void;
   /** The steps a validation issue is about, which the canvas marks. */
   issueNodeIds?: ReadonlySet<string>;
   /** The steps that appeared or were changed and have not been selected since, which the canvas marks. */
@@ -72,6 +76,7 @@ export function VisualWorkflowCanvasActionsProvider({
       value={{
         onAddFromNode,
         onInsertOnEdge,
+        onDuplicateNode,
         issueNodeIds,
         freshNodeIds,
         pointedNodeId,

@@ -54,6 +54,7 @@ import {
   useVisualWorkflowCanvasActions,
   useVisualWorkflowShowWiring,
 } from "../visual-workflow-canvas-actions";
+import { VisualWorkflowStepToolbar } from "../visual-workflow-canvas-toolbars";
 import { visualWorkflowEditorMessages as messages } from "../visual-workflow-editor.messages";
 import { visualWorkflowNodeTitleMessage } from "../visual-workflow-node-picker";
 import { VisualWorkflowQuickAddButton } from "./visual-workflow-quick-add-button";
@@ -592,6 +593,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         data.runStatus === "failed" ? "border-destructive/40 bg-destructive/5" : null,
       )}
     >
+      <VisualWorkflowStepToolbar nodeId={id} />
       {/* A selected, pointed or fresh step shows that band alone; its issue mark still says it
           has a problem. The band comes before the handles, which are drawn over it. */}
       {selected || isPointed || isFresh || hasIssue ? (

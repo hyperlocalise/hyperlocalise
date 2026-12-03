@@ -829,40 +829,52 @@ export function VisualWorkflowEditor({
     [commit],
   );
 
+  const duplicateNodes = useCallback(
+    (selectedIds: ReadonlySet<string>) => {
+      if (selectedIds.size === 0) {
+        return;
+      }
+      const current = graphRef.current;
+      const result = duplicateVisualWorkflowSelection({
+        nodes: current.nodes,
+        edges: current.edges,
+        selectedIds,
+        nextId: (type, taken) =>
+          nextVisualWorkflowNodeId(
+            type,
+            taken,
+            reservedVisualWorkflowNodeIds({
+              nodes: current.nodes,
+              edges: current.edges,
+              setup: testSetupRef.current,
+              seenNodeIds: seenNodeIdsRef.current,
+            }),
+          ),
+      });
+      commit({ ...current, nodes: result.nodes, edges: result.edges });
+      const lastId = result.pastedIds.at(-1);
+      if (lastId) {
+        setSelectedNodeId(lastId);
+        setPanelMode("config");
+      }
+    },
+    [commit],
+  );
+
   const duplicateSelection = useCallback(() => {
-    const current = graphRef.current;
     const selectedIds = new Set(
-      current.nodes.filter((node) => node.selected).map((node) => node.id),
+      graphRef.current.nodes.filter((node) => node.selected).map((node) => node.id),
     );
     if (selectedIds.size === 0 && selectedNodeId) {
       selectedIds.add(selectedNodeId);
     }
-    if (selectedIds.size === 0) {
-      return;
-    }
-    const result = duplicateVisualWorkflowSelection({
-      nodes: current.nodes,
-      edges: current.edges,
-      selectedIds,
-      nextId: (type, taken) =>
-        nextVisualWorkflowNodeId(
-          type,
-          taken,
-          reservedVisualWorkflowNodeIds({
-            nodes: current.nodes,
-            edges: current.edges,
-            setup: testSetupRef.current,
-            seenNodeIds: seenNodeIdsRef.current,
-          }),
-        ),
-    });
-    commit({ ...current, nodes: result.nodes, edges: result.edges });
-    const lastId = result.pastedIds.at(-1);
-    if (lastId) {
-      setSelectedNodeId(lastId);
-      setPanelMode("config");
-    }
-  }, [commit, selectedNodeId]);
+    duplicateNodes(selectedIds);
+  }, [duplicateNodes, selectedNodeId]);
+
+  const duplicateNode = useCallback(
+    (nodeId: string) => duplicateNodes(new Set([nodeId])),
+    [duplicateNodes],
+  );
 
   const copySelection = useCallback(() => {
     const current = graphRef.current;
@@ -1377,6 +1389,7 @@ export function VisualWorkflowEditor({
                   intent: { spliceEdgeId: edgeId, position },
                 })
               }
+              onDuplicateNode={duplicateNode}
               issueNodeIds={issueNodeIds}
               freshNodeIds={freshNodeIds}
               pointedNodeId={pointedNodeId}
