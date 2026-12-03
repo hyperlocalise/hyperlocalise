@@ -39,6 +39,7 @@ import {
   createVisualWorkflowsApi,
   type VisualWorkflowsApi,
 } from "./visual-workflows-api";
+import { useVisualWorkflowResourceNames } from "./visual-workflow-editor/visual-workflow-resource-options";
 import { VisualWorkflowEditor } from "./visual-workflow-editor/visual-workflow-editor";
 import { visualWorkflowEditorMessages } from "./visual-workflow-editor/visual-workflow-editor.messages";
 import { visualWorkflowsPageMessages } from "./visual-workflows-page.messages";
@@ -90,6 +91,7 @@ export function VisualWorkflowEditorPageContent({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const resourceNames = useVisualWorkflowResourceNames(organizationSlug);
   const revision = useRef(workflow.revision);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   // The breadcrumb shows the name as last saved, so a rename appears there once it is saved.
@@ -222,6 +224,8 @@ export function VisualWorkflowEditorPageContent({
         visualWorkflowsApi={injectedApi}
         assistantEnabled={assistantEnabled}
         projectName={projectName}
+        projectNames={resourceNames.projectNames}
+        memberNames={resourceNames.memberNames}
         workflowStatus={workflow.status}
         onStatusChange={handleStatusChange}
         statusUpdating={saveMutation.isPending || statusChanging}

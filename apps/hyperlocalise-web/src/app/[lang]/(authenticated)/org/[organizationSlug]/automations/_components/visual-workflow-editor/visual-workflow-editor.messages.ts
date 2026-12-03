@@ -221,14 +221,14 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Catalog description for the content sync action node",
   },
   nodeMachineTranslate: {
-    defaultMessage: "Machine translate",
-    id: "33i7nt5B7g",
-    description: "Catalog title for the machine translate node",
+    defaultMessage: "AI translate",
+    id: "Yhcf3T+Px/",
+    description: "Catalog title for the AI translate node, which translates a source file with AI",
   },
   nodeMachineTranslateHint: {
-    defaultMessage: "Pre-translate a source file with translation memory and AI.",
-    id: "AjGg25iGEm",
-    description: "Catalog description for the machine translate node",
+    defaultMessage: "Translate a source file with AI and translation memory.",
+    id: "dPlaDB38Cm",
+    description: "Catalog description for the AI translate node",
   },
   nodeCreateTranslationJob: {
     defaultMessage: "Create translation job",
@@ -2109,22 +2109,28 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   issueFieldRequired: {
     defaultMessage: "{field} is required.",
-    id: "5PqiPGaWW/",
+    id: "1J0yKtBoRi",
     description:
-      "Validation message when a setting or input of a step is empty. {field} is the setting's key, such as channelId",
+      "Validation message when a setting or input of a step is empty. {field} is the setting's label as its settings panel shows it, such as Slack channel",
+  },
+  issuePickAssigneeNobody: {
+    defaultMessage: "Choose who gets the work: add people to a rule, or to Everyone else.",
+    id: "HLdveHtNAe",
+    description:
+      "Validation message on a Pick assignee step when no rule and no fallback lists anyone to give the work to",
   },
   issueFieldInvalid: {
     defaultMessage: "{field} is not valid.",
-    id: "q6TvmN/FEl",
+    id: "W92uIyyvgq",
     description:
-      "Validation message when a setting or input of a step has a value that cannot be used. {field} is the setting's key, such as timezone",
+      "Validation message when a setting or input of a step has a value that cannot be used. {field} is the setting's label as its settings panel shows it, such as Timezone",
   },
   issueFieldUnreadableReference: {
     defaultMessage:
       "{field} reads a value that a run cannot find. Choose it from the fields of earlier steps instead.",
-    id: "G66FBcR/Y7",
+    id: "TR+YEQamo/",
     description:
-      "Validation message when a setting of a workflow step holds a reference in double curly brackets that does not point at the trigger or an earlier step. {field} is the setting's key, such as projectId",
+      "Validation message when a setting of a workflow step holds a reference in double curly brackets that does not point at the trigger or an earlier step. {field} is the setting's label as its settings panel shows it, such as Project",
   },
   issuePosition: {
     defaultMessage: "Issue {current} of {total}",
@@ -2763,8 +2769,8 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   createTaskAfterJobHint: {
     defaultMessage:
-      "The job ID from an earlier Assign task or Machine translate step. This task waits and opens when that job is marked done, finishes, or is cancelled. Leave empty to open the task straight away.",
-    id: "8TDQwzZa3F",
+      "The job ID from an earlier Assign task or AI translate step. This task waits and opens when that job is marked done, finishes, or is cancelled. Leave empty to open the task straight away.",
+    id: "1FtlDpxkyT",
     description: "Help text for the Comes after setting of the Assign task workflow step",
   },
   taskDueAt: {
@@ -2827,12 +2833,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "iJtjQD5vxd",
     description: "Help text on the update job step",
   },
-  pickAssigneeHint: {
-    defaultMessage:
-      "Rules are checked from the top. The first rule whose conditions all match picks the people. An empty condition matches anything.",
-    id: "YD/Pm5BFb6",
-    description: "Help text at the top of the pick assignee step",
-  },
   pickAssigneeLocale: {
     defaultMessage: "Locale",
     id: "KZChIBQMpx",
@@ -2848,19 +2848,14 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "i6KGawBB4l",
     description: "Pick assignee input: the kind of work being routed",
   },
-  pickAssigneeJobTypeHint: {
-    defaultMessage: "translate, post-edit or proofread.",
-    id: "fVpiXJn1r7",
-    description: "Help text under the pick assignee job type input; the values are typed as shown",
-  },
   pickAssigneeSize: {
     defaultMessage: "Size",
     id: "oppq51uTAm",
     description: "Pick assignee input: how big the work is",
   },
   pickAssigneeSizeHint: {
-    defaultMessage: "A number, such as the strings to do from Check progress.",
-    id: "hqP31ZL7Z3",
+    defaultMessage: "A number of strings or words, usually from an earlier step.",
+    id: "evEe+qGm1q",
     description: "Help text under the pick assignee size input",
   },
   pickAssigneeDueAt: {
@@ -2869,71 +2864,14 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Pick assignee input: when the work is due",
   },
   pickAssigneeDueAtHint: {
-    defaultMessage: "A date such as 2026-05-01T17:00Z.",
-    id: "NZzRyXT4yV",
+    defaultMessage: "When the work is due, usually from an earlier step.",
+    id: "KS8MsRJBMT",
     description: "Help text under the pick assignee due date input",
-  },
-  pickAssigneeStrategy: {
-    defaultMessage: "Spread the work",
-    id: "irUmb1b+Lz",
-    description:
-      "Pick assignee setting: how one person is chosen from the people of the matched rule",
-  },
-  pickAssigneeStrategyFirst: {
-    defaultMessage: "First person listed",
-    id: "aG9F7kz7hO",
-    description: "Pick assignee strategy option: always the first person of the rule",
-  },
-  pickAssigneeStrategyRoundRobin: {
-    defaultMessage: "Round-robin: each person in turn",
-    id: "0M8Sl6Ht7N",
-    description: "Pick assignee strategy option: rotate through the rule's people across runs",
-  },
-  pickAssigneeStrategyLeastBusy: {
-    defaultMessage: "Least busy: fewest open jobs",
-    id: "7cvXshAN8y",
-    description: "Pick assignee strategy option: the person with the fewest unfinished jobs",
-  },
-  pickAssigneeRules: {
-    defaultMessage: "Rules",
-    id: "CrKQ6bHGwY",
-    description: "Heading of the pick assignee rule table",
-  },
-  pickAssigneeRuleTitle: {
-    defaultMessage: "Rule {number}",
-    id: "KkcOv6JUBC",
-    description:
-      "Heading of one pick assignee rule, numbered from 1 in the order rules are checked",
-  },
-  pickAssigneeRuleName: {
-    defaultMessage: "Name",
-    id: "QV3HwBd3kC",
-    description: "Pick assignee rule field: a label for the rule, shown in run results",
   },
   pickAssigneeRuleNamePlaceholder: {
     defaultMessage: "French reviewers",
     id: "1rKbsS6oj6",
     description: "Example name for a pick assignee rule",
-  },
-  pickAssigneeRuleLocales: {
-    defaultMessage: "Locales",
-    id: "rqq/u0FFP+",
-    description: "Pick assignee rule condition: the locales the rule covers",
-  },
-  pickAssigneeRuleLocalesHint: {
-    defaultMessage: "Empty matches any locale. A language such as fr also matches fr-FR and fr-CA.",
-    id: "eKHIVZMNbd",
-    description: "Help text under a pick assignee rule's locales condition",
-  },
-  pickAssigneeRuleJobTypes: {
-    defaultMessage: "Job types",
-    id: "78ldX7a/ys",
-    description: "Pick assignee rule condition: the kinds of work the rule covers",
-  },
-  pickAssigneeRuleJobTypesHint: {
-    defaultMessage: "None ticked matches any job type.",
-    id: "6k1Uxt2vS8",
-    description: "Help text under a pick assignee rule's job type condition",
   },
   pickAssigneeRuleMinSize: {
     defaultMessage: "Min size",
@@ -2956,11 +2894,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "1r8n45NXR9",
     description: "Help text under a pick assignee rule's due date condition",
   },
-  pickAssigneeRulePeople: {
-    defaultMessage: "People",
-    id: "dH/K/1BGAq",
-    description: "Pick assignee rule field: the workspace members the rule assigns to",
-  },
   pickAssigneeAddRule: {
     defaultMessage: "Add rule",
     id: "+MVU0imCkb",
@@ -2981,16 +2914,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "6kuZ6kPWkr",
     description: "Button that checks a pick assignee rule later",
   },
-  pickAssigneeFallback: {
-    defaultMessage: "If no rule matches",
-    id: "dsdp+o3xfS",
-    description: "Pick assignee setting: the people used when no rule matches",
-  },
-  pickAssigneeFallbackHint: {
-    defaultMessage: "Leave empty to fail the step instead, so an error branch can handle it.",
-    id: "seYyiQfs+8",
-    description: "Help text under the pick assignee fallback people",
-  },
   pickAssigneeSearchPeople: {
     defaultMessage: "Search members",
     id: "ElbbeOt+Ym",
@@ -3006,16 +2929,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "Y9DpFK1RSa",
     description:
       "Label for choosing whether the Pick assignee step routes work to workspace members or Crowdin project members",
-  },
-  pickAssigneePeopleWorkspace: {
-    defaultMessage: "Workspace members",
-    id: "nK8qHkBuTE",
-    description: "Option: Pick assignee chooses among members of the Hyperlocalise workspace",
-  },
-  pickAssigneePeopleCrowdin: {
-    defaultMessage: "Crowdin project members",
-    id: "lIJ53mbvOG",
-    description: "Option: Pick assignee chooses among members of a Crowdin project",
   },
   pickAssigneePeopleSourceHint: {
     defaultMessage:
@@ -3528,5 +3441,307 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "Used when the due date above is empty, for example 48 for two days.",
     id: "6cEvqd8zKN",
     description: "Hint under the Due in (hours) setting",
+  },
+  translationModel: {
+    defaultMessage: "Model",
+    id: "PvztHJ7g/a",
+    description: "Label of the model picker on the AI translate step",
+  },
+  translationModelOption: {
+    defaultMessage: "{model} · {provider}",
+    id: "Rj7lgPiXRv",
+    description:
+      "A model in the AI translate model picker. {model} is the model's name, such as Claude Sonnet 5; {provider} is its company, such as Anthropic",
+  },
+  translationModelWorkspaceDefault: {
+    defaultMessage: "Workspace default ({model})",
+    id: "t777vagH+l",
+    description:
+      "The first option of the AI translate model picker: use the workspace's default model, named in brackets",
+  },
+  translationModelHyperlocalise: {
+    defaultMessage: "Hyperlocalise model",
+    id: "591N1TWgL4",
+    description: "Name of the model Hyperlocalise provides when the workspace has no model key",
+  },
+  translationModelHint: {
+    defaultMessage: "Models come from the keys saved on the AI engine page.",
+    id: "XC2yemH3ML",
+    description: "Hint under the AI translate model picker when the workspace has model keys",
+  },
+  translationModelNoKeysHint: {
+    defaultMessage: "Add your own model key on the AI engine page to pick another model.",
+    id: "/zkSeTpsHc",
+    description: "Hint under the AI translate model picker when the workspace has no model key",
+  },
+  translationModelKeyMissing: {
+    defaultMessage:
+      "The {provider} key was removed, so runs of this step will fail. Add the key back on the AI engine page, or pick another model.",
+    id: "Jw3Gi+/gC4",
+    description:
+      "Warning under the AI translate model picker when the chosen model's provider no longer has a key. {provider} is a company such as Anthropic",
+  },
+  pickAssigneeWhoGetsWork: {
+    defaultMessage: "Who gets the work",
+    id: "aecsqY+pkY",
+    description: "Heading of the Pick assignee step's rule list",
+  },
+  pickAssigneeFirstMatchHint: {
+    defaultMessage:
+      "Rules are checked from the top, and the first one that matches picks the people.",
+    id: "Of0aXWl4vO",
+    description: "Hint under the heading of the Pick assignee rule list",
+  },
+  pickAssigneePeopleWorkspaceShort: {
+    defaultMessage: "Workspace",
+    id: "o0hY5snMxf",
+    description: "Switch option: Pick assignee chooses among workspace members",
+  },
+  pickAssigneePeopleCrowdinShort: {
+    defaultMessage: "Crowdin",
+    id: "0r+UlpiVyK",
+    description: "Switch option: Pick assignee chooses among members of a Crowdin project",
+  },
+  pickAssigneeWhen: {
+    defaultMessage: "When",
+    id: "dvxgE7t/6r",
+    description:
+      "Start of a Pick assignee rule read as a sentence, before its conditions, such as: When French · Post-edit",
+  },
+  pickAssigneeGiveTo: {
+    defaultMessage: "Give to",
+    id: "pOc5aVf8Xb",
+    description:
+      "Part of a Pick assignee rule before the people it gives work to, and the label of that people picker",
+  },
+  pickAssigneeAnyWork: {
+    defaultMessage: "Any work",
+    id: "aJr8fROpL8",
+    description: "A Pick assignee rule with no conditions, which matches all work",
+  },
+  pickAssigneeNobodyYet: {
+    defaultMessage: "Add someone",
+    id: "0QFOm4tJ8l",
+    description: "Shown in a Pick assignee rule that lists nobody to give work to",
+  },
+  pickAssigneeEditRule: {
+    defaultMessage: "Edit rule {number}",
+    id: "dClinyXUcl",
+    description: "Accessible name of the button that opens a Pick assignee rule for editing",
+  },
+  pickAssigneeDoneEditing: {
+    defaultMessage: "Done",
+    id: "+eA+5Vksp8",
+    description: "Button that closes a Pick assignee rule after editing",
+  },
+  pickAssigneeAddCondition: {
+    defaultMessage: "Add condition:",
+    id: "Lk+TSYSzSV",
+    description: "Label before buttons that add a condition to a Pick assignee rule",
+  },
+  pickAssigneeConditionLanguage: {
+    defaultMessage: "Language",
+    id: "nubkRotlhz",
+    description: "Pick assignee rule condition: the languages the rule covers",
+  },
+  pickAssigneeConditionJobType: {
+    defaultMessage: "Job type",
+    id: "zT/bmgIKqw",
+    description: "Pick assignee rule condition: the kinds of work the rule covers",
+  },
+  pickAssigneeConditionSize: {
+    defaultMessage: "Size",
+    id: "+Sqei0AfX1",
+    description: "Pick assignee rule condition: how big the work is",
+  },
+  pickAssigneeConditionDueSoon: {
+    defaultMessage: "Due soon",
+    id: "aYWPIguuDf",
+    description: "Pick assignee rule condition: the work is due within some hours",
+  },
+  pickAssigneeRemoveCondition: {
+    defaultMessage: "Remove {condition}",
+    id: "TFsFW5hVkk",
+    description:
+      "Accessible name of the button removing a condition from a Pick assignee rule. {condition} is such as Language",
+  },
+  pickAssigneeSizeBetween: {
+    defaultMessage: "{min} to {max} strings",
+    id: "o92FBRmzZ4",
+    description: "A Pick assignee rule's size condition with a smallest and a largest size",
+  },
+  pickAssigneeSizeAtLeast: {
+    defaultMessage: "At least {min} strings",
+    id: "OgKjCjaCZy",
+    description: "A Pick assignee rule's size condition with only a smallest size",
+  },
+  pickAssigneeSizeAtMost: {
+    defaultMessage: "Up to {max} strings",
+    id: "84KZCrfskL",
+    description: "A Pick assignee rule's size condition with only a largest size",
+  },
+  pickAssigneeDueWithinSummary: {
+    defaultMessage: "{hours, plural, one {Due within # hour} other {Due within # hours}}",
+    id: "nn7p7k3j7J",
+    description: "A Pick assignee rule's due date condition in a few words",
+  },
+  pickAssigneeRulePeopleRequired: {
+    defaultMessage: "Choose at least one person, or this rule never gives anyone the work.",
+    id: "8EkdWZQMfv",
+    description: "Hint under the people of a Pick assignee rule that lists nobody",
+  },
+  pickAssigneeRuleNameOptional: {
+    defaultMessage: "Name (optional)",
+    id: "LKyA0dG5KX",
+    description: "Pick assignee rule field: a label for the rule, shown in run results",
+  },
+  pickAssigneeEveryoneElse: {
+    defaultMessage: "Everyone else",
+    id: "ylYyK6Ghj/",
+    description: "The last row of the Pick assignee rule list: the people for work no rule matches",
+  },
+  pickAssigneeEveryoneElseHint: {
+    defaultMessage: "Work no rule matches goes to these people.",
+    id: "rL3GEDge3g",
+    description: "Hint under the Everyone else people of the Pick assignee step",
+  },
+  pickAssigneeEveryoneElseEmptyHint: {
+    defaultMessage:
+      "Nobody here: work no rule matches stops the workflow at this step, and its error branch can take over.",
+    id: "ELa0f1e6vV",
+    description:
+      "Hint under the Everyone else people of the Pick assignee step when it lists nobody",
+  },
+  pickAssigneeSeveralPeople: {
+    defaultMessage: "When a rule has several people",
+    id: "fg7iDe+nGK",
+    description:
+      "Label of the Pick assignee setting for how one person is chosen from a rule's people",
+  },
+  pickAssigneeStrategyLeastBusyShort: {
+    defaultMessage: "Least busy",
+    id: "k2+UIyKvLw",
+    description: "Pick assignee strategy: the person with the fewest open tasks",
+  },
+  pickAssigneeStrategyRoundRobinShort: {
+    defaultMessage: "Take turns",
+    id: "lYLmLt89sa",
+    description: "Pick assignee strategy: each person in turn across runs",
+  },
+  pickAssigneeStrategyFirstShort: {
+    defaultMessage: "Always first",
+    id: "YNvlBu7SPQ",
+    description: "Pick assignee strategy: always the first person of the rule",
+  },
+  pickAssigneeStrategyLeastBusyDescription: {
+    defaultMessage: "Gives the task to whoever has the fewest open tasks.",
+    id: "y2Gj4gWcEj",
+    description: "Explains the Least busy strategy of the Pick assignee step",
+  },
+  pickAssigneeStrategyRoundRobinDescription: {
+    defaultMessage: "Gives each task to the next person in the list, starting over after the last.",
+    id: "ct6ilY5lQX",
+    description: "Explains the Take turns strategy of the Pick assignee step",
+  },
+  pickAssigneeStrategyFirstDescription: {
+    defaultMessage: "Always gives the task to the first person in the list.",
+    id: "3aczxJY1Lc",
+    description: "Explains the Always first strategy of the Pick assignee step",
+  },
+  pickAssigneeWorkDetails: {
+    defaultMessage: "Work details",
+    id: "9s4616Cllw",
+    description:
+      "Collapsible section of the Pick assignee step holding the language, job type, size and due date of the work being routed",
+  },
+  pickAssigneeWorkDetailsEmpty: {
+    defaultMessage: "Not set yet",
+    id: "ao1z6PozEJ",
+    description: "Summary of the Pick assignee work details when none is set",
+  },
+  pickAssigneeWorkDetailsHint: {
+    defaultMessage: "What the rules are checked against. Earlier steps usually fill these in.",
+    id: "LhwzVEAhB/",
+    description: "Hint at the top of the Pick assignee work details",
+  },
+  pickAssigneeWorkLanguageFrom: {
+    defaultMessage: "Language from {step}",
+    id: "DMOa+ySF7J",
+    description:
+      "Pick assignee work details summary: the language comes from an earlier step, named",
+  },
+  pickAssigneeWorkLanguage: {
+    defaultMessage: "Language {value}",
+    id: "M8dPjtBLmw",
+    description: "Pick assignee work details summary: the language is set to a value",
+  },
+  pickAssigneeWorkJobTypeFrom: {
+    defaultMessage: "Job type from {step}",
+    id: "52S1occZjF",
+    description:
+      "Pick assignee work details summary: the job type comes from an earlier step, named",
+  },
+  pickAssigneeWorkJobType: {
+    defaultMessage: "Job type {value}",
+    id: "E8NdblNZqr",
+    description: "Pick assignee work details summary: the job type is set, such as Post-edit",
+  },
+  pickAssigneeJobTypeNotSet: {
+    defaultMessage: "Not set",
+    id: "uuXUK3CnfB",
+    description:
+      "Option of the Pick assignee job type picker: no job type, so only rules without a job type condition match",
+  },
+  pickAssigneeJobTypeSelectHint: {
+    defaultMessage: "Rules with a job type condition only match work of that type.",
+    id: "jzeVm2VSD7",
+    description: "Hint under the Pick assignee job type picker",
+  },
+  pickAssigneeLocaleInvalid: {
+    defaultMessage: "{value} isn't a language code. Use one such as fr or de-DE.",
+    id: "L3Y+RACw3s",
+    description:
+      "Error under the Pick assignee rule languages when a typed entry is not a language code",
+  },
+  pickAssigneeLocalesRegionHint: {
+    defaultMessage:
+      "Press Enter after each code. A language such as fr also matches fr-FR and fr-CA.",
+    id: "vNgoNM2Hav",
+    description: "Hint under the Pick assignee rule languages",
+  },
+  pickAssigneeAddLocale: {
+    defaultMessage: "Add a language",
+    id: "Z+lU+IDNMA",
+    description:
+      "Accessible name of the box where a language code is typed into a Pick assignee rule",
+  },
+  pickAssigneeRemoveLocale: {
+    defaultMessage: "Remove {locale}",
+    id: "zjC42pHmLh",
+    description: "Accessible name of the button removing a language from a Pick assignee rule",
+  },
+  setupChecklistTitle: {
+    defaultMessage: "Finish setting up",
+    id: "bUpxVj2Eqt",
+    description:
+      "Heading of the checklist of steps that still need settings before the workflow can be published",
+  },
+  setupChecklistHint: {
+    defaultMessage:
+      "{count, plural, one {One step needs a setting before you can publish.} other {# steps need settings before you can publish.}} Select one to set it.",
+    id: "7DSpENM0fR",
+    description: "Text under the Finish setting up heading of the workflow editor",
+  },
+  pickAssigneeWorkFromEarlier: {
+    defaultMessage: "Filled in by an earlier step",
+    id: "b7qe1P2XlR",
+    description:
+      "Pick assignee work details summary when a setting is filled in by an earlier step",
+  },
+  translationModelWorkspaceDefaultUnknown: {
+    defaultMessage: "Workspace default",
+    id: "LfFRM9ATj1",
+    description:
+      "The first option of the AI translate model picker when the person cannot see which model the workspace uses",
   },
 });

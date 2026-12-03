@@ -62,6 +62,11 @@ vi.mock("@/components/app-shell/store/use-app-shell-sidebar", () => ({
   useAppShellSidebar: vi.fn(),
 }));
 
+// Names for step cards come from the workspace's projects and members, which need a signed-in client.
+vi.mock("./visual-workflow-editor/visual-workflow-resource-options", () => ({
+  useVisualWorkflowResourceNames: () => ({ projectNames: new Map(), memberNames: new Map() }),
+}));
+
 // Stands in for the canvas, which needs a real browser: it holds the graph the page gave it,
 // renames it on request and reports unsaved changes the way the editor does.
 vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({

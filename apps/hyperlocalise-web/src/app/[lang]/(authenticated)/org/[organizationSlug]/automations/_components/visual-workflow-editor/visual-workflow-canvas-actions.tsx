@@ -27,6 +27,7 @@ export type VisualWorkflowInsertOnEdge = {
 };
 
 const NO_NODE_IDS: ReadonlySet<string> = new Set();
+const NO_NAMES: ReadonlyMap<string, string> = new Map();
 
 const VisualWorkflowCanvasActionsContext = createContext<{
   onAddFromNode: (from: VisualWorkflowAddFrom) => void;
@@ -35,6 +36,8 @@ const VisualWorkflowCanvasActionsContext = createContext<{
   freshNodeIds: ReadonlySet<string>;
   pointedNodeId: string | null;
   realNodeIds: ReadonlySet<string>;
+  projectNames: ReadonlyMap<string, string>;
+  memberNames: ReadonlyMap<string, string>;
 } | null>(null);
 
 export function VisualWorkflowCanvasActionsProvider({
@@ -44,6 +47,8 @@ export function VisualWorkflowCanvasActionsProvider({
   freshNodeIds = NO_NODE_IDS,
   pointedNodeId = null,
   realNodeIds = NO_NODE_IDS,
+  projectNames = NO_NAMES,
+  memberNames = NO_NAMES,
   children,
 }: {
   onAddFromNode: (from: VisualWorkflowAddFrom) => void;
@@ -56,6 +61,10 @@ export function VisualWorkflowCanvasActionsProvider({
   pointedNodeId?: string | null;
   /** The steps a test run runs for real instead of using their test data, which the canvas marks. */
   realNodeIds?: ReadonlySet<string>;
+  /** Project names by id, so a step's card names its project. */
+  projectNames?: ReadonlyMap<string, string>;
+  /** Member names by WorkOS user id, so a step's card names its people. */
+  memberNames?: ReadonlyMap<string, string>;
   children: ReactNode;
 }) {
   return (
@@ -67,6 +76,8 @@ export function VisualWorkflowCanvasActionsProvider({
         freshNodeIds,
         pointedNodeId,
         realNodeIds,
+        projectNames,
+        memberNames,
       }}
     >
       {children}
@@ -80,4 +91,14 @@ export function useVisualWorkflowCanvasActions() {
     throw new Error("Visual workflow canvas actions are unavailable");
   }
   return value;
+}
+
+/**
+ * Whether every step shows its data ports and every data wire is drawn. Off, only the selected
+ * step's ports and the wires that touch it show.
+ */
+export const VisualWorkflowWiringContext = createContext(false);
+
+export function useVisualWorkflowShowWiring() {
+  return useContext(VisualWorkflowWiringContext);
 }

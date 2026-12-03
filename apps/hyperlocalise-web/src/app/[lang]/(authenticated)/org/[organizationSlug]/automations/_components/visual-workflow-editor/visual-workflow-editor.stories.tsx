@@ -594,7 +594,7 @@ export const StepSettingsTabs: Story = {
     await expectSelectedTab("Outputs");
 
     // The issue is about a setting of the Slack step's own form.
-    await userEvent.click(canvas.getByText("channelId is required."));
+    await userEvent.click(canvas.getByText("Slack channel ID is required."));
     await expectSelectedTab("Configuration");
     await expect(await canvas.findByLabelText("Slack channel ID")).toHaveAttribute(
       "aria-invalid",
@@ -791,7 +791,7 @@ export const InvalidStep: Story = {
       '[data-slot="card"]',
     ) as HTMLElement;
     await expect(stepBandShadow(step)).toContain(stepBandColour(step, "--destructive"));
-    await expect(canvas.getByText("channelId is required.")).toBeInTheDocument();
+    await expect(canvas.getByText("Slack channel ID is required.")).toBeInTheDocument();
     // One broken step needs no arrows.
     await expect(canvas.queryByRole("button", { name: "Next issue" })).not.toBeInTheDocument();
 

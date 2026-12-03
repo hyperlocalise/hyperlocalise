@@ -12,6 +12,7 @@
  */
 import type { Edge, Node } from "@xyflow/react";
 
+import type { LlmProvider } from "@/lib/database/types";
 import type { EmailProviderSlug } from "@/lib/email/constants";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 
@@ -144,6 +145,9 @@ export type VisualArrayTransformOperation = "filter" | "map" | "reduce" | "find"
  * How Pick assignee chooses among the people of the matched rule: the first one listed, each in
  * turn across runs, or whoever has the fewest open jobs.
  */
+/** A model of a provider the workspace has its own key for, such as Anthropic's claude-sonnet-5. */
+export type VisualTranslationModel = { provider: LlmProvider; id: string };
+
 export type VisualAssignmentStrategy = "first" | "round_robin" | "least_busy";
 
 export type VisualAssigneeSource = "workspace" | "crowdin";
@@ -316,6 +320,8 @@ export type VisualNodeConfig =
       /** Comma-separated locales; empty means every target locale of the project. */
       targetLocales: string;
       useTranslationMemory?: boolean;
+      /** The model to translate with, from a provider the workspace has a key for; unset uses the workspace default. */
+      model?: VisualTranslationModel;
       onError?: VisualNodeErrorBehavior;
     }
   | {

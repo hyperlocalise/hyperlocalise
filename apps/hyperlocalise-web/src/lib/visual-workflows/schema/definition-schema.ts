@@ -20,6 +20,7 @@ import {
 
 import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
+import { isSupportedModelForProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
 import { translationQaCheckTypes } from "@/lib/qa/types";
 import {
   JOB_CHANGE_EVENT_TYPES,
@@ -39,6 +40,14 @@ const visualKeyValuePairSchema = z.object({
 });
 
 const visualNodeErrorBehaviorSchema = z.enum(["stop", "continue", "branch"]);
+
+/** A model the translation runs with; only models the provider's catalogue lists are accepted. */
+const visualTranslationModelSchema = z
+  .object({ provider: llmProviderSchema, id: z.string().trim().min(1).max(128) })
+  .refine((model) => isSupportedModelForProvider(model.provider, model.id), {
+    message: "unsupported_model",
+    path: ["id"],
+  });
 
 const visualTargetLocalesSchema = z.string().trim().max(2000);
 const visualIdListSchema = z.string().trim().max(2000);
@@ -429,6 +438,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
     useTranslationMemory: z.boolean().optional(),
+    model: visualTranslationModelSchema.optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({

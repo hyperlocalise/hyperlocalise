@@ -117,7 +117,7 @@ import { VisualWorkflowConfigPanel, type StepSettingsTab } from "./visual-workfl
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
 import { VisualWorkflowEditorPanel } from "./visual-workflow-editor-panel";
 import { VisualWorkflowExecutionsPanel } from "./visual-workflow-executions-panel";
-import { VisualWorkflowIssueList } from "./visual-workflow-issue-list";
+import { VisualWorkflowSetupChecklist } from "./visual-workflow-issue-list";
 import {
   VisualWorkflowRealTestDialog,
   type RealTestStep,
@@ -170,6 +170,8 @@ export function VisualWorkflowEditor({
   assistantEnabled = false,
   assistantApi,
   projectName = null,
+  projectNames,
+  memberNames,
 }: {
   initialNodes?: VisualWorkflowRfNode[];
   initialEdges?: VisualWorkflowRfEdge[];
@@ -207,6 +209,10 @@ export function VisualWorkflowEditor({
   projectName?: string | null;
   /** The assistant's calls, in place of the server's, for stories. Must not change. */
   assistantApi?: AutomationAssistantApi;
+  /** Project names by id, so step cards name their project. */
+  projectNames?: ReadonlyMap<string, string>;
+  /** Member names by WorkOS user id, so step cards name their people. */
+  memberNames?: ReadonlyMap<string, string>;
 }) {
   // Each step's test data and test run choices; kept out of the steps, so editing them is no undo
   // step. They are saved with the draft.
@@ -1375,6 +1381,8 @@ export function VisualWorkflowEditor({
               freshNodeIds={freshNodeIds}
               pointedNodeId={pointedNodeId}
               realNodeIds={realNodeIds}
+              projectNames={projectNames}
+              memberNames={memberNames}
             >
               <VisualWorkflowCanvas
                 nodes={nodes}
@@ -1523,15 +1531,14 @@ export function VisualWorkflowEditor({
                 />
               ) : (
                 <>
-                  <VisualWorkflowNodePicker
-                    disableTriggers={hasTrigger || addFrom !== null}
-                    onPick={addNode}
-                  />
-                  <VisualWorkflowIssueList
+                  <VisualWorkflowSetupChecklist
                     issues={issues}
                     nodes={nodes}
                     onSelectNode={selectNode}
-                    onShowNode={showNode}
+                  />
+                  <VisualWorkflowNodePicker
+                    disableTriggers={hasTrigger || addFrom !== null}
+                    onPick={addNode}
                   />
                 </>
               )}
