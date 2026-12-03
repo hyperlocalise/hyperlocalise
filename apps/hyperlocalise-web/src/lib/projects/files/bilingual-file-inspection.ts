@@ -80,6 +80,45 @@ export function inspectBilingualXliff(text: string): BilingualFileSummary | null
   return { format: "xliff", sourceLocale, totalUnits, targets };
 }
 
+const XML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+function decodeXmlAttribute(value: string) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (entity, body: string) => {
+    if (body.startsWith("#x") || body.startsWith("#X")) {
+      return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
+    }
+    if (body.startsWith("#")) return String.fromCodePoint(Number.parseInt(body.slice(1), 10));
+    return XML_ENTITIES[body] ?? entity;
+  });
+}
+
+function readDecodedAttribute(tag: string, name: string) {
+  const value = readAttribute(tag, name);
+  return value ? decodeXmlAttribute(value).trim() || null : null;
+}
+
+/**
+ * Maps each XLIFF unit's `id` to its `name` (XLIFF 2.x) or `resname` (1.2) when both are set
+ * and differ. Units are read by `id`, but tools such as Crowdin write their own ids there and
+ * keep the source key in `name`, so an import tries the name when the id is not a source key.
+ */
+export function xliffUnitKeyAliases(text: string): Record<string, string> {
+  const aliases: Record<string, string> = {};
+  for (const match of text.matchAll(/<(?:[\w.-]+:)?(?:unit|trans-unit)\b[^>]*>/gi)) {
+    const tag = match[0];
+    const id = readDecodedAttribute(tag, "id");
+    const alias = readDecodedAttribute(tag, "name") ?? readDecodedAttribute(tag, "resname");
+    if (id && alias && alias !== id && !(id in aliases)) aliases[id] = alias;
+  }
+  return aliases;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

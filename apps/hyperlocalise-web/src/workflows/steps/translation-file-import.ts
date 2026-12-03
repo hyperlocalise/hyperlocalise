@@ -58,6 +58,7 @@ export async function importTranslationsFromEntriesStep(input: {
   actorUserId?: string | null;
   branchName?: string | null;
   status?: "approved" | "needs_review";
+  keyAliases?: Record<string, string>;
 }) {
   "use step";
   const { importApprovedProjectTranslationsFromEntries } =
@@ -71,7 +72,23 @@ export async function importTranslationsFromEntriesStep(input: {
     actorUserId: input.actorUserId ?? null,
     branchName: input.branchName,
     status: input.status,
+    keyAliases: input.keyAliases,
   });
+}
+
+/**
+ * Reads an uploaded XLIFF file's unit `id` to `name`/`resname` pairs, so units whose ids are a
+ * translation tool's own (such as Crowdin's) still match the source keys their names carry.
+ */
+export async function readXliffUnitKeyAliasesStep(input: {
+  organizationId: string;
+  storedFileId: string;
+}): Promise<Record<string, string>> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { xliffUnitKeyAliases } = await import("@/lib/projects/files/bilingual-file-inspection");
+  const content = await getStoredFileContentStep(input.storedFileId, input.organizationId);
+  return xliffUnitKeyAliases(Buffer.from(content).toString("utf8"));
 }
 
 export async function getSourceIngestReadinessStep(input: {
