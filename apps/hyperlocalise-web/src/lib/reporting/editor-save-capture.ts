@@ -203,7 +203,10 @@ async function listLateApprovals(organizationId: string, cutoff: Date): Promise<
     join reporting_capture_cursors c on c.organization_id = e.organization_id
     join project_translation_keys k
       on k.organization_id = e.organization_id
-      and k.id::text = lower(e.target_id)
+      -- Casts the event's id, not the key's, so the join uses the key index; the case keeps a
+      -- non-uuid id from failing the cast before the filter below drops it.
+      and k.id = case when e.target_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        then e.target_id::uuid end
     where e.organization_id = ${organizationId}
       and e.event_type = 'string_segment_approved'
       and e.created_at >= greatest(c.started_at, ${new Date(cutoff.getTime() - LATE_APPROVAL_LOOKBACK_MS)}::timestamptz)

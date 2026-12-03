@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
 
@@ -48,12 +48,6 @@ export const projectContentEditorStringOverlays = pgTable(
       table.sourcePath,
       table.externalResourceId,
       table.externalStringId,
-    ),
-    index("idx_project_cat_string_overlays_file").on(
-      table.organizationId,
-      table.projectId,
-      table.sourcePath,
-      table.externalResourceId,
     ),
   ],
 );

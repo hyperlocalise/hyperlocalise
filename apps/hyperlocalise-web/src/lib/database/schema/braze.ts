@@ -43,7 +43,6 @@ export const brazeConnectionSettings = pgTable(
       table.organizationId,
       table.workosUserId,
     ),
-    index("idx_braze_connection_settings_org").on(table.organizationId),
   ],
 );
 

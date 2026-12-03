@@ -155,6 +155,7 @@ export const workspaceAutomationRuns = pgTable(
       table.createdAt,
     ),
     index("idx_workspace_automation_runs_org_status").on(table.organizationId, table.status),
+    index("idx_workspace_automation_runs_org_created").on(table.organizationId, table.createdAt),
     uniqueIndex("idx_workspace_automation_runs_idempotency_key")
       .on(table.organizationId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} IS NOT NULL`),

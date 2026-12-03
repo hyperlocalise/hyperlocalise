@@ -121,7 +121,6 @@ export const localisationAuditLeads = pgTable(
   },
   (table) => [
     uniqueIndex("uq_localisation_audit_leads_audit_email").on(table.auditId, table.email),
-    index("idx_localisation_audit_leads_audit").on(table.auditId),
     index("idx_localisation_audit_leads_token_hash").on(table.tokenHash),
     index("idx_localisation_audit_leads_delivery_status").on(table.deliveryStatus),
   ],

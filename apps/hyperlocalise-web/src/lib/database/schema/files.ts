@@ -297,11 +297,6 @@ export const externalTmsFiles = pgTable(
       table.projectId,
       table.sourcePath,
     ),
-    index("idx_external_tms_files_provider_project").on(
-      table.organizationId,
-      table.providerKind,
-      table.externalProjectId,
-    ),
     index("idx_external_tms_files_stored_file").on(table.storedFileId),
     index("idx_external_tms_files_sync_state").on(table.syncState),
   ],

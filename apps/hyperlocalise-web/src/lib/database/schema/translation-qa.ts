@@ -228,8 +228,13 @@ export const translationQaFindings = pgTable(
   (table) => [
     index("idx_translation_qa_findings_key").on(table.translationKeyId),
     index("idx_translation_qa_findings_translation").on(table.translationId),
-    index("idx_translation_qa_findings_run").on(table.runId),
-    index("idx_translation_qa_findings_run_locale").on(table.runId, table.targetLocale),
+    // Also serves the findings list's order within a run, and lookups by run alone.
+    index("idx_translation_qa_findings_run_locale").on(
+      table.runId,
+      table.targetLocale,
+      table.key,
+      table.id,
+    ),
     index("idx_translation_qa_findings_run_check").on(table.runId, table.checkType),
     // A scan's finalize step matches its own findings to earlier runs' by segment and check.
     // These keep each match an index lookup instead of a scan of the project's history.
@@ -296,5 +301,7 @@ export const translationQualityEstimates = pgTable(
       table.projectId,
       table.targetLocale,
     ),
+    // Cascade when a key is deleted.
+    index("idx_translation_quality_estimates_translation_key").on(table.translationKeyId),
   ],
 );

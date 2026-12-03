@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations } from "./organizations";
 
@@ -40,6 +40,5 @@ export const customerIoConnectionSettings = pgTable(
       table.organizationId,
       table.workosUserId,
     ),
-    index("idx_customer_io_connection_settings_org").on(table.organizationId),
   ],
 );

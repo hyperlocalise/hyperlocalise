@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
 
@@ -47,11 +47,6 @@ export const projectFileStringRepositoryContexts = pgTable(
       table.sourcePath,
       table.stringKey,
       table.repositoryFullName,
-    ),
-    index("idx_project_file_string_repository_contexts_file").on(
-      table.organizationId,
-      table.projectId,
-      table.sourcePath,
     ),
     check(
       "project_file_string_repository_contexts_summary_length_check",

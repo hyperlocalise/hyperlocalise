@@ -147,11 +147,6 @@ export const glossaries = pgTable(
     index("idx_glossaries_created_by_user_id").on(table.createdByUserId),
     index("idx_glossaries_team_id").on(table.teamId),
     index("idx_glossaries_sync_state").on(table.syncState),
-    index("idx_glossaries_external_provider").on(
-      table.organizationId,
-      table.externalProviderKind,
-      table.externalProjectId,
-    ),
     check(
       "glossaries_team_control_is_native",
       sql`${table.controlLevel} <> 'team' OR ${table.source} = 'native'`,
@@ -344,7 +339,6 @@ export const glossaryTerms = pgTable(
         sql`${table.conceptId} is not null and ${table.locale} is not null and ${table.term} is not null`,
       ),
     index("idx_glossary_terms_glossary_created_at").on(table.glossaryId, table.createdAt),
-    index("idx_glossary_terms_concept_id").on(table.conceptId),
     index("idx_glossary_terms_concept_locale").on(table.conceptId, table.locale),
     index("idx_glossary_terms_glossary_updated_at_id").on(
       table.glossaryId,
@@ -442,11 +436,6 @@ export const memories = pgTable(
     index("idx_memories_org_created_at").on(table.organizationId, table.createdAt),
     index("idx_memories_created_by_user_id").on(table.createdByUserId),
     index("idx_memories_sync_state").on(table.syncState),
-    index("idx_memories_external_provider").on(
-      table.organizationId,
-      table.externalProviderKind,
-      table.externalProjectId,
-    ),
   ],
 );
 
@@ -640,13 +629,14 @@ export const memoryEntries = pgTable(
       table.normalizedSourceText,
     ),
     uniqueIndex("memory_entries_memory_external_key").on(table.memoryId, table.externalKey),
-    index("idx_memory_entries_memory_locale_pair").on(
-      table.memoryId,
-      table.sourceLocale,
-      table.targetLocale,
-    ),
     index("idx_memory_entries_external_key").on(table.externalKey),
-    index("idx_memory_entries_search_vector").using("gin", table.searchVector),
+    // Every fuzzy lookup is scoped to the attached memories; leading with memory_id keeps a
+    // common word from matching every workspace's entries before that filter applies.
+    index("idx_memory_entries_memory_search_vector").using(
+      "gin",
+      table.memoryId,
+      table.searchVector,
+    ),
     index("idx_memory_entries_management_search_vector").using("gin", table.managementSearchVector),
     index("idx_memory_entries_memory_created_at_id").on(table.memoryId, table.createdAt, table.id),
     index("idx_memory_entries_memory_updated_at_id").on(table.memoryId, table.updatedAt, table.id),
