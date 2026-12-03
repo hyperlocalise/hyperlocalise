@@ -230,13 +230,18 @@ function clippingAncestorBox(node: SceneNode): Rect | null {
   return null;
 }
 
-function fitIssueFor(node: TextNode, link: FigmaKeyLink): TextFitIssue | null {
-  const overflow = detectTextOverflow({
+/** True when the rendered text spills out of its box or a clipping frame. */
+export function textOverflows(node: TextNode): boolean {
+  return detectTextOverflow({
     textAutoResize: node.textAutoResize,
     box: node.absoluteBoundingBox,
     render: node.absoluteRenderBounds,
     clip: clippingAncestorBox(node),
   });
+}
+
+function fitIssueFor(node: TextNode, link: FigmaKeyLink): TextFitIssue | null {
+  const overflow = textOverflows(node);
   const overLimit = exceedsCharacterLimit(node.characters, link.maxLength);
   if (!overflow && !overLimit) {
     return null;
@@ -326,9 +331,25 @@ export async function selectNodes(nodeIds: string[]): Promise<number> {
       nodes.push(node as SceneNode);
     }
   }
-  if (nodes.length > 0) {
-    figma.currentPage.selection = nodes;
-    figma.viewport.scrollAndZoomIntoView(nodes);
+  const first = nodes[0];
+  if (!first) {
+    return 0;
   }
-  return nodes.length;
+  // Layers may live on another page, for example a language copy; select them there.
+  const page = pageOf(first);
+  if (page && page.id !== figma.currentPage.id) {
+    await figma.setCurrentPageAsync(page);
+  }
+  const onPage = nodes.filter((node) => pageOf(node)?.id === figma.currentPage.id);
+  figma.currentPage.selection = onPage;
+  figma.viewport.scrollAndZoomIntoView(onPage);
+  return onPage.length;
+}
+
+function pageOf(node: BaseNode): PageNode | null {
+  let current: BaseNode | null = node;
+  while (current && current.type !== "PAGE") {
+    current = current.parent;
+  }
+  return current?.type === "PAGE" ? current : null;
 }

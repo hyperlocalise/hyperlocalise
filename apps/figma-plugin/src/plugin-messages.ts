@@ -43,7 +43,13 @@ export type PluginSettings = {
   preserveFormatting: boolean;
   lastJobId: string | null;
   appliedLocaleByPage: Record<string, string>;
+  /** Where Apply writes translations: a copy of each page per language, or the originals. */
+  applyTarget: ApplyTarget;
+  /** Languages Apply writes in one run when applying to copies. */
+  applyLocales: string[];
 };
+
+export type ApplyTarget = "copies" | "originals";
 
 export type FigmaPageJob = {
   jobId: string;
@@ -89,6 +95,10 @@ export type UiToSandboxMessage =
   | { type: "design-select-nodes"; nodeIds: string[] }
   | { type: "design-file-link-set"; url: string }
   | { type: "resize-ui"; height: number }
+  /** Builds (or rebuilds) the language copy of a page from the original. */
+  | { type: "locale-copy"; pageId: string; locale: string; localeLabel: string }
+  /** Plugin iframes cannot open windows; the sandbox opens the URL in the browser. */
+  | { type: "open-external"; url: string }
   | { type: "cancel" };
 
 export type SandboxToUiMessage =
@@ -107,8 +117,15 @@ export type SandboxToUiMessage =
       binding: FigmaPageJobBinding | null;
     }
   | { type: "binding-loaded"; pageId: string; binding: FigmaPageJobBinding | null }
-  | { type: "extracted"; segments: FigmaSegment[]; file: FigmaFileInfo }
-  | { type: "applied"; count: number }
+  | {
+      type: "extracted";
+      segments: FigmaSegment[];
+      file: FigmaFileInfo;
+      /** "selection" when only the selected layers on the page were read. */
+      scope: "selection" | "page";
+    }
+  | { type: "applied"; count: number; overflowNodeIds: string[] }
+  | { type: "locale-copy-ready"; pageId: string; copyPageId: string; copyPageName: string }
   | {
       type: "design-scanned";
       nodes: DesignTextNode[];

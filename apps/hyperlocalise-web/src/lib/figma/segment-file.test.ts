@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  buildFigmaFileFolderName,
   buildFigmaPageFileName,
   buildFigmaPageSourcePath,
   buildFigmaSourcePath,
@@ -38,7 +39,22 @@ describe("figma segment file", () => {
         pageName: "Home",
         pageId: "12:34",
       }),
-    ).toBe("figma/files/abc123/home-12-34.json");
+    ).toBe("figma/files/portfolio-template-edit-portfolio-export-abc123/home-12-34.json");
+  });
+
+  it("names the file folder after the Figma file with a short key suffix", () => {
+    expect(
+      buildFigmaFileFolderName({ fileKey: "local-mx7ar6my-e0ezstb7", fileName: "Checkout flow" }),
+    ).toBe("checkout-flow-e0ezstb7");
+    expect(
+      buildFigmaFileFolderName({ fileKey: "AbCdEf123456GhIjKl", fileName: "Mobile app / v2" }),
+    ).toBe("mobile-app-v2-56GhIjKl");
+  });
+
+  it("keeps the file key folder when the file name is missing or unreadable", () => {
+    expect(buildFigmaFileFolderName({ fileKey: "abc123" })).toBe("abc123");
+    expect(buildFigmaFileFolderName({ fileKey: "abc123", fileName: "  " })).toBe("abc123");
+    expect(buildFigmaFileFolderName({ fileKey: "abc123", fileName: "日本語" })).toBe("abc123");
   });
 
   it("normalizes line-separator whitespace in stored segment text", () => {

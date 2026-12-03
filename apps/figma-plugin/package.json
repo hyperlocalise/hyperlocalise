@@ -12,6 +12,7 @@
   "dependencies": {
     "@create-figma-plugin/ui": "4.0.3",
     "@create-figma-plugin/utilities": "4.0.3",
+    "@preact/signals": "2.11.4",
     "preact": "11.2.0"
   },
   "devDependencies": {

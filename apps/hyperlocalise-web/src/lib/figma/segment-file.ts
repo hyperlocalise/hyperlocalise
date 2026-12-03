@@ -97,13 +97,38 @@ export function buildFigmaPageFileName(input: { pageId: string; pageName?: strin
   return `${pageSlug}-${sanitizeFigmaId(input.pageId)}.json`;
 }
 
+const FIGMA_FILE_SLUG_MAX_LENGTH = 48;
+const FIGMA_FILE_KEY_SUFFIX_LENGTH = 8;
+
+/** Tail of the file key, so two Figma files with the same name keep separate folders. */
+function figmaFileKeySuffix(fileKey: string): string {
+  const alphanumeric = fileKey.replace(/^local-/, "").replace(/[^A-Za-z0-9]+/g, "");
+  return alphanumeric.slice(-FIGMA_FILE_KEY_SUFFIX_LENGTH);
+}
+
+/**
+ * Folder for one Figma file: `checkout-flow-e0ezstb7` when the file name is known, so people
+ * can tell uploads apart. Lookups use the `figmaFileKey` metadata, never this path.
+ */
+export function buildFigmaFileFolderName(input: { fileKey: string; fileName?: string }): string {
+  const fileSlug = slugifyFigmaName(input.fileName, "")
+    .slice(0, FIGMA_FILE_SLUG_MAX_LENGTH)
+    .replace(/-+$/, "");
+  const suffix = figmaFileKeySuffix(input.fileKey);
+  if (!input.fileName?.trim() || fileSlug === "untitled" || !suffix) {
+    return sanitizeFigmaPathSegment(input.fileKey);
+  }
+  return `${fileSlug}-${suffix}`;
+}
+
 export function buildFigmaPageSourcePath(input: {
   fileKey: string;
   pageId: string;
   fileName?: string;
   pageName?: string;
 }): string {
-  return `figma/files/${sanitizeFigmaPathSegment(input.fileKey)}/${buildFigmaPageFileName({
+  const folder = buildFigmaFileFolderName({ fileKey: input.fileKey, fileName: input.fileName });
+  return `figma/files/${folder}/${buildFigmaPageFileName({
     pageName: input.pageName,
     pageId: input.pageId,
   })}`;
