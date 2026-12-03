@@ -4572,7 +4572,7 @@
     "defaultMessage": "Tích hợp"
   },
   "3aG6RMsKle": {
-    "defaultMessage": "{date} : {count}"
+    "defaultMessage": "{date}: {count}"
   },
   "3aTLgL6EAQ": {
     "defaultMessage": "Tiêu đề hero · Tối đa 2 dòng trên máy tính bảng"
@@ -28350,7 +28350,7 @@
     "defaultMessage": "Tạo các trường đối tượng"
   },
   "XmHitYF7Or": {
-    "defaultMessage": "{filter} : {value}"
+    "defaultMessage": "{filter}: {value}"
   },
   "XmSNeryetr": {
     "defaultMessage": "Độ chính xác"
@@ -35505,7 +35505,7 @@
     "defaultMessage": "Sao chép"
   },
   "gSGjmPxLZ8": {
-    "defaultMessage": "{planName} : {priceLabel}"
+    "defaultMessage": "{planName}: {priceLabel}"
   },
   "gSVYd4jPtI": {
     "defaultMessage": "file"
@@ -44061,7 +44061,7 @@
     "defaultMessage": "Hoạt động"
   },
   "r0PXBuEaOF": {
-    "defaultMessage": "{label} : {value}"
+    "defaultMessage": "{label}: {value}"
   },
   "r0YvO5Z1tm": {
     "defaultMessage": "Tài khoản GitLab.com của riêng bạn, dùng cho trò chuyện và các tính năng tự động hóa bạn tạo. Để đồng bộ hóa tệp, hãy kết nối GitLab với không gian làm việc ở trên."
@@ -48477,7 +48477,7 @@
     "defaultMessage": "Theo quốc gia, ngôn ngữ hoặc cả hai, với các quy tắc mà nhóm của bạn có thể đọc. Bạn có thể bắt đầu với một thị trường rồi mở rộng thêm khi có kết quả."
   },
   "wRNSisg87G": {
-    "defaultMessage": "{title} : {values}"
+    "defaultMessage": "{title}: {values}"
   },
   "wRbiydtdN8": {
     "defaultMessage": "Đã tạo bộ nhớ dịch"
@@ -49710,7 +49710,7 @@
     "defaultMessage": "Không có mục nào trong hộp thư đến khớp trên trang này."
   },
   "xuKFsgkvM/": {
-    "defaultMessage": "{dimension} : {value}"
+    "defaultMessage": "{dimension}: {value}"
   },
   "xunumski1w": {
     "defaultMessage": "Dự án"

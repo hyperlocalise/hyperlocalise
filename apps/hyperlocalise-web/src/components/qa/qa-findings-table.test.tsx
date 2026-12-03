@@ -26,8 +26,14 @@ const { explain } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({
+    href,
+    children,
+    ...props
+  }: { href: string; children: ReactNode } & Record<string, unknown>) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -162,12 +168,14 @@ describe("QaFindingsTable grouping", () => {
 
     const toggle = screen.getByRole("button", { name: "Show or hide Spelling findings" });
     expect(screen.getByText("only.key")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show or hide details for only.key" }));
+    expect(screen.getAllByRole("button", { name: "Fix in editor" }).length).toBeGreaterThan(0);
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("only.key")).not.toBeInTheDocument();
   });
 
-  it("titles a file segment by file name and shows code instead of placeholder tokens", () => {
+  it("shows a segment's file name and key, and code instead of placeholder tokens", () => {
     renderTable([
       finding({
         checkType: "format",
@@ -178,7 +186,7 @@ describe("QaFindingsTable grouping", () => {
       }),
     ]);
 
-    expect(screen.getByText("website-audit.md")).toBeInTheDocument();
+    expect(screen.getAllByText("website-audit.md").length).toBeGreaterThan(0);
     expect(screen.getByText("md.Paragraph[11]/line[0]")).toBeInTheDocument();
     expect(screen.getByText('Declare it, for example `<html lang="fr-FR">`.')).toBeInTheDocument();
     expect(screen.queryByText(/HLMDPH/)).not.toBeInTheDocument();
@@ -227,6 +235,9 @@ describe("QaFindingsTable guideline explain", () => {
       </QueryClientProvider>,
     );
 
+    for (const toggle of screen.getAllByRole("button", { name: /^Show or hide details for / })) {
+      await user.click(toggle);
+    }
     const button = screen.getByRole("button", { name: "Explain" });
     await user.click(button);
     expect(explain).toHaveBeenCalledTimes(1);
