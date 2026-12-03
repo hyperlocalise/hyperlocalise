@@ -19,7 +19,8 @@ import (
 // its handler resolves the actor with resolveOrganizationActorAllowingVendorIf, and each handler
 // that does must limit a vendor to the post-edit and proofread tasks on a file that they own:
 // the job list and the task's page for open and waiting tasks, the editor for open tasks only,
-// in the task's file and languages. Within those, their role decides what they may do.
+// in the task's file and languages, and Inbox notifications about tasks they own
+// (notificationAccessSQL in notifications.go). Within those, their role decides what they may do.
 //
 // A vendor team's manager also sees the tasks given to that team, and hands each one to a person
 // in the team (managedTeamTaskSQL).

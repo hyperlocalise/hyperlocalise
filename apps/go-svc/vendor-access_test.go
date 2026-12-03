@@ -812,7 +812,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		return out
 	}
 
-	require.Equal(t, []string{"editor-cat.go", "member.go", "organization-actor.go", "project.go"}, keys(callers),
+	require.Equal(t, []string{"editor-cat.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
 		"only these resolve an actor that may be a vendor; each must then limit a vendor to their own tasks")
 	require.Equal(t, []string{
 		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
