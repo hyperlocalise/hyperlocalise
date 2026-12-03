@@ -1,0 +1,259 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+
+/** Formats that carry translations next to their source text. */
+export type BilingualFileFormat = "xliff" | "xcstrings";
+
+/** One target locale a file carries, as the file writes it. */
+export type BilingualFileTarget = {
+  /** Null when an XLIFF file has translations but names no target locale. */
+  locale: string | null;
+  /** Units with translated text in this locale. */
+  translatedUnits: number;
+};
+
+/** What a bilingual or multilingual file says about itself, read before it is uploaded. */
+export type BilingualFileSummary = {
+  format: BilingualFileFormat;
+  sourceLocale: string | null;
+  /** Translation units (XLIFF) or strings (xcstrings). */
+  totalUnits: number;
+  /** XLIFF carries one target; a String Catalog can carry many. */
+  targets: BilingualFileTarget[];
+};
+
+const XLIFF_EXTENSIONS = new Set(["xlf", "xliff", "xlif"]);
+/** Larger files are not read in the browser; they upload without the bilingual option. */
+const MAX_INSPECTED_FILE_BYTES = 20 * 1024 * 1024;
+
+function extensionOf(filename: string) {
+  const dot = filename.lastIndexOf(".");
+  return dot === -1 ? "" : filename.slice(dot + 1).toLowerCase();
+}
+
+export function isXliffFilename(filename: string) {
+  return XLIFF_EXTENSIONS.has(extensionOf(filename));
+}
+
+function readAttribute(tag: string | undefined, name: string) {
+  if (!tag) return null;
+  const match = new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`).exec(tag);
+  const value = match?.[2]?.trim();
+  return value ? value : null;
+}
+
+/**
+ * Reads the locales and how many units are translated from XLIFF 1.2 or 2.x text. Returns null
+ * when the text is not XLIFF. Reads tags only, so it stays cheap on large files.
+ */
+export function inspectBilingualXliff(text: string): BilingualFileSummary | null {
+  const root = /<xliff\b[^>]*>/i.exec(text)?.[0];
+  if (!root) return null;
+
+  // XLIFF 1.2 names locales on each <file>; 2.x names them on the root.
+  const fileTag = /<file\b[^>]*>/i.exec(text)?.[0];
+  const sourceLocale = readAttribute(root, "srcLang") ?? readAttribute(fileTag, "source-language");
+  const targetLocale = readAttribute(root, "trgLang") ?? readAttribute(fileTag, "target-language");
+
+  const totalUnits = text.match(/<source\b[^>]*>/gi)?.length ?? 0;
+  let translatedUnits = 0;
+  // A self-closing <target/> is tried first so it never runs on into the next unit's target.
+  for (const match of text.matchAll(/<target\b[^>]*\/>|<target\b[^>]*>([\s\S]*?)<\/target>/gi)) {
+    const inner = match[1];
+    if (inner === undefined) continue;
+    // Inline codes alone (a placeholder with no words) still count as a translation.
+    if (inner.replace(/<[^>]+>/g, "").trim() || /<[^>]+>/.test(inner)) translatedUnits += 1;
+  }
+
+  const targets =
+    targetLocale || translatedUnits > 0 ? [{ locale: targetLocale, translatedUnits }] : [];
+  return { format: "xliff", sourceLocale, totalUnits, targets };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** A String Catalog localization has text in its string unit or in any of its variations. */
+function hasXcstringsValue(localization: unknown): boolean {
+  if (!isRecord(localization)) return false;
+  const unit = localization.stringUnit;
+  if (isRecord(unit) && typeof unit.value === "string" && unit.value.trim()) return true;
+  const variations = localization.variations;
+  if (!isRecord(variations)) return false;
+  return Object.values(variations).some(
+    (options) => isRecord(options) && Object.values(options).some(hasXcstringsValue),
+  );
+}
+
+/**
+ * Reads an Apple String Catalog: its source language, how many strings it holds and how many
+ * each other locale translates. Returns null when the text is not a String Catalog.
+ */
+export function inspectXcstrings(text: string): BilingualFileSummary | null {
+  let catalog: unknown;
+  try {
+    catalog = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(catalog) || !isRecord(catalog.strings)) return null;
+
+  const sourceLocale =
+    typeof catalog.sourceLanguage === "string" && catalog.sourceLanguage.trim()
+      ? catalog.sourceLanguage.trim()
+      : null;
+  const translated = new Map<string, number>();
+  let totalUnits = 0;
+  for (const entry of Object.values(catalog.strings)) {
+    if (!isRecord(entry) || entry.shouldTranslate === false) continue;
+    totalUnits += 1;
+    if (!isRecord(entry.localizations)) continue;
+    for (const [locale, localization] of Object.entries(entry.localizations)) {
+      if (locale === sourceLocale) continue;
+      translated.set(
+        locale,
+        (translated.get(locale) ?? 0) + (hasXcstringsValue(localization) ? 1 : 0),
+      );
+    }
+  }
+
+  const targets = [...translated.entries()]
+    .toSorted(([left], [right]) => left.localeCompare(right))
+    .map(([locale, translatedUnits]) => ({ locale, translatedUnits }));
+  return { format: "xcstrings", sourceLocale, totalUnits, targets };
+}
+
+export function isXcstringsFilename(filename: string) {
+  return extensionOf(filename) === "xcstrings";
+}
+
+/**
+ * Reads a picked XLIFF or String Catalog file's locales and unit counts. Null for other files
+ * and for files too large to read here.
+ */
+export async function inspectTranslationFile(file: File): Promise<BilingualFileSummary | null> {
+  if (file.size > MAX_INSPECTED_FILE_BYTES) return null;
+  if (isXliffFilename(file.name)) return inspectBilingualXliff(await file.text());
+  if (isXcstringsFilename(file.name)) return inspectXcstrings(await file.text());
+  return null;
+}
+
+/**
+ * Reads a picked file and reports it when it already carries translations: an XLIFF file with
+ * filled targets, or a String Catalog with another locale. Anything else gives null.
+ */
+export async function inspectBilingualFile(file: File): Promise<BilingualFileSummary | null> {
+  const summary = await inspectTranslationFile(file);
+  if (!summary?.targets.some((target) => target.translatedUnits > 0)) return null;
+  return summary;
+}
+
+/**
+ * Says whether a translated file can import into a source file: the same format, or XLIFF,
+ * whose unit ids name the source keys whatever the source format is.
+ */
+export function isTranslationFileCompatible(filename: string, sourcePath: string) {
+  return isXliffFilename(filename) || extensionFamily(filename) === extensionFamily(sourcePath);
+}
+
+function normalizeLocale(locale: string) {
+  return locale.trim().replace(/_/g, "-").toLowerCase();
+}
+
+/**
+ * Finds the project target locale a file's locale names: an exact match ignoring case and
+ * `_`/`-`, or, for a bare language such as `fr`, the only target locale in that language.
+ */
+export function matchProjectLocale(
+  locale: string | null | undefined,
+  targetLocales: readonly string[],
+): string | null {
+  if (!locale?.trim()) return null;
+  const wanted = normalizeLocale(locale);
+  const exact = targetLocales.find((target) => normalizeLocale(target) === wanted);
+  if (exact) return exact;
+  if (wanted.includes("-")) {
+    // `fr-FR` fits a project that translates into plain `fr`, never into another region.
+    const language = wanted.split("-")[0];
+    return targetLocales.find((target) => normalizeLocale(target) === language) ?? null;
+  }
+  const sameLanguage = targetLocales.filter(
+    (target) => normalizeLocale(target).split("-")[0] === wanted,
+  );
+  return sameLanguage.length === 1 ? (sameLanguage[0] ?? null) : null;
+}
+
+function basenameOf(path: string) {
+  const normalized = path.replace(/\\/g, "/");
+  return normalized.slice(normalized.lastIndexOf("/") + 1);
+}
+
+function stemOf(filename: string) {
+  const dot = filename.lastIndexOf(".");
+  return (dot === -1 ? filename : filename.slice(0, dot)).toLowerCase();
+}
+
+/** Translated workbooks may come back as .xlsx for an .xls source. */
+function extensionFamily(filename: string) {
+  const extension = extensionOf(filename);
+  if (extension === "xls") return "xlsx";
+  if (extension === "yml") return "yaml";
+  if (extension === "htm") return "html";
+  if (XLIFF_EXTENSIONS.has(extension)) return "xliff";
+  return extension;
+}
+
+function localeTokens(locale: string | null | undefined) {
+  if (!locale?.trim()) return [];
+  const normalized = normalizeLocale(locale);
+  const language = normalized.split("-")[0] ?? normalized;
+  return [...new Set([normalized, normalized.replace(/-/g, "_"), language])];
+}
+
+/** Removes a locale written before or after the name, as in `fr.app`, `app.fr-FR` or `app_fr`. */
+function stripLocale(stem: string, tokens: readonly string[]) {
+  for (const token of tokens.toSorted((left, right) => right.length - left.length)) {
+    for (const separator of [".", "_", "-"]) {
+      if (stem.endsWith(`${separator}${token}`)) return stem.slice(0, -token.length - 1);
+      if (stem.startsWith(`${token}${separator}`)) return stem.slice(token.length + 1);
+    }
+  }
+  return stem;
+}
+
+/**
+ * Picks the source file a translated file belongs to: the same file name, then the same name
+ * with its locale removed, then the only source file of that format. Null when unsure.
+ */
+export function matchSourcePathForTranslationFile(
+  filename: string,
+  sourcePaths: readonly string[],
+  options: { locale?: string | null } = {},
+): string | null {
+  const family = extensionFamily(filename);
+  const sameFormat = sourcePaths.filter((path) => extensionFamily(basenameOf(path)) === family);
+  // An XLIFF file can carry translations for a source of any format.
+  const candidates = sameFormat.length === 0 && family === "xliff" ? sourcePaths : sameFormat;
+  if (candidates.length === 0) return null;
+
+  const name = basenameOf(filename).toLowerCase();
+  const sameName = candidates.filter((path) => basenameOf(path).toLowerCase() === name);
+  if (sameName.length === 1) return sameName[0] ?? null;
+
+  const stem = stripLocale(stemOf(name), localeTokens(options.locale));
+  const sameStem = candidates.filter((path) => stemOf(basenameOf(path)) === stem);
+  if (sameStem.length === 1) return sameStem[0] ?? null;
+
+  return candidates.length === 1 ? (candidates[0] ?? null) : null;
+}

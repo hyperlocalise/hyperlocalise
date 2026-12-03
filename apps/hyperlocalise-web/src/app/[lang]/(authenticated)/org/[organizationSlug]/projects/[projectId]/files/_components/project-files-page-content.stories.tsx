@@ -18,7 +18,7 @@ import { TypographyP } from "@/components/ui/typography";
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesBranchFilterView } from "./project-files-branch-filter-view";
-import { ProjectFilesPageContentView } from "./project-files-page-content";
+import { bilingualUploadOption, ProjectFilesPageContentView } from "./project-files-page-content";
 import { ProjectFilesTree } from "./project-files-tree";
 import {
   createProjectFileRecord,
@@ -151,6 +151,111 @@ export const ReadyToUpload: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Ready to upload")).toBeInTheDocument();
     await expect(canvas.getByText("marketing/new-checkout.json")).toBeInTheDocument();
+  },
+};
+
+const bilingualUploadFile = new File(["<xliff/>"], "checkout/acme-checkout.xliff", {
+  type: "application/xliff+xml",
+});
+
+const catalogUploadFile = new File(["{}"], "app/ios/Localizable.xcstrings", {
+  type: "application/json",
+});
+
+const PROJECT_LOCALES = ["de-DE", "fr-FR", "ja-JP"];
+
+function uploadKey(file: File) {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+function bilingualUploads(targetLocale = "fr-FR") {
+  return new Map([
+    [
+      uploadKey(bilingualUploadFile),
+      bilingualUploadOption(
+        {
+          format: "xliff",
+          sourceLocale: "en-US",
+          totalUnits: 150,
+          targets: [{ locale: targetLocale, translatedUnits: 142 }],
+        },
+        PROJECT_LOCALES,
+        true,
+      ),
+    ],
+  ]);
+}
+
+function catalogUploads() {
+  return new Map([
+    [
+      uploadKey(catalogUploadFile),
+      bilingualUploadOption(
+        {
+          format: "xcstrings",
+          sourceLocale: "en",
+          totalUnits: 150,
+          targets: [
+            { locale: "de", translatedUnits: 98 },
+            { locale: "fr", translatedUnits: 120 },
+            { locale: "pt-BR", translatedUnits: 40 },
+          ],
+        },
+        PROJECT_LOCALES,
+        true,
+      ),
+    ],
+  ]);
+}
+
+export const ReadyToUploadBilingual: Story = {
+  args: {
+    selectedFiles: [bilingualUploadFile],
+    bilingualUploads: bilingualUploads(),
+    onImportTranslations: () => undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Bilingual · en-US → fr-FR")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("checkbox", { name: "Also import the fr-FR translations" }),
+    ).toBeChecked();
+    await expect(canvas.getByRole("button", { name: "Approved" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.getByRole("button", { name: "Import translations" })).toBeInTheDocument();
+  },
+};
+
+export const ReadyToUploadBilingualLocaleMissing: Story = {
+  args: {
+    selectedFiles: [bilingualUploadFile],
+    bilingualUploads: bilingualUploads("fr-CA"),
+    onImportTranslations: () => undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(/fr-CA isn't a target locale of this project/),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("checkbox", { name: /Also import/ })).toBeNull();
+  },
+};
+
+export const ReadyToUploadStringCatalog: Story = {
+  args: {
+    selectedFiles: [catalogUploadFile],
+    bilingualUploads: catalogUploads(),
+    onImportTranslations: () => undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("String Catalog · en → 3 locales")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("checkbox", { name: "Also import translations for de-DE and fr-FR" }),
+    ).toBeChecked();
+    await expect(canvas.getByText(/de-DE 98 of 150, fr-FR 120 of 150/)).toBeInTheDocument();
+    await expect(
+      canvas.getByText(/pt-BR isn't a target locale, so it's skipped/),
+    ).toBeInTheDocument();
   },
 };
 

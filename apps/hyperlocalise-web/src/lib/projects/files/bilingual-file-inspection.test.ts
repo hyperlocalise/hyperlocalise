@@ -1,0 +1,227 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  inspectBilingualFile,
+  inspectBilingualXliff,
+  inspectXcstrings,
+  isTranslationFileCompatible,
+  matchProjectLocale,
+  matchSourcePathForTranslationFile,
+} from "./bilingual-file-inspection";
+
+const XLIFF_12 = `<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2">
+  <file original="backend" source-language="en-US" target-language="fr-FR" datatype="plaintext">
+    <body>
+      <trans-unit id="a"><source>Saved filters</source><target>Filtres enregistrés</target></trans-unit>
+      <trans-unit id="b"><source>Saved <ph id="n">{name}</ph></source><target><ph id="n">{name}</ph></target></trans-unit>
+      <trans-unit id="c"><source>Delete</source><target></target></trans-unit>
+      <trans-unit id="d"><source>Rename</source><target/></trans-unit>
+      <trans-unit id="e"><source>Share</source></trans-unit>
+    </body>
+  </file>
+</xliff>`;
+
+const XLIFF_20 = `<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de_DE">
+  <file id="f"><unit id="a"><segment><source>Hello</source><target state="translated">Hallo</target></segment></unit></file>
+</xliff>`;
+
+const XCSTRINGS = JSON.stringify({
+  sourceLanguage: "en",
+  version: "1.0",
+  strings: {
+    greeting: {
+      localizations: {
+        en: { stringUnit: { state: "translated", value: "Hello" } },
+        fr: { stringUnit: { state: "translated", value: "Bonjour" } },
+        de: { stringUnit: { state: "new", value: "" } },
+      },
+    },
+    items: {
+      localizations: {
+        en: { variations: { plural: { one: { stringUnit: { value: "%d item" } } } } },
+        fr: {
+          variations: {
+            plural: {
+              one: { stringUnit: { state: "translated", value: "%d article" } },
+              other: { stringUnit: { state: "translated", value: "%d articles" } },
+            },
+          },
+        },
+        de: {
+          variations: {
+            plural: { one: { stringUnit: { state: "translated", value: "%d Artikel" } } },
+          },
+        },
+      },
+    },
+    brand: { shouldTranslate: false, localizations: {} },
+    untouched: {},
+  },
+});
+
+describe("inspectBilingualXliff", () => {
+  it("reads XLIFF 1.2 locales and counts translated units", () => {
+    expect(inspectBilingualXliff(XLIFF_12)).toEqual({
+      format: "xliff",
+      sourceLocale: "en-US",
+      totalUnits: 5,
+      targets: [{ locale: "fr-FR", translatedUnits: 2 }],
+    });
+  });
+
+  it("reads XLIFF 2.x locales from the root element", () => {
+    expect(inspectBilingualXliff(XLIFF_20)).toEqual({
+      format: "xliff",
+      sourceLocale: "en",
+      totalUnits: 1,
+      targets: [{ locale: "de_DE", translatedUnits: 1 }],
+    });
+  });
+
+  it("ignores text that is not XLIFF", () => {
+    expect(inspectBilingualXliff('{"a":"b"}')).toBeNull();
+  });
+});
+
+describe("inspectXcstrings", () => {
+  it("counts each locale's translated strings, plurals included", () => {
+    expect(inspectXcstrings(XCSTRINGS)).toEqual({
+      format: "xcstrings",
+      sourceLocale: "en",
+      totalUnits: 3,
+      targets: [
+        { locale: "de", translatedUnits: 1 },
+        { locale: "fr", translatedUnits: 2 },
+      ],
+    });
+  });
+
+  it("ignores text that is not a String Catalog", () => {
+    expect(inspectXcstrings('{"a":"b"}')).toBeNull();
+    expect(inspectXcstrings("not json")).toBeNull();
+  });
+});
+
+describe("inspectBilingualFile", () => {
+  it("reports an XLIFF file that carries translations", async () => {
+    const summary = await inspectBilingualFile(new File([XLIFF_12], "messages.xlf"));
+    expect(summary?.targets[0]?.locale).toBe("fr-FR");
+  });
+
+  it("reports a String Catalog with translated locales", async () => {
+    const summary = await inspectBilingualFile(new File([XCSTRINGS], "Localizable.xcstrings"));
+    expect(summary?.targets.map((target) => target.locale)).toEqual(["de", "fr"]);
+  });
+
+  it("skips a String Catalog with only its source language", async () => {
+    const sourceOnly = JSON.stringify({
+      sourceLanguage: "en",
+      strings: { greeting: { localizations: { en: { stringUnit: { value: "Hello" } } } } },
+    });
+    await expect(
+      inspectBilingualFile(new File([sourceOnly], "Localizable.xcstrings")),
+    ).resolves.toBeNull();
+  });
+
+  it("skips XLIFF files with no translations and other formats", async () => {
+    const empty = XLIFF_12.replace(/<target>[^<]*<\/target>/g, "<target></target>").replace(
+      /<target><ph id="n">\{name\}<\/ph><\/target>/,
+      "<target></target>",
+    );
+    await expect(inspectBilingualFile(new File([empty], "messages.xliff"))).resolves.toBeNull();
+    await expect(inspectBilingualFile(new File([XLIFF_12], "messages.json"))).resolves.toBeNull();
+  });
+});
+
+describe("matchProjectLocale", () => {
+  it("matches ignoring case and separators", () => {
+    expect(matchProjectLocale("fr_fr", ["de-DE", "fr-FR"])).toBe("fr-FR");
+  });
+
+  it("matches a bare language to its only target locale", () => {
+    expect(matchProjectLocale("fr", ["de-DE", "fr-FR"])).toBe("fr-FR");
+    expect(matchProjectLocale("fr", ["fr-CA", "fr-FR"])).toBeNull();
+  });
+
+  it("matches a regional locale to the plain language the project translates", () => {
+    expect(matchProjectLocale("fr-FR", ["de", "fr"])).toBe("fr");
+  });
+
+  it("does not guess a region the project lacks", () => {
+    expect(matchProjectLocale("fr-CA", ["fr-FR"])).toBeNull();
+    expect(matchProjectLocale(null, ["fr-FR"])).toBeNull();
+  });
+});
+
+describe("matchSourcePathForTranslationFile", () => {
+  const sourcePaths = ["checkout/acme-checkout.xliff", "locales/en.json", "docs/report.xls"];
+
+  it("matches the same file name", () => {
+    expect(matchSourcePathForTranslationFile("acme-checkout.xliff", sourcePaths)).toBe(
+      "checkout/acme-checkout.xliff",
+    );
+  });
+
+  it("matches a name carrying the locale", () => {
+    for (const filename of [
+      "acme-checkout.fr-FR.xlf",
+      "acme-checkout_fr.xliff",
+      "fr.acme-checkout.xlf",
+    ]) {
+      expect(
+        matchSourcePathForTranslationFile(filename, [...sourcePaths, "other/menu.xliff"], {
+          locale: "fr-FR",
+        }),
+      ).toBe("checkout/acme-checkout.xliff");
+    }
+  });
+
+  it("falls back to the only source file of that format", () => {
+    expect(matchSourcePathForTranslationFile("fr.json", sourcePaths)).toBe("locales/en.json");
+    expect(matchSourcePathForTranslationFile("report-fr.xlsx", sourcePaths)).toBe(
+      "docs/report.xls",
+    );
+  });
+
+  it("gives up when several files could match", () => {
+    expect(
+      matchSourcePathForTranslationFile("fr.json", ["a/en.json", "b/en.json"], { locale: "fr" }),
+    ).toBeNull();
+    expect(matchSourcePathForTranslationFile("fr.po", sourcePaths)).toBeNull();
+  });
+
+  it("lets an XLIFF file match a source of another format", () => {
+    expect(
+      matchSourcePathForTranslationFile("home.fr.xliff", ["marketing/home.json", "app/en.yaml"], {
+        locale: "fr",
+      }),
+    ).toBe("marketing/home.json");
+  });
+});
+
+describe("isTranslationFileCompatible", () => {
+  it("accepts the source format and XLIFF", () => {
+    expect(isTranslationFileCompatible("fr.json", "locales/en.json")).toBe(true);
+    expect(isTranslationFileCompatible("fr.xliff", "locales/en.json")).toBe(true);
+    expect(isTranslationFileCompatible("report-fr.xlsx", "docs/report.xls")).toBe(true);
+    expect(isTranslationFileCompatible("fr.yml", "config/en.yaml")).toBe(true);
+  });
+
+  it("rejects another format", () => {
+    expect(isTranslationFileCompatible("fr.po", "locales/en.json")).toBe(false);
+    expect(isTranslationFileCompatible("fr.json", "messages.xliff")).toBe(false);
+  });
+});

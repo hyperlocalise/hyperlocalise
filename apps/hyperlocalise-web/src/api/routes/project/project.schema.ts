@@ -555,6 +555,13 @@ export const projectFileTranslationImportBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   locale: z.string().trim().min(1).max(32),
   branch: z.string().trim().min(1).max(128).optional(),
+  /** Status imported translations take. Approved when omitted. */
+  status: z.enum(["approved", "needs_review"]).optional(),
+});
+
+export const projectFileTranslationImportParamsSchema = projectIdParamsSchema.extend({
+  /** The stored file id of the uploaded translation file. */
+  importId: z.string().trim().min(1).max(128),
 });
 
 export const projectSourceStringEntrySchema = z.object({

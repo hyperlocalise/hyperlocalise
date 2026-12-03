@@ -1473,8 +1473,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
   /**
    * Migrates already-translated entries into a target locale, matching them to
    * existing source keys for the given file. Imported translations are stored as
-   * approved (provenance: import) and overwrite any existing translation for the
-   * key/locale pair, since the caller is explicitly importing known-good content.
+   * approved (provenance: import) unless `status` asks for review, and overwrite any
+   * existing translation for the key/locale pair, since the caller is explicitly
+   * importing known content.
    */
   async importApprovedTranslationsFromEntries(input: {
     organizationId: string;
@@ -1485,11 +1486,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
     actorUserId?: string | null;
     /** Native version branch; the default branch when omitted. */
     branchName?: string | null;
-  }): Promise<{ matched: number; imported: number; skipped: number }> {
+    /** Status the imported translations take. Defaults to approved. */
+    status?: ImportedTranslationStatus;
+  }): Promise<ImportedTranslationCounts> {
     const entryKeys = Object.keys(input.entries);
     if (entryKeys.length === 0) {
-      return { matched: 0, imported: 0, skipped: 0 };
+      return { matched: 0, imported: 0, skipped: 0, empty: 0, unmatched: 0 };
     }
+    const importStatus = input.status ?? "approved";
 
     const branchName = resolvedProjectBranchName(input.branchName);
     const [sourceFile] = await this.database
@@ -1506,7 +1510,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .limit(1);
 
     if (!sourceFile) {
-      return { matched: 0, imported: 0, skipped: entryKeys.length };
+      return {
+        matched: 0,
+        imported: 0,
+        skipped: entryKeys.length,
+        empty: 0,
+        unmatched: entryKeys.length,
+      };
     }
 
     // An integration import that only brings back a translation's current text has not reviewed
@@ -1547,8 +1557,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
       keys.push(...rows);
     }
 
-    const reviewedAt = new Date();
-    const reviewedByUserId = input.actorUserId ?? null;
+    const approved = importStatus === "approved";
+    const reviewedAt = approved ? new Date() : null;
+    const reviewedByUserId = approved ? (input.actorUserId ?? null) : null;
+    const actorUserId = input.actorUserId ?? null;
 
     const translationValues = keys.flatMap((key) => {
       const text = input.entries[key.key];
@@ -1563,7 +1575,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           translationKeyId: key.id,
           targetLocale: input.targetLocale,
           text,
-          status: "approved" as const,
+          status: importStatus,
           provenance: "import" as const,
           // An import does not say who wrote the text.
           origin: "unknown" as const,
@@ -1576,15 +1588,22 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const matched = keys.length;
     const imported = translationValues.length;
     const skipped = entryKeys.length - imported;
+    const counts = {
+      matched,
+      imported,
+      skipped,
+      empty: matched - imported,
+      unmatched: entryKeys.length - matched,
+    };
 
     if (translationValues.length === 0) {
-      return { matched, imported, skipped };
+      return counts;
     }
 
     const operationId = `import:${randomUUID()}`;
     const actor: TranslationRevisionActor = {
-      actorKind: reviewedByUserId ? "user" : "system",
-      actorUserId: reviewedByUserId,
+      actorKind: actorUserId ? "user" : "system",
+      actorUserId,
     };
     for (const translationBatch of chunkItems(
       translationValues,
@@ -1639,18 +1658,35 @@ export class ProjectTranslationService extends ProjectServiceBase {
         organizationId: input.organizationId,
         projectId: input.projectId,
         targetLocale: input.targetLocale,
+        status: importStatus,
         matched,
         imported,
         skipped,
       },
-      "imported approved project translations",
+      "imported project translations",
     );
 
-    return { matched, imported, skipped };
+    return counts;
   }
 }
 
 export const projectTranslationService = new ProjectTranslationService();
+
+/** Status an imported translation takes: approved, or waiting for review. */
+export type ImportedTranslationStatus = "approved" | "needs_review";
+
+export type ImportedTranslationCounts = {
+  /** Entries whose key is in the source file. */
+  matched: number;
+  /** Translations written. */
+  imported: number;
+  /** Entries not written: `empty` plus `unmatched`. */
+  skipped: number;
+  /** Matched entries with no target text. */
+  empty: number;
+  /** Entries whose key is not in the source file. */
+  unmatched: number;
+};
 
 export const getRepositorySourceFileByPath = (
   input: Parameters<ProjectTranslationService["getRepositorySourceFileByPath"]>[0],

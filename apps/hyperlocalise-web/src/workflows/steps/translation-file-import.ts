@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
+
 export async function extractTranslationImportEntriesStep(input: {
   sandboxId: string;
   filePath: string;
@@ -55,6 +57,7 @@ export async function importTranslationsFromEntriesStep(input: {
   entries: Record<string, string>;
   actorUserId?: string | null;
   branchName?: string | null;
+  status?: "approved" | "needs_review";
 }) {
   "use step";
   const { importApprovedProjectTranslationsFromEntries } =
@@ -67,7 +70,31 @@ export async function importTranslationsFromEntriesStep(input: {
     entries: input.entries,
     actorUserId: input.actorUserId ?? null,
     branchName: input.branchName,
+    status: input.status,
   });
+}
+
+export async function getSourceIngestReadinessStep(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  branchName?: string | null;
+}) {
+  "use step";
+  const { getSourceIngestReadiness } =
+    await import("@/lib/projects/files/translation-file-import-state");
+  return getSourceIngestReadiness(input);
+}
+
+export async function recordTranslationFileImportStateStep(input: {
+  organizationId: string;
+  storedFileId: string;
+  state: TranslationFileImportState;
+}) {
+  "use step";
+  const { recordTranslationFileImportState } =
+    await import("@/lib/projects/files/translation-file-import-state");
+  await recordTranslationFileImportState(input);
 }
 
 export async function enqueueFileTranslationsImportedActivityStep(input: {

@@ -25,6 +25,72 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "Zh1+GZ3Hje",
     description: "Button to choose source files for upload",
   },
+  importTranslations: {
+    defaultMessage: "Import translations",
+    id: "vEbPV7+gns",
+    description: "Toolbar button that opens the dialog for importing translated files",
+  },
+  bilingualBadge: {
+    defaultMessage: "Bilingual · {source} → {target}",
+    id: "4UY5GiLH78",
+    description:
+      "Badge on a picked XLIFF file that already carries translations. {source} and {target} are the locales the file names",
+  },
+  bilingualAlsoImport: {
+    defaultMessage: "Also import the {locale} translations",
+    id: "LsfCnA8Jav",
+    description: "Checkbox that imports a bilingual file's translations along with its source",
+  },
+  bilingualAlsoImportHelp: {
+    defaultMessage:
+      "{translated, number} of {total, number} units are translated. Empty targets are skipped.",
+    id: "1d5p/VMJA4",
+    description: "Help under the bilingual import checkbox",
+  },
+  bilingualLocaleMissing: {
+    defaultMessage:
+      "{count, plural, one {{locale} isn't a target locale of this project, so only the source is uploaded. Add it in project settings to import translations.} other {{locale} aren't target locales of this project, so only the source is uploaded. Add them in project settings to import translations.}}",
+    id: "Xr6vM4uiCp",
+    description:
+      "Shown on a bilingual file whose target locales the project does not translate into. {locale} lists the locales from the file, {count} how many",
+  },
+  bilingualLocaleUnknown: {
+    defaultMessage:
+      "This file doesn't name its target locale. After uploading, use Import translations to choose one.",
+    id: "WJfywsEm7X",
+    description: "Shown on a bilingual XLIFF file that has translations but no target locale",
+  },
+  bilingualLocalesSkipped: {
+    defaultMessage:
+      "{locales} {count, plural, one {isn't a target locale, so it's} other {aren't target locales, so they're}} skipped.",
+    id: "EkgcvdL6P0",
+    description:
+      "Follows the bilingual import help when some locales in the file are not project target locales. {locales} lists them",
+  },
+  catalogBadge: {
+    defaultMessage: "String Catalog · {source} → {count, plural, one {# locale} other {# locales}}",
+    id: "GUl9962HVy",
+    description:
+      "Badge on a picked .xcstrings file that already carries translations. {source} is its source language, {count} how many locales it translates",
+  },
+  catalogAlsoImport: {
+    defaultMessage: "Also import translations for {locales}",
+    id: "piXpCuggpA",
+    description:
+      "Checkbox that imports a String Catalog's translations along with its source. {locales} lists the project locales it translates",
+  },
+  catalogAlsoImportHelp: {
+    defaultMessage: "{details}. Empty strings are skipped.",
+    id: "KcFRn7ISfg",
+    description:
+      "Help under the String Catalog import checkbox. {details} lists each locale with its translated count",
+  },
+  catalogLocaleProgress: {
+    defaultMessage: "{locale} {translated, number} of {total, number}",
+    id: "AZGIKMXV8R",
+    description:
+      "One locale's translated string count in a String Catalog, such as fr-FR 120 of 150",
+  },
   keepApprovedTranslations: {
     defaultMessage: "Keep translations approved",
     id: "NJW4T3bL57",
