@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/pr
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DesignContextPanel, type DesignContextPanelProps } from "./design-context-panel";
-import type { SandboxToUiMessage, UiToSandboxMessage } from "./plugin-messages";
+import type { SandboxToUiMessage, UiToSandboxMessage } from "../plugin-messages";
 
 const keyId = "6f1c1f9e-8a7b-4c39-9d1f-3a8f2b1c0d11";
 const matchedKey = {
@@ -103,7 +103,7 @@ describe("DesignContextPanel", () => {
     );
     const { showToast } = renderPanel();
 
-    fireEvent.click(screen.getByRole("button", { name: "Match keys" }));
+    fireEvent.click(screen.getByRole("button", { name: "Link to strings" }));
 
     await waitFor(() => {
       expect(showToast).toHaveBeenCalledWith("Linked 1 new layer.", "positive");
@@ -130,14 +130,16 @@ describe("DesignContextPanel", () => {
     );
     const { showToast } = renderPanel();
 
-    fireEvent.click(screen.getByRole("button", { name: "Sync to editor" }));
+    expect(screen.queryByPlaceholderText("https://www.figma.com/design/…")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send screenshots" }));
 
     await waitFor(() => {
       expect(showToast).toHaveBeenCalledWith(
-        "Paste this file's Figma link first (Share → Copy link).",
+        "Paste this file's link below (Share → Copy link), then sync again.",
         "critical",
       );
     });
+    expect(screen.getByPlaceholderText("https://www.figma.com/design/…")).toBeTruthy();
   });
 
   it("syncs each frame with its Figma link", async () => {
@@ -185,7 +187,7 @@ describe("DesignContextPanel", () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue(/AbCdEf123456/)).toBeTruthy();
     });
-    fireEvent.click(screen.getByRole("button", { name: "Sync to editor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send screenshots" }));
 
     await waitFor(() => {
       expect(showToast).toHaveBeenCalledWith(
@@ -288,7 +290,7 @@ describe("DesignContextPanel", () => {
     await waitFor(() => {
       expect(screen.queryByPlaceholderText("https://www.figma.com/design/…")).toBeNull();
     });
-    fireEvent.click(screen.getByRole("button", { name: "Sync to editor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send screenshots" }));
 
     await waitFor(() => {
       expect(showToast).toHaveBeenCalledWith(

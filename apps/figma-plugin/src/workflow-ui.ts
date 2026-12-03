@@ -17,7 +17,44 @@ export type StepProgress = {
 export type FigmaUploadPreview = {
   pageIds: string[];
   segmentsByPage: Array<{ pageId: string; segments: FigmaSegment[] }>;
+  /** Pages where only the layers selected on the canvas will be uploaded. */
+  selectionScopedPageIds?: string[];
+  /** New or edited texts since the last upload; null when nothing was uploaded before. */
+  changedCount?: number | null;
 };
+
+/** Unique texts and their words, so a manager can see the volume before uploading. */
+export function uploadVolume(segments: FigmaSegment[]) {
+  const seen = new Set<string>();
+  let words = 0;
+  for (const segment of segments) {
+    const normalized = normalizeSegmentText(segment.text);
+    if (!normalized || seen.has(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    words += normalized.split(/\s+/).filter(Boolean).length;
+  }
+  return { texts: seen.size, words };
+}
+
+/** Texts whose stamp is new or whose wording differs from the stored source. */
+export function countChangedSegments(
+  segments: FigmaSegment[],
+  storedByKey: Record<string, string>,
+): number {
+  const changed = new Set<string>();
+  for (const segment of segments) {
+    const stored = storedByKey[segment.key];
+    if (
+      stored === undefined ||
+      normalizeSegmentText(stored) !== normalizeSegmentText(segment.text)
+    ) {
+      changed.add(segment.key);
+    }
+  }
+  return changed.size;
+}
 
 export function uploadPreviewSummary(pageCount: number, textCount: number) {
   const pages = `${pageCount} page${pageCount === 1 ? "" : "s"}`;
@@ -146,6 +183,18 @@ export function formatActionError(error: unknown): string {
         return "The API key for this Figma connection is invalid or missing permissions.";
       case "figma_locales_failed":
         return "Unable to load locale status.";
+      case "figma_access_token_invalid":
+      case "unauthorized":
+        return "Your Hyperlocalise sign-in has expired. Connect again to continue.";
+      case "figma_connection_not_found":
+      case "figma_api_key_not_found":
+        return "This Figma connection was removed in Hyperlocalise. Connect again to continue.";
+      case "forbidden":
+        return "You no longer have access to this workspace. Connect again with another account.";
+      case "workspace_archived":
+        return "This workspace is archived. Connect to another workspace to continue.";
+      case "figma_connection_disabled":
+        return "This Figma connection is turned off in Hyperlocalise. Turn it on in Integrations.";
       default:
         return error.message;
     }
@@ -191,7 +240,7 @@ export function applyOutcomeMessage(
   }
 
   return {
-    message: `No ${label} translations for the selected pages yet. Run Translate or finish untranslated segments in the editor.`,
+    message: `No ${label} translations for the selected pages yet. Finish them in Hyperlocalise, then Apply again.`,
     tone: "critical",
   };
 }

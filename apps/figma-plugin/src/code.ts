@@ -1,3 +1,4 @@
+import { buildLocaleCopy, isLocaleCopyPage } from "./locale-copy";
 import type {
   FigmaFileInfo,
   FigmaPageOption,
@@ -30,6 +31,7 @@ import {
   scanDesignText,
   selectNodes,
   sourceTextOf,
+  textOverflows,
   writeKeyLinks,
 } from "./design-sandbox";
 
@@ -52,6 +54,11 @@ figma.ui.onmessage = async (msg: UiToSandboxMessage) => {
   try {
     if (msg.type === "cancel") {
       figma.closePlugin();
+      return;
+    }
+
+    if (msg.type === "open-external") {
+      figma.openExternal(msg.url);
       return;
     }
 
@@ -108,17 +115,39 @@ figma.ui.onmessage = async (msg: UiToSandboxMessage) => {
 
     if (msg.type === "extract") {
       const page = await requirePage(msg.pageId);
-      const textNodes = msg.wholePage ? collectAllTextNodesOnPage(page) : collectTextNodes(page);
+      const selected = msg.wholePage ? [] : collectSelectedTextNodes(page);
+      const textNodes = selected.length > 0 ? selected : collectAllTextNodesOnPage(page);
       const segments = extractSegments(textNodes);
-      postToUi({ type: "extracted", segments, file: fileInfoForPage(page) });
+      postToUi({
+        type: "extracted",
+        segments,
+        file: fileInfoForPage(page),
+        scope: selected.length > 0 ? "selection" : "page",
+      });
+      return;
+    }
+
+    if (msg.type === "locale-copy") {
+      const source = await requirePage(msg.pageId);
+      const copy = await buildLocaleCopy(source, msg.locale, msg.localeLabel);
+      postToUi({
+        type: "locale-copy-ready",
+        pageId: msg.pageId,
+        copyPageId: copy.id,
+        copyPageName: copy.name,
+      });
       return;
     }
 
     if (msg.type === "apply") {
       const page = await requirePage(msg.pageId);
       const textNodes = collectAllTextNodesOnPage(page);
-      const count = await applyTranslations(textNodes, msg.translations, msg.sourceByKey);
-      postToUi({ type: "applied", count });
+      const { count, overflowNodeIds } = await applyTranslations(
+        textNodes,
+        msg.translations,
+        msg.sourceByKey,
+      );
+      postToUi({ type: "applied", count, overflowNodeIds });
       return;
     }
 
@@ -196,9 +225,10 @@ function readPageBindingOnPage(page: PageNode): FigmaPageJobBinding | null {
   return parsePageJobBinding(page.getPluginData(PAGE_BINDING_KEY));
 }
 
+/** Language copies are outputs, so they are never offered as pages to upload or apply. */
 function listPages(): FigmaPageOption[] {
   return figma.root.children
-    .filter((node): node is PageNode => node.type === "PAGE")
+    .filter((node): node is PageNode => node.type === "PAGE" && !isLocaleCopyPage(node))
     .map((page) => ({
       pageId: page.id,
       pageName: page.name,
@@ -275,8 +305,9 @@ function currentFileInfo(): FigmaFileInfo {
   };
 }
 
-function collectTextNodes(page: PageNode): TextNode[] {
-  const selected = page.selection.flatMap((node) => {
+/** Text inside the canvas selection on this page; empty when nothing is selected. */
+function collectSelectedTextNodes(page: PageNode): TextNode[] {
+  return page.selection.flatMap((node) => {
     if (node.type === "TEXT") {
       return [node];
     }
@@ -285,12 +316,6 @@ function collectTextNodes(page: PageNode): TextNode[] {
     }
     return [];
   });
-
-  if (selected.length > 0) {
-    return selected;
-  }
-
-  return collectAllTextNodesOnPage(page);
 }
 
 function collectAllTextNodesOnPage(page: PageNode): TextNode[] {
@@ -363,7 +388,7 @@ async function applyTranslations(
   }
 
   if (writable.length === 0) {
-    return 0;
+    return { count: 0, overflowNodeIds: [] };
   }
 
   await loadFontsForTextNodes(writable.map((entry) => entry.node));
@@ -375,5 +400,8 @@ async function applyTranslations(
     applied += 1;
   }
 
-  return applied;
+  const overflowNodeIds = writable
+    .filter(({ node }) => textOverflows(node))
+    .map(({ node }) => node.id);
+  return { count: applied, overflowNodeIds };
 }

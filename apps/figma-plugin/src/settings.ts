@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   preserveFormatting: true,
   lastJobId: null,
   appliedLocaleByPage: {},
+  applyTarget: "copies",
+  applyLocales: [],
 };
 
 export function selectedPagesShowSourceLocale(
@@ -152,5 +154,16 @@ export function mergeSettings(value: unknown): PluginSettings {
             ),
           )
         : DEFAULT_SETTINGS.appliedLocaleByPage,
+    applyTarget:
+      candidate.applyTarget === "originals" || candidate.applyTarget === "copies"
+        ? candidate.applyTarget
+        : DEFAULT_SETTINGS.applyTarget,
+    applyLocales: Array.isArray(candidate.applyLocales)
+      ? candidate.applyLocales
+          .filter(
+            (locale): locale is string => typeof locale === "string" && locale.trim().length > 0,
+          )
+          .map((locale) => locale.trim())
+      : DEFAULT_SETTINGS.applyLocales,
   };
 }

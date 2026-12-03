@@ -8,7 +8,24 @@ import {
   refreshFigmaOAuthSession,
 } from "./figma-oauth";
 
+// RFC 7636 appendix B example verifier and challenge.
+const RFC_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+const RFC_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
 describe("figma-oauth", () => {
+  it("derives the RFC 7636 challenge with Web Crypto", async () => {
+    expect(await createPkceChallenge(RFC_VERIFIER)).toBe(RFC_CHALLENGE);
+  });
+
+  it("derives the same challenge when crypto.subtle is unavailable", async () => {
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      expect(await createPkceChallenge(RFC_VERIFIER)).toBe(RFC_CHALLENGE);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("builds authorize URL with PKCE parameters", async () => {
     const verifier = createPkceVerifier();
     const challenge = await createPkceChallenge(verifier);

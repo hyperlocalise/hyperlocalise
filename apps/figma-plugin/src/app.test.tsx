@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from "@testing-library/preact";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { App } from "./app";
@@ -58,6 +58,8 @@ const signedInSettings: PluginSettings = {
   preserveFormatting: true,
   lastJobId: null,
   appliedLocaleByPage: {},
+  applyTarget: "originals",
+  applyLocales: [],
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -222,6 +224,36 @@ function pluginMessages(postMessage: { mock: { calls: unknown[][] } }) {
   });
 }
 
+type SandboxReply = (message: {
+  type: string;
+  [key: string]: unknown;
+}) => SandboxToUiMessage | null;
+
+/** Answers plugin-to-sandbox requests the way the Figma sandbox would. */
+function answerSandbox(reply: SandboxReply) {
+  const sent: Array<{ type: string; [key: string]: unknown }> = [];
+  vi.spyOn(window.parent, "postMessage").mockImplementation((data: unknown) => {
+    const message = (data as { pluginMessage?: { type: string } }).pluginMessage;
+    if (!message) {
+      return;
+    }
+    sent.push(message);
+    const response = reply(message);
+    if (response) {
+      queueMicrotask(() => postToUi(response));
+    }
+  });
+  return sent;
+}
+
+const homeFile = { fileKey: "file-1", fileName: "Marketing", pageId: "page-1", pageName: "Home" };
+const stampedHello = {
+  key: "figma.k.01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  nodeId: "9:1",
+  regionIndex: 0,
+  text: "Hello",
+};
+
 describe("Figma plugin UI", () => {
   afterEach(() => {
     cleanup();
@@ -370,13 +402,14 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect((result.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(
+      expect((result.getByRole("button", { name: /^Apply/ }) as HTMLButtonElement).disabled).toBe(
         false,
       );
     });
     expect(result.queryByLabelText("Page job")).toBeNull();
     expect(result.queryByLabelText("Translation progress")).toBeNull();
-    expect(result.getByRole("button", { name: "Translate" })).toBeTruthy();
+    // AI translation is hidden for now; Upload and Apply are the only actions.
+    expect(result.queryByRole("button", { name: "Translate" })).toBeNull();
 
     expect(fetchMock.mock.calls.some(([input]) => requestUrl(input).includes("jobs/current"))).toBe(
       true,
@@ -415,7 +448,7 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect((result.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(
+      expect((result.getByRole("button", { name: /^Apply/ }) as HTMLButtonElement).disabled).toBe(
         true,
       );
     });
@@ -442,10 +475,10 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect(result.getByText(/Project:/)).toBeTruthy();
+      expect(result.getByRole("button", { name: "Change project" })).toBeTruthy();
       expect(result.queryByLabelText("Page job")).toBeNull();
     });
-    expect((result.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(
+    expect((result.getByRole("button", { name: /^Apply/ }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
@@ -464,7 +497,7 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect((result.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(
+      expect((result.getByRole("button", { name: /^Apply/ }) as HTMLButtonElement).disabled).toBe(
         false,
       );
     });
@@ -472,6 +505,7 @@ describe("Figma plugin UI", () => {
     result.getByRole("button", { name: "Upload" }).click();
     postToUi({
       type: "extracted",
+      scope: "page",
       segments: [
         { key: "figma.k.01ARZ3NDEKTSV4RRFFQ69G5FAV", nodeId: "1:1", regionIndex: 0, text: "Hello" },
       ],
@@ -484,12 +518,13 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect(result.getByText("Upload to Hyperlocalise")).toBeTruthy();
+      expect(result.getByText("Upload to Marketing")).toBeTruthy();
     });
 
     result.getByRole("button", { name: "Upload pages" }).click();
     postToUi({
       type: "extracted",
+      scope: "page",
       segments: [
         { key: "figma.k.01ARZ3NDEKTSV4RRFFQ69G5FAV", nodeId: "1:1", regionIndex: 0, text: "Hello" },
       ],
@@ -502,7 +537,7 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect((result.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(
+      expect((result.getByRole("button", { name: /^Apply/ }) as HTMLButtonElement).disabled).toBe(
         true,
       );
     });
@@ -530,16 +565,16 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect((result.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(
+      expect((result.getByRole("button", { name: /^Apply/ }) as HTMLButtonElement).disabled).toBe(
         false,
       );
     });
-    result.getByRole("button", { name: "Apply" }).click();
+    result.getByRole("button", { name: /^Apply/ }).click();
 
     await waitFor(() => {
-      expect(
-        (result.getByRole("button", { name: "Translate" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      expect((result.getByRole("button", { name: "Upload" }) as HTMLButtonElement).disabled).toBe(
+        true,
+      );
     });
 
     postToUi({
@@ -612,6 +647,7 @@ describe("Figma plugin UI", () => {
     result.getByRole("button", { name: "Upload" }).click();
     postToUi({
       type: "extracted",
+      scope: "page",
       segments: [
         { key: "figma.k.01ARZ3NDEKTSV4RRFFQ69G5FAV", nodeId: "1:1", regionIndex: 0, text: "Hello" },
       ],
@@ -624,12 +660,13 @@ describe("Figma plugin UI", () => {
     });
 
     await waitFor(() => {
-      expect(result.getByText("Upload to Hyperlocalise")).toBeTruthy();
+      expect(result.getByText("Upload to Marketing")).toBeTruthy();
     });
 
     result.getByRole("button", { name: "Upload pages" }).click();
     postToUi({
       type: "extracted",
+      scope: "page",
       segments: [
         { key: "figma.k.01ARZ3NDEKTSV4RRFFQ69G5FAV", nodeId: "1:1", regionIndex: 0, text: "Hello" },
       ],
@@ -684,5 +721,301 @@ describe("Figma plugin UI", () => {
     await waitFor(() => {
       expect(result.queryByText("file_collected")).toBeNull();
     });
+  });
+
+  it("keeps a sign-in error visible on the connect screen", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        requestUrl(input).includes("/api/integrations/figma/health")
+          ? jsonResponse({ ok: true, figmaOauthConfigured: false })
+          : jsonResponse({}, 404),
+      ),
+    );
+    const result = render(<App />);
+    postToUi({
+      type: "ready",
+      settings: DEFAULT_SETTINGS,
+      file: { fileKey: "file-1", fileName: "Marketing", pageId: "page-1", pageName: "Home" },
+      pages: filePages,
+      binding: null,
+    });
+
+    fireEvent.click(await result.findByRole("button", { name: "Connect Hyperlocalise" }));
+
+    const alert = await result.findByRole("alert");
+    expect(alert.textContent).toContain("OAuth is not configured");
+    fireEvent.click(result.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => {
+      expect(result.queryByRole("alert")).toBeNull();
+    });
+  });
+
+  it("shows the browser sign-in wait and cancels it without an error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes("/api/integrations/figma/health")) {
+          return jsonResponse({
+            ok: true,
+            figmaOauthConfigured: true,
+            figmaOauthClientId: "figma-plugin",
+          });
+        }
+        if (url.endsWith("/api/oauth/figma/handoff")) {
+          return jsonResponse({ readKey: "read", writeKey: "write" }, 201);
+        }
+        if (url.includes("/api/oauth/figma/handoff/")) {
+          return jsonResponse({ status: "pending" });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+    const postMessage = vi.spyOn(window.parent, "postMessage");
+    const result = render(<App />);
+    postToUi({
+      type: "ready",
+      settings: DEFAULT_SETTINGS,
+      file: { fileKey: "file-1", fileName: "Marketing", pageId: "page-1", pageName: "Home" },
+      pages: filePages,
+      binding: null,
+    });
+
+    fireEvent.click(await result.findByRole("button", { name: "Connect Hyperlocalise" }));
+
+    expect(await result.findByText("Finish signing in in your browser")).toBeTruthy();
+    expect(
+      postMessage.mock.calls.some(
+        ([payload]) =>
+          (payload as { pluginMessage?: { type?: string } }).pluginMessage?.type ===
+          "open-external",
+      ),
+    ).toBe(true);
+
+    fireEvent.click(result.getByRole("button", { name: "Cancel" }));
+
+    expect(await result.findByRole("button", { name: "Connect Hyperlocalise" })).toBeTruthy();
+    expect(result.queryByRole("alert")).toBeNull();
+  });
+
+  it("switches between Translate and Design context tabs", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => figmaFetchHandler(input)),
+    );
+    const result = render(<App />);
+    readyMessage(null);
+
+    await result.findByRole("button", { name: "Upload" });
+    expect(result.queryByRole("button", { name: "Link to strings" })).toBeNull();
+
+    fireEvent.click(result.getByLabelText("Strings from code"));
+
+    expect(await result.findByRole("button", { name: "Link to strings" })).toBeTruthy();
+    expect(result.queryByRole("button", { name: "Upload" })).toBeNull();
+    expect(result.queryByRole("button", { name: /Translate$/ })).toBeNull();
+  });
+
+  it("applies a language to a page copy and leaves the original alone", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes("/api/integrations/figma/translations") && url.includes("locale=es")) {
+          return jsonResponse({ translations: { es: { [stampedHello.key]: "Hola" } } });
+        }
+        return figmaFetchHandler(input);
+      }),
+    );
+    const sent = answerSandbox((message) => {
+      if (message.type === "locale-copy") {
+        return {
+          type: "locale-copy-ready",
+          pageId: "page-1",
+          copyPageId: "copy-1",
+          copyPageName: "Home — Spanish",
+        };
+      }
+      if (message.type === "extract") {
+        return { type: "extracted", scope: "page", segments: [stampedHello], file: homeFile };
+      }
+      if (message.type === "apply") {
+        return { type: "applied", count: 1, overflowNodeIds: ["9:1"] };
+      }
+      return null;
+    });
+    const result = render(<App />);
+    postToUi({
+      type: "ready",
+      settings: { ...signedInSettings, applyTarget: "copies" },
+      file: homeFile,
+      pages: filePages,
+      binding: null,
+    });
+
+    await waitFor(() => {
+      expect((result.getByRole("button", { name: /^Apply/ }) as HTMLButtonElement).disabled).toBe(
+        false,
+      );
+    });
+    fireEvent.click(result.getByRole("button", { name: /^Apply/ }));
+
+    expect(
+      await result.findByText(/“Home — Spanish”. The original page is unchanged./),
+    ).toBeTruthy();
+    expect(sent.find((message) => message.type === "locale-copy")).toMatchObject({
+      pageId: "page-1",
+      locale: "es",
+    });
+    expect(sent.find((message) => message.type === "apply")).toMatchObject({ pageId: "copy-1" });
+    expect(result.getByText(/1 layer is too long/)).toBeTruthy();
+    const storageWrites = sent.filter((message) => message.type === "storage-set");
+    const stored = storageWrites[storageWrites.length - 1] as
+      | { settings: PluginSettings }
+      | undefined;
+    expect(stored?.settings.appliedLocaleByPage).toEqual({});
+  });
+
+  it("shows where each language stands for the selected pages", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => figmaFetchHandler(input)),
+    );
+    const result = render(<App />);
+    readyMessage(null);
+
+    await waitFor(() => {
+      const options = result.getAllByRole("option");
+      expect(options).toHaveLength(2);
+      expect(options[0]!.textContent).toMatch(/\(original\).*Not uploaded/);
+      expect(options[1]!.textContent).toMatch(/Ready$/);
+    });
+  });
+
+  it("warns when only the selected layers will be uploaded", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => figmaFetchHandler(input)),
+    );
+    answerSandbox((message) =>
+      message.type === "extract"
+        ? { type: "extracted", scope: "selection", segments: [stampedHello], file: homeFile }
+        : null,
+    );
+    const result = render(<App />);
+    readyMessage(null);
+
+    const upload = await result.findByRole("button", { name: "Upload" });
+    await waitFor(() => {
+      expect((upload as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(upload);
+
+    expect(
+      await result.findByText(/Only the selected layers on Home will be uploaded/),
+    ).toBeTruthy();
+    expect(result.getByText(/1 page · 1 text · 1 word/)).toBeTruthy();
+    expect(result.getByText("First upload for these pages.")).toBeTruthy();
+  });
+
+  it("renews an expired session quietly when a background load fails", async () => {
+    let currentJobCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      if (url.includes("/api/integrations/figma/jobs/current")) {
+        currentJobCalls += 1;
+        if (currentJobCalls === 1) {
+          return jsonResponse(
+            {
+              error: "figma_access_token_invalid",
+              message: "Hyperlocalise access token is invalid or expired.",
+            },
+            401,
+          );
+        }
+      }
+      if (url.includes("/api/integrations/figma/health")) {
+        return jsonResponse({ ok: true, figmaOauthConfigured: true, figmaOauthClientId: "fp" });
+      }
+      if (url.includes("/api/oauth/figma/token")) {
+        return jsonResponse({
+          access_token: "hl_figma_at_new",
+          refresh_token: "hl_figma_rt_new",
+          expires_in: 3600,
+          token_type: "Bearer",
+          scope: "figma",
+        });
+      }
+      return figmaFetchHandler(input);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = render(<App />);
+    postToUi({
+      type: "ready",
+      settings: {
+        ...signedInSettings,
+        connectionToken: null,
+        accessToken: "hl_figma_at_old",
+        refreshToken: "hl_figma_rt_old",
+      },
+      file: homeFile,
+      pages: filePages,
+      binding: null,
+    });
+
+    await waitFor(() => {
+      expect(currentJobCalls).toBeGreaterThanOrEqual(2);
+    });
+    expect(
+      fetchMock.mock.calls.filter(([input]) =>
+        requestUrl(input).includes("/api/oauth/figma/token"),
+      ),
+    ).toHaveLength(1);
+    expect(await result.findByRole("button", { name: "Upload" })).toBeTruthy();
+    expect(result.queryByText(/invalid or expired/)).toBeNull();
+    expect(result.queryByRole("alert")).toBeNull();
+  });
+
+  it("explains a session that cannot be renewed instead of showing the server error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes("/api/integrations/figma/session")) {
+          return jsonResponse(
+            {
+              error: "figma_access_token_invalid",
+              message: "Hyperlocalise access token is invalid or expired.",
+            },
+            401,
+          );
+        }
+        if (url.includes("/api/integrations/figma/health")) {
+          return jsonResponse({ ok: true, figmaOauthConfigured: true, figmaOauthClientId: "fp" });
+        }
+        if (url.includes("/api/oauth/figma/token")) {
+          return jsonResponse({ error: "invalid_grant" }, 400);
+        }
+        return figmaFetchHandler(input);
+      }),
+    );
+    const result = render(<App />);
+    postToUi({
+      type: "ready",
+      settings: {
+        ...signedInSettings,
+        connectionToken: null,
+        accessToken: "hl_figma_at_old",
+        refreshToken: "hl_figma_rt_old",
+      },
+      file: homeFile,
+      pages: filePages,
+      binding: null,
+    });
+
+    expect(await result.findByRole("button", { name: "Connect Hyperlocalise" })).toBeTruthy();
+    expect(await result.findByText(/sign-in has expired. Connect again/)).toBeTruthy();
+    expect(result.queryByText(/invalid or expired/)).toBeNull();
   });
 });
