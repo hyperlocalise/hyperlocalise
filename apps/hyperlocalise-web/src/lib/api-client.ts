@@ -95,7 +95,12 @@ function createOrgSlugClient(origin: string) {
       "intercom",
       "sanity",
     ]),
-    ...pickClientPaths(workspace, ["webhook-endpoints", "cdn-destinations", "sample-workspace"]),
+    ...pickClientPaths(workspace, [
+      "webhook-endpoints",
+      "cdn-destinations",
+      "migrations",
+      "sample-workspace",
+    ]),
   };
 }
 

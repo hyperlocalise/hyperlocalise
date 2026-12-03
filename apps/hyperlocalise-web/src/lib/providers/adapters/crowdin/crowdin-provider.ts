@@ -60,6 +60,7 @@ import {
   toNativeGlossaryLocale,
 } from "@/lib/providers/adapters/crowdin/crowdin-glossary-language";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import { crowdinProjectMigrationSource } from "@/lib/providers/adapters/crowdin/crowdin-project-migration";
 import {
   loadCrowdinConcordanceTranslatableByConceptId,
   mapCrowdinGlossaryConcordanceSearchResult,
@@ -499,6 +500,10 @@ export class CrowdinTmsProvider extends TmsProvider {
     "cat.visual_context": implemented,
     "auth.user_scoped": implemented,
   } satisfies Record<TmsProviderFeatureId, TmsProviderFeature>;
+
+  projectMigration() {
+    return crowdinProjectMigrationSource;
+  }
 
   /** Builds an authenticated {@link CrowdinApiClient} from provider scope credentials. */
   private createClient(input: {

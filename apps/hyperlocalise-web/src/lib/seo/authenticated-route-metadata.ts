@@ -91,6 +91,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "settingsWebhooks",
   "settingsCdn",
   "settingsProjectTemplates",
+  "settingsMigration",
   "settingsBilling",
   "settingsLinkedDomains",
   "settingsMembers",
@@ -1034,6 +1035,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Customer-owned S3 destinations for OTA releases.",
       id: "cdnMetaDesc1",
       description: "Document description for workspace CDN destination settings",
+    },
+  },
+  settingsMigration: {
+    title: {
+      defaultMessage: "Migration",
+      id: "settingsMigrationTitle",
+      description: "Document title for the workspace migration settings page",
+    },
+    description: {
+      defaultMessage: "Move projects, glossaries and translation memories into Hyperlocalise.",
+      id: "settingsMigrationDesc",
+      description: "Document description for the workspace migration settings page",
     },
   },
   settingsProjectTemplates: {

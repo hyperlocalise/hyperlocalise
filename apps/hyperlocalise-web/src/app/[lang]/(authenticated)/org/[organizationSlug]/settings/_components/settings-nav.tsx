@@ -44,6 +44,7 @@ const groupMessages = {
 const itemMessages = {
   general: messages.general,
   "project-templates": messages.projectTemplates,
+  migration: messages.migration,
   members: messages.members,
   integrations: messages.integrations,
   "ai-engine": messages.aiEngine,

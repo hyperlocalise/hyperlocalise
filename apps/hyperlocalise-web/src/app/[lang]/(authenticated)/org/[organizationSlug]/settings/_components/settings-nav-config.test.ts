@@ -79,6 +79,17 @@ describe("settings nav config", () => {
     expect(resolveActiveSettingsNavItem("/org/acme/settings/cdn", "acme")).toBe("cdn");
   });
 
+  it("shows migration only to members who can manage the workspace", () => {
+    const ids = (capabilities: Parameters<typeof filterVisibleSettingsNavGroups>[1]) =>
+      filterVisibleSettingsNavGroups(settingsNavGroups, capabilities).flatMap((group) =>
+        group.items.map((item) => item.id),
+      );
+
+    expect(ids(["projects:read"])).not.toContain("migration");
+    expect(ids(["projects:read", "workspace:update"])).toContain("migration");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/migration", "acme")).toBe("migration");
+  });
+
   it("builds settings destinations under the settings layout", () => {
     expect(buildSettingsItemHref("acme", "members")).toBe("/org/acme/settings/members");
     expect(buildSettingsItemHref("acme", "integrations")).toBe("/org/acme/settings/integrations");

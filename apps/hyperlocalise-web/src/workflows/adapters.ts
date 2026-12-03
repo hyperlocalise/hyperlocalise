@@ -36,6 +36,7 @@ import type {
   ProviderAgentTranslationQueue,
   ProviderAgentWritebackQueue,
   ProjectContentSyncQueue,
+  ProjectMigrationQueue,
   SourceFileIngestQueue,
   TranslationFileImportQueue,
   WorkspaceAutomationExecutionQueue,
@@ -205,6 +206,16 @@ export function createTranslationFileImportQueue(): TranslationFileImportQueue {
     async enqueue(event) {
       const { translationFileImportWorkflow } = await import("@/workflows/translation-file-import");
       const run = await start(translationFileImportWorkflow, [event]);
+      return { ids: [run.runId] };
+    },
+  };
+}
+
+export function createProjectMigrationQueue(): ProjectMigrationQueue {
+  return {
+    async enqueue(event) {
+      const { projectMigrationWorkflow } = await import("@/workflows/project-migration");
+      const run = await start(projectMigrationWorkflow, [event]);
       return { ids: [run.runId] };
     },
   };

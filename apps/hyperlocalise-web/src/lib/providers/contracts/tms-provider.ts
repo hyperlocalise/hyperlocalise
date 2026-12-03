@@ -36,6 +36,7 @@ import type { ExternalTmsCredential } from "@/lib/providers/credentials/organiza
 import type { ExternalTmsProviderKind } from "./external-tms-provider-kind";
 import type { ExternalTmsGlossaryMatcherInput } from "./glossary-matcher";
 import type { NormalizedGlossaryMatch } from "./glossary-match";
+import type { TmsProjectMigrationSource } from "./tms-project-migration";
 import type { ExternalTmsTranslationMemoryMatcherInput } from "./translation-memory-matcher";
 import type { NormalizedTranslationMemoryMatch } from "./translation-memory-match";
 
@@ -258,6 +259,11 @@ export abstract class TmsProvider {
 
   pushComments(_scope: TmsProviderCommentPushScope): Promise<TmsProviderCommentPushResult | null> {
     return Promise.resolve(null);
+  }
+
+  /** Exports whole projects for the migration pathway; null until the adapter supports it. */
+  projectMigration(): TmsProjectMigrationSource | null {
+    return null;
   }
 
   searchGlossaryMatches(

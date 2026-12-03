@@ -23,9 +23,10 @@ import type {
   TranslationFileImportQueue,
   TranslationJobEventData,
   ProjectContentSyncQueue,
+  ProjectMigrationQueue,
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
-import { createEngineSetupQueue } from "@/workflows/adapters";
+import { createEngineSetupQueue, createProjectMigrationQueue } from "@/workflows/adapters";
 
 import { createAgentEmailRoutes } from "./routes/agent-email/agent-email.route";
 import { createAgentSlackRoutes } from "./routes/agent-slack/agent-slack.route";
@@ -82,6 +83,7 @@ import { createTmsDashboardSummaryRoutes } from "./routes/tms-dashboard-summary/
 import { createWebhookEndpointRoutes } from "./routes/webhook-endpoint/webhook-endpoint.route";
 import { createCdnDestinationRoutes } from "./routes/cdn-destination/cdn-destination.route";
 import { createHumanApprovalRoutes } from "./routes/human-approval/human-approval.route";
+import { createWorkspaceMigrationRoutes } from "./routes/workspace-migration/workspace-migration.route";
 
 export type OrgScopedRouteOptions = {
   jobQueue: JobQueue<TranslationJobEventData>;
@@ -94,6 +96,7 @@ export type OrgScopedRouteOptions = {
   translationQaScanQueue?: TranslationQaScanQueue;
   projectContentSyncQueue?: ProjectContentSyncQueue;
   engineSetupQueue?: EngineSetupQueue;
+  projectMigrationQueue?: ProjectMigrationQueue;
   deferAfterResponse?: (task: () => Promise<unknown>) => void;
 };
 
@@ -231,10 +234,16 @@ export function createOrgAgentsRoutes() {
 }
 
 export function createOrgWorkspaceRoutes(
-  options: Pick<OrgScopedRouteOptions, "fileStorageAdapter"> = {},
+  options: Pick<OrgScopedRouteOptions, "fileStorageAdapter" | "projectMigrationQueue"> = {},
 ) {
   return new Hono()
     .route("/webhook-endpoints", createWebhookEndpointRoutes())
+    .route(
+      "/migrations",
+      createWorkspaceMigrationRoutes({
+        projectMigrationQueue: options.projectMigrationQueue ?? createProjectMigrationQueue(),
+      }),
+    )
     .route("/cdn-destinations", createCdnDestinationRoutes())
     .route(
       "/sample-workspace",
