@@ -58,6 +58,7 @@ import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { buildTmEntryLocaleOptions } from "./tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
+import { FloppyDiskIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 
 type EntryForm = {
   sourceLocale: string;
@@ -624,6 +625,7 @@ export function TmEntryDetailSheet({
                   }
                   onClick={() => saveEntry.mutate(form)}
                 >
+                  <FloppyDiskIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.save} />
                 </Button>
                 <Button
@@ -640,6 +642,7 @@ export function TmEntryDetailSheet({
               </div>
             ) : (
               <Button type="button" onClick={() => setIsEditing(true)}>
+                <PencilSimpleIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.edit} />
               </Button>
             )

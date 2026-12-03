@@ -19,9 +19,9 @@ import {
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
   DotsThreeIcon,
-  TrashIcon,
-  PlayIcon,
   FloppyDiskIcon,
+  PlayIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -972,6 +972,7 @@ export function AutomationDetailPageContent({
                   startRun();
                 }}
               >
+                <PlayIcon data-icon="inline-start" />
                 <FormattedMessage {...automationDetailPageContentMessages.discardAndRun} />
               </Button>
               <Button
@@ -981,6 +982,7 @@ export function AutomationDetailPageContent({
                   saveMutation.mutate(undefined, { onSuccess: startRun });
                 }}
               >
+                <PlayIcon data-icon="inline-start" />
                 <FormattedMessage {...automationDetailPageContentMessages.saveAndRun} />
               </Button>
             </AlertDialogFooter>
@@ -1008,6 +1010,7 @@ export function AutomationDetailPageContent({
                   setDiscardDialogOpen(false);
                 }}
               >
+                <ArrowCounterClockwiseIcon data-icon="inline-start" />
                 <FormattedMessage {...automationDetailPageContentMessages.discardConfirm} />
               </Button>
             </AlertDialogFooter>

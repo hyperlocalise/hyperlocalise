@@ -190,6 +190,7 @@ export function DictionariesPageView({
               <FormattedMessage {...dictionariesPageViewMessages.cancel} />
             </Button>
             <Button onClick={onSubmitCreateDictionary} disabled={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...dictionariesPageViewMessages.createDictionary} />
             </Button>
           </DialogFooter>

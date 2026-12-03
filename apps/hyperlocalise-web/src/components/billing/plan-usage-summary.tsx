@@ -190,6 +190,7 @@ export function PlanUsageFooterControl({ organizationSlug }: { organizationSlug:
             render={<Link href={buildPlanUsageHref(organizationSlug)} />}
             onClick={closeDialog}
           >
+            <CreditCardIcon data-icon="inline-start" />
             <FormattedMessage {...planUsageSummaryMessages.openBilling} />
           </Button>
         </DialogFooter>

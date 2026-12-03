@@ -411,6 +411,7 @@ function GuidelineDocumentRow({
                   onClick={() => remove.mutate()}
                   disabled={remove.isPending}
                 >
+                  <TrashIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.delete} />
                 </AlertDialogAction>
               </AlertDialogFooter>

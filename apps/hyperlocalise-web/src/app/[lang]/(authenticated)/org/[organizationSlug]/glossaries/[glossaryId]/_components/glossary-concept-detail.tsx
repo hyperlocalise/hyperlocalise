@@ -14,7 +14,7 @@
  */
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { PlusIcon, CaretDownIcon, TrashIcon, FunnelIcon, LinkIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FunnelIcon, LinkIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -1429,6 +1429,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 if (store.termToDeleteId) store.markTermForDeletion(store.termToDeleteId);
               }}
             >
+              <TrashIcon data-icon="inline-start" />
               <FormattedMessage {...messages.deleteTerm} />
             </AlertDialogAction>
           </AlertDialogFooter>

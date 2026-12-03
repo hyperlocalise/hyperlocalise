@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, DatabaseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { DatabaseIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -603,7 +603,11 @@ export function TranslationMemoriesPageView({
               <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />
             </Button>
             <Button onClick={onSubmitCreateMemory} disabled={isCreating}>
-              {isCreating ? <Spinner /> : null}
+              {isCreating ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
             </Button>
           </DialogFooter>

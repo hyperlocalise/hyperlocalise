@@ -55,6 +55,7 @@ import {
   type ContentEditorSanityPushDocument,
   type ContentEditorSanityPushCandidate,
 } from "./content-editor-sanity-push-queries";
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 export function ContentEditorSanityPushDialog({
   open,
@@ -277,7 +278,11 @@ export function ContentEditorSanityPushDialog({
             }}
             disabled={!canConfirmPush || pending || documentsQuery.isLoading}
           >
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...messages.pushSelectedDocuments}
               values={{ count: selectedSourcePaths.length }}

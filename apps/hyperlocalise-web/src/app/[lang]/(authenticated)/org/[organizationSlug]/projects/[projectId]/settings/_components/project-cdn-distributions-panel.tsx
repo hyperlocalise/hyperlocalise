@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { BroadcastIcon, CopyIcon, PlusIcon } from "@phosphor-icons/react";
+import { BroadcastIcon, CopyIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -348,6 +348,7 @@ export function ProjectCdnDistributionsPanel({
                 });
               }}
             >
+              <ProhibitIcon data-icon="inline-start" />
               <FormattedMessage {...messages.revokeConfirm} />
             </Button>
           </AlertDialogFooter>
@@ -598,6 +599,7 @@ function CreateDistributionDialog({
             }
             onClick={() => void handleSubmit()}
           >
+            <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.create} />
           </Button>
         </DialogFooter>

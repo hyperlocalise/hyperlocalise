@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, useRef, useState } from "react";
-import { UploadSimpleIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, CheckIcon, EyeIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -617,9 +617,11 @@ export function IssueSheetImportDialog({
             {step === "map" ? (
               <>
                 <Button variant="outline" onClick={() => setStep("upload")}>
+                  <ArrowLeftIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.back} />
                 </Button>
                 <Button onClick={() => void runPreview()} disabled={importMutation.isPending}>
+                  <EyeIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.previewImport} />
                 </Button>
               </>
@@ -627,12 +629,14 @@ export function IssueSheetImportDialog({
             {step === "preview" ? (
               <>
                 <Button variant="outline" onClick={() => setStep("map")}>
+                  <ArrowLeftIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.back} />
                 </Button>
                 <Button
                   onClick={() => void runImport()}
                   disabled={importMutation.isPending || previewResult?.created === 0}
                 >
+                  <UploadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage
                     {...messages.importIssues}
                     values={{ count: previewResult?.created ?? 0 }}
@@ -642,6 +646,7 @@ export function IssueSheetImportDialog({
             ) : null}
             {step === "done" ? (
               <Button onClick={close}>
+                <CheckIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.done} />
               </Button>
             ) : null}

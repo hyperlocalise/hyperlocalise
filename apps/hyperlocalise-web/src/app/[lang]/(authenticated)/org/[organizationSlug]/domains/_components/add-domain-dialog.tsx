@@ -13,7 +13,14 @@
  * Version 2.0 or later.
  */
 import { type FormEvent, useId, useLayoutEffect, useState } from "react";
-import { CheckCircleIcon, CopyIcon, InfoIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  CopyIcon,
+  InfoIcon,
+} from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
@@ -412,6 +419,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   {pending
                     ? intl.formatMessage(messages.preparing)
                     : intl.formatMessage(messages.continue)}
+                  <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
             </>
@@ -556,12 +564,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   variant="outline"
                   onClick={() => store.setAddDomainStep("details")}
                 >
+                  <ArrowLeftIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.back)}
                 </Button>
                 <Button type="button" disabled={pending} onClick={() => void loadRecommendations()}>
                   {pending
                     ? intl.formatMessage(messages.findingMarkets)
                     : intl.formatMessage(messages.continue)}
+                  <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
             </>
@@ -676,6 +686,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
                       onClick={() => void saveMarkets()}
                     >
+                      <CheckIcon data-icon="inline-start" />
                       {pending
                         ? intl.formatMessage(messages.finishing)
                         : intl.formatMessage(messages.saveSelectedMarkets)}
@@ -688,6 +699,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       variant="outline"
                       onClick={() => store.setAddDomainStep("connect")}
                     >
+                      <ArrowLeftIcon data-icon="inline-start" />
                       {intl.formatMessage(messages.back)}
                     </Button>
                     <Button
@@ -696,6 +708,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       onClick={() => store.setAddDomainStep("project")}
                     >
                       {intl.formatMessage(messages.continueToProject)}
+                      <ArrowRightIcon data-icon="inline-end" />
                     </Button>
                   </>
                 )}
@@ -809,6 +822,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   variant="outline"
                   onClick={() => store.setAddDomainStep("markets")}
                 >
+                  <ArrowLeftIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.back)}
                 </Button>
                 <Button
@@ -816,6 +830,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
                   onClick={() => void saveMarkets()}
                 >
+                  <CheckIcon data-icon="inline-start" />
                   {pending
                     ? intl.formatMessage(messages.finishing)
                     : intl.formatMessage(messages.addSelectedMarkets)}

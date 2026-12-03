@@ -58,6 +58,7 @@ import {
 } from "./hyperlab-api";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
 import { HyperlabLoadError } from "./hyperlab-ui";
+import { TrashIcon } from "@phosphor-icons/react";
 
 export function HyperlabFlagDetail({
   organizationSlug,
@@ -219,6 +220,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                     onClick={() => deleteMutation.mutate()}
                     disabled={deleteMutation.isPending}
                   >
+                    <TrashIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.delete} />
                   </AlertDialogAction>
                 </AlertDialogFooter>

@@ -416,6 +416,7 @@ function CreateColumnDialog({
           />
           <DialogFooter>
             <Button type="submit" disabled={createColumn.isPending}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.addColumnSubmit} />
             </Button>
           </DialogFooter>

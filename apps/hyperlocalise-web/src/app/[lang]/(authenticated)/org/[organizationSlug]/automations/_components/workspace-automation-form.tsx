@@ -15,25 +15,25 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  PlusIcon,
-  CaretDownIcon,
+  ArrowClockwiseIcon,
+  BinocularsIcon,
   BrainIcon,
+  CaretDownIcon,
   ChatTextIcon,
-  TrashIcon,
+  CheckSquareIcon,
+  EnvelopeIcon,
   FoldersIcon,
   GitBranchIcon,
   GlobeIcon,
-  EnvelopeIcon,
+  type Icon,
+  ListMagnifyingGlassIcon,
   MagnifyingGlassIcon,
-  CheckSquareIcon,
+  MegaphoneIcon,
+  PlusIcon,
+  TranslateIcon,
+  TrashIcon,
   UploadSimpleIcon,
   XIcon,
-  BinocularsIcon,
-  ListMagnifyingGlassIcon,
-  MegaphoneIcon,
-  TranslateIcon,
-  ArrowClockwiseIcon,
-  type Icon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useQuery } from "@tanstack/react-query";
@@ -5139,6 +5139,7 @@ export function WorkspaceAutomationEditor({
                 setRiskySkillId(null);
               }}
             >
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...workspaceAutomationFormMessages.riskySkillConfirm} />
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -43,6 +43,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
 import { invalidateProjectContentEditorData } from "./use-key-translation-job-refresh";
+import { ListPlusIcon, PlusIcon } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 type OpenKeyJob = { id: string; inputPayload: unknown };
 
@@ -433,7 +435,15 @@ export function ContentEditorKeyTaskDialog({
             <FormattedMessage {...messages.cancel} />
           </Button>
           <Button type="button" disabled={!canSubmit} onClick={() => void submit()}>
-            {pending ? <Spinner /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : isAi ? (
+              <UnicornIcon data-icon="inline-start" />
+            ) : mode === "new" ? (
+              <PlusIcon data-icon="inline-start" />
+            ) : (
+              <ListPlusIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...(isAi ? messages.translate : mode === "new" ? messages.create : messages.add)}
             />

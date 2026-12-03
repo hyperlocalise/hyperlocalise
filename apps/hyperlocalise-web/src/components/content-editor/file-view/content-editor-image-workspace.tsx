@@ -54,6 +54,7 @@ import {
   type ImageTextRegion,
 } from "@/lib/projects/files/image-text-layers";
 import { imageViewerMessages as messages } from "./content-editor-image-viewer.messages";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 
 type ImageWorkspaceProps = {
   sourceSrc: string | null;
@@ -792,6 +793,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 if (drawing) void runEdit(drawing, true);
               }}
             >
+              <PencilSimpleIcon data-icon="inline-start" />
               {intl.formatMessage(imageEditMessages.editApprovedConfirm)}
             </AlertDialogAction>
           </AlertDialogFooter>

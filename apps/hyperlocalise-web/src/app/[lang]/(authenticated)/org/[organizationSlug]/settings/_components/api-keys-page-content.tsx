@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { PlusIcon, CopyIcon, CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -269,6 +269,7 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
           <DialogFooter>
             {createdKey ? (
               <Button type="button" onClick={handleCloseCreateDialog} className="w-full sm:w-fit">
+                <CheckIcon data-icon="inline-start" />
                 <FormattedMessage {...apiKeysPageContentMessages.done} />
               </Button>
             ) : (
@@ -287,6 +288,7 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
                   disabled={!newKeyName.trim() || createKey.isPending}
                   className="w-full sm:w-fit"
                 >
+                  <PlusIcon data-icon="inline-start" />
                   {createKey.isPending ? (
                     <FormattedMessage {...apiKeysPageContentMessages.creating} />
                   ) : (
@@ -330,6 +332,7 @@ export function ApiKeySettingsPageContent({ organizationSlug }: { organizationSl
               disabled={revokeKey.isPending}
               className="w-full sm:w-fit"
             >
+              <ProhibitIcon data-icon="inline-start" />
               {revokeKey.isPending ? (
                 <FormattedMessage {...apiKeysPageContentMessages.revoking} />
               ) : (

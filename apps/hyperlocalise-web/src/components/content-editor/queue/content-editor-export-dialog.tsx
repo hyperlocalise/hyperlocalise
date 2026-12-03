@@ -30,6 +30,7 @@ import {
   type ContentEditorFilteredExportFormat,
 } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import { cn } from "@/lib/primitives/cn";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 
 export function ContentEditorExportDialog({
   open,
@@ -98,7 +99,11 @@ export function ContentEditorExportDialog({
               onOpenChange(false);
             }}
           >
-            {isDownloading ? <Spinner className="size-3.5 text-primary-foreground" /> : null}
+            {isDownloading ? (
+              <Spinner className="size-3.5 text-primary-foreground" data-icon="inline-start" />
+            ) : (
+              <DownloadSimpleIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.download} />
           </Button>
         </DialogFooter>

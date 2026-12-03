@@ -35,6 +35,7 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 
 import { projectFileDeleteDialogMessages as messages } from "./project-file-delete-dialog.messages";
+import { TrashIcon } from "@phosphor-icons/react";
 
 export function ProjectFileDeleteDialog({
   open,
@@ -122,6 +123,7 @@ export function ProjectFileDeleteDialog({
             disabled={deleteFile.isPending}
             onClick={() => deleteFile.mutate()}
           >
+            <TrashIcon data-icon="inline-start" />
             {deleteFile.isPending ? (
               <FormattedMessage {...messages.deleting} />
             ) : (

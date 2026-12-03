@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PencilSimpleIcon } from "@phosphor-icons/react";
+import { CheckIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -331,7 +331,11 @@ export function ProjectContentEditorBehaviorSettings({
               <FormattedMessage {...projectContentEditorBehaviorMessages.cancel} />
             </AlertDialogCancel>
             <Button disabled={updateMutation.isPending} onClick={confirmChange}>
-              {updateMutation.isPending ? <Spinner /> : null}
+              {updateMutation.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <CheckIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...confirmationMessages.confirm} />
             </Button>
           </AlertDialogFooter>

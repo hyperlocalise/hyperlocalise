@@ -55,6 +55,7 @@ import {
   type ContentEditorGoogleDrivePushCandidate,
   type ContentEditorGoogleDrivePushFile,
 } from "./content-editor-google-drive-push-queries";
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 export function ContentEditorGoogleDrivePushDialog({
   open,
@@ -264,7 +265,11 @@ export function ContentEditorGoogleDrivePushDialog({
             }}
             disabled={!canConfirmPush || pending || filesQuery.isLoading}
           >
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...messages.pushSelectedFiles}
               values={{ count: selectedSourcePaths.length }}

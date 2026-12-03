@@ -48,6 +48,7 @@ import {
   translationAsSourceSendsQueryKey,
 } from "./translation-as-source-sent-mark";
 import { useTranslationAsSourceDialogMessages as messages } from "./use-translation-as-source-dialog.messages";
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 type TranslationSourceDestination = {
   id: string;
@@ -444,7 +445,11 @@ export function UseTranslationAsSourceDialog({
               }
             }}
           >
-            {sendMutation.isPending ? <Spinner className="size-4" /> : null}
+            {sendMutation.isPending ? (
+              <Spinner className="size-4" data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <span className="min-w-0 truncate">
               {destination && replacing ? (
                 <FormattedMessage {...messages.replaceIn} values={{ project: destination.name }} />

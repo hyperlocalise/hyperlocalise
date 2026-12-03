@@ -40,6 +40,7 @@ import { getInternalNavigationHrefFromClick } from "@/lib/navigation/use-leave-a
 
 import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
 import type { IssueDetailPanelHandle } from "./issue-detail-panel";
+import { ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 
 type IssueDetailLeaveGuardContextValue = {
   requestNavigate: (href: string) => void;
@@ -265,6 +266,7 @@ export function IssueDetailNavigationGuard({
               onPointerDown={() => panelRef.current?.beginCloseConfirm()}
               onClick={handleDiscard}
             >
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
               <FormattedMessage {...messages.unsavedChangesDiscard} />
             </Button>
             <Button
@@ -272,6 +274,7 @@ export function IssueDetailNavigationGuard({
               onPointerDown={() => panelRef.current?.beginCloseConfirm()}
               onClick={() => void handleSaveAndLeave()}
             >
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...messages.unsavedChangesSave} />
             </Button>
           </AlertDialogFooter>

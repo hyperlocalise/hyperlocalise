@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { EraserIcon } from "@phosphor-icons/react";
+import { EraserIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -711,6 +711,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               disabled={bulkDelete.isPending}
               onClick={() => bulkDelete.mutate()}
             >
+              <TrashIcon data-icon="inline-start" />
               <FormattedMessage {...messages.confirmBulkDeleteAction} />
             </AlertDialogAction>
           </AlertDialogFooter>

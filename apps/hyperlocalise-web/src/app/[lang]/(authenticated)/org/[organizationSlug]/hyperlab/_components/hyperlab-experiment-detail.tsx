@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useState } from "react";
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { LinkIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -415,6 +415,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                         onClick={() => deleteExperiment.mutate()}
                         disabled={deleteExperiment.isPending}
                       >
+                        <TrashIcon data-icon="inline-start" />
                         <FormattedMessage {...messages.deleteExperiment} />
                       </AlertDialogAction>
                     </AlertDialogFooter>
@@ -752,7 +753,11 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                               type="submit"
                               disabled={!uiStore.variantKey.trim() || addVariant.isPending}
                             >
-                              {addVariant.isPending ? <Spinner data-icon="inline-start" /> : null}
+                              {addVariant.isPending ? (
+                                <Spinner data-icon="inline-start" />
+                              ) : (
+                                <PlusIcon data-icon="inline-start" />
+                              )}
                               <FormattedMessage {...messages.addVariant} />
                             </Button>
                           </DialogFooter>
@@ -972,6 +977,7 @@ const HyperlabVariantCard = observer(function HyperlabVariantCard({
                     onClick={() => deleteVariant.mutate()}
                     disabled={deleteVariant.isPending}
                   >
+                    <TrashIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.deleteVariant} />
                   </AlertDialogAction>
                 </AlertDialogFooter>
@@ -1286,7 +1292,11 @@ function AttachFlagSheet({
               disabled={!flagId || attachExisting.isPending}
               onClick={() => attachExisting.mutate()}
             >
-              {attachExisting.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {attachExisting.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <LinkIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...messages.attachFlag} />
             </Button>
           ) : (
@@ -1295,7 +1305,11 @@ function AttachFlagSheet({
               disabled={!newKey.trim() || createAndAttach.isPending}
               onClick={() => createAndAttach.mutate()}
             >
-              {createAndAttach.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {createAndAttach.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...messages.createFlag} />
             </Button>
           )}

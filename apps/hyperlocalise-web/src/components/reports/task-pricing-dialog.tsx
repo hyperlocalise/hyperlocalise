@@ -33,6 +33,7 @@ import { stepLabel } from "./report-format";
 import { ReportSelect } from "./reports-filter-bar";
 import { useSetTaskPricing, type TaskReport } from "./reports-queries";
 import { taskReportMessages as messages } from "./task-report.messages";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 type StepPricing = NonNullable<TaskReport["pricing"]>[number];
 
@@ -153,6 +154,7 @@ export function TaskPricingDialog({
             {intl.formatMessage(messages.cancel)}
           </Button>
           <Button disabled={save.isPending} onClick={() => void submit()}>
+            <FloppyDiskIcon data-icon="inline-start" />
             {intl.formatMessage(save.isPending ? messages.saving : messages.savePricing)}
           </Button>
         </DialogFooter>

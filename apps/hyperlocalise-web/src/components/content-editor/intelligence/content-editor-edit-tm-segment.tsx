@@ -14,7 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -370,7 +370,11 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
             </Button>
             <Button type="button" onClick={() => void handleSave()} disabled={!segment || isSaving}>
-              {isSaving ? <Spinner className="size-4" /> : null}
+              {isSaving ? (
+                <Spinner className="size-4" data-icon="inline-start" />
+              ) : (
+                <FloppyDiskIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentSave} />
             </Button>
           </DialogFooter>
@@ -399,6 +403,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
             </AlertDialogCancel>
             <AlertDialogAction onClick={() => void handleDelete()} disabled={isDeleting}>
+              <TrashIcon data-icon="inline-start" />
               <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleConfirm} />
             </AlertDialogAction>
           </AlertDialogFooter>

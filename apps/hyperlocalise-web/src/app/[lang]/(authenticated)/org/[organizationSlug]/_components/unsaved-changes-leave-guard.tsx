@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { useLeaveAttemptGuard } from "@/lib/navigation/use-leave-attempt-guard";
 
 import { unsavedChangesLeaveGuardMessages } from "./unsaved-changes-leave-guard.messages";
+import { SignOutIcon } from "@phosphor-icons/react";
 
 /**
  * Asks before the person leaves a page whose changes are not saved: on an in-app link, on
@@ -82,6 +83,7 @@ export function useUnsavedChangesLeaveGuard(hasUnsavedChanges: boolean): {
             <FormattedMessage {...unsavedChangesLeaveGuardMessages.keepEditing} />
           </AlertDialogCancel>
           <Button variant="destructive" onClick={leave}>
+            <SignOutIcon data-icon="inline-start" />
             <FormattedMessage {...unsavedChangesLeaveGuardMessages.leave} />
           </Button>
         </AlertDialogFooter>

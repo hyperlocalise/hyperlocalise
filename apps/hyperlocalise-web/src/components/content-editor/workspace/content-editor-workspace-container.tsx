@@ -64,6 +64,7 @@ import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-
 import type { ContentEditorWorkspaceViewMode } from "./content-editor-workspace-view-mode";
 import { ContentEditorWorkspaceViewModeSync } from "./content-editor-workspace-view-mode-sync";
 import { useContentEditorWorkspaceRuntime } from "./use-content-editor-workspace-runtime";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 export interface ContentEditorWorkspaceContainerProps {
   multilingual?: ContentEditorMultilingualConfig;
@@ -453,6 +454,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
                 />
               </AlertDialogCancel>
               <AlertDialogAction onClick={() => store.confirmUnsavedNavigation()}>
+                <ArrowCounterClockwiseIcon data-icon="inline-start" />
                 <FormattedMessage
                   {...contentEditorWorkspaceContainerMessages.unsavedNavigationDiscard}
                 />

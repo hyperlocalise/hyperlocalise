@@ -59,6 +59,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AutomationTimeZoneSelect } from "@/components/automation/automation-time-zone-select";
 import type { GithubRepositoryAutomationSettings } from "@/lib/agents/github/github-repository-automation-settings";
 import { cn } from "@/lib/primitives/cn";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 const MULTIPLICATION_SIGN = "×";
 const api = createApiClient();
@@ -992,6 +993,7 @@ export function RepositoryAutomationSettingsPanel({
               disabled={resetSettings.isPending}
               onClick={() => resetSettings.mutate()}
             >
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
               {resetSettings.isPending ? (
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.resettingSettings}

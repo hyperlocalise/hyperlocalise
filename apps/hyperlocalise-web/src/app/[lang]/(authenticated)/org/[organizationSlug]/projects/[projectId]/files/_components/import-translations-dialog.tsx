@@ -37,6 +37,7 @@ import {
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 import { translationAsSourceSendsQueryKey } from "./translation-as-source-sent-mark";
+import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 const FILE_ACCEPT = getSupportedFileTranslationAccept();
 // .xls sources download as .xlsx, so translated workbooks come back in either format.
@@ -227,7 +228,11 @@ export function ImportTranslationsDialog({
             }
             onClick={() => importTranslations.mutate()}
           >
-            {importTranslations.isPending ? <Spinner className="size-4" /> : null}
+            {importTranslations.isPending ? (
+              <Spinner className="size-4" data-icon="inline-start" />
+            ) : (
+              <UploadSimpleIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.import} />
           </Button>
         </DialogFooter>

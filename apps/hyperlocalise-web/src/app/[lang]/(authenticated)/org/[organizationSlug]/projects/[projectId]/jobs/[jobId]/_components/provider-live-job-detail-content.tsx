@@ -40,6 +40,7 @@ import { ProviderLiveJobDetailView } from "./provider-live-job-detail-view";
 import { providerLiveJobDetailContentMessages as messages } from "./provider-live-job-detail-content.messages";
 import { TmsLiveJobFilesSection } from "./tms/tms-live-job-files-section";
 import { buildJobsListHref } from "./job-detail-types";
+import { TrashIcon } from "@phosphor-icons/react";
 
 export function ProviderLiveJobDetailContent({
   jobId,
@@ -196,6 +197,7 @@ export function ProviderLiveJobDetailContent({
               disabled={deleteJob.isPending}
               onClick={() => deleteJob.mutate()}
             >
+              <TrashIcon data-icon="inline-start" />
               {deleteJob.isPending ? (
                 <FormattedMessage {...messages.deleting} />
               ) : (
