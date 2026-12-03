@@ -169,9 +169,9 @@ func TestIrisChatRejectsUnknownToolChoiceBeforeBilling(t *testing.T) {
 	meter := &stubIrisMeter{features: false, tokens: false}
 	api := irisChatAPI(t, &stubIrisChatStream{reply: "hi"}, meter)
 	rec := irisRequest(api, http.MethodPost, irisTestPath+"/chat", map[string]any{
-		"messages":     []map[string]any{{"role": "user", "content": "hello"}},
-		"tool_choice":  "force",
-		"tools":        []map[string]any{{"type": "function", "function": map[string]any{"name": "capture"}}},
+		"messages":    []map[string]any{{"role": "user", "content": "hello"}},
+		"tool_choice": "force",
+		"tools":       []map[string]any{{"type": "function", "function": map[string]any{"name": "capture"}}},
 	})
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 	var body map[string]string
