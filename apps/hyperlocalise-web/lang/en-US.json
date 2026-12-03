@@ -7123,6 +7123,10 @@
     "defaultMessage": "Follow rankings and AI visibility per market over time, and feed what works into the next round of content.",
     "description": "market-entry use case page: guide › steps › #4 › body"
   },
+  "5ceCmWpjs6": {
+    "defaultMessage": "Wire actions",
+    "description": "Accessible name of the toolbar on the selected wire of the workflow canvas"
+  },
   "5dSB/hCLGx": {
     "defaultMessage": "the assistant's changes",
     "description": "What an undo step did, after 'Undo' or 'Redo': the assistant changed the workflow"
@@ -21527,6 +21531,10 @@
     "defaultMessage": "What the rules are checked against. Earlier steps usually fill these in.",
     "description": "Hint at the top of the Pick assignee work details"
   },
+  "LiPBg3SL4O": {
+    "defaultMessage": "Step actions",
+    "description": "Accessible name of the toolbar above the selected step on the workflow canvas"
+  },
   "Lj3BZpxg6f": {
     "defaultMessage": "Request a Demo",
     "description": "Call-to-action to request a Domains demo"
@@ -31663,6 +31671,10 @@
     "defaultMessage": "Skipped",
     "description": "Import skipped count"
   },
+  "X2ueTrHn1p": {
+    "defaultMessage": "Workflow overview",
+    "description": "Accessible name of the small map of the whole workflow in the corner of a large canvas"
+  },
   "X33IduJXlN": {
     "defaultMessage": "Layout checks",
     "description": "Iris page capability title for catching broken layouts in translated assets"
@@ -35346,6 +35358,10 @@
   "b2N5Ti6nmm": {
     "defaultMessage": "Designer",
     "description": "Workspace persona optimised for visual asset localisation (images, videos, documents)"
+  },
+  "b2PS+IZkKG": {
+    "defaultMessage": "Duplicate step",
+    "description": "Toolbar button that copies the selected workflow step beside itself"
   },
   "b2YL8gmkMg": {
     "defaultMessage": "{count, plural, one {# organic result} other {# organic results}}",
@@ -53302,6 +53318,10 @@
   "uWYhTEYPHg": {
     "defaultMessage": "Hyperlocalise doesn't lock you into a translation vendor. Keep your agencies and in-house reviewers, and route work to whoever fits each market.",
     "description": "Compare page description of a Hyperlocalise good-to-know note on TMS pages"
+  },
+  "uWxE7kssLH": {
+    "defaultMessage": "Remove wire",
+    "description": "Toolbar button that removes the selected wire between two workflow steps"
   },
   "uXkk9nvslN": {
     "defaultMessage": "Technical",

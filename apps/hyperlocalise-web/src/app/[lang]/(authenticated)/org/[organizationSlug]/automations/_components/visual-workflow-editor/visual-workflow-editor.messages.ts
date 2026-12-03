@@ -3802,4 +3802,30 @@ export const visualWorkflowEditorMessages = defineMessages({
     description:
       "The first option of the AI translate model picker when the person cannot see which model the workspace uses",
   },
+  stepToolbar: {
+    defaultMessage: "Step actions",
+    id: "LiPBg3SL4O",
+    description: "Accessible name of the toolbar above the selected step on the workflow canvas",
+  },
+  duplicateStep: {
+    defaultMessage: "Duplicate step",
+    id: "b2PS+IZkKG",
+    description: "Toolbar button that copies the selected workflow step beside itself",
+  },
+  wireToolbar: {
+    defaultMessage: "Wire actions",
+    id: "5ceCmWpjs6",
+    description: "Accessible name of the toolbar on the selected wire of the workflow canvas",
+  },
+  removeWire: {
+    defaultMessage: "Remove wire",
+    id: "uWxE7kssLH",
+    description: "Toolbar button that removes the selected wire between two workflow steps",
+  },
+  canvasOverview: {
+    defaultMessage: "Workflow overview",
+    id: "X2ueTrHn1p",
+    description:
+      "Accessible name of the small map of the whole workflow in the corner of a large canvas",
+  },
 });

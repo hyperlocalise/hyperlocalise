@@ -55,6 +55,7 @@ import { VisualWorkflowWiringContext } from "./visual-workflow-canvas-actions";
 import { FlowArrowIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisualWorkflowInsertEdge } from "./visual-workflow-insert-edge";
+import { VisualWorkflowMiniMap } from "./visual-workflow-minimap";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { visualWorkflowNodeTypeFromDrag } from "@/lib/visual-workflows/editor/visual-workflow-node-drag";
 import type { VisualWorkflowAddIntent } from "@/lib/visual-workflows/editor/visual-workflow-add-from";
@@ -534,6 +535,7 @@ export function VisualWorkflowCanvas({
           proOptions={{ hideAttribution: true }}
         >
           <Controls showInteractive={false} position="bottom-left" />
+          <VisualWorkflowMiniMap />
           <Panel position="top-right" className="border-0 bg-transparent p-0 shadow-none">
             <Tooltip>
               <TooltipTrigger
