@@ -2115,6 +2115,10 @@
     "defaultMessage": "Projects, source files and translations",
     "description": "Sample data step: creating projects with files and translations"
   },
+  "0IPdxAm3k4": {
+    "defaultMessage": "Figma",
+    "description": "Alt text for the Figma mark on the Figma sign-in result page"
+  },
   "0IVc9Jxawk": {
     "defaultMessage": "Workspace",
     "description": "Feature teaser page label for domains (project scope unused)"
@@ -3635,6 +3639,10 @@
     "defaultMessage": "Glossary Project Attached",
     "description": "Activity log event type label for attaching a glossary to a project"
   },
+  "1wipgUWm3T": {
+    "defaultMessage": "Connection cancelled",
+    "description": "Title when the user denied access to the Figma plugin"
+  },
   "1xBioz9EDW": {
     "defaultMessage": "Validation",
     "description": "Validation tool title in the marketing automation editor mock"
@@ -3966,10 +3974,6 @@
   "2E9iZZZkgn": {
     "defaultMessage": "Unable to unassign this guideline.",
     "description": "Toast when detaching a guideline from a project fails"
-  },
-  "2Ejjbg+BRh": {
-    "defaultMessage": "Create a Figma connection in workspace Integrations first, then return to Figma and try again.",
-    "description": "Empty state when the user has no Figma connections to authorize"
   },
   "2F8kvUcqNv": {
     "defaultMessage": "Choose which Crowdin projects to link so agents and reviewers can browse live TMS data.",
@@ -7559,10 +7563,6 @@
     "defaultMessage": "Programme reporting",
     "description": "localisation-operations use case page: capabilities › items › #6 › title"
   },
-  "6DeonnLXWl": {
-    "defaultMessage": "This Figma authorization request is missing or expired. Start again from Figma.",
-    "description": "Error when the Figma OAuth request cookie is missing"
-  },
   "6DgBNntVln": {
     "defaultMessage": "Not priced",
     "description": "Still to come cell when unfinished work has no rate at all"
@@ -8215,6 +8215,10 @@
     "defaultMessage": "+4 vs last run",
     "description": "Domains mock UI score delta label"
   },
+  "72G8ilJ+Qg": {
+    "defaultMessage": "It works with your role in the workspace. You can turn the connection off in Integrations at any time.",
+    "description": "Note under the Figma consent permission list"
+  },
   "72umAa8/V7": {
     "defaultMessage": "Kept unchanged",
     "description": "Column heading: units the person finished without changing the given text"
@@ -8554,6 +8558,10 @@
   "7KYhPstvD8": {
     "defaultMessage": "Start free, connect Claude Code, Codex, or Cursor in one command, and ask your first question.",
     "description": "localisation-for-ai-coding-agents use case page: cta › body"
+  },
+  "7KgzrfY8a0": {
+    "defaultMessage": "Figma is connected",
+    "description": "Title after the Figma plugin was connected"
   },
   "7Ky/uD32i8": {
     "defaultMessage": "Guideline documents",
@@ -11111,6 +11119,10 @@
     "defaultMessage": "Make campaign images in Iris from a brief or a reference picture. Pick the model whose style fits, then localise the result for each market. Usage comes out of your monthly AI credit.",
     "description": "Story for Iris image generation models on the pricing page"
   },
+  "A89vwj2tSo": {
+    "defaultMessage": "The plugin will be able to",
+    "description": "Heading for the list of what the Figma plugin can do after approval"
+  },
   "A8Qk8KhovH": {
     "defaultMessage": "A/B test translated headlines",
     "description": "Hyperlab workflow example title"
@@ -12031,6 +12043,10 @@
     "defaultMessage": "Name Z–A",
     "description": "Crowdin glossary ordering option for descending names"
   },
+  "BBqZcjVr7t": {
+    "defaultMessage": "{count, plural, one {# connection is} other {# connections are}} turned off and not listed.",
+    "description": "Note that some Figma connections are disabled and hidden from the picker"
+  },
   "BBrh+7z4Oj": {
     "defaultMessage": "Could not load linked domains.",
     "description": "Error when the domains list fails to load"
@@ -12319,6 +12335,10 @@
     "defaultMessage": "Disconnect {providerName}?",
     "description": "Title for the external TMS disconnect confirmation dialog"
   },
+  "BXQ1Wq4f2m": {
+    "defaultMessage": "Upload design text and frame screenshots",
+    "description": "Figma consent permission: upload source text and screenshots"
+  },
   "BXS2nvRpU+": {
     "defaultMessage": "Clear selection",
     "description": "Keyword research screen: clearSelection"
@@ -12534,6 +12554,10 @@
   "BntV+FD+ax": {
     "defaultMessage": "Connection",
     "description": "Label for the Contentful connection select"
+  },
+  "BnvdfMajWx": {
+    "defaultMessage": "No workspace has a Figma connection yet. Add one in Integrations, then choose Connect in the Figma plugin again.",
+    "description": "Empty state when the user has no Figma connections to authorize"
   },
   "BoSN5gM5EB": {
     "defaultMessage": "Built-in",
@@ -15015,6 +15039,10 @@
     "defaultMessage": "Fix PR opened on GitHub",
     "description": "GitHub workflow step label"
   },
+  "EWMALnWgZD": {
+    "defaultMessage": "This Figma sign-in request is missing or has expired. Open the Hyperlocalise plugin in Figma and choose Connect again.",
+    "description": "Error when the Figma OAuth request cookie is missing"
+  },
   "EWqf+wk5hx": {
     "defaultMessage": "Accepted words",
     "description": "Heading for the dictionary word list"
@@ -17119,6 +17147,10 @@
     "defaultMessage": "No icons match",
     "description": "Empty state when the icon picker search has no results"
   },
+  "GqfELcBm9a": {
+    "defaultMessage": "Your Figma connections are turned off. Turn one on in Integrations, then choose Connect in the Figma plugin again.",
+    "description": "Empty state when every Figma connection the user can see is disabled"
+  },
   "GqfMhL6Yw/": {
     "defaultMessage": "Users",
     "description": "Section header for people in the @ mention popover"
@@ -18722,6 +18754,10 @@
   "Il86AJwkAb": {
     "defaultMessage": "95–99%",
     "description": "Chart series: memory matches from 95 to 99 percent"
+  },
+  "IlTEesLVzp": {
+    "defaultMessage": "Details: {detail}",
+    "description": "Technical detail shown under a failed Figma sign-in"
   },
   "IlhKG5f3r5": {
     "defaultMessage": "Audit details",
@@ -25339,6 +25375,10 @@
     "defaultMessage": "Every hour",
     "description": "Card subtitle of a scheduled trigger that runs hourly"
   },
+  "QAXECTgcA+": {
+    "defaultMessage": "Close tab",
+    "description": "Button that closes the Figma sign-in result tab"
+  },
   "QAZYQBBFd9": {
     "defaultMessage": "Re-running…",
     "description": "Button label while re-running a localisation audit"
@@ -26018,6 +26058,10 @@
   "Qy7zjlJucR": {
     "defaultMessage": "Read the repository and follow your instructions. GitLab skills apply automatically.",
     "description": "Description for the GitLab agent repository tool"
+  },
+  "QyVKStUwP7": {
+    "defaultMessage": "This takes a moment. Keep this tab open.",
+    "description": "Description while the Figma sign-in result is being saved"
   },
   "QzVVoUN1T8": {
     "defaultMessage": "Open link",
@@ -26902,6 +26946,10 @@
   "RyeyBYrwhA": {
     "defaultMessage": "Review",
     "description": "The review step of a task"
+  },
+  "RyxFrW+kY8": {
+    "defaultMessage": "Manage connections",
+    "description": "Link to Integrations from the Figma consent page"
   },
   "S+EhEWSUFI": {
     "defaultMessage": "Save template",
@@ -28047,6 +28095,10 @@
     "defaultMessage": "Something went wrong in this panel. You can retry or keep working in the other panels.",
     "description": "Error boundary description when an inbox panel crashes"
   },
+  "TJ/qBjm18F": {
+    "defaultMessage": "Figma",
+    "description": "Alt text for the Figma mark on the OAuth consent page"
+  },
   "TJy0UXI8lN": {
     "defaultMessage": "Tuesday 15:00",
     "description": "localisation-quality-monitoring use case page: scenario › events › #3 › time"
@@ -28943,6 +28995,10 @@
     "defaultMessage": "Send",
     "description": "Visible label on the inbox reply composer send button"
   },
+  "UFM0L0oklb": {
+    "defaultMessage": "Go back to Figma. The Hyperlocalise plugin picks up the connection on its own. You can close this tab.",
+    "description": "Description after the Figma plugin was connected"
+  },
   "UFkjoS7NyA": {
     "defaultMessage": "Remove element",
     "description": "Video refinement workspace: remove"
@@ -29302,6 +29358,10 @@
   "UfyoQ9IKvC": {
     "defaultMessage": "Code block",
     "description": "Slash menu item for a fenced code block"
+  },
+  "Ug3vLD78Ly": {
+    "defaultMessage": "Close this tab and choose Connect in the Hyperlocalise plugin in Figma to try again.",
+    "description": "Description when the Figma plugin sign-in failed"
   },
   "UgGsS3G7nT": {
     "defaultMessage": "Files change in Google Drive",
@@ -31054,6 +31114,10 @@
   "Weqt7PXrnL": {
     "defaultMessage": "Automations",
     "description": "Project sidebar navigation item for project automations"
+  },
+  "Wf8gnyq42y": {
+    "defaultMessage": "Bring translations back into your Figma files",
+    "description": "Figma consent permission: read translations"
   },
   "WfKqMVqayN": {
     "defaultMessage": "Smartling",
@@ -33682,6 +33746,10 @@
   "ZbskdkZnq2": {
     "defaultMessage": "Cancel",
     "description": "Cancel button on the guideline upload page"
+  },
+  "ZbuuvmCHs7": {
+    "defaultMessage": "Hyperlocalise",
+    "description": "Alt text for the Hyperlocalise mark on an app connection page"
   },
   "Zbyw15pS8D": {
     "defaultMessage": "Choose which mapped templates and snippets to update with approved translations. This only writes content — it never sends.",
@@ -38695,6 +38763,10 @@
     "defaultMessage": "Ask a workspace admin to build a workflow.",
     "description": "Note on the workflow card when the person's role cannot create workflows"
   },
+  "ez1QUN6yO/": {
+    "defaultMessage": "Finishing sign-in…",
+    "description": "Title while the Figma sign-in result is being saved"
+  },
   "ez8PrKiaQJ": {
     "defaultMessage": "Source mistake",
     "description": "Issue Sheet issue type option for a source mistake"
@@ -41983,6 +42055,10 @@
     "defaultMessage": "Target keywords identified",
     "description": "Ahrefs workflow step label"
   },
+  "iYrJ9kmjG2": {
+    "defaultMessage": "{workspace} · {connection}",
+    "description": "Option in the Figma connection picker: workspace name, then the connection's display name"
+  },
   "iZDkCT6NKD": {
     "defaultMessage": "of",
     "description": "Prose between the branch selector and the repository selector"
@@ -44590,10 +44666,6 @@
   "lWsEWOz8r0": {
     "defaultMessage": "Inbound address ready. Send files or images with a target language to translate by email.",
     "description": "Email integration description when an inbound address exists"
-  },
-  "lX5fkBbKOJ": {
-    "defaultMessage": "Figma is requesting access to localize designs through a Hyperlocalise workspace connection.",
-    "description": "Description for the Figma OAuth consent page"
   },
   "lXCtej92/g": {
     "defaultMessage": "+{count}",
@@ -48575,6 +48647,10 @@
     "defaultMessage": "GitHub connected",
     "description": "Toast after returning from successful GitHub App installation"
   },
+  "pjPu7P66eG": {
+    "defaultMessage": "Nothing was connected. To try again, choose Connect in the Hyperlocalise plugin in Figma.",
+    "description": "Description when the user denied access to the Figma plugin"
+  },
   "pjTufHJtA+": {
     "defaultMessage": "SSO / SAML",
     "description": "Pricing matrix row label for SSO"
@@ -49362,6 +49438,10 @@
   "qb04+Om/Pt": {
     "defaultMessage": "Ends with",
     "description": "Ends with operator"
+  },
+  "qb1Hzn4qSY": {
+    "defaultMessage": "See the projects you can open in this workspace",
+    "description": "Figma consent permission: list projects"
   },
   "qb5M/SMiFT": {
     "defaultMessage": "Check how Google last crawled a page on this property.",
@@ -50399,10 +50479,6 @@
     "defaultMessage": "Check mode",
     "description": "Label for GitHub status check mode select"
   },
-  "rhgvK4B/v1": {
-    "defaultMessage": "Workspace connection",
-    "description": "Label for the Figma connection picker on the OAuth consent page"
-  },
   "riG8529T+y": {
     "defaultMessage": "General",
     "description": "Heading for the general project settings section"
@@ -50550,6 +50626,10 @@
   "rtddkKvMUV": {
     "defaultMessage": "Unable to send that message right now.",
     "description": "Toast when a public web chat message fails"
+  },
+  "rtnWVtRFRR": {
+    "defaultMessage": "Connect through",
+    "description": "Label for the Figma connection picker on the OAuth consent page"
   },
   "rttw694uiK": {
     "defaultMessage": "Retry",
@@ -51206,6 +51286,10 @@
   "sd0MzVsa4K": {
     "defaultMessage": "New experiment",
     "description": "Dialog title for creating an experiment"
+  },
+  "sdEEfjp8g3": {
+    "defaultMessage": "The Hyperlocalise plugin in Figma is asking to work with your workspace. Choose where its uploads go.",
+    "description": "Description for the Figma OAuth consent page"
   },
   "sdPlY5AQEd": {
     "defaultMessage": "Own your culture, SEO and creative work with self-serve tools. Keep your memory for good.",
@@ -56275,6 +56359,10 @@
     "defaultMessage": "Enabled",
     "description": "Badge shown when a Canva connection is enabled"
   },
+  "y3zZfPT109": {
+    "defaultMessage": "Couldn't connect Figma",
+    "description": "Title when the Figma plugin sign-in failed"
+  },
   "y430vZKHp5": {
     "defaultMessage": "Manual",
     "description": "Project QA manual trigger label"
@@ -56346,6 +56434,10 @@
   "y7wsSxtRQK": {
     "defaultMessage": "Could not load items",
     "description": "Error when mapped HubSpot items fail to load"
+  },
+  "y8MZ0BAji3": {
+    "defaultMessage": "This page was opened without a sign-in response. Choose Connect in the Hyperlocalise plugin in Figma to start again.",
+    "description": "Description when the Figma sign-in result page has no response to save"
   },
   "y90yQyiogC": {
     "defaultMessage": "Review",
@@ -57542,6 +57634,10 @@
   "zVk2EFJa3O": {
     "defaultMessage": "Required tokens",
     "description": "Label for required ICU and placeholder tokens below the CAT target editor"
+  },
+  "zVt/d7DlCW": {
+    "defaultMessage": "Connecting through",
+    "description": "Label above the only Figma connection available on the OAuth consent page"
   },
   "zWF8Xri9PZ": {
     "defaultMessage": "Before break (regex)",
