@@ -335,6 +335,7 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "qa_issues",
   "machine_translated",
   "origin",
+  "translated_by",
   "with_comments",
 ]);
 
@@ -355,7 +356,10 @@ export const projectFileCatQuerySchema = z.object({
   search: z.string().trim().max(256).optional(),
   queueFilter: projectFileCatQueueFilterSchema.optional(),
   queueSort: projectFileCatQueueSortSchema.optional(),
-  /** Submenu qualifier for QA, machine translation, or unresolved-issue filters. */
+  /**
+   * Submenu qualifier for QA, machine translation, origin, translated-by, or unresolved-issue
+   * filters.
+   */
   queueFilterQualifier: z.string().trim().min(1).max(64).optional(),
   /** JSON blob of Crowdin-style advanced CAT filters. */
   queueAdvanced: z.string().trim().min(1).max(4096).optional(),
