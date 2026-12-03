@@ -46,6 +46,8 @@ const mocks = vi.hoisted(() => ({
   uploadSourceFile: vi.fn(),
   createStoredFile: vi.fn(async () => ({ id: "stored_translation" })),
   source: null as TmsProjectMigrationSource | null,
+  resolveSecret: vi.fn(async () => "test-secret"),
+  limitError: null as null | { code: string },
 }));
 
 vi.mock("@/api/auth/workos-session", async (importOriginal) => {
@@ -76,7 +78,7 @@ vi.mock("@/lib/providers/adapters/tms-provider-registry", async (importOriginal)
 vi.mock("@/lib/providers/shared/tms-provider-content", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/providers/shared/tms-provider-content")>();
-  return { ...actual, resolveExternalTmsSecretMaterialForActor: async () => "test-secret" };
+  return { ...actual, resolveExternalTmsSecretMaterialForActor: mocks.resolveSecret };
 });
 
 vi.mock("@/lib/projects/files/source-file-upload-service", async (importOriginal) => {
@@ -95,7 +97,7 @@ vi.mock("@/lib/billing/workspace-resource-limits", async (importOriginal) => {
   return {
     ...actual,
     withWorkspaceResourceLimit: async (_input: unknown, fn: (tx: unknown) => Promise<unknown>) =>
-      ok(await db.transaction((tx) => fn(tx))),
+      mocks.limitError ? err(mocks.limitError) : ok(await db.transaction((tx) => fn(tx))),
   };
 });
 
@@ -179,6 +181,8 @@ describe("workspaceMigrationRoutes", () => {
   afterEach(async () => {
     vi.clearAllMocks();
     mocks.source = null;
+    mocks.limitError = null;
+    mocks.resolveSecret.mockImplementation(async () => "test-secret");
     await fixture.cleanup();
   });
 
@@ -226,7 +230,7 @@ describe("workspaceMigrationRoutes", () => {
     const started = await migrations.projects.$post(
       {
         param: param(admin),
-        json: { externalProjectIds: ["42"], translations: "approved", includeBranches: true },
+        json: { externalProjectIds: ["42"], includeBranches: true },
       },
       await headers(admin),
     );
@@ -244,7 +248,7 @@ describe("workspaceMigrationRoutes", () => {
     const again = await migrations.projects.$post(
       {
         param: param(admin),
-        json: { externalProjectIds: ["42"], translations: "approved", includeBranches: true },
+        json: { externalProjectIds: ["42"], includeBranches: true },
       },
       await headers(admin),
     );
@@ -258,7 +262,7 @@ describe("workspaceMigrationRoutes", () => {
     const started = await migrations.projects.$post(
       {
         param: param(admin),
-        json: { externalProjectIds: ["42"], translations: "approved", includeBranches: true },
+        json: { externalProjectIds: ["42"], includeBranches: true },
       },
       await headers(admin),
     );
@@ -342,6 +346,83 @@ describe("workspaceMigrationRoutes", () => {
     const history = await migrations.$get({ param: param(admin) }, await headers(admin));
     expect(await history.json()).toMatchObject({
       migrations: [{ id: migrationId, status: "completed_with_errors" }],
+      latest: [{ id: migrationId, externalId: "42" }],
+    });
+  });
+
+  async function startedMove(admin: WorkosAuthIdentity) {
+    const { organizationId } = await connect(admin);
+    mocks.source = fakeSource();
+    const started = await migrations.projects.$post(
+      { param: param(admin), json: { externalProjectIds: ["42"], includeBranches: true } },
+      await headers(admin),
+    );
+    const migrationId = ((await started.json()) as { migrations: Array<{ id: string }> })
+      .migrations[0]!.id;
+    return { organizationId, migrationId };
+  }
+
+  async function migrationRow(migrationId: string) {
+    const [row] = await db
+      .select()
+      .from(schema.workspaceMigrations)
+      .where(eq(schema.workspaceMigrations.id, migrationId));
+    return row;
+  }
+
+  it("fails the move when its new project is deleted mid-move", async () => {
+    const admin = fixture.createWorkosIdentityWithRole("admin");
+    const event = await startedMove(admin);
+    const plan = await prepareProjectMigration(event);
+    await db.delete(schema.projects).where(eq(schema.projects.id, plan!.projectId));
+
+    expect(await importMigrationSourceFile({ ...event, file: plan!.files[0]! })).toBeNull();
+    expect(mocks.uploadSourceFile).not.toHaveBeenCalled();
+    await finishProjectMigration(event);
+    expect(await migrationRow(event.migrationId)).toMatchObject({
+      status: "failed",
+      errorCode: "migration_project_deleted",
+    });
+  });
+
+  it("throws a connection error before uploading, so the step can retry it", async () => {
+    const admin = fixture.createWorkosIdentityWithRole("admin");
+    const event = await startedMove(admin);
+    const plan = await prepareProjectMigration(event);
+    mocks.resolveSecret.mockRejectedValueOnce(new Error("token_refresh_failed"));
+
+    await expect(importMigrationSourceFile({ ...event, file: plan!.files[0]! })).rejects.toThrow(
+      "migration_connection_failed",
+    );
+    expect(mocks.uploadSourceFile).not.toHaveBeenCalled();
+    const row = await migrationRow(event.migrationId);
+    expect(row?.status).toBe("running");
+    // Only the unsupported file prepare skipped; the retried file is not marked as failed.
+    expect(row?.failures.map((failure) => failure.code)).toEqual(["unsupported_file_format"]);
+  });
+
+  it("tells a reached project limit apart from a limit check that failed", async () => {
+    const admin = fixture.createWorkosIdentityWithRole("admin");
+    const reached = await startedMove(admin);
+    mocks.limitError = { code: "workspace_resource_limit_reached" };
+    expect(await prepareProjectMigration(reached)).toBeNull();
+    expect(await migrationRow(reached.migrationId)).toMatchObject({
+      status: "failed",
+      errorCode: "workspace_project_limit",
+    });
+
+    const checkFailed = await migrations.projects.$post(
+      { param: param(admin), json: { externalProjectIds: ["42"], includeBranches: true } },
+      await headers(admin),
+    );
+    const migrationId = ((await checkFailed.json()) as { migrations: Array<{ id: string }> })
+      .migrations[0]!.id;
+    mocks.limitError = { code: "workspace_resource_limit_check_failed" };
+    expect(
+      await prepareProjectMigration({ organizationId: reached.organizationId, migrationId }),
+    ).toBeNull();
+    expect(await migrationRow(migrationId)).toMatchObject({
+      errorCode: "workspace_limit_check_failed",
     });
   });
 

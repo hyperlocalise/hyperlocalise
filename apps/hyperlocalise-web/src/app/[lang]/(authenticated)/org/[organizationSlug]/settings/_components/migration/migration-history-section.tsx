@@ -80,6 +80,10 @@ function errorMessage(code: string | null): MessageDescriptor {
       return messages.errorProjectLimit;
     case "migration_project_not_found":
       return messages.errorProjectNotFound;
+    case "migration_project_deleted":
+      return messages.errorProjectDeleted;
+    case "workspace_limit_check_failed":
+      return messages.errorLimitCheckFailed;
     default:
       return messages.errorGeneric;
   }

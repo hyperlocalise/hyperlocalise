@@ -57,11 +57,6 @@ export const migrationPageMessages = defineMessages({
     id: "TB3wDQV9DN",
     description: "Shown when the connected platform does not support project migration yet",
   },
-  unsupportedDescription: {
-    defaultMessage: "You can still bring its glossaries and translation memories across below.",
-    id: "s/qIuCXtfX",
-    description: "Explains that libraries can move even when projects cannot",
-  },
   connectionRequiredTitle: {
     defaultMessage: "Connect your own account first",
     id: "yhx9+Q7nri",
@@ -114,14 +109,10 @@ export const migrationPageMessages = defineMessages({
     id: "0TwuOhRzLX",
     description: "Summary of a project's source language and target language count",
   },
-  includeUnapprovedLabel: {
-    defaultMessage: "Also bring unapproved translations",
-    id: "b6mHo4h4Xe",
-    description: "Switch that brings unapproved translations as well as approved ones",
-  },
   translationsHint: {
-    defaultMessage: "Translations arrive approved in Hyperlocalise.",
-    id: "bG7S7IWEfT",
+    defaultMessage:
+      "Approved translations come across and stay approved. Unreviewed translations stay where you are moving from.",
+    id: "UnKX9Tl/Ya",
     description: "Explains how imported translations are marked",
   },
   includeBranchesLabel: {
@@ -223,6 +214,12 @@ export const migrationPageMessages = defineMessages({
     defaultMessage: "There are no glossaries or translation memories to move.",
     id: "IP2khO7AP9",
     description: "Shown when the connected platform has no glossaries or memories",
+  },
+  libraryUnsupported: {
+    defaultMessage:
+      "Moving glossaries and translation memories from this platform is not available yet.",
+    id: "ZUpjKnKCVY",
+    description: "Shown when the connected platform's glossaries and memories cannot be moved",
   },
   glossaryKind: {
     defaultMessage: "Glossary",
@@ -375,6 +372,16 @@ export const migrationPageMessages = defineMessages({
     defaultMessage: "The project is no longer available.",
     id: "xVIZBUEDIP",
     description: "Why a move failed: the source project disappeared",
+  },
+  errorProjectDeleted: {
+    defaultMessage: "The new project was deleted before the move finished.",
+    id: "rqHs2clYwR",
+    description: "Why a move failed: the Hyperlocalise project it was filling was deleted",
+  },
+  errorLimitCheckFailed: {
+    defaultMessage: "Could not check your plan's project limit. Try moving it again.",
+    id: "hoaVUfUDPW",
+    description: "Why a move failed: the plan limit could not be checked",
   },
   errorGeneric: {
     defaultMessage: "The move stopped unexpectedly. Try moving it again.",

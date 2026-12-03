@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { GoSvcTmsLibraryResource } from "@/lib/go-svc/go-svc-tms-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -42,11 +43,12 @@ function itemKey(item: Pick<LibraryItem, "kind" | "externalId">) {
 
 export function MigrationLibrarySection({
   organizationSlug,
-  migrations,
+  latest: latestMigrations,
   fallbackSourceLocale,
 }: {
   organizationSlug: string;
-  migrations: MigrationView[];
+  /** The latest move of each resource, from `GET /migrations`. */
+  latest: MigrationView[];
   fallbackSourceLocale: string | null;
 }) {
   const intl = useIntl();
@@ -73,10 +75,10 @@ export function MigrationLibrarySection({
 
   const latest = useMemo(
     () => ({
-      glossary: latestMigrationByExternalId(migrations, "glossary"),
-      translation_memory: latestMigrationByExternalId(migrations, "translation_memory"),
+      glossary: latestMigrationByExternalId(latestMigrations, "glossary"),
+      translation_memory: latestMigrationByExternalId(latestMigrations, "translation_memory"),
     }),
-    [migrations],
+    [latestMigrations],
   );
 
   const move = useMutation({
@@ -88,12 +90,21 @@ export function MigrationLibrarySection({
       let failed = 0;
       // One at a time: each creates a library and starts a background import.
       for (const item of items) {
+        let targetId: string;
         try {
-          const targetId =
+          targetId =
             item.kind === "glossary"
               ? await moveGlossary(item, credentialId)
               : await moveMemory(item, credentialId);
-          const response = await migrationApi().library.$post({
+        } catch {
+          failed += 1;
+          continue;
+        }
+        // The import is running by now, so it counts as started even if recording it fails; the
+        // only cost is the item not showing as moved.
+        started += 1;
+        await migrationApi()
+          .library.$post({
             param: { organizationSlug },
             json: {
               resourceKind: item.kind,
@@ -101,12 +112,8 @@ export function MigrationLibrarySection({
               externalName: item.name,
               targetId,
             },
-          });
-          if (!response.ok) throw new Error("migration_record_failed");
-          started += 1;
-        } catch {
-          failed += 1;
-        }
+          })
+          .catch(() => undefined);
       }
       return { started, failed };
     },
@@ -126,19 +133,30 @@ export function MigrationLibrarySection({
       name: item.name,
       sourceLocale: item.sourceLocale ?? fallbackSourceLocale ?? DEFAULT_GLOSSARY_SOURCE_LOCALE,
     });
-    await client.tms.importGlossary(organizationSlug, glossary.id, {
-      credentialId,
-      externalId: item.externalId,
-    });
+    try {
+      await client.tms.importGlossary(organizationSlug, glossary.id, {
+        credentialId,
+        externalId: item.externalId,
+      });
+    } catch (error) {
+      // Don't leave an empty glossary behind for a retry to duplicate.
+      await client.glossary.delete(organizationSlug, glossary.id).catch(() => undefined);
+      throw error;
+    }
     return glossary.id;
   }
 
   async function moveMemory(item: LibraryItem, credentialId: string) {
     const { memory } = await client.memory.create(organizationSlug, { name: item.name });
-    await client.tms.importTranslationMemory(organizationSlug, memory.id, {
-      credentialId,
-      externalId: item.externalId,
-    });
+    try {
+      await client.tms.importTranslationMemory(organizationSlug, memory.id, {
+        credentialId,
+        externalId: item.externalId,
+      });
+    } catch (error) {
+      await client.memory.delete(organizationSlug, memory.id).catch(() => undefined);
+      throw error;
+    }
     return memory.id;
   }
 
@@ -160,6 +178,11 @@ export function MigrationLibrarySection({
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.loading} />
           </TypographyP>
+        ) : libraryQuery.error instanceof GoSvcClientError &&
+          libraryQuery.error.code === "tms_provider_unsupported" ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.libraryUnsupported} />
+          </TypographyP>
         ) : libraryQuery.isError ? (
           <TypographyP size="small" weight="medium" tone="critical">
             <FormattedMessage {...messages.connectionFailed} />
@@ -174,12 +197,15 @@ export function MigrationLibrarySection({
               {items.map((item) => {
                 const key = itemKey(item);
                 const moved = latest[item.kind].get(item.externalId);
+                // Moving it again would make a second copy; a failed move can be retried.
+                const alreadyMoved = moved !== undefined && moved.status !== "failed";
                 const count = item.kind === "glossary" ? item.termCount : item.segmentCount;
                 return (
                   <li key={key}>
                     <label className="flex items-center gap-3 px-4 py-3">
                       <Checkbox
                         checked={selected.has(key)}
+                        disabled={alreadyMoved}
                         aria-label={intl.formatMessage(messages.selectLibraryItem, {
                           name: item.name,
                         })}

@@ -24,7 +24,6 @@ export const projectPreviewParamsSchema = z.object({
 
 export const startProjectMigrationsBodySchema = z.object({
   externalProjectIds: z.array(externalIdSchema).min(1).max(MAX_PROJECTS_PER_MIGRATION_REQUEST),
-  translations: z.enum(["approved", "all"]).default("approved"),
   includeBranches: z.boolean().default(true),
 });
 

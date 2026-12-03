@@ -17,6 +17,9 @@ import type { ProjectMigrationEventData } from "@/lib/workflow/types";
  * Statically imported by a `"use workflow"` module: runtime modules are imported inside the step.
  */
 
+/** Retries for a file or locale step whose connection could not be reached. */
+const MIGRATION_STEP_RETRIES = 3;
+
 export async function prepareProjectMigrationStep(event: ProjectMigrationEventData) {
   "use step";
 
@@ -35,8 +38,10 @@ export async function importMigrationSourceFileStep(
   return importMigrationSourceFile(event);
 }
 
-// The step records its own failure; a retry would upload the file a second time.
-importMigrationSourceFileStep.maxRetries = 0;
+// Only reloading the move and its connection can throw, and that happens before anything is
+// uploaded, so a retry rides out a brief outage without uploading twice. Failures after that point
+// are recorded on the move and never thrown.
+importMigrationSourceFileStep.maxRetries = MIGRATION_STEP_RETRIES;
 
 export async function readMigrationIngestStatesStep(versionIds: string[]) {
   "use step";
@@ -71,8 +76,8 @@ export async function importMigrationTranslationStep(
   await importMigrationTranslation(event, { importQueue: createTranslationFileImportQueue() });
 }
 
-// The step records its own failure; a retry would queue the same import twice.
-importMigrationTranslationStep.maxRetries = 0;
+// As for source files: only the reload before any side effect can throw.
+importMigrationTranslationStep.maxRetries = MIGRATION_STEP_RETRIES;
 
 export async function finishProjectMigrationStep(event: ProjectMigrationEventData) {
   "use step";

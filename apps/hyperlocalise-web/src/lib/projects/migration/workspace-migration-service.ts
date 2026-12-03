@@ -419,14 +419,29 @@ export async function recordLibraryMigration(input: {
   return ok(toWorkspaceMigrationView(row));
 }
 
+/**
+ * Recent moves for the history list, and the latest move of every resource ever moved, so a
+ * resource moved long ago still shows as moved once it drops out of the history.
+ */
 export async function listWorkspaceMigrations(organizationId: string) {
-  const rows = await db
-    .select()
-    .from(schema.workspaceMigrations)
-    .where(eq(schema.workspaceMigrations.organizationId, organizationId))
-    .orderBy(desc(schema.workspaceMigrations.createdAt))
-    .limit(MIGRATION_HISTORY_LIMIT);
-  return rows.map(toWorkspaceMigrationView);
+  const table = schema.workspaceMigrations;
+  const [recent, latest] = await Promise.all([
+    db
+      .select()
+      .from(table)
+      .where(eq(table.organizationId, organizationId))
+      .orderBy(desc(table.createdAt))
+      .limit(MIGRATION_HISTORY_LIMIT),
+    db
+      .selectDistinctOn([table.resourceKind, table.externalId])
+      .from(table)
+      .where(eq(table.organizationId, organizationId))
+      .orderBy(table.resourceKind, table.externalId, desc(table.createdAt)),
+  ]);
+  return {
+    migrations: recent.map(toWorkspaceMigrationView),
+    latest: latest.map(toWorkspaceMigrationView),
+  };
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -462,7 +477,22 @@ function isActive(row: MigrationRow) {
   return row.status === "queued" || row.status === "running";
 }
 
+/**
+ * Records a failure without throwing: file and locale steps retry on a throw, and a retry after
+ * an upload would upload the file twice.
+ */
 async function appendFailure(migrationId: string, failure: WorkspaceMigrationFailure) {
+  try {
+    await appendFailureRow(migrationId, failure);
+  } catch (error) {
+    logger.error(
+      { migrationId, err: serializeErrorForLog(error) },
+      "workspace migration failure could not be recorded",
+    );
+  }
+}
+
+async function appendFailureRow(migrationId: string, failure: WorkspaceMigrationFailure) {
   await db
     .update(schema.workspaceMigrations)
     .set({
@@ -473,6 +503,21 @@ async function appendFailure(migrationId: string, failure: WorkspaceMigrationFai
 
 async function incrementProgress(migrationId: string, field: "filesImported" | "translationsDone") {
   const path = `{${field}}`;
+  try {
+    await incrementProgressRow(migrationId, field, path);
+  } catch (error) {
+    logger.error(
+      { migrationId, err: serializeErrorForLog(error) },
+      "workspace migration progress could not be recorded",
+    );
+  }
+}
+
+async function incrementProgressRow(
+  migrationId: string,
+  field: "filesImported" | "translationsDone",
+  path: string,
+) {
   await db
     .update(schema.workspaceMigrations)
     .set({
@@ -570,10 +615,14 @@ export async function prepareProjectMigration(
     return false;
   });
 
-  const projectId = row.targetId ?? (await createMigrationProject(row, inventory.project));
+  let projectId = row.targetId;
   if (!projectId) {
-    await failProjectMigration({ migrationId: row.id, code: "workspace_project_limit" });
-    return null;
+    const created = await createMigrationProject(row, inventory.project);
+    if (isErr(created)) {
+      await failProjectMigration({ migrationId: row.id, code: created.error });
+      return null;
+    }
+    projectId = created.value;
   }
 
   const usedBranches = [
@@ -630,7 +679,7 @@ export async function prepareProjectMigration(
 async function createMigrationProject(
   row: MigrationRow,
   project: TmsMigrationProjectSummary,
-): Promise<string | null> {
+): Promise<Result<string, "workspace_project_limit" | "workspace_limit_check_failed">> {
   const team = await ensureDefaultWorkspaceTeam(row.organizationId);
   const name = project.name.trim() || row.externalName;
   const created = await withWorkspaceResourceLimit(
@@ -688,13 +737,19 @@ async function createMigrationProject(
         },
       }),
   );
-  if (!created.ok) return null;
+  if (isErr(created)) {
+    return err(
+      created.error.code === "workspace_resource_limit_reached"
+        ? "workspace_project_limit"
+        : "workspace_limit_check_failed",
+    );
+  }
   await projectBranchService.ensureDefaultBranch({
     organizationId: row.organizationId,
     projectId: created.value,
     createdByUserId: row.createdByUserId,
   });
-  return created.value;
+  return ok(created.value);
 }
 
 async function loadRunContext(event: ProjectMigrationEvent) {
@@ -710,12 +765,17 @@ async function loadRunContext(event: ProjectMigrationEvent) {
       ),
     )
     .limit(1);
-  if (!project) return null;
+  if (!project) {
+    // Someone deleted the new project mid-move; stop rather than finish it as moved.
+    await failProjectMigration({ migrationId: row.id, code: "migration_project_deleted" });
+    return null;
+  }
   const connection = await resolveMigrationConnection({
     organizationId: row.organizationId,
     actorUserId: row.createdByUserId,
   });
   if (isErr(connection)) {
+    // Thrown before any side effect, so the step retries it; see the step's `maxRetries`.
     throw new Error(connection.error.code);
   }
   return { row, project, connection: connection.value };

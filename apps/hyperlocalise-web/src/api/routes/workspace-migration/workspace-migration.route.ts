@@ -108,8 +108,8 @@ export function createWorkspaceMigrationRoutes(options: {
       if (!hasCapability(c.var.auth.membership.role, MIGRATION_CAPABILITY)) {
         return forbiddenResponse(c);
       }
-      const migrations = await listWorkspaceMigrations(c.var.auth.organization.localOrganizationId);
-      return c.json({ migrations }, 200);
+      const listed = await listWorkspaceMigrations(c.var.auth.organization.localOrganizationId);
+      return c.json(listed, 200);
     })
     .get("/projects", async (c) => {
       if (!hasCapability(c.var.auth.membership.role, MIGRATION_CAPABILITY)) {
@@ -148,7 +148,9 @@ export function createWorkspaceMigrationRoutes(options: {
         organizationId: c.var.auth.organization.localOrganizationId,
         actorUserId: c.var.auth.user.localUserId,
         externalProjectIds: body.externalProjectIds,
-        options: { translations: body.translations, includeBranches: body.includeBranches },
+        // Only approved translations move: the translation import saves everything as approved, so
+        // bringing unreviewed ones would approve them by mistake.
+        options: { translations: "approved", includeBranches: body.includeBranches },
         queue: options.projectMigrationQueue,
       });
       if (isErr(started)) return connectionErrorResponse(c, started.error);

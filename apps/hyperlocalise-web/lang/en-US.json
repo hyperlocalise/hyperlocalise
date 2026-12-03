@@ -29295,6 +29295,10 @@
     "defaultMessage": "Allow pop-ups for this site to print the quote.",
     "description": "Error when the browser blocked the window the quote prints from"
   },
+  "UnKX9Tl/Ya": {
+    "defaultMessage": "Approved translations come across and stay approved. Unreviewed translations stay where you are moving from.",
+    "description": "Explains how imported translations are marked"
+  },
   "Uo4rwaI5U9": {
     "defaultMessage": "Never",
     "description": "Last run cell when an automation has not run yet"
@@ -33435,6 +33439,10 @@
     "defaultMessage": "This file format is not supported.",
     "description": "Reason a guideline document failed: unsupported format"
   },
+  "ZUpjKnKCVY": {
+    "defaultMessage": "Moving glossaries and translation memories from this platform is not available yet.",
+    "description": "Shown when the connected platform's glossaries and memories cannot be moved"
+  },
   "ZV4jhuXvh3": {
     "defaultMessage": "Deleted",
     "description": "Glossary history deleted event filter"
@@ -34951,10 +34959,6 @@
     "defaultMessage": "Provider",
     "description": "Label for the provider provenance field"
   },
-  "b6mHo4h4Xe": {
-    "defaultMessage": "Also bring unapproved translations",
-    "description": "Switch that brings unapproved translations as well as approved ones"
-  },
   "b7cQsDBNuy": {
     "defaultMessage": "Format",
     "description": "Warning type label for format issues on an agent proposal"
@@ -35086,10 +35090,6 @@
   "bFtb6TziqW": {
     "defaultMessage": "Market features",
     "description": "Hyperlab mock UI flags use case title"
-  },
-  "bG7S7IWEfT": {
-    "defaultMessage": "Translations arrive approved in Hyperlocalise.",
-    "description": "Explains how imported translations are marked"
   },
   "bGKZH2d5Vc": {
     "defaultMessage": "Culture and regulation built in",
@@ -41122,6 +41122,10 @@
   "hoWrTXiLFz": {
     "defaultMessage": "Yes. Hyperlocalise writes translations to Sanity as drafts. Your team reviews and publishes them in Sanity.",
     "description": "Sanity integration FAQ answer about publishing"
+  },
+  "hoaVUfUDPW": {
+    "defaultMessage": "Could not check your plan's project limit. Try moving it again.",
+    "description": "Why a move failed: the plan limit could not be checked"
   },
   "hoakqYsbr6": {
     "defaultMessage": "Test event delivered.",
@@ -50263,6 +50267,10 @@
     "defaultMessage": "Connected as {accountLogin}. {repoSummary}",
     "description": "GitHub integration description when connected with a known account login"
   },
+  "rqHs2clYwR": {
+    "defaultMessage": "The new project was deleted before the move finished.",
+    "description": "Why a move failed: the Hyperlocalise project it was filling was deleted"
+  },
   "rqU5fqNTYZ": {
     "defaultMessage": "Authorize with Sanity",
     "description": "Button to start Sanity OAuth via WorkOS Pipes"
@@ -50414,10 +50422,6 @@
   "s/g9Iuph++": {
     "defaultMessage": "Prices, dates and examples for each market",
     "description": "Marketing homepage auditContextualBody"
-  },
-  "s/qIuCXtfX": {
-    "defaultMessage": "You can still bring its glossaries and translation memories across below.",
-    "description": "Explains that libraries can move even when projects cannot"
   },
   "s08zNUwVe0": {
     "defaultMessage": "They are this team's only manager. Tasks given to the team that no one in it has yet will wait unseen until the team has a manager again.",

@@ -91,11 +91,10 @@ export function MigrationPageContent({ organizationSlug }: { organizationSlug: s
     queryFn: async () => {
       const response = await api.$get({ param });
       if (!response.ok) throw new MigrationRequestError(await errorCodeOf(response));
-      const body = (await response.json()) as { migrations: MigrationView[] };
-      return body.migrations;
+      return (await response.json()) as { migrations: MigrationView[]; latest: MigrationView[] };
     },
     refetchInterval: (query) =>
-      query.state.data?.some(isMigrationActive) ? ACTIVE_POLL_MS : false,
+      query.state.data?.latest.some(isMigrationActive) ? ACTIVE_POLL_MS : false,
   });
 
   const projectsQuery = useQuery({
@@ -108,11 +107,9 @@ export function MigrationPageContent({ organizationSlug }: { organizationSlug: s
     retry: false,
   });
 
-  const migrations = historyQuery.data ?? [];
-  const latestByProject = useMemo(
-    () => latestMigrationByExternalId(migrations, "project"),
-    [migrations],
-  );
+  const migrations = historyQuery.data?.migrations ?? [];
+  const latest = useMemo(() => historyQuery.data?.latest ?? [], [historyQuery.data]);
+  const latestByProject = useMemo(() => latestMigrationByExternalId(latest, "project"), [latest]);
   const errorCode =
     projectsQuery.error instanceof MigrationRequestError
       ? projectsQuery.error.code
@@ -161,9 +158,6 @@ export function MigrationPageContent({ organizationSlug }: { organizationSlug: s
                 <TypographyP size="small" weight="medium">
                   <FormattedMessage {...messages.unsupportedTitle} />
                 </TypographyP>
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.unsupportedDescription} />
-                </TypographyP>
               </Rows>
             ) : errorCode ? (
               <Row spacing="2u" alignY="center">
@@ -191,7 +185,7 @@ export function MigrationPageContent({ organizationSlug }: { organizationSlug: s
             ) : null}
             <MigrationLibrarySection
               organizationSlug={organizationSlug}
-              migrations={migrations}
+              latest={latest}
               fallbackSourceLocale={projectsQuery.data?.projects[0]?.sourceLocale ?? null}
             />
           </>
@@ -247,7 +241,6 @@ function MigrationProjectsSection({
 }) {
   const intl = useIntl();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [includeUnapproved, setIncludeUnapproved] = useState(false);
   const [includeBranches, setIncludeBranches] = useState(true);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
 
@@ -274,7 +267,6 @@ function MigrationProjectsSection({
         param: { organizationSlug },
         json: {
           externalProjectIds: [...selected],
-          translations: includeUnapproved ? "all" : "approved",
           includeBranches,
         },
       });
@@ -390,15 +382,6 @@ function MigrationProjectsSection({
         )}
 
         <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2">
-            <Switch
-              checked={includeUnapproved}
-              onCheckedChange={(checked) => setIncludeUnapproved(checked)}
-            />
-            <TypographyP size="small">
-              <FormattedMessage {...messages.includeUnapprovedLabel} />
-            </TypographyP>
-          </label>
           <label className="flex items-center gap-2">
             <Switch
               checked={includeBranches}
