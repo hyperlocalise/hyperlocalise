@@ -165,6 +165,37 @@ export async function enqueueStringSegmentTranslationUpdatedActivity(
   });
 }
 
+type AgentTranslationChange = "added" | "updated";
+
+function agentTranslationEvent(input: {
+  change: AgentTranslationChange;
+  jobId: string;
+  modelId: string | null;
+  nextStatus: string;
+  organizationId: string;
+  projectId: string;
+  segmentId: string;
+  sourcePath: string;
+  targetLocale: string;
+}) {
+  return {
+    actorCredentialId: null,
+    actorKind: "agent" as const,
+    actorUserId: null,
+    eventType: "string_segment_translation_updated" as const,
+    organizationId: input.organizationId,
+    payload: {
+      ...segmentPayload(input),
+      change: input.change,
+      jobId: input.jobId,
+      nextStatus: input.nextStatus,
+      ...(input.modelId ? { modelId: input.modelId } : {}),
+    },
+    targetId: input.segmentId,
+    targetKind: "string_segment" as const,
+  };
+}
+
 /**
  * Records one event per language a translation job wrote for a string, so a reader sees
  * whether the agent added or changed the translation, with which model, and from which job.
@@ -177,25 +208,44 @@ export async function enqueueAgentTranslationActivities(input: {
   projectId: string;
   segmentId: string;
   sourcePath: string;
-  translations: ReadonlyArray<{ change: "added" | "updated"; targetLocale: string }>;
+  translations: ReadonlyArray<{ change: AgentTranslationChange; targetLocale: string }>;
 }) {
   return enqueueActivityLogEvents(
-    input.translations.map((translation) => ({
-      actorCredentialId: null,
-      actorKind: "agent" as const,
-      actorUserId: null,
-      eventType: "string_segment_translation_updated" as const,
-      organizationId: input.organizationId,
-      payload: {
-        ...segmentPayload({ ...input, targetLocale: translation.targetLocale }),
+    input.translations.map((translation) =>
+      agentTranslationEvent({
+        ...input,
         change: translation.change,
-        jobId: input.jobId,
-        nextStatus: input.nextStatus,
-        ...(input.modelId ? { modelId: input.modelId } : {}),
-      },
-      targetId: input.segmentId,
-      targetKind: "string_segment",
-    })),
+        targetLocale: translation.targetLocale,
+      }),
+    ),
+  );
+}
+
+/**
+ * Records one event per string a file translation job wrote in one language, so each string's
+ * activity shows that the agent added or changed it and links to the job.
+ */
+export async function enqueueFileJobAgentTranslationActivities(input: {
+  jobId: string;
+  modelId: string | null;
+  nextStatus: string;
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  targetLocale: string;
+  segments: ReadonlyArray<{ change: AgentTranslationChange; segmentId: string }>;
+}) {
+  if (input.segments.length === 0) {
+    return [];
+  }
+  return enqueueActivityLogEvents(
+    input.segments.map((segment) =>
+      agentTranslationEvent({
+        ...input,
+        change: segment.change,
+        segmentId: segment.segmentId,
+      }),
+    ),
   );
 }
 

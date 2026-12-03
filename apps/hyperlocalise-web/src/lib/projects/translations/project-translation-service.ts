@@ -34,8 +34,11 @@ import {
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
   writeProjectTranslations,
+  type ProjectTranslationRevisionSource,
+  type ProjectTranslationSnapshots,
   type TranslationRevisionActor,
 } from "@/lib/projects/translations/project-translation-revisions";
+import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
@@ -60,6 +63,26 @@ function chunkItems<T>(items: readonly T[], size: number): T[][] {
     chunks.push(items.slice(index, index + chunkSize));
   }
   return chunks;
+}
+
+/**
+ * Strings a job write added or changed, by translation key. Approved translations the job
+ * left alone, and rewrites to the same text and status, are not changes.
+ */
+function agentTranslationChanges(
+  before: ProjectTranslationSnapshots,
+  saved: readonly ProjectTranslationRevisionSource[],
+): Array<{ change: "added" | "updated"; segmentId: string }> {
+  return saved.flatMap((row): Array<{ change: "added" | "updated"; segmentId: string }> => {
+    const previous = before.get(row.id);
+    if (!previous) {
+      return [{ change: "added", segmentId: row.translationKeyId }];
+    }
+    if (previous.text === row.text && previous.status === row.status) {
+      return [];
+    }
+    return [{ change: "updated", segmentId: row.translationKeyId }];
+  });
 }
 
 function sourceTextHash(sourceText: string) {
@@ -1436,7 +1459,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationValues,
       PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
     )) {
-      await writeProjectTranslations(
+      const changes = await writeProjectTranslations(
         this.database,
         {
           organizationId: input.organizationId,
@@ -1465,8 +1488,21 @@ export class ProjectTranslationService extends ProjectServiceBase {
             })
             .returning(projectTranslationRevisionColumns);
           await recordProjectTranslationRevisions(tx, { before, saved });
+          return agentTranslationChanges(before, saved);
         },
       );
+      if (changes.length > 0) {
+        await enqueueFileJobAgentTranslationActivities({
+          jobId: input.jobId,
+          modelId: null,
+          nextStatus: "needs_review",
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: input.sourcePath,
+          targetLocale: input.targetLocale,
+          segments: changes,
+        });
+      }
     }
   }
 
