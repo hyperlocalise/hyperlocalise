@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { CopyIcon, LinkBreakIcon, TrashIcon, type Icon } from "@phosphor-icons/react";
-import { EdgeToolbar, Position, useReactFlow } from "@xyflow/react";
+import { EdgeToolbar, Position, useEdgesStore, useNodesStore, useReactFlow } from "@xyflow/react";
 import { useIntl } from "react-intl";
 
 import { Toolbar } from "@/components/ai-elements/toolbar";
@@ -114,7 +114,12 @@ export function VisualWorkflowStepToolbar({ nodeId }: { nodeId: string }) {
   );
 }
 
-/** The action above the middle of a selected wire, clear of the insert button there. */
+/**
+ * The action above the middle of a selected wire, clear of the insert button there. Like the
+ * step toolbar, it shows only while its wire is the whole selection, so a box selection does not
+ * scatter toolbars over the canvas. Mount it only while the wire is selected: it watches the
+ * selection.
+ */
 export function VisualWorkflowWireToolbar({
   edgeId,
   x,
@@ -127,10 +132,15 @@ export function VisualWorkflowWireToolbar({
   const intl = useIntl();
   const isMac = useIsMac();
   const { deleteElements } = useReactFlow();
+  const anyStepSelected = useNodesStore((state) => state.nodes.some((node) => node.selected));
+  const selectedWireCount = useEdgesStore(
+    (state) => state.edges.filter((edge) => edge.selected).length,
+  );
 
   return (
     <EdgeToolbar
       edgeId={edgeId}
+      isVisible={!anyStepSelected && selectedWireCount === 1}
       x={x}
       y={y}
       alignY="bottom"

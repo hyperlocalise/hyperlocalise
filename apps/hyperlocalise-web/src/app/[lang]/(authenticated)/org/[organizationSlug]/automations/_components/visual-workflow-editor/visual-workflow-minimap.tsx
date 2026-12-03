@@ -19,6 +19,7 @@ import {
   useViewportStore,
   type InternalNode,
 } from "@xyflow/react";
+import { useCallback } from "react";
 import { useIntl } from "react-intl";
 
 import type { VisualWorkflowRfNode } from "@/lib/visual-workflows/schema/types";
@@ -34,6 +35,10 @@ export const MINIMAP_MIN_CANVAS_WIDTH = 768;
 const FIT_PADDING_FACTOR = 1.4;
 
 const NODE_FILL = "color-mix(in oklab, var(--muted-foreground) 35%, transparent)";
+
+function selectedStroke(node: VisualWorkflowRfNode): string {
+  return node.selected ? "var(--primary)" : "transparent";
+}
 
 type Extent = { width: number; height: number };
 
@@ -75,28 +80,36 @@ export function VisualWorkflowMiniMap() {
   const intl = useIntl();
   const { setCenter, getZoom, getInternalNode } = useReactFlow<VisualWorkflowRfNode>();
   const { issueNodeIds } = useVisualWorkflowCanvasActions();
-  // Two numbers rather than one object, so the map re-renders only when the size changes.
-  const extentWidth = useNodesStore(
-    (state) =>
-      nodesExtent(
-        state.nodeLookup as unknown as ReadonlyMap<string, InternalNode<VisualWorkflowRfNode>>,
-      ).width,
-  );
-  const extentHeight = useNodesStore(
-    (state) =>
-      nodesExtent(
-        state.nodeLookup as unknown as ReadonlyMap<string, InternalNode<VisualWorkflowRfNode>>,
-      ).height,
-  );
   const canvasWidth = useViewportStore((state) => state.width);
   const canvasHeight = useViewportStore((state) => state.height);
-
-  if (
-    !workflowNeedsOverview(
-      { width: extentWidth, height: extentHeight },
+  // One pass over the steps per change, and a yes or no, so a drag re-renders the map only when
+  // the answer flips.
+  const showMap = useNodesStore((state) =>
+    workflowNeedsOverview(
+      nodesExtent(
+        state.nodeLookup as unknown as ReadonlyMap<string, InternalNode<VisualWorkflowRfNode>>,
+      ),
       { width: canvasWidth, height: canvasHeight },
-    )
-  ) {
+    ),
+  );
+  // Stable, so the map's step shapes repaint only when what they show changes.
+  const nodeColor = useCallback(
+    (node: VisualWorkflowRfNode) => {
+      if (node.data.runStatus === "failed" || issueNodeIds.has(node.id)) {
+        return "var(--destructive)";
+      }
+      if (node.data.runStatus === "running") {
+        return "var(--primary)";
+      }
+      if (node.data.runStatus === "succeeded") {
+        return "var(--color-grove-500)";
+      }
+      return NODE_FILL;
+    },
+    [issueNodeIds],
+  );
+
+  if (!showMap) {
     return null;
   }
 
@@ -112,19 +125,8 @@ export function VisualWorkflowMiniMap() {
       nodeBorderRadius={6}
       nodeStrokeWidth={3}
       // A step with a problem stands out, so the map also says where to look.
-      nodeColor={(node) => {
-        if (node.data.runStatus === "failed" || issueNodeIds.has(node.id)) {
-          return "var(--destructive)";
-        }
-        if (node.data.runStatus === "running") {
-          return "var(--primary)";
-        }
-        if (node.data.runStatus === "succeeded") {
-          return "var(--color-grove-500)";
-        }
-        return NODE_FILL;
-      }}
-      nodeStrokeColor={(node) => (node.selected ? "var(--primary)" : "transparent")}
+      nodeColor={nodeColor}
+      nodeStrokeColor={selectedStroke}
       onNodeClick={(_, node) => {
         const internal = getInternalNode(node.id);
         if (!internal) {

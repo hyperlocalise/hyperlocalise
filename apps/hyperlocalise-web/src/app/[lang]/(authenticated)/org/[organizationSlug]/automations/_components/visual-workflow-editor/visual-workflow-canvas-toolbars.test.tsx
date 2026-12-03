@@ -167,4 +167,28 @@ describe("VisualWorkflowWireToolbar", () => {
     await waitFor(() => expect(document.querySelector(".react-flow__edge")).not.toBeNull());
     expect(screen.queryByRole("button", { name: "Remove wire" })).toBeNull();
   });
+
+  it("shows nothing while several wires are selected", async () => {
+    renderCanvas({
+      nodes: [...endpoints, measured("c", 600)],
+      edges: [
+        wire({ kind: "execution" }),
+        { ...wire({ kind: "execution" }), id: "wire-2", source: "b", target: "c" },
+      ],
+    });
+
+    await waitFor(() => expect(document.querySelectorAll(".react-flow__edge")).toHaveLength(2));
+    expect(screen.queryByRole("button", { name: "Remove wire" })).toBeNull();
+  });
+
+  it("leaves a selected step and wire to the step's toolbar", async () => {
+    renderCanvas({
+      nodes: [{ ...endpoints[0]!, selected: true }, endpoints[1]!],
+      edges: [wire({ kind: "execution" })],
+      onDuplicateNode: vi.fn(),
+    });
+
+    expect(await screen.findByRole("toolbar", { name: "Step actions" })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove wire" })).toBeNull();
+  });
 });

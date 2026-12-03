@@ -593,7 +593,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         data.runStatus === "failed" ? "border-destructive/40 bg-destructive/5" : null,
       )}
     >
-      <VisualWorkflowStepToolbar nodeId={id} />
+      {/* Mounted only while selected: React Flow's toolbar follows the viewport even when hidden. */}
+      {selected ? <VisualWorkflowStepToolbar nodeId={id} /> : null}
       {/* A selected, pointed or fresh step shows that band alone; its issue mark still says it
           has a problem. The band comes before the handles, which are drawn over it. */}
       {selected || isPointed || isFresh || hasIssue ? (

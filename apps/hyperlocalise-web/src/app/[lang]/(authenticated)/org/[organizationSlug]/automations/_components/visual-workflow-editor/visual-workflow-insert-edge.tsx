@@ -39,6 +39,7 @@ export function VisualWorkflowInsertEdge({
   markerEnd,
   style,
   data,
+  selected,
 }: EdgeProps<VisualWorkflowCanvasEdge>) {
   const intl = useIntl();
   const reactFlow = useReactFlow();
@@ -81,7 +82,9 @@ export function VisualWorkflowInsertEdge({
           </button>
         </EdgeLabelRenderer>
       ) : null}
-      {isStored ? <VisualWorkflowWireToolbar edgeId={id} x={labelX} y={labelY} /> : null}
+      {isStored && selected ? (
+        <VisualWorkflowWireToolbar edgeId={id} x={labelX} y={labelY} />
+      ) : null}
     </>
   );
 }
