@@ -2613,7 +2613,7 @@
     "defaultMessage": "Quelle hochgeladen"
   },
   "18BkWLFsxb": {
-    "defaultMessage": "Funktioniert das mit Merge Requests auf GitLab.com ?"
+    "defaultMessage": "Funktioniert das mit Merge Requests auf GitLab.com?"
   },
   "18VKZNqtbO": {
     "defaultMessage": "Benötigt Überprüfung"
@@ -4572,7 +4572,7 @@
     "defaultMessage": "Integrationen"
   },
   "3aG6RMsKle": {
-    "defaultMessage": "{date} : {count}"
+    "defaultMessage": "{date}: {count}"
   },
   "3aTLgL6EAQ": {
     "defaultMessage": "Hero-Titel · Max. 2 Zeilen auf dem Tablet"
@@ -5211,7 +5211,7 @@
     "defaultMessage": "Segmentübersetzung konnte nicht geladen werden"
   },
   "4N+2slujci": {
-    "defaultMessage": "Fehler : Bitte vor dem Speichern oder Genehmigen eine Bestätigung des Übersetzers einholen."
+    "defaultMessage": "Fehler: Bitte vor dem Speichern oder Genehmigen eine Bestätigung des Übersetzers einholen."
   },
   "4NIhoyP8P+": {
     "defaultMessage": "Entwürfe von Übersetzungen mit Ihrem bevorzugten LLM"
@@ -9663,7 +9663,7 @@
     "defaultMessage": "Terminologiedatenbanken und Übersetzungsspeicher kopieren"
   },
   "A/8lYORA8p": {
-    "defaultMessage": "Die Bedeutung bleibt erhalten ; einem Leser würde es kaum auffallen."
+    "defaultMessage": "Die Bedeutung bleibt erhalten; einem Leser würde es kaum auffallen."
   },
   "A/WlUY8Nlp": {
     "defaultMessage": "Glossar exportiert"
@@ -10212,7 +10212,7 @@
     "defaultMessage": "Womit soll es gefüllt werden (optional)"
   },
   "AhhKC7T2t0": {
-    "defaultMessage": "Scan : {date}"
+    "defaultMessage": "Scan: {date}"
   },
   "AiIn5ZbV8s": {
     "defaultMessage": "Abbrechen"
@@ -11115,7 +11115,7 @@
     "defaultMessage": "Job geändert"
   },
   "Bw7aqMqP17": {
-    "defaultMessage": "Optional : Was ist falsch oder gibt es eine bessere Formulierung ?"
+    "defaultMessage": "Optional: Was ist falsch oder gibt es eine bessere Formulierung?"
   },
   "BwFeyGC6BN": {
     "defaultMessage": "Designer und Marketingfachleute können direkt mit Plugins für Design-Tools arbeiten, damit Texte schon früh in die Layouts passen."
@@ -13248,7 +13248,7 @@
     "defaultMessage": "Warteschlange"
   },
   "EUl/k6hPi8": {
-    "defaultMessage": "Filter {label} : {value} entfernen"
+    "defaultMessage": "Filter {label}: {value} entfernen"
   },
   "EUtd4wTlOK": {
     "defaultMessage": "Verknüpfe dein Smartling-Konto unter „Integrationen“ in deinem Arbeitsbereich, um die Programmsichtbarkeit zu aktivieren."
@@ -15078,7 +15078,7 @@
     "defaultMessage": "Nach Abrechnungsmodell filtern"
   },
   "GpFbhWSjDE": {
-    "defaultMessage": "Prüft Hyperlocalise Inhalte auf lokale Vorschriften ?"
+    "defaultMessage": "Prüft Hyperlocalise Inhalte auf lokale Vorschriften?"
   },
   "GpJgVP/u6k": {
     "defaultMessage": "Teams konnten nicht geladen werden."
@@ -16722,7 +16722,7 @@
     "defaultMessage": "Kommentar hinzufügen"
   },
   "IvJHA03tAg": {
-    "defaultMessage": "Status : {value}"
+    "defaultMessage": "Status: {value}"
   },
   "IvJJwlEgW1": {
     "defaultMessage": "{title} konnte nicht geladen werden."
@@ -18546,7 +18546,7 @@
     "defaultMessage": "Gebietsschemata"
   },
   "LI7o47sRYy": {
-    "defaultMessage": "Wechsel von {competitor} : Fragen"
+    "defaultMessage": "Wechsel von {competitor}: Fragen"
   },
   "LICkSSM/jQ": {
     "defaultMessage": "Personen einladen"
@@ -21339,7 +21339,7 @@
     "defaultMessage": "Datensatz gefunden. Die Recherche wird nach Abschluss der Verifizierung freigeschaltet."
   },
   "OsHjFpJp0X": {
-    "defaultMessage": "Was ersetzt Phrase Orchestrator ?"
+    "defaultMessage": "Was ersetzt Phrase Orchestrator?"
   },
   "OsI2byWakV": {
     "defaultMessage": "Schwaches Signal"
@@ -27660,7 +27660,7 @@
     "defaultMessage": "für Branch"
   },
   "WxEYvrQZrJ": {
-    "defaultMessage": "Können Reviewer in Slack antworten ?"
+    "defaultMessage": "Können Reviewer in Slack antworten?"
   },
   "WxwypwDXoe": {
     "defaultMessage": "Verwenden Sie ein Token eines Nicht-Administrators mit der Rolle „Developer“ für die zu synchronisierenden Projekte (Reporter können nur Änderungen abrufen) und dem Scope `api`, um Merge Requests zu senden. Mit den Scopes `read_api` und `read_repository` werden Änderungen nur abgerufen und es wird gemeldet, dass Übersetzungen nicht gesendet wurden. Legen Sie ein Ablaufdatum fest."
@@ -27786,7 +27786,7 @@
     "defaultMessage": "Beide Reviewer haben zugestimmt — die Release-Sperre ist aufgehoben."
   },
   "X6eIVuAlLK": {
-    "defaultMessage": "Beispieldaten entfernen ?"
+    "defaultMessage": "Beispieldaten entfernen?"
   },
   "X6g1omP0I1": {
     "defaultMessage": "Benachrichtige #compliance, wenn Ergebnisse überprüft werden müssen."
@@ -28350,7 +28350,7 @@
     "defaultMessage": "Objektfelder erstellen"
   },
   "XmHitYF7Or": {
-    "defaultMessage": "{filter} : {value}"
+    "defaultMessage": "{filter}: {value}"
   },
   "XmSNeryetr": {
     "defaultMessage": "Genauigkeit"
@@ -29802,7 +29802,7 @@
     "defaultMessage": "Sie sehen einen älteren Scan. Öffnen Sie den neuesten Scan, um die aktuellen Ergebnisse zu überprüfen."
   },
   "ZaGIQ3cs1k": {
-    "defaultMessage": "Können wir Canva-Designs lokalisieren, ohne Layouts neu erstellen zu müssen ?"
+    "defaultMessage": "Können wir Canva-Designs lokalisieren, ohne Layouts neu erstellen zu müssen?"
   },
   "ZaJNHlo0t0": {
     "defaultMessage": "Smartling kann Übersetzer bereitstellen. Hyperlocalise stellt den von Ihnen ausgewählten Übersetzern ein vollständiges TMS mit einem besseren Entwickler-Workflow zur Verfügung."
@@ -30915,7 +30915,7 @@
     "defaultMessage": "Kontaktieren Sie uns"
   },
   "ay9i4APaar": {
-    "defaultMessage": "Keine Wörter markiert : Der Fehler betrifft das gesamte Segment."
+    "defaultMessage": "Keine Wörter markiert: Der Fehler betrifft das gesamte Segment."
   },
   "ayMjHyvmox": {
     "defaultMessage": "Integriertes TMS für Projekte, Aufträge, Dateien und Translation Memories. Kein externer Anbieter erforderlich."
@@ -32220,7 +32220,7 @@
     "defaultMessage": "Erneut versuchen"
   },
   "cbZhbyfK4w": {
-    "defaultMessage": "Dies ist ein Anbieterteam. Seine Mitglieder sehen nur die ihnen zugewiesenen Aufgaben. Wenn sie dem Team beitreten, werden sie aus ihren anderen Teams entfernt. Möchten Sie jemanden Neues in den Arbeitsbereich einladen ? <invite>Mitglied einladen</invite>."
+    "defaultMessage": "Dies ist ein Anbieterteam. Seine Mitglieder sehen nur die ihnen zugewiesenen Aufgaben. Wenn sie dem Team beitreten, werden sie aus ihren anderen Teams entfernt. Möchten Sie jemanden Neues in den Arbeitsbereich einladen? <invite>Mitglied einladen</invite>."
   },
   "ccTvsJEnIB": {
     "defaultMessage": "Einheit"
@@ -35505,7 +35505,7 @@
     "defaultMessage": "Kopieren"
   },
   "gSGjmPxLZ8": {
-    "defaultMessage": "{planName} : {priceLabel}"
+    "defaultMessage": "{planName}: {priceLabel}"
   },
   "gSVYd4jPtI": {
     "defaultMessage": "Datei"
@@ -39039,7 +39039,7 @@
     "defaultMessage": "Launch-Tracking"
   },
   "ksCtALq3sk": {
-    "defaultMessage": "Ist Ihnen etwas Veraltetes aufgefallen ? Sagen Sie es uns."
+    "defaultMessage": "Ist Ihnen etwas Veraltetes aufgefallen? Sagen Sie es uns."
   },
   "ksFVpxkIyn": {
     "defaultMessage": "Pausiert"
@@ -39348,7 +39348,7 @@
     "defaultMessage": "Jobs nach Locale"
   },
   "lEKf0oF5z/": {
-    "defaultMessage": "Dies ist ein Team für Anbieter. Seine Mitglieder sehen nur die Aufgaben, die ihnen zugewiesen wurden, und der Manager weist dem Team Aufgaben zu. Wenn Mitglieder diesem Team beitreten, werden sie aus ihren anderen Teams entfernt. Brauchen Sie jemanden Neues im Arbeitsbereich ? <invite>Mitglied einladen</invite>."
+    "defaultMessage": "Dies ist ein Team für Anbieter. Seine Mitglieder sehen nur die Aufgaben, die ihnen zugewiesen wurden, und der Manager weist dem Team Aufgaben zu. Wenn Mitglieder diesem Team beitreten, werden sie aus ihren anderen Teams entfernt. Brauchen Sie jemanden Neues im Arbeitsbereich? <invite>Mitglied einladen</invite>."
   },
   "lERlTBAMnZ": {
     "defaultMessage": "Chat-URL kopiert"
@@ -42360,7 +42360,7 @@
     "defaultMessage": "Die Absicht erkennen"
   },
   "ozEbWfdaHV": {
-    "defaultMessage": "Status : {value}"
+    "defaultMessage": "Status: {value}"
   },
   "ozFSiYX+w7": {
     "defaultMessage": "Abbrechen"
@@ -44061,7 +44061,7 @@
     "defaultMessage": "Aktivität"
   },
   "r0PXBuEaOF": {
-    "defaultMessage": "{label} : {value}"
+    "defaultMessage": "{label}: {value}"
   },
   "r0YvO5Z1tm": {
     "defaultMessage": "Dein eigenes GitLab.com-Konto für Chats und Automatisierungen, die du erstellst. Um Dateien zu synchronisieren, verbinde GitLab mit dem oben genannten Arbeitsbereich."
@@ -45816,7 +45816,7 @@
     "defaultMessage": "Das Audit konnte nicht gestartet werden. Überprüfen Sie die URL und versuchen Sie es erneut."
   },
   "tBoQNx/Wts": {
-    "defaultMessage": "Kommentiert Hyperlocalise Pull Requests auf GitHub ?"
+    "defaultMessage": "Kommentiert Hyperlocalise Pull Requests auf GitHub?"
   },
   "tCTZcsL4Cc": {
     "defaultMessage": "Eine Kampagne → überall lokal relevant"
@@ -46503,7 +46503,7 @@
     "defaultMessage": "Die Segmentvalidierung hat ungültiges JSON zurückgegeben."
   },
   "u2K0OyF45J": {
-    "defaultMessage": "Ist Hyperlocalise eine Alternative zu Phrase ?"
+    "defaultMessage": "Ist Hyperlocalise eine Alternative zu Phrase?"
   },
   "u2RclKmNRW": {
     "defaultMessage": "Nach der Richtlinie"
@@ -47574,7 +47574,7 @@
     "defaultMessage": "Übersetzungen werden überprüft … Die Ergebnisse werden aktualisiert, sobald der Scan abgeschlossen ist."
   },
   "vML2tci6Bz": {
-    "defaultMessage": "Ersetzt Slack den CAT-Arbeitsbereich ?"
+    "defaultMessage": "Ersetzt Slack den CAT-Arbeitsbereich?"
   },
   "vMMtDCVF4r": {
     "defaultMessage": "Erstelle eine Flagge für die Überschrift, die Schaltfläche oder den Checkout, die bzw. den du ausprobieren möchtest."
@@ -48477,7 +48477,7 @@
     "defaultMessage": "Nach Land, Sprache oder beidem – mit Regeln, die dein Team lesen kann. Du kannst mit einem Markt starten und weitere hinzufügen, sobald Ergebnisse vorliegen."
   },
   "wRNSisg87G": {
-    "defaultMessage": "{title} : {values}"
+    "defaultMessage": "{title}: {values}"
   },
   "wRbiydtdN8": {
     "defaultMessage": "Übersetzungsmemory erstellt"
@@ -49710,7 +49710,7 @@
     "defaultMessage": "Keine passenden Posteingangselemente auf dieser Seite."
   },
   "xuKFsgkvM/": {
-    "defaultMessage": "{dimension} : {value}"
+    "defaultMessage": "{dimension}: {value}"
   },
   "xunumski1w": {
     "defaultMessage": "Projekt"
