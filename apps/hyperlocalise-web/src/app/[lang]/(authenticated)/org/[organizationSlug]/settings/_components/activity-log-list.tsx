@@ -339,7 +339,8 @@ function ActivityLogRow({
   const details = payloadEntries(item.payload);
   const targetLocale = payloadString(item.payload, "targetLocale");
   const modelId = payloadString(item.payload, "modelId");
-  const jobId = payloadString(item.payload, "jobId");
+  // A deleted job has no page left to open.
+  const jobId = item.eventType === "job_deleted" ? null : payloadString(item.payload, "jobId");
   const projectId = payloadString(item.payload, "projectId");
   const actionMessage =
     item.eventType === "string_segment_translation_updated" && item.payload.change === "added"

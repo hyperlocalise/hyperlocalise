@@ -2679,6 +2679,36 @@ describe("workspace bulk job actions", () => {
     );
   });
 
+  it("opens a task that was waiting for a deleted job", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const [earlier] = await insertNativeJob({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    const [waiting] = await db
+      .insert(schema.jobs)
+      .values({
+        id: `job_${randomUUID()}`,
+        organizationId: organization.id,
+        projectId: project.id,
+        kind: "proofread",
+        status: "queued",
+        afterJobId: earlier.id,
+        inputPayload: { targetLocales: ["fr-FR"] },
+      })
+      .returning();
+
+    const response = await postBulk(identity, { action: "delete", jobIds: [earlier.id] }, headers);
+
+    expect(response.status).toBe(200);
+    const [stored] = await db
+      .select({ status: schema.jobs.status, afterJobId: schema.jobs.afterJobId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, waiting.id));
+    expect(stored).toEqual({ status: "waiting_for_review", afterJobId: null });
+  });
+
   it("is closed to roles that do not manage the workspace", async () => {
     const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
     await projectFixture.authHeadersFor(identity);
