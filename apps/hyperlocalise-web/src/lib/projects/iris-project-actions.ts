@@ -779,8 +779,16 @@ async function jobAction(
       actorMayFinishAnyTask: hasCapability(role, "reviews:approve"),
       accessWhere,
       activityActor,
+      acknowledgeOpenQueries: payload.acknowledgeOpenQueries === true,
     });
     if (isErr(done)) {
+      if (done.error.code === "open_queries") {
+        return fail(
+          409,
+          done.error.code,
+          `${done.error.count} open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true`,
+        );
+      }
       if (done.error.code === "not_task_assignee") {
         return fail(403, done.error.code, "Only the assignee or a reviewer can finish this task");
       }

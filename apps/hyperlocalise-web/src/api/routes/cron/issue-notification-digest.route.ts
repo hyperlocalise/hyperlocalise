@@ -15,6 +15,7 @@ import { Hono } from "hono";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { runJobDueReminderSweep } from "@/lib/projects/jobs/job-notifications";
 
 const logger = createLogger("cron-issue-notification-digest");
 
@@ -40,7 +41,12 @@ export function createIssueNotificationDigestRoutes() {
       return c.json({ error: "unauthorized" }, 401);
     }
 
-    const results = await issueNotificationEmailService.runDigestTick();
+    // Reminders first so their emails can go out in this tick; direct emails before the digest
+    // so the digest never repeats a mention or assignment.
+    const dueReminders = await runJobDueReminderSweep();
+    const direct = await issueNotificationEmailService.runDirectTick();
+    const digest = await issueNotificationEmailService.runDigestTick();
+    const results = { ...digest, dueReminders, direct };
     logger.info(results, "cron tick completed");
     return c.json({ results }, 200);
   });

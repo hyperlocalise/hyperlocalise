@@ -32,10 +32,16 @@ import { notificationPreferencesFormMessages as messages } from "./notification-
 
 function normalizePreferences(value: unknown): NotificationPreferencesFormValues {
   if (value && typeof value === "object" && "emailEnabled" in value && "emailFormat" in value) {
-    const record = value as { emailEnabled: unknown; emailFormat: unknown };
+    const record = value as {
+      emailEnabled: unknown;
+      emailFormat: unknown;
+      directEmailEnabled?: unknown;
+    };
     return {
       emailEnabled: Boolean(record.emailEnabled),
       emailFormat: record.emailFormat === "immediate" ? "immediate" : "digest",
+      // Older servers do not send it; the default is on.
+      directEmailEnabled: record.directEmailEnabled !== false,
     };
   }
   return { ...DEFAULT_USER_NOTIFICATION_PREFERENCES };
@@ -132,6 +138,9 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
       onEmailEnabledChange={(emailEnabled) => persist({ ...values, emailEnabled })}
       onEmailFormatChange={(emailFormat: UserNotificationEmailFormat) =>
         persist({ ...values, emailFormat })
+      }
+      onDirectEmailEnabledChange={(directEmailEnabled) =>
+        persist({ ...values, directEmailEnabled })
       }
     />
   );

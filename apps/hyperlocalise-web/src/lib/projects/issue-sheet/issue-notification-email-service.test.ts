@@ -23,6 +23,7 @@ import { userNotificationPreferencesService } from "@/lib/notifications/user-not
 import {
   ISSUE_NOTIFICATION_DIGEST_MIN_AGE_MS,
   IssueNotificationEmailService,
+  splitDirectRows,
 } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 import { IssueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
@@ -32,6 +33,17 @@ import type { IssueNotificationEmailEventData } from "@/lib/workflow/types";
 const enqueueMock = vi.fn(async (_event: IssueNotificationEmailEventData) => ({
   ids: ["workflow_run_1"],
 }));
+
+// The module-level email service (used when an issue is created) must not send anything here.
+vi.mock("@/workflows/adapters", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/workflows/adapters")>();
+  return {
+    ...actual,
+    createIssueNotificationEmailQueue: () => ({
+      enqueue: async () => ({ ids: ["background_run"] }),
+    }),
+  };
+});
 
 vi.mock("@/lib/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/env")>();
@@ -152,6 +164,7 @@ describe("IssueNotificationEmailService", () => {
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
       emailEnabled: false,
       emailFormat: "immediate",
+      directEmailEnabled: false,
     });
 
     await emailService.deliverImmediate([notification!.id]);
@@ -165,6 +178,7 @@ describe("IssueNotificationEmailService", () => {
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
       emailEnabled: true,
       emailFormat: "immediate",
+      directEmailEnabled: false,
     });
 
     await emailService.deliverImmediate([notification!.id]);
@@ -198,6 +212,7 @@ describe("IssueNotificationEmailService", () => {
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
       emailEnabled: true,
       emailFormat: "immediate",
+      directEmailEnabled: false,
     });
     await db
       .update(schema.issueNotifications)
@@ -215,6 +230,7 @@ describe("IssueNotificationEmailService", () => {
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
       emailEnabled: true,
       emailFormat: "digest",
+      directEmailEnabled: false,
     });
 
     const agedCreatedAt = new Date(Date.now() - ISSUE_NOTIFICATION_DIGEST_MIN_AGE_MS - 1000);
@@ -234,7 +250,7 @@ describe("IssueNotificationEmailService", () => {
     enqueueMock.mockClear();
     const preferenceSpy = vi
       .spyOn(userNotificationPreferencesService, "getForUser")
-      .mockResolvedValue({ emailEnabled: false, emailFormat: "digest" });
+      .mockResolvedValue({ emailEnabled: false, emailFormat: "digest", directEmailEnabled: false });
     try {
       const optedOutResults = await emailService.runDigestTick();
       expect(optedOutResults.emailsEnqueued).toBe(0);
@@ -253,6 +269,7 @@ describe("IssueNotificationEmailService", () => {
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
       emailEnabled: true,
       emailFormat: "immediate",
+      directEmailEnabled: false,
     });
 
     // Remove team membership so the assignee can no longer access the project.
@@ -284,6 +301,7 @@ describe("IssueNotificationEmailService", () => {
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
       emailEnabled: true,
       emailFormat: "digest",
+      directEmailEnabled: false,
     });
 
     enqueueMock.mockClear();
@@ -327,5 +345,69 @@ describe("IssueNotificationEmailService", () => {
 
     expect(updated?.readAt).toBeNull();
     expect(updated?.emailedAt).toBeNull();
+  });
+
+  it("emails a mention or assignment straight away when there are no preferences yet", async () => {
+    const { notification, assigneeUserId } = await createAssignedNotification();
+    expect(notification).toBeTruthy();
+
+    await emailService.deliverImmediate([notification!.id]);
+
+    expect(enqueueMock).toHaveBeenCalledTimes(1);
+    expect(enqueueMock.mock.calls[0]?.[0]).toMatchObject({
+      recipientUserId: assigneeUserId,
+      emailFormat: "direct",
+      notificationIds: [notification!.id],
+    });
+  });
+
+  it("leaves assignments to the digest when direct email is off", async () => {
+    const { notification, assigneeUserId } = await createAssignedNotification();
+    expect(notification).toBeTruthy();
+
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: false,
+      emailFormat: "digest",
+      directEmailEnabled: false,
+    });
+
+    await emailService.deliverImmediate([notification!.id]);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it("direct tick picks up mentions and assignments nobody emailed yet", async () => {
+    const { notification, assigneeUserId } = await createAssignedNotification();
+    expect(notification).toBeTruthy();
+
+    await db
+      .update(schema.issueNotifications)
+      .set({ createdAt: new Date(Date.now() - 2 * 60 * 1000), emailedAt: null, readAt: null })
+      .where(eq(schema.issueNotifications.id, notification!.id));
+
+    await emailService.runDirectTick();
+    expect(
+      enqueueMock.mock.calls.some(
+        (call) =>
+          call[0]?.recipientUserId === assigneeUserId &&
+          call[0]?.emailFormat === "direct" &&
+          call[0]?.notificationIds?.includes(notification!.id),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("splitDirectRows", () => {
+  it("separates mentions and assignments only when direct email is on", () => {
+    const rows = [
+      { type: "assigned" },
+      { type: "comment" },
+      { type: "mentioned" },
+      { type: "job_assigned" },
+    ];
+    expect(splitDirectRows(rows, true)).toEqual({
+      direct: [{ type: "assigned" }, { type: "mentioned" }, { type: "job_assigned" }],
+      rest: [{ type: "comment" }],
+    });
+    expect(splitDirectRows(rows, false)).toEqual({ direct: [], rest: rows });
   });
 });

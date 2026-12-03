@@ -745,11 +745,17 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
           actorMayFinishAnyTask: hasCapability(role, "reviews:approve"),
           accessWhere: await buildAccessibleJobsWhere(teamAccess),
           activityActor: publicApiActivityActor(c.var.auth),
+          // API clients finish tasks as before; open queries are for people in the app to see.
+          acknowledgeOpenQueries: true,
         });
         if (isErr(done)) {
           switch (done.error.code) {
             case "job_not_found":
               return notFoundResponse(c, "job_not_found", "Job not found");
+            case "open_queries":
+              return conflictResponse(c, "open_queries", "Open queries remain on this task", {
+                count: done.error.count,
+              });
             case "not_task_assignee":
               return forbiddenResponse(c);
             case "job_action_unavailable":

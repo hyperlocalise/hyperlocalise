@@ -191,7 +191,7 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 
 	listArgs := append(append([]any{}, args...), query.limit, query.offset)
 	rows, err := api.pool.Query(r.Context(), `
-        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id,
+        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id,
                priority_values.value #>> '{}', n.type, n.payload, n.read_at, n.created_at,
                n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url
         from issue_notifications n
@@ -245,7 +245,8 @@ func (api *notificationsAPI) unreadCountHandler(r *http.Request, actor notificat
 func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 	var (
 		id, organizationID, projectID, notifType       string
-		issueID, qaRunID, priority                     *string
+		issueID, qaRunID, jobID, translationCommentID  *string
+		priority                                       *string
 		payloadRaw                                     []byte
 		readAt                                         *time.Time
 		createdAt                                      time.Time
@@ -253,23 +254,25 @@ func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 		actorAvatar                                    *string
 	)
 	if err := rows.Scan(
-		&id, &organizationID, &projectID, &issueID, &qaRunID, &priority, &notifType, &payloadRaw, &readAt, &createdAt,
+		&id, &organizationID, &projectID, &issueID, &qaRunID, &jobID, &translationCommentID, &priority, &notifType, &payloadRaw, &readAt, &createdAt,
 		&actorUserID, &actorFirst, &actorLast, &actorEmail, &actorAvatar,
 	); err != nil {
 		return nil, err
 	}
 	return map[string]any{
-		"id":             id,
-		"organizationId": organizationID,
-		"projectId":      projectID,
-		"issueId":        issueID,
-		"qaRunId":        qaRunID,
-		"priority":       normalizedNotificationPriority(priority),
-		"type":           notifType,
-		"payload":        json.RawMessage(payloadRaw),
-		"actor":          formatNotificationActor(actorUserID, actorFirst, actorLast, actorEmail, actorAvatar),
-		"readAt":         readAt,
-		"createdAt":      createdAt,
+		"id":                   id,
+		"organizationId":       organizationID,
+		"projectId":            projectID,
+		"issueId":              issueID,
+		"qaRunId":              qaRunID,
+		"jobId":                jobID,
+		"translationCommentId": translationCommentID,
+		"priority":             normalizedNotificationPriority(priority),
+		"type":                 notifType,
+		"payload":              json.RawMessage(payloadRaw),
+		"actor":                formatNotificationActor(actorUserID, actorFirst, actorLast, actorEmail, actorAvatar),
+		"readAt":               readAt,
+		"createdAt":            createdAt,
 	}, nil
 }
 

@@ -14,7 +14,10 @@
  */
 import {
   WarningIcon,
+  BriefcaseIcon,
+  CalendarIcon,
   ChatCircleIcon,
+  EyeIcon,
   ChatTextIcon,
   FlagIcon,
   EnvelopeIcon,
@@ -141,6 +144,30 @@ export function getNotificationListItemVisual(
       return {
         typeIcon: WarningIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.qaScanFailedType),
+        badgeClassName: inboxBadgeIconAmber,
+      };
+    case "job_assigned":
+      return {
+        typeIcon: BriefcaseIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobAssignedType),
+        badgeClassName: inboxBadgeIconPrimary,
+      };
+    case "job_ready_for_review":
+      return {
+        typeIcon: EyeIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType),
+        badgeClassName: inboxBadgeIconGreen,
+      };
+    case "job_due_soon":
+      return {
+        typeIcon: CalendarIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueSoonType),
+        badgeClassName: inboxBadgeIconAmber,
+      };
+    case "job_overdue":
+      return {
+        typeIcon: CalendarIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOverdueType),
         badgeClassName: inboxBadgeIconAmber,
       };
     default:

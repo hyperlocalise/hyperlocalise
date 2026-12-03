@@ -16,13 +16,15 @@ func TestNotificationPreferencesDefaultWithoutRow(t *testing.T) {
 
 	var resp struct {
 		Preferences struct {
-			EmailEnabled bool   `json:"emailEnabled"`
-			EmailFormat  string `json:"emailFormat"`
+			EmailEnabled       bool   `json:"emailEnabled"`
+			EmailFormat        string `json:"emailFormat"`
+			DirectEmailEnabled bool   `json:"directEmailEnabled"`
 		} `json:"preferences"`
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	require.False(t, resp.Preferences.EmailEnabled)
 	require.Equal(t, "digest", resp.Preferences.EmailFormat)
+	require.True(t, resp.Preferences.DirectEmailEnabled, "mentions and assignments are emailed by default")
 
 	var count int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(),
@@ -82,4 +84,24 @@ func TestNotificationPreferencesNoCapabilityGate(t *testing.T) {
 	req := issueSheetAuthedRequest(http.MethodGet, scope.OrgPath("/notification-preferences"), "")
 	rec := notificationsServe(api, scope.WorkOSUserID, req)
 	require.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestNotificationPreferencesDirectEmailKeptWhenOmitted(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+
+	off := issueSheetAuthedRequest(http.MethodPut, scope.OrgPath("/notification-preferences"), `{"emailEnabled":false,"emailFormat":"digest","directEmailEnabled":false}`)
+	require.Equal(t, http.StatusOK, notificationsServe(api, scope.WorkOSUserID, off).Code)
+
+	// An older client that does not know the field must not turn it back on.
+	older := issueSheetAuthedRequest(http.MethodPut, scope.OrgPath("/notification-preferences"), `{"emailEnabled":true,"emailFormat":"immediate"}`)
+	rec := notificationsServe(api, scope.WorkOSUserID, older)
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp struct {
+		Preferences struct {
+			DirectEmailEnabled bool `json:"directEmailEnabled"`
+		} `json:"preferences"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.False(t, resp.Preferences.DirectEmailEnabled)
 }

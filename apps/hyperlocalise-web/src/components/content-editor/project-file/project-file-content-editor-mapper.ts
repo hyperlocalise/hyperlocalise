@@ -53,6 +53,10 @@ export function mapSegmentComments(
     createdAt: comment.createdAt,
     locale: comment.locale,
     author: comment.author ?? null,
+    authorUserId: comment.authorUserId ?? null,
+    parentId: comment.parentCommentId ?? null,
+    resolvedAt: comment.resolvedAt ?? null,
+    resolvedBy: comment.resolvedBy ?? null,
   }));
 }
 

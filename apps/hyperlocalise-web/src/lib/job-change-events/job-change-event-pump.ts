@@ -20,6 +20,7 @@ import {
   type DeliverDueWebhooksResult,
   type WebhookSender,
 } from "@/lib/outbound-webhooks/webhook-deliveries";
+import { notifyForJobChangeEvent } from "@/lib/projects/jobs/job-notifications";
 import { openWaitingTasks } from "@/lib/projects/jobs/waiting-task";
 import {
   dispatchVisualWorkflowsForJobChange,
@@ -105,6 +106,8 @@ export type DispatchJobChangeEventsResult = {
   abandoned: number;
   workflowRuns: number;
   webhookDeliveries: number;
+  /** Inbox notifications raised for assignees (assigned, ready for review). */
+  notifications: number;
 };
 
 /** Fans claimed job changes out to matching visual workflows and outbound webhook endpoints. */
@@ -115,6 +118,7 @@ export async function dispatchJobChangeEvents(input?: {
   /** Only this workspace's events, for replays and tests; every workspace when unset. */
   organizationId?: string;
   enqueueWebhooks?: typeof enqueueWebhookDeliveriesForEvent;
+  notifyPeople?: typeof notifyForJobChangeEvent;
 }): Promise<DispatchJobChangeEventsResult> {
   const now = input?.now ?? new Date();
   const rows = await claimJobChangeEvents(input?.limit ?? 200, now, input?.organizationId);
@@ -125,6 +129,7 @@ export async function dispatchJobChangeEvents(input?: {
     abandoned: 0,
     workflowRuns: 0,
     webhookDeliveries: 0,
+    notifications: 0,
   };
   const workflowCache: ActiveVisualWorkflowCache = new Map();
 
@@ -142,6 +147,19 @@ export async function dispatchJobChangeEvents(input?: {
         now,
       });
       result.workflowRuns += runs.filter((run) => run.outcome === "enqueued").length;
+      // Best effort: telling people must never hold back the webhooks and workflows above.
+      try {
+        result.notifications += await (input?.notifyPeople ?? notifyForJobChangeEvent)(event);
+      } catch (error) {
+        logger.warn(
+          {
+            jobChangeEventId: event.id,
+            jobId: event.jobId,
+            error: error instanceof Error ? error.name : "unknown",
+          },
+          "job change notification failed",
+        );
+      }
       await markDispatched(event.id, now);
       result.dispatched += 1;
     } catch (error) {

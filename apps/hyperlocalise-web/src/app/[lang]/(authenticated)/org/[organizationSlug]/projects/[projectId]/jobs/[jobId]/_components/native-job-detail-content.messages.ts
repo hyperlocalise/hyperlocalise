@@ -153,6 +153,17 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "OgcxgmUfpQ",
     description: "Body of the confirmation dialog for marking a task for people done",
   },
+  markTaskDoneOpenQueries: {
+    defaultMessage:
+      "{count, plural, one {# query is still open on this task's languages. Answer it first, or mark the task done anyway.} other {# queries are still open on this task's languages. Answer them first, or mark the task done anyway.}}",
+    id: "RDRyzJUSs9",
+    description: "Mark task done dialog body when open queries remain on the task's languages",
+  },
+  markTaskDoneAnyway: {
+    defaultMessage: "Mark done anyway",
+    id: "c5YeTx9J7G",
+    description: "Confirm button that finishes a task although queries are still open",
+  },
   keepTaskOpen: {
     defaultMessage: "Keep open",
     id: "sTc8os2V6k",

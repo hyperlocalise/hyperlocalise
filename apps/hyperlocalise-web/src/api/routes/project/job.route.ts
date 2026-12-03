@@ -1761,105 +1761,125 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
           );
         },
       )
-      .post("/:jobId/mark-done", validateWorkspaceJobParams, async (c) => {
-        // Open to vendors (`vendor-access.ts`): a vendor finishes only an open task they own, and
-        // only if their role works on jobs, as for anyone.
-        const isVendor = isInVendorTeam(c.var.auth);
-        if (!isJobMutationAllowed(c.var.auth.membership.role)) {
-          return projectForbiddenResponse(c);
-        }
-
-        const params = c.req.valid("param");
-        const organizationId = c.var.auth.organization.localOrganizationId;
-        // The owner of an open task may finish it whatever team its project is in.
-        const ownTask = ownedFileTaskWhere({
-          organizationId,
-          userId: c.var.auth.user.localUserId,
-        });
-        const done = await markTaskDone({
-          organizationId,
-          jobId: params.jobId,
-          actorUserId: c.var.auth.user.localUserId,
-          actorMayFinishAnyTask:
-            !isVendor && hasCapability(c.var.auth.membership.role, "reviews:approve"),
-          accessWhere: isVendor ? ownTask : or(await buildAccessibleJobsWhere(c.var.auth), ownTask),
-          activityActor: {
-            actorCredentialId: null,
-            actorKind: "user",
-            actorUserId: c.var.auth.user.localUserId,
-          },
-        });
-
-        if (isErr(done)) {
-          switch (done.error.code) {
-            case "job_action_unavailable":
-              return conflictResponse(c, "job_action_unavailable", "Job action is not available");
-            case "not_task_assignee":
-              return projectForbiddenResponse(c);
-            case "job_not_found":
-              return notFoundResponse(c, "job_not_found", "Job not found");
-            case "qa_must_fix_findings":
-              return conflictResponse(
-                c,
-                "qa_must_fix_findings",
-                "Fix the open must-fix QA findings before marking this task done",
-                { count: done.error.count },
-              );
-            default:
-              return assertNever(done.error);
+      .post(
+        "/:jobId/mark-done",
+        validateWorkspaceJobParams,
+        validator("query", (value): { acknowledgeOpenQueries?: "true" } =>
+          value.acknowledgeOpenQueries === "true" ? { acknowledgeOpenQueries: "true" } : {},
+        ),
+        async (c) => {
+          // Open to vendors (`vendor-access.ts`): a vendor finishes only an open task they own, and
+          // only if their role works on jobs, as for anyone.
+          const isVendor = isInVendorTeam(c.var.auth);
+          if (!isJobMutationAllowed(c.var.auth.membership.role)) {
+            return projectForbiddenResponse(c);
           }
-        }
 
-        const [job] = await db
-          .select(jobWithProjectSelect)
-          .from(schema.jobs)
-          .leftJoin(
-            schema.translationJobDetails,
-            eq(schema.translationJobDetails.jobId, schema.jobs.id),
-          )
-          .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
-          .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
-          .leftJoin(
-            schema.assetManagementJobDetails,
-            eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
-          )
-          .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-          .leftJoin(
-            schema.projects,
-            and(
-              eq(schema.projects.id, schema.jobs.projectId),
-              eq(schema.projects.organizationId, schema.jobs.organizationId),
-            ),
-          )
-          // The update above was the access check; a finished task is no longer its owner's to open.
-          .where(
-            and(eq(schema.jobs.id, params.jobId), eq(schema.jobs.organizationId, organizationId)),
-          )
-          .limit(1);
-
-        // A vendor's finished task is no longer theirs: the reply says it is done and leaves out
-        // who made the job, how it ran and what its creator stored with it.
-        if (isVendor && job) {
-          return c.json(
-            {
-              job: {
-                ...job,
-                createdByUserId: null,
-                inputPayload: {},
-                outcomePayload: null,
-                lastError: null,
-                workflowRunId: null,
-                interactionId: null,
-                contextSnapshot: null,
-                reviewCriteria: null,
-                reviewConfig: null,
-              },
+          const params = c.req.valid("param");
+          const organizationId = c.var.auth.organization.localOrganizationId;
+          // The owner of an open task may finish it whatever team its project is in.
+          const ownTask = ownedFileTaskWhere({
+            organizationId,
+            userId: c.var.auth.user.localUserId,
+          });
+          const done = await markTaskDone({
+            organizationId,
+            jobId: params.jobId,
+            actorUserId: c.var.auth.user.localUserId,
+            actorMayFinishAnyTask:
+              !isVendor && hasCapability(c.var.auth.membership.role, "reviews:approve"),
+            accessWhere: isVendor
+              ? ownTask
+              : or(await buildAccessibleJobsWhere(c.var.auth), ownTask),
+            activityActor: {
+              actorCredentialId: null,
+              actorKind: "user",
+              actorUserId: c.var.auth.user.localUserId,
             },
-            200,
-          );
-        }
+            acknowledgeOpenQueries: c.req.valid("query").acknowledgeOpenQueries === "true",
+          });
 
-        return c.json({ job }, 200);
-      })
+          if (isErr(done)) {
+            switch (done.error.code) {
+              case "job_action_unavailable":
+                return conflictResponse(c, "job_action_unavailable", "Job action is not available");
+              case "not_task_assignee":
+                return projectForbiddenResponse(c);
+              case "job_not_found":
+                return notFoundResponse(c, "job_not_found", "Job not found");
+              case "qa_must_fix_findings":
+                return conflictResponse(
+                  c,
+                  "qa_must_fix_findings",
+                  "Fix the open must-fix QA findings before marking this task done",
+                  { count: done.error.count },
+                );
+              case "open_queries":
+                return conflictResponse(
+                  c,
+                  "open_queries",
+                  "Open queries remain on this task's languages",
+                  { count: done.error.count },
+                );
+              default:
+                return assertNever(done.error);
+            }
+          }
+
+          const [job] = await db
+            .select(jobWithProjectSelect)
+            .from(schema.jobs)
+            .leftJoin(
+              schema.translationJobDetails,
+              eq(schema.translationJobDetails.jobId, schema.jobs.id),
+            )
+            .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
+            .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
+            .leftJoin(
+              schema.assetManagementJobDetails,
+              eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
+            )
+            .leftJoin(
+              schema.externalJobDetails,
+              eq(schema.externalJobDetails.jobId, schema.jobs.id),
+            )
+            .leftJoin(
+              schema.projects,
+              and(
+                eq(schema.projects.id, schema.jobs.projectId),
+                eq(schema.projects.organizationId, schema.jobs.organizationId),
+              ),
+            )
+            // The update above was the access check; a finished task is no longer its owner's to open.
+            .where(
+              and(eq(schema.jobs.id, params.jobId), eq(schema.jobs.organizationId, organizationId)),
+            )
+            .limit(1);
+
+          // A vendor's finished task is no longer theirs: the reply says it is done and leaves out
+          // who made the job, how it ran and what its creator stored with it.
+          if (isVendor && job) {
+            return c.json(
+              {
+                job: {
+                  ...job,
+                  createdByUserId: null,
+                  inputPayload: {},
+                  outcomePayload: null,
+                  lastError: null,
+                  workflowRunId: null,
+                  interactionId: null,
+                  contextSnapshot: null,
+                  reviewCriteria: null,
+                  reviewConfig: null,
+                },
+              },
+              200,
+            );
+          }
+
+          return c.json({ job }, 200);
+        },
+      )
   );
 }
