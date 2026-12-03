@@ -25,15 +25,16 @@ import { observer } from "mobx-react-lite";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowSquareOutIcon,
   CheckCircleIcon,
+  DotsThreeCircleIcon,
   FileIcon,
   FlagIcon,
-  TranslateIcon,
-  ArrowSquareOutIcon,
-  DotsThreeCircleIcon,
-  TagIcon,
-  UserIcon,
   type Icon,
+  TagIcon,
+  TranslateIcon,
+  TrashIcon,
+  UserIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -1207,6 +1208,7 @@ const IssueDetailPanelView = observer(
                 disabled={deleteIssue.isPending}
                 onClick={() => void confirmDelete()}
               >
+                <TrashIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.deleteConfirmAction} />
               </AlertDialogAction>
             </AlertDialogFooter>

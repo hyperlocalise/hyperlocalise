@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useState } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
+import { PaperPlaneRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -271,7 +271,11 @@ export function ContentEditorHubspotPushDialog({
             }}
             disabled={!canConfirmPush || pending || itemsQuery.isLoading}
           >
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...messages.pushSelectedItems}
               values={{ count: selectedSourcePaths.length }}

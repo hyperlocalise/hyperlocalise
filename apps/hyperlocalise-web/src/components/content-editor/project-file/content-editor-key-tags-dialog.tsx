@@ -29,6 +29,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { contentEditorKeyTagsDialogMessages as messages } from "./content-editor-key-tags-dialog.messages";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 /** The most tags one change adds or removes, as internal/keymeta allows. */
 const maxTagsPerChange = 20;
@@ -159,7 +160,11 @@ export function ContentEditorKeyTagsDialog({
             form={`${addId}-form`}
             disabled={isSaving || addTags.length + removeTags.length === 0}
           >
-            {isSaving ? <Spinner /> : null}
+            {isSaving ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <FloppyDiskIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.save} />
           </Button>
         </DialogFooter>

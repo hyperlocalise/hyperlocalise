@@ -14,7 +14,14 @@
  */
 import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { PlusIcon, DotsThreeCircleIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import {
+  CheckIcon,
+  DotsThreeCircleIcon,
+  PaperPlaneRightIcon,
+  PlusIcon,
+  UserMinusIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -362,7 +369,11 @@ function ChangeMemberRoleDialog({
               <FormattedMessage {...membersPageContentMessages.cancel} />
             </Button>
             <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? <Spinner /> : null}
+              {isSaving ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <CheckIcon data-icon="inline-start" />
+              )}
               {isSaving ? (
                 <FormattedMessage {...membersPageContentMessages.updatingRole} />
               ) : (
@@ -668,6 +679,7 @@ export function MembersPageView({
                   isInviting || (inviteRequiresTeam && (isLoadingTeams || Boolean(teamsLoadError)))
                 }
               >
+                <PaperPlaneRightIcon data-icon="inline-start" />
                 <FormattedMessage {...membersPageContentMessages.sendInvitation} />
               </Button>
             </DialogFooter>
@@ -726,6 +738,7 @@ export function MembersPageView({
                 }
               }}
             >
+              <UserMinusIcon data-icon="inline-start" />
               {removingMember?.status === "invited" ? (
                 <FormattedMessage {...membersPageContentMessages.revokeInvitation} />
               ) : (

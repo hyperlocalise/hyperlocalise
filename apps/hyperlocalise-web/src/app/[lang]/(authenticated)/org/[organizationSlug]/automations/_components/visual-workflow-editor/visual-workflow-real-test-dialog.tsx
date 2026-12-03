@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { BroadcastIcon } from "@phosphor-icons/react";
+import { BroadcastIcon, PlayIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -78,6 +78,7 @@ export function VisualWorkflowRealTestDialog({
             <FormattedMessage {...messages.confirmRealTestCancel} />
           </AlertDialogCancel>
           <Button onClick={onConfirm}>
+            <PlayIcon data-icon="inline-start" />
             <FormattedMessage {...messages.confirmRealTestRun} />
           </Button>
         </AlertDialogFooter>

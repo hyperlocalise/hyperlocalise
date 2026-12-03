@@ -316,7 +316,11 @@ export const HyperlabCreateExperimentDialog = observer(function HyperlabCreateEx
               type="submit"
               disabled={!name.trim() || !scheduleReady || createMutation.isPending}
             >
-              {createMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {createMutation.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage
                 {...(createMutation.isPending ? messages.creating : messages.createExperiment)}
               />
@@ -448,7 +452,11 @@ export const HyperlabCreateFlagDialog = observer(function HyperlabCreateFlagDial
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={!key.trim() || createMutation.isPending}>
-              {createMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {createMutation.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage
                 {...(createMutation.isPending ? messages.creating : messages.createFlag)}
               />
@@ -548,7 +556,11 @@ export const HyperlabCreateAudienceDialog = observer(function HyperlabCreateAudi
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={!name.trim() || createMutation.isPending}>
-              {createMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {createMutation.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage
                 {...(createMutation.isPending ? messages.creating : messages.createAudience)}
               />
@@ -631,7 +643,11 @@ export const HyperlabCreateKeyDialog = observer(function HyperlabCreateKeyDialog
           </Field>
           <DialogFooter>
             <Button type="submit" disabled={!name.trim() || createMutation.isPending}>
-              {createMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {createMutation.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage
                 {...(createMutation.isPending ? messages.creating : messages.createKey)}
               />

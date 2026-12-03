@@ -15,9 +15,11 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
-  PlusIcon,
   ArrowLeftIcon,
+  CheckIcon,
   DotsThreeCircleIcon,
+  PlusIcon,
+  UserMinusIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -270,7 +272,11 @@ function ChangeTeamMemberRoleDialog({
               <FormattedMessage {...teamDetailPageViewMessages.cancel} />
             </Button>
             <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? <Spinner /> : null}
+              {isSaving ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <CheckIcon data-icon="inline-start" />
+              )}
               {isSaving ? (
                 <FormattedMessage {...teamDetailPageViewMessages.updatingRole} />
               ) : (
@@ -619,6 +625,7 @@ export function TeamDetailPageView({
                 }
               }}
             >
+              <UserMinusIcon data-icon="inline-start" />
               <FormattedMessage {...teamDetailPageViewMessages.removeMemberConfirm} />
             </Button>
           </DialogFooter>

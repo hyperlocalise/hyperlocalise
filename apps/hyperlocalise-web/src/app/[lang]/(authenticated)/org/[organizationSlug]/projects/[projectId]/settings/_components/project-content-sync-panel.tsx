@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowsClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } from "react-intl";
@@ -1146,7 +1146,11 @@ export function ProjectContentSyncPanel({
               disabled={removeMutation.isPending}
               onClick={() => removeMutation.mutate()}
             >
-              {removeMutation.isPending ? <Spinner /> : null}
+              {removeMutation.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <TrashIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...messages.removeConfirm} />
             </Button>
           </AlertDialogFooter>

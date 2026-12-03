@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -214,6 +214,7 @@ export function CdnDestinationsPageContent({ organizationSlug }: { organizationS
               disabled={!deletingId || deleteDestination.isPending}
               onClick={() => deletingId && deleteDestination.mutate(deletingId)}
             >
+              <TrashIcon data-icon="inline-start" />
               <FormattedMessage {...messages.delete} />
             </Button>
           </DialogFooter>
@@ -391,6 +392,7 @@ function CreateDestinationDialog({
             }
             onClick={() => void handleSubmit()}
           >
+            <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.create} />
           </Button>
         </DialogFooter>

@@ -49,6 +49,7 @@ import {
 import { SRX_CUSTOM_XML_PLACEHOLDER } from "@/lib/i18n/srx/srx-template-samples";
 
 import { projectFileSegmentationDialogMessages as messages } from "./project-file-segmentation-dialog.messages";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 type SegmentationState = {
   enabled: boolean;
@@ -329,7 +330,11 @@ export function ProjectFileSegmentationDialog({
             disabled={isLoading || !form?.supportsSegmentation || saveMutation.isPending}
             onClick={() => saveMutation.mutate()}
           >
-            {saveMutation.isPending ? <Spinner className="size-4" /> : null}
+            {saveMutation.isPending ? (
+              <Spinner className="size-4" data-icon="inline-start" />
+            ) : (
+              <FloppyDiskIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.save} />
           </Button>
         </DialogFooter>

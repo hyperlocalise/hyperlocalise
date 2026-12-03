@@ -35,6 +35,7 @@ import { stepLabel } from "./report-format";
 import { ReportSelect, TaskPicker } from "./reports-filter-bar";
 import { useLogTime, useReportTasks, type ReportSettings } from "./reports-queries";
 import { timeTabMessages as messages } from "./time-tab.messages";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 const MAX_MINUTES = 24 * 60;
 
@@ -202,6 +203,7 @@ export function LogTimeDialog({
             {intl.formatMessage(messages.cancel)}
           </Button>
           <Button disabled={logTime.isPending} onClick={() => void save()}>
+            <FloppyDiskIcon data-icon="inline-start" />
             {intl.formatMessage(logTime.isPending ? messages.saving : messages.save)}
           </Button>
         </DialogFooter>

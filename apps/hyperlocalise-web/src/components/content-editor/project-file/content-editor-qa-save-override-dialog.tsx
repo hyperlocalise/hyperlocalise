@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { contentEditorQaSaveOverrideDialogMessages as messages } from "./content-editor-qa-save-override-dialog.messages";
+import { WarningIcon } from "@phosphor-icons/react";
 
 export function ContentEditorQaSaveOverrideDialog({
   checks,
@@ -72,6 +73,7 @@ export function ContentEditorQaSaveOverrideDialog({
             <FormattedMessage {...messages.cancel} />
           </AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={() => onSettle(true)}>
+            <WarningIcon data-icon="inline-start" />
             <FormattedMessage {...messages.confirm} />
           </AlertDialogAction>
         </AlertDialogFooter>

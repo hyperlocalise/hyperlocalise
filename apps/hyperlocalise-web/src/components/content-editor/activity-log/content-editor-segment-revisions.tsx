@@ -36,6 +36,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { diffRevisionText } from "./content-editor-revision-diff";
 import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 const REVISIONS_PAGE_SIZE = 20;
 const UNDO_OPERATION_PREFIX = "undo:";
@@ -297,6 +298,7 @@ export function SegmentRevisions({
                 setPendingUndo(null);
               }}
             >
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
               <FormattedMessage {...messages.undoConfirm} />
             </AlertDialogAction>
           </AlertDialogFooter>

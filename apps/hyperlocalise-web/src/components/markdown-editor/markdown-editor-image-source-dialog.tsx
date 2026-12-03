@@ -36,6 +36,7 @@ import {
   type MarkdownEditorUploadImageFiles,
 } from "./markdown-editor-image";
 import { markdownEditorMessages } from "./markdown-editor.messages";
+import { PlusIcon } from "@phosphor-icons/react";
 
 export type MarkdownEditorImageSourceResult = { kind: "upload" } | { kind: "url"; src: string };
 
@@ -157,6 +158,7 @@ function MarkdownEditorImageSourceDialog({
                 {labels.cancel}
               </Button>
               <Button type="submit" disabled={!urlIsValid}>
+                <PlusIcon data-icon="inline-start" />
                 {labels.insert}
               </Button>
             </DialogFooter>

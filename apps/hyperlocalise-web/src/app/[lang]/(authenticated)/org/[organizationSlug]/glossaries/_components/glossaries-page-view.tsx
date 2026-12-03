@@ -505,7 +505,11 @@ export function GlossariesPageView({
               <FormattedMessage {...glossariesPageViewMessages.cancel} />
             </Button>
             <Button onClick={onSubmitCreateGlossary} disabled={isCreating}>
-              {isCreating ? <Spinner /> : null}
+              {isCreating ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
             </Button>
           </DialogFooter>

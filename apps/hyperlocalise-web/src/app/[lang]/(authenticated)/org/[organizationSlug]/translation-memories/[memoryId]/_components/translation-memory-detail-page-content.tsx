@@ -17,8 +17,9 @@ import { observer } from "mobx-react-lite";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ClockIcon,
-  DownloadSimpleIcon,
   DotsThreeCircleIcon,
+  DownloadSimpleIcon,
+  PlusIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -464,6 +465,7 @@ const TranslationMemoryDetailPageContentView = observer(
                 disabled={!pageStore.canSubmitEntry || saveEntry.isPending}
                 onClick={() => saveEntry.mutate(entryForm)}
               >
+                <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.addEntry} />
               </Button>
             </DialogFooter>

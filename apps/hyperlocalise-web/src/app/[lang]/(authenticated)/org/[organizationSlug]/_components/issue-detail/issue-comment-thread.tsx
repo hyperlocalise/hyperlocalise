@@ -15,7 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
-import { TrashIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 
 import {
   extractMentionIdsFromMarkdown,
@@ -269,6 +269,7 @@ function IssueCommentBody({
               disabled={deleteComment.isPending}
               onClick={() => void confirmDelete()}
             >
+              <TrashIcon data-icon="inline-start" />
               <FormattedMessage {...messages.deleteConfirmAction} />
             </AlertDialogAction>
           </AlertDialogFooter>

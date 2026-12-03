@@ -38,6 +38,7 @@ import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sh
 
 import { IssueSheetImportDialog } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog";
 import { issuesProjectImportDialogMessages } from "./issues-project-import-dialog.messages";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 
 export function IssuesProjectImportDialog({
   open,
@@ -136,6 +137,7 @@ export function IssuesProjectImportDialog({
             </Button>
             <Button type="button" onClick={startImport} disabled={!selectedProjectId}>
               <FormattedMessage {...issuesProjectImportDialogMessages.continue} />
+              <ArrowRightIcon data-icon="inline-end" />
             </Button>
           </DialogFooter>
         </DialogContent>

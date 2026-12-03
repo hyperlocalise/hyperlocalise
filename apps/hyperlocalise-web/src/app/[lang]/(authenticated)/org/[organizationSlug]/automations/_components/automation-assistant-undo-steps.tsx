@@ -28,6 +28,7 @@ import {
 import type { UndoOrigin, UndoStep } from "@/lib/undo-stack/undo-stack";
 
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 /** What this needs of a page's undo history. */
 type AssistantUndoHistory<TForm> = {
@@ -107,6 +108,7 @@ export function useAssistantUndoSteps<TForm>(
             <FormattedMessage {...messages.undoCancel} />
           </AlertDialogCancel>
           <AlertDialogAction onClick={confirmUndo}>
+            <ArrowCounterClockwiseIcon data-icon="inline-start" />
             <FormattedMessage {...messages.undoConfirm} />
           </AlertDialogAction>
         </AlertDialogFooter>

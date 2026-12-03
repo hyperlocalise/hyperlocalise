@@ -57,6 +57,7 @@ import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 
 import { createTranslationJobDialogMessages as messages } from "./create-translation-job-dialog.messages";
+import { PlusIcon } from "@phosphor-icons/react";
 
 type LocaleOption = {
   id: string;
@@ -349,7 +350,11 @@ export function CreateTranslationJobDialog({
             }
             onClick={() => createJob.mutate()}
           >
-            {createJob.isPending ? <Spinner className="size-4" /> : null}
+            {createJob.isPending ? (
+              <Spinner className="size-4" data-icon="inline-start" />
+            ) : (
+              <PlusIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.submit} />
           </Button>
         </DialogFooter>

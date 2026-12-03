@@ -43,6 +43,7 @@ import {
   GUIDELINE_TEMPLATE_TITLE,
 } from "./guideline-text-document-template";
 import { KnowledgeUploadSection } from "./knowledge-upload-section";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 const TITLE_MAX_LENGTH = 200;
 const CONTENT_MAX_LENGTH = 50_000;
@@ -351,6 +352,7 @@ export function GuidelineTextDocumentDialog({
             onClick={handleSave}
             disabled={pending || loadingContent || (contentEditable && contentQuery.isError)}
           >
+            <FloppyDiskIcon data-icon="inline-start" />
             <FormattedMessage {...messages.save} />
           </Button>
         </DialogFooter>

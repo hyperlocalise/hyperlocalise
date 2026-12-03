@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useId, useState } from "react";
-import { KeyIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
+import { EyeIcon, EyeSlashIcon, KeyIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -187,6 +187,7 @@ export function CrowdinUserPatConnectDialog({
             }}
             disabled={!personalAccessToken.trim() || isPending}
           >
+            <PlugsConnectedIcon data-icon="inline-start" />
             {isPending ? (
               <FormattedMessage {...crowdinUserPatConnectDialogMessages.connecting} />
             ) : (

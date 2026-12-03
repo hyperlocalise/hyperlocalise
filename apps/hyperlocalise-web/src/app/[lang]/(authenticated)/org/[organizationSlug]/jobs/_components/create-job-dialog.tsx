@@ -25,11 +25,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 import {
   CalendarBlankIcon,
   FunnelSimpleIcon,
+  type Icon,
   ListChecksIcon,
+  PlusIcon,
   TranslateIcon,
   UserIcon,
   WarningIcon,
-  type Icon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
@@ -1203,7 +1204,11 @@ export function CreateJobDialog({
               <FormattedMessage {...createJobDialogMessages.cancel} />
             </Button>
             <Button type="submit" disabled={!canSubmit}>
-              {createJob.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {createJob.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...createJobDialogMessages.submit} />
             </Button>
           </DialogFooter>

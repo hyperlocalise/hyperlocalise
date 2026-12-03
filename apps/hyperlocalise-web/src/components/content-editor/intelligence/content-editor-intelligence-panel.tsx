@@ -24,15 +24,16 @@ import {
 
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import {
-  LightbulbIcon,
+  ArrowClockwiseIcon,
+  CheckIcon,
   DatabaseIcon,
   FileIcon,
-  ArrowClockwiseIcon,
+  type Icon,
+  LightbulbIcon,
   ListMagnifyingGlassIcon,
+  TagIcon,
   TextAaIcon,
   TextTIcon,
-  TagIcon,
-  type Icon,
 } from "@phosphor-icons/react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -817,6 +818,7 @@ export function ContentEditorIntelligencePanel({
               <FormattedMessage {...contentEditorIntelligencePanelMessages.cancel} />
             </AlertDialogCancel>
             <AlertDialogAction onClick={confirmLowMatchApply}>
+              <CheckIcon data-icon="inline-start" />
               <FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmAction} />
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -17,13 +17,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ListBulletsIcon,
-  ArrowSquareOutIcon,
   ArrowClockwiseIcon,
+  ArrowSquareOutIcon,
   CheckCircleIcon,
+  CheckIcon,
   DotsThreeIcon,
+  ListBulletsIcon,
   ProhibitIcon,
   StopCircleIcon,
+  XCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -754,6 +756,7 @@ export function NativeJobDetailContent({
               <FormattedMessage {...messages.keepTaskOpen} />
             </AlertDialogCancel>
             <Button disabled={markTaskDone.isPending} onClick={() => markTaskDone.mutate()}>
+              <CheckIcon data-icon="inline-start" />
               {markTaskDone.isPending ? (
                 <FormattedMessage {...messages.markingTaskDone} />
               ) : (
@@ -790,6 +793,7 @@ export function NativeJobDetailContent({
               disabled={cancelJob.isPending}
               onClick={() => cancelJob.mutate()}
             >
+              <XCircleIcon data-icon="inline-start" />
               {cancelJob.isPending ? (
                 <FormattedMessage {...messages.cancelling} />
               ) : (

@@ -15,6 +15,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
 
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
@@ -341,6 +342,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
                 }
               }}
             >
+              <UnicornIcon data-icon="inline-start" />
               {intl.formatMessage(
                 pendingApproved?.kind === "edit"
                   ? imageEditMessages.editApprovedConfirm

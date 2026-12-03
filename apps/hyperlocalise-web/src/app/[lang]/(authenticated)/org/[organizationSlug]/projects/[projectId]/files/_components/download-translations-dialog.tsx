@@ -34,6 +34,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 
 import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 
 type DownloadTranslationsDialogProps = {
   open: boolean;
@@ -280,7 +281,11 @@ export function DownloadTranslationsDialog({
             <FormattedMessage {...messages.cancel} />
           </Button>
           <Button type="button" disabled={!canDownload || isDownloading} onClick={handleDownload}>
-            {isDownloading ? <Spinner className="size-4" /> : null}
+            {isDownloading ? (
+              <Spinner className="size-4" data-icon="inline-start" />
+            ) : (
+              <DownloadSimpleIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.download} />
           </Button>
         </DialogFooter>

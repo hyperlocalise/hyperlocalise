@@ -30,6 +30,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { leaveWorkspaceDialogMessages as messages } from "./leave-workspace-dialog.messages";
+import { SignOutIcon } from "@phosphor-icons/react";
 
 export function leaveWorkspacePreviewQueryKey(organizationSlug: string) {
   return ["leave-workspace-preview", organizationSlug] as const;
@@ -245,6 +246,7 @@ export function LeaveWorkspaceDialog({
               disabled={!canLeave || isLeaving}
               onClick={() => leave.mutate()}
             >
+              <SignOutIcon data-icon="inline-start" />
               <FormattedMessage
                 {...(isLeaving
                   ? messages.leaving

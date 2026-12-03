@@ -55,6 +55,7 @@ import {
   storyblokItemTitleFromSourcePath,
   type ContentEditorStoryblokPushCandidate,
 } from "./content-editor-storyblok-push-queries";
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 export function ContentEditorStoryblokPushDialog({
   open,
@@ -263,7 +264,11 @@ export function ContentEditorStoryblokPushDialog({
             }}
             disabled={!canConfirmPush || pending || itemsQuery.isLoading}
           >
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...messages.pushSelectedDocuments}
               values={{ count: selectedSourcePaths.length }}
