@@ -156,6 +156,24 @@ export function buildQaSections(
   );
 }
 
+/** The value every item has, or null when they differ. */
+function sharedValue<T>(values: readonly T[]): { value: T } | null {
+  return new Set(values).size === 1 ? { value: values[0]! } : null;
+}
+
+/** Context that every finding in a section shares, shown once in its header instead of per row. */
+function sharedSectionContext(
+  findings: readonly QaFindingRow[],
+  lastCompletedByProject: Record<string, string | null> | undefined,
+) {
+  return {
+    locale: sharedValue(findings.map((f) => f.targetLocale)),
+    projectName: sharedValue(findings.map((f) => f.projectName ?? null)),
+    fileName: sharedValue(findings.map((f) => qaFileName(f.sourcePath) ?? null)),
+    completedAt: sharedValue(findings.map((f) => lastCompletedByProject?.[f.projectId] ?? null)),
+  };
+}
+
 function sectionDotClass(section: QaSection) {
   if (!section.hasOpen) return "bg-muted-foreground/40";
   return section.hasError ? "bg-destructive" : "bg-warning";
@@ -452,6 +470,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           JSON.stringify([f.projectId, f.sourcePath, f.key, f.targetLocale]),
         );
         const bodyId = `qa-section-${section.id}`;
+        const shared = sharedSectionContext(section.findings, lastCompletedByProject);
+        const sharedFileName = shared.fileName?.value;
+        const sharedProjectName = shared.projectName?.value;
+        const sharedCompletedAt = shared.completedAt?.value;
         return (
           <section
             key={section.id}
@@ -495,6 +517,25 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   </span>
                 ) : null}
               </button>
+              <div className="hidden min-w-0 shrink items-center gap-2 text-xs text-muted-foreground lg:flex">
+                {shared.locale ? (
+                  <Badge variant="outline" className="font-mono">
+                    {shared.locale.value}
+                  </Badge>
+                ) : null}
+                {sharedFileName ? <span className="truncate">{sharedFileName}</span> : null}
+                {sharedProjectName ? <span className="truncate">{sharedProjectName}</span> : null}
+                {sharedCompletedAt ? (
+                  <span className="shrink-0 tabular-nums">
+                    {intl.formatMessage(m.completedScanAt, {
+                      date: intl.formatDate(sharedCompletedAt, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }),
+                    })}
+                  </span>
+                ) : null}
+              </div>
               {canPromote && sectionEligibleIds.length > 1 ? (
                 <QaIgnoreMenu
                   label={intl.formatMessage(originalMessages.ignoreSection, {
@@ -511,7 +552,20 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             </div>
             {collapsed ? null : (
               <div id={bodyId} className="flex flex-col divide-y divide-border/60">
-                {[...segments.entries()].map(([segmentKey, rows]) => {
+                <div
+                  aria-hidden
+                  className={cn(
+                    LIST_GRID_CLASS,
+                    "hidden py-1.5 text-xs font-medium text-muted-foreground md:grid",
+                  )}
+                >
+                  <span />
+                  <span>{intl.formatMessage(m.source)}</span>
+                  <span>{intl.formatMessage(m.target)}</span>
+                  <span>{intl.formatMessage(originalMessages.issue)}</span>
+                  <span />
+                </div>
+                {[...segments.entries()].map(([segmentKey, rows], rowIndex) => {
                   const groupId = `${section.id}:${segmentKey}`;
                   const first = rows[0]!;
                   const fileName = qaFileName(first.sourcePath);
@@ -521,6 +575,16 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     hasNotableWhitespace(first.targetText);
                   const showWhitespace = canShowWhitespace && store.showsWhitespace(groupId);
                   const tokens = rows.flatMap((f) => f.relatedTokens ?? []);
+                  const expanded = store.isGroupExpanded(groupId);
+                  const rowEligibleIds = canPromote
+                    ? rows.filter((f) => eligibleIds.has(f.id)).map((f) => f.id)
+                    : [];
+                  const rowSelectedCount = rowEligibleIds.filter((id) =>
+                    store.isSelected(id),
+                  ).length;
+                  const rowOpen = rows.some((f) => (f.status ?? "open") === "open");
+                  const shownFindings = rows.slice(0, ROW_FINDINGS_SHOWN);
+                  const detailsId = `${bodyId}-row-${rowIndex}`;
                   // A reviewer marks a new error on the segment of one of its reviewable findings.
                   const anchor = canPromote
                     ? rows.find(
@@ -529,366 +593,490 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       )
                     : undefined;
                   return (
-                    <div key={groupId} className="flex flex-col gap-2.5 px-4 py-3">
-                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                            <p
-                              className="truncate text-sm font-medium"
-                              title={first.sourcePath ?? first.key}
-                            >
-                              {fileName ?? first.key}
-                            </p>
-                            <Badge variant="outline" className="font-mono">
-                              {first.targetLocale}
-                            </Badge>
-                            {first.projectName ? (
-                              <span className="text-xs text-muted-foreground">
-                                {first.projectName}
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-                            {fileName ? (
-                              <p className="truncate font-mono" title={first.key}>
-                                {first.key}
-                              </p>
-                            ) : null}
-                            {completedAt ? (
-                              <p className="tabular-nums">
-                                {intl.formatMessage(m.completedScanAt, {
-                                  date: intl.formatDate(completedAt, {
-                                    dateStyle: "medium",
-                                    timeStyle: "short",
-                                  }),
-                                })}
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {anchor ? (
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant="ghost"
-                              aria-expanded={store.isAnnotating(groupId)}
-                              onClick={() =>
-                                store.isAnnotating(groupId)
-                                  ? store.closeMqmForms()
-                                  : store.startAnnotate(groupId)
+                    <div key={groupId} className={cn(expanded && "bg-muted/20")}>
+                      <div
+                        className={cn(
+                          LIST_GRID_CLASS,
+                          "cursor-pointer py-2.5 transition-colors hover:bg-muted/40",
+                          !rowOpen && "text-muted-foreground",
+                        )}
+                        onClick={(event) => {
+                          if ((event.target as HTMLElement).closest("a,button,input,label")) {
+                            return;
+                          }
+                          store.toggleGroup(groupId);
+                        }}
+                      >
+                        <div className="row-span-3 flex pt-0.5 md:row-span-1">
+                          {rowEligibleIds.length ? (
+                            <Checkbox
+                              checked={
+                                rowSelectedCount === 0
+                                  ? false
+                                  : rowSelectedCount === rowEligibleIds.length
+                                    ? true
+                                    : "indeterminate"
                               }
-                            >
-                              <HighlighterIcon data-icon="inline-start" />
-                              {intl.formatMessage(mqmMessages.markError)}
-                            </Button>
+                              aria-label={intl.formatMessage(originalMessages.selectRow, {
+                                key: first.key,
+                              })}
+                              onCheckedChange={(checked) =>
+                                store.setManySelected(rowEligibleIds, checked === true)
+                              }
+                            />
                           ) : null}
-                          {canShowWhitespace ? (
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant="ghost"
-                              aria-pressed={showWhitespace}
-                              onClick={() => store.toggleWhitespaceGroup(groupId)}
-                            >
-                              {intl.formatMessage(
-                                showWhitespace ? m.hideWhitespace : m.showWhitespace,
-                              )}
-                            </Button>
-                          ) : null}
-                          <Button
-                            nativeButton={false}
-                            render={<Link href={first.editorHref} />}
-                            size="xs"
-                            variant="outline"
-                          >
-                            {intl.formatMessage(m.review)}
-                            <ArrowRightIcon data-icon="inline-end" />
-                          </Button>
                         </div>
-                      </div>
-                      <div className="grid overflow-hidden rounded-md border border-border/60 md:grid-cols-2 md:divide-x md:divide-border/60">
-                        <div className="min-w-0 px-3 py-2">
-                          <p className="mb-1 text-xs font-medium text-muted-foreground">
-                            {intl.formatMessage(m.source)}
-                          </p>
+                        <div className="col-start-2 min-w-0 md:col-start-auto">
                           <QaText
+                            className="line-clamp-2"
                             text={qaDisplayText(first.sourceText, first.targetText)}
                             tokens={tokens}
                             visibleWhitespace={showWhitespace}
                           />
+                          <div className="mt-0.5 flex min-w-0 items-center gap-x-1.5 text-xs text-muted-foreground">
+                            <span
+                              className="truncate font-mono"
+                              title={
+                                first.sourcePath ? `${first.sourcePath} · ${first.key}` : first.key
+                              }
+                            >
+                              {first.key}
+                            </span>
+                            <span
+                              className={cn("shrink-0 font-mono", shared.locale && "lg:hidden")}
+                            >
+                              · {first.targetLocale}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0 border-t border-border/60 bg-muted/30 px-3 py-2 md:border-t-0">
-                          <p className="mb-1 text-xs font-medium text-muted-foreground">
-                            {intl.formatMessage(m.target)}
-                          </p>
+                        <div className="col-start-2 min-w-0 md:col-start-auto">
                           <QaText
+                            className="line-clamp-2"
                             text={qaDisplayText(first.targetText, first.sourceText)}
                             tokens={tokens}
                             visibleWhitespace={showWhitespace}
                           />
                         </div>
-                      </div>
-                      {anchor && store.isAnnotating(groupId) ? (
-                        <QaMqmErrorForm
-                          mode="annotate"
-                          targetText={first.targetText}
-                          pending={annotate.isPending}
-                          onCancel={() => store.closeMqmForms()}
-                          onSubmit={(values) =>
-                            annotate.mutate({
-                              anchorId: anchor.id,
-                              body: {
-                                ...classificationBody(values),
-                                ...(values.spanStart != null && values.spanEnd != null
-                                  ? { spanStart: values.spanStart, spanEnd: values.spanEnd }
-                                  : {}),
-                                comment: values.comment,
-                              },
-                            })
-                          }
-                        />
-                      ) : null}
-                      <div className="flex flex-col gap-1">
-                        {rows.map((finding) => {
-                          const mqm = finding.mqm?.scored ? finding.mqm : undefined;
-                          const fromReviewer = mqm?.origin === "reviewer";
-                          const displayMessage = findingDisplayMessage(finding, intl);
-                          const status = finding.status ?? "open";
-                          const canReviewFinding =
-                            canPromote && status !== "resolved" && !finding.needsRecheck;
-                          const canChangeMqm =
-                            canReviewFinding && status === "open" && Boolean(mqm);
-                          return (
-                            <div
-                              key={finding.id}
-                              className={cn(
-                                "flex flex-col gap-2",
-                                status !== "open" && "text-muted-foreground",
-                              )}
-                            >
-                              <div className="flex min-h-8 items-center gap-2.5">
-                                {canPromote && eligibleIds.has(finding.id) ? (
-                                  <Checkbox
-                                    checked={store.isSelected(finding.id)}
-                                    aria-label={intl.formatMessage(m.select, {
-                                      key: finding.key,
-                                      locale: finding.targetLocale,
-                                      check: qaCheckLabel(finding.checkType, intl),
-                                    })}
-                                    onCheckedChange={(checked) =>
-                                      store.setSelected(finding.id, checked === true)
-                                    }
-                                  />
-                                ) : null}
+                        <div className="col-start-2 flex min-w-0 flex-col gap-0.5 text-sm md:col-start-auto">
+                          {shownFindings.map((finding) => {
+                            const status = finding.status ?? "open";
+                            return (
+                              <div key={finding.id} className="flex min-w-0 items-start gap-2">
                                 <span
                                   aria-hidden
                                   className={cn(
-                                    "size-2 shrink-0 rounded-full",
+                                    "mt-1.5 size-2 shrink-0 rounded-full",
                                     findingDotClass(finding),
                                   )}
                                 />
-                                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                                  {mqm ? (
-                                    <>
-                                      <span
-                                        className={cn(
-                                          "text-xs font-medium tabular-nums",
-                                          status === "open" && mqmSeverityTextClass(mqm.severity),
-                                        )}
-                                      >
-                                        {intl.formatMessage(mqmMessages.scoreImpact, {
-                                          severity: mqmSeverityLabel(mqm.severity, intl),
-                                          points: mqm.points,
-                                        })}
-                                      </span>
-                                      {mqm.dimension ? (
-                                        <span className="text-xs text-muted-foreground">
-                                          {mqmDimensionLabel(mqm.dimension, intl)}
-                                          {mqm.subcategory
-                                            ? ` › ${mqmSubcategoryLabel(mqm.subcategory, intl)}`
-                                            : ""}
-                                        </span>
-                                      ) : null}
-                                      {mqm.origin !== "automatic" ? (
-                                        <Badge variant="outline">
-                                          {intl.formatMessage(
-                                            fromReviewer
-                                              ? mqmMessages.originReviewer
-                                              : mqmMessages.originAi,
-                                          )}
-                                        </Badge>
-                                      ) : null}
-                                      {mqm.classified && !fromReviewer ? (
-                                        <Badge variant="secondary">
-                                          {intl.formatMessage(mqmMessages.reclassified)}
-                                        </Badge>
-                                      ) : null}
-                                      {mqm.scored && mqm.charge && mqm.charge !== "charged" ? (
-                                        <Badge variant="outline">
-                                          {intl.formatMessage(
-                                            mqm.charge === "repeat"
-                                              ? mqmMessages.chargeRepeat
-                                              : mqm.charge === "duplicate"
-                                                ? mqmMessages.chargeDuplicate
-                                                : mqmMessages.chargeUnscored,
-                                          )}
-                                        </Badge>
-                                      ) : null}
-                                    </>
-                                  ) : (
-                                    <span
-                                      className={cn(
-                                        "text-xs font-medium",
-                                        status === "open" &&
-                                          (finding.severity === "error"
-                                            ? "text-destructive"
-                                            : "text-warning-foreground"),
-                                      )}
-                                    >
-                                      {intl.formatMessage(m[finding.severity])}
-                                    </span>
-                                  )}
-                                  {section.commonMessage ? null : (
-                                    <span className="min-w-0 whitespace-pre-wrap break-words">
-                                      {displayMessage}
-                                    </span>
-                                  )}
-                                  {status !== "open" ? (
-                                    <Badge variant={findingStatusVariant(status)}>
-                                      {intl.formatMessage(m[status])}
-                                    </Badge>
-                                  ) : null}
-                                  {finding.needsRecheck ? (
-                                    <Badge variant="outline">
-                                      {intl.formatMessage(m.needsRecheckBadge)}
-                                    </Badge>
-                                  ) : null}
-                                  {finding.issueIdentifier ? (
-                                    <Link
-                                      className="text-xs text-foreground underline"
-                                      href={`/org/${encodeURIComponent(organizationSlug)}/issues/${encodeURIComponent(finding.issueIdentifier)}`}
-                                    >
-                                      {intl.formatMessage(m.linkedIssue, {
-                                        identifier: finding.issueIdentifier,
-                                      })}
-                                    </Link>
-                                  ) : null}
-                                </div>
-                                {status === "open" &&
-                                finding.checkType === "guideline" &&
-                                finding.reasoningAvailable &&
-                                finding.passageId ? (
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={explainFinding.isPending}
-                                    onClick={() => explainFinding.mutate(finding.id)}
-                                  >
-                                    {explainFinding.isPending &&
-                                    explainFinding.variables === finding.id
-                                      ? intl.formatMessage(
-                                          contentEditorGuidelineCheckMessages.explaining,
-                                        )
-                                      : intl.formatMessage(
-                                          contentEditorGuidelineCheckMessages.explain,
-                                        )}
-                                  </Button>
-                                ) : null}
-                                {canReviewFinding && status === "ignored" ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={review.isPending}
-                                    onClick={() => {
-                                      review.reset();
-                                      review.mutate({ id: finding.id, status: "open" });
-                                    }}
-                                  >
-                                    {intl.formatMessage(m.undo)}
-                                  </Button>
-                                ) : null}
-                                {canChangeMqm && mqm ? (
-                                  <QaMqmActionsMenu
-                                    disabled={mqmPending}
-                                    canReset={mqm.origin === "automatic" && mqm.classified}
-                                    canRemove={fromReviewer}
-                                    onReclassify={() => store.startClassify(finding.id)}
-                                    onReset={() =>
-                                      classify.mutate({ id: finding.id, values: "reset" })
-                                    }
-                                    onRemove={() =>
-                                      removeAnnotation.mutate({
-                                        finding,
-                                        restoreAnchorId:
-                                          rows.find(
-                                            (row) => row.id !== finding.id && row.mqm?.scored,
-                                          )?.id ?? null,
-                                      })
-                                    }
-                                  />
-                                ) : null}
-                                {canReviewFinding && status === "open" && !fromReviewer ? (
-                                  <QaIgnoreMenu
-                                    label={intl.formatMessage(m.ignore)}
-                                    variant="ghost"
-                                    disabled={review.isPending || bulkIgnore.isPending}
-                                    onIgnore={(value) => ignoreOne(finding.id, value)}
-                                    onOther={() => {
-                                      review.reset();
-                                      store.startIgnore(finding.id);
-                                    }}
-                                  />
+                                <span className="line-clamp-2 min-w-0">
+                                  {section.commonMessage
+                                    ? intl.formatMessage(m[finding.severity])
+                                    : findingDisplayMessage(finding, intl)}
+                                </span>
+                                {status !== "open" ? (
+                                  <Badge variant={findingStatusVariant(status)}>
+                                    {intl.formatMessage(m[status])}
+                                  </Badge>
                                 ) : null}
                               </div>
-                              {finding.ignoreReason ? (
-                                <p className="pl-[18px] text-xs text-muted-foreground">
-                                  {finding.ignoreReason}
-                                </p>
-                              ) : null}
-                              {finding.message.trim() && displayMessage !== finding.message ? (
-                                <details className="pl-[18px] text-xs text-muted-foreground">
-                                  <summary className="cursor-pointer">
-                                    {intl.formatMessage(m.technicalDetails)}
-                                  </summary>
-                                  <p className="mt-1 whitespace-pre-wrap break-words">
-                                    {finding.message}
-                                  </p>
-                                </details>
-                              ) : null}
-                              {mqm && store.isClassifying(finding.id) ? (
-                                <QaMqmErrorForm
-                                  mode="classify"
-                                  targetText={finding.targetText}
-                                  initial={{
-                                    dimension: mqm.dimension ?? "accuracy",
-                                    subcategory: mqm.subcategory,
-                                    severity: mqm.severity,
-                                  }}
-                                  pending={classify.isPending}
-                                  onCancel={() => store.closeMqmForms()}
-                                  onSubmit={(values) => classify.mutate({ id: finding.id, values })}
-                                  onReset={
-                                    mqm.origin === "automatic" && mqm.classified
-                                      ? () => classify.mutate({ id: finding.id, values: "reset" })
-                                      : undefined
-                                  }
-                                />
-                              ) : null}
-                              {store.isIgnoring(finding.id)
-                                ? ignoreForm(() =>
-                                    review.mutate({
-                                      id: finding.id,
-                                      status: "ignored",
-                                      reason: store.reason,
-                                    }),
-                                  )
-                                : null}
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                          {rows.length > shownFindings.length ? (
+                            <span className="pl-4 text-xs text-muted-foreground">
+                              {intl.formatMessage(originalMessages.moreFindings, {
+                                count: rows.length - shownFindings.length,
+                              })}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="col-start-3 row-start-1 flex items-center gap-0.5 md:col-start-auto md:row-start-auto">
+                          <Button
+                            nativeButton={false}
+                            render={
+                              <Link
+                                href={first.editorHref}
+                                aria-label={intl.formatMessage(m.review)}
+                                title={intl.formatMessage(m.review)}
+                              />
+                            }
+                            size="icon-sm"
+                            variant="ghost"
+                          >
+                            <ArrowRightIcon />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-expanded={expanded}
+                            aria-controls={detailsId}
+                            aria-label={intl.formatMessage(originalMessages.toggleRow, {
+                              key: first.key,
+                            })}
+                            onClick={() => store.toggleGroup(groupId)}
+                          >
+                            <CaretDownIcon
+                              className={cn("transition-transform", !expanded && "-rotate-90")}
+                            />
+                          </Button>
+                        </div>
                       </div>
+                      {expanded ? (
+                        <div id={detailsId} className="flex flex-col gap-3 pt-1 pr-4 pb-4 pl-11">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                              <Badge variant="outline" className="font-mono">
+                                {first.targetLocale}
+                              </Badge>
+                              {fileName ? (
+                                <span className="truncate" title={first.sourcePath ?? undefined}>
+                                  {fileName}
+                                </span>
+                              ) : null}
+                              {first.projectName ? <span>{first.projectName}</span> : null}
+                              {completedAt ? (
+                                <span className="tabular-nums">
+                                  {intl.formatMessage(m.completedScanAt, {
+                                    date: intl.formatDate(completedAt, {
+                                      dateStyle: "medium",
+                                      timeStyle: "short",
+                                    }),
+                                  })}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {anchor ? (
+                                <Button
+                                  type="button"
+                                  size="xs"
+                                  variant="ghost"
+                                  aria-expanded={store.isAnnotating(groupId)}
+                                  onClick={() =>
+                                    store.isAnnotating(groupId)
+                                      ? store.closeMqmForms()
+                                      : store.startAnnotate(groupId)
+                                  }
+                                >
+                                  <HighlighterIcon data-icon="inline-start" />
+                                  {intl.formatMessage(mqmMessages.markError)}
+                                </Button>
+                              ) : null}
+                              {canShowWhitespace ? (
+                                <Button
+                                  type="button"
+                                  size="xs"
+                                  variant="ghost"
+                                  aria-pressed={showWhitespace}
+                                  onClick={() => store.toggleWhitespaceGroup(groupId)}
+                                >
+                                  {intl.formatMessage(
+                                    showWhitespace ? m.hideWhitespace : m.showWhitespace,
+                                  )}
+                                </Button>
+                              ) : null}
+                              <Button
+                                nativeButton={false}
+                                render={<Link href={first.editorHref} />}
+                                size="xs"
+                                variant="outline"
+                              >
+                                {intl.formatMessage(m.review)}
+                                <ArrowRightIcon data-icon="inline-end" />
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="grid overflow-hidden rounded-md border border-border/60 bg-background md:grid-cols-2 md:divide-x md:divide-border/60">
+                            <div className="min-w-0 px-3 py-2">
+                              <p className="mb-1 text-xs font-medium text-muted-foreground">
+                                {intl.formatMessage(m.source)}
+                              </p>
+                              <QaText
+                                text={qaDisplayText(first.sourceText, first.targetText)}
+                                tokens={tokens}
+                                visibleWhitespace={showWhitespace}
+                              />
+                            </div>
+                            <div className="min-w-0 border-t border-border/60 px-3 py-2 md:border-t-0">
+                              <p className="mb-1 text-xs font-medium text-muted-foreground">
+                                {intl.formatMessage(m.target)}
+                              </p>
+                              <QaText
+                                text={qaDisplayText(first.targetText, first.sourceText)}
+                                tokens={tokens}
+                                visibleWhitespace={showWhitespace}
+                              />
+                            </div>
+                          </div>
+                          {anchor && store.isAnnotating(groupId) ? (
+                            <QaMqmErrorForm
+                              mode="annotate"
+                              targetText={first.targetText}
+                              pending={annotate.isPending}
+                              onCancel={() => store.closeMqmForms()}
+                              onSubmit={(values) =>
+                                annotate.mutate({
+                                  anchorId: anchor.id,
+                                  body: {
+                                    ...classificationBody(values),
+                                    ...(values.spanStart != null && values.spanEnd != null
+                                      ? { spanStart: values.spanStart, spanEnd: values.spanEnd }
+                                      : {}),
+                                    comment: values.comment,
+                                  },
+                                })
+                              }
+                            />
+                          ) : null}
+                          <div className="flex flex-col gap-1">
+                            {rows.map((finding) => {
+                              const mqm = finding.mqm?.scored ? finding.mqm : undefined;
+                              const fromReviewer = mqm?.origin === "reviewer";
+                              const displayMessage = findingDisplayMessage(finding, intl);
+                              const status = finding.status ?? "open";
+                              const canReviewFinding =
+                                canPromote && status !== "resolved" && !finding.needsRecheck;
+                              const canChangeMqm =
+                                canReviewFinding && status === "open" && Boolean(mqm);
+                              return (
+                                <div
+                                  key={finding.id}
+                                  className={cn(
+                                    "flex flex-col gap-2",
+                                    status !== "open" && "text-muted-foreground",
+                                  )}
+                                >
+                                  <div className="flex min-h-8 items-center gap-2.5">
+                                    {canPromote &&
+                                    rows.length > 1 &&
+                                    eligibleIds.has(finding.id) ? (
+                                      <Checkbox
+                                        checked={store.isSelected(finding.id)}
+                                        aria-label={intl.formatMessage(m.select, {
+                                          key: finding.key,
+                                          locale: finding.targetLocale,
+                                          check: qaCheckLabel(finding.checkType, intl),
+                                        })}
+                                        onCheckedChange={(checked) =>
+                                          store.setSelected(finding.id, checked === true)
+                                        }
+                                      />
+                                    ) : null}
+                                    <span
+                                      aria-hidden
+                                      className={cn(
+                                        "size-2 shrink-0 rounded-full",
+                                        findingDotClass(finding),
+                                      )}
+                                    />
+                                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                                      {mqm ? (
+                                        <>
+                                          <span
+                                            className={cn(
+                                              "text-xs font-medium tabular-nums",
+                                              status === "open" &&
+                                                mqmSeverityTextClass(mqm.severity),
+                                            )}
+                                          >
+                                            {intl.formatMessage(mqmMessages.scoreImpact, {
+                                              severity: mqmSeverityLabel(mqm.severity, intl),
+                                              points: mqm.points,
+                                            })}
+                                          </span>
+                                          {mqm.dimension ? (
+                                            <span className="text-xs text-muted-foreground">
+                                              {mqmDimensionLabel(mqm.dimension, intl)}
+                                              {mqm.subcategory
+                                                ? ` › ${mqmSubcategoryLabel(mqm.subcategory, intl)}`
+                                                : ""}
+                                            </span>
+                                          ) : null}
+                                          {mqm.origin !== "automatic" ? (
+                                            <Badge variant="outline">
+                                              {intl.formatMessage(
+                                                fromReviewer
+                                                  ? mqmMessages.originReviewer
+                                                  : mqmMessages.originAi,
+                                              )}
+                                            </Badge>
+                                          ) : null}
+                                          {mqm.classified && !fromReviewer ? (
+                                            <Badge variant="secondary">
+                                              {intl.formatMessage(mqmMessages.reclassified)}
+                                            </Badge>
+                                          ) : null}
+                                          {mqm.scored && mqm.charge && mqm.charge !== "charged" ? (
+                                            <Badge variant="outline">
+                                              {intl.formatMessage(
+                                                mqm.charge === "repeat"
+                                                  ? mqmMessages.chargeRepeat
+                                                  : mqm.charge === "duplicate"
+                                                    ? mqmMessages.chargeDuplicate
+                                                    : mqmMessages.chargeUnscored,
+                                              )}
+                                            </Badge>
+                                          ) : null}
+                                        </>
+                                      ) : (
+                                        <span
+                                          className={cn(
+                                            "text-xs font-medium",
+                                            status === "open" &&
+                                              (finding.severity === "error"
+                                                ? "text-destructive"
+                                                : "text-warning-foreground"),
+                                          )}
+                                        >
+                                          {intl.formatMessage(m[finding.severity])}
+                                        </span>
+                                      )}
+                                      {section.commonMessage ? null : (
+                                        <span className="min-w-0 whitespace-pre-wrap break-words">
+                                          {displayMessage}
+                                        </span>
+                                      )}
+                                      {status !== "open" ? (
+                                        <Badge variant={findingStatusVariant(status)}>
+                                          {intl.formatMessage(m[status])}
+                                        </Badge>
+                                      ) : null}
+                                      {finding.needsRecheck ? (
+                                        <Badge variant="outline">
+                                          {intl.formatMessage(m.needsRecheckBadge)}
+                                        </Badge>
+                                      ) : null}
+                                      {finding.issueIdentifier ? (
+                                        <Link
+                                          className="text-xs text-foreground underline"
+                                          href={`/org/${encodeURIComponent(organizationSlug)}/issues/${encodeURIComponent(finding.issueIdentifier)}`}
+                                        >
+                                          {intl.formatMessage(m.linkedIssue, {
+                                            identifier: finding.issueIdentifier,
+                                          })}
+                                        </Link>
+                                      ) : null}
+                                    </div>
+                                    {status === "open" &&
+                                    finding.checkType === "guideline" &&
+                                    finding.reasoningAvailable &&
+                                    finding.passageId ? (
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={explainFinding.isPending}
+                                        onClick={() => explainFinding.mutate(finding.id)}
+                                      >
+                                        {explainFinding.isPending &&
+                                        explainFinding.variables === finding.id
+                                          ? intl.formatMessage(
+                                              contentEditorGuidelineCheckMessages.explaining,
+                                            )
+                                          : intl.formatMessage(
+                                              contentEditorGuidelineCheckMessages.explain,
+                                            )}
+                                      </Button>
+                                    ) : null}
+                                    {canReviewFinding && status === "ignored" ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={review.isPending}
+                                        onClick={() => {
+                                          review.reset();
+                                          review.mutate({ id: finding.id, status: "open" });
+                                        }}
+                                      >
+                                        {intl.formatMessage(m.undo)}
+                                      </Button>
+                                    ) : null}
+                                    {canChangeMqm && mqm ? (
+                                      <QaMqmActionsMenu
+                                        disabled={mqmPending}
+                                        canReset={mqm.origin === "automatic" && mqm.classified}
+                                        canRemove={fromReviewer}
+                                        onReclassify={() => store.startClassify(finding.id)}
+                                        onReset={() =>
+                                          classify.mutate({ id: finding.id, values: "reset" })
+                                        }
+                                        onRemove={() =>
+                                          removeAnnotation.mutate({
+                                            finding,
+                                            restoreAnchorId:
+                                              rows.find(
+                                                (row) => row.id !== finding.id && row.mqm?.scored,
+                                              )?.id ?? null,
+                                          })
+                                        }
+                                      />
+                                    ) : null}
+                                    {canReviewFinding && status === "open" && !fromReviewer ? (
+                                      <QaIgnoreMenu
+                                        label={intl.formatMessage(m.ignore)}
+                                        variant="ghost"
+                                        disabled={review.isPending || bulkIgnore.isPending}
+                                        onIgnore={(value) => ignoreOne(finding.id, value)}
+                                        onOther={() => {
+                                          review.reset();
+                                          store.startIgnore(finding.id);
+                                        }}
+                                      />
+                                    ) : null}
+                                  </div>
+                                  {finding.ignoreReason ? (
+                                    <p className="pl-[18px] text-xs text-muted-foreground">
+                                      {finding.ignoreReason}
+                                    </p>
+                                  ) : null}
+                                  {finding.message.trim() && displayMessage !== finding.message ? (
+                                    <details className="pl-[18px] text-xs text-muted-foreground">
+                                      <summary className="cursor-pointer">
+                                        {intl.formatMessage(m.technicalDetails)}
+                                      </summary>
+                                      <p className="mt-1 whitespace-pre-wrap break-words">
+                                        {finding.message}
+                                      </p>
+                                    </details>
+                                  ) : null}
+                                  {mqm && store.isClassifying(finding.id) ? (
+                                    <QaMqmErrorForm
+                                      mode="classify"
+                                      targetText={finding.targetText}
+                                      initial={{
+                                        dimension: mqm.dimension ?? "accuracy",
+                                        subcategory: mqm.subcategory,
+                                        severity: mqm.severity,
+                                      }}
+                                      pending={classify.isPending}
+                                      onCancel={() => store.closeMqmForms()}
+                                      onSubmit={(values) =>
+                                        classify.mutate({ id: finding.id, values })
+                                      }
+                                      onReset={
+                                        mqm.origin === "automatic" && mqm.classified
+                                          ? () =>
+                                              classify.mutate({ id: finding.id, values: "reset" })
+                                          : undefined
+                                      }
+                                    />
+                                  ) : null}
+                                  {store.isIgnoring(finding.id)
+                                    ? ignoreForm(() =>
+                                        review.mutate({
+                                          id: finding.id,
+                                          status: "ignored",
+                                          reason: store.reason,
+                                        }),
+                                      )
+                                    : null}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -911,6 +1099,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   );
 });
 const BULK_REVIEW_BATCH_SIZE = 100;
+/** How many of a string's findings its collapsed row lists before "+N more". */
+const ROW_FINDINGS_SHOWN = 2;
+/** Columns of the findings list: select, source, translation, issue, actions. */
+const LIST_GRID_CLASS =
+  "grid grid-cols-[1rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 px-4 md:grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,15rem)_auto] md:gap-x-4";
 const IGNORE_REASONS = [m.ignoreFalsePositive, m.ignoreIntentional, m.ignoreBrandTerm];
 
 /** Spaces that are easy to miss: non-breaking, tabs, line breaks, doubled or at the edges. */
@@ -1017,10 +1210,12 @@ export function QaText({
   text,
   tokens,
   visibleWhitespace,
+  className,
 }: {
   text: string;
   tokens: string[];
   visibleWhitespace: boolean;
+  className?: string;
 }) {
   const intl = useIntl();
   const matchingTokens = [...new Set(tokens)].filter(Boolean).sort((a, b) => b.length - a.length);
@@ -1039,7 +1234,7 @@ export function QaText({
   }
   const nbspLabel = intl.formatMessage(m.nbsp);
   return (
-    <p dir="auto" className="text-sm whitespace-pre-wrap break-words">
+    <p dir="auto" className={cn("text-sm whitespace-pre-wrap break-words", className)}>
       {text ? (
         chunks.map((chunk, index) =>
           chunk.highlight ? (

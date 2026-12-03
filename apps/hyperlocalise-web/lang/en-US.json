@@ -11159,6 +11159,10 @@
     "defaultMessage": "Give agents Phrase project structure and string data for context-aware translation.",
     "description": "Phrase capability description"
   },
+  "AAgQCx2CD3": {
+    "defaultMessage": "+{count} more",
+    "description": "QA findings row: how many more findings the same string has"
+  },
   "AAnhNKa9eI": {
     "defaultMessage": "Missing placeholders",
     "description": "CAT format check label when target is missing required placeholders"
@@ -11770,6 +11774,10 @@
   "AuYw3s9yoM": {
     "defaultMessage": "No words for {locale} yet. Add one above or import a .txt file.",
     "description": "Empty state for a dictionary locale with no words"
+  },
+  "Av1VSeJAzF": {
+    "defaultMessage": "Select findings for {key}",
+    "description": "Accessible label of the checkbox that selects every open finding of one string"
   },
   "AvVq2KTnVy": {
     "defaultMessage": "Write variants with your glossary and brand voice built in.",
@@ -32627,6 +32635,10 @@
     "defaultMessage": "Loading automation...",
     "description": "Loading state while an automation detail page is fetching"
   },
+  "YH1iII6uB9": {
+    "defaultMessage": "Issue",
+    "description": "QA findings list column heading for what the check found"
+  },
   "YH85ceiP7j": {
     "defaultMessage": "Choose a file from the list to view its metadata and related jobs.",
     "description": "Empty-state description when no project file is selected"
@@ -33374,6 +33386,10 @@
   "Z9vsGJ3XyF": {
     "defaultMessage": "Yes",
     "description": "Accessible label for a comparison cell where the product covers the feature"
+  },
+  "ZA5sM0wJbA": {
+    "defaultMessage": "Show or hide details for {key}",
+    "description": "Accessible label of the button that expands one QA findings row"
   },
   "ZA66x9W2rL": {
     "defaultMessage": "MR review",

@@ -106,4 +106,24 @@ export const qaFindingsTableMessages = defineMessages({
     id: "zZPgO/cyLN",
     description: "Accessible label of the button that collapses a QA issue-type group",
   },
+  toggleRow: {
+    defaultMessage: "Show or hide details for {key}",
+    id: "ZA5sM0wJbA",
+    description: "Accessible label of the button that expands one QA findings row",
+  },
+  issue: {
+    defaultMessage: "Issue",
+    id: "YH1iII6uB9",
+    description: "QA findings list column heading for what the check found",
+  },
+  moreFindings: {
+    defaultMessage: "+{count} more",
+    id: "AAgQCx2CD3",
+    description: "QA findings row: how many more findings the same string has",
+  },
+  selectRow: {
+    defaultMessage: "Select findings for {key}",
+    id: "Av1VSeJAzF",
+    description: "Accessible label of the checkbox that selects every open finding of one string",
+  },
 });
