@@ -27,6 +27,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
   type ReactNode,
   type RefObject,
@@ -49,6 +50,10 @@ import type {
 
 import { ShortcutHintAnchor, VisualWorkflowCanvasShortcutHints } from "../automation-shortcut-hint";
 import { VisualWorkflowCompactNode } from "./nodes/visual-workflow-compact-node";
+import { visualWorkflowNodeSummaryMessages as summaryMessages } from "./nodes/visual-workflow-node-summary.messages";
+import { VisualWorkflowWiringContext } from "./visual-workflow-canvas-actions";
+import { FlowArrowIcon } from "@phosphor-icons/react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisualWorkflowInsertEdge } from "./visual-workflow-insert-edge";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { visualWorkflowNodeTypeFromDrag } from "@/lib/visual-workflows/editor/visual-workflow-node-drag";
@@ -120,8 +125,13 @@ type ForEachPresentedRegion = {
 export function presentVisualWorkflowEdges(
   nodes: readonly VisualWorkflowRfNode[],
   edges: readonly VisualWorkflowRfEdge[],
+  { showWiring = true }: { showWiring?: boolean } = {},
 ): VisualWorkflowCanvasEdge[] {
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  // With wiring hidden, a data wire or reference line shows only while one of its ends is selected.
+  const selectedIds = new Set(nodes.filter((node) => node.selected).map((node) => node.id));
+  const hideData = (edge: { source: string; target: string }) =>
+    !showWiring && !selectedIds.has(edge.source) && !selectedIds.has(edge.target);
   const regions: ForEachPresentedRegion[] = nodes
     .filter((node) => ["logic.for_each", "logic.array_transform"].includes(node.data.catalogType))
     .map((node) => {
@@ -146,6 +156,7 @@ export function presentVisualWorkflowEdges(
       className: "!pointer-events-none",
       style: { strokeDasharray: "5 4", pointerEvents: "none" },
       markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+      hidden: hideData(line),
     }),
   );
 
@@ -172,6 +183,7 @@ export function presentVisualWorkflowEdges(
         style,
         label: `${sourceLabel ?? edge.sourceHandle ?? "output"} → ${targetLabel ?? edge.targetHandle ?? "input"}`,
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+        hidden: hideData(edge),
       };
     }
 
@@ -194,6 +206,25 @@ export function presentVisualWorkflowEdges(
   });
 
   return [...presented, ...referenceLines].map(toCanvasEdgeHandles);
+}
+
+const SHOW_WIRING_STORAGE_KEY = "hyperlocalise.visual-workflow.show-wiring";
+
+/** Whether this browser last left Show wiring on; off when storage cannot be read. */
+function readShowWiring(): boolean {
+  try {
+    return window.localStorage.getItem(SHOW_WIRING_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function writeShowWiring(show: boolean) {
+  try {
+    window.localStorage.setItem(SHOW_WIRING_STORAGE_KEY, String(show));
+  } catch {
+    // The choice then lasts until the page is left.
+  }
 }
 
 /** The edges among those the canvas draws that are stored with the workflow, as stored. */
@@ -306,7 +337,16 @@ export function VisualWorkflowCanvas({
       fitViewRef.current = null;
     };
   }, [fitViewRef]);
-  const presentedEdges = useMemo(() => presentVisualWorkflowEdges(nodes, edges), [edges, nodes]);
+  const [showWiring, setShowWiring] = useState(readShowWiring);
+  const toggleWiring = () => {
+    const next = !showWiring;
+    writeShowWiring(next);
+    setShowWiring(next);
+  };
+  const presentedEdges = useMemo(
+    () => presentVisualWorkflowEdges(nodes, edges, { showWiring }),
+    [edges, nodes, showWiring],
+  );
   const referenceLineIds = useMemo(
     () =>
       new Set(
@@ -368,40 +408,106 @@ export function VisualWorkflowCanvas({
 
   return (
     <div ref={containerRef} className="relative min-h-0 min-w-0 flex-1">
-      <Canvas<VisualWorkflowRfNode, VisualWorkflowCanvasEdge>
-        className="h-full"
-        nodes={nodes}
-        edges={presentedEdges}
-        nodeTypes={VISUAL_WORKFLOW_NODE_TYPES}
-        edgeTypes={VISUAL_WORKFLOW_EDGE_TYPES}
-        onNodesChange={onNodesChange}
-        // Reference lines cannot be selected or deleted; only stored edges reach the editor.
-        onEdgesChange={(changes) =>
-          onEdgesChange(
-            new EdgeChangeset(
-              changes
-                .toArray()
-                .filter(
-                  (change) => !referenceLineIds.has(change.id),
-                ) as EdgeChange<VisualWorkflowRfEdge>[],
-            ),
-          )
-        }
-        onBeforeDelete={
-          onBeforeDelete
-            ? ({ nodes: deleted, edges: deletedEdges }) =>
-                onBeforeDelete({
-                  nodes: deleted,
-                  edges: storedEdges(deletedEdges),
-                })
-            : undefined
-        }
-        onConnect={onConnect}
-        onConnectStart={() => {
-          lastConnectionErrorRef.current = null;
-        }}
-        onConnectEnd={(event, connectionState) => {
-          if (connectionState.toNode || connectionState.toHandle) {
+      <VisualWorkflowWiringContext.Provider value={showWiring}>
+        <Canvas<VisualWorkflowRfNode, VisualWorkflowCanvasEdge>
+          className="h-full"
+          nodes={nodes}
+          edges={presentedEdges}
+          nodeTypes={VISUAL_WORKFLOW_NODE_TYPES}
+          edgeTypes={VISUAL_WORKFLOW_EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          // Reference lines cannot be selected or deleted; only stored edges reach the editor.
+          onEdgesChange={(changes) =>
+            onEdgesChange(
+              new EdgeChangeset(
+                changes
+                  .toArray()
+                  .filter(
+                    (change) => !referenceLineIds.has(change.id),
+                  ) as EdgeChange<VisualWorkflowRfEdge>[],
+              ),
+            )
+          }
+          onBeforeDelete={
+            onBeforeDelete
+              ? ({ nodes: deleted, edges: deletedEdges }) =>
+                  onBeforeDelete({
+                    nodes: deleted,
+                    edges: storedEdges(deletedEdges),
+                  })
+              : undefined
+          }
+          onConnect={onConnect}
+          onConnectStart={() => {
+            lastConnectionErrorRef.current = null;
+          }}
+          onConnectEnd={(event, connectionState) => {
+            if (connectionState.toNode || connectionState.toHandle) {
+              if (
+                connectionState.toHandle &&
+                connectionState.isValid === false &&
+                lastConnectionErrorRef.current
+              ) {
+                toast.error(lastConnectionErrorRef.current);
+              }
+              lastConnectionErrorRef.current = null;
+              return;
+            }
+            lastConnectionErrorRef.current = null;
+            const fromNode = connectionState.fromNode;
+            const fromHandle = connectionState.fromHandle;
+            const client = clientPoint(event);
+            if (!fromNode || !fromHandle || !client) {
+              return;
+            }
+            openAtClient(
+              client,
+              {
+                from: {
+                  nodeId: fromNode.id,
+                  handleId: fromHandle.id,
+                  handleType: fromHandle.type,
+                },
+              },
+              onDropCreate,
+            );
+          }}
+          onPaneContextMenu={(event) => {
+            event.preventDefault();
+            openAtClient({ x: event.clientX, y: event.clientY }, {}, onPaneAdd);
+          }}
+          onPaneClick={(event) => {
+            if (event.detail === 2) {
+              openAtClient({ x: event.clientX, y: event.clientY }, {}, onPaneAdd);
+            }
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }}
+          onDrop={(event) => {
+            const type = visualWorkflowNodeTypeFromDrag(event.dataTransfer);
+            if (!type || !onDropNodeType) {
+              return;
+            }
+            event.preventDefault();
+            const position = reactFlowRef.current?.screenToFlowPosition({
+              x: event.clientX,
+              y: event.clientY,
+            });
+            if (position) {
+              onDropNodeType(type, position);
+            }
+          }}
+          onReconnect={(oldEdge, connection) => {
+            const [stored] = storedEdges([oldEdge]);
+            if (stored) onReconnect(stored, connection);
+          }}
+          onReconnectStart={(_, edge) => {
+            reconnectingEdgeIdRef.current = edge.id;
+            lastConnectionErrorRef.current = null;
+          }}
+          onReconnectEnd={(_, _edge, _handleType, connectionState) => {
             if (
               connectionState.toHandle &&
               connectionState.isValid === false &&
@@ -409,110 +515,70 @@ export function VisualWorkflowCanvas({
             ) {
               toast.error(lastConnectionErrorRef.current);
             }
-            lastConnectionErrorRef.current = null;
-            return;
-          }
-          lastConnectionErrorRef.current = null;
-          const fromNode = connectionState.fromNode;
-          const fromHandle = connectionState.fromHandle;
-          const client = clientPoint(event);
-          if (!fromNode || !fromHandle || !client) {
-            return;
-          }
-          openAtClient(
-            client,
-            {
-              from: {
-                nodeId: fromNode.id,
-                handleId: fromHandle.id,
-                handleType: fromHandle.type,
-              },
-            },
-            onDropCreate,
-          );
-        }}
-        onPaneContextMenu={(event) => {
-          event.preventDefault();
-          openAtClient({ x: event.clientX, y: event.clientY }, {}, onPaneAdd);
-        }}
-        onPaneClick={(event) => {
-          if (event.detail === 2) {
-            openAtClient({ x: event.clientX, y: event.clientY }, {}, onPaneAdd);
-          }
-        }}
-        onDragOver={(event) => {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "copy";
-        }}
-        onDrop={(event) => {
-          const type = visualWorkflowNodeTypeFromDrag(event.dataTransfer);
-          if (!type || !onDropNodeType) {
-            return;
-          }
-          event.preventDefault();
-          const position = reactFlowRef.current?.screenToFlowPosition({
-            x: event.clientX,
-            y: event.clientY,
-          });
-          if (position) {
-            onDropNodeType(type, position);
-          }
-        }}
-        onReconnect={(oldEdge, connection) => {
-          const [stored] = storedEdges([oldEdge]);
-          if (stored) onReconnect(stored, connection);
-        }}
-        onReconnectStart={(_, edge) => {
-          reconnectingEdgeIdRef.current = edge.id;
-          lastConnectionErrorRef.current = null;
-        }}
-        onReconnectEnd={(_, _edge, _handleType, connectionState) => {
-          if (
-            connectionState.toHandle &&
-            connectionState.isValid === false &&
-            lastConnectionErrorRef.current
-          ) {
-            toast.error(lastConnectionErrorRef.current);
-          }
 
-          reconnectingEdgeIdRef.current = null;
-          lastConnectionErrorRef.current = null;
-        }}
-        onSelectionChange={onSelectionChange}
-        isValidConnection={isValidConnection}
-        panOnDrag
-        selectionOnDrag={false}
-        fitView
-        // A click on a handle would otherwise start a connection that waits for a click on another
-        // handle, and the handle stays marked as its start until then.
-        connectOnClick={false}
-        onInit={(reactFlow) => {
-          reactFlowRef.current = reactFlow;
-          void reactFlow.fitView({ padding: "20%" });
-        }}
-        proOptions={{ hideAttribution: true }}
-      >
-        <Controls showInteractive={false} position="bottom-left" />
-        <Panel
-          position="bottom-center"
-          className="flex items-center gap-2 border-0 bg-transparent p-0 shadow-none"
+            reconnectingEdgeIdRef.current = null;
+            lastConnectionErrorRef.current = null;
+          }}
+          onSelectionChange={onSelectionChange}
+          isValidConnection={isValidConnection}
+          panOnDrag
+          selectionOnDrag={false}
+          fitView
+          // A click on a handle would otherwise start a connection that waits for a click on another
+          // handle, and the handle stays marked as its start until then.
+          connectOnClick={false}
+          onInit={(reactFlow) => {
+            reactFlowRef.current = reactFlow;
+            void reactFlow.fitView({ padding: "20%" });
+          }}
+          proOptions={{ hideAttribution: true }}
         >
-          <ShortcutHintAnchor shortcut="primary">
-            <Button
-              type="button"
-              onClick={onTestWorkflow}
-              disabled={isRunning || nodes.length === 0}
-            >
-              {isRunning ? (
-                <FormattedMessage {...messages.testingWorkflow} />
-              ) : (
-                <FormattedMessage {...messages.testWorkflow} />
-              )}
-            </Button>
-          </ShortcutHintAnchor>
-          {testSettings}
-        </Panel>
-      </Canvas>
+          <Controls showInteractive={false} position="bottom-left" />
+          <Panel position="top-right" className="border-0 bg-transparent p-0 shadow-none">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={showWiring}
+                    className="bg-background"
+                    onClick={toggleWiring}
+                  >
+                    <FlowArrowIcon aria-hidden data-icon="inline-start" />
+                    <FormattedMessage
+                      {...(showWiring ? summaryMessages.hideWiring : summaryMessages.showWiring)}
+                    />
+                  </Button>
+                }
+              />
+              <TooltipContent side="bottom">
+                <FormattedMessage {...summaryMessages.wiringHint} />
+              </TooltipContent>
+            </Tooltip>
+          </Panel>
+          <Panel
+            position="bottom-center"
+            className="flex items-center gap-2 border-0 bg-transparent p-0 shadow-none"
+          >
+            <ShortcutHintAnchor shortcut="primary">
+              <Button
+                type="button"
+                onClick={onTestWorkflow}
+                disabled={isRunning || nodes.length === 0}
+              >
+                {isRunning ? (
+                  <FormattedMessage {...messages.testingWorkflow} />
+                ) : (
+                  <FormattedMessage {...messages.testWorkflow} />
+                )}
+              </Button>
+            </ShortcutHintAnchor>
+            {testSettings}
+          </Panel>
+        </Canvas>
+      </VisualWorkflowWiringContext.Provider>
       <VisualWorkflowCanvasShortcutHints />
       {nodes.length === 0 ? (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2">

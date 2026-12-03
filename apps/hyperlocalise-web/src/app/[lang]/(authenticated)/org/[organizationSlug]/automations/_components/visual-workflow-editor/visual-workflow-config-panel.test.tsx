@@ -25,8 +25,10 @@ import {
   getVisualNodeDimensions,
 } from "@/lib/visual-workflows/catalog/node-catalog";
 import type {
+  VisualAssignmentRule,
   VisualNodeConfig,
   VisualObjectField,
+  VisualTranslationModel,
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 
@@ -36,6 +38,10 @@ const resourceOptionsMock = vi.hoisted(() => ({
   resourceOptionsFor: vi.fn(() => [{ id: "repo-1", label: "acme/web", resourceKey: "acme/web" }]),
   projectsLoading: false,
   noProjects: false,
+  modelKeys: [{ provider: "anthropic", defaultModel: "claude-sonnet-5" }] as {
+    provider: string;
+    defaultModel: string;
+  }[],
 }));
 
 vi.mock("./visual-workflow-resource-options", () => ({
@@ -82,6 +88,10 @@ vi.mock("./visual-workflow-resource-options", () => ({
       },
     ],
     resourceOptionsFor: resourceOptionsMock.resourceOptionsFor,
+    modelKeys: resourceOptionsMock.modelKeys,
+    defaultModelKey: resourceOptionsMock.modelKeys[0] ?? null,
+    modelKeysLoading: false,
+    modelKeysKnown: true,
   }),
 }));
 
@@ -948,7 +958,7 @@ describe("VisualWorkflowConfigPanel", () => {
       );
 
       await user.click(screen.getByRole("tab", { name: "Outputs" }));
-      await user.click(screen.getByText("channelId is required."));
+      await user.click(screen.getByText("Slack channel ID is required."));
 
       expect(screen.getByRole("tab", { name: "Configuration" })).toHaveAttribute(
         "aria-selected",
@@ -2384,5 +2394,120 @@ describe("Test tab", () => {
     );
     expect(screen.getByRole("textbox", { name: /sourceFileId/ })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /triggeredAt/ })).not.toBeInTheDocument();
+  });
+});
+
+function stepNode<T extends VisualWorkflowRfNode["data"]["catalogType"]>(
+  type: T,
+  config: VisualNodeConfig,
+): VisualWorkflowRfNode {
+  return {
+    id: `${type}-step`,
+    type,
+    position: { x: 0, y: 0 },
+    ...getVisualNodeDimensions(type),
+    data: { catalogType: type, config, runStatus: "idle" },
+  };
+}
+
+function renderStepPanel(node: VisualWorkflowRfNode, onChangeConfig = vi.fn()) {
+  renderPanel(
+    <VisualWorkflowConfigPanel
+      node={node}
+      issues={[]}
+      onBack={vi.fn()}
+      onChangeConfig={onChangeConfig}
+      onChangeNodeType={vi.fn()}
+      onDeleteNode={vi.fn()}
+    />,
+  );
+  return onChangeConfig;
+}
+
+describe("Pick assignee routing list", () => {
+  function pickAssignee(rules: VisualAssignmentRule[], fallbackAssigneeIds: string[] = []) {
+    const config = createDefaultConfig("action.pick_assignee");
+    if (config.kind !== "action.pick_assignee") throw new Error("expected pick assignee config");
+    return stepNode("action.pick_assignee", { ...config, rules, fallbackAssigneeIds });
+  }
+
+  it("names the step it edits above the tabs", () => {
+    renderStepPanel(pickAssignee([]));
+
+    expect(screen.getByRole("heading", { name: "Pick assignee" })).toBeInTheDocument();
+  });
+
+  it("reads each rule as a sentence and marks one that gives work to nobody", () => {
+    renderStepPanel(
+      pickAssignee([
+        {
+          id: "fr",
+          name: "",
+          locales: "fr, de-DE",
+          jobTypes: ["edit"],
+          assigneeIds: ["user_1"],
+        },
+        { id: "ja", name: "", locales: "ja", jobTypes: [], assigneeIds: [] },
+      ]),
+    );
+
+    const first = screen.getByRole("button", { name: "Edit rule 1" });
+    expect(first).toHaveTextContent("French and German (Germany)");
+    expect(first).toHaveTextContent("Post-edit");
+    expect(first).toHaveTextContent("Ana");
+    expect(screen.getByRole("button", { name: "Edit rule 2" })).toHaveTextContent("Add someone");
+  });
+
+  it("adds a condition only when asked, and keeps typed language codes in standard form", async () => {
+    const user = userEvent.setup();
+    const onChangeConfig = renderStepPanel(
+      pickAssignee([{ id: "any", name: "", locales: "", jobTypes: [], assigneeIds: [] }]),
+    );
+
+    // A rule nobody gets work from opens; it offers conditions instead of showing empty ones.
+    expect(screen.queryByRole("textbox", { name: "Add a language" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Language" }));
+    const box = screen.getByRole("textbox", { name: "Add a language" });
+    await user.type(box, "pt-br{Enter}");
+
+    expect(onChangeConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        rules: [expect.objectContaining({ locales: "pt-BR" })],
+      }),
+    );
+
+    await user.type(box, "not a code{Enter}");
+    expect(screen.getByText(/isn't a language code/)).toBeInTheDocument();
+  });
+
+  it("folds the routed work's details into one section", () => {
+    renderStepPanel(pickAssignee([]));
+
+    expect(screen.getByRole("button", { name: /Work details/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+});
+
+describe("AI translate model", () => {
+  function aiTranslate(model?: VisualTranslationModel) {
+    const config = createDefaultConfig("action.machine_translate");
+    if (config.kind !== "action.machine_translate") throw new Error("expected AI translate config");
+    return stepNode("action.machine_translate", model ? { ...config, model } : config);
+  }
+
+  it("defaults to the workspace's model", () => {
+    renderStepPanel(aiTranslate());
+
+    expect(document.getElementById("vw-machine-translate-model")).toHaveTextContent(
+      "Workspace default (Claude Sonnet 5)",
+    );
+  });
+
+  it("says when the chosen model's provider has no key any more", () => {
+    renderStepPanel(aiTranslate({ provider: "openai", id: "gpt-5" }));
+
+    expect(screen.getByText(/The OpenAI key was removed/)).toBeInTheDocument();
   });
 });

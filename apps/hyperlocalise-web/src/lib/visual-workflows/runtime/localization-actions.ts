@@ -27,7 +27,8 @@ import type {
   TranslationQaScanScope,
 } from "@/lib/qa/types";
 import { validateTranslationSegment } from "@/lib/qa/validate-segment";
-import type { VisualTaskStep } from "../schema/types";
+import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
+import type { VisualTaskStep, VisualTranslationModel } from "../schema/types";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowList } from "./parse-workflow-list";
 
@@ -281,12 +282,26 @@ async function findJobForStep(input: {
   return job ?? null;
 }
 
+/** The job's metadata: the step's run key, and the model the step names, which the job reads back. */
+function machineTranslateMetadata(input: {
+  idempotencyKey?: string;
+  model?: VisualTranslationModel;
+}): Record<string, string> | undefined {
+  const metadata: Record<string, string> = {
+    ...(input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : {}),
+    ...(input.model ? translationModelMetadata(input.model) : {}),
+  };
+  return Object.keys(metadata).length > 0 ? metadata : undefined;
+}
+
 export async function runMachineTranslateAction(
   input: ActionInput & {
     projectId: string;
     sourceFileId: string;
     targetLocales: unknown;
     useTranslationMemory: boolean;
+    /** The model the step names; the workspace default when unset. */
+    model?: VisualTranslationModel;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
   if (!input.projectId || !input.sourceFileId) {
@@ -334,7 +349,7 @@ export async function runMachineTranslateAction(
     sourceLocale: project.sourceLocale,
     targetLocales,
     ignoreTranslationMemory: !input.useTranslationMemory,
-    metadata: input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : undefined,
+    metadata: machineTranslateMetadata(input),
     jobQueue: createTranslationJobEventQueue(),
   });
   if (!result.ok) return failure(result.code, result.message);

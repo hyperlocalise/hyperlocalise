@@ -68,7 +68,7 @@ export function VisualWorkflowNodePicker({
   }, [allowedTypes, intl, normalized]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium text-foreground">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
@@ -391,4 +391,4 @@ function categoryMessage(category: VisualCatalogCategory) {
 }
 
 /** The catalogue title of a node type, for places that name nodes outside the picker. */
-export { titleFor as visualWorkflowNodeTitleMessage };
+export { titleFor as visualWorkflowNodeTitleMessage, hintFor as visualWorkflowNodeHintMessage };

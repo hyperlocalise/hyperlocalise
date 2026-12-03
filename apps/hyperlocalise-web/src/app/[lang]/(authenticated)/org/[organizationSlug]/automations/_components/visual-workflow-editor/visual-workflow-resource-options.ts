@@ -13,10 +13,12 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
 import { createApiClient } from "@/lib/api-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { ContentSyncProvider } from "@/lib/agents/content-sync/content-sync-types";
+import type { LlmProvider } from "@/lib/database/types";
 import { createVisualWorkflowsApi } from "../visual-workflows-api";
 
 const api = createApiClient();
@@ -63,13 +65,20 @@ export type VisualWorkflowBitbucketRepositoryOption = {
   fullName: string;
 };
 
+/** A model key the workspace has saved, which AI translate can pick a model from. */
+export type VisualWorkflowModelKeyOption = {
+  provider: LlmProvider;
+  defaultModel: string;
+};
+
 export type VisualWorkflowResourceOption = {
   id: string;
   label: string;
   resourceKey: string;
 };
 
-export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
+/** The workspace's projects and active members, which the canvas and the settings panel share. */
+function useVisualWorkflowPeopleAndProjects(organizationSlug?: string) {
   const enabled = Boolean(organizationSlug);
   const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
 
@@ -97,6 +106,29 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     },
   });
 
+  return { projectsQuery, membersQuery };
+}
+
+/** Project and member names by id, which a step's card shows in place of ids. */
+export function useVisualWorkflowResourceNames(organizationSlug?: string) {
+  const { projectsQuery, membersQuery } = useVisualWorkflowPeopleAndProjects(organizationSlug);
+  const projectNames = useMemo(
+    () => new Map((projectsQuery.data ?? []).map((project) => [project.id, project.name])),
+    [projectsQuery.data],
+  );
+  const memberNames = useMemo(
+    () => new Map((membersQuery.data ?? []).map((member) => [member.workosUserId, member.label])),
+    [membersQuery.data],
+  );
+  return { projectNames, memberNames };
+}
+
+export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
+  const enabled = Boolean(organizationSlug);
+  const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
+
+  const { projectsQuery, membersQuery } = useVisualWorkflowPeopleAndProjects(organizationSlug);
+
   const teamsQuery = useQuery({
     queryKey: ["org-teams", organizationSlug, "visual-workflow"],
     enabled: enabled && !accessTokenLoading,
@@ -107,6 +139,29 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
       return body.teams
         .filter((team) => !team.isVendor)
         .map((team) => ({ id: team.id, label: team.name }));
+    },
+  });
+
+  // Shares its key with the AI engine page, so saving a key there shows here at once.
+  const modelKeysQuery = useQuery({
+    queryKey: ["provider-credential", organizationSlug],
+    enabled,
+    queryFn: async () => {
+      const response = await api.api.orgs[":organizationSlug"]["provider-credential"].$get({
+        param: { organizationSlug: organizationSlug! },
+      });
+      // A role that cannot see the workspace's keys still builds workflows; the picker then
+      // offers the default only and never claims a key is missing.
+      if (response.status === 403) {
+        return null;
+      }
+      if (!response.ok) {
+        throw new Error("Failed to fetch provider credential");
+      }
+      return (await response.json()) as {
+        providerCredentials: VisualWorkflowModelKeyOption[];
+        providerCredential: VisualWorkflowModelKeyOption | null;
+      };
     },
   });
 
@@ -229,6 +284,12 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     projectsLoading: projectsQuery.isLoading,
     members: membersQuery.data ?? [],
     teams: teamsQuery.data ?? [],
+    modelKeys: modelKeysQuery.data?.providerCredentials ?? [],
+    /** The key runs use when a step names no model; null with no key or while loading. */
+    defaultModelKey: modelKeysQuery.data?.providerCredential ?? null,
+    modelKeysLoading: modelKeysQuery.isLoading,
+    /** Whether the keys above are the workspace's real list, not unknown to this person. */
+    modelKeysKnown: modelKeysQuery.isSuccess && modelKeysQuery.data !== null,
     repositories,
     contentfulConnections,
     workflows: (workflowsQuery.data ?? []).filter(

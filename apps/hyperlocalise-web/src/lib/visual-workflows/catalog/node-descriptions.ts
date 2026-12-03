@@ -51,9 +51,9 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose: "Send a transactional email through Resend or SendGrid.",
   },
   "action.machine_translate": {
-    title: "Machine translate",
+    title: "AI translate",
     purpose:
-      "Pre-translate a source file with translation memory and AI. Drafts land as needing review. The step ends as soon as its job is queued; the translation finishes later.",
+      "Translate a source file with AI and translation memory, with the workspace's default model or one the step names. Drafts land as needing review. The step ends as soon as its job is queued; the translation finishes later.",
   },
   "action.create_translation_job": {
     title: "Create translation job",
@@ -63,7 +63,7 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
   "action.create_task": {
     title: "Assign task",
     purpose:
-      "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after a Machine translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes, is marked done or is cancelled.",
+      "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes, is marked done or is cancelled.",
   },
   "action.check_progress": {
     title: "Check progress",

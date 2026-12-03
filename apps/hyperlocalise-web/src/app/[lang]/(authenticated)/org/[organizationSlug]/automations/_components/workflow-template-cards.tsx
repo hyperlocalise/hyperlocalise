@@ -55,7 +55,7 @@ const STEP = {
   slack: { icon: SlackLogoIcon, label: messages.stepSlack },
 } satisfies Record<string, FlowStep>;
 
-const FEATURED_WORKFLOWS: Record<
+const WORKFLOW_TEMPLATES: Record<
   VisualWorkflowTemplateId,
   { title: MessageDescriptor; description: MessageDescriptor; steps: FlowStep[] }
 > = {
@@ -105,20 +105,20 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
   );
 }
 
-function FeaturedWorkflowCardBody({
+function WorkflowTemplateCardBody({
   templateId,
   footer,
 }: {
   templateId: VisualWorkflowTemplateId;
   footer?: ReactNode;
 }) {
-  const workflow = FEATURED_WORKFLOWS[templateId];
+  const workflow = WORKFLOW_TEMPLATES[templateId];
   const recommended = templateId === RECOMMENDED_VISUAL_WORKFLOW_TEMPLATE_ID;
   return (
     <>
       <span className="flex flex-wrap items-center gap-2">
         <span
-          id={`featured-workflow-${templateId}-title`}
+          id={`workflow-template-${templateId}-title`}
           className="font-sans text-base font-medium text-balance text-foreground"
         >
           <FormattedMessage {...workflow.title} />
@@ -130,7 +130,7 @@ function FeaturedWorkflowCardBody({
         ) : null}
       </span>
       <span
-        id={`featured-workflow-${templateId}-description`}
+        id={`workflow-template-${templateId}-description`}
         className="text-sm text-pretty text-muted-foreground"
       >
         <FormattedMessage {...workflow.description} />
@@ -145,11 +145,11 @@ const CARD_CLASS =
   "flex h-full flex-col gap-2 rounded-xl border border-border bg-card px-5 py-4 text-left";
 
 /**
- * The localisation workflows most teams start with, shown first on the new automation page. A card
- * creates the workflow from its template and opens it on the canvas. Where the plan or role cannot
- * create workflows, the cards stay visible and say why.
+ * The workflow templates in the Templates section of the new automation page. A card creates the
+ * workflow from its template and opens it on the canvas. Where the plan or role cannot create
+ * workflows, the cards stay visible and say why.
  */
-export function FeaturedLocalisationWorkflows({
+export function WorkflowTemplateCards({
   access,
   organizationSlug,
   creatingTemplateId,
@@ -165,37 +165,21 @@ export function FeaturedLocalisationWorkflows({
   const available = access === "available";
 
   return (
-    <section
-      aria-labelledby="featured-workflows-title"
-      className="flex flex-col gap-5 rounded-2xl border border-border bg-muted/40 p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2
-            id="featured-workflows-title"
-            className="font-sans text-lg font-medium text-balance text-foreground"
-          >
-            <FormattedMessage {...messages.workflowTemplatesTitle} />
-          </h2>
-          <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
-            <FormattedMessage {...messages.workflowTemplatesDescription} />
-          </p>
-        </div>
-        {access === "upgrade" ? (
-          <div className="flex flex-col items-start gap-2 sm:items-end">
-            <span className="text-xs text-muted-foreground">
-              <FormattedMessage {...messages.workflowUpgradeNote} />
-            </span>
-            <UpgradePlanButton organizationSlug={organizationSlug} />
-          </div>
-        ) : access === "restricted" ? (
-          <span className="text-xs text-muted-foreground">
-            <FormattedMessage {...messages.workflowRestrictedNote} />
+    <div className="flex flex-col gap-4">
+      {access === "upgrade" ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3">
+          <span className="text-sm text-muted-foreground">
+            <FormattedMessage {...messages.workflowUpgradeNote} />
           </span>
-        ) : null}
-      </div>
+          <UpgradePlanButton organizationSlug={organizationSlug} />
+        </div>
+      ) : access === "restricted" ? (
+        <span className="text-sm text-muted-foreground">
+          <FormattedMessage {...messages.workflowRestrictedNote} />
+        </span>
+      ) : null}
 
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid gap-4 md:grid-cols-2">
         {VISUAL_WORKFLOW_TEMPLATE_IDS.map((templateId) => {
           const creating = creatingTemplateId === templateId;
           return (
@@ -205,15 +189,15 @@ export function FeaturedLocalisationWorkflows({
                   type="button"
                   className={cn(
                     CARD_CLASS,
-                    "group w-full transition-colors outline-none hover:border-primary/40 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                    "group w-full transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
                   )}
                   disabled={disabled}
                   aria-busy={creating}
-                  aria-labelledby={`featured-workflow-${templateId}-title`}
-                  aria-describedby={`featured-workflow-${templateId}-description`}
+                  aria-labelledby={`workflow-template-${templateId}-title`}
+                  aria-describedby={`workflow-template-${templateId}-description`}
                   onClick={() => onCreate(templateId)}
                 >
-                  <FeaturedWorkflowCardBody
+                  <WorkflowTemplateCardBody
                     templateId={templateId}
                     footer={
                       <span className="inline-flex items-center gap-1 pt-1 text-xs font-medium text-primary">
@@ -232,13 +216,13 @@ export function FeaturedLocalisationWorkflows({
                 </button>
               ) : (
                 <div className={cn(CARD_CLASS, "opacity-70")}>
-                  <FeaturedWorkflowCardBody templateId={templateId} />
+                  <WorkflowTemplateCardBody templateId={templateId} />
                 </div>
               )}
             </li>
           );
         })}
       </ul>
-    </section>
+    </div>
   );
 }

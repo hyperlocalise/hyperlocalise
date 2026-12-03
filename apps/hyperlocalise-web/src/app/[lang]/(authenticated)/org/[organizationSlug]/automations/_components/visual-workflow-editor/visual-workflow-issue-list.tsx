@@ -23,6 +23,7 @@ import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/val
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
+import { visualWorkflowSettingLabelMessage } from "./visual-workflow-setting-labels";
 
 type VisualWorkflowIssue = VisualWorkflowValidationIssue | VisualWorkflowV3ValidationIssue;
 
@@ -57,18 +58,38 @@ function listIssueStops(
   return [...stops.values()];
 }
 
-function issueText(intl: IntlShape, issue: VisualWorkflowIssue) {
+/** A setting as its step's panel names it, or its key when the panel gives it no label. */
+function fieldLabel(intl: IntlShape, field: string, node: VisualWorkflowRfNode | null) {
+  const label = node ? visualWorkflowSettingLabelMessage(node.data.catalogType, field) : null;
+  return label ? intl.formatMessage(label) : field;
+}
+
+function issueText(intl: IntlShape, issue: VisualWorkflowIssue, node: VisualWorkflowRfNode | null) {
   if (issue.reason === "literal_credential") {
     return intl.formatMessage(messages.issueLiteralCredential);
   }
+  // The check is that some rule, or Everyone else, lists a person, not that a rule exists.
+  if (
+    node?.data.catalogType === "action.pick_assignee" &&
+    issue.field === "rules" &&
+    issue.reason === "required"
+  ) {
+    return intl.formatMessage(messages.issuePickAssigneeNobody);
+  }
   if (issue.field && issue.reason === "required") {
-    return intl.formatMessage(messages.issueFieldRequired, { field: issue.field });
+    return intl.formatMessage(messages.issueFieldRequired, {
+      field: fieldLabel(intl, issue.field, node),
+    });
   }
   if (issue.field && issue.reason === "unreadable_reference") {
-    return intl.formatMessage(messages.issueFieldUnreadableReference, { field: issue.field });
+    return intl.formatMessage(messages.issueFieldUnreadableReference, {
+      field: fieldLabel(intl, issue.field, node),
+    });
   }
   if (issue.field && issue.reason === "invalid") {
-    return intl.formatMessage(messages.issueFieldInvalid, { field: issue.field });
+    return intl.formatMessage(messages.issueFieldInvalid, {
+      field: fieldLabel(intl, issue.field, node),
+    });
   }
   return intl.formatMessage(issueMessage(issue.code));
 }
@@ -125,7 +146,7 @@ export function VisualWorkflowIssueList({
   };
   const node = stop.node;
   const lines = stop.issues.map((issue) => (
-    <span key={issueKey(issue)}>{issueText(intl, issue)}</span>
+    <span key={issueKey(issue)}>{issueText(intl, issue, node)}</span>
   ));
 
   return (
@@ -242,4 +263,82 @@ function issueMessage(code: VisualWorkflowIssue["code"]) {
     default:
       return messages.invalidNodeConfig;
   }
+}
+
+/**
+ * What is left to set before the workflow can be published, as a checklist: one line per step,
+ * which selects it. Shown while no step is selected, such as when a template has just opened.
+ */
+export function VisualWorkflowSetupChecklist({
+  issues,
+  nodes,
+  onSelectNode,
+}: {
+  issues: readonly VisualWorkflowIssue[];
+  nodes: readonly VisualWorkflowRfNode[];
+  onSelectNode: (nodeId: string) => void;
+}) {
+  const intl = useIntl();
+  const stops = listIssueStops(issues, nodes);
+  if (stops.length === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      data-testid="visual-workflow-validation-issues"
+      aria-labelledby="vw-setup-checklist-title"
+      className="flex max-h-[45%] shrink-0 flex-col gap-2 overflow-y-auto border-b border-border px-4 py-3"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 id="vw-setup-checklist-title" className="text-sm font-medium">
+          <FormattedMessage {...messages.setupChecklistTitle} />
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.setupChecklistHint} values={{ count: stops.length }} />
+        </p>
+      </div>
+      <ul className="flex flex-col gap-1">
+        {stops.map((stop) => {
+          const lines = stop.issues.map((issue) => (
+            <span key={issueKey(issue)} className="block">
+              {issueText(intl, issue, stop.node)}
+            </span>
+          ));
+          return (
+            <li key={stop.key}>
+              {stop.node ? (
+                <button
+                  type="button"
+                  className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  onClick={() => onSelectNode(stop.node!.id)}
+                >
+                  <span
+                    aria-hidden
+                    className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
+                  />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium">
+                      {intl.formatMessage(
+                        visualWorkflowNodeTitleMessage(stop.node.data.catalogType),
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{lines}</span>
+                  </span>
+                </button>
+              ) : (
+                <p className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                  <span
+                    aria-hidden
+                    className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
+                  />
+                  <span className="text-xs text-muted-foreground">{lines}</span>
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }

@@ -240,6 +240,7 @@ export async function executeVisualWorkflowNode(input: {
         sourceFileId: text(node.config.sourceFileId).trim(),
         targetLocales: list(node.config.targetLocales),
         useTranslationMemory: node.config.useTranslationMemory !== false,
+        model: node.config.model,
       });
     case "action.create_translation_job":
       return runCreateTranslationJobAction({

@@ -103,14 +103,28 @@ export const automationsCreatePageViewMessages = defineMessages({
     description: "Note on the workflow card when the person's role cannot create workflows",
   },
   templatesTitle: {
-    defaultMessage: "Agent templates",
-    id: "Qes9AxeWPG",
+    defaultMessage: "Templates",
+    id: "ohikTQ4AKB",
     description: "Heading of the templates section on the new automation page",
   },
   templatesDescription: {
+    defaultMessage:
+      "Start from a localisation workflow or an agent template, then adjust it before you publish.",
+    id: "RMuiI9ppvA",
+    description:
+      "Text under the heading of the templates section, which holds workflow and agent templates",
+  },
+  templatesAgentDescription: {
     defaultMessage: "Each template sets up an agent you can adjust before you save it.",
-    id: "7zXzSUooIz",
-    description: "Text under the heading of the templates section on the new automation page",
+    id: "vgwbfpoEv8",
+    description:
+      "Text under the heading of the templates section when it holds only agent templates",
+  },
+  workflowTemplatesTab: {
+    defaultMessage: "Workflows",
+    id: "RpSOf2dapi",
+    description:
+      "Tab in the templates section listing the ready-made localisation workflow templates",
   },
   showAllTemplates: {
     defaultMessage: "Show all {count} templates",
@@ -121,18 +135,6 @@ export const automationsCreatePageViewMessages = defineMessages({
     defaultMessage: "Show fewer",
     id: "UByj1+dqaB",
     description: "Button that collapses the template grid back to the first few",
-  },
-  workflowTemplatesTitle: {
-    defaultMessage: "Localisation workflows",
-    id: "dMiZxsgrm/",
-    description:
-      "Heading of the section with ready-made workflow templates on the new automation page",
-  },
-  workflowTemplatesDescription: {
-    defaultMessage:
-      "The setups most teams start with. Each opens on the canvas with its steps connected; pick the project, the Slack channels and who does the work, then publish.",
-    id: "Le+9bhU9g1",
-    description: "Text under the heading of the workflow templates section",
   },
   workflowTemplateAiTranslateTitle: {
     defaultMessage: "AI translation on upload",
@@ -185,18 +187,6 @@ export const automationsCreatePageViewMessages = defineMessages({
     defaultMessage: "Use this workflow",
     id: "U7BlJqdUmg",
     description: "Call to action on a featured localisation workflow card",
-  },
-  otherAutomationsTitle: {
-    defaultMessage: "Other automations",
-    id: "D6nGaFfAXq",
-    description:
-      "Heading above every other way to start an automation, after the featured localisation workflows",
-  },
-  otherAutomationsDescription: {
-    defaultMessage:
-      "Describe what you need, build an agent or a workflow from scratch, or start from an agent template.",
-    id: "TxoIMy6Uz0",
-    description: "Text under the Other automations heading",
   },
   stepUpload: {
     defaultMessage: "Upload",

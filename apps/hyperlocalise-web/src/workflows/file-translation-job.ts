@@ -85,6 +85,11 @@ import {
   pdfHlSourceFilename,
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
+import {
+  readTranslationModelChoice,
+  TRANSLATION_MODEL_KEY_MISSING,
+  type TranslationModelChoice,
+} from "@/lib/translation/translation-model-choice";
 
 const PDF_SCRIPT_UNSUPPORTED_MESSAGE = "pdf script unsupported";
 const PDF_RENDER_FAILED_MESSAGE = "pdf render failed";
@@ -319,6 +324,10 @@ function userFacingFailureReason(
     return message;
   }
 
+  if (message.includes(TRANSLATION_MODEL_KEY_MISSING)) {
+    return "the model this job asks for belongs to a provider whose key was removed. Add the key back in AI engine, or pick another model.";
+  }
+
   if (isSandboxDisconnectMessage(message)) {
     return "the translation environment disconnected mid-run. This is usually temporary — try again.";
   }
@@ -445,6 +454,8 @@ async function runTranslationStep(
     maxTranslations?: number;
     organizationId?: string;
     jobId?: string;
+    /** The model the job names; the workspace default when null. */
+    model?: TranslationModelChoice | null;
   },
 ) {
   "use step";
@@ -465,7 +476,7 @@ async function runTranslationStep(
   const { appendHlRunReportOutput } = await import("@/lib/translation/cli-token-usage");
   const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
   const byok = options?.organizationId
-    ? await loadSandboxByokCredential(options.organizationId)
+    ? await loadSandboxByokCredential(options.organizationId, options.model)
     : null;
 
   const { randomUUID } = await import("node:crypto");
@@ -694,7 +705,7 @@ async function assembleFileTranslationContextStep(input: {
           metadata: input.metadata,
         })
       : null,
-    loadSandboxByokCredential(project.organizationId),
+    loadSandboxByokCredential(project.organizationId, readTranslationModelChoice(input.metadata)),
   ]);
 
   const matchedTerms = attachedTerms
@@ -1364,6 +1375,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             maxTranslations,
             organizationId,
             jobId: claim.job.id,
+            model: readTranslationModelChoice(parsedInput.metadata),
           },
         );
 
