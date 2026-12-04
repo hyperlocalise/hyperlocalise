@@ -94,3 +94,52 @@ func TestHoldEditorRequestToGrantLocales(t *testing.T) {
 		t.Fatalf("body not restored: %q", rest)
 	}
 }
+
+func TestGrantCoversEditorRequest(t *testing.T) {
+	frTranslator := buildProjectGrantScope("translator", []projectGrantEntry{{role: "translator", locales: []string{"fr-FR"}}})
+	viewer := buildProjectGrantScope("translator", []projectGrantEntry{{role: "viewer"}})
+	reviewer := buildProjectGrantScope("reviewer", []projectGrantEntry{{role: "reviewer"}})
+
+	read := func(locale string) *http.Request {
+		return httptest.NewRequest(http.MethodGet, "/cat/queue?sourcePath=a.json&targetLocale="+locale, nil)
+	}
+	saveBody := func(locale string) []byte {
+		return []byte(`{"sourcePath":"a.json","targetLocale":"` + locale + `","text":"x"}`)
+	}
+	save := httptest.NewRequest(http.MethodPost, "/cat/translations", nil)
+
+	cases := []struct {
+		name  string
+		req   *http.Request
+		body  []byte
+		scope *projectGrantScope
+		want  bool
+	}{
+		{"read a granted language", read("fr-FR"), nil, frTranslator, true},
+		{"read a language outside the grant", read("de-DE"), nil, frTranslator, false},
+		{"viewer reads any language", read("de-DE"), nil, viewer, true},
+		{"viewer cannot save", save, saveBody("de-DE"), viewer, false},
+		{"translator cannot approve, so a change falls short", save, saveBody("fr-FR"), frTranslator, false},
+		{"reviewer on every language saves", save, saveBody("de-DE"), reviewer, true},
+		{"change with no language needs every language", save, []byte(`{"sourcePath":"a.json"}`), frTranslator, false},
+		{"read with no language passes", httptest.NewRequest(http.MethodGet, "/cat/files", nil), nil, frTranslator, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := grantCoversEditorRequest(tc.req, tc.body, tc.scope); got != tc.want {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestEditorRequestLocales(t *testing.T) {
+	r := httptest.NewRequest(http.MethodPost, "/cat/targets?targetLocale=ja-JP", nil)
+	got := editorRequestLocales(r, []byte(`{"targetLocale":" fr-FR ","targetLocales":["de-DE",""]}`))
+	if !slices.Equal(got, []string{"ja-JP", "fr-FR", "de-DE"}) {
+		t.Fatalf("got %v", got)
+	}
+	if got := editorRequestLocales(r, []byte(`not json`)); !slices.Equal(got, []string{"ja-JP"}) {
+		t.Fatalf("got %v", got)
+	}
+}

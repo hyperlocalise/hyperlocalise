@@ -363,6 +363,39 @@ func (api *editorCatAPI) taskScopedProject(ctx context.Context, actor editorCatA
 	return project, scope, nil
 }
 
+// preferTaskScopeOverGrant moves a grant-only person onto the scope of an open task they own
+// in the project when their grants do not allow the request (its language or action) and the
+// request fits that task. Without it, a grant on another language, or a viewer grant, would
+// lock the task's owner out of their own task. It reports whether the actor now has a task
+// scope; the body is put back for the handler either way.
+func (api *editorCatAPI) preferTaskScopeOverGrant(ctx context.Context, r *http.Request, actor *editorCatActor, projectID string, scopeRule editorScopeRule) (bool, error) {
+	var rawBody []byte
+	if r.Method != http.MethodGet && r.Body != nil {
+		var err error
+		rawBody, err = io.ReadAll(r.Body)
+		if err != nil {
+			return false, editorCatFailure(413, "payload_too_large", "request body exceeds maximum allowed size")
+		}
+		r.Body = io.NopCloser(bytes.NewReader(rawBody))
+	}
+	if grantCoversEditorRequest(r, rawBody, actor.grantScope) {
+		return false, nil
+	}
+	scope, err := loadEditorTaskScope(ctx, api.pool, actor.organizationID, actor.userID, projectID)
+	if err != nil || scope == nil {
+		return false, err
+	}
+	if checkEditorTaskScope(r, scopeRule, rawBody, scope) != nil {
+		// Not part of their task: the grants decide, and refuse it.
+		return false, nil
+	}
+	actor.grantScope = nil
+	actor.taskScope = scope
+	actor.branch = nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
+	noteRequest(r, "task_scoped", true)
+	return true, nil
+}
+
 // handle wraps an editor route. scopeRule is editorScopeClosed for a route only people on the
 // project's team may call; any other rule also opens it to the owner of an open task there,
 // a vendor included, held to that task's file and languages.
@@ -414,7 +447,16 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 				}
 				if actor.grantScope != nil {
 					noteRequest(r, "grant_scoped", true)
-					if !actor.grantScope.allowsAllLocales(projectGrantRead) {
+					// Extra access must never take access away: when the grants fall short of
+					// this request and an open task they own covers it, the task decides.
+					taskScoped := false
+					if scopeRule != editorScopeClosed {
+						if taskScoped, err = api.preferTaskScopeOverGrant(ctx, r, &actor, project.ID, scopeRule); err != nil {
+							writeEditorCatError(w, r, "resolve_task_scope", err)
+							return
+						}
+					}
+					if !taskScoped && !actor.grantScope.allowsAllLocales(projectGrantRead) {
 						if err = holdEditorRequestToGrantLocales(r, actor.grantScope); err != nil {
 							writeEditorCatError(w, r, "grant_scope", err)
 							return
