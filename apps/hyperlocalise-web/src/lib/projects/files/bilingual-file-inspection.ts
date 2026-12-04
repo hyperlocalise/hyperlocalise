@@ -45,6 +45,15 @@ export function isXliffFilename(filename: string) {
   return XLIFF_EXTENSIONS.has(extensionOf(filename));
 }
 
+/** An optional namespace prefix, as in `<xlf:source>`. */
+const XML_PREFIX = String.raw`(?:[\w.-]+:)?`;
+/** A start tag's attributes; quoted values may hold `>`, which XML allows. */
+const XML_ATTRIBUTES = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*`;
+
+function xmlStartTag(name: string) {
+  return new RegExp(`<${XML_PREFIX}${name}\\b${XML_ATTRIBUTES}>`, "i");
+}
+
 function readAttribute(tag: string | undefined, name: string) {
   if (!tag) return null;
   const match = new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`).exec(tag);
@@ -52,27 +61,40 @@ function readAttribute(tag: string | undefined, name: string) {
   return value ? value : null;
 }
 
+const XLIFF_UNIT_PARTS = new RegExp(
+  [
+    // A self-closing element is tried first so it never runs on into the next one.
+    String.raw`(?<suggestion><${XML_PREFIX}(?:alt-trans|matches)\b${XML_ATTRIBUTES}(?:\/>|>[\s\S]*?<\/${XML_PREFIX}(?:alt-trans|matches)>))`,
+    String.raw`(?<source><${XML_PREFIX}source\b${XML_ATTRIBUTES}>)`,
+    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}(?:\/>|>(?<target>[\s\S]*?)<\/${XML_PREFIX}target>)`,
+  ].join("|"),
+  "gi",
+);
+
 /**
  * Reads the locales and how many units are translated from XLIFF 1.2 or 2.x text. Returns null
  * when the text is not XLIFF. Reads tags only, so it stays cheap on large files.
  */
 export function inspectBilingualXliff(text: string): BilingualFileSummary | null {
-  const root = /<xliff\b[^>]*>/i.exec(text)?.[0];
+  const root = xmlStartTag("xliff").exec(text)?.[0];
   if (!root) return null;
 
   // XLIFF 1.2 names locales on each <file>; 2.x names them on the root.
-  const fileTag = /<file\b[^>]*>/i.exec(text)?.[0];
+  const fileTag = xmlStartTag("file").exec(text)?.[0];
   const sourceLocale = readAttribute(root, "srcLang") ?? readAttribute(fileTag, "source-language");
   const targetLocale = readAttribute(root, "trgLang") ?? readAttribute(fileTag, "target-language");
 
-  const totalUnits = text.match(/<source\b[^>]*>/gi)?.length ?? 0;
+  let totalUnits = 0;
   let translatedUnits = 0;
-  // A self-closing <target/> is tried first so it never runs on into the next unit's target.
-  for (const match of text.matchAll(/<target\b[^>]*\/>|<target\b[^>]*>([\s\S]*?)<\/target>/gi)) {
-    const inner = match[1];
-    if (inner === undefined) continue;
-    // Inline codes alone (a placeholder with no words) still count as a translation.
-    if (inner.replace(/<[^>]+>/g, "").trim() || /<[^>]+>/.test(inner)) translatedUnits += 1;
+  for (const match of text.matchAll(XLIFF_UNIT_PARTS)) {
+    // Suggested matches (1.2 <alt-trans>, 2.x <mtc:matches>) carry their own source and target.
+    if (match.groups?.suggestion !== undefined) continue;
+    if (match.groups?.source !== undefined) {
+      totalUnits += 1;
+      continue;
+    }
+    // Any text or inline code counts as a translation: a placeholder with no words still does.
+    if (match.groups?.target?.trim()) translatedUnits += 1;
   }
 
   const targets =
@@ -88,13 +110,15 @@ const XML_ENTITIES: Record<string, string> = {
   apos: "'",
 };
 
+const MAX_CODE_POINT = 0x10ffff;
+
 function decodeXmlAttribute(value: string) {
   return value.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (entity, body: string) => {
-    if (body.startsWith("#x") || body.startsWith("#X")) {
-      return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
-    }
-    if (body.startsWith("#")) return String.fromCodePoint(Number.parseInt(body.slice(1), 10));
-    return XML_ENTITIES[body] ?? entity;
+    if (!body.startsWith("#")) return XML_ENTITIES[body] ?? entity;
+    const hex = body[1] === "x" || body[1] === "X";
+    const codePoint = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
+    // A malformed file can name a code point that does not exist; keep it as written.
+    return codePoint <= MAX_CODE_POINT ? String.fromCodePoint(codePoint) : entity;
   });
 }
 
@@ -110,7 +134,8 @@ function readDecodedAttribute(tag: string, name: string) {
  */
 export function xliffUnitKeyAliases(text: string): Record<string, string> {
   const aliases: Record<string, string> = {};
-  for (const match of text.matchAll(/<(?:[\w.-]+:)?(?:unit|trans-unit)\b[^>]*>/gi)) {
+  const unitTag = new RegExp(`<${XML_PREFIX}(?:unit|trans-unit)\\b${XML_ATTRIBUTES}>`, "gi");
+  for (const match of text.matchAll(unitTag)) {
     const tag = match[0];
     const id = readDecodedAttribute(tag, "id");
     const alias = readDecodedAttribute(tag, "name") ?? readDecodedAttribute(tag, "resname");
@@ -271,28 +296,47 @@ function stripLocale(stem: string, tokens: readonly string[]) {
   return stem;
 }
 
+/** Finds the one candidate with the file's name, then the one with its stem. Null otherwise. */
+function matchByName(
+  name: string,
+  stem: string,
+  candidates: readonly string[],
+  sourceTokens: readonly string[],
+): string | null {
+  const sameName = candidates.filter((path) => basenameOf(path).toLowerCase() === name);
+  if (sameName.length === 1) return sameName[0] ?? null;
+  // A source name may carry the source locale too, as in `messages.en.json`.
+  const sameStem = candidates.filter((path) => {
+    const sourceStem = stemOf(basenameOf(path));
+    return sourceStem === stem || stripLocale(sourceStem, sourceTokens) === stem;
+  });
+  return sameStem.length === 1 ? (sameStem[0] ?? null) : null;
+}
+
 /**
  * Picks the source file a translated file belongs to: the same file name, then the same name
- * with its locale removed, then the only source file of that format. Null when unsure.
+ * with its locale removed, then the only source file it could be. Null when unsure.
  */
 export function matchSourcePathForTranslationFile(
   filename: string,
   sourcePaths: readonly string[],
-  options: { locale?: string | null } = {},
+  options: { locale?: string | null; sourceLocale?: string | null } = {},
 ): string | null {
   const family = extensionFamily(filename);
   const sameFormat = sourcePaths.filter((path) => extensionFamily(basenameOf(path)) === family);
-  // An XLIFF file can carry translations for a source of any format.
-  const candidates = sameFormat.length === 0 && family === "xliff" ? sourcePaths : sameFormat;
-  if (candidates.length === 0) return null;
+  // An XLIFF file can carry translations for a source of any format: same-format sources are
+  // tried first, then every source.
+  const pools = family === "xliff" ? [sameFormat, sourcePaths] : [sameFormat];
 
   const name = basenameOf(filename).toLowerCase();
-  const sameName = candidates.filter((path) => basenameOf(path).toLowerCase() === name);
-  if (sameName.length === 1) return sameName[0] ?? null;
-
   const stem = stripLocale(stemOf(name), localeTokens(options.locale));
-  const sameStem = candidates.filter((path) => stemOf(basenameOf(path)) === stem);
-  if (sameStem.length === 1) return sameStem[0] ?? null;
+  const sourceTokens = localeTokens(options.sourceLocale);
+  for (const pool of pools) {
+    const match = matchByName(name, stem, pool, sourceTokens);
+    if (match) return match;
+  }
 
+  // With no name to go by, only a lone possible source is a safe guess.
+  const candidates = family === "xliff" ? sourcePaths : sameFormat;
   return candidates.length === 1 ? (candidates[0] ?? null) : null;
 }

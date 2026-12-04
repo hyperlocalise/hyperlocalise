@@ -44,6 +44,16 @@ describe("xliffUnitKeyAliases", () => {
     </body></file></xliff>`;
     expect(xliffUnitKeyAliases(text)).toEqual({ "1": "home.title" });
   });
+
+  it("keeps a character reference that names no real code point", () => {
+    const text = `<trans-unit id="1" resname="a&#1114112;b"><source>A</source></trans-unit>`;
+    expect(xliffUnitKeyAliases(text)).toEqual({ "1": "a&#1114112;b" });
+  });
+
+  it("reads attributes after a quoted value that holds >", () => {
+    const text = `<trans-unit resname="a>b" id="1"><source>A</source></trans-unit>`;
+    expect(xliffUnitKeyAliases(text)).toEqual({ "1": "a>b" });
+  });
 });
 
 const XLIFF_12 = `<?xml version="1.0" encoding="UTF-8"?>
@@ -118,6 +128,49 @@ describe("inspectBilingualXliff", () => {
 
   it("ignores text that is not XLIFF", () => {
     expect(inspectBilingualXliff('{"a":"b"}')).toBeNull();
+  });
+
+  it("skips suggested matches when counting units", () => {
+    const text = `<xliff version="1.2"><file source-language="en" target-language="fr"><body>
+      <trans-unit id="a"><source>Hi</source><target></target>
+        <alt-trans match-quality="80"><source>Hi</source><target>Salut</target></alt-trans>
+      </trans-unit>
+      <trans-unit id="b"><source>Bye</source><alt-trans/></trans-unit>
+    </body></file></xliff>`;
+    expect(inspectBilingualXliff(text)).toEqual({
+      format: "xliff",
+      sourceLocale: "en",
+      totalUnits: 2,
+      targets: [{ locale: "fr", translatedUnits: 0 }],
+    });
+  });
+
+  it("skips XLIFF 2.x match-module suggestions", () => {
+    const text = `<xliff version="2.0" srcLang="en" trgLang="de"><file id="f"><unit id="a">
+      <mtc:matches><mtc:match ref="#s"><source>Hi</source><target>Hallo</target></mtc:match></mtc:matches>
+      <segment><source>Hi</source></segment>
+    </unit></file></xliff>`;
+    expect(inspectBilingualXliff(text)?.totalUnits).toBe(1);
+    expect(inspectBilingualXliff(text)?.targets).toEqual([{ locale: "de", translatedUnits: 0 }]);
+  });
+
+  it("reads elements with a namespace prefix", () => {
+    const text = `<xlf:xliff version="1.2"><xlf:file source-language="en" target-language="fr"><xlf:body>
+      <xlf:trans-unit id="a"><xlf:source>Hi</xlf:source><xlf:target>Salut</xlf:target></xlf:trans-unit>
+    </xlf:body></xlf:file></xlf:xliff>`;
+    expect(inspectBilingualXliff(text)).toEqual({
+      format: "xliff",
+      sourceLocale: "en",
+      totalUnits: 1,
+      targets: [{ locale: "fr", translatedUnits: 1 }],
+    });
+  });
+
+  it("reads a tag whose quoted attribute holds >", () => {
+    const text = `<xliff version="1.2"><file original="a>b" source-language="en" target-language="fr">
+      <body><trans-unit id="a"><source>Hi</source><target note="x>y">Salut</target></trans-unit></body>
+    </file></xliff>`;
+    expect(inspectBilingualXliff(text)?.targets).toEqual([{ locale: "fr", translatedUnits: 1 }]);
   });
 });
 
@@ -226,6 +279,29 @@ describe("matchSourcePathForTranslationFile", () => {
       matchSourcePathForTranslationFile("fr.json", ["a/en.json", "b/en.json"], { locale: "fr" }),
     ).toBeNull();
     expect(matchSourcePathForTranslationFile("fr.po", sourcePaths)).toBeNull();
+  });
+
+  it("matches a source name that carries the source locale", () => {
+    expect(
+      matchSourcePathForTranslationFile(
+        "messages.fr.json",
+        ["locales/messages.en.json", "locales/errors.en.json"],
+        { locale: "fr", sourceLocale: "en" },
+      ),
+    ).toBe("locales/messages.en.json");
+  });
+
+  it("matches an XLIFF file by name across formats before guessing", () => {
+    expect(
+      matchSourcePathForTranslationFile("app.fr.xliff", ["glossary.xliff", "app.json"], {
+        locale: "fr",
+      }),
+    ).toBe("app.json");
+    expect(
+      matchSourcePathForTranslationFile("menu.fr.xliff", ["glossary.xliff", "app.json"], {
+        locale: "fr",
+      }),
+    ).toBeNull();
   });
 
   it("lets an XLIFF file match a source of another format", () => {
