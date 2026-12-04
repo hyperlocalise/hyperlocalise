@@ -1,7 +1,7 @@
 ---
 title: "Localização de React Intl e ICU: extraia, sincronize e revise com o Hyperlocalise"
 date: 2026-09-24T00:00:00.000Z
-excerpt: "Integre react-intl e a sintaxe de mensagens ICU a um fluxo de trabalho nativo do repositório: extraia catálogos com a CLI do Hyperlocalise, valide plurais em pull requests, revise no Hyperlocalise e envie o JSON traduzido para produção."
+excerpt: "Integre react-intl e mensagens ICU a um fluxo de trabalho nativo do repositório: extraia com a CLI Hyperlocalise, valide plurais em pull requests e publique traduções."
 category: Engenharia
 tags:
   - react-intl
@@ -122,7 +122,7 @@ Evite `--flatten` em mensagens ICU que você pretende enviar como unidades únic
 Crie `i18n.yml` na raiz do repositório (ou no diretório do seu app, se o monorepo mantiver a configuração junto à interface do usuário):
 
 ```yaml
-version: hyperlocalise@1.14.0
+version: hyperlocalise@1.15.1
 
 locales:
   source: en-US
