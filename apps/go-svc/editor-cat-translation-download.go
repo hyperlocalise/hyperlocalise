@@ -52,6 +52,18 @@ func (api *editorCatAPI) serveProjectTranslationDownload(w http.ResponseWriter, 
 		writeEditorCatError(w, r, "query", editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload"))
 		return
 	}
+	if !project.viaTeam && !actor.hasOrgWideProjectAccess() {
+		// Through grants only: the language must be one the grants share with them.
+		scope, err := loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, project.ID, actor.role)
+		if err != nil {
+			writeEditorCatError(w, r, "resolve_grant_scope", err)
+			return
+		}
+		if scope != nil && !scope.allowsLocale(projectGrantRead, targetLocale) {
+			writeEditorCatError(w, r, "grant_scope", editorCatFailure(403, "forbidden", "This language is not shared with you on this project"))
+			return
+		}
+	}
 	content, contentType, filename, overflow, err := api.buildEditorCatTranslationDownload(ctx, actor, project, sourcePath, targetLocale)
 	if err != nil {
 		writeEditorCatError(w, r, "download", err)

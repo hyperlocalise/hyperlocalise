@@ -87,7 +87,7 @@ func (api *memberAPI) listVendorTeamMembersHandler(r *http.Request, actor member
 		member.DisplayName = formatMemberDisplayName(derefString(member.FirstName), derefString(member.LastName), member.Email)
 		member.Status = resolveMemberStatus(workosMembershipID)
 		member.IsCurrentUser = member.WorkosUserID == actor.workosUserID
-		member.CanRemove = !member.IsCurrentUser && member.TeamRole != "manager"
+		member.CanRemove = !member.IsCurrentUser && member.TeamRole != "manager" && vendorTeamManagerMayRemoveRole(member.Role)
 		member.CreatedAt = formatMemberTime(createdAt)
 		members = append(members, member)
 	}
@@ -156,12 +156,25 @@ func (api *memberAPI) removeVendorTeamMemberHandler(r *http.Request, actor membe
 		if teamRole == "manager" {
 			return memberFailure(403, "forbidden", "Managers of the team are removed by the workspace's admins")
 		}
+		// Removal takes the person out of the whole workspace, so it is limited to the roles a
+		// vendor team manager may invite. An admin can move someone with a higher workspace role
+		// into the team; only the workspace's admins may remove them.
+		if !vendorTeamManagerMayRemoveRole(member.role) {
+			return memberFailure(403, "forbidden", "This person is removed by the workspace's admins")
+		}
 		return nil
 	})
 	if err != nil {
 		return nil, 0, err
 	}
 	return nil, status, nil
+}
+
+// vendorTeamManagerMayRemoveRole is true for a workspace role a vendor team manager may remove
+// from the workspace: the roles they may invite.
+func vendorTeamManagerMayRemoveRole(role string) bool {
+	_, ok := vendorTeamInvitableRoles[role]
+	return ok
 }
 
 func (api *memberAPI) isInTeam(ctx context.Context, teamID, userID string) (bool, error) {
