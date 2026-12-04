@@ -272,6 +272,14 @@ import {
 import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { env } from "@/lib/env";
+import {
+  deleteStagedProjectUpload,
+  isClientTokenRequest,
+  issueStagedProjectUploadToken,
+  readStagedProjectUpload,
+} from "@/api/routes/project/project-file-staged-upload";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { ensureOrganizationProjectRecord } from "@/lib/projects/organization/organization-project-service";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
@@ -944,6 +952,73 @@ function asFiles(value: unknown) {
 function asStrings(value: unknown) {
   const values = Array.isArray(value) ? value : value === undefined ? [] : [value];
   return values.filter((item): item is string => typeof item === "string");
+}
+
+type UploadedProjectFile = {
+  name: string;
+  type: string;
+  content: ArrayBuffer;
+};
+
+type UploadedProjectFileError = "file_required" | "staged_upload_not_found" | "file_too_large";
+
+/** Reads the file from the form body, or from blob storage when the browser staged it there. */
+async function resolveUploadedProjectFile(input: {
+  body: Record<string, unknown>;
+  projectId: string;
+  adapter: FileStorageAdapter;
+}): Promise<Result<UploadedProjectFile, UploadedProjectFileError>> {
+  const file = asFile(input.body.file);
+  if (file) {
+    return ok({ name: file.name, type: file.type, content: await file.arrayBuffer() });
+  }
+
+  const pathname = asString(input.body.uploadPathname)?.trim();
+  const filename = asString(input.body.filename)?.trim();
+  if (!pathname || !filename || filename.length > 512) {
+    return err("file_required");
+  }
+
+  const staged = await readStagedProjectUpload({
+    adapter: input.adapter,
+    projectId: input.projectId,
+    pathname,
+    maxBytes: maxProjectFileUploadBytes,
+  });
+  if (!staged.ok && staged.error === "invalid_pathname") {
+    return err("file_required");
+  }
+  // The bytes are in memory now, and a retry uploads again, so the staged copy is no longer needed.
+  await deleteStagedProjectUpload(input.adapter, pathname);
+  if (!staged.ok) {
+    return err(staged.error === "too_large" ? "file_too_large" : "staged_upload_not_found");
+  }
+  if (staged.content.byteLength === 0) {
+    return err("file_required");
+  }
+
+  return ok({
+    name: filename,
+    type: asString(input.body.contentType)?.trim() || staged.contentType || "",
+    content: staged.content,
+  });
+}
+
+function uploadedProjectFileErrorResponse(c: Context, error: UploadedProjectFileError) {
+  switch (error) {
+    case "file_required":
+      return invalidProjectPayloadResponse(c);
+    case "staged_upload_not_found":
+      return badRequestResponse(
+        c,
+        "staged_upload_not_found",
+        "The uploaded file could not be found. Upload it again.",
+      );
+    case "file_too_large":
+      return badRequestResponse(c, "file_upload_too_large", "File upload is too large");
+    default:
+      return assertNever(error);
+  }
 }
 
 async function getNativeContentEditorTranslationKey(input: {
@@ -4500,6 +4575,52 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       return c.json({ files }, 200);
     })
     .post(
+      "/:projectId/files/uploads",
+      validateProjectParams,
+      bodyLimit({
+        maxSize: 64 * 1024,
+        onError: (c) => badRequestResponse(c, "invalid_upload_payload"),
+      }),
+      async (c) => {
+        const role = c.var.auth.membership.role;
+        if (!isProjectMutationAllowed(role) && !isWriteBackTranslationAllowed(role)) {
+          return projectForbiddenResponse(c);
+        }
+
+        const params = c.req.valid("param");
+        const project = await getOwnedProject(c.var.auth, params.projectId);
+        if (!project) {
+          return projectNotFoundResponse(c);
+        }
+
+        const body: unknown = await c.req.json().catch(() => null);
+        if (!isClientTokenRequest(body)) {
+          return badRequestResponse(c, "invalid_upload_payload");
+        }
+
+        try {
+          const clientToken = await issueStagedProjectUploadToken({
+            request: c.req.raw,
+            body,
+            projectId: params.projectId,
+            maxBytes: maxProjectFileUploadBytes,
+            token: env.BLOB_READ_WRITE_TOKEN,
+          });
+          // Shape expected by the blob client's upload().
+          return c.json({ type: "blob.generate-client-token" as const, clientToken }, 200);
+        } catch (error) {
+          projectFileRouteLogger.warn(
+            {
+              projectId: params.projectId,
+              error: error instanceof Error ? error.message : "unknown",
+            },
+            "staged upload token rejected",
+          );
+          return badRequestResponse(c, "invalid_upload_payload");
+        }
+      },
+    )
+    .post(
       "/:projectId/files",
       validateProjectParams,
       bodyLimit({
@@ -4537,14 +4658,20 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return invalidProjectPayloadResponse(c);
         }
 
-        const file = asFile(body.file);
-        if (!file) {
-          return invalidProjectPayloadResponse(c);
-        }
-
         if (!inferSupportedSourceUploadFormat(parsed.data.sourcePath)) {
           return unsupportedProjectFileResponse(c, parsed.data.sourcePath);
         }
+
+        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const resolvedFile = await resolveUploadedProjectFile({
+          body,
+          projectId: params.projectId,
+          adapter,
+        });
+        if (isErr(resolvedFile)) {
+          return uploadedProjectFileErrorResponse(c, resolvedFile.error);
+        }
+        const file = resolvedFile.value;
 
         await projectBranchService.ensureDefaultBranch({
           organizationId: c.var.auth.organization.localOrganizationId,
@@ -4563,7 +4690,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
         const uploadBranchName = writableBranch.value;
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
         let uploadedFile: typeof schema.storedFiles.$inferSelect | null = null;
 
         const { storedFile, version } = await db
@@ -4576,7 +4702,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               sourceKind: "repository_file",
               filename: file.name,
               contentType: file.type || sourceContentType(parsed.data.sourcePath),
-              content: await file.arrayBuffer(),
+              content: file.content,
               metadata: {
                 sourcePath: parsed.data.sourcePath,
                 sourceHash: parsed.data.sourceHash ?? null,
@@ -4749,10 +4875,16 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return invalidProjectPayloadResponse(c);
         }
 
-        const file = asFile(body.file);
-        if (!file) {
-          return invalidProjectPayloadResponse(c);
+        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
+        const resolvedFile = await resolveUploadedProjectFile({
+          body,
+          projectId: params.projectId,
+          adapter,
+        });
+        if (isErr(resolvedFile)) {
+          return uploadedProjectFileErrorResponse(c, resolvedFile.error);
         }
+        const file = resolvedFile.value;
         const importStatus = parsed.data.status ?? "approved";
         if (!isTranslationFileCompatible(file.name, parsed.data.sourcePath)) {
           return badRequestResponse(
@@ -4804,7 +4936,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return notFoundResponse(c, "source_file_not_found", "Source file not found");
         }
 
-        const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
         const storedFile = await createStoredFile({
           organizationId: c.var.auth.organization.localOrganizationId,
           projectId: params.projectId,
@@ -4813,7 +4944,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           sourceKind: "tms_file",
           filename: file.name,
           contentType: file.type || sourceContentType(parsed.data.sourcePath),
-          content: await file.arrayBuffer(),
+          content: file.content,
           metadata: {
             sourcePath: parsed.data.sourcePath,
             targetLocale: parsed.data.locale,
@@ -4921,10 +5052,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return invalidProjectPayloadResponse(c);
         }
 
-        const file = asFile(body.file);
-        if (!file) {
-          return invalidProjectPayloadResponse(c);
+        const resolvedFile = await resolveUploadedProjectFile({
+          body,
+          projectId: params.projectId,
+          adapter: options.fileStorageAdapter ?? getFileStorageAdapter(),
+        });
+        if (isErr(resolvedFile)) {
+          return uploadedProjectFileErrorResponse(c, resolvedFile.error);
         }
+        const file = resolvedFile.value;
 
         if (!project.targetLocales.includes(parsed.data.locale)) {
           return badRequestResponse(
@@ -4972,7 +5108,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const fileBytes = new Uint8Array(await file.arrayBuffer());
+        const fileBytes = new Uint8Array(file.content);
         let rows;
         try {
           const parsedFile = await createGoSvcServerClient().editorExport.parseFiltered({

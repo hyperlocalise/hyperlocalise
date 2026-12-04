@@ -12,6 +12,7 @@
  */
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { readApiResponseError } from "@/lib/api-error";
+import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
 
 import type { ContentEditorFilteredExportRow } from "./content-editor-filtered-export";
 
@@ -81,7 +82,12 @@ export async function postCatBilingualImport(input: {
   const form = new FormData();
   form.set("sourcePath", input.sourcePath);
   form.set("locale", input.locale);
-  form.set("file", input.file);
+  await setProjectUploadFile(form, {
+    organizationSlug: input.organizationSlug,
+    projectId: input.projectId,
+    file: input.file,
+    fallbackMessage: input.fallbackMessage,
+  });
   const branch = input.branch?.trim();
   if (branch) {
     form.set("branch", branch);

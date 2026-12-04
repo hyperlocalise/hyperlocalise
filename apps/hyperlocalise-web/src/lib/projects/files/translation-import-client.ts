@@ -13,6 +13,8 @@
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 
+import { setProjectUploadFile } from "./staged-upload-client";
+
 import type {
   TranslationFileImportRecord,
   TranslationImportStatus,
@@ -34,7 +36,12 @@ export async function startTranslationImport(input: {
   fallbackMessage: string;
 }): Promise<{ id: string }> {
   const formData = new FormData();
-  formData.set("file", input.file);
+  await setProjectUploadFile(formData, {
+    organizationSlug: input.organizationSlug,
+    projectId: input.projectId,
+    file: input.file,
+    fallbackMessage: input.fallbackMessage,
+  });
   formData.set("sourcePath", input.sourcePath);
   formData.set("locale", input.locale);
   formData.set("status", input.status);
