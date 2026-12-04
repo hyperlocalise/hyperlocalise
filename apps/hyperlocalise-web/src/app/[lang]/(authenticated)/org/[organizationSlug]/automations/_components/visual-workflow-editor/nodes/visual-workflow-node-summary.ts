@@ -444,8 +444,14 @@ export function describeVisualWorkflowNode(
       };
     case "logic.concatenate":
       return { subtitle: t(messages.segments, { count: config.segments.length }), rows: [] };
-    case "ai.agent":
-      return { subtitle: t(messages.toolsAgent), rows: [] };
+    case "ai.agent": {
+      const toolCount = config.tools?.length ?? 0;
+      return {
+        subtitle:
+          toolCount > 0 ? t(messages.agentToolCount, { count: toolCount }) : t(messages.toolsAgent),
+        rows: [],
+      };
+    }
     case "logic.for_each": {
       // A loop fed the target locales of an earlier step goes through languages.
       const overLanguages = /locale/i.test(

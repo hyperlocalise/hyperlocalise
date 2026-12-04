@@ -226,6 +226,23 @@ function hasConfiguredHumanApprovalField(
   return typeof binding.value === "string" && binding.value.trim().length > 0;
 }
 
+/** An AI agent that reads a GitHub repository needs the repository chosen. */
+function validateAiAgentInputs(
+  node: CanonicalVisualWorkflowNode,
+): VisualWorkflowV3CompilationIssue[] {
+  if (node.config.kind !== "ai.agent") return [];
+  if (!node.config.tools?.includes("github_repository")) return [];
+  if (node.config.githubInstallationRepositoryId?.trim()) return [];
+  return [
+    {
+      code: "missing_required_input",
+      nodeId: node.id,
+      field: "githubInstallationRepositoryId",
+      reason: "required",
+    },
+  ];
+}
+
 function validateHumanApprovalInputs(
   node: CanonicalVisualWorkflowNode,
 ): VisualWorkflowV3CompilationIssue[] {
@@ -506,6 +523,7 @@ export function compileVisualWorkflowV3Definition(
   for (const node of nodes) {
     if (node.config.kind === "flow.human_approval") {
       issues.push(...validateHumanApprovalInputs(node));
+      issues.push(...validateAiAgentInputs(node));
       continue;
     }
 

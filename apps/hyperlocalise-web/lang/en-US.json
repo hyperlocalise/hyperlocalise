@@ -1671,6 +1671,10 @@
     "defaultMessage": "Issue template settings saved",
     "description": "Toast after issue template settings save successfully"
   },
+  "/n8sH/HNlJ": {
+    "defaultMessage": "Read a GitHub repository",
+    "description": "AI agent tool: read a GitHub repository"
+  },
   "/nKOFEgkYN": {
     "defaultMessage": "Translation & Content Editor behavior",
     "description": "Content Editor settings section title"
@@ -4610,6 +4614,10 @@
   "2s0wgfJqtI": {
     "defaultMessage": "Localised images",
     "description": "Accessible label for the gallery of an image file across every language"
+  },
+  "2sXsEe65Vu": {
+    "defaultMessage": "Looks up current facts, news and competitors, with sources.",
+    "description": "Description of the web search tool for the AI agent step"
   },
   "2tQhE9LloD": {
     "defaultMessage": "Parse JSON response",
@@ -10611,6 +10619,10 @@
     "defaultMessage": "Moving across",
     "description": "Label for the progress bar in the hero animation"
   },
+  "9NjFRgZVd1": {
+    "defaultMessage": "Search the web",
+    "description": "AI agent tool: search the live web"
+  },
   "9NrFFG1rkB": {
     "defaultMessage": "Create an App API key in Customer.io Settings → API Credentials. It needs read/write access to campaigns, newsletters, broadcasts, and transactional messages.",
     "description": "Hint describing where to create a Customer.io App API key"
@@ -11502,6 +11514,10 @@
   "AIfzQ4nICC": {
     "defaultMessage": "Checkout and payments",
     "description": "Phrase alternative page: migration step 1 visual item label"
+  },
+  "AIoF9sLbud": {
+    "defaultMessage": "Instructions",
+    "description": "AI agent step field label for standing guidance"
   },
   "AIsMxGkzgi": {
     "defaultMessage": "Task type",
@@ -12566,6 +12582,10 @@
   "BSUN7CXAO7": {
     "defaultMessage": "The connector is for visibility and workflow. How jobs sync back is configured per workspace so Smartling can remain the source of truth for approved translations.",
     "description": "Smartling integration FAQ answer about writeback"
+  },
+  "BTiUc80mTu": {
+    "defaultMessage": "Skills",
+    "description": "Heading for the skills an AI agent step can follow"
   },
   "BTimRLPa1I": {
     "defaultMessage": "Where your guidelines already live",
@@ -16439,6 +16459,10 @@
     "defaultMessage": "Files panel",
     "description": "View menu toggle that shows or hides the files panel"
   },
+  "FZH1zfg60K": {
+    "defaultMessage": "Look up glossary terms",
+    "description": "AI agent tool: search the workspace glossaries"
+  },
   "FZJSisAX7z": {
     "defaultMessage": "{hours} hr {minutes} min",
     "description": "Time spent on a comment with hours and remaining minutes"
@@ -17434,6 +17458,10 @@
   "GiM7BsX8W8": {
     "defaultMessage": "Built for localisation, growth and marketing teams",
     "description": "Marketing homepage useCasesTitle"
+  },
+  "Gif0fYZhZx": {
+    "defaultMessage": "Finds approved and forbidden terms in your glossaries.",
+    "description": "Description of the glossary tool for the AI agent step"
   },
   "GjMMXsBcp5": {
     "defaultMessage": "Translation status",
@@ -21311,6 +21339,10 @@
     "defaultMessage": "Loading documents",
     "description": "Shown while mapped Sanity documents load"
   },
+  "L96rOHwlKK": {
+    "defaultMessage": "Branch, tag or commit",
+    "description": "AI agent step field label for which Git ref to read"
+  },
   "L9CYRKrj6S": {
     "defaultMessage": "Admin",
     "description": "Admin role in the workspace access illustration"
@@ -23571,6 +23603,10 @@
     "defaultMessage": "Ranked by how many points each fix would add to your score.",
     "description": "Supporting copy for the fix first section on a localisation audit result page"
   },
+  "NUm8MTN9Iw": {
+    "defaultMessage": "What the agent may use while it works. With no tools, it answers from the prompt alone.",
+    "description": "Help text under the AI agent step's tools heading"
+  },
   "NVCqz7i9kK": {
     "defaultMessage": "Add output",
     "description": "Add a Sequence execution output"
@@ -24494,6 +24530,10 @@
   "OXAVWnTukA": {
     "defaultMessage": "GitLab",
     "description": "Integration row name for the workspace's GitLab connection, GitLab.com or its own server"
+  },
+  "OXiwf6EFzl": {
+    "defaultMessage": "Leave blank for the repository's default branch.",
+    "description": "Help text under the AI agent step's Git ref field"
   },
   "OXxWMckqBr": {
     "defaultMessage": "When knowledge is shared instead of searched for, localisation teams can focus on what humans do best: making products feel genuinely local, culturally relevant, and trustworthy.",
@@ -26242,6 +26282,10 @@
   "QVExWhLOpQ": {
     "defaultMessage": "No mapped items",
     "description": "Empty state when a Webflow automation has no mapped items"
+  },
+  "QVIM/OKT+p": {
+    "defaultMessage": "Opens a public URL and reads its text.",
+    "description": "Description of the read web pages tool for the AI agent step"
   },
   "QVQzu9FFdo": {
     "defaultMessage": "Wednesday",
@@ -28731,6 +28775,10 @@
     "defaultMessage": "Words",
     "description": "Tab showing word-based translation progress"
   },
+  "TIo505tanl": {
+    "defaultMessage": "Search guidelines",
+    "description": "AI agent tool: search uploaded guideline documents"
+  },
   "TIsb5WlP88": {
     "defaultMessage": "Something went wrong in this panel. You can retry or keep working in the other panels.",
     "description": "Error boundary description when an inbox panel crashes"
@@ -29530,6 +29578,10 @@
   "U7qjKZzoBx": {
     "defaultMessage": "Save settings",
     "description": "Button label to save repository automation settings"
+  },
+  "U80C11QFD0": {
+    "defaultMessage": "Reads files and history in a repository. It changes nothing.",
+    "description": "Description of the GitHub repository tool for the AI agent step"
   },
   "U87kn4cxmh": {
     "defaultMessage": "Save",
@@ -33527,6 +33579,10 @@
     "defaultMessage": "Select at least one target locale.",
     "description": "Validation error when creating a job without target locales"
   },
+  "YRcnJLQ8Fx": {
+    "defaultMessage": "{count, plural, one {Agent with # tool} other {Agent with # tools}}",
+    "description": "Card subtitle of an AI agent step that has tools turned on"
+  },
   "YRhyAy5K5l": {
     "defaultMessage": "UI strings go to AI drafting with linguist review. Campaign copy goes to the agency. Legal copy for Japan and Korea goes to in-house review.",
     "description": "localisation-operations use case page: scenario › events › #2 › body"
@@ -33634,6 +33690,10 @@
   "Ya2igat4Ug": {
     "defaultMessage": "Yes. Keep claims PDFs in Drive, market notes in Notion, and disclosures in SharePoint, or type a guideline in Hyperlocalise. Agents check the ones that apply to that draft.",
     "description": "Guidelines FAQ answer about multiple sources"
+  },
+  "YaItCut3JK": {
+    "defaultMessage": "Connect GitHub in Settings to let the agent read a repository.",
+    "description": "Shown in the AI agent step when GitHub is not connected"
   },
   "YaKRAqJTYd": {
     "defaultMessage": "Stop reviewing strings in the dark.",
@@ -34798,6 +34858,10 @@
   "ZpIy+48cVo": {
     "defaultMessage": "Acme Corp",
     "description": "Workspace name in the marketing app shell mock"
+  },
+  "ZpwnU/dZlk": {
+    "defaultMessage": "Tools",
+    "description": "Heading for the tools an AI agent step can use"
   },
   "Zq6yckXsZ1": {
     "defaultMessage": "Search repositories",
@@ -42903,6 +42967,10 @@
     "defaultMessage": "{count} paused",
     "description": "Automations metric subtitle showing how many automations are paused"
   },
+  "iNEanBEy7h": {
+    "defaultMessage": "Turning this off also removes {skills}, which needs it.",
+    "description": "Hint shown when a tool is required by an added skill"
+  },
   "iNWvPHt1s5": {
     "defaultMessage": "Translation mistake",
     "description": "Unresolved issue submenu: translation mistake"
@@ -43906,6 +43974,10 @@
   "jYCKNw+LDl": {
     "defaultMessage": "{actor} marked this as blocking {relatedIssue}",
     "description": "Activity line when a blocks relationship is added"
+  },
+  "jYFDvRM8aI": {
+    "defaultMessage": "How the agent should work on every run: tone, format, rules and what to leave out.",
+    "description": "Help text under the AI agent step's instructions field"
   },
   "jYLCUCpCv3": {
     "defaultMessage": "Visit tourfinder.vn",
@@ -47611,6 +47683,10 @@
     "defaultMessage": "{count, plural, one {# selected} other {# selected}}",
     "description": "Number of strings selected in the Content Editor bulk action bar"
   },
+  "nSlUOlCKOC": {
+    "defaultMessage": "Read web pages",
+    "description": "AI agent tool: open and read a URL"
+  },
   "nSql9wAeyC": {
     "defaultMessage": "Fixed fee",
     "description": "Cost cell of a language whose step is priced at a fixed fee for the whole task"
@@ -48347,6 +48423,10 @@
     "defaultMessage": "Reply… Type @ to mention someone",
     "description": "Placeholder in the reply box of a string comment thread"
   },
+  "oIKSBKjR6W": {
+    "defaultMessage": "Ready-made procedures the agent follows. Adding one turns on the tools it needs.",
+    "description": "Help text under the AI agent step's skills heading"
+  },
   "oIdKCidGc3": {
     "defaultMessage": "Apply glossary and style guide terms to design copy for on-brand localized creative.",
     "description": "Canva capability description"
@@ -48462,6 +48542,10 @@
   "oOV8fKHSG2": {
     "defaultMessage": "Request a Demo",
     "description": "Domains mock UI call-to-action button"
+  },
+  "oPFY7EKKHF": {
+    "defaultMessage": "The task for this run. Use earlier steps' fields to give it the data to work on.",
+    "description": "Help text under the AI agent step's prompt field"
   },
   "oPL0mc72rv": {
     "defaultMessage": "Example: 1,000 source words with 2 major and 4 minor errors score {score}, which fails at {threshold}.",
@@ -48914,6 +48998,10 @@
   "oq5tlWuBk9": {
     "defaultMessage": "Your score",
     "description": "Final row of the score breakdown on a localisation audit result page"
+  },
+  "oqOWFkZcTt": {
+    "defaultMessage": "Finds passages in your uploaded style guides and brand rules.",
+    "description": "Description of the guidelines tool for the AI agent step"
   },
   "oqYxa7H8HM": {
     "defaultMessage": "Example workflow",
@@ -52658,6 +52746,10 @@
   "sozNWwrNPw": {
     "defaultMessage": "Connect Claude Code, Codex, or Cursor with one command and no infrastructure.",
     "description": "localisation-for-ai-coding-agents use case page: capabilities › items › #1 › body"
+  },
+  "sp2r08Jepe": {
+    "defaultMessage": "Reply in Markdown. Keep it under 200 words.",
+    "description": "Placeholder example in the AI agent step's instructions field"
   },
   "sp4Q/jlxjy": {
     "defaultMessage": "Select workflow",

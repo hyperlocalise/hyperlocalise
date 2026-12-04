@@ -16,6 +16,7 @@ import type { LlmProvider } from "@/lib/database/types";
 import type { EmailProviderSlug } from "@/lib/email/constants";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 
+import type { VisualAiAgentToolId } from "../catalog/ai-agent-tools";
 import type { SourcePathMatchSyntax } from "../dispatch/source-path-filter";
 import {
   JOB_KINDS,
@@ -584,7 +585,20 @@ export type VisualNodeConfig =
       segments: VisualConcatenateSegment[];
       separator: string;
     }
-  | { kind: "ai.agent"; prompt: string; onError?: VisualNodeErrorBehavior }
+  | {
+      kind: "ai.agent";
+      prompt: string;
+      /** Standing guidance for the agent, kept apart from the task in `prompt`. */
+      instructions?: string;
+      /** Automation skills whose procedures the agent follows. */
+      skillIds?: string[];
+      tools?: VisualAiAgentToolId[];
+      /** Repository the `github_repository` tool reads. */
+      githubInstallationRepositoryId?: string;
+      /** Branch, tag or commit to read; the repository's default branch when blank. */
+      githubRef?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
   | { kind: "logic.for_each"; collection: string }
   | {
       kind: "logic.array_transform";

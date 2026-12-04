@@ -2066,6 +2066,120 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "DZ8tm3n3xg",
     description: "AI node prompt field label",
   },
+  aiPromptHint: {
+    defaultMessage:
+      "The task for this run. Use earlier steps' fields to give it the data to work on.",
+    id: "oPFY7EKKHF",
+    description: "Help text under the AI agent step's prompt field",
+  },
+  aiInstructions: {
+    defaultMessage: "Instructions",
+    id: "AIoF9sLbud",
+    description: "AI agent step field label for standing guidance",
+  },
+  aiInstructionsHint: {
+    defaultMessage:
+      "How the agent should work on every run: tone, format, rules and what to leave out.",
+    id: "jYFDvRM8aI",
+    description: "Help text under the AI agent step's instructions field",
+  },
+  aiInstructionsPlaceholder: {
+    defaultMessage: "Reply in Markdown. Keep it under 200 words.",
+    id: "sp2r08Jepe",
+    description: "Placeholder example in the AI agent step's instructions field",
+  },
+  aiSkills: {
+    defaultMessage: "Skills",
+    id: "BTiUc80mTu",
+    description: "Heading for the skills an AI agent step can follow",
+  },
+  aiSkillsHint: {
+    defaultMessage:
+      "Ready-made procedures the agent follows. Adding one turns on the tools it needs.",
+    id: "oIKSBKjR6W",
+    description: "Help text under the AI agent step's skills heading",
+  },
+  aiTools: {
+    defaultMessage: "Tools",
+    id: "ZpwnU/dZlk",
+    description: "Heading for the tools an AI agent step can use",
+  },
+  aiToolsHint: {
+    defaultMessage:
+      "What the agent may use while it works. With no tools, it answers from the prompt alone.",
+    id: "NUm8MTN9Iw",
+    description: "Help text under the AI agent step's tools heading",
+  },
+  aiToolWebSearch: {
+    defaultMessage: "Search the web",
+    id: "9NjFRgZVd1",
+    description: "AI agent tool: search the live web",
+  },
+  aiToolWebSearchHint: {
+    defaultMessage: "Looks up current facts, news and competitors, with sources.",
+    id: "2sXsEe65Vu",
+    description: "Description of the web search tool for the AI agent step",
+  },
+  aiToolFetchUrl: {
+    defaultMessage: "Read web pages",
+    id: "nSlUOlCKOC",
+    description: "AI agent tool: open and read a URL",
+  },
+  aiToolFetchUrlHint: {
+    defaultMessage: "Opens a public URL and reads its text.",
+    id: "QVIM/OKT+p",
+    description: "Description of the read web pages tool for the AI agent step",
+  },
+  aiToolGlossary: {
+    defaultMessage: "Look up glossary terms",
+    id: "FZH1zfg60K",
+    description: "AI agent tool: search the workspace glossaries",
+  },
+  aiToolGlossaryHint: {
+    defaultMessage: "Finds approved and forbidden terms in your glossaries.",
+    id: "Gif0fYZhZx",
+    description: "Description of the glossary tool for the AI agent step",
+  },
+  aiToolGuidelines: {
+    defaultMessage: "Search guidelines",
+    id: "TIo505tanl",
+    description: "AI agent tool: search uploaded guideline documents",
+  },
+  aiToolGuidelinesHint: {
+    defaultMessage: "Finds passages in your uploaded style guides and brand rules.",
+    id: "oqOWFkZcTt",
+    description: "Description of the guidelines tool for the AI agent step",
+  },
+  aiToolGithub: {
+    defaultMessage: "Read a GitHub repository",
+    id: "/n8sH/HNlJ",
+    description: "AI agent tool: read a GitHub repository",
+  },
+  aiToolGithubHint: {
+    defaultMessage: "Reads files and history in a repository. It changes nothing.",
+    id: "U80C11QFD0",
+    description: "Description of the GitHub repository tool for the AI agent step",
+  },
+  aiGithubRef: {
+    defaultMessage: "Branch, tag or commit",
+    id: "L96rOHwlKK",
+    description: "AI agent step field label for which Git ref to read",
+  },
+  aiGithubRefHint: {
+    defaultMessage: "Leave blank for the repository's default branch.",
+    id: "OXiwf6EFzl",
+    description: "Help text under the AI agent step's Git ref field",
+  },
+  aiGithubNotConnected: {
+    defaultMessage: "Connect GitHub in Settings to let the agent read a repository.",
+    id: "YaItCut3JK",
+    description: "Shown in the AI agent step when GitHub is not connected",
+  },
+  aiSkillNeedsTool: {
+    defaultMessage: "Turning this off also removes {skills}, which needs it.",
+    id: "iNEanBEy7h",
+    description: "Hint shown when a tool is required by an added skill",
+  },
   aiModelSlot: {
     defaultMessage: "Chat model",
     id: "m0gQ9lgLTM",

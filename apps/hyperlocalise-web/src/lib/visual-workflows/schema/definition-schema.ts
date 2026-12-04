@@ -17,6 +17,13 @@ import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
   MAX_SOURCE_PATH_PATTERNS,
 } from "../dispatch/source-path-filter";
+import {
+  VISUAL_AI_AGENT_INSTRUCTIONS_MAX_LENGTH,
+  VISUAL_AI_AGENT_SKILLS,
+  VISUAL_AI_AGENT_TOOL_IDS,
+  isVisualAiAgentSkillId,
+  missingVisualAiAgentSkillTools,
+} from "../catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "../runtime/limits";
 
 import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
@@ -903,6 +910,17 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("ai.agent"),
     prompt: z.string().max(20_000),
+    instructions: z.string().max(VISUAL_AI_AGENT_INSTRUCTIONS_MAX_LENGTH).optional(),
+    skillIds: z
+      .array(z.string().refine(isVisualAiAgentSkillId, "ai_agent_skill_not_supported"))
+      .max(VISUAL_AI_AGENT_SKILLS.length)
+      .optional(),
+    tools: z
+      .array(z.enum(VISUAL_AI_AGENT_TOOL_IDS))
+      .max(VISUAL_AI_AGENT_TOOL_IDS.length)
+      .optional(),
+    githubInstallationRepositoryId: z.string().max(200).optional(),
+    githubRef: z.string().max(500).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -1120,6 +1138,21 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
 ]);
 
 export const visualNodeConfigSchema = visualNodeConfigBaseSchema.superRefine((config, context) => {
+  if (config.kind === "ai.agent") {
+    const tools = config.tools ?? [];
+    if (new Set(tools).size !== tools.length) {
+      context.addIssue({ code: "custom", path: ["tools"], message: "ai_agent_tools_duplicate" });
+    }
+    // A skill runs on its tools, so it cannot be added without them.
+    if (missingVisualAiAgentSkillTools(config.skillIds ?? [], tools).length > 0) {
+      context.addIssue({
+        code: "custom",
+        path: ["skillIds"],
+        message: "ai_agent_skill_tools_required",
+      });
+    }
+    return;
+  }
   if (config.kind !== "logic.select_path") return;
 
   const hasDefault = Object.hasOwn(config, "defaultValue");
