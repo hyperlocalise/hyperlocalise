@@ -1,7 +1,7 @@
 ---
 title: "Come mantenere coerenti su larga scala la voce del brand e la terminologia nei diversi mercati"
 date: 2026-10-10T00:00:00.000Z
-excerpt: "Una guida pratica alla gestione della terminologia, alla coerenza della voce del brand e alla revisione della conformità tra le lingue: chi definisce le regole, dove conservarle, come farle rispettare prima della pubblicazione e come individuare eventuali scostamenti dopo il lancio."
+excerpt: "Una guida pratica alla terminologia, alla voce del brand e alla conformità nelle diverse lingue: chi definisce le regole, come applicarle prima della pubblicazione e come individuare eventuali scostamenti."
 category: Prodotto
 tags:
   - brand voice

@@ -1,7 +1,7 @@
 ---
 title: "Cómo mantener una voz de marca y una terminología coherentes en todos los mercados a gran escala"
 date: 2026-10-10T00:00:00.000Z
-excerpt: "Una guía práctica sobre la gestión de la terminología, la coherencia de la voz de marca y la revisión del cumplimiento en distintos idiomas: quién establece las reglas, dónde deben estar, cómo hacerlas cumplir antes de publicar y cómo detectar desviaciones tras el lanzamiento."
+excerpt: "Una guía práctica sobre terminología, voz de marca y cumplimiento normativo en distintos idiomas: quién establece las reglas, cómo hacer que se cumplan antes de publicar y cómo detectar desviaciones."
 category: Producto
 tags:
   - brand voice
