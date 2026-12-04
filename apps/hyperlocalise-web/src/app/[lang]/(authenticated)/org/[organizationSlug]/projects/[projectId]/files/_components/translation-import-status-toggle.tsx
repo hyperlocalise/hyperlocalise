@@ -15,8 +15,7 @@
 import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { cn } from "@/lib/primitives/cn";
 
@@ -48,27 +47,26 @@ export function TranslationImportStatusToggle({
         <span id={labelId} className="text-sm text-muted-foreground">
           <FormattedMessage {...messages.importAsLabel} />
         </span>
-        <ButtonGroup aria-labelledby={labelId} aria-describedby={showHelp ? helpId : undefined}>
-          {STATUS_CHOICES.map((choice) => {
-            const selected = choice === value;
-            return (
-              <Button
-                key={choice}
-                type="button"
-                size="sm"
-                variant="outline"
-                aria-pressed={selected}
-                disabled={disabled}
-                className={cn(selected && "bg-muted font-medium text-foreground")}
-                onClick={() => onChange(choice)}
-              >
-                {intl.formatMessage(
-                  choice === "approved" ? messages.statusApproved : messages.statusTranslated,
-                )}
-              </Button>
-            );
-          })}
-        </ButtonGroup>
+        <ToggleGroup<TranslationImportStatus>
+          size="sm"
+          value={[value]}
+          disabled={disabled}
+          aria-labelledby={labelId}
+          aria-describedby={showHelp ? helpId : undefined}
+          onValueChange={(next) => {
+            // Pressing the active choice again empties the group; keep the current one.
+            const [choice] = next;
+            if (choice) onChange(choice);
+          }}
+        >
+          {STATUS_CHOICES.map((choice) => (
+            <ToggleGroupItem<TranslationImportStatus> key={choice} value={choice}>
+              {intl.formatMessage(
+                choice === "approved" ? messages.statusApproved : messages.statusTranslated,
+              )}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
       {showHelp ? (
         <p id={helpId} className="text-xs text-muted-foreground">
