@@ -20,7 +20,7 @@ var conversationAccessSQL = `i.organization_id = $1 and (
             or exists (
                 select 1 from projects p
                 where p.id = i.project_id and p.organization_id = $1
-                    and ` + formatQaProjectTeamAccessSQL(2, 3, 1) + `
+                    and ` + formatProjectReadAccessSQL(2, 3, 1) + `
             )
             or (
                 i.source = 'chat_ui'

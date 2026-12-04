@@ -290,7 +290,7 @@ func formatEditorCatAuthor(first, last, email *string) *string {
 }
 
 func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -312,6 +312,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 	targetLocale := trimEditorCat(body.TargetLocale)
 	if sourcePath == "" || targetLocale == "" || len(body.Text) > 100_000 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if !actor.canEditLocale(targetLocale) || (body.Approve != nil && *body.Approve && !actor.canApproveLocale(targetLocale)) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if body.Group != nil && (trimEditorCat(body.Group.SourcePath) == "" || len(body.Group.SourcePaths) > editorCatMaxGroupSaveOccurrences || len(body.Group.OccurrenceIDs) > editorCatMaxGroupSaveOccurrences) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
@@ -513,7 +516,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 }
 
 func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -532,6 +535,10 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 	case "needs_review", "approved", "rejected":
 	default:
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	statusLocale := trimEditorCat(body.TargetLocale)
+	if !actor.canEditLocale(statusLocale) || ((body.Status == "approved" || body.Status == "rejected") && !actor.canApproveLocale(statusLocale)) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := api.rejectIfLocked(r, actor, project, trimEditorCat(body.TargetLocale), []string{trimEditorCat(body.ExternalStringID)}); err != nil {
 		return nil, 0, err
@@ -613,7 +620,7 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 }
 
 func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -634,6 +641,9 @@ func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, proj
 	}
 	if body.Type != nil && *body.Type == "issue" {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues.")
+	}
+	if !actor.canEditLocale(trimEditorCat(body.TargetLocale)) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	text := trimEditorCat(body.Text)
 	if text == "" || len(text) > 16384 {

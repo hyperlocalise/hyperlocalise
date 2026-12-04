@@ -16,7 +16,7 @@ const editorCatMaxSourceText = 100_000
 func (a editorCatActor) canEditSourceText() bool {
 	switch a.role {
 	case "admin", "localization_manager", "developer":
-		return true
+		return a.grantAllowsManage()
 	default:
 		return false
 	}

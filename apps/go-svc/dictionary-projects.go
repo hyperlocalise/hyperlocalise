@@ -32,7 +32,7 @@ func (api *dictionaryAPI) ownedProject(ctx context.Context, actor dictionaryActo
 		return "", missingDictionaryProject()
 	}
 	var found string
-	err := api.pool.QueryRow(ctx, `select p.id from projects p where p.id=$1 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))))`, id, actor.organizationID, actor.canWrite(), actor.userID).Scan(&found)
+	err := api.pool.QueryRow(ctx, `select p.id from projects p where p.id=$1 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`, id, actor.organizationID, actor.canWrite(), actor.userID).Scan(&found)
 	if err == pgx.ErrNoRows {
 		return "", missingDictionaryProject()
 	}
@@ -61,7 +61,7 @@ type dictionaryProjectRecord struct {
 func (api *dictionaryAPI) dictionaryProjects(ctx context.Context, actor dictionaryActor, dictionaryID string) ([]dictionaryProjectRecord, error) {
 	// Mirror ownedProject team ACL so non-managers cannot enumerate private team
 	// projects attached to an org-scoped dictionary (same pattern as glossary listProjects).
-	rows, err := api.pool.Query(ctx, `select a.project_id,p.name,a.priority from project_spellcheck_word_libraries a join projects p on p.id=a.project_id where a.library_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default')))) order by a.priority,a.created_at,a.project_id`, dictionaryID, actor.organizationID, actor.canWrite(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.project_id,p.name,a.priority from project_spellcheck_word_libraries a join projects p on p.id=a.project_id where a.library_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority,a.created_at,a.project_id`, dictionaryID, actor.organizationID, actor.canWrite(), actor.userID)
 	if err != nil {
 		return nil, err
 	}

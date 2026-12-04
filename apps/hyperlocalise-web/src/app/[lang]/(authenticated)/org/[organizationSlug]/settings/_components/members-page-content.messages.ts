@@ -121,6 +121,39 @@ export const membersPageContentMessages = defineMessages({
     id: "eUfRa6PSO+",
     description: "Column header for membership role",
   },
+  columnLastActive: {
+    defaultMessage: "Last active",
+    id: "tuEkMjFcSy",
+    description: "Column header for when a workspace member last did something in the workspace",
+  },
+  noRecentActivity: {
+    defaultMessage: "No recent activity",
+    id: "bQj6fnCeNw",
+    description:
+      "Shown in the Last active column for a member with no activity in the last 180 days",
+  },
+  showLastActive: {
+    defaultMessage: "Show",
+    id: "YEKSkQupAm",
+    description:
+      "Button in the Last active column header that loads when each member was last active",
+  },
+  showLastActiveLabel: {
+    defaultMessage: "Show when each member was last active",
+    id: "ZOL2LsWQQT",
+    description:
+      "Accessible name of the button that loads the Last active column on the Members page",
+  },
+  lastActiveFailed: {
+    defaultMessage: "Couldn't load",
+    id: "vBXR78ZrhG",
+    description: "Shown in the Last active column header when loading last activity failed",
+  },
+  viewContributions: {
+    defaultMessage: "View contributions",
+    id: "8ElbnL6kgd",
+    description: "Member row menu item that opens Reports, Contributors, filtered to this member",
+  },
   columnActions: {
     defaultMessage: "Actions",
     id: "T0J/dVp/Dp",

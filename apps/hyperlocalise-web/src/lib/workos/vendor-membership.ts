@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Column, eq, getTableName, is, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, Column, eq, getTableName, is, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 
@@ -67,4 +67,25 @@ export async function isVendorMember(input: {
     )
     .limit(1);
   return person?.inVendorTeam === true;
+}
+
+/** Whether the person manages a vendor team of the workspace, and so runs its people. */
+export async function isVendorTeamManager(input: {
+  organizationId: string;
+  userId: string;
+}): Promise<boolean> {
+  const [row] = await db
+    .select({ teamId: schema.teamMemberships.teamId })
+    .from(schema.teamMemberships)
+    .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMemberships.teamId))
+    .where(
+      and(
+        eq(schema.teamMemberships.userId, input.userId),
+        eq(schema.teamMemberships.role, "manager"),
+        eq(schema.teams.isVendor, true),
+        eq(schema.teams.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }

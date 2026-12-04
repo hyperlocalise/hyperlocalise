@@ -321,7 +321,12 @@ export function useLoggedTime(input: SectionInput) {
 }
 
 export function contributorsQuery(input: SectionInput) {
-  return compact({ ...scope(input), unit: input.state.unit, step: input.state.step });
+  return compact({
+    ...scope(input),
+    unit: input.state.unit,
+    step: input.state.step,
+    person: optional(input.state.person),
+  });
 }
 
 export function useContributors(input: SectionInput) {

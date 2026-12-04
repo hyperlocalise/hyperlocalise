@@ -189,4 +189,19 @@ export const teamDetailPageViewMessages = defineMessages({
     id: "s08zNUwVe0",
     description: "Warning when removing a vendor team's only manager, or making them a member",
   },
+  sharedProjectsHeading: {
+    defaultMessage: "Projects shared with this team",
+    id: "ZYC75hT62S",
+    description: "Heading for projects shared with a team through project access",
+  },
+  sharedProjectsDescription: {
+    defaultMessage: "People in this team also work on these projects, in the languages shown.",
+    id: "TPympW5p66",
+    description: "Description for projects shared with a team",
+  },
+  sharedProjectsAllLanguages: {
+    defaultMessage: "All languages",
+    id: "NaWdv//f/h",
+    description: "Shown when a project is shared with a team for every language",
+  },
 });

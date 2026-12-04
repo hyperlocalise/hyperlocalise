@@ -13,7 +13,7 @@ import (
 func (a editorCatActor) canEditKeyDetails() bool {
 	switch a.role {
 	case "admin", "localization_manager", "developer":
-		return true
+		return a.grantAllowsManage()
 	default:
 		return false
 	}

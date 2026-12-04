@@ -49,7 +49,7 @@ func ownedAssignmentProjectID(ctx context.Context, db dictionaryDB, actor worksp
 
 func listGuidelineAssignmentProjects(ctx context.Context, db dictionaryDB, actor workspaceActor, organizationID string, table, joinColumn string, joinValue string) ([]guidelineProjectAssignment, error) {
 	rows, err := db.Query(ctx, `select p.id, p.name, p.source_locale from `+table+` a join projects p on p.id=a.project_id
-		where a.organization_id=$1 and a.`+joinColumn+`=$2 and p.organization_id=$1 and `+formatQaProjectTeamAccessSQL(3, 4, 1)+` order by p.name, a.project_id`,
+		where a.organization_id=$1 and a.`+joinColumn+`=$2 and p.organization_id=$1 and `+formatProjectReadAccessSQL(3, 4, 1)+` order by p.name, a.project_id`,
 		organizationID, joinValue, actor.role == "admin" || actor.role == "localization_manager", actor.userID)
 	if err != nil {
 		return nil, err

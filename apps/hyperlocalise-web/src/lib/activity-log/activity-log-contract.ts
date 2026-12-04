@@ -169,6 +169,9 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "team_deleted",
   "team_member_added",
   "team_member_removed",
+  "project_access_granted",
+  "project_access_updated",
+  "project_access_revoked",
   "dictionary_project_detached",
   "guideline_document_uploaded",
   "guideline_document_updated",
@@ -281,6 +284,16 @@ type TeamMemberPayload = {
   memberUserId: string;
   role?: string;
   teamId: string;
+};
+
+type ProjectAccessGrantPayload = {
+  grantId: string;
+  locales: readonly string[];
+  principalKind: "team" | "user";
+  projectId: string;
+  role: string;
+  teamId?: string;
+  workosUserId?: string;
 };
 
 type ProjectBranchPayload = {
@@ -625,6 +638,9 @@ export type ActivityPayloadByEventType = {
   team_deleted: TeamPayload;
   team_member_added: TeamMemberPayload;
   team_member_removed: TeamMemberPayload;
+  project_access_granted: ProjectAccessGrantPayload;
+  project_access_updated: ProjectAccessGrantPayload;
+  project_access_revoked: ProjectAccessGrantPayload;
   dictionary_project_detached: AttachmentPayload;
   guideline_document_uploaded: SafeResourcePayload;
   guideline_document_updated: SafeResourcePayload;
@@ -737,6 +753,9 @@ export type ActivityTargetKindByEventType = {
   team_deleted: "team";
   team_member_added: "team";
   team_member_removed: "team";
+  project_access_granted: "project";
+  project_access_updated: "project";
+  project_access_revoked: "project";
   dictionary_project_detached: "project";
   guideline_document_uploaded: "guideline_document";
   guideline_document_updated: "guideline_document";

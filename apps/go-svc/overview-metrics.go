@@ -45,7 +45,7 @@ func (api *overviewAPI) metricsHandler(r *http.Request, actor overviewActor) (an
             from project_translations pt
             join projects p on p.id = pt.project_id and p.organization_id = pt.organization_id
             where pt.organization_id = $1
-              and `+formatQaProjectTeamAccessSQL(2, 3, 1)+`
+              and `+formatProjectReadAccessSQL(2, 3, 1)+`
               and pt.updated_at >= $4
             group by 1`,
 			actor.organizationID, actor.canReadAllTeams(), actor.userID, since)

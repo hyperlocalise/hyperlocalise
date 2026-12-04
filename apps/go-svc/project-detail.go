@@ -22,7 +22,7 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 			select p.*
 			from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-				and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+				and `+formatProjectReadAccessSQL(3, 4, 2)+`
 		)
 		select exists(select 1 from project),
 			(select jsonb_build_object(

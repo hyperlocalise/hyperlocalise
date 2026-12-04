@@ -27,6 +27,8 @@ import { membersSettingsViewModelMessages } from "./members-settings-view-model.
 export type MembersSettingsIntl = Pick<IntlShape, "formatMessage">;
 
 export type MembersListMember = {
+  /** Hyperlocalise user id, for links such as View contributions. */
+  userId?: string;
   workosUserId: string;
   email: string;
   displayName: string;

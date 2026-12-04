@@ -60,6 +60,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "members",
   "membersPermissions",
   "myJobs",
+  "myTeam",
   "newWorkspace",
   "onboarding",
   "projectAutomationDetail",
@@ -673,6 +674,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Jobs assigned to you.",
       id: "HX8TZ1IQ5b",
       description: "Document description for the current user’s jobs page",
+    },
+  },
+  myTeam: {
+    title: {
+      defaultMessage: "My Team",
+      id: "MT1VT7PG2a",
+      description: "Document title for a vendor team manager's page for their team's people",
+    },
+    description: {
+      defaultMessage: "The people in your team.",
+      id: "MT2VT8PH3b",
+      description: "Document description for a vendor team manager's team page",
     },
   },
   newWorkspace: {

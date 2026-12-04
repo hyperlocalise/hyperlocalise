@@ -30,8 +30,71 @@ export type UpdateMemberBody = {
   role: OrganizationMembershipRole;
 };
 
+export type VendorTeamRole = "translator" | "reviewer";
+
+export type VendorTeamMember = {
+  workosUserId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  displayName: string;
+  role: OrganizationMembershipRole;
+  teamRole: "manager" | "member";
+  status: "active" | "invited";
+  isCurrentUser: boolean;
+  canRemove: boolean;
+  createdAt: string;
+};
+
+export type VendorTeamMembersResponse = {
+  team: { id: string; name: string };
+  members: VendorTeamMember[];
+  roles: VendorTeamRole[];
+};
+
 export class GoSvcMemberApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  /**
+   * Each member's latest activity in the last 180 days, keyed by WorkOS user id. Members missing
+   * from the map have none. Read on demand by people who manage members.
+   */
+  lastActive(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ lastActive: Record<string, string> }>(
+      orgPath(organizationSlug, "members", "last-active"),
+      options,
+    );
+  }
+
+  /** A vendor team's manager: the people in their team. */
+  listVendorTeam(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<VendorTeamMembersResponse>(
+      orgPath(organizationSlug, "vendor-team", "members"),
+      options,
+    );
+  }
+
+  inviteToVendorTeam(
+    organizationSlug: string,
+    body: { email: string; role: VendorTeamRole },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ member: MemberRecord }>(
+      orgPath(organizationSlug, "vendor-team", "members"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  removeFromVendorTeam(
+    organizationSlug: string,
+    workosUserId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.empty(orgPath(organizationSlug, "vendor-team", "members", workosUserId), {
+      method: "DELETE",
+      ...options,
+    });
+  }
 
   list(organizationSlug: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<MembersResponse>(orgPath(organizationSlug, "members"), options);
