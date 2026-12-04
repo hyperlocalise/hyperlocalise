@@ -176,6 +176,68 @@ describe("project file translation import route", () => {
     expect(storedFiles[0]?.role).toBe("reference");
   });
 
+  it("imports a file the browser staged in blob storage and removes the staged copy", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    const stagedPathname = `staged-uploads/projects/${projectId}/${randomUUID()}/fr.json`;
+    await fileStorageAdapter.put({
+      key: stagedPathname,
+      body: Buffer.from('{"greeting":"Bonjour"}'),
+      contentType: "application/json",
+    });
+
+    const form = new FormData();
+    form.set("sourcePath", "locales/en.json");
+    form.set("locale", "fr");
+    form.set("uploadPathname", stagedPathname);
+    form.set("filename", "fr.json");
+    const response = await app.request(
+      `/api/orgs/${encodeURIComponent(admin.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(projectId)}/files/translations/import`,
+      { method: "POST", body: form, headers },
+    );
+
+    expect(response.status).toBe(200);
+    expect(enqueuedImports).toHaveLength(1);
+    expect(enqueuedImports[0]).toMatchObject({
+      translationFilename: "fr.json",
+      targetLocale: "fr",
+    });
+    expect(await fileStorageAdapter.get({ keyOrUrl: stagedPathname })).toBeNull();
+  });
+
+  it("rejects a staged pathname from another project", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    const stagedPathname = `staged-uploads/projects/project_other/${randomUUID()}/fr.json`;
+    await fileStorageAdapter.put({
+      key: stagedPathname,
+      body: Buffer.from("{}"),
+      contentType: "application/json",
+    });
+
+    const form = new FormData();
+    form.set("sourcePath", "locales/en.json");
+    form.set("locale", "fr");
+    form.set("uploadPathname", stagedPathname);
+    form.set("filename", "fr.json");
+    const response = await app.request(
+      `/api/orgs/${encodeURIComponent(admin.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(projectId)}/files/translations/import`,
+      { method: "POST", body: form, headers },
+    );
+
+    expect(response.status).toBe(400);
+    expect(enqueuedImports).toHaveLength(0);
+    expect(await fileStorageAdapter.get({ keyOrUrl: stagedPathname })).not.toBeNull();
+  });
+
   it("queues an import as translated and reads its state back", async () => {
     const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
     await db.insert(schema.repositorySourceFiles).values({

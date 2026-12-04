@@ -50,6 +50,7 @@ import {
 } from "@/lib/projects/files/bilingual-file-inspection";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
+import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
 
 import {
@@ -421,7 +422,14 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     }) => {
       for (const file of files) {
         const formData = new FormData();
-        formData.set("file", file);
+        await setProjectUploadFile(formData, {
+          organizationSlug,
+          projectId,
+          file,
+          fallbackMessage: intl.formatMessage(messages.uploadFileFailed, {
+            sourcePath: sourcePathForFile(file),
+          }),
+        });
         formData.set("sourcePath", sourcePathForFile(file));
         if (keepApproved) formData.set("keepApproved", "true");
         if (!isProviderProject && selectedBranch) {
