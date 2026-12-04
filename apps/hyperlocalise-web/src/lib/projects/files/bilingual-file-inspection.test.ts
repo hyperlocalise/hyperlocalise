@@ -145,6 +145,35 @@ describe("inspectBilingualXliff", () => {
     });
   });
 
+  it("does not let a self-closing <target/> run on into the next unit", () => {
+    const text = `<xliff version="1.2"><file source-language="en" target-language="fr"><body>
+      <trans-unit id="a"><source>A</source><target/></trans-unit>
+      <trans-unit id="b"><source>B</source><target></target></trans-unit>
+      <trans-unit id="c"><source>C</source><target state="translated">Cfr</target></trans-unit>
+    </body></file></xliff>`;
+    expect(inspectBilingualXliff(text)).toEqual({
+      format: "xliff",
+      sourceLocale: "en",
+      totalUnits: 3,
+      targets: [{ locale: "fr", translatedUnits: 1 }],
+    });
+  });
+
+  it("does not let a self-closing suggestion swallow the next unit", () => {
+    const text = `<xliff version="1.2"><file source-language="en" target-language="fr"><body>
+      <trans-unit id="a"><source>A</source><alt-trans/></trans-unit>
+      <trans-unit id="b"><source>B</source><target>Bfr</target>
+        <alt-trans><source>B</source><target>Bfr2</target></alt-trans>
+      </trans-unit>
+    </body></file></xliff>`;
+    expect(inspectBilingualXliff(text)).toEqual({
+      format: "xliff",
+      sourceLocale: "en",
+      totalUnits: 2,
+      targets: [{ locale: "fr", translatedUnits: 1 }],
+    });
+  });
+
   it("skips XLIFF 2.x match-module suggestions", () => {
     const text = `<xliff version="2.0" srcLang="en" trgLang="de"><file id="f"><unit id="a">
       <mtc:matches><mtc:match ref="#s"><source>Hi</source><target>Hallo</target></mtc:match></mtc:matches>

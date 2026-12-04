@@ -63,10 +63,14 @@ function readAttribute(tag: string | undefined, name: string) {
 
 const XLIFF_UNIT_PARTS = new RegExp(
   [
-    // A self-closing element is tried first so it never runs on into the next one.
-    String.raw`(?<suggestion><${XML_PREFIX}(?:alt-trans|matches)\b${XML_ATTRIBUTES}(?:\/>|>[\s\S]*?<\/${XML_PREFIX}(?:alt-trans|matches)>))`,
+    // The self-closing form is a whole alternative of its own, tried before the paired form.
+    // Inside one alternative (`ATTRS(?:\/>|>...)`) the attribute pattern swallows the `/`, so
+    // the `>` branch matches first and runs on to the next element's closing tag.
+    String.raw`(?<suggestion><${XML_PREFIX}(?:alt-trans|matches)\b${XML_ATTRIBUTES}\/>|<${XML_PREFIX}(?:alt-trans|matches)\b${XML_ATTRIBUTES}>[\s\S]*?<\/${XML_PREFIX}(?:alt-trans|matches)>)`,
     String.raw`(?<source><${XML_PREFIX}source\b${XML_ATTRIBUTES}>)`,
-    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}(?:\/>|>(?<target>[\s\S]*?)<\/${XML_PREFIX}target>)`,
+    // An empty <target/> counts as untranslated.
+    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}\/>`,
+    String.raw`<${XML_PREFIX}target\b${XML_ATTRIBUTES}>(?<target>[\s\S]*?)<\/${XML_PREFIX}target>`,
   ].join("|"),
   "gi",
 );
