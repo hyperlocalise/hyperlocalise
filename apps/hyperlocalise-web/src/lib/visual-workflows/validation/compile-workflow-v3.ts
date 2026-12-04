@@ -521,9 +521,10 @@ export function compileVisualWorkflowV3Definition(
   }
 
   for (const node of nodes) {
+    issues.push(...validateAiAgentInputs(node));
+
     if (node.config.kind === "flow.human_approval") {
       issues.push(...validateHumanApprovalInputs(node));
-      issues.push(...validateAiAgentInputs(node));
       continue;
     }
 
