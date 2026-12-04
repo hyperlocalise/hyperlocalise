@@ -102,6 +102,8 @@ type ImportTranslationsDialogProps = {
   /** Source file the dialog was opened from; every added file defaults to it. */
   initialSourcePath?: string | null;
   targetLocales: readonly string[];
+  /** Project source locale, which source file names may carry (`messages.en.json`). */
+  sourceLocale?: string | null;
   branch?: string | null;
   /** Imports already started elsewhere (an upload); the dialog opens on their results. */
   initialImports?: readonly StartedTranslationImport[];
@@ -132,6 +134,7 @@ export function ImportTranslationsDialog({
   sourcePaths,
   initialSourcePath = null,
   targetLocales,
+  sourceLocale = null,
   branch,
   initialImports,
 }: ImportTranslationsDialogProps) {
@@ -229,6 +232,7 @@ export function ImportTranslationsDialog({
         initialSourcePath ??
         matchSourcePathForTranslationFile(file.name, sourcePaths, {
           locale: matched[0]?.fileLocale ?? fileLocales[0] ?? null,
+          sourceLocale,
         }),
       format: summary?.format ?? null,
       totalUnits: summary?.totalUnits ?? null,

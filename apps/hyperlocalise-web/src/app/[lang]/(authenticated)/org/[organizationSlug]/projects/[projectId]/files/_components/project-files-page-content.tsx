@@ -754,6 +754,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         projectId={projectId}
         sourcePaths={nativeSourcePaths}
         targetLocales={projectTargetLocales ?? EMPTY_LOCALES}
+        sourceLocale={projectSourceLocale}
         branch={selectedBranch}
         initialImports={importDialog?.initialImports}
       />
