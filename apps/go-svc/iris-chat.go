@@ -22,7 +22,7 @@ const (
 	irisChatEventOpen = "open"
 
 	irisChatModelID   = "hyperlocalise-ai-iris"
-	irisChatGatewayID = "anthropic/claude-opus-4.5"
+	irisChatGatewayID = "anthropic/claude-opus-5.5"
 	irisChatMaxMsgs   = 80
 )
 
