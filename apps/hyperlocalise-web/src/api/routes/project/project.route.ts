@@ -5052,10 +5052,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return invalidProjectPayloadResponse(c);
         }
 
-        const file = asFile(body.file);
-        if (!file) {
-          return invalidProjectPayloadResponse(c);
+        const resolvedFile = await resolveUploadedProjectFile({
+          body,
+          projectId: params.projectId,
+          adapter: options.fileStorageAdapter ?? getFileStorageAdapter(),
+        });
+        if (isErr(resolvedFile)) {
+          return uploadedProjectFileErrorResponse(c, resolvedFile.error);
         }
+        const file = resolvedFile.value;
 
         if (!project.targetLocales.includes(parsed.data.locale)) {
           return badRequestResponse(
@@ -5103,7 +5108,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const fileBytes = new Uint8Array(await file.arrayBuffer());
+        const fileBytes = new Uint8Array(file.content);
         let rows;
         try {
           const parsedFile = await createGoSvcServerClient().editorExport.parseFiltered({
