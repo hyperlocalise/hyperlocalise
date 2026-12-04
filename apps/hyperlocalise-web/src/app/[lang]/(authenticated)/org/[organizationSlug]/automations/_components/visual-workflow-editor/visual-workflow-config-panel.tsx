@@ -130,6 +130,13 @@ import {
   upstreamNodeIds,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import { getWorkflowInputFields } from "@/lib/visual-workflows/catalog/node-contracts";
+import {
+  VISUAL_AI_AGENT_SKILLS,
+  VISUAL_AI_AGENT_TOOL_IDS,
+  missingVisualAiAgentSkillTools,
+  visualAiAgentToolsForSkill,
+  type VisualAiAgentToolId,
+} from "@/lib/visual-workflows/catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "@/lib/visual-workflows/runtime/limits";
 import { cn } from "@/lib/primitives/cn";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -3620,9 +3627,27 @@ export function VisualWorkflowConfigPanel({
             <TextAreaField
               id="vw-ai-prompt"
               label={intl.formatMessage(messages.aiPrompt)}
+              description={intl.formatMessage(messages.aiPromptHint)}
               value={config.prompt}
               {...connectedInputProps("prompt")}
               onChange={(value) => onChangeConfig({ ...config, prompt: value })}
+            />
+            <TextAreaField
+              id="vw-ai-instructions"
+              label={intl.formatMessage(messages.aiInstructions)}
+              description={intl.formatMessage(messages.aiInstructionsHint)}
+              placeholder={intl.formatMessage(messages.aiInstructionsPlaceholder)}
+              value={config.instructions ?? ""}
+              {...connectedInputProps("instructions")}
+              onChange={(value) => onChangeConfig({ ...config, instructions: value })}
+            />
+            <AiAgentSkillsAndTools
+              config={config}
+              onChangeConfig={onChangeConfig}
+              repositories={resources.repositories}
+              githubConnected={resources.githubConnected}
+              githubRefProps={connectedInputProps("githubRef")}
+              invalidRepository={invalidFields.has("githubInstallationRepositoryId")}
             />
           </>
         ) : null}
@@ -3729,6 +3754,175 @@ export function VisualWorkflowConfigPanel({
         }
       />
     </Tabs>
+  );
+}
+
+type AiAgentConfig = Extract<VisualNodeConfig, { kind: "ai.agent" }>;
+
+const AI_AGENT_TOOL_LABELS: Record<
+  VisualAiAgentToolId,
+  { label: MessageDescriptor; hint: MessageDescriptor }
+> = {
+  web_search: { label: messages.aiToolWebSearch, hint: messages.aiToolWebSearchHint },
+  fetch_url: { label: messages.aiToolFetchUrl, hint: messages.aiToolFetchUrlHint },
+  search_glossary: { label: messages.aiToolGlossary, hint: messages.aiToolGlossaryHint },
+  search_guidelines: { label: messages.aiToolGuidelines, hint: messages.aiToolGuidelinesHint },
+  github_repository: { label: messages.aiToolGithub, hint: messages.aiToolGithubHint },
+};
+
+function AiAgentSkillsAndTools({
+  config,
+  onChangeConfig,
+  repositories,
+  githubConnected,
+  githubRefProps,
+  invalidRepository,
+}: {
+  config: AiAgentConfig;
+  onChangeConfig: (config: VisualNodeConfig) => void;
+  repositories: readonly { id: string; fullName: string }[];
+  githubConnected: boolean;
+  githubRefProps: { port?: BoundPort; invalid: boolean };
+  invalidRepository: boolean;
+}) {
+  const intl = useIntl();
+  const tools = config.tools ?? [];
+  const skillIds = config.skillIds ?? [];
+
+  const setSkill = (skillId: string, checked: boolean) => {
+    const skill = VISUAL_AI_AGENT_SKILLS.find((item) => item.id === skillId);
+    if (!skill) return;
+    if (!checked) {
+      onChangeConfig({ ...config, skillIds: skillIds.filter((id) => id !== skillId) });
+      return;
+    }
+    const needed = visualAiAgentToolsForSkill(skill) ?? [];
+    onChangeConfig({
+      ...config,
+      skillIds: [...new Set([...skillIds, skillId])],
+      tools: VISUAL_AI_AGENT_TOOL_IDS.filter(
+        (tool) => tools.includes(tool) || needed.includes(tool),
+      ),
+    });
+  };
+
+  const setTool = (tool: VisualAiAgentToolId, checked: boolean) => {
+    const nextTools = VISUAL_AI_AGENT_TOOL_IDS.filter((item) =>
+      item === tool ? checked : tools.includes(item),
+    );
+    // A skill cannot stay without the tools it runs on.
+    const nextSkillIds = skillIds.filter(
+      (id) => missingVisualAiAgentSkillTools([id], nextTools).length === 0,
+    );
+    onChangeConfig({ ...config, tools: nextTools, skillIds: nextSkillIds });
+  };
+
+  const skillsNeeding = (tool: VisualAiAgentToolId) =>
+    VISUAL_AI_AGENT_SKILLS.filter(
+      (skill) => skillIds.includes(skill.id) && visualAiAgentToolsForSkill(skill)?.includes(tool),
+    ).map((skill) => skill.name);
+
+  return (
+    <>
+      <div className="grid gap-2">
+        <div className="grid gap-0.5">
+          <Label>
+            <FormattedMessage {...messages.aiSkills} />
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage {...messages.aiSkillsHint} />
+          </p>
+        </div>
+        {VISUAL_AI_AGENT_SKILLS.map((skill) => (
+          <div key={skill.id} className="flex items-start gap-2">
+            <Checkbox
+              id={`vw-ai-skill-${skill.id}`}
+              className="mt-0.5"
+              checked={skillIds.includes(skill.id)}
+              onCheckedChange={(value) => setSkill(skill.id, value === true)}
+            />
+            <div className="grid gap-0.5">
+              <Label htmlFor={`vw-ai-skill-${skill.id}`}>{skill.name}</Label>
+              <p className="text-xs text-muted-foreground">{skill.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-2">
+        <div className="grid gap-0.5">
+          <Label>
+            <FormattedMessage {...messages.aiTools} />
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage {...messages.aiToolsHint} />
+          </p>
+        </div>
+        {VISUAL_AI_AGENT_TOOL_IDS.map((tool) => {
+          const checked = tools.includes(tool);
+          const neededBy = checked ? skillsNeeding(tool) : [];
+          return (
+            <div key={tool} className="flex items-start gap-2">
+              <Checkbox
+                id={`vw-ai-tool-${tool}`}
+                className="mt-0.5"
+                checked={checked}
+                onCheckedChange={(value) => setTool(tool, value === true)}
+              />
+              <div className="grid gap-0.5">
+                <Label htmlFor={`vw-ai-tool-${tool}`}>
+                  <FormattedMessage {...AI_AGENT_TOOL_LABELS[tool].label} />
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  <FormattedMessage {...AI_AGENT_TOOL_LABELS[tool].hint} />
+                </p>
+                {neededBy.length > 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    <FormattedMessage
+                      {...messages.aiSkillNeedsTool}
+                      values={{ skills: intl.formatList(neededBy, { type: "conjunction" }) }}
+                    />
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {tools.includes("github_repository") ? (
+        githubConnected ? (
+          <>
+            <SelectField
+              id="vw-ai-github-repo"
+              label={intl.formatMessage(messages.githubRepository)}
+              value={config.githubInstallationRepositoryId ?? ""}
+              placeholder={intl.formatMessage(messages.selectRepository)}
+              invalid={invalidRepository}
+              items={repositories.map((repository) => ({
+                value: repository.id,
+                label: repository.fullName,
+              }))}
+              onValueChange={(value) => {
+                if (!value) return;
+                onChangeConfig({ ...config, githubInstallationRepositoryId: value });
+              }}
+            />
+            <TextField
+              id="vw-ai-github-ref"
+              label={intl.formatMessage(messages.aiGithubRef)}
+              description={intl.formatMessage(messages.aiGithubRefHint)}
+              value={config.githubRef ?? ""}
+              {...githubRefProps}
+              onChange={(value) => onChangeConfig({ ...config, githubRef: value })}
+              placeholder="main"
+            />
+          </>
+        ) : (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.aiGithubNotConnected} />
+          </TypographyP>
+        )
+      ) : null}
+    </>
   );
 }
 

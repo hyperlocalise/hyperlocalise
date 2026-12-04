@@ -272,6 +272,10 @@ const PERSON_ONLY_SETTINGS: Partial<Record<VisualCatalogType, Readonly<Record<st
     githubInstallationRepositoryId:
       "it is one of the repositories connected to the workspace, which the assistant cannot see",
   },
+  "ai.agent": {
+    githubInstallationRepositoryId:
+      "it is one of the repositories connected to the workspace, which the assistant cannot see",
+  },
   "trigger.source_upload": { projectId: PROJECT_REASON },
   "trigger.job_changed": { projectId: PROJECT_REASON },
   "action.translation_as_source": {

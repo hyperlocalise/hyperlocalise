@@ -590,7 +590,11 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
     },
   },
   "ai.agent": {
-    inputs: [field("prompt")],
+    inputs: [
+      field("prompt"),
+      field("instructions", "string", false),
+      field("githubRef", "string", false),
+    ],
     outputs: [output("text"), output("json", "unknown", true)],
     mock: { text: "Sample AI result" },
   },

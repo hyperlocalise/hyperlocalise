@@ -247,7 +247,15 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     value: messages.schemaValidateValue,
     schema: messages.schemaValidateSchema,
   },
-  "ai.agent": { prompt: messages.aiPrompt, ...ON_ERROR },
+  "ai.agent": {
+    prompt: messages.aiPrompt,
+    instructions: messages.aiInstructions,
+    skillIds: messages.aiSkills,
+    tools: messages.aiTools,
+    githubInstallationRepositoryId: messages.githubRepository,
+    githubRef: messages.aiGithubRef,
+    ...ON_ERROR,
+  },
   "logic.for_each": { collection: messages.forEachCollection },
   "logic.array_transform": {
     operation: messages.arrayTransformOperation,

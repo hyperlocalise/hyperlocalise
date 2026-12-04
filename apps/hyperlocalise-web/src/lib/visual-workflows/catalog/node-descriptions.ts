@@ -175,7 +175,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     title: "Concatenate text",
     purpose: "Join ordered literals and typed input values into text.",
   },
-  "ai.agent": { title: "AI Agent", purpose: "Placeholder agent step with tools." },
+  "ai.agent": {
+    title: "AI Agent",
+    purpose:
+      "Runs an agent on a prompt with optional instructions, skills and tools (web search, fetch URL, glossary, guidelines, read a GitHub repository).",
+  },
   "logic.for_each": { title: "Loop", purpose: "Iterate over a collection sequentially." },
   "logic.array_transform": {
     title: "Array transform",
