@@ -103,7 +103,7 @@ func (api *projectAPI) workspaceFiles(ctx context.Context, actor projectActor, q
 			select p.id, p.name, p.target_locales
 			from projects p
 			where p.organization_id = $1 and p.source = 'native'
-				and ` + formatQaProjectTeamAccessSQL(2, 3, 1) + `
+				and ` + formatProjectReadAccessSQL(2, 3, 1) + `
 				and ($4 = '' or p.id = $4)
 		),
 		ranked as (

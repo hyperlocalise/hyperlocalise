@@ -55,5 +55,11 @@ export const organizationActivityEvents = pgTable(
       table.createdAt,
       table.id,
     ),
+    // Last active on the Members page: one person's latest event.
+    index("idx_organization_activity_events_org_actor_created_at").on(
+      table.organizationId,
+      table.actorUserId,
+      table.createdAt,
+    ),
   ],
 );

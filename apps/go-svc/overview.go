@@ -162,7 +162,7 @@ func overviewJobsVisibleSQL() string {
 	return `j.organization_id = $1 and ($2 or exists (
             select 1 from projects p
             where p.id = j.project_id and p.organization_id = $1
-              and ` + formatQaProjectTeamAccessSQL(2, 3, 1) + `
+              and ` + formatProjectReadAccessSQL(2, 3, 1) + `
         ))`
 }
 

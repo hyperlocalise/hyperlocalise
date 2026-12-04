@@ -13,11 +13,15 @@
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { canAccessProject } from "@/api/auth/team-access";
+import { canAccessProject, resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 
+import {
+  grantScopeAllowsLocale,
+  type ProjectGrantScope,
+} from "@/lib/projects/access/project-grant-policy";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 
 import { openFileTaskWhere } from "./open-file-task";
@@ -128,7 +132,21 @@ export type OwnedTaskFile = {
  * or only through open tasks they own there, which limits them to those tasks' files and
  * languages. Null when neither holds. A vendor is never given the team rule.
  */
-export type TaskRouteProjectAccess = { kind: "team" } | { kind: "task"; files: OwnedTaskFile[] };
+export type TaskRouteProjectAccess =
+  /** `grantScope` is set when they reach the project only through grants: their languages. */
+  { kind: "team"; grantScope?: ProjectGrantScope } | { kind: "task"; files: OwnedTaskFile[] };
+
+/** Whether team-kind access reaches the language: all of them, unless held to grants. */
+function teamAccessCoversLocale(
+  access: { grantScope?: ProjectGrantScope },
+  locale: string | undefined,
+): boolean {
+  return (
+    !access.grantScope ||
+    locale === undefined ||
+    grantScopeAllowsLocale(access.grantScope, "read", locale)
+  );
+}
 
 /**
  * The upload a task names its file by: the one it was made for or, for a task saved without it,
@@ -154,8 +172,16 @@ export async function resolveTaskRouteProjectAccess(
   auth: ApiAuthContext,
   projectId: string,
 ): Promise<TaskRouteProjectAccess | null> {
-  if (!isInVendorTeam(auth) && (await canAccessProject(auth, projectId))) {
-    return { kind: "team" };
+  if (!isInVendorTeam(auth)) {
+    if (await canAccessProject(auth, projectId)) {
+      return { kind: "team" };
+    }
+    // Every route here reads (the editor's lookups and downloads), so project access grants
+    // count, held to the grants' languages.
+    if (await canAccessProject(auth, projectId, { includeGrants: true })) {
+      const level = await resolveCallerProjectAccessLevel(auth, projectId);
+      return level.kind === "grant" ? { kind: "team", grantScope: level.scope } : { kind: "team" };
+    }
   }
 
   // The upload a task was made for names its file and branch. The stored file alone does not:
@@ -234,7 +260,7 @@ export function taskRouteAccessCovers(
   target: { sourcePath?: string; sourceFileId?: string; locale?: string },
 ): boolean {
   if (access.kind === "team") {
-    return true;
+    return teamAccessCoversLocale(access, target.locale);
   }
   return access.files.some(
     (file) =>
@@ -256,7 +282,7 @@ export async function taskRouteAccessHasSourceText(
   input: { organizationId: string; projectId: string; sourceText: string; locale: string },
 ): Promise<boolean> {
   if (access.kind === "team") {
-    return true;
+    return teamAccessCoversLocale(access, input.locale);
   }
   const fileIds = access.files
     .filter((file) => file.targetLocales.includes(input.locale))

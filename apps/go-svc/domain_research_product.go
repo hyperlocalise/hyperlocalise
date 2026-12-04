@@ -64,7 +64,7 @@ func (h *handler) loadLinkedDomain(ctx context.Context, actor workspaceActor, li
 				join teams t on t.id = m.team_id
 				where p.id = d.project_id and p.organization_id = $2 and t.organization_id = $2
 				and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
-			)
+			) or (d.project_id is not null and `+projectGrantAccessSQLParams("d.project_id", 4, 2)+`)
 		)`, linkedDomainID, actor.organizationID, actor.role == "admin" || actor.role == "localization_manager", actor.userID).Scan(
 		&domain.ID, &domain.OrganizationID, &domain.DomainKey, &domain.DomainSlug, &domain.SourceURL, &domain.MarketIDs, &domain.Status,
 		&domain.PreferredMethod, &domain.VerifiedMethod, &domain.VerifiedAt, &domain.LocalisationAuditID, &domain.ProjectID,

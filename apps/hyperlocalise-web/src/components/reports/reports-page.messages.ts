@@ -116,6 +116,16 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "{filter}: {value}",
     description: "A chosen Reports filter shown as a chip: the filter's name, then its value",
   },
+  person: {
+    id: "1XpdRlw1WD",
+    defaultMessage: "Person",
+    description: "Name of the Reports filter that limits Contributors to one workspace member",
+  },
+  onePerson: {
+    id: "7deskdD33V",
+    defaultMessage: "One member",
+    description: "Value of the Person filter chip on Reports, set from the Members page",
+  },
   removeFilter: {
     id: "Sm7h8rtC1v",
     defaultMessage: "Remove {filter} filter",

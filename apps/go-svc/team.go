@@ -103,6 +103,7 @@ func (api *teamAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("DELETE "+t+"/{teamId}", bindActor(api, (*teamAPI).deleteTeamHandler))
 	route("POST "+t+"/{teamId}/members", bindActor(api, (*teamAPI).addTeamMemberHandler))
 	route("DELETE "+t+"/{teamId}/members/{workosUserId}", bindActor(api, (*teamAPI).removeTeamMemberHandler))
+	api.registerProjectGrants(route)
 }
 
 func (api *teamAPI) actor(ctx context.Context, claims AuthClaims, slug string) (teamActor, error) {

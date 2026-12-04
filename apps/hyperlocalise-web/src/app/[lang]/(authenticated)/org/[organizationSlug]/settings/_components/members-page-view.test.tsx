@@ -236,4 +236,52 @@ describe("MembersPageView", () => {
 
     expect(onLeaveWorkspace).toHaveBeenCalled();
   });
+
+  it("leaves out Last active for people who do not manage members", () => {
+    renderMembersPage();
+
+    expect(screen.queryByRole("columnheader", { name: /Last active/ })).not.toBeInTheDocument();
+  });
+
+  it("loads Last active only when asked", async () => {
+    const user = userEvent.setup();
+    const onShow = vi.fn();
+    renderMembersPage({ lastActive: { status: "hidden", byWorkosUserId: {}, onShow } });
+
+    expect(screen.getByRole("columnheader", { name: /Last active/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show when each member was last active" }));
+
+    expect(onShow).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows each member's last activity once loaded", () => {
+    renderMembersPage({
+      members: [
+        createMember(),
+        createMember({ workosUserId: "user_002", email: "ada@example.com", displayName: "Ada" }),
+      ],
+      lastActive: {
+        status: "loaded",
+        byWorkosUserId: { user_001: "2026-11-30T10:00:00.000Z" },
+        onShow: vi.fn(),
+      },
+    });
+
+    expect(screen.getByText("Nov 30, 2026")).toBeInTheDocument();
+    expect(screen.getByText("No recent activity")).toBeInTheDocument();
+  });
+
+  it("links an active member to their contributions", async () => {
+    const user = userEvent.setup();
+    renderMembersPage({
+      members: [createMember({ userId: "0f6a0c1e-8d6b-4f3e-9c2a-1b2c3d4e5f60" })],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Mina Chen" }));
+
+    expect(await screen.findByRole("menuitem", { name: "View contributions" })).toHaveAttribute(
+      "href",
+      "/org/acme/reports?tab=contributors&person=0f6a0c1e-8d6b-4f3e-9c2a-1b2c3d4e5f60",
+    );
+  });
 });

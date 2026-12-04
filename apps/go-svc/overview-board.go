@@ -13,7 +13,7 @@ func (api *overviewAPI) boardHandler(r *http.Request, actor overviewActor) (any,
         join projects p on p.id = i.project_id
         `+orgIssuePriorityJoinSQL+`
         where i.organization_id = $1
-          and `+formatQaProjectTeamAccessSQL(2, 3, 1)+`
+          and `+formatProjectReadAccessSQL(2, 3, 1)+`
           and i.status in ('open', 'in_progress')
         order by case
             when i.status = 'open' then 0

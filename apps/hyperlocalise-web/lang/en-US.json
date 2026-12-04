@@ -58854,5 +58854,357 @@
   "7IDG5PnuIa": {
     "defaultMessage": "Remove {name}",
     "description": "Accessible label of the button that unchecks one picked file or folder"
+  },
+  "+YRUiqWboq": {
+    "defaultMessage": "Invited",
+    "description": "Badge for a pending invitation"
+  },
+  "+i54uQYIk4": {
+    "defaultMessage": "Pick who, their role on this project, and the languages they work on.",
+    "description": "Grant dialog description"
+  },
+  "0JwMm9z5Xu": {
+    "defaultMessage": "Could not remove access.",
+    "description": "Error removing a grant"
+  },
+  "0OgCZMd8r/": {
+    "defaultMessage": "Could not save access.",
+    "description": "Error saving a grant"
+  },
+  "1XpdRlw1WD": {
+    "defaultMessage": "Person",
+    "description": "Name of the Reports filter that limits Contributors to one workspace member"
+  },
+  "3PDmS01pmn": {
+    "defaultMessage": "They leave the workspace and lose their tasks. Their finished work stays. An invitation that was not accepted yet is cancelled.",
+    "description": "What removing someone from the vendor team does"
+  },
+  "4V/IM4mrlw": {
+    "defaultMessage": "Could not remove them.",
+    "description": "Error removing someone from the vendor team"
+  },
+  "5naI4AJI46": {
+    "defaultMessage": "No one else is in your team yet.",
+    "description": "Empty state on the My team page"
+  },
+  "7deskdD33V": {
+    "defaultMessage": "One member",
+    "description": "Value of the Person filter chip on Reports, set from the Members page"
+  },
+  "8ElbnL6kgd": {
+    "defaultMessage": "View contributions",
+    "description": "Member row menu item that opens Reports, Contributors, filtered to this member"
+  },
+  "8KQdzOyQ3b": {
+    "defaultMessage": "Remove access?",
+    "description": "Remove grant confirmation title"
+  },
+  "9kRiV5fbSt": {
+    "defaultMessage": "Email",
+    "description": "Email field label"
+  },
+  "AJI6xGYqsA": {
+    "defaultMessage": "People",
+    "description": "Project settings People section title"
+  },
+  "B8UieV2icn": {
+    "defaultMessage": "Share with",
+    "description": "Label for team or person choice"
+  },
+  "Byg1N8lWxX": {
+    "defaultMessage": "Edit",
+    "description": "Edit grant button"
+  },
+  "Cg5t+6gTPd": {
+    "defaultMessage": "shared a project",
+    "description": "Activity log action for project shared"
+  },
+  "Cx3xOTkymA": {
+    "defaultMessage": "Team",
+    "description": "Badge for a team grant"
+  },
+  "D5fF6kcZjg": {
+    "defaultMessage": "{name} will no longer see this project, unless their team owns it.",
+    "description": "Remove grant confirmation description"
+  },
+  "EIacs18WvM": {
+    "defaultMessage": "Project Access Removed",
+    "description": "Activity log event type label for project access removed"
+  },
+  "EWXgktX4Dj": {
+    "defaultMessage": "People",
+    "description": "Project settings nav item for who can work on the project"
+  },
+  "EXgA9eeaKG": {
+    "defaultMessage": "Person",
+    "description": "Badge for a person grant"
+  },
+  "EiFSUiTyuY": {
+    "defaultMessage": "They get an email to join the workspace and see only the tasks you give them.",
+    "description": "Vendor team invite dialog description"
+  },
+  "FWhZdgATfa": {
+    "defaultMessage": "Role on this project",
+    "description": "Grant role select label"
+  },
+  "HkWCFt44Y1": {
+    "defaultMessage": "A team",
+    "description": "Choice: share with a team"
+  },
+  "HnA3yDs6nZ": {
+    "defaultMessage": "Share project",
+    "description": "Dialog title when adding a grant"
+  },
+  "IQixzKZ9+D": {
+    "defaultMessage": "Could not send the invitation.",
+    "description": "Error inviting someone to the vendor team"
+  },
+  "Kb4T3HuWHM": {
+    "defaultMessage": "Translates and approves in their languages.",
+    "description": "Grant role reviewer description"
+  },
+  "LN9vr2T97n": {
+    "defaultMessage": "Invite the translators and reviewers who work for you. Each person you invite uses one of the workspace's seats, and sees only the tasks given to them.",
+    "description": "Description on the My team page"
+  },
+  "M5uAv1LKH7": {
+    "defaultMessage": "Languages",
+    "description": "Grant languages field label"
+  },
+  "MQVQdLLhAD": {
+    "defaultMessage": "Project Shared",
+    "description": "Activity log event type label for project shared"
+  },
+  "MStlOjj0Kq": {
+    "defaultMessage": "Reviewers can also approve translations in their tasks.",
+    "description": "Hint under the vendor team role field"
+  },
+  "MT1VT7PG2a": {
+    "defaultMessage": "My Team",
+    "description": "Document title for a vendor team manager's page for their team's people"
+  },
+  "MT2VT8PH3b": {
+    "defaultMessage": "The people in your team.",
+    "description": "Document description for a vendor team manager's team page"
+  },
+  "MnKPIBoR66": {
+    "defaultMessage": "Only admins, localization managers, and managers of the owning team can change who has access.",
+    "description": "Shown when the viewer cannot manage project access"
+  },
+  "NaWdv//f/h": {
+    "defaultMessage": "All languages",
+    "description": "Shown when a project is shared with a team for every language"
+  },
+  "OhuyLfINMz": {
+    "defaultMessage": "Choose…",
+    "description": "Select placeholder"
+  },
+  "Ox3jQnBJvI": {
+    "defaultMessage": "Their workspace role still applies: a translator shared as a reviewer cannot approve.",
+    "description": "Hint under the grant role select"
+  },
+  "P49IPz6KqS": {
+    "defaultMessage": "Translator",
+    "description": "Grant role translator"
+  },
+  "PBC5y731D+": {
+    "defaultMessage": "Everyone in this team works on every language with their workspace role.",
+    "description": "Hint under the owning team"
+  },
+  "SsDDBXx9e6": {
+    "defaultMessage": "Manager",
+    "description": "Badge for a vendor team manager"
+  },
+  "TPympW5p66": {
+    "defaultMessage": "People in this team also work on these projects, in the languages shown.",
+    "description": "Description for projects shared with a team"
+  },
+  "TpfLWBy/xM": {
+    "defaultMessage": "My Team",
+    "description": "Sidebar link for a vendor team's manager to manage the people in their team"
+  },
+  "U75FV1Jrsm": {
+    "defaultMessage": "Invitation sent",
+    "description": "Toast after inviting someone to the vendor team"
+  },
+  "UBZciCxCWY": {
+    "defaultMessage": "Manager",
+    "description": "Grant role manager"
+  },
+  "UFttJ9xX0p": {
+    "defaultMessage": "Remove {name}?",
+    "description": "Confirm removing someone from the vendor team"
+  },
+  "UJICuo8Z1/": {
+    "defaultMessage": "Access saved",
+    "description": "Toast after saving a grant"
+  },
+  "VDU+viYDd5": {
+    "defaultMessage": "Removed from your team",
+    "description": "Toast after removing someone from the vendor team"
+  },
+  "WNvARs52pt": {
+    "defaultMessage": "Reviewer",
+    "description": "Vendor team role reviewer"
+  },
+  "YEKSkQupAm": {
+    "defaultMessage": "Show",
+    "description": "Button in the Last active column header that loads when each member was last active"
+  },
+  "Z3yaJRIn/0": {
+    "defaultMessage": "Invite person",
+    "description": "Button to invite someone into the vendor team"
+  },
+  "ZOL2LsWQQT": {
+    "defaultMessage": "Show when each member was last active",
+    "description": "Accessible name of the button that loads the Last active column on the Members page"
+  },
+  "ZYC75hT62S": {
+    "defaultMessage": "Projects shared with this team",
+    "description": "Heading for projects shared with a team through project access"
+  },
+  "ZiQG60+7ow": {
+    "defaultMessage": "Could not load who has access.",
+    "description": "Error loading project access grants"
+  },
+  "ayfn8egIWN": {
+    "defaultMessage": "Viewer",
+    "description": "Grant role viewer"
+  },
+  "bQj6fnCeNw": {
+    "defaultMessage": "No recent activity",
+    "description": "Shown in the Last active column for a member with no activity in the last 180 days"
+  },
+  "dW6EpKwwdg": {
+    "defaultMessage": "All languages",
+    "description": "Grant covers every project language"
+  },
+  "djB6a5xdYK": {
+    "defaultMessage": "Reviewer",
+    "description": "Grant role reviewer"
+  },
+  "g7BcvVN+bZ": {
+    "defaultMessage": "Share project",
+    "description": "Button to add a project access grant"
+  },
+  "gYYIf4WakI": {
+    "defaultMessage": "Remove",
+    "description": "Remove grant button"
+  },
+  "gtAwiMugZi": {
+    "defaultMessage": "Leave all unticked for every language, including ones added later.",
+    "description": "Hint under grant languages"
+  },
+  "hM8Whu7T/h": {
+    "defaultMessage": "Access removed",
+    "description": "Toast after removing a grant"
+  },
+  "hZxNUdCgFB": {
+    "defaultMessage": "Also changes the project's files, jobs and settings.",
+    "description": "Grant role manager description"
+  },
+  "i2RUaAERH9": {
+    "defaultMessage": "removed project access",
+    "description": "Activity log action for project access removed"
+  },
+  "k7izkgssTZ": {
+    "defaultMessage": "Translator",
+    "description": "Vendor team role translator"
+  },
+  "ksMDdmtgxe": {
+    "defaultMessage": "Could not load your team.",
+    "description": "Error loading the vendor team"
+  },
+  "l3xY2NaITF": {
+    "defaultMessage": "Edit access",
+    "description": "Dialog title when editing a grant"
+  },
+  "nAzDJsPk7/": {
+    "defaultMessage": "Remove",
+    "description": "Button to remove someone from the vendor team"
+  },
+  "ofu/bfVYHK": {
+    "defaultMessage": "Not shared beyond the owning team.",
+    "description": "Empty state for project access grants"
+  },
+  "olFxvdB6Fv": {
+    "defaultMessage": "Send invitation",
+    "description": "Send invitation button"
+  },
+  "puWwiiaT3Y": {
+    "defaultMessage": "Invite to your team",
+    "description": "Vendor team invite dialog title"
+  },
+  "qhg28Cet9W": {
+    "defaultMessage": "My team",
+    "description": "Label above a vendor team's name on the My team page"
+  },
+  "qwtE7VqLlY": {
+    "defaultMessage": "Shared with",
+    "description": "Heading for the list of project access grants"
+  },
+  "qz9XeGmw0N": {
+    "defaultMessage": "Cancel",
+    "description": "Cancel button"
+  },
+  "rjVZLrU4lB": {
+    "defaultMessage": "Owning team",
+    "description": "Label for the team that owns the project"
+  },
+  "s6q+q9Jf60": {
+    "defaultMessage": "Project Access Changed",
+    "description": "Activity log event type label for project access changed"
+  },
+  "sKx/RVKpJK": {
+    "defaultMessage": "You",
+    "description": "Badge for the current user"
+  },
+  "tEPS75ibUx": {
+    "defaultMessage": "A person",
+    "description": "Choice: share with a person"
+  },
+  "tuEkMjFcSy": {
+    "defaultMessage": "Last active",
+    "description": "Column header for when a workspace member last did something in the workspace"
+  },
+  "uFCRM6KHca": {
+    "defaultMessage": "The owning team works on the whole project. Share it with other teams or people for some languages, with a role that can only lower what their workspace role allows.",
+    "description": "Project settings People section description"
+  },
+  "uHS73niAWo": {
+    "defaultMessage": "Role",
+    "description": "Role field label"
+  },
+  "vBXR78ZrhG": {
+    "defaultMessage": "Couldn't load",
+    "description": "Shown in the Last active column header when loading last activity failed"
+  },
+  "w3l+3BkQmG": {
+    "defaultMessage": "changed project access",
+    "description": "Activity log action for project access changed"
+  },
+  "wEdpL2pbCG": {
+    "defaultMessage": "Person",
+    "description": "Person select label"
+  },
+  "wd1iJ3jhmL": {
+    "defaultMessage": "Other role",
+    "description": "Shown for a workspace role a vendor manager cannot give"
+  },
+  "wkszhCK+cz": {
+    "defaultMessage": "Sees the project and its strings.",
+    "description": "Grant role viewer description"
+  },
+  "yHGK9U2Fsk": {
+    "defaultMessage": "Team",
+    "description": "Team select label"
+  },
+  "zZIWeNHkBv": {
+    "defaultMessage": "Save",
+    "description": "Save grant button"
+  },
+  "ziQlX3RedO": {
+    "defaultMessage": "Translates in their languages.",
+    "description": "Grant role translator description"
   }
 }

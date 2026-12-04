@@ -461,6 +461,7 @@ func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issue
                   and t.organization_id = $1
                   and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
             )
+            or `+projectGrantAccessSQL("p.id", "m.user_id", "$1")+`
           )
         order by u.email asc`, actor.organizationID, project.ID)
 	if err != nil {

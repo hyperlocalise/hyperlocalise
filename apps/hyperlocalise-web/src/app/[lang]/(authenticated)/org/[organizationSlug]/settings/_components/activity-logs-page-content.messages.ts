@@ -1296,6 +1296,36 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "YwwsEozv5N",
     description: "Activity log action for team member removed",
   },
+  projectAccessGrantedEventType: {
+    defaultMessage: "Project Shared",
+    id: "MQVQdLLhAD",
+    description: "Activity log event type label for project shared",
+  },
+  projectAccessGrantedAction: {
+    defaultMessage: "shared a project",
+    id: "Cg5t+6gTPd",
+    description: "Activity log action for project shared",
+  },
+  projectAccessUpdatedEventType: {
+    defaultMessage: "Project Access Changed",
+    id: "s6q+q9Jf60",
+    description: "Activity log event type label for project access changed",
+  },
+  projectAccessUpdatedAction: {
+    defaultMessage: "changed project access",
+    id: "w3l+3BkQmG",
+    description: "Activity log action for project access changed",
+  },
+  projectAccessRevokedEventType: {
+    defaultMessage: "Project Access Removed",
+    id: "EIacs18WvM",
+    description: "Activity log event type label for project access removed",
+  },
+  projectAccessRevokedAction: {
+    defaultMessage: "removed project access",
+    id: "i2RUaAERH9",
+    description: "Activity log action for project access removed",
+  },
   dictionaryProjectDetachedEventType: {
     defaultMessage: "Dictionary Detached",
     id: "lV2azDaFhc",

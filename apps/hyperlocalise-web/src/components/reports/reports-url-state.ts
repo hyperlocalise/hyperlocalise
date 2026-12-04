@@ -176,6 +176,8 @@ export type ReportsUrlState = {
   /** The tasks a cost estimate is for. */
   jobIds: string[];
   targetLocale: string | null;
+  /** One person's work, for Contributors: their user id (Members → View contributions). */
+  person: string | null;
   step: ReportStep;
   unit: ReportUnit;
   mode: (typeof WORD_COUNT_MODES)[number];
@@ -202,6 +204,7 @@ export const DEFAULT_REPORTS_STATE: ReportsUrlState = {
   jobId: null,
   jobIds: [],
   targetLocale: null,
+  person: null,
   step: "translation",
   unit: "words",
   mode: "arrived",
@@ -244,6 +247,7 @@ export function parseReportsSearchParams(params: URLSearchParams): ReportsUrlSta
       .filter((id) => id.length > 0 && id.length <= 200)
       .slice(0, MAX_ESTIMATE_TASKS),
     targetLocale: text(params.get("language"), 35),
+    person: parsePerson(params.get("person")),
     step: allowed(params.get("step"), REPORT_STEPS, DEFAULT_REPORTS_STATE.step),
     unit: allowed(params.get("unit"), REPORT_UNITS, DEFAULT_REPORTS_STATE.unit),
     mode: allowed(params.get("mode"), WORD_COUNT_MODES, DEFAULT_REPORTS_STATE.mode),
@@ -254,6 +258,13 @@ export function parseReportsSearchParams(params: URLSearchParams): ReportsUrlSta
     rateCard: text(params.get("card"), 100),
     ...parseAiParams(params),
   };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parsePerson(value: string | null): string | null {
+  const trimmed = value?.trim();
+  return trimmed && UUID.test(trimmed) ? trimmed.toLowerCase() : null;
 }
 
 function parseAiParams(params: URLSearchParams) {
@@ -288,6 +299,7 @@ export function buildReportsSearchParams(state: ReportsUrlState): URLSearchParam
   put("task", state.jobId);
   if (state.jobIds.length) params.set("tasks", state.jobIds.join(","));
   put("language", state.targetLocale);
+  put("person", state.person);
   put("step", state.step, DEFAULT_REPORTS_STATE.step);
   put("unit", state.unit, DEFAULT_REPORTS_STATE.unit);
   put("mode", state.mode, DEFAULT_REPORTS_STATE.mode);

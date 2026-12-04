@@ -24,6 +24,7 @@ import {
 } from "@/lib/providers/credentials/tms-user-connection";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { switchableWorkspaces } from "@/lib/workos/switchable-workspaces";
+import { isVendorTeamManager } from "@/lib/workos/vendor-membership";
 import { OrgTmsQueryProvider } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/org-tms-query-provider";
 import type { ActiveTmsProviderConnection } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider";
 
@@ -47,9 +48,14 @@ export async function AppShell({
     auth.sessionUser.email;
 
   if (isInVendorTeam(auth)) {
+    const isVendorManager = await isVendorTeamManager({
+      organizationId: auth.activeOrganization.localOrganizationId,
+      userId: auth.user.localUserId,
+    });
     return (
       <VendorShellClient
         activeOrganization={{ name: auth.activeOrganization.name, slug: activeOrganizationSlug }}
+        isVendorManager={isVendorManager}
         isOnlyWorkspace={switchableWorkspaces(auth.organizations).length <= 1}
         user={{
           id: auth.user.localUserId,

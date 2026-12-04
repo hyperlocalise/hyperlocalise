@@ -22,6 +22,7 @@ export type ProjectSettingsNavItemId =
   | "general"
   | "style-guide"
   | "locales"
+  | "people"
   | "issue-templates"
   | "issue-columns"
   | "content-editor"
@@ -35,7 +36,7 @@ const PROJECT_SETTINGS_NAV_GROUPS: {
   id: ProjectSettingsNavGroupId;
   items: ProjectSettingsNavItemId[];
 }[] = [
-  { id: "project", items: ["general", "style-guide", "locales"] },
+  { id: "project", items: ["general", "style-guide", "locales", "people"] },
   { id: "workflow", items: ["issue-templates", "issue-columns", "content-editor"] },
   { id: "developer", items: ["sync", "cli", "cdn"] },
 ];
@@ -50,6 +51,7 @@ const itemMessages = {
   general: messages.general,
   "style-guide": messages.styleGuide,
   locales: messages.locales,
+  people: messages.people,
   "issue-templates": messages.issueTemplates,
   "issue-columns": messages.issueColumns,
   "content-editor": messages.contentEditor,

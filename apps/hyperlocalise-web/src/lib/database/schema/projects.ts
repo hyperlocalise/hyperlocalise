@@ -24,7 +24,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { externalTmsProviderKindEnum, projectSourceEnum } from "./enums";
+import { externalTmsProviderKindEnum, projectGrantRoleEnum, projectSourceEnum } from "./enums";
 import { organizations, teams, users } from "./organizations";
 import { organizationExternalTmsProviderCredentials } from "./providers";
 
@@ -183,6 +183,51 @@ export const projects = pgTable(
     check(
       "projects_approved_translations_on_source_change_check",
       sql`${table.approvedTranslationsOnSourceChange} in ('stay_approved', 'needs_review')`,
+    ),
+  ],
+);
+
+/**
+ * Shares a project with a team or one person beyond its owning team, with a role and the
+ * languages it covers. An empty `locales` list means every target language of the project. A
+ * grant only narrows what the person's workspace role allows; see
+ * `lib/projects/access/project-grant-policy.ts`. Vendor teams are never given a grant.
+ */
+export const projectAccessGrants = pgTable(
+  "project_access_grants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    // Exactly one of team or user.
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    role: projectGrantRoleEnum("role").notNull().default("translator"),
+    locales: text("locales")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("project_access_grants_project_team_key").on(table.projectId, table.teamId),
+    uniqueIndex("project_access_grants_project_user_key").on(table.projectId, table.userId),
+    index("idx_project_access_grants_org_team").on(table.organizationId, table.teamId),
+    index("idx_project_access_grants_org_user").on(table.organizationId, table.userId),
+    check(
+      "project_access_grants_single_principal",
+      sql`num_nonnulls(${table.teamId}, ${table.userId}) = 1`,
     ),
   ],
 );

@@ -271,7 +271,18 @@ func jobIDParam(raw string) (string, bool) {
 
 // requireAccessibleNativeProject restricts access to native projects,
 // excluding encoded provider IDs and external_tms provider projects.
+// requireReadableNativeProject is requireAccessibleNativeProject that also opens to project
+// access grants (project-access.go). What a grant-only person may change is checked where it
+// is changed: the project action runner in the web app for workflow actions.
+func (api *projectAPI) requireReadableNativeProject(ctx context.Context, actor projectActor, projectID string) error {
+	return api.requireNativeProjectWith(ctx, actor, projectID, formatProjectReadAccessSQL(3, 4, 2))
+}
+
 func (api *projectAPI) requireAccessibleNativeProject(ctx context.Context, actor projectActor, projectID string) error {
+	return api.requireNativeProjectWith(ctx, actor, projectID, formatQaProjectTeamAccessSQL(3, 4, 2))
+}
+
+func (api *projectAPI) requireNativeProjectWith(ctx context.Context, actor projectActor, projectID, accessSQL string) error {
 	if strings.HasPrefix(projectID, "ext:") {
 		return projectNotFound()
 	}
@@ -280,7 +291,7 @@ func (api *projectAPI) requireAccessibleNativeProject(ctx context.Context, actor
         select exists(
             select 1 from projects p
             where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-                and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+                and `+accessSQL+`
         )`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&exists); err != nil {
@@ -298,7 +309,7 @@ func (api *projectAPI) projectJobParams(r *http.Request, actor projectActor) (pr
 	if !projectOK || !jobOK {
 		return "", "", projectJobNotFound()
 	}
-	if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return "", "", err
 	}
 	return projectID, jobID, nil
@@ -477,7 +488,7 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return nil, 0, err
 	}
 	args := []any{actor.organizationID, projectID}
@@ -712,6 +723,7 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
                       and t.organization_id = $1
                       and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
                 )
+                or `+projectGrantAccessSQL("p.id", "m.user_id", "$1")+`
             ))
           )
         order by u.email asc`, actor.organizationID, *projectID, fileTask)

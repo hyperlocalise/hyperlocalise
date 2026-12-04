@@ -65,6 +65,8 @@ export function MembersPageContent({
   const [removingMember, setRemovingMember] = useState<MembersListMember | null>(null);
   const [editingMember, setEditingMember] = useState<MembersListMember | null>(null);
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
+  // Last active reads the activity log, so it loads only when someone asks for it.
+  const [showLastActive, setShowLastActive] = useState(false);
 
   const teamsQuery = useQuery({
     queryKey: teamsQueryKey(organizationSlug),
@@ -87,6 +89,13 @@ export function MembersPageContent({
 
   const pageState = resolveMembersPageState(membersQuery.data, intl);
   const { members, assignableRoles, canInvite } = pageState;
+
+  const lastActiveQuery = useQuery({
+    queryKey: [...membersQueryKey(organizationSlug), "last-active"],
+    queryFn: async () => (await goSvcClient.member.lastActive(organizationSlug)).lastActive,
+    enabled: showLastActive && canInvite,
+    staleTime: 60_000,
+  });
   const inviteTeams = teamsQuery.data ?? [];
   const defaultInviteTeamId = resolveDefaultTeamId(inviteTeams);
   const inviteRequiresTeam = !hasCapability(inviteRole, "teams:write");
@@ -219,6 +228,24 @@ export function MembersPageContent({
         members={members}
         assignableRoles={assignableRoles}
         canInvite={canInvite}
+        lastActive={
+          canInvite
+            ? {
+                status: !showLastActive
+                  ? "hidden"
+                  : lastActiveQuery.isError
+                    ? "error"
+                    : lastActiveQuery.data
+                      ? "loaded"
+                      : "loading",
+                byWorkosUserId: lastActiveQuery.data ?? {},
+                onShow: () => {
+                  setShowLastActive(true);
+                  if (lastActiveQuery.isError) void lastActiveQuery.refetch();
+                },
+              }
+            : null
+        }
         isLoading={membersQuery.isLoading}
         loadError={
           membersQuery.isError
