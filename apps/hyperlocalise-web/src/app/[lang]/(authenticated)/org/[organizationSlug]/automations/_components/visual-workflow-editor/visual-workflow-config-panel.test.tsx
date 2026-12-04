@@ -44,6 +44,13 @@ const resourceOptionsMock = vi.hoisted(() => ({
   }[],
 }));
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: { project: { files: async () => ({ files: [] }) } },
+    loading: false,
+  }),
+}));
+
 vi.mock("./visual-workflow-resource-options", () => ({
   useVisualWorkflowResourceOptions: () => ({
     projects:

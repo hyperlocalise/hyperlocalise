@@ -12,14 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { CheckCircleIcon, MinusCircleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import {
+  CheckCircleIcon,
+  FolderOpenIcon,
+  MinusCircleIcon,
+  PlusIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import {
   MAX_SOURCE_PATH_PATTERNS,
@@ -28,7 +35,21 @@ import {
   type SourcePathMatchSyntax,
   type SourcePathPatternError,
 } from "@/lib/visual-workflows/dispatch/source-path-filter";
+import {
+  mergeSourcePathPicks,
+  sourcePathPatternToPick,
+} from "@/lib/visual-workflows/editor/source-path-picks";
 import type { VisualWorkflowSourceUploadTriggerConfig } from "@/lib/visual-workflows/schema/types";
+
+import {
+  SourceUploadFilePickerDialog,
+  type SourceUploadPickerProject,
+} from "./source-upload-file-picker-dialog";
+import {
+  SOURCE_UPLOAD_FILE_LIMIT,
+  useSourceUploadProjectPaths,
+  type SourceUploadProjectFiles,
+} from "./source-upload-project-files";
 
 import { sourceUploadTriggerFieldsMessages as messages } from "./source-upload-trigger-fields.messages";
 
@@ -36,6 +57,8 @@ const EXAMPLES: Record<SourcePathMatchSyntax, readonly string[]> = {
   glob: ["**/*.json", "locales/en/**", "*.{md,mdx}", "docs/**/*.md"],
   regex: ["^locales/en/.*\\.json$", "\\.(md|mdx)$", "^content/(blog|docs)/"],
 };
+
+const MATCH_EXAMPLE_COUNT = 5;
 
 const PATTERN_ERROR_MESSAGES: Record<SourcePathPatternError, MessageDescriptor> = {
   empty: messages.patternEmpty,
@@ -46,17 +69,25 @@ const PATTERN_ERROR_MESSAGES: Record<SourcePathPatternError, MessageDescriptor> 
 
 /**
  * Which uploads start a Source upload workflow: new files or updates too, and which paths. The
- * "Try a path" box runs the same matcher as the dispatcher, so what it shows is what runs.
+ * "Try a path" box and the match count run the same matcher as the dispatcher, so what they show is
+ * what runs. With `projectFiles`, people can also browse a project and check files and folders.
  */
 export function SourceUploadTriggerFields({
   config,
   onChangeConfig,
+  projects = [],
+  projectFiles,
 }: {
   config: VisualWorkflowSourceUploadTriggerConfig;
   onChangeConfig: (config: VisualWorkflowSourceUploadTriggerConfig) => void;
+  /** Projects the picker can browse. */
+  projects?: readonly SourceUploadPickerProject[];
+  /** Lists a project's files; without it there is no picker and no match count. */
+  projectFiles?: SourceUploadProjectFiles;
 }) {
   const intl = useIntl();
   const [testPath, setTestPath] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const syntax = config.pathSyntax ?? "glob";
   const patterns = config.pathPatterns ?? [];
   const usablePatterns = patterns.filter((pattern) => !sourcePathPatternError(pattern, syntax));
@@ -74,6 +105,11 @@ export function SourceUploadTriggerFields({
         : [...patterns, pattern],
     );
   };
+
+  const handWrittenCount = patterns.filter(
+    (pattern) => pattern.trim() && !sourcePathPatternToPick(pattern),
+  ).length;
+  const canBrowse = Boolean(projectFiles) && syntax === "glob";
 
   const trimmedTestPath = testPath.trim();
   const testMatches = sourcePathMatches(trimmedTestPath, { syntax, patterns });
@@ -179,6 +215,12 @@ export function SourceUploadTriggerFields({
         )}
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {canBrowse ? (
+            <Button type="button" variant="outline" size="xs" onClick={() => setPickerOpen(true)}>
+              <FolderOpenIcon aria-hidden data-icon="inline-start" />
+              <FormattedMessage {...messages.browseFiles} />
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -211,7 +253,39 @@ export function SourceUploadTriggerFields({
         <p className="text-xs text-muted-foreground">
           <FormattedMessage {...(syntax === "glob" ? messages.globHint : messages.regexHint)} />
         </p>
+
+        {projectFiles && usablePatterns.length > 0 ? (
+          <ProjectMatchSummary
+            projectFiles={projectFiles}
+            projectId={config.projectId}
+            projectName={projects.find((project) => project.id === config.projectId)?.name}
+            syntax={syntax}
+            patterns={usablePatterns}
+          />
+        ) : null}
       </fieldset>
+
+      {canBrowse && projectFiles ? (
+        <SourceUploadFilePickerDialog
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          projects={projects}
+          initialProjectId={config.projectId}
+          patterns={patterns}
+          maxPicks={MAX_SOURCE_PATH_PATTERNS - handWrittenCount}
+          projectFiles={projectFiles}
+          onConfirm={({ projectId, picks }) => {
+            const next = mergeSourcePathPicks(patterns, picks);
+            onChangeConfig({
+              ...config,
+              projectId,
+              pathSyntax: undefined,
+              pathPatterns: next.length > 0 ? next : undefined,
+            });
+            setPickerOpen(false);
+          }}
+        />
+      ) : null}
 
       {usablePatterns.length > 0 ? (
         <div className="grid gap-1.5">
@@ -249,6 +323,87 @@ export function SourceUploadTriggerFields({
           </p>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** How many of the project's current files the filter lets through, with a few of them. */
+function ProjectMatchSummary({
+  projectFiles,
+  projectId,
+  projectName,
+  syntax,
+  patterns,
+}: {
+  projectFiles: SourceUploadProjectFiles;
+  projectId: string | undefined;
+  projectName: string | undefined;
+  syntax: SourcePathMatchSyntax;
+  patterns: readonly string[];
+}) {
+  const filesQuery = useSourceUploadProjectPaths(projectFiles, projectId);
+  const paths = filesQuery.data;
+  const matched = useMemo(
+    () => (paths ?? []).filter((path) => sourcePathMatches(path, { syntax, patterns })),
+    [paths, syntax, patterns],
+  );
+
+  if (!projectId) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        <FormattedMessage {...messages.matchPickProject} />
+      </p>
+    );
+  }
+  if (filesQuery.isPending) {
+    return (
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Spinner className="size-3" />
+        <FormattedMessage {...messages.matchLoading} />
+      </p>
+    );
+  }
+  if (filesQuery.isError || !paths) return null;
+
+  const truncated = paths.length >= SOURCE_UPLOAD_FILE_LIMIT;
+  const examples = matched.slice(0, MATCH_EXAMPLE_COUNT);
+  return (
+    <div
+      aria-live="polite"
+      className="grid gap-1.5 rounded-md border border-border bg-muted/40 px-3 py-2"
+    >
+      <p
+        className={cn(
+          "text-xs font-medium",
+          matched.length > 0 ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        <FormattedMessage
+          {...(truncated ? messages.matchCountTruncated : messages.matchCount)}
+          values={{ matched: matched.length, total: paths.length, project: projectName ?? "" }}
+        />
+      </p>
+      {examples.length > 0 ? (
+        <ul className="grid gap-0.5">
+          {examples.map((path) => (
+            <li key={path} className="truncate font-mono text-xs text-muted-foreground">
+              {path}
+            </li>
+          ))}
+          {matched.length > examples.length ? (
+            <li className="text-xs text-muted-foreground">
+              <FormattedMessage
+                {...messages.matchMore}
+                values={{ count: matched.length - examples.length }}
+              />
+            </li>
+          ) : null}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.matchNone} />
+        </p>
+      )}
     </div>
   );
 }

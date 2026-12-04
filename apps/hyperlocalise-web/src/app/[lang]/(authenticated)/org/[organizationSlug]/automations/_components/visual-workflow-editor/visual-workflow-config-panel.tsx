@@ -13,8 +13,10 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { WorkflowCredentialField } from "./workflow-credential-field";
 import { WorkflowDataPanel } from "./workflow-data-panel";
@@ -22,10 +24,12 @@ import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-f
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
 import { ConcatenateConfig, TextTemplateConfig } from "./visual-workflow-text-config";
 import { SourceUploadTriggerFields } from "./source-upload-trigger-fields";
+import { goSvcSourceUploadProjectFiles } from "./source-upload-project-files";
 import type {
   WorkflowBinding,
   WorkflowNodeContract,
   VisualWorkflowRfEdge,
+  VisualWorkflowSourceUploadTriggerConfig,
 } from "@/lib/visual-workflows/schema/types";
 import {
   ArrowsClockwiseIcon,
@@ -2836,9 +2840,11 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {config.kind === "trigger.source_upload" ? (
-          <SourceUploadTriggerFields
+          <SourceUploadTriggerSettings
             key={node.id}
             config={config}
+            organizationSlug={organizationSlug}
+            projects={resources.projects}
             onChangeConfig={onChangeConfig}
           />
         ) : null}
@@ -5387,6 +5393,38 @@ function TranslationModelField({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** Source uploads only happen in native projects, so the picker browses those. */
+function SourceUploadTriggerSettings({
+  config,
+  organizationSlug,
+  projects,
+  onChangeConfig,
+}: {
+  config: VisualWorkflowSourceUploadTriggerConfig;
+  organizationSlug?: string;
+  projects: readonly VisualWorkflowProjectOption[];
+  onChangeConfig: (config: VisualWorkflowSourceUploadTriggerConfig) => void;
+}) {
+  const { client: goSvcClient } = useGoSvcClient();
+  const projectFiles = useMemo(
+    () =>
+      organizationSlug ? goSvcSourceUploadProjectFiles(goSvcClient, organizationSlug) : undefined,
+    [goSvcClient, organizationSlug],
+  );
+  const nativeProjects = useMemo(
+    () => projects.filter((project) => project.source !== "external_tms"),
+    [projects],
+  );
+  return (
+    <SourceUploadTriggerFields
+      config={config}
+      onChangeConfig={onChangeConfig}
+      projects={nativeProjects}
+      projectFiles={projectFiles}
+    />
   );
 }
 

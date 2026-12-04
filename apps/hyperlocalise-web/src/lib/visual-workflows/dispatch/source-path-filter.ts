@@ -40,11 +40,12 @@ function escapeRegExp(character: string): string {
 /**
  * Glob syntax: `*` matches within one folder, `**` across folders, `?` one character, `{a,b}`
  * either, and `[abc]` a character from the set. A pattern without a `/` matches the file name in
- * any folder, as `*.json` does in `.gitignore`.
+ * any folder, as `*.json` does in `.gitignore`; a leading `/` pins it to the top level instead.
  */
 export function sourcePathGlobToRegExp(pattern: string): RegExp {
+  const rooted = pattern.trim().replaceAll("\\", "/").startsWith("/");
   const trimmed = normalizePath(pattern.trim());
-  const anyFolder = !trimmed.includes("/");
+  const anyFolder = !rooted && !trimmed.includes("/");
   let source = "";
   let braceDepth = 0;
 
