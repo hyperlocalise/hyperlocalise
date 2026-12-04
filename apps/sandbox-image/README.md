@@ -22,7 +22,7 @@ passwordless sudo), with:
 | Tool | Version source |
 |------|----------------|
 | Node.js + npm + pnpm 11 | pinned (`NODE_VERSION`, currently **24.23.0**) |
-| ripgrep (`rg`) | pinned (`RIPGREP_VERSION`; apt + GitHub release fallback) |
+| ripgrep (`rg`) | pinned (`RIPGREP_VERSION`; GitHub release, static musl build) |
 | Volta | `/vercel/.volta` (`VOLTA_VERSION` optional pin) |
 | hyperlocalise CLI (`hl`) | pinned (`HYPERLOCALISE_VERSION`, currently **1.15.1**) |
 | Playwright + Chromium | pinned (`PLAYWRIGHT_VERSION`), under `/tmp/hyperlocalise-browser-runtime` |
@@ -38,7 +38,7 @@ Keep those `ARG`s aligned with
 The build context is **this directory**, so
 `vercel vcr build docker apps/sandbox-image` can `COPY` the dictionary fetch
 files. A first stage runs [`fetch-dictionaries.sh`](fetch-dictionaries.sh), a
-copy of the script [`Dockerfile.vercel`](../../Dockerfile.vercel) uses for
+copy of the script [`Dockerfile.ecs`](../go-svc/Dockerfile.ecs) uses for
 `go-svc`. Keep that copy and [`DICTIONARIES.md`](DICTIONARIES.md) identical to
 [`apps/go-svc/build/fetch-dictionaries.sh`](../go-svc/build/fetch-dictionaries.sh)
 and [`internal/i18n/spellcheck/DICTIONARIES.md`](../../internal/i18n/spellcheck/DICTIONARIES.md).
