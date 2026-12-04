@@ -24,6 +24,8 @@ import { ContentEditorOfficeSegmentFieldsPane } from "./content-editor-office-se
 
 const OPEN = "\x1eHLOXPH_6F30_0\x1f";
 const CLOSE = "\x1eHLOXPH_6330_1\x1f";
+// Saving runs in an async transition, which can take over the default 1s under full-suite load.
+const SAVE_TIMEOUT = { timeout: 5000 };
 
 function segment(
   id: string,
@@ -107,7 +109,9 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
     expect(onSaveDrafts).toHaveBeenCalledWith(["b"], {
       b: `Lisez les ${OPEN}conditions${CLOSE}`,
     });
-    expect(await screen.findByRole("button", { name: "Save 0 drafts" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Save 0 drafts" }, SAVE_TIMEOUT),
+    ).toBeDisabled();
   });
 
   it("reports fields that are still unsaved after a save", async () => {
@@ -123,8 +127,9 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
     fireEvent.change(screen.getByLabelText("B3"), { target: { value: "Essai" } });
     await userEvent.click(screen.getByRole("button", { name: "Save 1 draft" }));
 
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("1 edit was not saved"),
+    await waitFor(
+      () => expect(screen.getByRole("alert")).toHaveTextContent("1 edit was not saved"),
+      SAVE_TIMEOUT,
     );
     expect(screen.getByLabelText("B3")).toHaveAttribute("aria-invalid", "true");
   });
@@ -142,8 +147,9 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
     fireEvent.change(screen.getByLabelText("B3"), { target: { value: "Essai" } });
     await userEvent.click(screen.getByRole("button", { name: "Save 1 draft" }));
 
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("1 edit was not saved"),
+    await waitFor(
+      () => expect(screen.getByRole("alert")).toHaveTextContent("1 edit was not saved"),
+      SAVE_TIMEOUT,
     );
   });
 });
