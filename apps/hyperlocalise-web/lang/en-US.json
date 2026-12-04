@@ -17059,10 +17059,6 @@
     "defaultMessage": "Bring enterprise TMS structure into the same workspace where agents, reviewers, and launch owners coordinate work.",
     "description": "Phrase integration marketing overview paragraph"
   },
-  "GTuqE3OpBf": {
-    "defaultMessage": "* matches within a folder, ** across folders, and '{a,b}' either one. A pattern without a / matches the file name in any folder.",
-    "description": "How glob patterns work, under the Source upload path filter"
-  },
   "GTw4YEIupV": {
     "defaultMessage": "Check every variant against your brand guide and approved terms.",
     "description": "marketing-localisation use case page: capabilities › items › #4 › body"
@@ -58738,5 +58734,125 @@
   "zztNzAuBoJ": {
     "defaultMessage": "Enabled",
     "description": "Screen reader label for the repository enabled checkbox column"
+  },
+  "hWq1RM2jda": {
+    "defaultMessage": "* matches within a folder, ** across folders, and '{a,b}' either one. A pattern without a / matches the file name in any folder; start with / to match only at the top level.",
+    "description": "How glob patterns work, under the Source upload path filter"
+  },
+  "R/9R5b/ZZ2": {
+    "defaultMessage": "Browse files",
+    "description": "Button that opens a picker to check files and folders for the Source upload filter"
+  },
+  "HibnIUGWYj": {
+    "defaultMessage": "Choose a project to see which of its files match.",
+    "description": "Shown under the Source upload filter while the trigger watches every project"
+  },
+  "80LemXlMHP": {
+    "defaultMessage": "Checking the project's files…",
+    "description": "Shown while the Source upload filter counts matching files"
+  },
+  "ptWDUYiyZU": {
+    "defaultMessage": "{matched, plural, one {# of {total, number} files} other {# of {total, number} files}} in {project} match",
+    "description": "How many of the project's files the Source upload filter matches"
+  },
+  "nC/gHPFqfP": {
+    "defaultMessage": "{matched, plural, one {# of the first {total, number} files} other {# of the first {total, number} files}} in {project} match",
+    "description": "How many files match when only the first files of a large project were checked"
+  },
+  "AAaxWU5Uk9": {
+    "defaultMessage": "{count, plural, one {and # more} other {and # more}}",
+    "description": "After a few matching file paths: how many more match"
+  },
+  "5tLKbi96uA": {
+    "defaultMessage": "No current file matches. Files uploaded later can still match.",
+    "description": "Shown when the Source upload filter matches none of the project's files"
+  },
+  "BQqGJBvPzx": {
+    "defaultMessage": "Choose files and folders",
+    "description": "Title of the dialog where a person picks files and folders for a Source upload trigger"
+  },
+  "i7n9JnqK/y": {
+    "defaultMessage": "Uploads to what you check start the workflow. A checked folder also covers files added to it later.",
+    "description": "Explains the Source upload file picker"
+  },
+  "fuNmLwFWN4": {
+    "defaultMessage": "Project",
+    "description": "Label of the project to browse in the Source upload file picker"
+  },
+  "STVQxeYqgC": {
+    "defaultMessage": "Choose a project",
+    "description": "Placeholder of the project select in the Source upload file picker"
+  },
+  "9Zb6natuzg": {
+    "defaultMessage": "No projects take file uploads yet.",
+    "description": "Shown in the Source upload file picker when the workspace has no projects to browse"
+  },
+  "gjlW7Fs1qx": {
+    "defaultMessage": "Search files",
+    "description": "Accessible label of the search box in the Source upload file picker"
+  },
+  "gvzHOCSMnw": {
+    "defaultMessage": "Search files and folders",
+    "description": "Placeholder of the search box in the Source upload file picker"
+  },
+  "8+MJj5Rbk9": {
+    "defaultMessage": "Project files",
+    "description": "Accessible label of the file tree in the Source upload file picker"
+  },
+  "2Rcv0a4KGn": {
+    "defaultMessage": "Open {name}",
+    "description": "Accessible label of the button that expands a folder in the file picker"
+  },
+  "hFFchwDG5U": {
+    "defaultMessage": "Close {name}",
+    "description": "Accessible label of the button that collapses a folder in the file picker"
+  },
+  "9eTZCMtxjg": {
+    "defaultMessage": "Whole folder",
+    "description": "Shown beside a checked folder: every file in it, now and later, is included"
+  },
+  "mYz3PFUfCm": {
+    "defaultMessage": "Loading files…",
+    "description": "Shown while the Source upload file picker loads a project's files"
+  },
+  "rz9IQT3ABj": {
+    "defaultMessage": "The files did not load.",
+    "description": "Shown when the Source upload file picker cannot load a project's files"
+  },
+  "AoReSZAbEx": {
+    "defaultMessage": "Try again",
+    "description": "Button that reloads a project's files in the Source upload file picker"
+  },
+  "eLMTQabN3g": {
+    "defaultMessage": "This project has no files yet.",
+    "description": "Shown in the Source upload file picker when the project has no files"
+  },
+  "JZtX9MeY3P": {
+    "defaultMessage": "No files or folders match.",
+    "description": "Shown in the Source upload file picker when the search finds nothing"
+  },
+  "k7DcCo/Duy": {
+    "defaultMessage": "Showing the first {limit, number} files. Type a pattern for files not listed.",
+    "description": "Shown under the Source upload file picker when the project has more files than it lists"
+  },
+  "l4ofVFT2RX": {
+    "defaultMessage": "{count, plural, one {# selected} other {# selected}}",
+    "description": "Heading above the files and folders checked in the Source upload file picker"
+  },
+  "+i0FRC4xHg": {
+    "defaultMessage": "Pick at most {max, plural, one {# file or folder} other {# files and folders}}. Check a parent folder to cover several at once.",
+    "description": "Error in the Source upload file picker when too many files and folders are checked"
+  },
+  "ptaYkXkeiq": {
+    "defaultMessage": "Cancel",
+    "description": "Closes the Source upload file picker without changing the trigger"
+  },
+  "HaF581Tj/l": {
+    "defaultMessage": "Use selection",
+    "description": "Saves the checked files and folders as the Source upload trigger's filter"
+  },
+  "7IDG5PnuIa": {
+    "defaultMessage": "Remove {name}",
+    "description": "Accessible label of the button that unchecks one picked file or folder"
   }
 }

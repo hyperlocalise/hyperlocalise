@@ -11,18 +11,59 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 import type { VisualWorkflowSourceUploadTriggerConfig } from "@/lib/visual-workflows/schema/types";
 
+import type { SourceUploadProjectFiles } from "./source-upload-project-files";
 import { SourceUploadTriggerFields } from "./source-upload-trigger-fields";
 
-function Playground({ initial }: { initial: VisualWorkflowSourceUploadTriggerConfig }) {
+const PROJECTS = [
+  { id: "proj_web", name: "Web app" },
+  { id: "proj_docs", name: "Docs site" },
+];
+
+const PROJECT_PATHS: Record<string, string[]> = {
+  proj_web: [
+    "locales/en/app.json",
+    "locales/en/checkout.json",
+    "locales/en/settings/profile.json",
+    "locales/en/settings/billing.json",
+    "locales/fr/app.json",
+    "content/blog/launch.md",
+    "content/blog/pricing.mdx",
+    "README.md",
+  ],
+  proj_docs: ["docs/intro.md", "docs/guides/setup.md", "docs/guides/[beta] api.md"],
+};
+
+const storyProjectFiles: SourceUploadProjectFiles = {
+  organizationSlug: "acme",
+  load: async (projectId) => PROJECT_PATHS[projectId] ?? [],
+};
+
+function Playground({
+  initial,
+  withFiles = false,
+}: {
+  initial: VisualWorkflowSourceUploadTriggerConfig;
+  withFiles?: boolean;
+}) {
   const [config, setConfig] = useState(initial);
+  const [queryClient] = useState(() => new QueryClient());
   return (
-    <div className="w-[360px] rounded-xl border border-border bg-card p-4">
-      <SourceUploadTriggerFields config={config} onChangeConfig={setConfig} />
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <div className="w-[360px] rounded-xl border border-border bg-card p-4">
+        <SourceUploadTriggerFields
+          config={config}
+          onChangeConfig={setConfig}
+          projects={PROJECTS}
+          projectFiles={withFiles ? storyProjectFiles : undefined}
+        />
+      </div>
+    </QueryClientProvider>
   );
 }
 
@@ -54,5 +95,52 @@ export const RegexWithAnError: Story = {
       pathSyntax: "regex",
       pathPatterns: ["^locales/en/.*\\.json$", "(unclosed"],
     },
+  },
+};
+
+export const MatchCount: Story = {
+  args: {
+    withFiles: true,
+    initial: {
+      kind: "trigger.source_upload",
+      projectId: "proj_web",
+      pathPatterns: ["locales/en/**", "/README.md"],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("5 of 8 files in Web app match")).toBeInTheDocument();
+  },
+};
+
+export const BrowseFiles: Story = {
+  args: {
+    withFiles: true,
+    initial: {
+      kind: "trigger.source_upload",
+      projectId: "proj_web",
+      pathPatterns: ["*.mdx", "/README.md"],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Browse files" }));
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: "Open locales" }));
+    await userEvent.click(dialog.getByRole("checkbox", { name: "locales/en" }));
+    await expect(dialog.getByText("Whole folder")).toBeInTheDocument();
+
+    // Picks stay with their project: another project starts empty, and coming back restores them.
+    await userEvent.click(dialog.getByRole("combobox", { name: "Project" }));
+    await userEvent.click(await body.findByRole("option", { name: "Docs site" }));
+    await expect(await dialog.findByRole("checkbox", { name: "docs" })).toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: "Remove README.md" })).toBeNull();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Project" }));
+    await userEvent.click(await body.findByRole("option", { name: "Web app" }));
+    await expect(
+      await dialog.findByRole("button", { name: "Remove README.md" }),
+    ).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Remove locales/en/" })).toBeInTheDocument();
   },
 };
