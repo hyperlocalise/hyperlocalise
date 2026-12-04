@@ -70,6 +70,12 @@ export function TeamDetailPageContent({
     },
   });
 
+  const sharedProjectsQuery = useQuery({
+    queryKey: ["team-project-grants", organizationSlug, teamId],
+    queryFn: async () =>
+      (await goSvcClient.projectGrant.listForTeam(organizationSlug, teamId)).projects,
+  });
+
   const memberDirectoryQuery = useQuery({
     queryKey: memberDirectoryQueryKey(organizationSlug),
     queryFn: async () => {
@@ -183,6 +189,7 @@ export function TeamDetailPageContent({
       onEditingMemberChange={setEditingMember}
       onRemoveMember={(workosUserId) => removeMember.mutate(workosUserId)}
       onRemovingMemberChange={setRemovingMember}
+      sharedProjects={sharedProjectsQuery.data ?? []}
     />
   );
 }

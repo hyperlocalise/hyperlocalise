@@ -140,6 +140,20 @@ func (api *memberAPI) inviteMember(ctx context.Context, actor memberActor, r *ht
 	if !canActorAssignRole(actor.role, body.Role) {
 		return nil, 0, memberFailure(403, "forbidden", "Insufficient permissions")
 	}
+	return api.inviteMemberWith(ctx, actor, body, func(existing *organizationMember) error {
+		// Resend/role-change must not manage targets the actor cannot assign
+		// (e.g. localization_manager demoting a pending admin invite).
+		if !canActorManageTarget(actor.role, existing.role, &body.Role) {
+			return memberFailure(403, "forbidden", "Insufficient permissions")
+		}
+		return nil
+	})
+}
+
+// inviteMemberWith sends or resends an invitation the caller was already allowed to send.
+// mayReinvite decides whether a pending invitation for the same email may be sent again.
+func (api *memberAPI) inviteMemberWith(ctx context.Context, actor memberActor, body inviteMemberBody, mayReinvite func(existing *organizationMember) error) (any, int, error) {
+	var err error
 	if api.workos == nil {
 		return nil, 0, memberFailure(503, "workos_server_not_configured", "WorkOS server integration is not configured")
 	}
@@ -180,10 +194,8 @@ func (api *memberAPI) inviteMember(ctx context.Context, actor memberActor, r *ht
 			if isActiveOrganizationMembership(existing.workosMembershipID) {
 				return nil, 0, memberFailure(409, "member_already_exists", "This user is already a workspace member")
 			}
-			// Resend/role-change must not manage targets the actor cannot assign
-			// (e.g. localization_manager demoting a pending admin invite).
-			if !canActorManageTarget(actor.role, existing.role, &body.Role) {
-				return nil, 0, memberFailure(403, "forbidden", "Insufficient permissions")
+			if err := mayReinvite(existing); err != nil {
+				return nil, 0, err
 			}
 		}
 		pending, err = api.inviteOrganizationMember(ctx, api.pool, actor.organizationID, email, body.Role, teamID, placeholder)
@@ -331,6 +343,16 @@ func (api *memberAPI) deleteMember(ctx context.Context, actor memberActor, worko
 	if !actor.canManageMembers() {
 		return 0, memberFailure(403, "forbidden", "Insufficient permissions")
 	}
+	return api.deleteMemberWith(ctx, actor, workosUserID, func(member organizationMember) error {
+		if !canActorManageTarget(actor.role, member.role, nil) {
+			return memberFailure(403, "forbidden", "Insufficient permissions")
+		}
+		return nil
+	})
+}
+
+// deleteMemberWith removes a member or revokes a pending invitation once mayRemove allows it.
+func (api *memberAPI) deleteMemberWith(ctx context.Context, actor memberActor, workosUserID string, mayRemove func(member organizationMember) error) (int, error) {
 	member, err := api.getOrganizationMember(ctx, actor.organizationID, workosUserID)
 	if errors.Is(err, errMemberNotFound) {
 		return http.StatusNoContent, nil
@@ -338,8 +360,8 @@ func (api *memberAPI) deleteMember(ctx context.Context, actor memberActor, worko
 	if err != nil {
 		return 0, err
 	}
-	if !canActorManageTarget(actor.role, member.role, nil) {
-		return 0, memberFailure(403, "forbidden", "Insufficient permissions")
+	if err := mayRemove(member); err != nil {
+		return 0, err
 	}
 
 	isPendingInvite := isPendingOrganizationMembership(member.workosMembershipID)

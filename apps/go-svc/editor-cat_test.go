@@ -333,6 +333,26 @@ func TestEditorCatCachedStringContextRejectsStaleHash(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"summary":null`)
 }
 
+func TestEditorCatCachedStringContextIgnoresNotFoundAndOtherBranches(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_file_string_repository_contexts (
+            organization_id, project_id, branch_name, source_path, string_key, repository_full_name, source_text_hash, summary, status
+        ) values
+            ($1, $2, 'main', 'a.json', 'hello', 'acme/app', $3, 'Searched src/ and found nothing.', 'not_found'),
+            ($1, $2, 'release', 'a.json', 'hello', 'acme/app', $3, 'Release branch context.', 'found')`,
+		scope.OrganizationID, scope.ProjectID, projectFileStringSourceTextHash("Hello"))
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/string-context"), `{"sourcePath":"a.json","key":"hello","text":"Hello","context":null,"cachedOnly":true}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"summary":null`)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/string-context"), `{"sourcePath":"a.json","branchName":"release","key":"hello","text":"Hello","context":null,"cachedOnly":true}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "Release branch context.")
+}
+
 func TestEditorCatCachedStringContextMiss(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/string-context"), `{"sourcePath":"a.json","key":"hello","text":"Hello","context":null,"cachedOnly":true}`)

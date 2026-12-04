@@ -53,6 +53,9 @@ type editorCatActor struct {
 	// files and languages; branch is the file branch it named.
 	taskScope *editorTaskScope
 	branch    string
+	// grantScope is set when the person reaches the project only through project access grants
+	// (project-access.go): their edits and approvals are held to the grants' roles and languages.
+	grantScope *projectGrantScope
 }
 
 func (a editorCatActor) isVendor() bool {
@@ -77,6 +80,14 @@ func (a editorCatActor) canEdit() bool {
 	if a.isVendor() && a.taskScope == nil {
 		return false
 	}
+	if !a.roleCanEdit() {
+		return false
+	}
+	// A change that names no language needs edit on every language of the project.
+	return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantEdit)
+}
+
+func (a editorCatActor) roleCanEdit() bool {
 	switch a.role {
 	case "admin", "localization_manager", "developer", "translator", "reviewer":
 		return true
@@ -85,13 +96,39 @@ func (a editorCatActor) canEdit() bool {
 	}
 }
 
+// canEditAnyLocale is the first check of a change that names its language, which then also
+// calls canEditLocale.
+func (a editorCatActor) canEditAnyLocale() bool {
+	if a.isVendor() && a.taskScope == nil {
+		return false
+	}
+	if !a.roleCanEdit() {
+		return false
+	}
+	return a.grantScope == nil || a.grantScope.allowsAny(projectGrantEdit)
+}
+
+func (a editorCatActor) canEditLocale(locale string) bool {
+	return a.canEditAnyLocale() && (a.grantScope == nil || a.grantScope.allowsLocale(projectGrantEdit, locale))
+}
+
+// canApproveLocale holds grant-only people to their grants. Others keep today's editor rule.
+func (a editorCatActor) canApproveLocale(locale string) bool {
+	return a.grantScope == nil || a.grantScope.allowsLocale(projectGrantApprove, locale)
+}
+
 func (a editorCatActor) canReviewApprove() bool {
 	switch a.role {
 	case "admin", "localization_manager", "reviewer":
-		return true
+		return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantApprove)
 	default:
 		return false
 	}
+}
+
+// grantAllowsManage is false for a grant-only person without a manager grant on every language.
+func (a editorCatActor) grantAllowsManage() bool {
+	return a.grantScope == nil || a.grantScope.allowsAllLocales(projectGrantManage)
 }
 
 // hasOrgWideProjectAccess mirrors Hono hasOrganizationWideProjectAccess: the teams:write roles,
@@ -119,6 +156,9 @@ type editorCatProject struct {
 	TeamID       *string
 	TeamName     *string
 	TeamSlug     *string
+	// viaTeam is true when the caller reaches it org-wide or through its team, not through
+	// project access grants alone, so the editor need not look the grants up.
+	viaTeam bool
 }
 
 type editorCatError struct {
@@ -221,6 +261,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/translations/status", api.updateTranslationStatus)
 	taskRoute("POST "+cat+"/comments", editorScopeBody, api.saveComment)
 	route("PATCH "+cat+"/comments/{commentId}/resolve", api.resolveComment)
+	route("PATCH "+cat+"/comments/{commentId}/reopen", api.reopenComment)
 	route("POST "+cat+"/concordance", api.loadConcordance)
 	route("GET "+cat+"/tm-segments/{entryId}", api.getTmSegment)
 	route("PATCH "+cat+"/tm-segments/{entryId}", api.patchTmSegment)
@@ -270,13 +311,14 @@ func (api *editorCatAPI) ownedProject(ctx context.Context, actor editorCatActor,
 	}
 	var project editorCatProject
 	err := api.pool.QueryRow(ctx, `
-        select p.id, p.source, coalesce(p.source_locale, ''), p.team_id, t.name, t.slug
+        select p.id, p.source, coalesce(p.source_locale, ''), p.team_id, t.name, t.slug,
+               `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
         from projects p
         left join teams t on t.id = p.team_id
         where p.id = $1 and p.organization_id = $2
-        and `+formatQaProjectTeamAccessSQL(3, 4, 2),
+        and `+formatProjectReadAccessSQL(3, 4, 2),
 		projectID, actor.organizationID, actor.canWriteProjectTeam(), actor.userID,
-	).Scan(&project.ID, &project.Source, &project.SourceLocale, &project.TeamID, &project.TeamName, &project.TeamSlug)
+	).Scan(&project.ID, &project.Source, &project.SourceLocale, &project.TeamID, &project.TeamName, &project.TeamSlug, &project.viaTeam)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return editorCatProject{}, missingEditorCatProject()
 	}
@@ -363,6 +405,23 @@ func (api *editorCatAPI) handleWithBodyLimit(limit int64, fn func(*http.Request,
 				return
 			}
 			project, err = api.ownedProject(ctx, actor, r.PathValue("projectId"))
+			if err == nil && !project.viaTeam && !actor.hasOrgWideProjectAccess() {
+				// In the owning team they have the whole project; through grants only, their part.
+				actor.grantScope, err = loadProjectGrantScope(ctx, api.pool, actor.organizationID, actor.userID, project.ID, actor.role)
+				if err != nil {
+					writeEditorCatError(w, r, "resolve_grant_scope", err)
+					return
+				}
+				if actor.grantScope != nil {
+					noteRequest(r, "grant_scoped", true)
+					if !actor.grantScope.allowsAllLocales(projectGrantRead) {
+						if err = holdEditorRequestToGrantLocales(r, actor.grantScope); err != nil {
+							writeEditorCatError(w, r, "grant_scope", err)
+							return
+						}
+					}
+				}
+			}
 		}
 		var missing *editorCatError
 		if errors.As(err, &missing) && missing.code == "project_not_found" && scopeRule != editorScopeClosed {

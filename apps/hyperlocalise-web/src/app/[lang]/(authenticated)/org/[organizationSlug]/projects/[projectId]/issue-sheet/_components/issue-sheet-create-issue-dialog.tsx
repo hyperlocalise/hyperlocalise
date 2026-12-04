@@ -24,11 +24,12 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
-  FileIcon,
-  TranslateIcon,
-  LinkIcon,
   DotsThreeCircleIcon,
+  FileIcon,
+  LinkIcon,
+  PlusIcon,
   TagIcon,
+  TranslateIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
@@ -1175,7 +1176,11 @@ export function IssueSheetCreateIssueDialog({
                 <FormattedMessage {...messages.cancel} />
               </Button>
               <Button type="submit" disabled={!canSubmit}>
-                {createIssue.isPending ? <Spinner className="size-4" /> : null}
+                {createIssue.isPending ? (
+                  <Spinner className="size-4" data-icon="inline-start" />
+                ) : (
+                  <PlusIcon data-icon="inline-start" />
+                )}
                 <FormattedMessage {...messages.submit} />
               </Button>
             </div>

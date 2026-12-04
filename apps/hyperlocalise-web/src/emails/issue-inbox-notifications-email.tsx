@@ -29,9 +29,15 @@ import {
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
+export type EmailNotificationSubjectKind = "issue" | "qa" | "job" | "string";
+
 export type EmailNotificationItem = {
   id: string;
   type: IssueNotificationType;
+  /** What the notification is about. Defaults to an issue, or QA when there is no issue. */
+  subjectKind?: EmailNotificationSubjectKind;
+  /** Notifications with the same key are listed under one heading. */
+  groupKey?: string;
   /** Null for QA alerts, which belong to a project rather than an issue. */
   issueId: string | null;
   issueTitle: string;
@@ -89,6 +95,14 @@ export function actionVerb(type: IssueNotificationType): string {
       return "found new QA errors in";
     case "qa_scan_failed":
       return "could not finish a QA scan of";
+    case "job_assigned":
+      return "assigned you the task";
+    case "job_ready_for_review":
+      return "sent you the task for review";
+    case "job_due_soon":
+      return "is due soon:";
+    case "job_overdue":
+      return "is overdue:";
     default:
       return assertNever(type);
   }
@@ -96,6 +110,34 @@ export function actionVerb(type: IssueNotificationType): string {
 
 function isQaNotification(item: EmailNotificationItem): boolean {
   return item.type === "qa_errors_increased" || item.type === "qa_scan_failed";
+}
+
+function isJobNotification(item: EmailNotificationItem): boolean {
+  return (
+    item.type === "job_assigned" ||
+    item.type === "job_ready_for_review" ||
+    item.type === "job_due_soon" ||
+    item.type === "job_overdue"
+  );
+}
+
+function subjectNoun(item: EmailNotificationItem): string {
+  return item.subjectKind === "string" ? "the string" : "the issue";
+}
+
+export function jobNotificationSummary(item: EmailNotificationItem): string {
+  switch (item.type) {
+    case "job_assigned":
+      return "You have a new task.";
+    case "job_ready_for_review":
+      return "A task is ready for your review.";
+    case "job_due_soon":
+      return "This task is due within a day.";
+    case "job_overdue":
+      return "This task is past its due date.";
+    default:
+      return actionVerb(item.type);
+  }
 }
 
 export function qaNotificationSummary(item: EmailNotificationItem): string {
@@ -122,7 +164,7 @@ function groupByIssue(notifications: EmailNotificationItem[]): Array<{
   }> = [];
 
   for (const notification of notifications) {
-    const groupKey = notification.issueId ?? `qa:${notification.id}`;
+    const groupKey = notification.groupKey ?? notification.issueId ?? `qa:${notification.id}`;
     const last = groups[groups.length - 1];
     if (last && last.groupKey === groupKey) {
       last.items.push(notification);
@@ -190,12 +232,12 @@ function Avatar({
 }
 
 function NotificationRow({ item }: { item: EmailNotificationItem }) {
-  if (isQaNotification(item)) {
+  if (isQaNotification(item) || isJobNotification(item)) {
     return (
       <Section style={{ marginBottom: 16 }}>
         <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
           <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-            {qaNotificationSummary(item)}
+            {isQaNotification(item) ? qaNotificationSummary(item) : jobNotificationSummary(item)}
           </Link>
         </Text>
       </Section>
@@ -230,7 +272,7 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
                 </Link>
               </>
             ) : (
-              " the issue:"
+              ` ${subjectNoun(item)}:`
             )}
           </Text>
           {item.excerpt ? (
@@ -396,8 +438,12 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
         lines.push(`- ${qaNotificationSummary(item)}`);
         continue;
       }
+      if (isJobNotification(item)) {
+        lines.push(`- ${jobNotificationSummary(item)}`);
+        continue;
+      }
       const verb = actionVerb(item.type);
-      lines.push(`- ${item.actorName} ${verb} the issue`);
+      lines.push(`- ${item.actorName} ${verb} ${subjectNoun(item)}`);
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }

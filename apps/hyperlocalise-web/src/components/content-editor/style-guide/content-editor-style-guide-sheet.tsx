@@ -30,6 +30,7 @@ import {
 import { TypographyP } from "@/components/ui/typography";
 
 import { contentEditorStyleGuideSheetMessages as messages } from "./content-editor-style-guide-sheet.messages";
+import { GearSixIcon } from "@phosphor-icons/react";
 
 export function ContentEditorStyleGuideSheet({
   organizationSlug,
@@ -93,6 +94,7 @@ export function ContentEditorStyleGuideSheet({
               render={<Link href={settingsHref} />}
               onClick={() => onOpenChange(false)}
             >
+              <GearSixIcon data-icon="inline-start" />
               <FormattedMessage {...messages.editInSettings} />
             </Button>
           </SheetFooter>

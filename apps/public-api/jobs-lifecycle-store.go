@@ -55,6 +55,7 @@ var completeJobTransition = jobTransition{
 	// No message: lists show an outcome message as a failure reason.
 	Outcome:  map[string]string{"code": "marked_done_by_user"},
 	JobEvent: "job_marked_done",
+	Activity: "job_completed",
 	allowed: func(j lockedJob) bool {
 		return j.Status == "waiting_for_review" && j.Kind == "proofread" &&
 			(j.AssigneeType == nil || *j.AssigneeType != "agent")

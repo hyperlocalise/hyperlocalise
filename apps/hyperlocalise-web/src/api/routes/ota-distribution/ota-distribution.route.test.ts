@@ -23,13 +23,21 @@ import { db, schema } from "@/lib/database/client";
 import { createMemoryOtaObjectStore } from "@/lib/ota/memory-store";
 import { setHostedOtaObjectStoreForTests } from "@/lib/ota/release";
 
-const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
-  resolveApiAuthContextFromSessionMock: vi.fn(
-    (options) =>
-      globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
-      globalThis.__testApiAuthContext ??
-      null,
-  ),
+const { enqueueConfigurationActivityMock, resolveApiAuthContextFromSessionMock } = vi.hoisted(
+  () => ({
+    enqueueConfigurationActivityMock: vi.fn(async (_event: { eventType: string }) => undefined),
+    resolveApiAuthContextFromSessionMock: vi.fn(
+      (options) =>
+        globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
+        globalThis.__testApiAuthContext ??
+        null,
+    ),
+  }),
+);
+
+vi.mock("@/lib/activity-log/configuration-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/configuration-events")>()),
+  enqueueConfigurationActivity: enqueueConfigurationActivityMock,
 }));
 
 vi.mock("@/api/auth/workos-session", async (importOriginal) => {
@@ -167,6 +175,13 @@ describe("otaDistributionRoutes", () => {
       auth,
     );
     expect(revoked.status).toBe(200);
+    expect(enqueueConfigurationActivityMock.mock.calls.map(([event]) => event.eventType)).toEqual(
+      expect.arrayContaining([
+        "ota_distribution_created",
+        "ota_distribution_released",
+        "ota_distribution_revoked",
+      ]),
+    );
     const missing = await app.request(
       `http://localhost/api/ota/${createdBody.distribution.publicHash}/manifest.json`,
     );

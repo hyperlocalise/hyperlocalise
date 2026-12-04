@@ -29,6 +29,12 @@ import {
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
+import {
   createAhrefsConnection,
   deleteAhrefsConnection,
   getAhrefsConnection,
@@ -139,6 +145,13 @@ export function createAhrefsConnectionRoutes() {
         source: "ahrefs",
       });
 
+      await enqueueIntegrationConnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: result.value.id,
+        integrationKind: "ahrefs",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
+
       return c.json({ ahrefsConnection: result.value }, 201);
     })
     .get("/:connectionId", validateConnectionParams, async (c) => {
@@ -183,6 +196,15 @@ export function createAhrefsConnectionRoutes() {
         return notFoundResponse(c, "ahrefs_connection_not_found");
       }
 
+      if (body.apiKey !== undefined) {
+        await enqueueIntegrationCredentialRotatedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: connectionId,
+          integrationKind: "ahrefs",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
+      }
+
       return c.json({ ahrefsConnection: result.value }, 200);
     })
     .delete("/:connectionId", validateConnectionParams, async (c) => {
@@ -203,6 +225,13 @@ export function createAhrefsConnectionRoutes() {
       if (!result.value) {
         return notFoundResponse(c, "ahrefs_connection_not_found");
       }
+
+      await enqueueIntegrationDisconnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: connectionId,
+        integrationKind: "ahrefs",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
 
       return c.body(null, 204);
     });

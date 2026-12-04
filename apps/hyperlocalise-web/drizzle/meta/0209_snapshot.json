@@ -1,6 +1,6 @@
 {
-  "id": "3f69ff42-1c0f-4d0b-bc61-681130cf8020",
-  "prevId": "98bfc06c-b2f1-4c72-a6f6-16b73585278d",
+  "id": "0b3227ce-7523-440a-b11e-b600e78105d5",
+  "prevId": "21236a15-a122-47dc-a172-17b0c466ee7d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3525,6 +3525,36 @@
           "method": "btree",
           "with": {}
         },
+        "idx_provider_webhook_subscriptions_org": {
+          "name": "idx_provider_webhook_subscriptions_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_provider_webhook_subscriptions_credential": {
+          "name": "idx_provider_webhook_subscriptions_credential",
+          "columns": [
+            {
+              "expression": "provider_credential_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_provider_webhook_subscriptions_credential_project": {
           "name": "idx_provider_webhook_subscriptions_credential_project",
           "columns": [
@@ -3694,7 +3724,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_tms_agent_automation_settings_org": {
+          "name": "idx_tms_agent_automation_settings_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "tms_agent_automation_settings_organization_id_organizations_id_fk": {
           "name": "tms_agent_automation_settings_organization_id_organizations_id_fk",
@@ -4800,6 +4846,33 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_glossaries_external_provider": {
+          "name": "idx_glossaries_external_provider",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_provider_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5551,6 +5624,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_glossary_terms_concept_id": {
+          "name": "idx_glossary_terms_concept_id",
+          "columns": [
+            {
+              "expression": "concept_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_glossary_terms_concept_locale": {
           "name": "idx_glossary_terms_concept_locale",
           "columns": [
@@ -6068,6 +6156,33 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_memories_external_provider": {
+          "name": "idx_memories_external_provider",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_provider_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -6325,6 +6440,33 @@
           "method": "btree",
           "with": {}
         },
+        "idx_memory_entries_memory_locale_pair": {
+          "name": "idx_memory_entries_memory_locale_pair",
+          "columns": [
+            {
+              "expression": "memory_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "target_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_memory_entries_external_key": {
           "name": "idx_memory_entries_external_key",
           "columns": [
@@ -6340,15 +6482,9 @@
           "method": "btree",
           "with": {}
         },
-        "idx_memory_entries_memory_search_vector": {
-          "name": "idx_memory_entries_memory_search_vector",
+        "idx_memory_entries_search_vector": {
+          "name": "idx_memory_entries_search_vector",
           "columns": [
-            {
-              "expression": "memory_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
             {
               "expression": "search_vector",
               "isExpression": false,
@@ -8563,6 +8699,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_spellcheck_word_library_words_library_locale": {
+          "name": "idx_spellcheck_word_library_words_library_locale",
+          "columns": [
+            {
+              "expression": "library_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -9639,6 +9796,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_github_auto_review_repositories_org": {
+          "name": "idx_github_auto_review_repositories_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_github_auto_review_repositories_repo": {
           "name": "idx_github_auto_review_repositories_repo",
           "columns": [
@@ -10060,6 +10232,36 @@
           "method": "btree",
           "with": {}
         },
+        "idx_github_installation_repositories_org": {
+          "name": "idx_github_installation_repositories_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_github_installation_repositories_installation": {
+          "name": "idx_github_installation_repositories_installation",
+          "columns": [
+            {
+              "expression": "github_installation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_github_installation_repositories_org_enabled": {
           "name": "idx_github_installation_repositories_org_enabled",
           "columns": [
@@ -10476,6 +10678,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_github_repository_automation_commit_results_job": {
+          "name": "idx_github_repository_automation_commit_results_job",
+          "columns": [
+            {
+              "expression": "job_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -11256,6 +11473,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_connectors_org": {
+          "name": "idx_connectors_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_connectors_slack_team_id": {
           "name": "idx_connectors_slack_team_id",
           "columns": [
@@ -11665,6 +11897,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_organization_api_keys_org": {
+          "name": "idx_organization_api_keys_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_organization_api_keys_created_at": {
           "name": "idx_organization_api_keys_created_at",
           "columns": [
@@ -11800,6 +12047,21 @@
         }
       },
       "indexes": {
+        "idx_tms_links_org": {
+          "name": "idx_tms_links_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_tms_links_org_provider": {
           "name": "idx_tms_links_org_provider",
           "columns": [
@@ -12087,6 +12349,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_contentful_connections_org": {
+          "name": "idx_contentful_connections_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -13130,6 +13407,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_webflow_connections_org": {
+          "name": "idx_webflow_connections_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -13550,6 +13842,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_storyblok_connections_org": {
+          "name": "idx_storyblok_connections_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -13999,6 +14306,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_mcp_server_connections_org": {
+          "name": "idx_mcp_server_connections_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -15112,6 +15434,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_braze_connection_settings_org": {
+          "name": "idx_braze_connection_settings_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -16341,6 +16678,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_customer_io_connection_settings_org": {
+          "name": "idx_customer_io_connection_settings_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -16426,6 +16778,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_iterable_connection_settings_org": {
+          "name": "idx_iterable_connection_settings_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -17751,6 +18118,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_google_drive_file_sync_automation": {
+          "name": "idx_google_drive_file_sync_automation",
+          "columns": [
+            {
+              "expression": "automation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_google_drive_file_sync_project": {
           "name": "idx_google_drive_file_sync_project",
           "columns": [
@@ -17887,6 +18269,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_google_drive_folders_org": {
+          "name": "idx_google_drive_folders_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -20918,102 +21315,6 @@
           "method": "btree",
           "with": {}
         },
-        "idx_jobs_project_updated_at": {
-          "name": "idx_jobs_project_updated_at",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_jobs_org_updated_at": {
-          "name": "idx_jobs_org_updated_at",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_jobs_project_status": {
-          "name": "idx_jobs_project_status",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_jobs_org_status": {
-          "name": "idx_jobs_org_status",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "idx_jobs_created_by_user_id": {
           "name": "idx_jobs_created_by_user_id",
           "columns": [
@@ -21168,6 +21469,22 @@
           ],
           "isUnique": false,
           "where": "\"jobs\".\"after_job_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_jobs_open_owned_due_at": {
+          "name": "idx_jobs_open_owned_due_at",
+          "columns": [
+            {
+              "expression": "due_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"jobs\".\"due_at\" IS NOT NULL AND \"jobs\".\"owner_user_id\" IS NOT NULL AND \"jobs\".\"status\" IN ('queued', 'running', 'waiting_for_review')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -23168,27 +23485,6 @@
             },
             {
               "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_workspace_automation_runs_org_created": {
-          "name": "idx_workspace_automation_runs_org_created",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -25884,6 +26180,33 @@
           "method": "btree",
           "with": {}
         },
+        "idx_external_tms_files_provider_project": {
+          "name": "idx_external_tms_files_provider_project",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "provider_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_external_tms_files_stored_file": {
           "name": "idx_external_tms_files_stored_file",
           "columns": [
@@ -27078,6 +27401,31 @@
           "primaryKey": false,
           "notNull": false
         },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mentioned_user_ids": {
+          "name": "mentioned_user_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_by_user_id": {
+          "name": "resolved_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -27136,11 +27484,11 @@
           "method": "btree",
           "with": {}
         },
-        "idx_project_translation_comments_project": {
-          "name": "idx_project_translation_comments_project",
+        "idx_project_translation_comments_parent": {
+          "name": "idx_project_translation_comments_parent",
           "columns": [
             {
-              "expression": "project_id",
+              "expression": "parent_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -27203,6 +27551,32 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "project_translation_comments_resolved_by_user_id_users_id_fk": {
+          "name": "project_translation_comments_resolved_by_user_id_users_id_fk",
+          "tableFrom": "project_translation_comments",
+          "tableTo": "users",
+          "columnsFrom": [
+            "resolved_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "project_translation_comments_parent_id_fk": {
+          "name": "project_translation_comments_parent_id_fk",
+          "tableFrom": "project_translation_comments",
+          "tableTo": "project_translation_comments",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -27286,12 +27660,6 @@
         },
         "max_length": {
           "name": "max_length",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_word_count": {
-          "name": "source_word_count",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -27448,43 +27816,6 @@
           "isUnique": false,
           "concurrently": false,
           "method": "gin",
-          "with": {}
-        },
-        "idx_project_translation_keys_search_trgm": {
-          "name": "idx_project_translation_keys_search_trgm",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "normalize(\"key\" || chr(31) || \"source_text\" || chr(31) || coalesce(\"context\", ''), NFC) gin_trgm_ops",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "idx_project_translation_keys_source_file_version": {
-          "name": "idx_project_translation_keys_source_file_version",
-          "columns": [
-            {
-              "expression": "source_file_version_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translation_keys\".\"source_file_version_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
           "with": {}
         }
       },
@@ -27700,68 +28031,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_project_translation_revisions_translation_key": {
-          "name": "idx_project_translation_revisions_translation_key",
-          "columns": [
-            {
-              "expression": "translation_key_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_project_translation_revisions_project": {
-          "name": "idx_project_translation_revisions_project",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_project_translation_revisions_source_job": {
-          "name": "idx_project_translation_revisions_source_job",
-          "columns": [
-            {
-              "expression": "source_job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translation_revisions\".\"source_job_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_project_translation_revisions_restored_from": {
-          "name": "idx_project_translation_revisions_restored_from",
-          "columns": [
-            {
-              "expression": "restored_from_revision_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translation_revisions\".\"restored_from_revision_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -28032,49 +28301,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_project_translations_text_trgm": {
-          "name": "idx_project_translations_text_trgm",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "target_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "normalize(\"text\", NFC) gin_trgm_ops",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "idx_project_translations_source_job": {
-          "name": "idx_project_translations_source_job",
-          "columns": [
-            {
-              "expression": "source_job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translations\".\"source_job_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -28388,6 +28614,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_translation_qa_findings_run": {
+          "name": "idx_translation_qa_findings_run",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_translation_qa_findings_run_locale": {
           "name": "idx_translation_qa_findings_run_locale",
           "columns": [
@@ -28399,18 +28640,6 @@
             },
             {
               "expression": "target_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -29078,21 +29307,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_translation_quality_estimates_translation_key": {
-          "name": "idx_translation_quality_estimates_translation_key",
-          "columns": [
-            {
-              "expression": "translation_key_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -29716,22 +29930,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_project_image_variants_source_job": {
-          "name": "idx_project_image_variants_source_job",
-          "columns": [
-            {
-              "expression": "source_job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_image_variants\".\"source_job_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -30041,22 +30239,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_project_video_variants_source_job": {
-          "name": "idx_project_video_variants_source_job",
-          "columns": [
-            {
-              "expression": "source_job_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_video_variants\".\"source_job_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -30201,6 +30383,18 @@
         },
         "qa_run_id": {
           "name": "qa_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "translation_comment_id": {
+          "name": "translation_comment_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -30350,6 +30544,36 @@
           "method": "btree",
           "with": {}
         },
+        "idx_issue_notifications_job": {
+          "name": "idx_issue_notifications_job",
+          "columns": [
+            {
+              "expression": "job_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_issue_notifications_translation_comment": {
+          "name": "idx_issue_notifications_translation_comment",
+          "columns": [
+            {
+              "expression": "translation_comment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_issue_notifications_email_digest": {
           "name": "idx_issue_notifications_email_digest",
           "columns": [
@@ -30456,6 +30680,32 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "issue_notifications_job_id_jobs_id_fk": {
+          "name": "issue_notifications_job_id_jobs_id_fk",
+          "tableFrom": "issue_notifications",
+          "tableTo": "jobs",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "issue_notifications_translation_comment_id_project_translation_comments_id_fk": {
+          "name": "issue_notifications_translation_comment_id_project_translation_comments_id_fk",
+          "tableFrom": "issue_notifications",
+          "tableTo": "project_translation_comments",
+          "columnsFrom": [
+            "translation_comment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -30464,7 +30714,7 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\") = 1"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\") = 1"
         }
       },
       "isRLSEnabled": false
@@ -30939,6 +31189,27 @@
           "method": "btree",
           "with": {}
         },
+        "idx_issue_sheet_comments_issue_path": {
+          "name": "idx_issue_sheet_comments_issue_path",
+          "columns": [
+            {
+              "expression": "issue_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_issue_sheet_comments_issue_created": {
           "name": "idx_issue_sheet_comments_issue_created",
           "columns": [
@@ -31297,27 +31568,6 @@
             },
             {
               "expression": "target_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_issue_sheet_issues_org_status": {
-          "name": "idx_issue_sheet_issues_org_status",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -32045,6 +32295,21 @@
             },
             {
               "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_issue_sheet_subscriptions_issue": {
+          "name": "idx_issue_sheet_subscriptions_issue",
+          "columns": [
+            {
+              "expression": "issue_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -33295,6 +33560,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_workspace_guideline_projects_org": {
+          "name": "idx_workspace_guideline_projects_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_workspace_guideline_projects_project": {
           "name": "idx_workspace_guideline_projects_project",
           "columns": [
@@ -33368,6 +33648,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "branch_name": {
+          "name": "branch_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'main'"
+        },
         "source_path": {
           "name": "source_path",
           "type": "text",
@@ -33398,6 +33685,19 @@
           "primaryKey": false,
           "notNull": true
         },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'found'"
+        },
+        "visual_workflow_run_id": {
+          "name": "visual_workflow_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "uuid",
@@ -33420,8 +33720,8 @@
         }
       },
       "indexes": {
-        "project_file_string_repository_contexts_lookup": {
-          "name": "project_file_string_repository_contexts_lookup",
+        "project_file_string_repository_contexts_branch_lookup": {
+          "name": "project_file_string_repository_contexts_branch_lookup",
           "columns": [
             {
               "expression": "organization_id",
@@ -33431,6 +33731,12 @@
             },
             {
               "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "branch_name",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -33455,6 +33761,54 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_project_file_string_repository_contexts_file": {
+          "name": "idx_project_file_string_repository_contexts_file",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "branch_name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_project_file_string_repository_contexts_run": {
+          "name": "idx_project_file_string_repository_contexts_run",
+          "columns": [
+            {
+              "expression": "visual_workflow_run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -33492,6 +33846,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "project_file_string_repository_contexts_status_check": {
+          "name": "project_file_string_repository_contexts_status_check",
+          "value": "\"project_file_string_repository_contexts\".\"status\" in ('found', 'not_found')"
+        },
         "project_file_string_repository_contexts_summary_length_check": {
           "name": "project_file_string_repository_contexts_summary_length_check",
           "value": "char_length(\"project_file_string_repository_contexts\".\"summary\") <= 16384"
@@ -33641,11 +33999,11 @@
           "method": "btree",
           "with": {}
         },
-        "idx_project_visual_context_bindings_match_process": {
-          "name": "idx_project_visual_context_bindings_match_process",
+        "idx_project_visual_context_bindings_screenshot": {
+          "name": "idx_project_visual_context_bindings_screenshot",
           "columns": [
             {
-              "expression": "match_process_id",
+              "expression": "screenshot_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -33656,11 +34014,11 @@
           "method": "btree",
           "with": {}
         },
-        "idx_project_visual_context_bindings_translation_key": {
-          "name": "idx_project_visual_context_bindings_translation_key",
+        "idx_project_visual_context_bindings_match_process": {
+          "name": "idx_project_visual_context_bindings_match_process",
           "columns": [
             {
-              "expression": "translation_key_id",
+              "expression": "match_process_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -34476,6 +34834,39 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_project_cat_string_overlays_file": {
+          "name": "idx_project_cat_string_overlays_file",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_resource_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -34602,8 +34993,8 @@
           "method": "btree",
           "with": {}
         },
-        "idx_project_cat_segment_locks_string": {
-          "name": "idx_project_cat_segment_locks_string",
+        "idx_project_cat_segment_locks_locale": {
+          "name": "idx_project_cat_segment_locks_locale",
           "columns": [
             {
               "expression": "organization_id",
@@ -34618,7 +35009,7 @@
               "nulls": "last"
             },
             {
-              "expression": "external_string_id",
+              "expression": "target_locale",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -34756,6 +35147,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_workspace_resource_usage_sync_states_org": {
+          "name": "idx_workspace_resource_usage_sync_states_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -34885,6 +35291,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_localisation_audit_leads_audit": {
+          "name": "idx_localisation_audit_leads_audit",
+          "columns": [
+            {
+              "expression": "audit_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -35838,6 +36259,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_linked_domains_org": {
+          "name": "idx_linked_domains_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_linked_domains_domain_slug": {
           "name": "idx_linked_domains_domain_slug",
           "columns": [
@@ -36699,6 +37135,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_domain_research_keywords_domain": {
+          "name": "idx_domain_research_keywords_domain",
+          "columns": [
+            {
+              "expression": "linked_domain_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -36912,6 +37363,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_domain_research_serp_domain": {
+          "name": "idx_domain_research_serp_domain",
+          "columns": [
+            {
+              "expression": "linked_domain_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -37094,6 +37560,21 @@
           "columns": [
             {
               "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_domain_research_tracked_domain": {
+          "name": "idx_domain_research_tracked_domain",
+          "columns": [
+            {
+              "expression": "linked_domain_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -37544,6 +38025,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_experiment_flag_assignments_flag_id": {
+          "name": "idx_experiment_flag_assignments_flag_id",
+          "columns": [
+            {
+              "expression": "flag_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_experiment_flag_assignments_variant_id": {
           "name": "idx_experiment_flag_assignments_variant_id",
           "columns": [
@@ -37863,6 +38359,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_experiment_variants_experiment_id": {
+          "name": "idx_experiment_variants_experiment_id",
+          "columns": [
+            {
+              "expression": "experiment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -38394,6 +38905,21 @@
         }
       },
       "indexes": {
+        "idx_organization_cdn_destinations_org": {
+          "name": "idx_organization_cdn_destinations_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "organization_cdn_destinations_org_name_key": {
           "name": "organization_cdn_destinations_org_name_key",
           "columns": [
@@ -38590,6 +39116,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_ota_distributions_project_id": {
+          "name": "idx_ota_distributions_project_id",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -42054,6 +42595,12 @@
           "name": "assignee_type",
           "type": "job_assignee_type",
           "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

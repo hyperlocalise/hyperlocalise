@@ -13,8 +13,16 @@
  * Version 2.0 or later.
  */
 import { readWorkflowPath } from "@/lib/visual-workflows/runtime/bindings";
-import { BroadcastIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { Handle, Position, useEdges, useUpdateNodeInternals, type NodeProps } from "@xyflow/react";
+import { BroadcastIcon, PencilSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import {
+  Handle,
+  Position,
+  useConnection,
+  useEdges,
+  useReactFlow,
+  useUpdateNodeInternals,
+  type NodeProps,
+} from "@xyflow/react";
 import { defineMessages, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Card } from "@/components/ui/card";
@@ -22,7 +30,6 @@ import {
   catalogItemByType,
   getVisualNodeDimensions,
   isTriggerType,
-  resolveNodeSubtitle,
   TRIGGER_BADGE_ICON,
 } from "@/lib/visual-workflows/catalog/node-catalog";
 import {
@@ -30,6 +37,7 @@ import {
   fromCanvasEdgeHandles,
 } from "@/lib/visual-workflows/editor/canvas-handle-ids";
 import {
+  getVisualWorkflowDataEdgeBinding,
   getVisualWorkflowDataPorts,
   type VisualWorkflowDataPort,
 } from "@/lib/visual-workflows/editor/visual-workflow-data-ports";
@@ -37,14 +45,24 @@ import { isExecutionHandleConnected } from "@/lib/visual-workflows/editor/visual
 import { getAllowedExecutionSourceHandles } from "@/lib/visual-workflows/validation/execution-handles";
 import type {
   VisualWorkflowCanvasEdge,
+  VisualWorkflowRfEdge,
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
 
-import { useVisualWorkflowCanvasActions } from "../visual-workflow-canvas-actions";
+import {
+  useVisualWorkflowCanvasActions,
+  useVisualWorkflowShowWiring,
+} from "../visual-workflow-canvas-actions";
+import { VisualWorkflowStepToolbar } from "../visual-workflow-canvas-toolbars";
 import { visualWorkflowEditorMessages as messages } from "../visual-workflow-editor.messages";
 import { visualWorkflowNodeTitleMessage } from "../visual-workflow-node-picker";
 import { VisualWorkflowQuickAddButton } from "./visual-workflow-quick-add-button";
+import {
+  describeVisualWorkflowNode,
+  type VisualWorkflowNodeSummaryLookups,
+} from "./visual-workflow-node-summary";
+import { visualWorkflowNodeSummaryMessages as summaryMessages } from "./visual-workflow-node-summary.messages";
 import {
   createElement,
   Fragment,
@@ -325,6 +343,10 @@ const EXECUTION_LABEL_CLASS =
 
 const PORT_VALUE_PREVIEW_LENGTH = 80;
 
+// Where a step's data handles sit while its ports are hidden: together, low on its edges, so a
+// wire drawn to a hidden port leaves the card below its execution arrows.
+const COLLAPSED_DATA_HANDLE_STYLE: CSSProperties = { top: "calc(100% - 14px)" };
+
 /** A value as the pin's tooltip shows it: JSON, cut short. */
 function previewPortValue(value: unknown): string {
   const text = JSON.stringify(value) ?? String(value);
@@ -404,8 +426,22 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
   // The canvas's own list, which holds the drawn reference lines as well as the stored edges.
   const canvasEdges = useEdges<VisualWorkflowCanvasEdge>();
   const edges = useMemo(() => canvasEdges.map(fromCanvasEdgeHandles), [canvasEdges]);
-  const { onAddFromNode, issueNodeIds, freshNodeIds, pointedNodeId, realNodeIds } =
-    useVisualWorkflowCanvasActions();
+  const {
+    onAddFromNode,
+    issueNodeIds,
+    freshNodeIds,
+    pointedNodeId,
+    realNodeIds,
+    projectNames,
+    memberNames,
+  } = useVisualWorkflowCanvasActions();
+  const showWiring = useVisualWorkflowShowWiring();
+  // While a data wire is being dragged, every step lists its ports so the wire has somewhere to land.
+  const draggingDataWire = useConnection(
+    (connection) =>
+      connection.inProgress && Boolean(connection.fromHandle?.id?.startsWith("data:")),
+  );
+  const { getNode, getNodes } = useReactFlow<VisualWorkflowRfNode, VisualWorkflowCanvasEdge>();
   const hasIssue = issueNodeIds.has(id);
   const runsForReal = realNodeIds.has(id);
   const isFresh = !selected && freshNodeIds.has(id);
@@ -422,8 +458,42 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
     edges,
   });
   const hasDataPorts = dataPorts.inputs.length > 0 || dataPorts.outputs.length > 0;
+  // The selected step, or every step with Show wiring on, lists its data ports; the others keep
+  // their handles, hidden, so the wires that are drawn still reach them.
+  const showPorts = hasDataPorts && (showWiring || Boolean(selected) || draggingDataWire);
   const title = intl.formatMessage(visualWorkflowNodeTitleMessage(data.catalogType));
-  const subtitle = data.previewSubtitle ?? resolveNodeSubtitle(data.config);
+  const storedEdges = edges.filter(
+    (edge): edge is VisualWorkflowRfEdge => edge.data?.kind !== "reference",
+  );
+  const stepName = (nodeId: string) => {
+    const sourceId =
+      nodeId === "$trigger"
+        ? getNodes().find((node) => isTriggerType(node.data.catalogType))?.id
+        : nodeId;
+    const source = sourceId ? getNode(sourceId) : undefined;
+    return source
+      ? intl.formatMessage(visualWorkflowNodeTitleMessage(source.data.catalogType))
+      : undefined;
+  };
+  const lookups: VisualWorkflowNodeSummaryLookups = {
+    stepName,
+    projectName: (projectId) => projectNames.get(projectId),
+    memberName: (workosUserId) => memberNames.get(workosUserId),
+    wiredFrom: (portId) => {
+      const stored = data.inputs?.[portId];
+      const reference =
+        getVisualWorkflowDataEdgeBinding({ nodeId: id, portId, edges: storedEdges }) ??
+        (stored?.kind === "reference" ? stored : undefined);
+      if (!reference) return undefined;
+      return {
+        step: stepName(reference.nodeId) ?? reference.nodeId,
+        field: reference.path.join("."),
+      };
+    },
+  };
+  const summary = describeVisualWorkflowNode(intl, data.config, lookups);
+  const subtitle = data.previewSubtitle ?? summary.subtitle;
+  const settingsToSet = summary.rows.filter((row) => row.needsChoice).length;
 
   const mergeInputs = data.config.kind === "logic.merge" ? data.config.inputs : [];
   // The card draws the outputs the connection check and the compiler accept. An ordinary step's
@@ -469,7 +539,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
     top:
       outputIds.length > 1
         ? spreadTop(index, outputIds.length)
-        : hasDataPorts
+        : showPorts
           ? { top: EXECUTION_MAIN_ROW_TOP }
           : undefined,
   }));
@@ -477,6 +547,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
   // (the error branch, a declared output) takes no wire until the step is measured again.
   const updateNodeInternals = useUpdateNodeInternals();
   const handleLayout = [
+    showPorts ? "ports:shown" : "ports:hidden",
     ...mergeInputs.map((input) => `input:${input.id}`),
     ...outputs.map((output) => `output:${output.id}`),
     ...dataPorts.inputs.map((port) => `data-input:${port.id}`),
@@ -501,7 +572,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
   // The most handles that are spread evenly down one side of the step.
   const spreadExecutionHandleCount = Math.max(mergeInputs.length, outputs.length);
-  const executionZoneHeight = hasDataPorts
+  const executionZoneHeight = showPorts
     ? Math.max(EXECUTION_ZONE_MIN_HEIGHT, (spreadExecutionHandleCount + 1) * EXECUTION_HANDLE_PITCH)
     : null;
 
@@ -515,12 +586,15 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         } as CSSProperties
       }
       className={cn(
-        "relative w-[280px] gap-0 overflow-visible! rounded-xl p-3 shadow-sm",
+        // The lift on hover says the card opens; selecting it opens its settings.
+        "group/card relative w-[280px] cursor-pointer gap-0 overflow-visible! rounded-xl p-3 shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none",
         data.runStatus === "running" ? "ring-2 ring-primary/70" : null,
         data.runStatus === "succeeded" ? "border-grove-700/40 bg-grove-100/60" : null,
         data.runStatus === "failed" ? "border-destructive/40 bg-destructive/5" : null,
       )}
     >
+      {/* Mounted only while selected: React Flow's toolbar follows the viewport even when hidden. */}
+      {selected ? <VisualWorkflowStepToolbar nodeId={id} /> : null}
       {/* A selected, pointed or fresh step shows that band alone; its issue mark still says it
           has a problem. The band comes before the handles, which are drawn over it. */}
       {selected || isPointed || isFresh || hasIssue ? (
@@ -585,7 +659,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       ) : (
         <ExecutionHandle
           id="input"
-          style={hasDataPorts ? { top: EXECUTION_MAIN_ROW_TOP } : undefined}
+          style={showPorts ? { top: EXECUTION_MAIN_ROW_TOP } : undefined}
           position={Position.Left}
           type="target"
           aria-label="Execution input"
@@ -650,7 +724,61 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         </p>
       </div>
 
-      {hasDataPorts ? (
+      {summary.rows.length > 0 ? (
+        <dl className="mt-2 grid gap-1 border-t border-border pt-2 text-xs">
+          {summary.rows.map((row, index) => (
+            <div key={index} className="flex min-w-0 items-baseline justify-between gap-3">
+              <dt className="min-w-0 truncate text-muted-foreground" title={row.label}>
+                {row.label}
+              </dt>
+              <dd
+                className={cn(
+                  "max-w-[60%] shrink-0 truncate text-right",
+                  row.needsChoice ? "text-destructive" : "text-foreground",
+                )}
+                title={row.value}
+              >
+                {row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {hasDataPorts && !showPorts
+        ? [
+            ...dataPorts.inputs.map((port) => (
+              <DataHandle
+                key={`collapsed-input-${port.id}`}
+                id={canvasDataHandleId(port.id)}
+                type="target"
+                position={Position.Left}
+                connected={port.connectionCount > 0}
+                isConnectable={false}
+                aria-hidden
+                aria-label={`Data input: ${port.label}, ${port.type}`}
+                className="pointer-events-none! opacity-0"
+                style={COLLAPSED_DATA_HANDLE_STYLE}
+              />
+            )),
+            ...dataPorts.outputs.map((port) => (
+              <DataHandle
+                key={`collapsed-output-${port.id}`}
+                id={canvasDataHandleId(port.id)}
+                type="source"
+                position={Position.Right}
+                connected={port.connectionCount > 0}
+                isConnectable={false}
+                aria-hidden
+                aria-label={`Data output: ${port.label}, ${port.type}`}
+                className="pointer-events-none! opacity-0"
+                style={COLLAPSED_DATA_HANDLE_STYLE}
+              />
+            )),
+          ]
+        : null}
+
+      {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
           <div className="min-w-0">
             <p className="mb-1 text-left text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -706,6 +834,28 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           {intl.formatMessage(nodeStatusMessages[data.runStatus])}
         </p>
       ) : null}
+
+      {summary.rows.length > 0 ? (
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-[11px]">
+          <span className={settingsToSet > 0 ? "text-destructive" : "text-muted-foreground"}>
+            {settingsToSet > 0
+              ? intl.formatMessage(summaryMessages.thingsToSet, { count: settingsToSet })
+              : null}
+          </span>
+          <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/card:text-primary">
+            <PencilSimpleIcon aria-hidden className="size-3" />
+            {intl.formatMessage(summaryMessages.editSettings)}
+          </span>
+        </div>
+      ) : showPorts || data.lastOutput || (data.runStatus && data.runStatus !== "idle") ? null : (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-[11px] text-primary opacity-0 transition-opacity group-hover/card:opacity-100 motion-reduce:transition-none"
+        >
+          <PencilSimpleIcon className="size-3" />
+          {intl.formatMessage(summaryMessages.editSettings)}
+        </span>
+      )}
 
       {data.lastOutput && Object.keys(data.lastOutput).length > 0 ? (
         <div className="mt-2 max-h-16 overflow-hidden border-t border-border pt-2 text-left text-[10px] text-muted-foreground">

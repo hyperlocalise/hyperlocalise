@@ -19,6 +19,8 @@ import chalk from "chalk";
 import { config } from "dotenv";
 import { Configuration as DevServerConfiguration } from "webpack-dev-server";
 
+import { backendHostForBuild } from "./scripts/backend-host.ts";
+
 config();
 
 type DevConfig = {
@@ -48,16 +50,20 @@ export function buildConfig({
   // Skip minification in the Canva preview server; still minify production bundles.
   const minify = mode === "production";
 
-  if (!backendHost) {
-    console.warn(
-      chalk.yellow.bold("BACKEND_HOST is undefined."),
-      `If your app requires a backend, refer to "Customizing the backend host" in the README.md for more information.`,
-    );
-  } else if (backendHost.includes("localhost") && mode === "production") {
-    console.error(
-      chalk.redBright.bold("BACKEND_HOST should not be set to localhost for production builds!"),
-      `Refer to "Customizing the backend host" in the README.md for more information.`,
-    );
+  const resolvedBackendHost = backendHostForBuild({
+    mode,
+    devBackendHost: backendHost,
+    bundleBackendHost: process.env.CANVA_BUNDLE_BACKEND_HOST,
+  });
+
+  if (mode === "production") {
+    console.log(chalk.cyan.bold("BACKEND_HOST"), resolvedBackendHost);
+    if (resolvedBackendHost.includes("localhost")) {
+      console.error(
+        chalk.redBright.bold("BACKEND_HOST should not be set to localhost for production builds!"),
+        "Unset CANVA_BUNDLE_BACKEND_HOST to embed the hosted app.",
+      );
+    }
   }
 
   return {
@@ -163,7 +169,7 @@ export function buildConfig({
     },
     plugins: [
       new DefinePlugin({
-        BACKEND_HOST: JSON.stringify(backendHost),
+        BACKEND_HOST: JSON.stringify(resolvedBackendHost),
       }),
       // Apps can only submit a single JS file via the Developer Portal
       new optimize.LimitChunkCountPlugin({ maxChunks: 1 }),

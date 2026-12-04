@@ -27,6 +27,16 @@ const mocks = vi.hoisted(() => ({
   loadProjectSourceFormatTranslationDownload: vi.fn(),
   loadProjectTranslationsAsPrefilledEntries: vi.fn(),
   loadProjectLottieTranslationDownload: vi.fn(),
+  enqueueJobFailedActivity: vi.fn(async () => undefined),
+  enqueueJobRetriedActivity: vi.fn(async () => undefined),
+  enqueueJobUpdatedActivity: vi.fn(async () => undefined),
+}));
+
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
+  enqueueJobFailedActivity: mocks.enqueueJobFailedActivity,
+  enqueueJobRetriedActivity: mocks.enqueueJobRetriedActivity,
+  enqueueJobUpdatedActivity: mocks.enqueueJobUpdatedActivity,
 }));
 
 vi.mock("@/lib/projects/files/office-translation-download", async (importOriginal) => ({
@@ -261,5 +271,138 @@ describe("runIrisProjectAction download_file", () => {
     });
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
     expect(mocks.loadProjectLottieTranslationDownload).not.toHaveBeenCalled();
+  });
+});
+
+describe("runIrisProjectAction job_action activity", () => {
+  beforeAll(async () => {
+    await db.$client.query("select 1");
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await fixture.cleanup();
+  });
+
+  async function insertJob(
+    seeded: Awaited<ReturnType<typeof seedNativeProject>>,
+    values: Partial<typeof schema.jobs.$inferInsert>,
+  ) {
+    const [job] = await db
+      .insert(schema.jobs)
+      .values({
+        id: `job_${randomUUID()}`,
+        organizationId: seeded.organization.id,
+        projectId: seeded.project.id,
+        createdByUserId: seeded.user.id,
+        kind: "translation",
+        status: "running",
+        assigneeType: "agent",
+        inputPayload: {},
+        ...values,
+      })
+      .returning();
+    return job!;
+  }
+
+  function jobActionPayload(
+    seeded: Awaited<ReturnType<typeof seedNativeProject>>,
+    jobId: string,
+    extra: Record<string, unknown>,
+  ) {
+    return {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      projectId: seeded.project.id,
+      jobId,
+      ...extra,
+    };
+  }
+
+  const userActor = (userId: string) => ({
+    actorCredentialId: null,
+    actorKind: "user",
+    actorUserId: userId,
+  });
+
+  it("logs a job marked failed", async () => {
+    const seeded = await seedNativeProject();
+    const job = await insertJob(seeded, {});
+
+    const result = await runIrisProjectAction(
+      "job_action",
+      jobActionPayload(seeded, job.id, { action: "mark_failed" }),
+      unusedDeps,
+    );
+
+    expect(result.status).toBe(200);
+    expect(mocks.enqueueJobFailedActivity).toHaveBeenCalledWith({
+      ...userActor(seeded.user.id),
+      errorCode: "manual_failure",
+      jobId: job.id,
+      kind: "translation",
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      status: "failed",
+    });
+  });
+
+  it("logs a failed job sent back to the queue", async () => {
+    const seeded = await seedNativeProject();
+    const job = await insertJob(seeded, { status: "failed" });
+
+    const result = await runIrisProjectAction(
+      "job_action",
+      jobActionPayload(seeded, job.id, { action: "retry" }),
+      unusedDeps,
+    );
+
+    expect(result.status).toBe(200);
+    expect(mocks.enqueueJobRetriedActivity).toHaveBeenCalledWith({
+      ...userActor(seeded.user.id),
+      jobId: job.id,
+      kind: "translation",
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      status: "queued",
+    });
+  });
+
+  it("logs a due date change without the date itself", async () => {
+    const seeded = await seedNativeProject();
+    const job = await insertJob(seeded, { kind: "proofread", status: "waiting_for_review" });
+
+    const result = await runIrisProjectAction(
+      "job_action",
+      jobActionPayload(seeded, job.id, { action: "due", dueAt: "2027-01-15T00:00:00.000Z" }),
+      unusedDeps,
+    );
+
+    expect(result.status).toBe(200);
+    expect(mocks.enqueueJobUpdatedActivity).toHaveBeenCalledWith({
+      ...userActor(seeded.user.id),
+      changedFields: ["dueAt"],
+      jobId: job.id,
+      kind: "proofread",
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+    });
+  });
+
+  it("logs nothing when the action is not available", async () => {
+    const seeded = await seedNativeProject();
+    const job = await insertJob(seeded, { status: "succeeded" });
+
+    const result = await runIrisProjectAction(
+      "job_action",
+      jobActionPayload(seeded, job.id, { action: "mark_failed" }),
+      unusedDeps,
+    );
+
+    expect(result.status).toBe(409);
+    expect(mocks.enqueueJobFailedActivity).not.toHaveBeenCalled();
   });
 });

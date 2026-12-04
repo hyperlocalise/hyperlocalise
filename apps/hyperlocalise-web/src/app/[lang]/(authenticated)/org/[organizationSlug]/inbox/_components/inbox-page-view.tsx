@@ -23,6 +23,7 @@ import type { ChatComposerSendOptions } from "./inbox-api";
 import { InboxIssuePanel } from "./inbox-issue-panel";
 import {
   InboxList,
+  notificationPreviewText,
   type InboxItemHref,
   type InboxListItemSelection,
   type InboxSelection,
@@ -30,6 +31,10 @@ import {
 import type { InboxListFilters } from "./inbox-list-filters";
 import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
+import {
+  InboxJobNotificationPanel,
+  InboxStringCommentNotificationPanel,
+} from "./inbox-subject-notification-panels";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { inboxNotificationsMessages } from "./inbox-notifications.messages";
 import type {
@@ -182,6 +187,28 @@ export function InboxPageView({
                     issueId={selectedNotification.issueId}
                     canDelete={canDeleteQueries}
                     onDeleted={onDeletedQuery}
+                  />
+                ) : selectedNotification.jobId ? (
+                  <InboxJobNotificationPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
+                    summary={notificationPreviewText(
+                      selectedNotification,
+                      selectedNotification.actor?.displayName ||
+                        intl.formatMessage(inboxNotificationsMessages.someone),
+                      intl,
+                    )}
+                  />
+                ) : selectedNotification.translationCommentId ? (
+                  <InboxStringCommentNotificationPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
+                    summary={notificationPreviewText(
+                      selectedNotification,
+                      selectedNotification.actor?.displayName ||
+                        intl.formatMessage(inboxNotificationsMessages.someone),
+                      intl,
+                    )}
                   />
                 ) : (
                   <InboxQaNotificationPanel

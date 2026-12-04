@@ -67,6 +67,16 @@ export const organizationMembershipRoleEnum = pgEnum("organization_membership_ro
  */
 export const teamMembershipRoleEnum = pgEnum("team_membership_role", ["manager", "member"]);
 /**
+ * Defines the role a project access grant gives on one project. A grant only narrows: the
+ * person's workspace role stays the ceiling (`lib/projects/access/project-grant-policy.ts`).
+ */
+export const projectGrantRoleEnum = pgEnum("project_grant_role", [
+  "viewer",
+  "translator",
+  "reviewer",
+  "manager",
+]);
+/**
  * Represents the lifecycle of reusable localization assets such as glossaries and translation memories, including draft, active, and archived states.
  */
 export const assetStatusEnum = pgEnum("asset_status", ["draft", "active", "archived"]);

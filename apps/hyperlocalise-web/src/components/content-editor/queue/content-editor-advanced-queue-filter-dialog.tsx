@@ -50,6 +50,7 @@ import {
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { contentEditorAdvancedFilterMessages as messages } from "./content-editor-advanced-filter.messages";
+import { ArrowCounterClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
 
 const noneValue = "__none__";
 
@@ -562,6 +563,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
             variant="ghost"
             onClick={() => setDraft(EMPTY_ADVANCED_QUEUE_FILTER)}
           >
+            <ArrowCounterClockwiseIcon data-icon="inline-start" />
             <FormattedMessage {...messages.reset} />
           </Button>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -575,6 +577,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
               onOpenChange(false);
             }}
           >
+            <CheckIcon data-icon="inline-start" />
             <FormattedMessage {...messages.apply} />
           </Button>
         </DialogFooter>

@@ -20,6 +20,19 @@ type teamAPI struct {
 	membership organizationMembershipLookup
 	// workosSynced is true when WorkOS holds the memberships, as for memberAPI.workos.
 	workosSynced bool
+	activityLog  activityLogPublisher
+}
+
+func (api *teamAPI) publishTeamActivity(ctx context.Context, actor teamActor, eventType, teamID string, payload map[string]any) {
+	payload["teamId"] = teamID
+	publishActivityEvent(ctx, api.activityLog, "team", activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      eventType,
+		OrganizationID: actor.organizationID,
+		Payload:        payload,
+		TargetID:       teamID,
+		TargetKind:     "team",
+	})
 }
 
 type teamActor struct {
@@ -90,6 +103,7 @@ func (api *teamAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("DELETE "+t+"/{teamId}", bindActor(api, (*teamAPI).deleteTeamHandler))
 	route("POST "+t+"/{teamId}/members", bindActor(api, (*teamAPI).addTeamMemberHandler))
 	route("DELETE "+t+"/{teamId}/members/{workosUserId}", bindActor(api, (*teamAPI).removeTeamMemberHandler))
+	api.registerProjectGrants(route)
 }
 
 func (api *teamAPI) actor(ctx context.Context, claims AuthClaims, slug string) (teamActor, error) {

@@ -112,7 +112,7 @@ jobs:
       - name: Install Hyperlocalise
         uses: ./install
         with:
-          version: 1.15.0
+          version: 1.15.1
 
       - name: Dry-run sync push
         run: hl sync push --dry-run
@@ -181,7 +181,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          node-version: "24.22.3"
+          node-version: "24.23.0"
           working-directory: apps/hyperlocalise-web
           cache: true
           run-install: false

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CheckCircleIcon, CircleIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CircleIcon, SpinnerGapIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -281,6 +281,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
             >
+              <TrashIcon data-icon="inline-start" />
               <FormattedMessage {...messages.removeDialogConfirm} />
             </Button>
           </AlertDialogFooter>

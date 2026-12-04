@@ -14,6 +14,10 @@ import { createHash } from "node:crypto";
 
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 
+import {
+  enqueueJobUpdatedActivity,
+  jobUpdatedFields,
+} from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
 import { isErr } from "@/lib/primitives/result/results";
@@ -27,7 +31,8 @@ import type {
   TranslationQaScanScope,
 } from "@/lib/qa/types";
 import { validateTranslationSegment } from "@/lib/qa/validate-segment";
-import type { VisualTaskStep } from "../schema/types";
+import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
+import type { VisualTaskStep, VisualTranslationModel } from "../schema/types";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowList } from "./parse-workflow-list";
 
@@ -281,12 +286,26 @@ async function findJobForStep(input: {
   return job ?? null;
 }
 
+/** The job's metadata: the step's run key, and the model the step names, which the job reads back. */
+function machineTranslateMetadata(input: {
+  idempotencyKey?: string;
+  model?: VisualTranslationModel;
+}): Record<string, string> | undefined {
+  const metadata: Record<string, string> = {
+    ...(input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : {}),
+    ...(input.model ? translationModelMetadata(input.model) : {}),
+  };
+  return Object.keys(metadata).length > 0 ? metadata : undefined;
+}
+
 export async function runMachineTranslateAction(
   input: ActionInput & {
     projectId: string;
     sourceFileId: string;
     targetLocales: unknown;
     useTranslationMemory: boolean;
+    /** The model the step names; the workspace default when unset. */
+    model?: VisualTranslationModel;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
   if (!input.projectId || !input.sourceFileId) {
@@ -334,7 +353,7 @@ export async function runMachineTranslateAction(
     sourceLocale: project.sourceLocale,
     targetLocales,
     ignoreTranslationMemory: !input.useTranslationMemory,
-    metadata: input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : undefined,
+    metadata: machineTranslateMetadata(input),
     jobQueue: createTranslationJobEventQueue(),
   });
   if (!result.ok) return failure(result.code, result.message);
@@ -597,14 +616,15 @@ export async function runUpdateJobAction(
   }
 
   const { updateNativeJob } = await import("@/lib/projects/jobs/update-native-job");
+  const body = {
+    ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
+    ...(title ? { title } : {}),
+    ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
+  };
   const result = await updateNativeJob({
     organizationId: input.organizationId,
     jobId: input.jobId,
-    body: {
-      ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
-      ...(title ? { title } : {}),
-      ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
-    },
+    body,
     accessWhere: eq(schema.jobs.organizationId, input.organizationId),
   });
   if (isErr(result)) {
@@ -614,6 +634,17 @@ export async function runUpdateJobAction(
       error.code === "job_not_found" ? "The job to update was not found." : error.message,
     );
   }
+  // A workflow run makes this change, so the log names the system, as it does for approvals.
+  await enqueueJobUpdatedActivity({
+    actorCredentialId: null,
+    actorKind: "system",
+    actorUserId: null,
+    changedFields: jobUpdatedFields(body),
+    jobId: result.value.id,
+    kind: result.value.kind,
+    organizationId: input.organizationId,
+    projectId: result.value.projectId,
+  });
 
   return {
     ok: true,

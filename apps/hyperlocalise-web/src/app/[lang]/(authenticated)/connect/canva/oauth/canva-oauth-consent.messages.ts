@@ -37,11 +37,6 @@ export const canvaOauthConsentMessages = defineMessages({
     id: "TAy0xKjrsK",
     description: "Alt text for the Canva mark on the OAuth consent page",
   },
-  hyperlocaliseLogoAlt: {
-    defaultMessage: "Hyperlocalise",
-    id: "RFdKNL90NT",
-    description: "Alt text for the Hyperlocalise mark on the Canva OAuth consent page",
-  },
   workspaceLabel: {
     defaultMessage: "Workspace",
     id: "8VbiWRUTmS",

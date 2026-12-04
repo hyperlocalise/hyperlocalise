@@ -36,6 +36,13 @@ type editorCatComment struct {
 	CreatedAt         *string `json:"createdAt"`
 	Locale            *string `json:"locale"`
 	Author            *string `json:"author,omitempty"`
+	AuthorUserID      *string `json:"authorUserId,omitempty"`
+	// Replies name the root comment of their thread; root comments leave it null.
+	ParentCommentID  *string  `json:"parentCommentId"`
+	MentionedUserIDs []string `json:"mentionedUserIds"`
+	// Set on a resolved root comment.
+	ResolvedAt *string `json:"resolvedAt"`
+	ResolvedBy *string `json:"resolvedBy,omitempty"`
 }
 
 func (api *editorCatAPI) getSegmentTarget(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -209,9 +216,12 @@ func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatAct
 	}
 	rows, err := api.pool.Query(r.Context(), `
         select c.id, c.translation_key_id, c.type, c.status, c.text, c.created_at, c.target_locale,
-               u.first_name, u.last_name, u.email
+               u.first_name, u.last_name, u.email,
+               c.author_user_id::text, c.parent_id::text, c.mentioned_user_ids, c.resolved_at,
+               ru.first_name, ru.last_name
         from project_translation_comments c
         left join users u on u.id = c.author_user_id
+        left join users ru on ru.id = c.resolved_by_user_id
         where c.organization_id=$1 and c.project_id=$2 and c.target_locale=$3
           and c.translation_key_id = any($4::uuid[])
           and (
@@ -228,10 +238,22 @@ func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatAct
 	for rows.Next() {
 		var keyID, commentType, text, locale string
 		var status, first, last, email *string
+		var authorUserID, parentID, resolvedFirst, resolvedLast *string
+		var mentionedRaw []byte
+		var resolvedAt *time.Time
 		var created time.Time
 		var comment editorCatComment
-		if err := rows.Scan(&comment.ExternalCommentID, &keyID, &commentType, &status, &text, &created, &locale, &first, &last, &email); err != nil {
+		if err := rows.Scan(&comment.ExternalCommentID, &keyID, &commentType, &status, &text, &created, &locale, &first, &last, &email,
+			&authorUserID, &parentID, &mentionedRaw, &resolvedAt, &resolvedFirst, &resolvedLast); err != nil {
 			return nil, err
+		}
+		comment.AuthorUserID = authorUserID
+		comment.ParentCommentID = parentID
+		comment.MentionedUserIDs = decodeEditorCatMentionIDs(mentionedRaw)
+		if resolvedAt != nil {
+			formatted := formatGlossaryTime(*resolvedAt)
+			comment.ResolvedAt = &formatted
+			comment.ResolvedBy = formatEditorCatAuthor(resolvedFirst, resolvedLast, nil)
 		}
 		createdAt := formatGlossaryTime(created)
 		comment.Type = commentType
@@ -268,7 +290,7 @@ func formatEditorCatAuthor(first, last, email *string) *string {
 }
 
 func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -290,6 +312,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 	targetLocale := trimEditorCat(body.TargetLocale)
 	if sourcePath == "" || targetLocale == "" || len(body.Text) > 100_000 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if !actor.canEditLocale(targetLocale) || (body.Approve != nil && *body.Approve && !actor.canApproveLocale(targetLocale)) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if body.Group != nil && (trimEditorCat(body.Group.SourcePath) == "" || len(body.Group.SourcePaths) > editorCatMaxGroupSaveOccurrences || len(body.Group.OccurrenceIDs) > editorCatMaxGroupSaveOccurrences) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
@@ -491,7 +516,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 }
 
 func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -510,6 +535,10 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 	case "needs_review", "approved", "rejected":
 	default:
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	statusLocale := trimEditorCat(body.TargetLocale)
+	if !actor.canEditLocale(statusLocale) || ((body.Status == "approved" || body.Status == "rejected") && !actor.canApproveLocale(statusLocale)) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := api.rejectIfLocked(r, actor, project, trimEditorCat(body.TargetLocale), []string{trimEditorCat(body.ExternalStringID)}); err != nil {
 		return nil, 0, err
@@ -591,7 +620,7 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 }
 
 func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -603,12 +632,18 @@ func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, proj
 		ExternalStringID string  `json:"externalStringId"`
 		Text             string  `json:"text"`
 		Type             *string `json:"type"`
+		// Reply to this root comment's thread.
+		ParentCommentID  *string  `json:"parentCommentId"`
+		MentionedUserIDs []string `json:"mentionedUserIds"`
 	}
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
 	if body.Type != nil && *body.Type == "issue" {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues.")
+	}
+	if !actor.canEditLocale(trimEditorCat(body.TargetLocale)) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	text := trimEditorCat(body.Text)
 	if text == "" || len(text) > 16384 {
@@ -621,19 +656,33 @@ func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, proj
 	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
+	targetLocale := trimEditorCat(body.TargetLocale)
+	parentID, err := api.requireCommentThreadRoot(r.Context(), actor, project, keyID, targetLocale, body.ParentCommentID)
+	if err != nil {
+		return nil, 0, err
+	}
+	mentionedUserIDs := normalizeEditorCatMentionIDs(body.MentionedUserIDs)
+	mentionedJSON, err := json.Marshal(mentionedUserIDs)
+	if err != nil {
+		return nil, 0, err
+	}
 	var comment editorCatComment
 	var created time.Time
 	var locale string
 	err = api.pool.QueryRow(r.Context(), `
         insert into project_translation_comments (
-            organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id
-        ) values ($1,$2,$3,$4,'comment',null,$5,$6)
+            organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,
+            parent_id, mentioned_user_ids
+        ) values ($1,$2,$3,$4,'comment',null,$5,$6,$7,$8::jsonb)
         returning id, type, status, text, created_at, target_locale`,
-		actor.organizationID, project.ID, keyID, trimEditorCat(body.TargetLocale), text, actor.userID,
+		actor.organizationID, project.ID, keyID, targetLocale, text, actor.userID, parentID, string(mentionedJSON),
 	).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale)
 	if err != nil {
 		return nil, 0, err
 	}
+	comment.AuthorUserID = &actor.userID
+	comment.ParentCommentID = parentID
+	comment.MentionedUserIDs = mentionedUserIDs
 	createdAt := formatGlossaryTime(created)
 	comment.CreatedAt = &createdAt
 	comment.Locale = &locale
@@ -645,6 +694,18 @@ func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, proj
 		segmentID:    keyID,
 		sourcePath:   trimEditorCat(body.SourcePath),
 		targetLocale: trimEditorCat(body.TargetLocale),
+	})
+	api.notifyStringComment(r, stringCommentNotification{
+		organizationID:   actor.organizationID,
+		projectID:        project.ID,
+		actorUserID:      actor.userID,
+		commentID:        comment.ExternalCommentID,
+		threadRootID:     threadRootID(parentID, comment.ExternalCommentID),
+		translationKeyID: keyID,
+		sourcePath:       trimEditorCat(body.SourcePath),
+		targetLocale:     targetLocale,
+		text:             text,
+		mentionedUserIDs: mentionedUserIDs,
 	})
 	return map[string]any{"comment": comment}, 200, nil
 }
@@ -668,6 +729,9 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
         from project_translation_comments
         where id=$1 and organization_id=$2 and project_id=$3`, commentID, actor.organizationID, project.ID,
 	).Scan(&existingType, &status, &authorID, &translationKeyID)
+	if err == nil && existingType == "comment" {
+		return api.setCommentThreadResolved(r, actor, project, commentID, true)
+	}
 	if errors.Is(err, pgx.ErrNoRows) || existingType != "issue" || status == "resolved" {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues. Resolve them from the Issues section.")
 	}

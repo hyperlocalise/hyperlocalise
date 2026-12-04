@@ -18,6 +18,7 @@ const runDigestTickMock = vi.fn(async () => ({
   emailsEnqueued: 1,
   notificationsQueued: 3,
 }));
+const runJobDueReminderSweepMock = vi.fn(async () => ({ considered: 5, notified: 2 }));
 
 async function createClient(input?: { cronSecret?: string | null }) {
   const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
@@ -27,6 +28,9 @@ async function createClient(input?: { cronSecret?: string | null }) {
     issueNotificationEmailService: {
       runDigestTick: runDigestTickMock,
     },
+  }));
+  vi.doMock("@/lib/projects/jobs/job-notifications", () => ({
+    runJobDueReminderSweep: runJobDueReminderSweepMock,
   }));
   vi.doMock("@/lib/env", () => ({
     env: {
@@ -44,7 +48,9 @@ describe("issue notification digest cron route", () => {
     vi.resetModules();
     vi.doUnmock("@/lib/projects/issue-sheet/issue-notification-email-service");
     vi.doUnmock("@/lib/env");
+    vi.doUnmock("@/lib/projects/jobs/job-notifications");
     runDigestTickMock.mockClear();
+    runJobDueReminderSweepMock.mockClear();
   });
 
   it("rejects requests without the cron secret", async () => {
@@ -54,7 +60,7 @@ describe("issue notification digest cron route", () => {
     await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
   });
 
-  it("runs digest delivery when authorized", async () => {
+  it("runs due reminders and digest delivery when authorized", async () => {
     const client = await createClient();
     const response = await client.index.$get(
       {},
@@ -71,8 +77,10 @@ describe("issue notification digest cron route", () => {
         recipientsProcessed: 2,
         emailsEnqueued: 1,
         notificationsQueued: 3,
+        dueReminders: { considered: 5, notified: 2 },
       },
     });
+    expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);
     expect(runDigestTickMock).toHaveBeenCalledTimes(1);
   });
 });

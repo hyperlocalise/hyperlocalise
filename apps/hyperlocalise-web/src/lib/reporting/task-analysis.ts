@@ -16,7 +16,6 @@ import { db, schema } from "@/lib/database/client";
 
 import { recordAnalysis } from "./capture";
 import { OPEN_TASK_STATUSES, type ReportStep } from "./report-units";
-import { refreshSummaryDays } from "./summary";
 import { touchTaskAnalysis } from "./task-analysis-status";
 
 /**
@@ -118,29 +117,6 @@ export async function analyseTaskStrings(
     for (const day of result.days) days.add(day);
   }
   return { strings, days: [...days] };
-}
-
-/**
- * Works out the task's days in the summary straight away, rather than at the next scheduled run,
- * so its Report tab and the estimate show its strings moments after the task is created. Waits a
- * few seconds for a scheduled run that holds the project, skips days that run did meanwhile, and
- * leaves the project's current rows, and the days' marks, to the scheduled run (rewriting the
- * current rows costs seconds for a large project, which a burst of new tasks would each pay; the
- * whole-project estimate lags a new task by up to one run). Throws when the project stays held
- * or the refresh times out, so the caller retries later.
- */
-export async function refreshTaskDays(input: {
-  organizationId: string;
-  projectId: string;
-  days: string[];
-}) {
-  const outcome = await refreshSummaryDays({
-    ...input,
-    waitForLock: true,
-    onlyMarked: true,
-    skipCurrentRows: true,
-  });
-  if (outcome !== "refreshed") throw new Error(`reporting_summary_${outcome}`);
 }
 
 export type PersonTaskLookup = {

@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -202,5 +202,63 @@ describe("ContentEditorEditorPanel UI", () => {
     renderEditorPanel();
 
     expect(screen.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
+  });
+});
+
+describe("ContentEditorEditorPanel MQM errors", () => {
+  it("lets a reviewer mark an error on a translation with no finding", async () => {
+    const user = userEvent.setup();
+    const onMarkMqmError = vi.fn().mockResolvedValue(undefined);
+    const { props } = renderEditorPanel({ formatChecks: [], onMarkMqmError });
+
+    await user.click(screen.getByRole("button", { name: "Mark an error" }));
+    const form = screen.getByRole("form", { name: "Mark an error in this translation" });
+    const text = within(form).getByText(props.segment.targetText);
+    const range = document.createRange();
+    range.setStart(text.firstChild!, 0);
+    range.setEnd(text.firstChild!, props.segment.targetText.split(" ")[0]!.length);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+    fireEvent.mouseUp(text);
+    await user.click(within(form).getByRole("radio", { name: /Major/ }));
+    await user.click(within(form).getByRole("button", { name: /^Add error/ }));
+
+    expect(onMarkMqmError).toHaveBeenCalledOnce();
+    expect(onMarkMqmError.mock.calls[0]![0]).toMatchObject({
+      dimension: "accuracy",
+      severity: "major",
+      spanStart: 0,
+    });
+    expect(screen.queryByRole("form", { name: "Mark an error in this translation" })).toBeNull();
+  });
+
+  it("keeps the form open when the error is refused", async () => {
+    const user = userEvent.setup();
+    const onMarkMqmError = vi.fn().mockRejectedValue(new Error("qa_segment_not_scanned"));
+    renderEditorPanel({ onMarkMqmError });
+
+    await user.click(screen.getByRole("button", { name: "Mark an error" }));
+    await user.click(screen.getByRole("button", { name: /^Add error/ }));
+
+    expect(onMarkMqmError).toHaveBeenCalledOnce();
+    expect(screen.getByRole("form", { name: "Mark an error in this translation" })).toBeVisible();
+  });
+
+  it("does not offer marking errors without a reviewer, a saved translation, or with unsaved edits", () => {
+    const segment = createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-02",
+    }).segments!.find((item) => item.id === "seg-02")!;
+    const onMarkMqmError = vi.fn();
+
+    const { unmount } = renderEditorPanel();
+    expect(screen.queryByRole("button", { name: "Mark an error" })).toBeNull();
+    unmount();
+
+    const empty = renderEditorPanel({ onMarkMqmError, segment: { ...segment, targetText: " " } });
+    expect(screen.queryByRole("button", { name: "Mark an error" })).toBeNull();
+    empty.unmount();
+
+    renderEditorPanel({ onMarkMqmError, isTargetDirty: true });
+    expect(screen.queryByRole("button", { name: "Mark an error" })).toBeNull();
   });
 });

@@ -133,6 +133,45 @@ describe("nativeQueueFilterCondition", () => {
     expect(invalidQualifier).not.toContain("machine_post_edited");
   });
 
+  it("filters translated_by through the revision that wrote the current text", () => {
+    const anyAuthor = filterSql({ ...scope, queueFilter: "translated_by" });
+    expect(anyAuthor).toContain("exists (");
+    expect(anyAuthor).not.toContain("project_translation_revisions");
+
+    const userId = "0f6b6c3e-4d1a-4c3b-9a55-1f2e3d4c5b6a";
+    const member = filterSql({
+      ...scope,
+      queueFilter: "translated_by",
+      queueFilterQualifier: `user:${userId}`,
+    });
+    expect(member).toContain("project_translation_revisions");
+    expect(member).toContain("a.actor_kind = 'user'");
+    expect(member).toContain("a.actor_user_id =");
+    expect(member).toContain("::uuid");
+
+    const agent = filterSql({
+      ...scope,
+      queueFilter: "translated_by",
+      queueFilterQualifier: "agent",
+    });
+    expect(agent).toContain("a.actor_kind = 'agent'");
+
+    const job = filterSql({
+      ...scope,
+      queueFilter: "translated_by",
+      queueFilterQualifier: "job:job_1",
+    });
+    expect(job).toContain("a.source_job_id =");
+    expect(job).not.toContain("a.actor_kind = 'agent'");
+
+    const invalid = filterSql({
+      ...scope,
+      queueFilter: "translated_by",
+      queueFilterQualifier: "user:nope",
+    });
+    expect(invalid).not.toContain("project_translation_revisions");
+  });
+
   it("builds comment presence SQL for the preset and advanced without invert", () => {
     const withComments = filterSql({ ...scope, queueFilter: "with_comments" });
     expect(withComments).toContain("exists (");

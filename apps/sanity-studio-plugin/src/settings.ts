@@ -1,6 +1,6 @@
 import { isRecord, readString } from "./json";
 
-declare const HYPERLOCALISE_APP_URL: string | undefined;
+const PRODUCTION_APP_URL = "https://www.hyperlocalise.com";
 
 function studioAppUrl(): string | undefined {
   try {
@@ -14,19 +14,15 @@ function studioAppUrl(): string | undefined {
 
 export type PluginSettings = {
   appUrl: string;
-  accessToken?: string;
-  refreshToken?: string;
+  apiKey?: string;
   projectId?: string;
   selectedLocale?: string;
   selectedDocumentIds?: string[];
   lastJobId?: string | null;
 };
 
-export const DEFAULT_APP_URL =
-  studioAppUrl() ??
-  (typeof HYPERLOCALISE_APP_URL === "string" && HYPERLOCALISE_APP_URL.length > 0
-    ? HYPERLOCALISE_APP_URL
-    : "http://localhost:3000");
+// Studios point at a local or self-hosted Hyperlocalise with SANITY_STUDIO_HYPERLOCALISE_APP_URL.
+export const DEFAULT_APP_URL = studioAppUrl() ?? PRODUCTION_APP_URL;
 
 const SETTINGS_KEY = "hyperlocalise:sanity-plugin:settings:v1";
 
@@ -53,8 +49,7 @@ export function loadSettings(sanityProjectId: string, dataset: string): PluginSe
     }
     return {
       appUrl: normalizeAppUrl(readString(parsed.appUrl) ?? DEFAULT_APP_URL),
-      accessToken: readString(parsed.accessToken),
-      refreshToken: readString(parsed.refreshToken),
+      apiKey: readString(parsed.apiKey),
       projectId: readString(parsed.projectId),
       selectedLocale: readString(parsed.selectedLocale),
       selectedDocumentIds: Array.isArray(parsed.selectedDocumentIds)

@@ -55,7 +55,7 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 			select p.id, p.target_locales
 			from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-				and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+				and `+formatProjectReadAccessSQL(3, 4, 2)+`
 		)
 		select exists(select 1 from project), coalesce((select target_locales from project), '[]'::jsonb)
 		`,

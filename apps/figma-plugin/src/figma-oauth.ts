@@ -1,4 +1,5 @@
 import { normalizeAppUrl } from "./settings";
+import { sha256 } from "./sha256";
 
 export const FIGMA_OAUTH_CALLBACK_PATH = "/connect/figma/oauth/callback";
 
@@ -17,7 +18,12 @@ export function createPkceVerifier(): string {
 }
 
 export async function createPkceChallenge(verifier: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const bytes = new TextEncoder().encode(verifier);
+  // Figma plugin iframes are not secure contexts, so crypto.subtle is undefined there.
+  if (!globalThis.crypto?.subtle) {
+    return base64UrlEncode(sha256(bytes));
+  }
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
   return base64UrlEncode(new Uint8Array(digest));
 }
 
@@ -110,6 +116,11 @@ export async function pollFigmaOauthHandoff(input: {
     }
 
     await new Promise<void>((resolve, reject) => {
+      // Cancel may land while the poll request is in flight, before this listener exists.
+      if (input.signal?.aborted) {
+        reject(new Error("OAuth sign-in was cancelled."));
+        return;
+      }
       const timer = window.setTimeout(resolve, intervalMs);
       input.signal?.addEventListener(
         "abort",

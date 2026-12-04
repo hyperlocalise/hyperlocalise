@@ -32,6 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useDeleteTime, useEditTime, type TaskReport } from "./reports-queries";
 import { taskReportMessages as messages } from "./task-report.messages";
 import { timeTabMessages as timeMessages } from "./time-tab.messages";
+import { FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 
 type TimeEntry = TaskReport["time"]["entries"][number];
 
@@ -153,6 +154,7 @@ export function EditTimeDialog({
               void run(() => remove.mutateAsync(entry.id), intl.formatMessage(messages.timeDeleted))
             }
           >
+            <TrashIcon data-icon="inline-start" />
             {intl.formatMessage(remove.isPending ? messages.deleting : messages.deleteTime)}
           </Button>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -160,6 +162,7 @@ export function EditTimeDialog({
               {intl.formatMessage(messages.cancel)}
             </Button>
             <Button disabled={busy} onClick={save}>
+              <FloppyDiskIcon data-icon="inline-start" />
               {intl.formatMessage(edit.isPending ? messages.saving : messages.saveTime)}
             </Button>
           </div>

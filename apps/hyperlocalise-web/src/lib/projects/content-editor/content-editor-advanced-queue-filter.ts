@@ -13,6 +13,7 @@
 import { z } from "zod";
 
 import { translationOrigins } from "@/lib/projects/translations/translation-origin-rule";
+import { isTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { translationQaScanCheckTypes } from "@/lib/qa/types";
 
 export const crowdinUnresolvedIssueQualifiers = [
@@ -310,7 +311,7 @@ const allowedQualifiers = new Set<string>([
 
 export function parseQueueFilterQualifier(value: string | null | undefined) {
   const trimmed = value?.trim() ?? "";
-  if (!trimmed || !allowedQualifiers.has(trimmed)) {
+  if (!trimmed || (!allowedQualifiers.has(trimmed) && !isTranslatedByQualifier(trimmed))) {
     return undefined;
   }
 

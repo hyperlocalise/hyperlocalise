@@ -57,7 +57,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
             where p.organization_id = $1
               and p.source in ('native', 'external_tms')
               and p.is_active is distinct from false
-              and `+formatQaProjectTeamAccessSQL(2, 3, 1)+`
+              and `+formatProjectReadAccessSQL(2, 3, 1)+`
         )
         select id, name, source, external_provider_kind, source_locale, target_locales
         from candidates
@@ -281,7 +281,7 @@ func (api *overviewAPI) countOpenIssues(ctx context.Context, actor overviewActor
         join projects p on p.id = i.project_id
         ` + orgIssuePriorityJoinSQL + `
         where i.organization_id = $1
-          and ` + formatQaProjectTeamAccessSQL(2, 3, 1) + `
+          and ` + formatProjectReadAccessSQL(2, 3, 1) + `
           and i.status in ('open', 'in_progress')`
 	if priority != "" {
 		args = append(args, priority)

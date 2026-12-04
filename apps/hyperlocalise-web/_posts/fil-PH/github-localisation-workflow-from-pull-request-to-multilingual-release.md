@@ -65,7 +65,7 @@ Gumamit ng GitHub environment gaya ng `localisation` para sa mga kredensyal sa p
 Gumawa ng `i18n.yml` sa root ng repository:
 
 ```yaml
-version: hyperlocalise@1.15.0
+version: hyperlocalise@1.15.1
 
 locales:
   source: en-US

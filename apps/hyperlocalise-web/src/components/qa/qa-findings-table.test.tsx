@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -21,13 +21,20 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { QaFindingRow } from "./qa-findings-table";
 
-const { explain } = vi.hoisted(() => ({
+const { explain, annotate } = vi.hoisted(() => ({
   explain: vi.fn(),
+  annotate: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({
+    href,
+    children,
+    ...props
+  }: { href: string; children: ReactNode } & Record<string, unknown>) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -38,6 +45,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       qaReport: {
         findings: {
           explain,
+          annotate,
           review: vi.fn(),
           reviewMany: vi.fn(),
         },
@@ -131,43 +139,98 @@ describe("QaFindingsTable grouping", () => {
   const token = (id: string) =>
     `${String.fromCharCode(0x1e)}HLMDPH_${id}${String.fromCharCode(0x1f)}`;
 
-  it("groups by issue type, errors first, and states a shared message once", () => {
+  it("lists one row per string in the order the server sent, without grouping", () => {
     renderTable(
       [
-        finding({
-          id: "w1",
-          key: "a",
-          checkType: "spelling",
-          severity: "warning",
-          message: "Typo",
-        }),
+        finding({ id: "w1", key: "a", checkType: "spelling", message: "Typo" }),
         finding({ id: "e1", key: "b", checkType: "format", severity: "error", message: "Bad tag" }),
         finding({ id: "e2", key: "c", checkType: "format", severity: "error", message: "Bad tag" }),
       ],
       true,
     );
 
-    const sections = screen.getAllByRole("region");
-    expect(sections.map((section) => section.getAttribute("aria-label"))).toEqual([
-      "Format, tags & ICU",
-      "Spelling",
-    ]);
-    expect(screen.getAllByText("Bad tag")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Ignore all (2)" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("region")).toHaveLength(0);
+    const rows = within(screen.getByRole("list", { name: "QA findings" })).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getByRole("checkbox").getAttribute("aria-label"))).toEqual(
+      ["Select findings for a", "Select findings for b", "Select findings for c"],
+    );
+    expect(screen.getAllByText("Bad tag")).toHaveLength(2);
+    expect(screen.getByText("3 findings")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ignore all/ })).not.toBeInTheDocument();
   });
 
-  it("collapses a group", async () => {
+  it("leads a string's row with its error and counts the rest", () => {
+    renderTable([
+      finding({ id: "w1", key: "a", checkType: "spelling", message: "Typo" }),
+      finding({ id: "e1", key: "a", checkType: "format", severity: "error", message: "Bad tag" }),
+    ]);
+
+    const row = within(screen.getByRole("list", { name: "QA findings" })).getByRole("listitem");
+    expect(within(row).getByText("Bad tag")).toBeInTheDocument();
+    expect(within(row).getByText("+1 more")).toBeInTheDocument();
+    expect(within(row).queryByText("Typo")).not.toBeInTheDocument();
+  });
+
+  it("shows the key on the row and opens it for findings and actions", async () => {
     const user = userEvent.setup();
     renderTable([finding({ checkType: "spelling", key: "only.key" })]);
 
-    const toggle = screen.getByRole("button", { name: "Show or hide Spelling findings" });
     expect(screen.getByText("only.key")).toBeInTheDocument();
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("only.key")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fix in editor" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show or hide details for only.key" }));
+    expect(screen.getByRole("button", { name: "Fix in editor" })).toBeInTheDocument();
   });
 
-  it("titles a file segment by file name and shows code instead of placeholder tokens", () => {
+  it("marks an error on words selected in the translation, with a compact form", async () => {
+    const user = userEvent.setup();
+    annotate.mockReset().mockResolvedValue({});
+    renderTable(
+      [
+        finding({
+          checkType: "spelling",
+          key: "scored.key",
+          targetText: "Bonjour le monde",
+          mqm: {
+            scored: true,
+            origin: "automatic",
+            dimension: "linguistic_conventions",
+            subcategory: null,
+            severity: "minor",
+            points: 1,
+            charge: "charged",
+            classified: false,
+          } as unknown as QaFindingRow["mqm"],
+        }),
+      ],
+      true,
+    );
+
+    expect(screen.getByText("−1")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show or hide details for scored.key" }));
+    await user.click(screen.getByRole("button", { name: "Mark an error" }));
+    const form = screen.getByRole("form", { name: "Mark an error in this translation" });
+    expect(within(form).queryByText("Bonjour le monde")).not.toBeInTheDocument();
+    expect(within(form).getByText("Whole segment")).toBeInTheDocument();
+
+    const text = screen.getByText("Bonjour le monde");
+    const range = document.createRange();
+    range.setStart(text.firstChild!, 8);
+    range.setEnd(text.firstChild!, 10);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+    fireEvent.mouseUp(text);
+    expect(within(form).getByText("“le”")).toBeInTheDocument();
+
+    await user.click(within(form).getByRole("radio", { name: /Major/ }));
+    await user.click(within(form).getByRole("button", { name: "Add error · −5 points" }));
+    expect(annotate).toHaveBeenCalledWith(
+      "acme",
+      "finding-1",
+      expect.objectContaining({ severity: "major", spanStart: 8, spanEnd: 10 }),
+    );
+  });
+
+  it("shows a segment's file name and key, and code instead of placeholder tokens", () => {
     renderTable([
       finding({
         checkType: "format",
@@ -179,8 +242,9 @@ describe("QaFindingsTable grouping", () => {
     ]);
 
     expect(screen.getByText("website-audit.md")).toBeInTheDocument();
-    expect(screen.getByText("md.Paragraph[11]/line[0]")).toBeInTheDocument();
-    expect(screen.getByText('Declare it, for example `<html lang="fr-FR">`.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Declare it, for example `<html lang="fr-FR">`\. →/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/HLMDPH/)).not.toBeInTheDocument();
   });
 });
@@ -227,11 +291,54 @@ describe("QaFindingsTable guideline explain", () => {
       </QueryClientProvider>,
     );
 
+    for (const toggle of screen.getAllByRole("button", { name: /^Show or hide details for / })) {
+      await user.click(toggle);
+    }
     const button = screen.getByRole("button", { name: "Explain" });
     await user.click(button);
     expect(explain).toHaveBeenCalledTimes(1);
     expect(explain).toHaveBeenCalledWith("acme", "finding-1");
     expect(screen.getByRole("button", { name: "Explaining…" })).toBeDisabled();
     resolveExplain({ finding: { id: "finding-1" } });
+  });
+});
+
+describe("QaFindingsTable whitespace findings", () => {
+  const nbspFinding = finding({
+    checkType: "format",
+    severity: "error",
+    key: "credit",
+    targetLocale: "de-DE",
+    message:
+      'translation invariant violation: whitespace profile mismatch (non-breaking space count differs from source) | source="a" candidate="b"',
+    sourceText: "$2,000 per month AI credit",
+    targetText: "2.000 $ KI-Guthaben pro Monat",
+  });
+
+  it("says a dropped non-breaking space keeps words together", () => {
+    renderTable([{ ...nbspFinding, sourceText: "5\u00a0kg", targetText: "5 kg" }]);
+
+    expect(screen.getByText(/drops a non-breaking space the source uses/)).toBeInTheDocument();
+  });
+
+  it("marks an older added-space finding as no longer flagged and shows space marks", async () => {
+    const user = userEvent.setup();
+    renderTable([nbspFinding], true);
+
+    expect(screen.getByText(/New scans no longer flag this/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show or hide details for credit" }));
+    expect(screen.getByRole("button", { name: "Hide spaces" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("explains why errors cannot be marked on an unscored scan", async () => {
+    const user = userEvent.setup();
+    renderTable([nbspFinding], true);
+
+    await user.click(screen.getByRole("button", { name: "Show or hide details for credit" }));
+    expect(screen.getByText(/Turn on Score scans in QA settings/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark an error" })).not.toBeInTheDocument();
   });
 });

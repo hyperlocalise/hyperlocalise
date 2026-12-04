@@ -91,19 +91,39 @@ export const qaFindingsTableMessages = defineMessages({
     id: "p61/Ym5Dcy",
     description: "Loading more QA findings",
   },
-  sectionCount: {
+  toggleRow: {
+    defaultMessage: "Show or hide details for {key}",
+    id: "ZA5sM0wJbA",
+    description: "Accessible label of the button that expands one QA findings row",
+  },
+  issueCount: {
     defaultMessage: "{count, plural, one {# finding} other {# findings}}",
-    id: "SPUG3erIw5",
-    description: "Number of findings in a QA issue-type group",
+    id: "mpZGGuhrNd",
+    description: "QA findings list: how many findings match the filters",
   },
-  ignoreSection: {
-    defaultMessage: "Ignore all ({count})",
-    id: "h5owGWIK5v",
-    description: "QA action to ignore every open finding in one issue-type group",
+  listLabel: {
+    defaultMessage: "QA findings",
+    id: "uUe5gZAbYA",
+    description: "Accessible name of the QA findings list",
   },
-  toggleSection: {
-    defaultMessage: "Show or hide {check} findings",
-    id: "zZPgO/cyLN",
-    description: "Accessible label of the button that collapses a QA issue-type group",
+  sourceToTarget: {
+    defaultMessage: "{source} → {target}",
+    id: "r25/LDFJ9n",
+    description: "QA findings row: the source text, an arrow, then its translation",
+  },
+  rowPoints: {
+    defaultMessage: "−{points}",
+    id: "NYzkCWAIaA",
+    description: "QA findings row: points the string's open findings cost in the quality score",
+  },
+  moreFindings: {
+    defaultMessage: "+{count} more",
+    id: "AAgQCx2CD3",
+    description: "QA findings row: how many more findings the same string has",
+  },
+  selectRow: {
+    defaultMessage: "Select findings for {key}",
+    id: "Av1VSeJAzF",
+    description: "Accessible label of the checkbox that selects every open finding of one string",
   },
 });

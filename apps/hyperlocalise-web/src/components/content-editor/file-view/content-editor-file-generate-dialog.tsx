@@ -34,6 +34,7 @@ import {
   contentEditorFileGeneratePromptPlaceholderMessage,
   contentEditorFileViewMessages,
 } from "./content-editor-file-view.messages";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 export function ContentEditorFileGenerateDialog({
   open,
@@ -162,7 +163,11 @@ export function ContentEditorFileGenerateDialog({
               }
             }}
           >
-            {isSubmitting ? <Spinner className="size-4" /> : null}
+            {isSubmitting ? (
+              <Spinner className="size-4" data-icon="inline-start" />
+            ) : (
+              <UnicornIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...(imageContext
                 ? isSubmitting

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useId, useMemo, useRef, useState } from "react";
-import { PlusIcon, CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -491,6 +491,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
               disabled={createGlossary.isPending || !newGlossaryName.trim() || !canCreate}
               onClick={() => createGlossary.mutate()}
             >
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage
                 {...contentEditorIntelligencePanelMessages.addToGlossaryCreateAction}
               />

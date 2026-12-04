@@ -51,6 +51,12 @@ describe("activity log contract", () => {
       "string_segment",
       "dictionary",
       "linked_domain",
+      "webhook_endpoint",
+      "cdn_destination",
+      "ota_distribution",
+      "team",
+      "guideline_document",
+      "project_template",
     ]);
   });
 
@@ -67,8 +73,11 @@ describe("activity log contract", () => {
     expect(LATER_ACTIVITY_EVENT_TYPES).toEqual([
       "job_created",
       "job_cancelled",
+      "job_deleted",
       "job_failed",
       "job_updated",
+      "job_retried",
+      "job_completed",
       "automation_created",
       "automation_deleted",
       "automation_run_started",

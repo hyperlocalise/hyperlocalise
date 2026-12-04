@@ -335,6 +335,7 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "qa_issues",
   "machine_translated",
   "origin",
+  "translated_by",
   "with_comments",
 ]);
 
@@ -355,7 +356,10 @@ export const projectFileCatQuerySchema = z.object({
   search: z.string().trim().max(256).optional(),
   queueFilter: projectFileCatQueueFilterSchema.optional(),
   queueSort: projectFileCatQueueSortSchema.optional(),
-  /** Submenu qualifier for QA, machine translation, or unresolved-issue filters. */
+  /**
+   * Submenu qualifier for QA, machine translation, origin, translated-by, or unresolved-issue
+   * filters.
+   */
   queueFilterQualifier: z.string().trim().min(1).max(64).optional(),
   /** JSON blob of Crowdin-style advanced CAT filters. */
   queueAdvanced: z.string().trim().min(1).max(4096).optional(),
@@ -555,6 +559,13 @@ export const projectFileTranslationImportBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   locale: z.string().trim().min(1).max(32),
   branch: z.string().trim().min(1).max(128).optional(),
+  /** Status imported translations take. Approved when omitted. */
+  status: z.enum(["approved", "needs_review"]).optional(),
+});
+
+export const projectFileTranslationImportParamsSchema = projectIdParamsSchema.extend({
+  /** The stored file id of the uploaded translation file. */
+  importId: z.string().trim().min(1).max(128),
 });
 
 export const projectSourceStringEntrySchema = z.object({
@@ -579,6 +590,7 @@ export const projectFileContentSchema = z.object({
 
 export const projectFileStringContextBodySchema = z.object({
   repositoryFullName: z.string().trim().min(1).max(256).optional(),
+  branchName: z.string().trim().min(1).max(256).optional(),
   sourcePath: z.string().trim().min(1).max(2048),
   key: z.string().trim().min(1).max(2048),
   text: z.string().trim().max(16_384),
@@ -987,6 +999,12 @@ export const projectFileCatCommentSchema = z.object({
   createdAt: z.string().nullable(),
   locale: z.string().nullable(),
   author: z.string().nullable().optional(),
+  // Native threads: replies name their root comment, which can be resolved.
+  authorUserId: z.string().nullable().optional(),
+  parentCommentId: z.string().nullable().optional(),
+  mentionedUserIds: z.array(z.string()).optional(),
+  resolvedAt: z.string().nullable().optional(),
+  resolvedBy: z.string().nullable().optional(),
 });
 
 export const crowdinIssueTypes = [
@@ -1010,6 +1028,8 @@ export const projectFileCatCommentBodySchema = z.object({
   text: z.string().trim().min(1).max(16_384),
   type: z.enum(["comment", "issue"]).optional(),
   issueType: z.enum(contentEditorIssueTypes).optional(),
+  parentCommentId: z.string().uuid().optional(),
+  mentionedUserIds: z.array(z.string().uuid()).max(20).optional(),
 });
 
 export const projectFileCatCommentResponseSchema = z.object({

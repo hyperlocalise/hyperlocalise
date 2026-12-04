@@ -21,7 +21,11 @@ import type { SubagentCallOptions, HyperlocaliseSubagentType } from "./types";
 import { repositorySubagent } from "./repository";
 
 type SubagentGenerate = {
-  generate(input: { prompt: string; options: SubagentCallOptions }): Promise<{
+  generate(input: {
+    prompt: string;
+    options: SubagentCallOptions;
+    abortSignal?: AbortSignal;
+  }): Promise<{
     text: string;
     usage?: unknown;
     totalUsage?: unknown;
@@ -40,6 +44,7 @@ export async function runSubagent(
   subagentType: HyperlocaliseSubagentType,
   options: SubagentCallOptions,
   metering: { usageSource: string },
+  call: { abortSignal?: AbortSignal } = {},
 ): Promise<{ text: string }> {
   const languageModel =
     options.languageModel ??
@@ -49,6 +54,7 @@ export async function runSubagent(
   const result = await subagents[subagentType].generate({
     prompt: "Complete the task and return a concise summary for the end user.",
     options: { ...options, languageModel },
+    ...(call.abortSignal ? { abortSignal: call.abortSignal } : {}),
   });
   await trackAiCallTokenUsage({
     organizationId: options.toolContext.organizationId,

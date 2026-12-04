@@ -80,3 +80,36 @@ func TestValidateExtraPlaceholderParityEscapedPercentAt(t *testing.T) {
 		t.Fatalf("expected %%%%@ and %%@ parity pass, got %v", err)
 	}
 }
+
+func TestExtractExtraPlaceholdersIgnoresLiteralPercentBeforeWord(t *testing.T) {
+	tests := []struct {
+		text string
+		want []string
+	}{
+		{text: "giảm đến 80% gói Growth", want: nil},
+		{text: "Économisez 50% d'argent", want: nil},
+		{text: "Rabatt 20% für alle", want: nil},
+		{text: "Progress: % d items", want: []string{"% d"}},
+		{text: "Total %d", want: []string{"%d"}},
+		{text: "80% %s", want: []string{"%s"}},
+		{text: "Économisez 50 % d'argent", want: nil},
+		{text: "Économisez 50\u00a0% d'argent", want: nil},
+		{text: "%d개 항목", want: []string{"%d"}},
+		{text: "%sの設定", want: []string{"%s"}},
+		{text: "%d件のエラー", want: []string{"%d"}},
+	}
+	for _, tt := range tests {
+		got := extractExtraPlaceholders(tt.text)
+		if !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("extractExtraPlaceholders(%q) = %q, want %q", tt.text, got, tt.want)
+		}
+	}
+}
+
+func TestValidateExtraPlaceholderParityVietnamesePercent(t *testing.T) {
+	source := "Apply for the Hyperlocalise Startup Program — up to 80% off Growth for early-stage teams."
+	translated := "Đăng ký Chương trình Startup của Hyperlocalise — giảm đến 80% gói Growth dành cho các đội ngũ."
+	if err := ValidateExtraPlaceholderParity(source, translated); err != nil {
+		t.Fatalf("unexpected parity error: %v", err)
+	}
+}

@@ -24,6 +24,11 @@ import {
   parseProviderProjectId,
 } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
+import {
+  projectGrantVisibilitySql,
+  resolveProjectAccessLevel,
+  type ProjectAccessLevel,
+} from "@/lib/projects/access/project-grant-scope";
 import { backfillOrganizationProjectTeams } from "@/lib/teams/default-workspace-team";
 
 export function hasOrganizationWideProjectAccess(auth: ApiAuthContext) {
@@ -76,7 +81,17 @@ export async function ensureOrganizationProjectTeamsBackfilled(organizationId: s
   await backfillOrganizationProjectTeams(organizationId);
 }
 
-export async function buildAccessibleProjectsWhere(auth: ApiAuthContext): Promise<SQL> {
+/**
+ * Options for the project gate. `includeGrants` also opens it to project access grants
+ * (`lib/projects/access/project-grant-scope.ts`). Only read paths pass it: a grant only narrows,
+ * and what a grant-only person may change is checked where they change it.
+ */
+export type ProjectAccessOptions = { includeGrants?: boolean };
+
+export async function buildAccessibleProjectsWhere(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+): Promise<SQL> {
   const organizationId = auth.organization.localOrganizationId;
   await ensureOrganizationProjectTeamsBackfilled(organizationId);
 
@@ -86,16 +101,48 @@ export async function buildAccessibleProjectsWhere(auth: ApiAuthContext): Promis
     return organizationScope;
   }
 
-  const visibleTeamIds = await getVisibleTeamIds(auth);
-  if (visibleTeamIds.length === 0) {
+  // A vendor reaches no project through a team or a grant (`vendor-access.ts`).
+  if (isInVendorTeam(auth)) {
     return sql`false`;
   }
 
-  return and(organizationScope, inArray(schema.projects.teamId, visibleTeamIds))!;
+  const visibleTeamIds = await getVisibleTeamIds(auth);
+  const teamVisibility =
+    visibleTeamIds.length > 0 ? inArray(schema.projects.teamId, visibleTeamIds) : sql`false`;
+  if (!options.includeGrants) {
+    return and(organizationScope, teamVisibility)!;
+  }
+
+  const grantVisibility = projectGrantVisibilitySql({
+    organizationId,
+    userId: auth.user.localUserId,
+  });
+  return and(organizationScope, or(teamVisibility, grantVisibility))!;
 }
 
-export async function ownedProjectWhere(auth: ApiAuthContext, projectId: string) {
-  return and(eq(schema.projects.id, projectId), await buildAccessibleProjectsWhere(auth))!;
+/**
+ * How the caller reaches a project they can see: in full, or only through grants with their
+ * roles and languages (`lib/projects/access/project-grant-scope.ts`).
+ */
+export async function resolveCallerProjectAccessLevel(
+  auth: ApiAuthContext,
+  projectId: string,
+): Promise<ProjectAccessLevel> {
+  return resolveProjectAccessLevel({
+    organizationId: auth.organization.localOrganizationId,
+    userId: auth.user.localUserId,
+    projectId,
+    workspaceRole: auth.membership.role,
+    organizationWide: hasOrganizationWideProjectAccess(auth),
+  });
+}
+
+export async function ownedProjectWhere(
+  auth: ApiAuthContext,
+  projectId: string,
+  options: ProjectAccessOptions = {},
+) {
+  return and(eq(schema.projects.id, projectId), await buildAccessibleProjectsWhere(auth, options))!;
 }
 
 /**
@@ -109,6 +156,7 @@ export async function ownedProjectWhere(auth: ApiAuthContext, projectId: string)
 export async function canAccessProject(
   auth: ApiAuthContext,
   projectId: string,
+  options: ProjectAccessOptions = {},
 ): Promise<{ id: string } | null> {
   const normalizedProjectId = normalizeProjectId(projectId);
   if (typeof normalizedProjectId !== "string" || normalizedProjectId.length === 0) {
@@ -118,7 +166,7 @@ export async function canAccessProject(
   const [project] = await db
     .select({ id: schema.projects.id })
     .from(schema.projects)
-    .where(await ownedProjectWhere(auth, normalizedProjectId))
+    .where(await ownedProjectWhere(auth, normalizedProjectId, options))
     .limit(1);
 
   if (project) {

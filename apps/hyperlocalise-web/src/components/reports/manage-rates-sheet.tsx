@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { TrashIcon } from "@phosphor-icons/react";
+import { CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -425,11 +425,13 @@ export function ManageRatesSheet({
           </Button>
           {canManage && !creating && cards.data ? (
             <Button variant="outline" disabled={save.isPending} onClick={() => startCard("copy")}>
+              <CopyIcon data-icon="inline-start" />
               {intl.formatMessage(messages.saveAsNew)}
             </Button>
           ) : null}
           {canManage && cards.data ? (
             <Button disabled={save.isPending} onClick={() => void submit()}>
+              <FloppyDiskIcon data-icon="inline-start" />
               {intl.formatMessage(save.isPending ? messages.saving : messages.save)}
             </Button>
           ) : null}

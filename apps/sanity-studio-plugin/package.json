@@ -1,7 +1,7 @@
 {
   "name": "sanity-plugin-hyperlocalise",
   "version": "1.0.0",
-  "description": "Hyperlocalise translation view and bulk tool for Sanity Studio (OAuth, upload, translate, write)",
+  "description": "Hyperlocalise translation view and bulk tool for Sanity Studio (upload, translate, write)",
   "keywords": [
     "sanity",
     "sanity-plugin"
@@ -37,8 +37,7 @@
       ".": "./dist/index.js",
       "./package.json": "./package.json"
     },
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "scripts": {
     "build": "plugin-kit verify-package --silent && pkg-utils build --strict --check --clean",
@@ -61,7 +60,7 @@
     "@sanity/pkg-utils": "^14.0.0",
     "@sanity/plugin-kit": "^10.0.14",
     "@types/react": "^19.3.0",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "^1.88.0",
     "oxlint-tsgolint": "^7.0.2004",
     "react": "^19.3.1",

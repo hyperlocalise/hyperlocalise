@@ -29,7 +29,7 @@ func ownedGlossaryProject(ctx context.Context, db dictionaryDB, actor glossaryAc
 		return "", missingGlossaryProject()
 	}
 	var found string
-	err := db.QueryRow(ctx, `select p.id from projects p where p.id=$1 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))))`, id, actor.organizationID, actor.orgWideAccess(), actor.userID).Scan(&found)
+	err := db.QueryRow(ctx, `select p.id from projects p where p.id=$1 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`, id, actor.organizationID, actor.orgWideAccess(), actor.userID).Scan(&found)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", missingGlossaryProject()
 	}
@@ -61,7 +61,7 @@ type glossaryProjectRecord struct {
 }
 
 func (api *glossaryAPI) glossaryProjects(ctx context.Context, actor glossaryActor, glossaryID string) ([]glossaryProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, p.source_locale, p.target_locales from project_glossaries a join projects p on p.id=a.project_id where a.glossary_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default')))) order by a.priority, a.created_at, a.project_id`, glossaryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.project_id, p.name, a.priority, p.source_locale, p.target_locales from project_glossaries a join projects p on p.id=a.project_id where a.glossary_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) order by a.priority, a.created_at, a.project_id`, glossaryID, actor.organizationID, actor.orgWideAccess(), actor.userID)
 	if err != nil {
 		return nil, err
 	}

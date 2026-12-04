@@ -290,6 +290,10 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     expect(keepApproved).toHaveAccessibleDescription(/For typo or punctuation fixes/);
     await user.click(keepApproved);
     await user.click(screen.getByRole("button", { name: "Upload" }));
-    expect(uploadMutateMock).toHaveBeenCalledWith({ files: [upload], keepApproved: true });
+    expect(uploadMutateMock).toHaveBeenCalledWith({
+      files: [upload],
+      keepApproved: true,
+      translationImports: [],
+    });
   });
 });

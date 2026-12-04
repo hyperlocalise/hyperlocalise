@@ -14,7 +14,14 @@
  */
 import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { PlusIcon, DotsThreeCircleIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import {
+  CheckIcon,
+  DotsThreeCircleIcon,
+  PaperPlaneRightIcon,
+  PlusIcon,
+  UserMinusIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -175,11 +182,52 @@ function RoleBadge({
   );
 }
 
-function MembersTableHeader() {
+/** Last active, for people who manage members: loaded only when they ask for it. */
+export type MembersLastActive = {
+  status: "hidden" | "loading" | "loaded" | "error";
+  byWorkosUserId: Record<string, string>;
+  onShow: () => void;
+};
+
+// Static strings so Tailwind sees both layouts.
+const MEMBERS_GRID = "md:grid-cols-[minmax(0,1.5fr)_9rem_minmax(12rem,1fr)_3rem]";
+const MEMBERS_GRID_WITH_LAST_ACTIVE =
+  "md:grid-cols-[minmax(0,1.5fr)_9rem_minmax(12rem,1fr)_10rem_3rem]";
+
+function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
+  const intl = useIntl();
+  return (
+    <div role="columnheader" className="flex items-center gap-2">
+      <FormattedMessage {...membersPageContentMessages.columnLastActive} />
+      {lastActive.status === "hidden" || lastActive.status === "error" ? (
+        <Button
+          type="button"
+          variant="link"
+          size="xs"
+          className="h-auto p-0 text-xs normal-case tracking-normal"
+          aria-label={intl.formatMessage(membersPageContentMessages.showLastActiveLabel)}
+          onClick={lastActive.onShow}
+        >
+          {lastActive.status === "error" ? (
+            <FormattedMessage {...membersPageContentMessages.lastActiveFailed} />
+          ) : (
+            <FormattedMessage {...membersPageContentMessages.showLastActive} />
+          )}
+        </Button>
+      ) : null}
+      {lastActive.status === "loading" ? <Spinner className="size-3" /> : null}
+    </div>
+  );
+}
+
+function MembersTableHeader({ lastActive }: { lastActive: MembersLastActive | null }) {
   return (
     <div
       role="row"
-      className="hidden grid-cols-[minmax(0,1.5fr)_9rem_minmax(12rem,1fr)_3rem] gap-4 border-b border-border px-1 py-2.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:grid"
+      className={cn(
+        "hidden gap-4 border-b border-border px-1 py-2.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:grid",
+        lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID,
+      )}
     >
       <div role="columnheader">
         <FormattedMessage {...membersPageContentMessages.columnMember} />
@@ -190,6 +238,7 @@ function MembersTableHeader() {
       <div role="columnheader">
         <FormattedMessage {...membersPageContentMessages.columnRole} />
       </div>
+      {lastActive ? <LastActiveHeader lastActive={lastActive} /> : null}
       <div role="columnheader" className="text-end">
         <FormattedMessage {...membersPageContentMessages.columnActions} />
       </div>
@@ -197,7 +246,61 @@ function MembersTableHeader() {
   );
 }
 
+function MemberLastActive({
+  lastActive,
+  workosUserId,
+}: {
+  lastActive: MembersLastActive;
+  workosUserId: string;
+}) {
+  const intl = useIntl();
+  if (lastActive.status !== "loaded") {
+    return (
+      <>
+        {/* The header holds the Show button; on small screens it is hidden, so each row has one. */}
+        {lastActive.status === "hidden" || lastActive.status === "error" ? (
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            className="h-auto p-0 md:hidden"
+            onClick={lastActive.onShow}
+          >
+            {lastActive.status === "error" ? (
+              <FormattedMessage {...membersPageContentMessages.lastActiveFailed} />
+            ) : (
+              <FormattedMessage {...membersPageContentMessages.showLastActive} />
+            )}
+          </Button>
+        ) : null}
+        <TypographyP
+          size="small"
+          tone="subtle"
+          aria-hidden
+          className={cn(lastActive.status !== "loading" && "hidden md:block")}
+        >
+          —
+        </TypographyP>
+      </>
+    );
+  }
+  const lastActiveAt = lastActive.byWorkosUserId[workosUserId];
+  if (!lastActiveAt) {
+    return (
+      <TypographyP size="small" tone="subtle">
+        <FormattedMessage {...membersPageContentMessages.noRecentActivity} />
+      </TypographyP>
+    );
+  }
+  return (
+    <TypographyP size="small" tone="content">
+      <time dateTime={lastActiveAt}>{intl.formatDate(lastActiveAt, { dateStyle: "medium" })}</time>
+    </TypographyP>
+  );
+}
+
 function MemberRowActions({
+  organizationSlug,
   member,
   canUpdateRole,
   canRemove,
@@ -206,6 +309,7 @@ function MemberRowActions({
   onRemove,
   onLeave,
 }: {
+  organizationSlug: string;
   member: MembersListMember;
   canUpdateRole: boolean;
   canRemove: boolean;
@@ -217,8 +321,13 @@ function MemberRowActions({
 }) {
   const intl = useIntl();
   const isPending = (member.status ?? "active") === "invited";
+  // Reports decides what the viewer may see: someone without finance access sees only their own work.
+  const contributionsHref =
+    member.userId && !isPending
+      ? `/org/${organizationSlug}/reports?${new URLSearchParams({ tab: "contributors", person: member.userId })}`
+      : null;
 
-  if (!canUpdateRole && !canRemove && !onLeave) {
+  if (!canUpdateRole && !canRemove && !onLeave && !contributionsHref) {
     return null;
   }
 
@@ -241,6 +350,16 @@ function MemberRowActions({
         <DotsThreeCircleIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
+        {contributionsHref ? (
+          <DropdownMenuGroup>
+            <DropdownMenuItem render={<Link href={contributionsHref} />}>
+              <FormattedMessage {...membersPageContentMessages.viewContributions} />
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        ) : null}
+        {contributionsHref && (canUpdateRole || canRemove || onLeave) ? (
+          <DropdownMenuSeparator />
+        ) : null}
         {canUpdateRole ? (
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => onChangeRole(member)} disabled={isBusy}>
@@ -362,7 +481,11 @@ function ChangeMemberRoleDialog({
               <FormattedMessage {...membersPageContentMessages.cancel} />
             </Button>
             <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? <Spinner /> : null}
+              {isSaving ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <CheckIcon data-icon="inline-start" />
+              )}
               {isSaving ? (
                 <FormattedMessage {...membersPageContentMessages.updatingRole} />
               ) : (
@@ -381,6 +504,7 @@ export function MembersPageView({
   members,
   assignableRoles,
   canInvite,
+  lastActive = null,
   isLoading,
   loadError,
   isInviteOpen,
@@ -411,6 +535,8 @@ export function MembersPageView({
   members: MembersListMember[];
   assignableRoles: OrganizationMembershipRole[];
   canInvite: boolean;
+  /** Null hides the column: only people who manage members see it. */
+  lastActive?: MembersLastActive | null;
   isLoading: boolean;
   loadError: string | null;
   isInviteOpen: boolean;
@@ -505,7 +631,7 @@ export function MembersPageView({
           </div>
         ) : (
           <div role="table" className="min-w-0">
-            <MembersTableHeader />
+            <MembersTableHeader lastActive={lastActive} />
             {members.map((member) => {
               const status = member.status ?? "active";
 
@@ -513,7 +639,10 @@ export function MembersPageView({
                 <div
                   key={member.email}
                   role="row"
-                  className="group/row grid gap-4 border-t border-border px-1 py-4 transition-colors hover:bg-muted/40 md:grid-cols-[minmax(0,1.5fr)_9rem_minmax(12rem,1fr)_3rem] md:items-center"
+                  className={cn(
+                    "group/row grid gap-4 border-t border-border px-1 py-4 transition-colors hover:bg-muted/40 md:items-center",
+                    lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID,
+                  )}
                 >
                   <div role="cell" className="flex min-w-0 items-start gap-3">
                     <MemberAvatar displayName={member.displayName} avatarUrl={member.avatarUrl} />
@@ -552,8 +681,23 @@ export function MembersPageView({
                     </div>
                   </div>
 
+                  {lastActive ? (
+                    <div role="cell" className="min-w-0">
+                      <div className="flex items-center justify-between gap-3 md:block">
+                        <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase md:hidden">
+                          <FormattedMessage {...membersPageContentMessages.columnLastActive} />
+                        </span>
+                        <MemberLastActive
+                          lastActive={lastActive}
+                          workosUserId={member.workosUserId}
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+
                   <div role="cell" className="flex items-center justify-end">
                     <MemberRowActions
+                      organizationSlug={organizationSlug}
                       member={member}
                       canUpdateRole={member.canUpdateRole === true}
                       canRemove={member.canRemove === true}
@@ -668,6 +812,7 @@ export function MembersPageView({
                   isInviting || (inviteRequiresTeam && (isLoadingTeams || Boolean(teamsLoadError)))
                 }
               >
+                <PaperPlaneRightIcon data-icon="inline-start" />
                 <FormattedMessage {...membersPageContentMessages.sendInvitation} />
               </Button>
             </DialogFooter>
@@ -726,6 +871,7 @@ export function MembersPageView({
                 }
               }}
             >
+              <UserMinusIcon data-icon="inline-start" />
               {removingMember?.status === "invited" ? (
                 <FormattedMessage {...membersPageContentMessages.revokeInvitation} />
               ) : (

@@ -272,12 +272,20 @@ const PERSON_ONLY_SETTINGS: Partial<Record<VisualCatalogType, Readonly<Record<st
     githubInstallationRepositoryId:
       "it is one of the repositories connected to the workspace, which the assistant cannot see",
   },
+  "ai.agent": {
+    githubInstallationRepositoryId:
+      "it is one of the repositories connected to the workspace, which the assistant cannot see",
+  },
   "trigger.source_upload": { projectId: PROJECT_REASON },
   "trigger.job_changed": { projectId: PROJECT_REASON },
   "action.translation_as_source": {
     destinationProjectId: PROJECT_REASON,
     allowAnyProject:
       "it sends finished tasks from every project instead of one, which is the person's decision",
+  },
+  "action.find_string_context": {
+    repositoryFullName:
+      "it is one of the repositories connected to the workspace, which the assistant cannot see",
   },
   "action.http": {
     auth: "it signs the request in with one of the workspace's saved credentials, which the assistant cannot see",

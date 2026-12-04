@@ -1,0 +1,268 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+"use client";
+
+import Link from "next/link";
+import { useQueries } from "@tanstack/react-query";
+import { ArrowRightIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { toast } from "sonner";
+
+import { Spinner } from "@/components/ui/spinner";
+import {
+  isTranslationFileImportFinished,
+  type TranslationFileImportRecord,
+  type TranslationFileImportState,
+} from "@/lib/projects/files/translation-file-import-state-schema";
+import {
+  fetchTranslationImport,
+  translationImportQueryKey,
+} from "@/lib/projects/files/translation-import-client";
+import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
+
+import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
+
+/** How often a running import is read again. */
+const IMPORT_POLL_INTERVAL_MS = 2_000;
+/** A closed dialog keeps watching its imports this long before it stops. */
+const BACKGROUND_WATCH_LIMIT_MS = 15 * 60 * 1_000;
+
+/** An import the dialog started, or tried to start. */
+export type StartedTranslationImport = {
+  key: string;
+  sourcePath: string;
+  locale: string;
+  importId: string | null;
+  startError: string | null;
+};
+
+export type TranslationImportRow = {
+  started: StartedTranslationImport;
+  record: TranslationFileImportRecord | null;
+};
+
+export type TranslationImportsPhase = "working" | "done" | "failed";
+
+function basename(path: string) {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/** Polls each started import until it finishes. */
+export function useTranslationImportRows(input: {
+  organizationSlug: string;
+  projectId: string;
+  imports: readonly StartedTranslationImport[];
+}): { rows: TranslationImportRow[]; phase: TranslationImportsPhase } {
+  const intl = useIntl();
+  const queries = useQueries({
+    queries: input.imports.map((started) => ({
+      queryKey: translationImportQueryKey(
+        input.organizationSlug,
+        input.projectId,
+        started.importId ?? started.key,
+      ),
+      queryFn: () =>
+        fetchTranslationImport({
+          organizationSlug: input.organizationSlug,
+          projectId: input.projectId,
+          importId: started.importId as string,
+          fallbackMessage: intl.formatMessage(messages.failedImport),
+        }),
+      enabled: Boolean(started.importId),
+      refetchInterval: (query: { state: { data?: TranslationFileImportRecord } }) =>
+        query.state.data && isTranslationFileImportFinished(query.state.data.state)
+          ? false
+          : IMPORT_POLL_INTERVAL_MS,
+    })),
+  });
+
+  const rows = input.imports.map((started, index) => ({
+    started,
+    record: queries[index]?.data ?? null,
+  }));
+  const failed = rows.some(
+    (row) => row.started.startError || row.record?.state.status === "failed",
+  );
+  const finished = rows.every(
+    (row) =>
+      row.started.startError || (row.record && isTranslationFileImportFinished(row.record.state)),
+  );
+  return { rows, phase: finished ? (failed ? "failed" : "done") : "working" };
+}
+
+function failureMessage(state: Extract<TranslationFileImportState, { status: "failed" }>) {
+  switch (state.error) {
+    case "source_ingest_failed":
+      return messages.failedSourceIngest;
+    case "source_ingest_timeout":
+      return messages.failedSourceTimeout;
+    case "import_failed":
+      return messages.failedImport;
+  }
+}
+
+function RowStatus({ row }: { row: TranslationImportRow }) {
+  if (row.started.startError) {
+    return <p className="mt-1 text-xs text-destructive">{row.started.startError}</p>;
+  }
+  const state = row.record?.state;
+  if (!state || state.status === "queued" || state.status === "importing") {
+    return (
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Spinner className="size-3" />
+        <FormattedMessage {...messages.importing} />
+      </p>
+    );
+  }
+  if (state.status === "waiting_for_source") {
+    return (
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Spinner className="size-3" />
+        <FormattedMessage {...messages.waitingForSource} />
+      </p>
+    );
+  }
+  if (state.status === "failed") {
+    return (
+      <p className="mt-1 text-xs text-destructive">
+        <FormattedMessage {...failureMessage(state)} />
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <span>
+        <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
+      </span>
+      {state.empty > 0 ? (
+        <span className="text-muted-foreground">
+          <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />
+        </span>
+      ) : null}
+      {state.unmatched > 0 ? (
+        <span className="text-warning-foreground">
+          <FormattedMessage {...messages.unmatchedCount} values={{ count: state.unmatched }} />
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+/** One line per started import: progress while it runs, then what it saved. */
+export function TranslationImportResults({
+  organizationSlug,
+  projectId,
+  branch,
+  rows,
+  onNavigate,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  branch?: string | null;
+  rows: readonly TranslationImportRow[];
+  onNavigate?: () => void;
+}) {
+  return (
+    <ul className="divide-y divide-border rounded-md border border-border" aria-live="polite">
+      {rows.map((row) => {
+        const imported = row.record?.state.status === "imported";
+        return (
+          <li key={row.started.key} className="px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate font-mono text-xs text-foreground">
+                {basename(row.started.sourcePath)} · {row.started.locale}
+              </span>
+              {imported ? (
+                <Link
+                  href={buildProjectSourceFileContentEditorHref(
+                    organizationSlug,
+                    projectId,
+                    row.started.sourcePath,
+                    row.started.locale,
+                    branch ?? null,
+                  )}
+                  onClick={onNavigate}
+                  className="flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  <FormattedMessage {...messages.openInEditor} />
+                  <ArrowRightIcon className="size-3" aria-hidden="true" />
+                </Link>
+              ) : null}
+            </div>
+            <RowStatus row={row} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function TranslationImportsTitleIcon({ phase }: { phase: TranslationImportsPhase }) {
+  if (phase === "working") return <Spinner className="size-4" />;
+  if (phase === "failed") {
+    return <WarningCircleIcon className="size-5 text-destructive" aria-hidden="true" />;
+  }
+  return <CheckCircleIcon className="size-5 text-success" aria-hidden="true" />;
+}
+
+/**
+ * Keeps watching imports after their dialog closed and says how each one ended. Plain polling
+ * rather than React state, so it outlives the dialog.
+ */
+export function watchTranslationImportsInBackground(input: {
+  organizationSlug: string;
+  projectId: string;
+  imports: readonly StartedTranslationImport[];
+  intl: IntlShape;
+  onFinished: () => void;
+}) {
+  const startedAt = Date.now();
+  const pending = new Map(
+    input.imports
+      .filter((started) => started.importId)
+      .map((started) => [started.importId as string, started]),
+  );
+
+  const tick = async () => {
+    for (const [importId, started] of pending) {
+      const record = await fetchTranslationImport({
+        organizationSlug: input.organizationSlug,
+        projectId: input.projectId,
+        importId,
+        fallbackMessage: input.intl.formatMessage(messages.failedImport),
+      }).catch(() => null);
+      if (!record || !isTranslationFileImportFinished(record.state)) continue;
+
+      pending.delete(importId);
+      const values = { locale: started.locale, filename: basename(started.sourcePath) };
+      if (record.state.status === "imported") {
+        toast.success(
+          input.intl.formatMessage(messages.notifyImported, {
+            ...values,
+            count: record.state.imported,
+          }),
+        );
+      } else {
+        toast.error(input.intl.formatMessage(messages.notifyFailed, values));
+      }
+      input.onFinished();
+    }
+    if (pending.size > 0 && Date.now() - startedAt < BACKGROUND_WATCH_LIMIT_MS) {
+      setTimeout(() => void tick(), IMPORT_POLL_INTERVAL_MS);
+    }
+  };
+
+  if (pending.size > 0) {
+    setTimeout(() => void tick(), IMPORT_POLL_INTERVAL_MS);
+  }
+}

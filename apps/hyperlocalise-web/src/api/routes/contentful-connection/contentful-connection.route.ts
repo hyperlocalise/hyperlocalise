@@ -32,6 +32,12 @@ import {
 } from "@/lib/billing/workspace-resource-limits";
 import { isErr } from "@/lib/primitives/result/results";
 import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
+import {
   createContentfulConnection,
   deleteContentfulConnection,
   getContentfulConnection,
@@ -225,6 +231,13 @@ export function createContentfulConnectionRoutes() {
         connectionResult = await createContentfulConnection(connectionInput);
       }
 
+      await enqueueIntegrationConnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: connectionResult.connection.id,
+        integrationKind: "contentful",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
+
       return c.json(
         {
           contentfulConnection: connectionResult.connection,
@@ -306,6 +319,15 @@ export function createContentfulConnectionRoutes() {
         return notFoundResponse(c, "contentful_connection_not_found");
       }
 
+      if (payload.accessToken !== undefined) {
+        await enqueueIntegrationCredentialRotatedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: connectionId,
+          integrationKind: "contentful",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
+      }
+
       return c.json(
         {
           contentfulConnection: result.connection,
@@ -327,6 +349,13 @@ export function createContentfulConnectionRoutes() {
       if (!deleted) {
         return notFoundResponse(c, "contentful_connection_not_found");
       }
+
+      await enqueueIntegrationDisconnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: connectionId,
+        integrationKind: "contentful",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
 
       return c.body(null, 204);
     })

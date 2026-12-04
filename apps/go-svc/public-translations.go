@@ -94,7 +94,8 @@ func (api *publicTranslationsAPI) load(ctx context.Context, principal publicAPIP
 	err := pool.QueryRow(ctx, `select p.id from projects p
         where p.id=$1 and p.organization_id=$2
         and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id
-            where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))))`,
+            where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default')))
+            or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`,
 		projectID, principal.OrganizationID, authz.HasCapability(principal.Role, "teams:write"), principal.UserID).Scan(&found)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", publicTranslationProjectNotFound()

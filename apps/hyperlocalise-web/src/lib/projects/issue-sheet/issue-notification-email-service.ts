@@ -31,6 +31,7 @@ import {
   issueInboxNotificationsPlainText,
   issueInboxNotificationsSubject,
   type EmailNotificationItem,
+  type EmailNotificationSubjectKind,
 } from "@/emails/issue-inbox-notifications-email";
 import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
@@ -55,12 +56,15 @@ type NotificationEmailRow = {
   organizationSlug: string | null;
   projectId: string;
   issueId: string | null;
+  jobId: string | null;
+  translationCommentId: string | null;
   type: IssueNotificationType;
   payload: {
     issueTitle: string;
     projectId: string;
     commentExcerpt?: string;
     errorsChange?: number;
+    threadCommentId?: string;
   };
   recipientUserId: string;
   recipientEmail: string;
@@ -114,14 +118,50 @@ function issueLabel(issueId: string): string {
   return issueId.replaceAll("-", "").slice(0, 8).toUpperCase();
 }
 
+function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
+  if (row.issueId) return "issue";
+  if (row.jobId) return "job";
+  if (row.translationCommentId) return "string";
+  return "qa";
+}
+
+function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectKind): string {
+  switch (kind) {
+    case "issue":
+      return issueLabel(row.issueId!);
+    case "job":
+      return "Task";
+    case "string":
+      return "String";
+    case "qa":
+      return "QA";
+  }
+}
+
+function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubjectKind): string {
+  switch (kind) {
+    case "issue":
+      return row.issueId!;
+    case "job":
+      return `job:${row.jobId}`;
+    case "string":
+      return `string:${row.payload.threadCommentId ?? row.translationCommentId}`;
+    case "qa":
+      return `qa:${row.id}`;
+  }
+}
+
 function toEmailItem(row: NotificationEmailRow, organizationSlug: string): EmailNotificationItem {
   const actorName = formatActorName(row);
+  const kind = subjectKind(row);
   return {
     id: row.id,
     type: row.type,
+    subjectKind: kind,
+    groupKey: subjectGroupKey(row, kind),
     issueId: row.issueId,
     issueTitle: row.payload.issueTitle,
-    issueLabel: row.issueId ? issueLabel(row.issueId) : "QA",
+    issueLabel: subjectLabel(row, kind),
     actorName,
     actorAvatarUrl: row.actorAvatarUrl,
     actorInitials: actorInitials(actorName),
@@ -170,7 +210,33 @@ export class IssueNotificationEmailService {
       return;
     }
 
-    const { accessible, inaccessible } = await this.partitionByProjectAccess(open, database);
+    // Preferences first: most people do not want immediate email, and their rows should not
+    // cost a project access check each (the digest tick handles them).
+    const openByRecipient = new Map<string, NotificationEmailRow[]>();
+    for (const row of open) {
+      const list = openByRecipient.get(row.recipientUserId) ?? [];
+      list.push(row);
+      openByRecipient.set(row.recipientUserId, list);
+    }
+    const wanted: NotificationEmailRow[] = [];
+    await mapWithConcurrency(
+      [...openByRecipient.entries()],
+      DIGEST_USER_CONCURRENCY,
+      async ([recipientUserId, recipientRows]) => {
+        const prefs = await userNotificationPreferencesService.getForUser(
+          recipientUserId,
+          database,
+        );
+        if (prefs.emailEnabled && prefs.emailFormat === "immediate") {
+          wanted.push(...recipientRows);
+        }
+      },
+    );
+    if (wanted.length === 0) {
+      return;
+    }
+
+    const { accessible, inaccessible } = await this.partitionByProjectAccess(wanted, database);
     await this.suppressEmailForInaccessible(
       inaccessible.map((row) => row.id),
       database,
@@ -190,14 +256,6 @@ export class IssueNotificationEmailService {
       [...byRecipient.entries()],
       DIGEST_USER_CONCURRENCY,
       async ([recipientUserId, recipientRows]) => {
-        const prefs = await userNotificationPreferencesService.getForUser(
-          recipientUserId,
-          database,
-        );
-        if (!prefs.emailEnabled || prefs.emailFormat !== "immediate") {
-          return;
-        }
-
         for (const row of recipientRows) {
           const result = await this.enqueueEmailForRows([row], "immediate", database);
           if (!result.ok) {
@@ -334,12 +392,15 @@ export class IssueNotificationEmailService {
     const inaccessible: NotificationEmailRow[] = [];
 
     await mapWithConcurrency(rows, DIGEST_USER_CONCURRENCY, async (row) => {
-      const hasAccess = await userHasIssueProjectAccess({
-        organizationId: row.organizationId,
-        projectId: row.projectId,
-        userId: row.recipientUserId,
-        database,
-      });
+      // A task's owner hears about it whatever the project's team, vendors included.
+      const hasAccess =
+        (row.jobId !== null && (await recipientOwnsJob(row, database))) ||
+        (await userHasIssueProjectAccess({
+          organizationId: row.organizationId,
+          projectId: row.projectId,
+          userId: row.recipientUserId,
+          database,
+        }));
       if (hasAccess) {
         accessible.push(row);
       } else {
@@ -395,6 +456,8 @@ export class IssueNotificationEmailService {
         organizationSlug: schema.organizations.slug,
         projectId: schema.issueNotifications.projectId,
         issueId: schema.issueNotifications.issueId,
+        jobId: schema.issueNotifications.jobId,
+        translationCommentId: schema.issueNotifications.translationCommentId,
         type: schema.issueNotifications.type,
         payload: schema.issueNotifications.payload,
         recipientUserId: schema.issueNotifications.recipientUserId,
@@ -518,6 +581,24 @@ export class IssueNotificationEmailService {
       });
     }
   }
+}
+
+async function recipientOwnsJob(
+  row: Pick<NotificationEmailRow, "jobId" | "organizationId" | "recipientUserId">,
+  database: DatabaseClient,
+): Promise<boolean> {
+  const [job] = await database
+    .select({ id: schema.jobs.id })
+    .from(schema.jobs)
+    .where(
+      and(
+        eq(schema.jobs.id, row.jobId!),
+        eq(schema.jobs.organizationId, row.organizationId),
+        eq(schema.jobs.ownerUserId, row.recipientUserId),
+      ),
+    )
+    .limit(1);
+  return Boolean(job);
 }
 
 export const issueNotificationEmailService = new IssueNotificationEmailService();

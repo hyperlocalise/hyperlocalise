@@ -34,7 +34,13 @@ export function shouldStopAutomaticNodeRetry(input: {
   offset: number;
   maxAttempts: number;
 }): boolean {
-  return input.execution.error.code === "yield_execution" || input.offset === input.maxAttempts - 1;
+  return (
+    input.execution.error.code === "yield_execution" ||
+    // A step whose try is long (an agent run) says so, so a failure does not run it again inside
+    // the same slice and push the slice past its step's time limit.
+    input.execution.error.automaticRetry === false ||
+    input.offset === input.maxAttempts - 1
+  );
 }
 
 export function hasWorkflowRunExceededDeadline(input: {

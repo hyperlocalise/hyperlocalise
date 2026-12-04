@@ -39,6 +39,9 @@ export const jobChangeEvents = pgTable(
     fromStatus: jobStatusEnum("from_status"),
     toStatus: jobStatusEnum("to_status").notNull(),
     assigneeType: jobAssigneeTypeEnum("assignee_type"),
+    // Who made the change, when the writer knows (app assignment paths). Null for system writes
+    // and the Go public API. Used to skip telling someone about their own assignment.
+    actorUserId: uuid("actor_user_id"),
     occurredAt: timestamp("occurred_at", { withTimezone: true })
       .notNull()
       .default(sql`clock_timestamp()`),

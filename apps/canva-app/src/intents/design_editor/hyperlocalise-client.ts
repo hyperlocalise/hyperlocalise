@@ -23,13 +23,10 @@ declare const BACKEND_HOST: string;
 
 const ACCESS_TOKEN_HEADER = "X-Hyperlocalise-Access-Token";
 const CONNECTION_TOKEN_HEADER = "X-Hyperlocalise-Connection-Token";
-const CLAIM_TOKEN_HEADER = "X-Hyperlocalise-Claim-Token";
 export const CANVA_JOB_POLL_INTERVAL_MS = 1_500;
 export const CANVA_JOB_WAIT_TIMEOUT_MS = 5 * 60 * 1_000;
 const READY_JOB_STATUSES = new Set(["succeeded", "waiting_for_review"]);
 const FAILED_JOB_STATUSES = new Set(["failed", "cancelled"]);
-const CLAIM_POLL_INTERVAL_MS = 1_500;
-const MAX_CLAIM_POLL_ATTEMPTS = 80;
 
 export type CanvaResourceAuth = {
   accessToken?: string;
@@ -101,10 +98,6 @@ function buildRequestHeaders(auth: string | CanvaResourceAuth, authorization?: s
   });
 }
 
-async function readError(response: Response): Promise<ErrorPayload> {
-  return ((await response.json().catch(() => null)) as ErrorPayload | null) ?? {};
-}
-
 function throwIfFailed(
   response: Response,
   payload: ErrorPayload | null,
@@ -143,84 +136,6 @@ export async function deauthorizeHyperlocalise(): Promise<void> {
   } catch {
     // Local development and tests may not have a Canva OAuth session.
   }
-}
-
-export async function createCanvaClaim(): Promise<{
-  claimId: string;
-  pollToken: string;
-  authorizeUrl: string;
-  expiresAt: string;
-}> {
-  const response = await fetch(`${BACKEND_HOST}/api/integrations/canva/claims`, {
-    method: "POST",
-    headers: backendRequestHeaders({ "Content-Type": "application/json" }),
-  });
-  const payload = (await response.json().catch(() => null)) as
-    | ({
-        claimId?: string;
-        pollToken?: string;
-        authorizeUrl?: string;
-        expiresAt?: string;
-      } & ErrorPayload)
-    | null;
-  if (!response.ok || !payload?.claimId || !payload.pollToken || !payload.authorizeUrl) {
-    throw new HyperlocaliseClientError(
-      payload?.error ?? "canva_claim_create_failed",
-      payload?.message ?? "Unable to start a Canva connection.",
-    );
-  }
-  return {
-    claimId: payload.claimId,
-    pollToken: payload.pollToken,
-    authorizeUrl: payload.authorizeUrl,
-    expiresAt: payload.expiresAt ?? "",
-  };
-}
-
-export async function pollCanvaClaim(input: {
-  claimId: string;
-  pollToken: string;
-}): Promise<string> {
-  for (let attempt = 0; attempt < MAX_CLAIM_POLL_ATTEMPTS; attempt += 1) {
-    const response = await fetch(
-      `${BACKEND_HOST}/api/integrations/canva/claims/${encodeURIComponent(input.claimId)}`,
-      {
-        headers: backendRequestHeaders({
-          [CLAIM_TOKEN_HEADER]: input.pollToken,
-        }),
-      },
-    );
-    const payload = (await response.json().catch(() => null)) as
-      | ({
-          status?: string;
-          connectionToken?: string;
-        } & ErrorPayload)
-      | null;
-
-    if (!response.ok || !payload) {
-      throw new HyperlocaliseClientError(
-        payload?.error ?? "canva_claim_poll_failed",
-        payload?.message ?? "Unable to check the Canva connection request.",
-      );
-    }
-
-    if (payload.status === "authorized" && payload.connectionToken) {
-      return payload.connectionToken;
-    }
-    if (payload.status === "expired" || payload.status === "consumed") {
-      throw new HyperlocaliseClientError(
-        "canva_claim_expired",
-        "This connect request expired. Start again from Canva.",
-      );
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, CLAIM_POLL_INTERVAL_MS));
-  }
-
-  throw new HyperlocaliseClientError(
-    "canva_claim_timed_out",
-    "Timed out waiting for Hyperlocalise authorization.",
-  );
 }
 
 export async function fetchCanvaSession(auth: string | CanvaResourceAuth): Promise<CanvaSession> {
@@ -504,76 +419,6 @@ export async function pullCanvaLocalePages(input: {
   return payload.translations;
 }
 
-export async function createCanvaJob(input: {
-  auth: string | CanvaResourceAuth;
-  designToken: string;
-  sourceLocale: string;
-  targetLocales: string[];
-  generate: boolean;
-  segments: DesignSegment[];
-}): Promise<{
-  jobId: string;
-  generated: boolean;
-  projectId: string;
-  sourcePath: string;
-}> {
-  const authorization = await getAuthorizationHeader();
-  const response = await fetch(`${BACKEND_HOST}/api/integrations/canva/jobs`, {
-    method: "POST",
-    headers: buildRequestHeaders(input.auth, authorization),
-    body: JSON.stringify({
-      designToken: input.designToken,
-      sourceLocale: input.sourceLocale,
-      targetLocales: input.targetLocales,
-      generate: input.generate,
-      segments: input.segments,
-    }),
-  });
-  const payload = (await response.json().catch(() => null)) as
-    | ({
-        job?: {
-          jobId?: string;
-          generated?: boolean;
-          projectId?: string;
-          sourcePath?: string;
-        };
-      } & ErrorPayload)
-    | null;
-  if (!response.ok || !payload?.job?.jobId || !payload.job.projectId || !payload.job.sourcePath) {
-    throw new HyperlocaliseClientError(
-      payload?.error ?? "canva_job_create_failed",
-      payload?.message ?? "Unable to create a translation job.",
-    );
-  }
-  return {
-    jobId: payload.job.jobId,
-    generated: payload.job.generated ?? input.generate,
-    projectId: payload.job.projectId,
-    sourcePath: payload.job.sourcePath,
-  };
-}
-
-export async function generateCanvaJob(input: {
-  auth: string | CanvaResourceAuth;
-  jobId: string;
-}): Promise<void> {
-  const authorization = await getAuthorizationHeader();
-  const response = await fetch(
-    `${BACKEND_HOST}/api/integrations/canva/jobs/${encodeURIComponent(input.jobId)}/generate`,
-    {
-      method: "POST",
-      headers: buildRequestHeaders(input.auth, authorization),
-    },
-  );
-  if (!response.ok) {
-    const payload = await readError(response);
-    throw new HyperlocaliseClientError(
-      payload.error ?? "canva_job_generate_failed",
-      payload.message ?? "Unable to generate translations.",
-    );
-  }
-}
-
 export async function getCanvaJob(input: {
   auth: string | CanvaResourceAuth;
   jobId: string;
@@ -593,58 +438,6 @@ export async function getCanvaJob(input: {
     );
   }
   return payload.job;
-}
-
-export async function fetchCurrentCanvaJob(input: {
-  auth: string | CanvaResourceAuth;
-  designToken: string;
-}): Promise<CanvaDesignJob | null> {
-  const authorization = await getAuthorizationHeader();
-  const params = new URLSearchParams({ designToken: input.designToken });
-  const response = await fetch(
-    `${BACKEND_HOST}/api/integrations/canva/jobs/current?${params.toString()}`,
-    { headers: buildRequestHeaders(input.auth, authorization) },
-  );
-  const payload = (await response.json().catch(() => null)) as
-    | ({ job?: CanvaDesignJob | null } & ErrorPayload)
-    | null;
-  if (!response.ok) {
-    throw new HyperlocaliseClientError(
-      payload?.error ?? "canva_current_job_failed",
-      payload?.message ?? "Unable to load the current job.",
-    );
-  }
-  return payload?.job ?? null;
-}
-
-export async function pullCanvaTranslations(input: {
-  auth: string | CanvaResourceAuth;
-  designToken: string;
-}): Promise<CanvaDesignJob> {
-  const authorization = await getAuthorizationHeader();
-  const params = new URLSearchParams({ designToken: input.designToken });
-  const response = await fetch(
-    `${BACKEND_HOST}/api/integrations/canva/translations?${params.toString()}`,
-    { headers: buildRequestHeaders(input.auth, authorization) },
-  );
-  const payload = (await response.json().catch(() => null)) as
-    | ({
-        translations?: CanvaDesignJob | { jobId: null; status: "not_found" };
-      } & ErrorPayload)
-    | null;
-  if (!response.ok || !payload?.translations || !("jobId" in payload.translations)) {
-    throw new HyperlocaliseClientError(
-      payload?.error ?? "canva_translations_failed",
-      payload?.message ?? "Unable to pull translations.",
-    );
-  }
-  if (payload.translations.jobId == null) {
-    throw new HyperlocaliseClientError(
-      "translation_job_not_found",
-      "No translations found for this design.",
-    );
-  }
-  return payload.translations;
 }
 
 function buildHyperlocaliseOrigin(): string | null {
@@ -668,18 +461,6 @@ export function buildCanvaProjectUrl(input: {
     return null;
   }
   return `${origin}/org/${encodeURIComponent(input.organizationSlug)}/projects/${encodeURIComponent(input.projectId)}`;
-}
-
-export function buildCanvaJobUrl(input: {
-  organizationSlug: string;
-  projectId: string;
-  jobId: string;
-}): string | null {
-  const origin = buildHyperlocaliseOrigin();
-  if (!origin) {
-    return null;
-  }
-  return `${origin}/org/${encodeURIComponent(input.organizationSlug)}/projects/${encodeURIComponent(input.projectId)}/jobs/${encodeURIComponent(input.jobId)}`;
 }
 
 export async function openExternalUrl(url: string) {

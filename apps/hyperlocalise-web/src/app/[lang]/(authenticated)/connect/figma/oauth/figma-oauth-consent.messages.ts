@@ -22,31 +22,62 @@ export const figmaOauthConsentMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Figma is requesting access to localize designs through a Hyperlocalise workspace connection.",
-    id: "lX5fkBbKOJ",
+      "The Hyperlocalise plugin in Figma is asking to work with your workspace. Choose where its uploads go.",
+    id: "sdEEfjp8g3",
     description: "Description for the Figma OAuth consent page",
   },
   missingRequest: {
     defaultMessage:
-      "This Figma authorization request is missing or expired. Start again from Figma.",
-    id: "6DeonnLXWl",
+      "This Figma sign-in request is missing or has expired. Open the Hyperlocalise plugin in Figma and choose Connect again.",
+    id: "EWMALnWgZD",
     description: "Error when the Figma OAuth request cookie is missing",
   },
-  noConnections: {
+  figmaLogoAlt: {
+    defaultMessage: "Figma",
+    id: "TJ/qBjm18F",
+    description: "Alt text for the Figma mark on the OAuth consent page",
+  },
+  workspaceLabel: {
+    defaultMessage: "Workspace",
+    id: "I83rkJFROQ",
+    description: "Label for the workspace picker on the Figma OAuth consent page",
+  },
+  singleWorkspaceLabel: {
+    defaultMessage: "Connecting to",
+    id: "GJ1IIevIsj",
+    description: "Label above the only workspace available on the Figma OAuth consent page",
+  },
+  noWorkspaces: {
     defaultMessage:
-      "Create a Figma connection in workspace Integrations first, then return to Figma and try again.",
-    id: "2Ejjbg+BRh",
-    description: "Empty state when the user has no Figma connections to authorize",
+      "You need to be an admin of a workspace to connect Figma. Ask a workspace admin to connect it, or to change your role.",
+    id: "Gwjw9LRUUj",
+    description: "Empty state when the user cannot connect Figma to any workspace",
   },
-  openIntegrations: {
-    defaultMessage: "Open Integrations",
-    id: "zL1SPi+Eok",
-    description: "Link to create a Figma connection before OAuth consent",
+  permissionsTitle: {
+    defaultMessage: "The plugin will be able to",
+    id: "A89vwj2tSo",
+    description: "Heading for the list of what the Figma plugin can do after approval",
   },
-  connectionLabel: {
-    defaultMessage: "Workspace connection",
-    id: "rhgvK4B/v1",
-    description: "Label for the Figma connection picker on the OAuth consent page",
+  permissionProjects: {
+    defaultMessage: "See the projects you can open in this workspace",
+    id: "qb1Hzn4qSY",
+    description: "Figma consent permission: list projects",
+  },
+  permissionUpload: {
+    defaultMessage: "Upload design text and frame screenshots",
+    id: "BXQ1Wq4f2m",
+    description: "Figma consent permission: upload source text and screenshots",
+  },
+  permissionTranslations: {
+    defaultMessage: "Bring translations back into your Figma files",
+    id: "Wf8gnyq42y",
+    description: "Figma consent permission: read translations",
+  },
+  roleNote: {
+    defaultMessage:
+      "It works with your role in the workspace. You can turn the connection off in Integrations at any time.",
+    id: "72G8ilJ+Qg",
+    description: "Note under the Figma consent permission list",
   },
   allow: {
     defaultMessage: "Allow access",

@@ -54,6 +54,7 @@ import {
 } from "./content-editor-push-progress";
 import { contentEditorPushProgressMessages as pushProgressMessages } from "./content-editor-push-progress.messages";
 import { useContentEditorPushDialogSelection } from "./use-content-editor-push-dialog-selection";
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 export function ContentEditorMailchimpPushDialog({
   open,
@@ -275,7 +276,11 @@ export function ContentEditorMailchimpPushDialog({
             }}
             disabled={!canConfirmPush || pending || itemsQuery.isLoading}
           >
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...messages.pushSelectedItems}
               values={{ count: selectedSourcePaths.length }}

@@ -200,6 +200,32 @@ describe("presentVisualWorkflowEdges", () => {
     });
   });
 
+  it("with wiring hidden, draws a data wire only while one of its ends is selected", () => {
+    const edges: VisualWorkflowRfEdge[] = [
+      executionEdge("loop-body", "loop", "body", "each"),
+      {
+        id: "loop-body-data",
+        source: "loop",
+        target: "body",
+        sourceHandle: "item",
+        targetHandle: "value",
+        data: { kind: "data" },
+      },
+    ];
+    const hiddenOf = (nodes: ReturnType<typeof node>[]) => {
+      const presented = presentVisualWorkflowEdges(nodes, edges, { showWiring: false });
+      return Object.fromEntries(presented.map((edge) => [edge.id, Boolean(edge.hidden)]));
+    };
+
+    expect(hiddenOf([node("loop", "logic.for_each"), node("body", "logic.set")])).toEqual({
+      "loop-body": false,
+      "loop-body-data": true,
+    });
+    expect(
+      hiddenOf([{ ...node("loop", "logic.for_each"), selected: true }, node("body", "logic.set")]),
+    ).toEqual({ "loop-body": false, "loop-body-data": false });
+  });
+
   it("attaches a data wire and an execution wire of the same name to different handles", () => {
     const read = node("read", "action.file_read");
     const edges: VisualWorkflowRfEdge[] = [

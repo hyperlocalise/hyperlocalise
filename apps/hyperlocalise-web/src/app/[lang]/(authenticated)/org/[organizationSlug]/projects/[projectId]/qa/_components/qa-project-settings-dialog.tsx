@@ -91,6 +91,7 @@ import type {
   QaSettingsTab,
 } from "../store/qa-project-ui-store";
 import { qaSettingsDialogMessages as d } from "./qa-project-settings-dialog.messages";
+import { ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 
 export type QaProjectSettings = {
   cadence: QaCadence;
@@ -458,6 +459,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                   disabled={isSaving}
                   onClick={() => store.clearSettingsDraft()}
                 >
+                  <ArrowCounterClockwiseIcon data-icon="inline-start" />
                   {intl.formatMessage(d.discard)}
                 </Button>
               </>
@@ -478,6 +480,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                   })
                 }
               >
+                <FloppyDiskIcon data-icon="inline-start" />
                 {intl.formatMessage(messages.saveSettings)}
               </Button>
             ) : null}

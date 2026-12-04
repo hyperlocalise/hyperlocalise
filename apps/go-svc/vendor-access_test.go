@@ -812,12 +812,12 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		return out
 	}
 
-	require.Equal(t, []string{"editor-cat.go", "member.go", "organization-actor.go", "project.go"}, keys(callers),
+	require.Equal(t, []string{"editor-cat.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
 		"only these resolve an actor that may be a vendor; each must then limit a vendor to their own tasks")
 	require.Equal(t, []string{
 		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
-		"member-handlers.go", "organization-actor.go", "project-jobs.go", "team-handlers.go",
-		"vendor-access.go",
+		"member-handlers.go", "organization-actor.go", "project-access.go", "project-grants.go",
+		"project-jobs.go", "team-handlers.go", "vendor-access.go", "vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
 	// to accept a vendor.
@@ -849,6 +849,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 
 	sort.Strings(opened)
 	require.Equal(t, []string{
+		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
+		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
 		"GET cat",
 		"GET cat/queue",
@@ -862,6 +864,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs/{jobId}",
 		// Who a vendor team's manager can hand a task of the team to.
 		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners",
+		// A vendor team's manager listing their own team's people.
+		"GET vendorTeamMembers",
 		"POST cat/comments",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
 		"POST cat/targets",
@@ -870,6 +874,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST m/leave",
 		// Finish an open task job the vendor owns (web mark-done parity).
 		"POST orgRoutePrefix/jobs/{jobId}/mark-done",
+		// A vendor team's manager inviting a translator or reviewer into their team.
+		"POST vendorTeamMembers",
 	}, opened, "the routes a vendor may call")
 }
 

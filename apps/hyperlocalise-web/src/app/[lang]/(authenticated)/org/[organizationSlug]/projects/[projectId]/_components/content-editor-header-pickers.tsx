@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { CaretUpDownIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, FolderOpenIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -269,6 +269,7 @@ export function ContentEditorFileTreePicker({
             <FormattedMessage {...contentEditorHeaderPickersMessages.cancel} />
           </Button>
           <Button onClick={handleOpenSelectedFile} disabled={!dialogAllFiles && !selectedFile}>
+            <FolderOpenIcon data-icon="inline-start" />
             <FormattedMessage {...contentEditorHeaderPickersMessages.openFile} />
           </Button>
         </DialogFooter>

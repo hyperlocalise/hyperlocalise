@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { VisualWorkflowRunRecord } from "@/lib/visual-workflows/visual-workflow-run-types";
 import { parseVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/definition-migration";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 
 function parseDefinitionSnapshot(value: unknown) {
   try {
@@ -165,6 +166,7 @@ export function WorkflowRunDetails({
               })}
             </AlertDialogCancel>
             <Button disabled={pending} onClick={() => void act("retry")}>
+              <ArrowClockwiseIcon data-icon="inline-start" />
               {intl.formatMessage({
                 defaultMessage: "Retry with possible duplicates",
                 id: "W8JU7siT0y",

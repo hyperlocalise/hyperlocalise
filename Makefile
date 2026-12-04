@@ -52,14 +52,14 @@ check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
 
 .PHONY: check-build-go-svc-cgo
-check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell provider (requires libhunspell-dev + pkg-config locally; matches Dockerfile.vercel)
+check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell provider (requires libhunspell-dev + pkg-config locally; matches apps/go-svc/Dockerfile.ecs)
 	CGO_ENABLED=1 go build -tags cgo_hunspell -o /dev/null ./apps/go-svc
 	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/go-svc/...
 	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/go-svc/...
 
 .PHONY: docker-build-go-svc
 docker-build-go-svc: ## build go-svc container image locally
-	docker build -f Dockerfile.vercel .
+	docker build -f apps/go-svc/Dockerfile.ecs .
 
 .PHONY: install
 install: ## install golang binary

@@ -26,6 +26,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { agentRuns } from "./agents";
+import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projectTranslationComments, projectTranslationKeys } from "./project-strings";
 import { projects } from "./projects";
@@ -381,12 +382,28 @@ export type IssueNotificationType =
   | "status_changed"
   | "assignee_changed"
   | "qa_errors_increased"
-  | "qa_scan_failed";
+  | "qa_scan_failed"
+  | "job_assigned"
+  | "job_ready_for_review"
+  | "job_due_soon"
+  | "job_overdue";
 
 export type IssueNotificationPayload = {
-  /** Notification subject: the issue title, or the project name for QA alerts. */
+  /**
+   * Notification subject: the issue title, the project name for QA alerts, the job title for
+   * job notifications, or the string key for string comment notifications.
+   */
   issueTitle: string;
   projectId: string;
+  jobKind?: string;
+  dueAt?: string | null;
+  targetLocale?: string | null;
+  targetLocales?: string[];
+  translationKeyId?: string;
+  externalStringId?: string;
+  sourcePath?: string;
+  /** Root comment of the string comment thread the notification is about. */
+  threadCommentId?: string;
   errorCount?: number;
   errorsChange?: number;
   errorCode?: string | null;
@@ -450,6 +467,11 @@ export const issueNotifications = pgTable(
     }),
     issueId: uuid("issue_id").references(() => issueSheetIssues.id, { onDelete: "cascade" }),
     qaRunId: uuid("qa_run_id").references(() => translationQaRuns.id, { onDelete: "cascade" }),
+    jobId: text("job_id").references(() => jobs.id, { onDelete: "cascade" }),
+    translationCommentId: uuid("translation_comment_id").references(
+      () => projectTranslationComments.id,
+      { onDelete: "cascade" },
+    ),
     type: text("type").$type<IssueNotificationType>().notNull(),
     dedupeKey: text("dedupe_key").notNull(),
     payload: jsonb("payload")
@@ -477,9 +499,11 @@ export const issueNotifications = pgTable(
     ),
     index("idx_issue_notifications_issue").on(table.issueId),
     index("idx_issue_notifications_qa_run").on(table.qaRunId),
+    index("idx_issue_notifications_job").on(table.jobId),
+    index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}) = 1`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}) = 1`,
     ),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,

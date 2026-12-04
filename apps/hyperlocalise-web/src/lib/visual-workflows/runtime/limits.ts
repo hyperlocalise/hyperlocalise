@@ -25,4 +25,12 @@ export const WORKFLOW_LIMITS = {
   leaseRenewIntervalMs: 60000,
   attempts: 3,
   subworkflowDepth: 8,
+  // Find string context: strings per repository-agent run (one durable slice each, so a batch
+  // must finish well inside the step's maxDuration), and the most strings one step looks up.
+  stringContextBatchSize: 8,
+  stringContextMaxKeys: 100,
+  // One batch's agent run, with room for the sandbox clone and saves inside the step's limit.
+  stringContextBatchTimeoutMs: 480000,
+  // Strings the agent found nothing for are searched again after this, in case the code changed.
+  stringContextNotFoundRetryMs: 7 * 24 * 60 * 60 * 1000,
 } as const;

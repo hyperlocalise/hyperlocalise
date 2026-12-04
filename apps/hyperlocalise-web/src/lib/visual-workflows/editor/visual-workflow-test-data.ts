@@ -96,6 +96,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "action.list_source_files": true,
   "action.list_review_work": true,
   "action.translation_as_source": true,
+  "action.find_string_context": true,
   "action.file_read": true,
   "action.file_write": true,
   "action.file_convert": true,

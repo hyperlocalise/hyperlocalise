@@ -54,6 +54,7 @@ import {
 } from "@/lib/i18n/placeholder-patterns";
 
 import { projectFileMessageFormatDialogMessages as messages } from "./project-file-message-format-dialog.messages";
+import { ArrowClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 
 const FORMAT_LABELS: Record<MessageFormat, MessageDescriptor> = {
   auto: messages.formatAuto,
@@ -330,7 +331,11 @@ export function ProjectFileMessageFormatDialog({
                 void settingsQuery.refetch();
               }}
             >
-              {settingsQuery.isFetching ? <Spinner className="size-4" /> : null}
+              {settingsQuery.isFetching ? (
+                <Spinner className="size-4" data-icon="inline-start" />
+              ) : (
+                <ArrowClockwiseIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...messages.retry} />
             </Button>
           ) : (
@@ -343,7 +348,11 @@ export function ProjectFileMessageFormatDialog({
                 }
               }}
             >
-              {saveMutation.isPending ? <Spinner className="size-4" /> : null}
+              {saveMutation.isPending ? (
+                <Spinner className="size-4" data-icon="inline-start" />
+              ) : (
+                <FloppyDiskIcon data-icon="inline-start" />
+              )}
               <FormattedMessage {...messages.save} />
             </Button>
           )}

@@ -470,6 +470,7 @@ export function FigmaConnectionPanel({
                 setCopied(false);
               }}
             >
+              <CheckIcon data-icon="inline-start" />
               <FormattedMessage {...figmaConnectionPanelMessages.done} />
             </Button>
           </DialogFooter>

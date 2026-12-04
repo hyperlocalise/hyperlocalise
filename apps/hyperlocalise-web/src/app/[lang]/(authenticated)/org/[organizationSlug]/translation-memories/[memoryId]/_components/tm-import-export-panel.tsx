@@ -16,7 +16,7 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { UploadSimpleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -327,6 +327,7 @@ export function TmImportExportPanel({
               disabled={exportMemory.isPending}
               onClick={() => exportMemory.mutate({ format: exportFormat })}
             >
+              <DownloadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.exportAll} />
             </Button>
             <Button
@@ -342,6 +343,7 @@ export function TmImportExportPanel({
                 })
               }
             >
+              <DownloadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.exportPair} />
             </Button>
           </DialogFooter>

@@ -60,4 +60,23 @@ describe("JobsPageStore", () => {
     store.setCreateJobOpen(false);
     expect(store.createJobOpen).toBe(false);
   });
+
+  it("keeps ticked jobs for bulk actions and drops ones no longer shown", () => {
+    const store = new JobsPageStore(undefined, new URLSearchParams());
+
+    store.toggleJobSelected("job_a");
+    store.setJobsSelected(["job_b", "job_c", "job_a"], true);
+    expect(store.selectedJobIds).toEqual(["job_a", "job_b", "job_c"]);
+    expect(store.selectedCount).toBe(3);
+    expect(store.isJobSelected("job_b")).toBe(true);
+
+    store.toggleJobSelected("job_b");
+    expect(store.isJobSelected("job_b")).toBe(false);
+
+    store.retainSelectedJobs(["job_c", "job_d"]);
+    expect(store.selectedJobIds).toEqual(["job_c"]);
+
+    store.clearSelectedJobs();
+    expect(store.selectedCount).toBe(0);
+  });
 });

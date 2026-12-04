@@ -55,6 +55,7 @@ import {
   type ContentEditorIntercomPushArticle,
   type ContentEditorIntercomPushCandidate,
 } from "./content-editor-intercom-push-queries";
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 export function ContentEditorIntercomPushDialog({
   open,
@@ -275,7 +276,11 @@ export function ContentEditorIntercomPushDialog({
             }}
             disabled={!canConfirmPush || pending || articlesQuery.isLoading}
           >
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...messages.pushSelectedArticles}
               values={{ count: selectedSourcePaths.length }}

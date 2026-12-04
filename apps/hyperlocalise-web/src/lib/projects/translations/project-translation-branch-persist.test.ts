@@ -15,7 +15,12 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 
 import { and, desc, eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("@/lib/activity-log/file-segment-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/file-segment-events")>()),
+  enqueueFileJobAgentTranslationActivities: vi.fn(async () => []),
+}));
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";

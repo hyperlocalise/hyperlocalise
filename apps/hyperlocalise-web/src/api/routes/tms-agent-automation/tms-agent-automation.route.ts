@@ -16,6 +16,9 @@ import { validator } from "hono/validator";
 import { isIntegrationsReadAllowed } from "@/api/auth/capability-guards";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { badRequestResponse, forbiddenResponse } from "@/api/response.schema";
+import type { ActivityPayloadByEventType } from "@/lib/activity-log/activity-log-contract";
+import { enqueueConfigurationActivity } from "@/lib/activity-log/configuration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import {
   assertExternalTmsCredentialAdmin,
   getOrganizationExternalTmsProviderCredentialSummaryById,
@@ -88,6 +91,23 @@ function mapSettingsError(c: Parameters<typeof badRequestResponse>[0], error: un
   throw error;
 }
 
+type TmsAgentAutomationEventType = "tms_agent_automation_updated" | "tms_agent_automation_removed";
+
+async function logTmsAgentAutomationChange(
+  auth: AuthVariables["auth"],
+  eventType: TmsAgentAutomationEventType,
+  payload: ActivityPayloadByEventType[TmsAgentAutomationEventType],
+) {
+  await enqueueConfigurationActivity({
+    ...sessionActivityActor(auth.user.localUserId),
+    eventType,
+    organizationId: auth.organization.localOrganizationId,
+    payload,
+    targetId: auth.organization.localOrganizationId,
+    targetKind: "organization",
+  });
+}
+
 export function createTmsAgentAutomationRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
@@ -118,6 +138,10 @@ export function createTmsAgentAutomationRoutes() {
           settings: payload.settings,
         });
 
+        await logTmsAgentAutomationChange(c.var.auth, "tms_agent_automation_updated", {
+          scope: "organization",
+        });
+
         return c.json({ tmsAgentAutomationSettings: record }, 200);
       } catch (error) {
         return mapSettingsError(c, error);
@@ -132,6 +156,10 @@ export function createTmsAgentAutomationRoutes() {
 
       const record = await deleteTmsAgentAutomationSettingsForScope({
         organizationId: c.var.auth.organization.localOrganizationId,
+        scope: "organization",
+      });
+
+      await logTmsAgentAutomationChange(c.var.auth, "tms_agent_automation_removed", {
         scope: "organization",
       });
 
@@ -174,6 +202,11 @@ export function createTmsAgentAutomationRoutes() {
           settings: payload.settings,
         });
 
+        await logTmsAgentAutomationChange(c.var.auth, "tms_agent_automation_updated", {
+          projectId: project.id,
+          scope: "project",
+        });
+
         return c.json({ tmsAgentAutomationSettings: record }, 200);
       } catch (error) {
         return mapSettingsError(c, error);
@@ -195,6 +228,11 @@ export function createTmsAgentAutomationRoutes() {
         organizationId: c.var.auth.organization.localOrganizationId,
         scope: "project",
         projectId: project.id,
+      });
+
+      await logTmsAgentAutomationChange(c.var.auth, "tms_agent_automation_removed", {
+        projectId: project.id,
+        scope: "project",
       });
 
       return c.json({ tmsAgentAutomationSettings: record }, 200);
@@ -250,6 +288,11 @@ export function createTmsAgentAutomationRoutes() {
             settings: payload.settings,
           });
 
+          await logTmsAgentAutomationChange(c.var.auth, "tms_agent_automation_updated", {
+            providerCredentialId: providerCredential.id,
+            scope: "provider_credential",
+          });
+
           return c.json({ tmsAgentAutomationSettings: record }, 200);
         } catch (error) {
           return mapSettingsError(c, error);
@@ -278,6 +321,11 @@ export function createTmsAgentAutomationRoutes() {
         organizationId,
         scope: "provider",
         providerCredentialId: providerCredential.id,
+      });
+
+      await logTmsAgentAutomationChange(c.var.auth, "tms_agent_automation_removed", {
+        providerCredentialId: providerCredential.id,
+        scope: "provider_credential",
       });
 
       return c.json({ tmsAgentAutomationSettings: record }, 200);

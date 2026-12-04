@@ -38,6 +38,10 @@ import {
   withRetryFeedback,
 } from "@/lib/translation/accept-translations";
 import { TranslationContextBuilder } from "@/lib/translation/context";
+import {
+  listCachedProjectStringRepositoryContexts,
+  stringContextKey,
+} from "@/lib/projects/string-context/project-string-context-service";
 import type { StringTranslationJobResult } from "@/lib/translation/domain";
 import { resolveWorkspaceKnowledgeFlag } from "@/lib/flags/workspace-flags";
 import { captureAnalysis, captureJobStatus, recordCompletions } from "@/lib/reporting/capture";
@@ -400,6 +404,29 @@ export async function persistKeyJobTranslations(input: {
   return written;
 }
 
+/** Most characters of saved repository context sent with a string, so prompts stay small. */
+export const MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH = 2000;
+
+/**
+ * The string's own note, then what the repository agent found about where it is used, cut to
+ * `MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH` characters.
+ */
+export function joinStringContext(
+  note: string | null | undefined,
+  repositoryContext: string | null | undefined,
+): string | null {
+  const repository = repositoryContext?.trim();
+  const capped =
+    repository && repository.length > MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH
+      ? `${repository.slice(0, MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH).trimEnd()}…`
+      : repository;
+  const parts = [
+    note?.trim(),
+    capped ? `Where this string is used in the product:\n${capped}` : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join("\n\n") : null;
+}
+
 /**
  * Translates a batch of the job's strings through the string job's path (context builder and
  * the workspace's model), one model call per string for all the languages it needs, and saves
@@ -437,6 +464,8 @@ export async function translateKeyBatch(input: {
   const keyRows = await db
     .select({
       id: keys.id,
+      key: keys.key,
+      branchName: keys.branchName,
       sourceText: keys.sourceText,
       context: keys.context,
       maxLength: keys.maxLength,
@@ -458,6 +487,24 @@ export async function translateKeyBatch(input: {
       ),
     );
   const keysById = new Map(keyRows.map((row) => [row.id, row] as const));
+  // Context the repository agent saved for these strings (CAT editor lookups and the Find string
+  // context workflow step), added after the string's own note.
+  const repositoryContexts = await listCachedProjectStringRepositoryContexts({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    strings: keyRows.flatMap((row) =>
+      row.sourcePath
+        ? [
+            {
+              branchName: row.branchName,
+              sourcePath: row.sourcePath,
+              stringKey: row.key,
+              sourceText: row.sourceText,
+            },
+          ]
+        : [],
+    ),
+  });
 
   const generator = await new OrganizationModelResolver().resolve(input.projectId);
   if (!generator.ok) {
@@ -474,6 +521,12 @@ export async function translateKeyBatch(input: {
       return;
     }
     try {
+      const stringContext = joinStringContext(
+        key.context,
+        key.sourcePath
+          ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
+          : null,
+      );
       const context = await contextBuilder.build(
         input.projectId,
         {
@@ -481,7 +534,7 @@ export async function translateKeyBatch(input: {
           sourceLocale: input.sourceLocale,
           targetLocales: item.targetLocales,
           translationKeyId: key.id,
-          ...(key.context?.trim() ? { context: key.context } : {}),
+          ...(stringContext ? { context: stringContext } : {}),
           ...(key.maxLength ? { maxLength: key.maxLength } : {}),
         },
         undefined,

@@ -144,7 +144,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		queueFilter = "all"
 	}
 	switch queueFilter {
-	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "with_comments":
+	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments":
 	default:
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
@@ -163,6 +163,9 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		if origin := trimEditorCat(values.Get("queueFilterQualifier")); translationorigin.Valid(origin) {
 			queueFilterQualifier = origin
 		}
+	}
+	if queueFilter == "translated_by" {
+		queueFilterQualifier = parseEditorCatTranslatedByQualifier(values.Get("queueFilterQualifier"))
 	}
 	advancedFilter, err := parseEditorCatAdvancedFilter(values.Get("queueAdvanced"))
 	if err != nil {
@@ -331,7 +334,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		MessageFormat:       messageFormat,
 		PlaceholderPatterns: placeholderPatterns,
 		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEdit(),
+		CanEditTranslations: actor.canEditLocale(query.targetLocale),
 		Truncated:           pagination.HasMore,
 		Segments:            keys,
 		Pagination:          &pagination,
@@ -355,7 +358,7 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		Filename:            "All Files",
 		Provider:            nil,
 		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEdit(),
+		CanEditTranslations: actor.canEditLocale(query.targetLocale),
 		Truncated:           pagination.HasMore,
 		Segments:            keys,
 		Pagination:          &pagination,
@@ -430,7 +433,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		Filename:            filenameFromSourcePath(query.sourcePath),
 		Provider:            nil,
 		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEdit(),
+		CanEditTranslations: actor.canEditLocale(query.targetLocale),
 		Truncated:           false,
 		Segments:            segments,
 	}, nil

@@ -1,0 +1,200 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state-schema";
+
+import { ImportTranslationsDialog } from "./import-translations-dialog";
+import type { StartedTranslationImport } from "./translation-import-results";
+
+const IMPORT_PATH = "*/api/orgs/:organizationSlug/projects/:projectId/files/translations/import";
+
+const BILINGUAL_XLIFF = `<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2">
+  <file original="checkout" source-language="en-US" target-language="fr-FR" datatype="plaintext">
+    <body>
+      <trans-unit id="title"><source>Checkout</source><target>Paiement</target></trans-unit>
+      <trans-unit id="cta"><source>Pay now</source><target>Payer</target></trans-unit>
+      <trans-unit id="back"><source>Back</source><target></target></trans-unit>
+    </body>
+  </file>
+</xliff>`;
+
+const GERMAN_XLIFF = BILINGUAL_XLIFF.replace('target-language="fr-FR"', 'target-language="de-DE"');
+
+const startedImports: StartedTranslationImport[] = [
+  {
+    key: "fr",
+    sourcePath: "checkout/acme-checkout.xliff",
+    locale: "fr-FR",
+    importId: "file_fr",
+    startError: null,
+  },
+  {
+    key: "es",
+    sourcePath: "checkout/acme-checkout.xliff",
+    locale: "es-ES",
+    importId: "file_es",
+    startError: null,
+  },
+];
+
+function importHandlers(states: Record<string, TranslationFileImportState>) {
+  return [
+    http.post(IMPORT_PATH, () =>
+      HttpResponse.json({ import: { id: "file_fr", status: "queued" } }),
+    ),
+    http.get(`${IMPORT_PATH}/:importId`, ({ params }) => {
+      const importId = String(params.importId);
+      return HttpResponse.json({
+        import: {
+          id: importId,
+          filename: "acme-checkout.xliff",
+          sourcePath: "checkout/acme-checkout.xliff",
+          locale: importId === "file_es" ? "es-ES" : "fr-FR",
+          importStatus: "approved",
+          state: states[importId] ?? { status: "queued" },
+        },
+      });
+    }),
+  ];
+}
+
+const meta = {
+  title: "App/Project/Files/Import translations dialog",
+  component: ImportTranslationsDialog,
+  args: {
+    open: true,
+    onOpenChange: () => undefined,
+    organizationSlug: "acme",
+    projectId: "project_website",
+    sourcePaths: ["checkout/acme-checkout.xliff", "locales/en.json", "marketing/home.json"],
+    targetLocales: ["de-DE", "es-ES", "fr-FR"],
+    branch: null,
+  },
+  parameters: {
+    msw: {
+      handlers: importHandlers({
+        file_fr: { status: "imported", imported: 142, empty: 8, unmatched: 0 },
+        file_es: { status: "importing" },
+      }),
+    },
+  },
+} satisfies Meta<typeof ImportTranslationsDialog>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+async function addFiles(files: File[]) {
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!input) throw new Error("file input missing");
+  await userEvent.upload(input, files);
+}
+
+export const Empty: Story = {
+  play: async () => {
+    const body = within(document.body);
+    await expect(body.getByText("Import translations")).toBeVisible();
+    await expect(body.getByRole("button", { name: "choose files" })).toBeVisible();
+  },
+};
+
+export const BilingualFiles: Story = {
+  play: async () => {
+    await addFiles([
+      new File([BILINGUAL_XLIFF], "acme-checkout.fr.xliff"),
+      new File([GERMAN_XLIFF.replace("de-DE", "pt-BR")], "acme-checkout.pt.xliff"),
+    ]);
+    const body = within(document.body);
+    await waitFor(() => expect(body.getByText("fr-FR · from file")).toBeVisible());
+    await expect(body.getByText("2 of 3 units translated")).toBeVisible();
+    await expect(body.getByText("pt-BR isn't a target locale. Choose one.")).toBeVisible();
+    await expect(body.getByRole("button", { name: "Import 2 files" })).toBeVisible();
+  },
+};
+
+export const MissingLocale: Story = {
+  play: async () => {
+    await addFiles([new File(['{"greeting":"Salut"}'], "home.json")]);
+    const body = within(document.body);
+    await userEvent.click(await body.findByRole("button", { name: "Import file" }));
+    await expect(
+      body.getByText("Choose a source file and a target locale for each file."),
+    ).toBeVisible();
+  },
+};
+
+export const Importing: Story = {
+  args: { initialImports: startedImports },
+  play: async () => {
+    const body = within(document.body);
+    await waitFor(() => expect(body.getByText("142 imported")).toBeVisible());
+    await expect(body.getByText("Importing translations")).toBeVisible();
+    await expect(body.getByText("Importing…")).toBeVisible();
+    await expect(
+      body.getByText("You can close this. A notice appears when the import finishes."),
+    ).toBeVisible();
+  },
+};
+
+export const WaitingForSource: Story = {
+  args: { initialImports: startedImports.slice(0, 1) },
+  parameters: {
+    msw: { handlers: importHandlers({ file_fr: { status: "waiting_for_source" } }) },
+  },
+  play: async () => {
+    const body = within(document.body);
+    await waitFor(() => expect(body.getByText("Reading the source file…")).toBeVisible());
+  },
+};
+
+export const Imported: Story = {
+  args: { initialImports: startedImports },
+  parameters: {
+    msw: {
+      handlers: importHandlers({
+        file_fr: { status: "imported", imported: 142, empty: 8, unmatched: 0 },
+        file_es: { status: "imported", imported: 120, empty: 4, unmatched: 26 },
+      }),
+    },
+  },
+  play: async () => {
+    const body = within(document.body);
+    await waitFor(() => expect(body.getByText("Translations imported")).toBeVisible());
+    await expect(body.getByText("26 no match")).toBeVisible();
+    await expect(body.getAllByRole("link", { name: /Open in editor/ })).toHaveLength(2);
+    await expect(body.getByRole("button", { name: "Done" })).toBeVisible();
+  },
+};
+
+export const SomeFailed: Story = {
+  args: { initialImports: startedImports },
+  parameters: {
+    msw: {
+      handlers: importHandlers({
+        file_fr: { status: "imported", imported: 142, empty: 8, unmatched: 0 },
+        file_es: { status: "failed", error: "source_ingest_failed" },
+      }),
+    },
+  },
+  play: async () => {
+    const body = within(document.body);
+    await waitFor(() => expect(body.getByText("Some imports didn't finish")).toBeVisible());
+    await expect(
+      body.getByText("The source file couldn't be read, so nothing was imported."),
+    ).toBeVisible();
+  },
+};

@@ -19,11 +19,6 @@ import {
 } from "./hyperlocalise-client";
 import { readString } from "./json";
 import { defaultSelectedLocale, translateToOptionsForProject } from "./locale-label";
-import {
-  fetchSanityIntegrationHealth,
-  isSanityOauthCancelled,
-  runSanityOAuthHandoff,
-} from "./sanity-oauth";
 import { buildSanityDocumentSourcePath } from "./source-path";
 import { loadSettings, saveSettings, type PluginSettings } from "./settings";
 import { projectLocalesMatch } from "./locale-map";
@@ -252,8 +247,7 @@ function HyperlocaliseBulkWorkflow({ config }: { config: HyperlocaliseBulkConfig
   const switchAccount = useCallback(() => {
     const next = saveSettings(sanityProjectId, dataset, {
       ...settings,
-      accessToken: undefined,
-      refreshToken: undefined,
+      apiKey: undefined,
       projectId: undefined,
     });
     setSettings(next);
@@ -261,33 +255,24 @@ function HyperlocaliseBulkWorkflow({ config }: { config: HyperlocaliseBulkConfig
     setScreen("connect");
   }, [dataset, sanityProjectId, settings]);
 
-  const connect = useCallback(async () => {
-    setBusy("connect");
-    setError(null);
-    try {
-      const health = await fetchSanityIntegrationHealth(appUrl);
-      if (!health.sanityOauthConfigured || !health.sanityOauthClientId) {
-        throw new Error("Hyperlocalise OAuth is not configured for this app URL.");
-      }
-      const tokens = await runSanityOAuthHandoff({
-        appUrl,
-        clientId: health.sanityOauthClientId,
-      });
-      const next = saveSettings(sanityProjectId, dataset, {
-        ...settings,
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-      });
-      setSettings(next);
-      setScreen("project");
-    } catch (connectError) {
-      if (!isSanityOauthCancelled(connectError)) {
+  const connect = useCallback(
+    async (apiKey: string) => {
+      setBusy("connect");
+      setError(null);
+      try {
+        // Load the session first so a bad key shows an error instead of being saved.
+        await fetchSanitySession({ appUrl, auth: { apiKey } });
+        const next = saveSettings(sanityProjectId, dataset, { ...settings, apiKey });
+        setSettings(next);
+        setScreen("project");
+      } catch (connectError) {
         setError(connectError instanceof Error ? connectError.message : "Connect failed.");
+      } finally {
+        setBusy(null);
       }
-    } finally {
-      setBusy(null);
-    }
-  }, [appUrl, dataset, sanityProjectId, settings]);
+    },
+    [appUrl, dataset, sanityProjectId, settings],
+  );
 
   const selectedDocuments = documents.filter((document) =>
     selectedDocumentIds.includes(document._id),
@@ -628,7 +613,11 @@ function HyperlocaliseBulkWorkflow({ config }: { config: HyperlocaliseBulkConfig
 
   if (screen === "connect") {
     return (
-      <ConnectScreen error={error} busy={busy === "connect"} onConnect={() => void connect()} />
+      <ConnectScreen
+        error={error}
+        busy={busy === "connect"}
+        onConnect={(apiKey) => void connect(apiKey)}
+      />
     );
   }
 

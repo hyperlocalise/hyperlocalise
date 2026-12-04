@@ -14,7 +14,7 @@ import { cookies } from "next/headers";
 
 import {
   FIGMA_OAUTH_REQUEST_COOKIE,
-  listFigmaOauthConsentConnections,
+  listFigmaOauthConsentWorkspaces,
   parseFigmaOauthAuthorizationRequest,
 } from "@/lib/figma/oauth";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
@@ -32,13 +32,13 @@ export default async function FigmaOauthConsentPage() {
   const authRequest = parseFigmaOauthAuthorizationRequest(
     cookieStore.get(FIGMA_OAUTH_REQUEST_COOKIE)?.value ?? "",
   );
-  const connections = await listFigmaOauthConsentConnections(auth.user.localUserId);
+  const workspaces = await listFigmaOauthConsentWorkspaces(auth.user.localUserId);
 
   return (
     <FigmaOauthConsentContent
       hasRequest={Boolean(authRequest)}
-      connections={connections}
-      defaultOrganizationSlug={auth.organization.slug ?? null}
+      workspaces={workspaces}
+      defaultOrganizationId={auth.organization.localOrganizationId}
     />
   );
 }

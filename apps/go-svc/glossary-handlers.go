@@ -226,7 +226,7 @@ func (api *glossaryAPI) glossaryTermCounts(ctx context.Context, glossaryIDs []st
 
 func (api *glossaryAPI) glossaryProjectCount(ctx context.Context, actor glossaryActor, glossaryID string) (int, error) {
 	var count int
-	err := api.pool.QueryRow(ctx, `select count(*) from project_glossaries a join projects p on p.id=a.project_id where a.glossary_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))))`, glossaryID, actor.organizationID, actor.orgWideAccess(), actor.userID).Scan(&count)
+	err := api.pool.QueryRow(ctx, `select count(*) from project_glossaries a join projects p on p.id=a.project_id where a.glossary_id=$1 and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`, glossaryID, actor.organizationID, actor.orgWideAccess(), actor.userID).Scan(&count)
 	return count, err
 }
 
@@ -235,7 +235,7 @@ func (api *glossaryAPI) glossaryProjectCounts(ctx context.Context, actor glossar
 	if len(glossaryIDs) == 0 {
 		return counts, nil
 	}
-	rows, err := api.pool.Query(ctx, `select a.glossary_id, count(*) from project_glossaries a join projects p on p.id=a.project_id where a.glossary_id=any($1::uuid[]) and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default')))) group by a.glossary_id`, glossaryIDs, actor.organizationID, actor.orgWideAccess(), actor.userID)
+	rows, err := api.pool.Query(ctx, `select a.glossary_id, count(*) from project_glossaries a join projects p on p.id=a.project_id where a.glossary_id=any($1::uuid[]) and a.organization_id=$2 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`) group by a.glossary_id`, glossaryIDs, actor.organizationID, actor.orgWideAccess(), actor.userID)
 	if err != nil {
 		return nil, err
 	}

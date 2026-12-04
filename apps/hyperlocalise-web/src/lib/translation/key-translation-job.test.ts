@@ -98,6 +98,8 @@ import {
   captureKeyTranslationAnalysis,
   chargeFailedKeyTranslationRun,
   completeKeyTranslationJob,
+  joinStringContext,
+  MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH,
   planKeyTranslationJob,
   translateKeyBatch,
 } from "./key-translation-job";
@@ -219,6 +221,25 @@ async function readTranslation(translationKeyId: string, targetLocale: string) {
 function sorted(items: Array<{ translationKeyId: string; targetLocales: string[] }>) {
   return [...items].sort((a, b) => a.translationKeyId.localeCompare(b.translationKeyId));
 }
+
+describe("joinStringContext", () => {
+  it("puts the string's note before the repository context", () => {
+    expect(joinStringContext(" Button label ", "Pay button on checkout.")).toBe(
+      "Button label\n\nWhere this string is used in the product:\nPay button on checkout.",
+    );
+    expect(joinStringContext(null, "Pay button on checkout.")).toBe(
+      "Where this string is used in the product:\nPay button on checkout.",
+    );
+    expect(joinStringContext("  ", undefined)).toBeNull();
+  });
+
+  it("cuts long repository context so prompts stay small", () => {
+    const joined = joinStringContext(null, "x".repeat(MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH + 500));
+    expect(joined).toBe(
+      `Where this string is used in the product:\n${"x".repeat(MAX_REPOSITORY_CONTEXT_PROMPT_LENGTH)}…`,
+    );
+  });
+});
 
 describe("planKeyTranslationJob", () => {
   const specs: KeySpec[] = [

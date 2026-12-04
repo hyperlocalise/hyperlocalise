@@ -40,6 +40,7 @@ import {
 } from "@/lib/translation/file-formats";
 
 import { translateLocaleWithAgentDialogMessages as messages } from "./translate-locale-with-agent-dialog.messages";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 const PROJECT_FILES_PAGE_SIZE = 1_000;
 const CREATE_JOB_CONCURRENCY = 4;
@@ -246,7 +247,11 @@ export function TranslateLocaleWithAgentDialog({
               }
             }}
           >
-            {createJobs.isPending ? <Spinner className="size-4" /> : null}
+            {createJobs.isPending ? (
+              <Spinner className="size-4" data-icon="inline-start" />
+            ) : (
+              <UnicornIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.submit} />
           </Button>
         </DialogFooter>

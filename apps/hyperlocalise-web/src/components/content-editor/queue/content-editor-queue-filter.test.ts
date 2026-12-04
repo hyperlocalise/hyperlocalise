@@ -202,6 +202,8 @@ describe("resolveAvailableCatQueueFilters", () => {
     expect(resolveAvailableCatQueueFilters(null)).toContain("unsaved");
     expect(resolveAvailableCatQueueFilters(null)).toContain("with_comments");
     expect(resolveAvailableCatQueueFilters(null)).toContain("origin");
+    expect(resolveAvailableCatQueueFilters("native")).toContain("translated_by");
+    expect(resolveAvailableCatQueueFilters("crowdin")).not.toContain("translated_by");
   });
 });
 

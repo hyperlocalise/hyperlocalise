@@ -34,6 +34,11 @@ import {
 } from "@/lib/iterable/settings";
 import { listIterableLibraryForPicker } from "@/lib/iterable/list-library";
 import type { IterablePipesError, IterableSettingsError } from "@/lib/iterable/types";
+import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import { iterableLibraryQuerySchema, upsertIterableConnectionBodySchema } from "./iterable.schema";
@@ -200,6 +205,18 @@ export function createIterableRoutes() {
       });
       if (isErr(result)) {
         return badRequestResponse(c, result.error.code, result.error.message);
+      }
+
+      if (trimmedApiKey) {
+        const logKeySaved = statusResult.value.connected
+          ? enqueueIntegrationCredentialRotatedActivity
+          : enqueueIntegrationConnectedActivity;
+        await logKeySaved({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: "iterable",
+          integrationKind: "iterable",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
       }
 
       return c.json({ iterable: result.value }, 200);

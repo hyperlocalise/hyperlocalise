@@ -32,6 +32,7 @@ import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { ReportSelect } from "./reports-filter-bar";
 import { ReportLoadFailed } from "./report-section";
 import { isRefusedRead, useBudgets, useSetBudget, type ReportSettings } from "./reports-queries";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 const USD = /^\d{1,12}(\.\d{1,8})?$/;
 const NONE = "__none__";
@@ -150,6 +151,7 @@ export function SetBudgetDialog({
             {intl.formatMessage(messages.cancel)}
           </Button>
           <Button disabled={setBudget.isPending || !ready} onClick={() => void save()}>
+            <FloppyDiskIcon data-icon="inline-start" />
             {intl.formatMessage(setBudget.isPending ? messages.saving : messages.save)}
           </Button>
         </DialogFooter>

@@ -27,6 +27,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import * as styles from "../../../styles/components.css";
 import { applyTranslationsToDesign, extractDesignContent, listDesignPages } from "./design-content";
+import { FEATURE_FLAGS } from "./features";
 import { normalizeSegmentText } from "./segment-file";
 import {
   bindCanvaProject,
@@ -227,25 +228,60 @@ function applyOutcomeMessage(
       tone: "critical",
     };
   }
-  if (result.replaced === 0 && result.alreadyApplied > 0) {
+  if (result.replaced === 0 && result.resetToSource === 0 && result.alreadyApplied > 0) {
     return {
       message: `${localeLabel(locale)} is already applied to the selected pages.`,
       tone: "positive",
     };
   }
-  if (result.replaced > 0) {
-    const skippedNote =
-      result.skipped > 0
-        ? ` ${result.skipped} text box${result.skipped === 1 ? "" : "es"} changed since upload — Upload again to include them.`
-        : "";
+  if (result.replaced > 0 || result.resetToSource > 0) {
     return {
-      message: `Applied ${localeLabel(locale)} to ${pageCount} page${pageCount === 1 ? "" : "s"}.${skippedNote}`,
+      message: `Applied ${localeLabel(locale)} to ${pageCount} page${pageCount === 1 ? "" : "s"}.${applyNotes(locale, result)}`,
       tone: "positive",
     };
   }
   return {
     message: "No matching text on those pages. Upload the pages again, then apply.",
     tone: "critical",
+  };
+}
+
+/** Extra sentences for a successful Apply: untranslated boxes, then boxes edited since upload. */
+function applyNotes(locale: string, result: ApplyResult) {
+  const untranslatedNote =
+    result.untranslated > 0
+      ? ` ${result.untranslated} text box${result.untranslated === 1 ? " has" : "es have"} no ${localeLabel(locale)} translation yet and show${result.untranslated === 1 ? "s" : ""} the original.`
+      : "";
+  const skippedNote =
+    result.skipped > 0
+      ? ` ${result.skipped} text box${result.skipped === 1 ? "" : "es"} changed since upload — Upload again to include them.`
+      : "";
+  return `${untranslatedNote}${skippedNote}`;
+}
+
+function settingsFromSession(session: CanvaSession, next: AppSettings): AppSettings {
+  if (!session.project) {
+    return {
+      ...next,
+      organizationSlug: session.organization.slug ?? "",
+      organizationName: session.organization.name,
+      projectId: "",
+      projectName: "",
+      sourceLocale: "",
+      targetLocales: "",
+      selectedLocale: "",
+      appliedLocaleByPage: {},
+    };
+  }
+
+  return {
+    ...next,
+    organizationSlug: session.organization.slug ?? "",
+    organizationName: session.organization.name,
+    projectId: session.project.id,
+    projectName: session.project.name,
+    ...projectLocalesToSettings(session.project),
+    selectedLocale: defaultSelectedLocale(session.project, next.selectedLocale),
   };
 }
 
@@ -458,61 +494,41 @@ export const App = () => {
               : "No translations for the selected pages yet."
     : "Apply Hyperlocalise translations to the selected pages";
 
-  const persistSettings = (next: AppSettings) => {
-    setSettings(next);
-    saveSettings(next);
+  /**
+   * Saves settings derived from the latest state. Async work must use this instead of the
+   * `settings` it closed over, or it overwrites changes made while it was waiting
+   * (default page selection, design id, applied locales).
+   */
+  const persistSettings = (update: (current: AppSettings) => AppSettings) => {
+    setSettings((current) => {
+      const next = update(current);
+      saveSettings(next);
+      return next;
+    });
   };
 
   const rememberDesign = (designId: string | undefined) => {
     if (!designId) {
       return;
     }
-    setSettings((current) => {
-      const next = settingsForDesign(current, designId);
-      saveSettings(next);
-      return next;
-    });
+    persistSettings((current) => settingsForDesign(current, designId));
   };
 
-  const applySession = (session: CanvaSession, next: AppSettings): AppSettings => {
+  const applySession = (session: CanvaSession) => {
     setProjects(session.projects);
-    if (!session.project) {
-      setPickingProject(true);
-      return {
-        ...next,
-        organizationSlug: session.organization.slug ?? "",
-        organizationName: session.organization.name,
-        projectId: "",
-        projectName: "",
-        sourceLocale: "",
-        targetLocales: "",
-        selectedLocale: "",
-        appliedLocaleByPage: {},
-      };
-    }
-    setPickingProject(false);
-
-    const locales = projectLocalesToSettings(session.project);
-    return {
-      ...next,
-      organizationSlug: session.organization.slug ?? "",
-      organizationName: session.organization.name,
-      projectId: session.project.id,
-      projectName: session.project.name,
-      ...locales,
-      selectedLocale: defaultSelectedLocale(session.project, next.selectedLocale),
-    };
+    setPickingProject(!session.project);
+    persistSettings((current) => settingsFromSession(session, current));
   };
 
   const updateSettings = (patch: Partial<AppSettings>) => {
-    persistSettings({ ...settings, ...patch });
+    persistSettings((current) => ({ ...current, ...patch }));
   };
 
   const disconnect = (message?: string, tone: ToastTone = "info") => {
     void deauthorizeHyperlocalise();
     setOauthReady(false);
-    persistSettings({
-      ...settings,
+    persistSettings((current) => ({
+      ...current,
       organizationSlug: "",
       organizationName: "",
       projectId: "",
@@ -521,7 +537,7 @@ export const App = () => {
       designId: "",
       appliedLocaleByPage: {},
       lastJobId: "",
-    });
+    }));
     setProjects([]);
     setLocaleStatuses([]);
     setPickingProject(true);
@@ -608,7 +624,7 @@ export const App = () => {
           return;
         }
 
-        persistSettings(applySession(session, settings));
+        applySession(session);
         if (!session.project) {
           setLocaleStatuses([]);
           return;
@@ -629,7 +645,12 @@ export const App = () => {
         }
         if (isReconnectError(error)) {
           disconnect("Reconnect Hyperlocalise to continue.", "critical");
+          return;
         }
+        showToast(
+          `Couldn't load your project from Hyperlocalise. Reload languages to try again. ${formatActionError(error)}`,
+          "warn",
+        );
       }
     }
 
@@ -674,6 +695,10 @@ export const App = () => {
           disconnect("Reconnect Hyperlocalise to continue.", "critical");
           return;
         }
+        showToast(
+          `Couldn't load translation status. Reload languages to try again. ${formatActionError(error)}`,
+          "warn",
+        );
       } finally {
         if (!cancelled) {
           setApplyStatusLoading(false);
@@ -717,7 +742,7 @@ export const App = () => {
       }
       const session = await fetchCanvaSession({ accessToken });
       setOauthReady(true);
-      persistSettings(applySession(session, settings));
+      applySession(session);
     });
 
   const refreshLocaleStatuses = async () => {
@@ -740,7 +765,7 @@ export const App = () => {
     try {
       const session = await fetchCanvaSession(await resolveAuth());
       setProjects(session.projects);
-      persistSettings(applySession(session, settings));
+      applySession(session);
       if (!session.project) {
         setLocaleStatuses([]);
         return;
@@ -765,7 +790,7 @@ export const App = () => {
     setLocalesLoading(true);
     try {
       const session = await fetchCanvaSession(await resolveAuth());
-      persistSettings(applySession(session, settings));
+      applySession(session);
       if (!session.project) {
         setLocaleStatuses([]);
         return;
@@ -795,7 +820,7 @@ export const App = () => {
           projectId,
         });
         setStep("Loading languages...", 55);
-        persistSettings(applySession(session, settings));
+        applySession(session);
         if (!session.project) {
           setLocaleStatuses([]);
           setPickingProject(true);
@@ -893,8 +918,9 @@ export const App = () => {
         setApplyProgress({ label, value });
       };
 
+      const locale = settings.selectedLocale;
       try {
-        if (!settings.selectedLocale) {
+        if (!locale) {
           throw new Error("Choose a language.");
         }
         setUploadPreview(null);
@@ -903,7 +929,7 @@ export const App = () => {
         const pulled = await pullCanvaLocalePages({
           auth: await resolveAuth(),
           designToken: token,
-          locale: settings.selectedLocale,
+          locale,
         });
         const selected = new Set(selectedPageIndices);
         const pages = pulled.pages.filter((page) => selected.has(page.pageIndex));
@@ -912,12 +938,12 @@ export const App = () => {
         }
         setStep("Writing translations to selected pages...", 70);
         const applied = await applyTranslationsToDesign(pages);
-        const outcome = applyOutcomeMessage(settings.selectedLocale, pages.length, applied);
+        const outcome = applyOutcomeMessage(locale, pages.length, applied);
         if (outcome.tone === "critical") {
           throw new Error(outcome.message);
         }
-        persistSettings(
-          persistAppliedLocale(settings, settings.selectedLocale, applied.appliedPageIndices),
+        persistSettings((current) =>
+          persistAppliedLocale(current, locale, applied.appliedPageIndices),
         );
         setStep("Finishing up...", 95);
         showToast(outcome.message);
@@ -970,10 +996,10 @@ export const App = () => {
             locale: settings.selectedLocale,
           });
         }
-        persistSettings({
-          ...settings,
-          lastJobId: generated.jobIds[0] ?? settings.lastJobId,
-        });
+        persistSettings((current) => ({
+          ...current,
+          lastJobId: generated.jobIds[0] ?? current.lastJobId,
+        }));
 
         setStep("Translating with AI...", 42);
         await waitForCanvaJobs({
@@ -1003,22 +1029,17 @@ export const App = () => {
           throw new Error(outcome.message);
         }
 
-        persistSettings({
-          ...persistAppliedLocale(settings, settings.selectedLocale, applied.appliedPageIndices),
-          lastJobId: generated.jobIds[0] ?? settings.lastJobId,
-        });
+        persistSettings((current) =>
+          persistAppliedLocale(current, settings.selectedLocale, applied.appliedPageIndices),
+        );
         setStep("Finishing up...", 96);
         try {
           await refreshLocaleStatuses();
         } catch {
           // Jobs may already be running; a stale status panel must not fail a completed translate.
         }
-        const skippedNote =
-          applied.skipped > 0
-            ? ` ${applied.skipped} text box${applied.skipped === 1 ? "" : "es"} changed since upload — Upload again to include them.`
-            : "";
         showToast(
-          `Translated ${localeLabel(settings.selectedLocale)} and applied to ${pages.length} page${pages.length === 1 ? "" : "s"}.${skippedNote}`,
+          `Translated ${localeLabel(settings.selectedLocale)} and applied to ${pages.length} page${pages.length === 1 ? "" : "s"}.${applyNotes(settings.selectedLocale, applied)}`,
         );
       } finally {
         setTranslateProgress(null);
@@ -1165,7 +1186,7 @@ export const App = () => {
               </div>
             ) : null}
             <FormField
-              label="Translate to"
+              label="Language"
               value={settings.selectedLocale}
               control={(props) => (
                 <div className={styles.pageFieldRow}>
@@ -1194,12 +1215,12 @@ export const App = () => {
             />
             {selectedProject ? (
               <Text size="small" tone="secondary">
-                Source language {localeLabel(selectedProject.sourceLocale)}
+                Original language: {localeLabel(selectedProject.sourceLocale)}
               </Text>
             ) : null}
             <hr className={styles.sectionRule} />
             <FormField
-              label="Pages to translate"
+              label="Pages"
               value={selectedPageValues(selectedPageIndices).join(",")}
               control={(props) => (
                 <div className={styles.pageField}>
@@ -1272,7 +1293,8 @@ export const App = () => {
                 Upload
               </Button>
               <Button
-                variant="secondary"
+                // Apply is the main action while AI translation is hidden.
+                variant={FEATURE_FLAGS.aiTranslation ? "secondary" : "primary"}
                 stretch
                 onClick={handleApply}
                 disabled={applyButtonDisabled}
@@ -1282,13 +1304,9 @@ export const App = () => {
                 Apply
               </Button>
             </div>
-            {selectedPagesNeedingReupload(selectedLocaleStatus, selectedPageIndices).length > 0 ? (
+            {pagesNeedReupload.length > 0 ? (
               <Text size="small" tone="secondary">
-                Upload{" "}
-                {formatPageList(
-                  selectedPagesNeedingReupload(selectedLocaleStatus, selectedPageIndices),
-                )}{" "}
-                again to use Apply.
+                Upload {formatPageList(pagesNeedReupload)} again to use Apply.
               </Text>
             ) : null}
             {busy === "apply" && applyProgress ? (
@@ -1305,33 +1323,35 @@ export const App = () => {
             ) : null}
             {toastMarkup}
           </div>
-          <div className={styles.footer}>
-            <Rows spacing="1u">
-              {busy === "translate" && translateProgress ? (
-                <div className={styles.stepProgress}>
-                  <Text size="small" tone="secondary">
-                    {translateProgress.label}
-                  </Text>
-                  <ProgressBar
-                    size="small"
-                    value={translateProgress.value}
-                    ariaLabel={translateProgress.label}
-                  />
-                </div>
-              ) : null}
-              <Button
-                variant="primary"
-                stretch
-                icon={RestrictedMagicGradientIcon}
-                onClick={handleTranslate}
-                disabled={!canTranslate}
-                loading={busy === "translate"}
-                tooltipLabel={translateTooltip}
-              >
-                Translate
-              </Button>
-            </Rows>
-          </div>
+          {FEATURE_FLAGS.aiTranslation ? (
+            <div className={styles.footer}>
+              <Rows spacing="1u">
+                {busy === "translate" && translateProgress ? (
+                  <div className={styles.stepProgress}>
+                    <Text size="small" tone="secondary">
+                      {translateProgress.label}
+                    </Text>
+                    <ProgressBar
+                      size="small"
+                      value={translateProgress.value}
+                      ariaLabel={translateProgress.label}
+                    />
+                  </div>
+                ) : null}
+                <Button
+                  variant="primary"
+                  stretch
+                  icon={RestrictedMagicGradientIcon}
+                  onClick={handleTranslate}
+                  disabled={!canTranslate}
+                  loading={busy === "translate"}
+                  tooltipLabel={translateTooltip}
+                >
+                  Translate
+                </Button>
+              </Rows>
+            </div>
+          ) : null}
         </>
       ) : (
         <div className={styles.body}>

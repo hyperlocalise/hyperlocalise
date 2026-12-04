@@ -163,7 +163,7 @@ func parseOrgIssueListQuery(r *http.Request, actorUserID string) (orgIssueListQu
 
 func buildOrgIssueListWhere(organizationID string, orgWide bool, actorUserID string, query orgIssueListQuery) (string, []any, bool) {
 	args := []any{organizationID, orgWide, actorUserID}
-	parts := []string{"i.organization_id = $1", formatQaProjectTeamAccessSQL(2, 3, 1)}
+	parts := []string{"i.organization_id = $1", formatProjectReadAccessSQL(2, 3, 1)}
 	add := func(clause string, value any) {
 		args = append(args, value)
 		parts = append(parts, fmt.Sprintf(clause, len(args)))
@@ -250,7 +250,7 @@ func (api *issueSheetAPI) loadOrgIssueSummary(ctx context.Context, organizationI
         select i.status, count(*)::int
         from issue_sheet_issues i
         join projects p on p.id = i.project_id
-        where i.organization_id = $1 and `+formatQaProjectTeamAccessSQL(2, 3, 1)+`
+        where i.organization_id = $1 and `+formatProjectReadAccessSQL(2, 3, 1)+`
         group by i.status`, organizationID, orgWide, actorUserID)
 	if err != nil {
 		return nil, err

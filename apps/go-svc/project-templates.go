@@ -118,6 +118,7 @@ func (api *projectAPI) createTemplateHandler(r *http.Request, actor projectActor
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
+	api.publishTemplateActivity(ctx, actor, "project_template_created", template.ID, template.Name)
 	return map[string]any{"projectTemplate": template}, http.StatusCreated, nil
 }
 
@@ -154,6 +155,7 @@ func (api *projectAPI) updateTemplateHandler(r *http.Request, actor projectActor
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
+	api.publishTemplateActivity(ctx, actor, "project_template_updated", template.ID, template.Name)
 	return map[string]any{"projectTemplate": template}, http.StatusOK, nil
 }
 
@@ -165,7 +167,23 @@ func (api *projectAPI) deleteTemplateHandler(r *http.Request, actor projectActor
 	if err := projecttemplate.Delete(r.Context(), api.pool, actor.organizationID, templateID); err != nil {
 		return nil, 0, projectTemplateFailure(err)
 	}
+	api.publishTemplateActivity(r.Context(), actor, "project_template_deleted", templateID, "")
 	return nil, http.StatusNoContent, nil
+}
+
+func (api *projectAPI) publishTemplateActivity(ctx context.Context, actor projectActor, eventType, templateID, name string) {
+	payload := map[string]any{"resourceId": templateID}
+	if name != "" {
+		payload["name"] = name
+	}
+	api.publishActivity(ctx, activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      eventType,
+		OrganizationID: actor.organizationID,
+		Payload:        payload,
+		TargetID:       templateID,
+		TargetKind:     "project_template",
+	})
 }
 
 func resolveProjectTeam(ctx context.Context, tx dictionaryDB, actor projectActor, teamID *string) (string, error) {

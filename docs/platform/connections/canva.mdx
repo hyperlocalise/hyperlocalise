@@ -60,7 +60,7 @@ If the app shows a reconnect error, disconnect and connect again.
 
 Upload writes source JSON into the selected project. It does not start translation.
 
-1. Select **Pages to translate**. Reload the list if you added or removed pages in the design.
+1. Select **Pages**. Reload the list if you added or removed pages in the design.
 2. Choose **Upload** and review the text preview.
 3. Confirm **Upload pages**. The app reports how many page files it created.
 
@@ -72,20 +72,20 @@ A later collect replaces the current collect batch for that design. Apply uses t
 
 Collect does not create a translation job.
 
-## Step 5: Translate from the app
+## Step 5: Translate in Hyperlocalise
 
-**Translate** starts an agent job for the chosen language on the **last Upload**, waits for that job, then applies the result to the design. If the selected pages are not uploaded yet, Translate uploads them first, but only while the design shows the project source locale. If a target language is on the design, apply the source locale first. Translate does not upload again when the selected pages are already uploaded.
-
-Upload and Apply stay available as separate confirmed steps. Open the page files in the [Content Editor](/platform/cat) if you need to [review](/platform/cat) or wait for approval.
+Translators work on the uploaded page files in the [Content Editor](/platform/cat). Open the project in Hyperlocalise from **Edit project** in the app to start, [review](/platform/cat) or approve translations. When a language is ready, come back to the app and apply it.
 
 ## Step 6: Apply to the design
 
 **Apply** writes Hyperlocalise strings for the chosen language onto the **selected** Canva pages. For **target** locales it pulls the **Content Editor** (job output is not merged in). For the **source** locale it pulls the latest uploaded page files from collect. It does not insert a page above or below.
 
-1. Under **Translate to**, pick the target locale whose translations you want on the design.
-2. Under **Pages to translate**, pick every page that should receive that language.
+1. Under **Language**, pick the language you want on the design.
+2. Under **Pages**, pick every page that should receive that language.
 3. Choose **Apply** when each selected page has pullable translations (job succeeded or waiting for review). The app pulls from Hyperlocalise and updates the design immediately.
 4. Inspect layout after applying another language, especially for longer text.
+
+If a text box has no translation yet, Apply puts the original text back in it, so an earlier language never stays behind. The app tells you how many boxes still need a translation. A page with no translations for that language is left as it is.
 
 Apply matches each box by the text currently on the page (source or any locale already written back). It reads target-locale text from project translations (the editor). The app remembers the last language written to the design. **Upload** stays disabled until that language is the project source locale, so collect always sends source text. Apply the source locale first if the design currently shows a target. Pages uploaded before this key model show a re-upload hint and stay disabled until you upload them again.
 

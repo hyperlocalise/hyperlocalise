@@ -28,6 +28,7 @@ import {
   qaRunningReport,
   qaWebsiteProjectId,
   qaWebsiteReport,
+  qaNbspFindings,
   qaWhitespaceFinding,
   qaWorkspaceFindings,
   qaWorkspaceReports,
@@ -432,6 +433,10 @@ export const qaWorkspaceLoadMoreMswHandlers = createQaMswHandlers({ firstPageSiz
 
 export const qaWorkspaceWhitespaceMswHandlers = createQaMswHandlers({
   workspaceFindings: [qaWhitespaceFinding],
+});
+
+export const qaWorkspaceManyFindingsMswHandlers = createQaMswHandlers({
+  workspaceFindings: [...qaNbspFindings, ...qaWorkspaceFindings],
 });
 
 export const qaProjectMswHandlers = createQaMswHandlers();

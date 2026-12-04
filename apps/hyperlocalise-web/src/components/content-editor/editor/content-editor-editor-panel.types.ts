@@ -16,6 +16,7 @@ import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
 } from "@/components/content-editor/shared/types";
+import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
 
 export type ContentEditorEditorPanelProps = {
   segment: ContentEditorSegment;
@@ -73,6 +74,11 @@ export type ContentEditorEditorPanelProps = {
   onRegenerateImage?: () => void;
   onUploadImage?: (file: File) => void;
   onToggleLocked?: () => void | Promise<void>;
+  /**
+   * Marks an MQM error on the translation in the latest scored QA scan. Offered to reviewers
+   * when the project scores scans. Rejects when the error was not added.
+   */
+  onMarkMqmError?: (values: QaMqmFormValues) => Promise<void>;
   /**
    * When true, renders the keyboard shortcut hint bar below the action buttons.
    * Enabled only in Translator persona when the adaptive workspace is active.

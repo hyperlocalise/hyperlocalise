@@ -293,6 +293,19 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Reopens a resolved string comment thread (native projects). */
+  reopenComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectFileContentEditorCommentResolveResponse>(
+      catPath(organizationSlug, projectId, "comments", commentId, "reopen"),
+      { method: "PATCH", ...options },
+    );
+  }
+
   concordance(
     organizationSlug: string,
     projectId: string,

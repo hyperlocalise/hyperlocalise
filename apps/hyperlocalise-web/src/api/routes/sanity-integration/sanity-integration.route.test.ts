@@ -146,31 +146,138 @@ describe("sanityIntegrationRoutes", () => {
     });
   });
 
-  it("allows Sanity plugin origins on OPTIONS", async () => {
-    const sanityOrigin = "http://localhost:3333";
-    const allowed = await createApp().request("http://localhost/api/integrations/sanity/session", {
-      method: "OPTIONS",
-      headers: { Origin: sanityOrigin },
-    });
-    expect(allowed.status).toBe(204);
-    expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe(sanityOrigin);
-    expect(allowed.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
-      "x-hyperlocalise-access-token",
-    );
+  it("allows any Studio origin without credentials", async () => {
+    for (const origin of ["http://localhost:3333", "https://cms.acme.example"]) {
+      const preflight = await createApp().request(
+        "http://localhost/api/integrations/sanity/session",
+        { method: "OPTIONS", headers: { Origin: origin } },
+      );
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(preflight.headers.get("Access-Control-Allow-Credentials")).toBeNull();
+      expect(preflight.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
+        "x-hyperlocalise-access-token",
+      );
+    }
 
-    const denied = await createApp().request("http://localhost/api/integrations/sanity/health", {
+    const health = await createApp().request("http://localhost/api/integrations/sanity/health", {
       method: "GET",
-      headers: { Origin: "https://evil.example" },
+      headers: { Origin: "https://cms.acme.example" },
     });
-    expect(denied.status).toBe(200);
-    expect(denied.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(health.status).toBe(200);
+    expect(health.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
-  it("rejects session requests without an access token", async () => {
+  it("allows the API key header on OPTIONS", async () => {
+    const allowed = await createApp().request("http://localhost/api/integrations/sanity/session", {
+      method: "OPTIONS",
+      headers: { Origin: STUDIO_ORIGIN },
+    });
+    expect(allowed.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
+      "x-hyperlocalise-api-key",
+    );
+  });
+
+  it("rejects session requests without credentials", async () => {
     const response = await client.api.integrations.sanity.session.$get();
     expect(response.status).toBe(401);
     const body = await response.json();
-    expect(body).toMatchObject({ error: "sanity_access_token_required" });
+    expect(body).toMatchObject({ error: "sanity_api_key_required" });
+  });
+
+  it("rejects unknown API keys", async () => {
+    const response = await client.api.integrations.sanity.session.$get(undefined, {
+      headers: { Origin: STUDIO_ORIGIN, "X-Hyperlocalise-Api-Key": "hl_unknown_api_key_value" },
+    });
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ error: "sanity_api_key_invalid" });
+  });
+
+  it("creates a connection on first API key use and reuses it after", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+      name: "Sanity Studio key",
+    });
+    const projectResponse = await projectFixture.createProjectViaApi(identity);
+    const projectBody = (await projectResponse.json()) as { project: { id: string } };
+    const headers = { Origin: "https://acme.sanity.studio", "X-Hyperlocalise-Api-Key": plainKey };
+
+    const first = await client.api.integrations.sanity.session.$get(undefined, { headers });
+    expect(first.status).toBe(200);
+    const firstBody = (await first.json()) as {
+      session: { projects: Array<{ id: string }>; connection: { id: string } };
+    };
+    expect(firstBody.session.projects.map((project) => project.id)).toContain(
+      projectBody.project.id,
+    );
+
+    const second = await client.api.integrations.sanity.session.$get(undefined, { headers });
+    expect(second.status).toBe(200);
+    const secondBody = (await second.json()) as { session: { connection: { id: string } } };
+    expect(secondBody.session.connection.id).toBe(firstBody.session.connection.id);
+
+    const connections = await db
+      .select({ id: schema.sanityConnections.id })
+      .from(schema.sanityConnections)
+      .where(eq(schema.sanityConnections.apiKeyId, apiKey.id));
+    expect(connections).toHaveLength(1);
+  });
+
+  it("rejects revoked API keys", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+      name: "Sanity revoked Studio key",
+    });
+    await db
+      .update(schema.organizationApiKeys)
+      .set({ revokedAt: new Date() })
+      .where(eq(schema.organizationApiKeys.id, apiKey.id));
+
+    const response = await client.api.integrations.sanity.session.$get(undefined, {
+      headers: { Origin: STUDIO_ORIGIN, "X-Hyperlocalise-Api-Key": plainKey },
+    });
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ error: "sanity_api_key_invalid" });
+  });
+
+  it("rejects API keys without files and jobs write access", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+    const { plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+      name: "Sanity read-only Studio key",
+      permissions: ["files:read", "jobs:read"],
+    });
+
+    const response = await client.api.integrations.sanity.session.$get(undefined, {
+      headers: { Origin: STUDIO_ORIGIN, "X-Hyperlocalise-Api-Key": plainKey },
+    });
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "sanity_api_key_missing_permissions",
+    });
+  });
+
+  it("rejects API keys whose connection was disabled", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+      name: "Sanity disabled Studio key",
+    });
+    const headers = { Origin: STUDIO_ORIGIN, "X-Hyperlocalise-Api-Key": plainKey };
+    expect((await client.api.integrations.sanity.session.$get(undefined, { headers })).status).toBe(
+      200,
+    );
+    await db
+      .update(schema.sanityConnections)
+      .set({ enabled: false })
+      .where(eq(schema.sanityConnections.apiKeyId, apiKey.id));
+
+    const response = await client.api.integrations.sanity.session.$get(undefined, { headers });
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: "sanity_connection_disabled" });
   });
 
   it("rejects unknown access tokens", async () => {

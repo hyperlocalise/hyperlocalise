@@ -64,7 +64,9 @@ export function resolveWorkspaceWebSearchGatewayTools(
   }
 }
 
-function webSearchProviderInstructions(provider: WorkspaceAutomationWebSearchProvider): string {
+export function webSearchProviderInstructions(
+  provider: WorkspaceAutomationWebSearchProvider,
+): string {
   switch (provider) {
     case "perplexity":
       return "Use perplexity_search for current web results.";

@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
 import { qaMessages as m } from "./qa.messages";
+import { StopCircleIcon } from "@phosphor-icons/react";
 
 type RunStatusReport = Pick<
   ProjectQaReport,
@@ -271,6 +272,7 @@ function StopScanButton({ onStop, isStopping }: { onStop: () => void; isStopping
         <AlertDialogFooter>
           <AlertDialogCancel>{intl.formatMessage(m.keepRunning)}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={isStopping} onClick={onStop}>
+            <StopCircleIcon data-icon="inline-start" />
             {intl.formatMessage(m.stopScan)}
           </AlertDialogAction>
         </AlertDialogFooter>

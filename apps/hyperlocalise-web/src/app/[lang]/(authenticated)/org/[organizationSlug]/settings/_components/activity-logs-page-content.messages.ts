@@ -250,6 +250,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "2gIxGrBEow",
     description: "Activity log event type label for job cancellation",
   },
+  jobDeletedEventType: {
+    defaultMessage: "Job Deleted",
+    id: "W3hoQH3JcO",
+    description: "Activity log event type label for job deletion",
+  },
   jobFailedEventType: {
     defaultMessage: "Job Failed",
     id: "dnuXZ5sBJ3",
@@ -259,6 +264,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "Job Updated",
     id: "knAumzrJwC",
     description: "Activity log event type label for job detail changes",
+  },
+  jobRetriedEventType: {
+    defaultMessage: "Job Retried",
+    id: "NfuqoqqC9O",
+    description: "Activity log event type label for a job sent back to the queue",
+  },
+  jobCompletedEventType: {
+    defaultMessage: "Job Completed",
+    id: "dmASeTi/eb",
+    description: "Activity log event type label for a task marked done",
   },
   automationRunStartedEventType: {
     defaultMessage: "Automation Run Started",
@@ -880,6 +895,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "mDY8Zlbd4D",
     description: "Action for job cancellation",
   },
+  jobDeletedAction: {
+    defaultMessage: "deleted a job",
+    id: "GJJdbkKQYv",
+    description: "Action for job deletion",
+  },
   jobFailedAction: {
     defaultMessage: "recorded a failed job",
     id: "xOg2DDTtXl",
@@ -889,6 +909,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "updated a job",
     id: "Nwo7t+Ovaq",
     description: "Action for job detail changes",
+  },
+  jobRetriedAction: {
+    defaultMessage: "retried a job",
+    id: "C7roe81PQS",
+    description: "Action for a job sent back to the queue",
+  },
+  jobCompletedAction: {
+    defaultMessage: "marked a task done",
+    id: "EqaOIrWxpn",
+    description: "Action for a task marked done",
   },
   automationRunStartedAction: {
     defaultMessage: "started an automation run",
@@ -1075,5 +1105,391 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "changed linked domain markets",
     id: "HzMhwpgFt2",
     description: "Action for a linked domain market change activity",
+  },
+  webhookEndpointCreatedEventType: {
+    defaultMessage: "Webhook Endpoint Created",
+    id: "Y4ZDuaIEPV",
+    description: "Activity log event type label for webhook endpoint created",
+  },
+  webhookEndpointCreatedAction: {
+    defaultMessage: "added a webhook endpoint",
+    id: "NFE4s2+MVp",
+    description: "Activity log action for webhook endpoint created",
+  },
+  webhookEndpointUpdatedEventType: {
+    defaultMessage: "Webhook Endpoint Updated",
+    id: "AQ2cKmeFri",
+    description: "Activity log event type label for webhook endpoint updated",
+  },
+  webhookEndpointUpdatedAction: {
+    defaultMessage: "updated a webhook endpoint",
+    id: "AUB4iqeq0/",
+    description: "Activity log action for webhook endpoint updated",
+  },
+  webhookEndpointDeletedEventType: {
+    defaultMessage: "Webhook Endpoint Deleted",
+    id: "/T/7uCXhU3",
+    description: "Activity log event type label for webhook endpoint deleted",
+  },
+  webhookEndpointDeletedAction: {
+    defaultMessage: "deleted a webhook endpoint",
+    id: "ZC2V6sXxau",
+    description: "Activity log action for webhook endpoint deleted",
+  },
+  webhookEndpointSecretRotatedEventType: {
+    defaultMessage: "Webhook Secret Rotated",
+    id: "23cNCf4Pzf",
+    description: "Activity log event type label for webhook endpoint secret rotated",
+  },
+  webhookEndpointSecretRotatedAction: {
+    defaultMessage: "rotated a webhook signing secret",
+    id: "yuUUPOGzAZ",
+    description: "Activity log action for webhook endpoint secret rotated",
+  },
+  cdnDestinationCreatedEventType: {
+    defaultMessage: "CDN Destination Created",
+    id: "173XL/3S70",
+    description: "Activity log event type label for cdn destination created",
+  },
+  cdnDestinationCreatedAction: {
+    defaultMessage: "added a CDN destination",
+    id: "tY83B+cS+b",
+    description: "Activity log action for cdn destination created",
+  },
+  cdnDestinationUpdatedEventType: {
+    defaultMessage: "CDN Destination Updated",
+    id: "YgXhmICSty",
+    description: "Activity log event type label for cdn destination updated",
+  },
+  cdnDestinationUpdatedAction: {
+    defaultMessage: "updated a CDN destination",
+    id: "pnh890ym2u",
+    description: "Activity log action for cdn destination updated",
+  },
+  cdnDestinationDeletedEventType: {
+    defaultMessage: "CDN Destination Deleted",
+    id: "VFR4FnBr2H",
+    description: "Activity log event type label for cdn destination deleted",
+  },
+  cdnDestinationDeletedAction: {
+    defaultMessage: "deleted a CDN destination",
+    id: "16uENkF1Cz",
+    description: "Activity log action for cdn destination deleted",
+  },
+  otaDistributionCreatedEventType: {
+    defaultMessage: "OTA Distribution Created",
+    id: "bZu8WSu4tY",
+    description: "Activity log event type label for ota distribution created",
+  },
+  otaDistributionCreatedAction: {
+    defaultMessage: "created an over-the-air distribution",
+    id: "gFf/y1IqOt",
+    description: "Activity log action for ota distribution created",
+  },
+  otaDistributionUpdatedEventType: {
+    defaultMessage: "OTA Distribution Updated",
+    id: "x5a5B38YnZ",
+    description: "Activity log event type label for ota distribution updated",
+  },
+  otaDistributionUpdatedAction: {
+    defaultMessage: "updated an over-the-air distribution",
+    id: "oHfwjpu2Ru",
+    description: "Activity log action for ota distribution updated",
+  },
+  otaDistributionReleasedEventType: {
+    defaultMessage: "OTA Release Published",
+    id: "eaQ/bhuqO+",
+    description: "Activity log event type label for ota distribution released",
+  },
+  otaDistributionReleasedAction: {
+    defaultMessage: "published an over-the-air release",
+    id: "/WMRO5lYlg",
+    description: "Activity log action for ota distribution released",
+  },
+  otaDistributionRotatedEventType: {
+    defaultMessage: "OTA Distribution Rotated",
+    id: "vcPfrsW8/o",
+    description: "Activity log event type label for ota distribution rotated",
+  },
+  otaDistributionRotatedAction: {
+    defaultMessage: "rotated an over-the-air distribution link",
+    id: "eKqrePZxeF",
+    description: "Activity log action for ota distribution rotated",
+  },
+  otaDistributionRevokedEventType: {
+    defaultMessage: "OTA Distribution Revoked",
+    id: "AVgFR11gVG",
+    description: "Activity log event type label for ota distribution revoked",
+  },
+  otaDistributionRevokedAction: {
+    defaultMessage: "revoked an over-the-air distribution",
+    id: "wPR0dVkwxh",
+    description: "Activity log action for ota distribution revoked",
+  },
+  tmsAgentAutomationUpdatedEventType: {
+    defaultMessage: "TMS Agent Automation Updated",
+    id: "Swdop++JgF",
+    description: "Activity log event type label for tms agent automation updated",
+  },
+  tmsAgentAutomationUpdatedAction: {
+    defaultMessage: "changed TMS agent automation settings",
+    id: "wLlQgd3wcj",
+    description: "Activity log action for tms agent automation updated",
+  },
+  tmsAgentAutomationRemovedEventType: {
+    defaultMessage: "TMS Agent Automation Removed",
+    id: "AyMUW3lmMs",
+    description: "Activity log event type label for tms agent automation removed",
+  },
+  tmsAgentAutomationRemovedAction: {
+    defaultMessage: "removed TMS agent automation settings",
+    id: "1evA/SrITC",
+    description: "Activity log action for tms agent automation removed",
+  },
+  teamCreatedEventType: {
+    defaultMessage: "Team Created",
+    id: "NCcxOgSdxx",
+    description: "Activity log event type label for team created",
+  },
+  teamCreatedAction: {
+    defaultMessage: "created a team",
+    id: "3845QE1ghg",
+    description: "Activity log action for team created",
+  },
+  teamUpdatedEventType: {
+    defaultMessage: "Team Updated",
+    id: "1FQrlojTUC",
+    description: "Activity log event type label for team updated",
+  },
+  teamUpdatedAction: {
+    defaultMessage: "updated a team",
+    id: "0CGUZ9JAc6",
+    description: "Activity log action for team updated",
+  },
+  teamDeletedEventType: {
+    defaultMessage: "Team Deleted",
+    id: "Zw/JCAADto",
+    description: "Activity log event type label for team deleted",
+  },
+  teamDeletedAction: {
+    defaultMessage: "deleted a team",
+    id: "bM232L0uCf",
+    description: "Activity log action for team deleted",
+  },
+  teamMemberAddedEventType: {
+    defaultMessage: "Team Member Added",
+    id: "hMSOT7gDCB",
+    description: "Activity log event type label for team member added",
+  },
+  teamMemberAddedAction: {
+    defaultMessage: "added a team member",
+    id: "YGSgJgjRNo",
+    description: "Activity log action for team member added",
+  },
+  teamMemberRemovedEventType: {
+    defaultMessage: "Team Member Removed",
+    id: "tUrOmhZRpe",
+    description: "Activity log event type label for team member removed",
+  },
+  teamMemberRemovedAction: {
+    defaultMessage: "removed a team member",
+    id: "YwwsEozv5N",
+    description: "Activity log action for team member removed",
+  },
+  projectAccessGrantedEventType: {
+    defaultMessage: "Project Shared",
+    id: "MQVQdLLhAD",
+    description: "Activity log event type label for project shared",
+  },
+  projectAccessGrantedAction: {
+    defaultMessage: "shared a project",
+    id: "Cg5t+6gTPd",
+    description: "Activity log action for project shared",
+  },
+  projectAccessUpdatedEventType: {
+    defaultMessage: "Project Access Changed",
+    id: "s6q+q9Jf60",
+    description: "Activity log event type label for project access changed",
+  },
+  projectAccessUpdatedAction: {
+    defaultMessage: "changed project access",
+    id: "w3l+3BkQmG",
+    description: "Activity log action for project access changed",
+  },
+  projectAccessRevokedEventType: {
+    defaultMessage: "Project Access Removed",
+    id: "EIacs18WvM",
+    description: "Activity log event type label for project access removed",
+  },
+  projectAccessRevokedAction: {
+    defaultMessage: "removed project access",
+    id: "i2RUaAERH9",
+    description: "Activity log action for project access removed",
+  },
+  dictionaryProjectDetachedEventType: {
+    defaultMessage: "Dictionary Detached",
+    id: "lV2azDaFhc",
+    description: "Activity log event type label for dictionary project detached",
+  },
+  dictionaryProjectDetachedAction: {
+    defaultMessage: "detached a dictionary from a project",
+    id: "cCowrSX60/",
+    description: "Activity log action for dictionary project detached",
+  },
+  guidelineDocumentUploadedEventType: {
+    defaultMessage: "Guideline Uploaded",
+    id: "bLvB8HvQZe",
+    description: "Activity log event type label for guideline document uploaded",
+  },
+  guidelineDocumentUploadedAction: {
+    defaultMessage: "uploaded a guideline document",
+    id: "2HqIpYjQv7",
+    description: "Activity log action for guideline document uploaded",
+  },
+  guidelineDocumentUpdatedEventType: {
+    defaultMessage: "Guideline Updated",
+    id: "NF0B7tXSfx",
+    description: "Activity log event type label for guideline document updated",
+  },
+  guidelineDocumentUpdatedAction: {
+    defaultMessage: "updated a guideline document",
+    id: "VL6Z/GXgU4",
+    description: "Activity log action for guideline document updated",
+  },
+  guidelineDocumentDeletedEventType: {
+    defaultMessage: "Guideline Deleted",
+    id: "hYEAM1vQWZ",
+    description: "Activity log event type label for guideline document deleted",
+  },
+  guidelineDocumentDeletedAction: {
+    defaultMessage: "deleted a guideline document",
+    id: "DEFsHe4667",
+    description: "Activity log action for guideline document deleted",
+  },
+  guidelineDocumentProjectAttachedEventType: {
+    defaultMessage: "Guideline Attached",
+    id: "NDUJKZx1Ez",
+    description: "Activity log event type label for guideline document project attached",
+  },
+  guidelineDocumentProjectAttachedAction: {
+    defaultMessage: "attached a guideline document to a project",
+    id: "NsQFAfTMYz",
+    description: "Activity log action for guideline document project attached",
+  },
+  guidelineDocumentProjectDetachedEventType: {
+    defaultMessage: "Guideline Detached",
+    id: "KIEZn1Ex9X",
+    description: "Activity log event type label for guideline document project detached",
+  },
+  guidelineDocumentProjectDetachedAction: {
+    defaultMessage: "detached a guideline document from a project",
+    id: "98swJOkrbB",
+    description: "Activity log action for guideline document project detached",
+  },
+  projectBranchCreatedEventType: {
+    defaultMessage: "Branch Created",
+    id: "kNppD3Ao1U",
+    description: "Activity log event type label for project branch created",
+  },
+  projectBranchCreatedAction: {
+    defaultMessage: "created a branch",
+    id: "mlQ9PYEvFo",
+    description: "Activity log action for project branch created",
+  },
+  projectBranchUpdatedEventType: {
+    defaultMessage: "Branch Updated",
+    id: "XHB2MLfBn5",
+    description: "Activity log event type label for project branch updated",
+  },
+  projectBranchUpdatedAction: {
+    defaultMessage: "updated a branch",
+    id: "9MLd3x7ZnF",
+    description: "Activity log action for project branch updated",
+  },
+  projectBranchDeletedEventType: {
+    defaultMessage: "Branch Deleted",
+    id: "RVK2maVnBg",
+    description: "Activity log event type label for project branch deleted",
+  },
+  projectBranchDeletedAction: {
+    defaultMessage: "deleted a branch",
+    id: "fKWDQFkL+8",
+    description: "Activity log action for project branch deleted",
+  },
+  projectBranchMergedEventType: {
+    defaultMessage: "Branch Merged",
+    id: "Tg1gKa0ede",
+    description: "Activity log event type label for project branch merged",
+  },
+  projectBranchMergedAction: {
+    defaultMessage: "merged a branch",
+    id: "K4Vv0h6O4B",
+    description: "Activity log action for project branch merged",
+  },
+  projectBranchSyncedEventType: {
+    defaultMessage: "Branch Synced",
+    id: "ykpbb8nqna",
+    description: "Activity log event type label for project branch synced",
+  },
+  projectBranchSyncedAction: {
+    defaultMessage: "synced a branch",
+    id: "MedaYcnkyH",
+    description: "Activity log action for project branch synced",
+  },
+  projectTemplateCreatedEventType: {
+    defaultMessage: "Project Template Created",
+    id: "/h/BcgXFlz",
+    description: "Activity log event type label for project template created",
+  },
+  projectTemplateCreatedAction: {
+    defaultMessage: "created a project template",
+    id: "WeHzraAErU",
+    description: "Activity log action for project template created",
+  },
+  projectTemplateUpdatedEventType: {
+    defaultMessage: "Project Template Updated",
+    id: "CHcGePOe5U",
+    description: "Activity log event type label for project template updated",
+  },
+  projectTemplateUpdatedAction: {
+    defaultMessage: "updated a project template",
+    id: "5SA5kAzVbS",
+    description: "Activity log action for project template updated",
+  },
+  projectTemplateDeletedEventType: {
+    defaultMessage: "Project Template Deleted",
+    id: "YbsktAuT6Q",
+    description: "Activity log event type label for project template deleted",
+  },
+  projectTemplateDeletedAction: {
+    defaultMessage: "deleted a project template",
+    id: "jpNQBPTTKF",
+    description: "Activity log action for project template deleted",
+  },
+  linkedDomainProjectChangedEventType: {
+    defaultMessage: "Linked Domain Project Changed",
+    id: "dTyc9/yQa2",
+    description: "Activity log event type label for linked domain project changed",
+  },
+  linkedDomainProjectChangedAction: {
+    defaultMessage: "changed a linked domain's project",
+    id: "8PVKJlAr7V",
+    description: "Activity log action for linked domain project changed",
+  },
+  deliveryEventGroup: {
+    defaultMessage: "Webhooks and delivery",
+    id: "3TtLgNRz+0",
+    description:
+      "Activity log event type group for webhooks, CDN destinations and over-the-air distributions",
+  },
+  teamEventGroup: {
+    defaultMessage: "Teams",
+    id: "ooZNGD32Ji",
+    description: "Activity log event type group for team changes",
+  },
+  guidelineEventGroup: {
+    defaultMessage: "Guidelines",
+    id: "B0U6S8KXaY",
+    description: "Activity log event type group for guideline document changes",
   },
 });

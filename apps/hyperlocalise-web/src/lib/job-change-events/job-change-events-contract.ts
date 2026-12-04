@@ -47,6 +47,8 @@ export type JobChangeEventRecord = {
   fromStatus: JobStatus | null;
   toStatus: JobStatus;
   assigneeType: JobAssigneeType | null;
+  /** Who made the change, when the writer recorded it. Never sent outside (webhooks, workflows). */
+  actorUserId?: string | null;
   occurredAt: Date;
 };
 

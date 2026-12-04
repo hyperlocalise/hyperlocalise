@@ -12,6 +12,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+// Activity events go to SQS; keep these tests off the network.
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
+  enqueueJobUpdatedActivity: vi.fn(async () => undefined),
+}));
+
 const mocks = vi.hoisted(() => ({
   selectLimit: vi.fn(),
   enqueueFileTranslationJob: vi.fn(),

@@ -55,6 +55,7 @@ import {
   type ContentEditorBrazePushCandidate,
   type ContentEditorBrazePushItem,
 } from "./content-editor-braze-push-queries";
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 
 export function ContentEditorBrazePushDialog({
   open,
@@ -275,7 +276,11 @@ export function ContentEditorBrazePushDialog({
             }}
             disabled={!canConfirmPush || pending || itemsQuery.isLoading}
           >
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneRightIcon data-icon="inline-start" />
+            )}
             <FormattedMessage
               {...messages.pushSelectedItems}
               values={{ count: selectedSourcePaths.length }}

@@ -1,9 +1,13 @@
 import type { FigmaSessionProject } from "./hyperlocalise-client";
+import { PSEUDO_LOCALE, PSEUDO_LOCALE_LABEL } from "./pseudo-localize";
 
 export function localeLabel(locale: string) {
   const tag = locale.trim();
   if (!tag) {
     return tag;
+  }
+  if (tag === PSEUDO_LOCALE) {
+    return PSEUDO_LOCALE_LABEL;
   }
 
   try {

@@ -68,7 +68,7 @@ export function VisualWorkflowNodePicker({
   }, [allowedTypes, intl, normalized]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium text-foreground">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
@@ -185,6 +185,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeRunQa;
     case "action.translation_as_source":
       return messages.nodeTranslationAsSource;
+    case "action.find_string_context":
+      return messages.nodeFindStringContext;
     case "action.list_source_files":
       return messages.nodeListSourceFiles;
     case "action.list_review_work":
@@ -294,6 +296,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeRunQaHint;
     case "action.translation_as_source":
       return messages.nodeTranslationAsSourceHint;
+    case "action.find_string_context":
+      return messages.nodeFindStringContextHint;
     case "action.list_source_files":
       return messages.nodeListSourceFilesHint;
     case "action.list_review_work":
@@ -391,4 +395,4 @@ function categoryMessage(category: VisualCatalogCategory) {
 }
 
 /** The catalogue title of a node type, for places that name nodes outside the picker. */
-export { titleFor as visualWorkflowNodeTitleMessage };
+export { titleFor as visualWorkflowNodeTitleMessage, hintFor as visualWorkflowNodeHintMessage };

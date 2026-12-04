@@ -34,6 +34,7 @@ import { quoteDialogMessages as messages } from "./quote-dialog.messages";
 import { formatCount, formatRateAmount, formatUsd, stepLabel } from "./report-format";
 import { saveReportDownload } from "./report-section";
 import { useReportCsv } from "./reports-queries";
+import { DownloadSimpleIcon, PrinterIcon } from "@phosphor-icons/react";
 
 const DEFAULT_VALID_DAYS = 30;
 
@@ -157,9 +158,11 @@ export function QuoteDialog({
             {intl.formatMessage(messages.cancel)}
           </Button>
           <Button variant="outline" disabled={pending || !estimate} onClick={print}>
+            <PrinterIcon data-icon="inline-start" />
             {intl.formatMessage(messages.printPdf)}
           </Button>
           <Button disabled={pending} onClick={() => void downloadExcel()}>
+            <DownloadSimpleIcon data-icon="inline-start" />
             {intl.formatMessage(messages.downloadExcel)}
           </Button>
         </DialogFooter>

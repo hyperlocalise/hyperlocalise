@@ -36,6 +36,7 @@ export const contentEditorQueueFilterValues: ContentEditorQueueFilter[] = [
   "qa_issues",
   "machine_translated",
   "origin",
+  "translated_by",
   "with_comments",
   "has_issues",
   "skipped",
@@ -71,8 +72,8 @@ export function isQueueFilterSupportedForProvider(
     );
   }
 
-  if (filter === "origin") {
-    // Origin is recorded on native translations only.
+  if (filter === "origin" || filter === "translated_by") {
+    // Origin and authorship are recorded on native translations only.
     return providerKind === "native" || providerKind === null;
   }
 
@@ -217,6 +218,7 @@ export function segmentMatchesQueueFilterFromInput(
     case "qa_issues":
     case "machine_translated":
     case "origin":
+    case "translated_by":
     case "with_comments":
       // The server (Crowdin CroQL or the latest native QA scan) is the source of truth;
       // keep locally overridden rows visible.

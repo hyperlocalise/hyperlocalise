@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GitBranchIcon } from "@phosphor-icons/react";
+import { GitBranchIcon, GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectBranchApiRecord } from "@/api/routes/project/project-branches.schema";
@@ -330,6 +330,7 @@ export function ProjectBranchesPageContentView({
               onClick={onConfirmMerge}
               disabled={isMerging || isMergePreviewLoading}
             >
+              <GitMergeIcon data-icon="inline-start" />
               <FormattedMessage {...messages.confirmMerge} />
             </Button>
           </DialogFooter>

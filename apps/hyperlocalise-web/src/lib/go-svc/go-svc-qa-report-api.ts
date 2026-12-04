@@ -81,6 +81,11 @@ export type QaAnnotationBody = QaMqmClassificationBody & {
   comment?: string;
 };
 
+export type QaTranslationAnnotationBody = QaAnnotationBody & {
+  translationKeyId: string;
+  targetLocale: string;
+};
+
 export class GoSvcQaReportFindingsApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -206,6 +211,22 @@ export class GoSvcProjectQaReportApi {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "projects", projectId, "qa-reports", "latest-findings"),
       { query, ...options },
+    );
+  }
+
+  /**
+   * Adds an MQM error a reviewer marked on a translation, with or without a finding, to the
+   * project's latest scored project-wide scan. Source and target come from the saved translation.
+   */
+  annotateTranslation(
+    organizationSlug: string,
+    projectId: string,
+    body: QaTranslationAnnotationBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "projects", projectId, "qa-reports", "annotations"),
+      { method: "POST", body, ...options },
     );
   }
 

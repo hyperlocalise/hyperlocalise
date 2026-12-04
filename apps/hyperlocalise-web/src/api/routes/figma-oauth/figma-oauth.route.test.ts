@@ -12,7 +12,7 @@
  */
 import "dotenv/config";
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
@@ -43,7 +43,7 @@ import {
   FIGMA_OAUTH_REQUEST_COOKIE,
   createFigmaOauthAuthorizationRequest,
   digestFigmaOauthToken,
-  listFigmaOauthConsentConnections,
+  listFigmaOauthConsentWorkspaces,
 } from "@/lib/figma/oauth";
 import { env } from "@/lib/env";
 import { db, schema } from "@/lib/database/client";
@@ -98,15 +98,29 @@ async function createConnectedWorkspace() {
   return { auth, created, identity };
 }
 
-async function consentFigmaAuthorizationCode(connectionId: string) {
-  const consentResponse = await app.request("http://localhost/api/oauth/figma/consent", {
+type ConsentTarget = { organizationId: string; id?: string };
+
+function consentBody(target: ConsentTarget) {
+  const body = new URLSearchParams({ organizationId: target.organizationId });
+  if (target.id) {
+    body.set("connectionId", target.id);
+  }
+  return body.toString();
+}
+
+function postConsent(target: ConsentTarget) {
+  return app.request("http://localhost/api/oauth/figma/consent", {
     method: "POST",
     headers: {
       cookie: `${FIGMA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
       "content-type": "application/x-www-form-urlencoded",
     },
-    body: new URLSearchParams({ connectionId }).toString(),
+    body: consentBody(target),
   });
+}
+
+async function consentFigmaAuthorizationCode(target: ConsentTarget) {
+  const consentResponse = await postConsent(target);
   const code = new URL(consentResponse.headers.get("location") ?? "").searchParams.get("code");
   expect(code).toBeTruthy();
   return code ?? "";
@@ -128,9 +142,9 @@ async function exchangeFigmaAuthorizationCode(code: string) {
   });
 }
 
-async function issueFigmaOauthTokens(connectionId: string) {
+async function issueFigmaOauthTokens(target: ConsentTarget) {
   const tokenResponse = await exchangeFigmaAuthorizationCode(
-    await consentFigmaAuthorizationCode(connectionId),
+    await consentFigmaAuthorizationCode(target),
   );
   expect(tokenResponse.status).toBe(200);
   return (await tokenResponse.json()) as {
@@ -150,28 +164,76 @@ describe("figmaOauthRoutes", () => {
     await projectFixture.cleanup();
   });
 
-  it("lists unbound Figma connections for OAuth consent", async () => {
+  it("lists workspaces the user can connect Figma to", async () => {
     const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
     await apiKeyFixture.authHeadersFor(identity);
     const auth = globalThis.__testApiAuthContext!;
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
-      name: "Figma unbound OAuth key",
-    });
-    const created = await createFigmaConnection({
-      organizationId: auth.organization.localOrganizationId,
-      userId: auth.user.localUserId,
-      displayName: "Unbound Figma OAuth",
-      apiKeyId: apiKey.id,
-    });
 
-    const connections = await listFigmaOauthConsentConnections(auth.user.localUserId);
+    const workspaces = await listFigmaOauthConsentWorkspaces(auth.user.localUserId);
     expect(
-      connections.some((connection) => connection.connectionId === created.connection.id),
+      workspaces.some(
+        (workspace) => workspace.organizationId === auth.organization.localOrganizationId,
+      ),
     ).toBe(true);
-    expect(
-      connections.find((connection) => connection.connectionId === created.connection.id)
-        ?.displayName,
-    ).toBe("Unbound Figma OAuth");
+  });
+
+  it("creates a connection and its key when the workspace has none", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+    const auth = globalThis.__testApiAuthContext!;
+    const organizationId = auth.organization.localOrganizationId;
+
+    const tokens = await issueFigmaOauthTokens({ organizationId });
+    expect(tokens.access_token).toBeTruthy();
+
+    const connections = await db
+      .select({ apiKeyId: schema.figmaConnections.apiKeyId })
+      .from(schema.figmaConnections)
+      .where(eq(schema.figmaConnections.organizationId, organizationId));
+    expect(connections).toHaveLength(1);
+    const [apiKey] = await db
+      .select()
+      .from(schema.organizationApiKeys)
+      .where(eq(schema.organizationApiKeys.id, connections[0]!.apiKeyId));
+    expect(apiKey?.revokedAt).toBeNull();
+    expect(apiKey?.createdByUserId).toBe(auth.user.localUserId);
+    expect(apiKey?.permissions).toEqual(
+      expect.arrayContaining(["files:read", "files:write", "jobs:read", "jobs:write"]),
+    );
+
+    await consentFigmaAuthorizationCode({ organizationId });
+    const afterSecondConsent = await db
+      .select({ id: schema.figmaConnections.id })
+      .from(schema.figmaConnections)
+      .where(eq(schema.figmaConnections.organizationId, organizationId));
+    expect(afterSecondConsent).toHaveLength(1);
+  });
+
+  it("gives the connection a new key when its key was revoked", async () => {
+    const { created } = await createConnectedWorkspace();
+    await db
+      .update(schema.organizationApiKeys)
+      .set({ revokedAt: new Date() })
+      .where(eq(schema.organizationApiKeys.id, created.connection.apiKeyId));
+
+    await consentFigmaAuthorizationCode(created.connection);
+
+    const [connection] = await db
+      .select({ apiKeyId: schema.figmaConnections.apiKeyId })
+      .from(schema.figmaConnections)
+      .where(eq(schema.figmaConnections.id, created.connection.id));
+    expect(connection?.apiKeyId).not.toBe(created.connection.apiKeyId);
+  });
+
+  it("denies consent for a workspace the user cannot connect", async () => {
+    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
+    await apiKeyFixture.authHeadersFor(identity);
+
+    const response = await postConsent({ organizationId: randomUUID() });
+    expect(response.status).toBe(302);
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.searchParams.get("error")).toBe("access_denied");
+    expect(location.searchParams.get("code")).toBeNull();
   });
 
   it("publishes authorization server metadata", async () => {
@@ -283,7 +345,7 @@ describe("figmaOauthRoutes", () => {
         cookie: `${FIGMA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
         "content-type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams({ connectionId: created.connection.id }).toString(),
+      body: consentBody(created.connection),
     });
     const code = new URL(consentResponse.headers.get("location") ?? "").searchParams.get("code");
     expect(code).toBeTruthy();
@@ -315,7 +377,7 @@ describe("figmaOauthRoutes", () => {
         cookie: `${FIGMA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
         "content-type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams({ connectionId: created.connection.id }).toString(),
+      body: consentBody(created.connection),
     });
 
     expect(consentResponse.status).toBe(302);
@@ -432,7 +494,7 @@ describe("figmaOauthRoutes", () => {
         cookie: `${FIGMA_OAUTH_REQUEST_COOKIE}=${requestCookie()}`,
         "content-type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams({ connectionId: created.connection.id }).toString(),
+      body: consentBody(created.connection),
     });
     const consentLocation = new URL(consentResponse.headers.get("location") ?? "");
     const code = consentLocation.searchParams.get("code");
@@ -486,7 +548,7 @@ describe("figmaOauthRoutes", () => {
 
   it("rejects refresh and access after the member leaves the organization", async () => {
     const { auth, created } = await createConnectedWorkspace();
-    const tokens = await issueFigmaOauthTokens(created.connection.id);
+    const tokens = await issueFigmaOauthTokens(created.connection);
 
     await db
       .delete(schema.organizationMemberships)
@@ -532,7 +594,7 @@ describe("figmaOauthRoutes", () => {
 
   it("does not extend refresh token expiry when rotating tokens", async () => {
     const { created } = await createConnectedWorkspace();
-    const tokens = await issueFigmaOauthTokens(created.connection.id);
+    const tokens = await issueFigmaOauthTokens(created.connection);
 
     const [before] = await db
       .select({ refreshTokenExpiresAt: schema.figmaOauthTokens.refreshTokenExpiresAt })
@@ -572,7 +634,7 @@ describe("figmaOauthRoutes", () => {
 
   it("rejects refresh after the original 90-day lifetime even if expiry was previously slid", async () => {
     const { created } = await createConnectedWorkspace();
-    const tokens = await issueFigmaOauthTokens(created.connection.id);
+    const tokens = await issueFigmaOauthTokens(created.connection);
 
     await db
       .update(schema.figmaOauthTokens)
@@ -600,7 +662,7 @@ describe("figmaOauthRoutes", () => {
 
   it("rejects authorization-code exchange after membership removal", async () => {
     const { created, identity } = await createConnectedWorkspace();
-    const code = await consentFigmaAuthorizationCode(created.connection.id);
+    const code = await consentFigmaAuthorizationCode(created.connection);
 
     await revokeOrganizationMembershipAccess(db, {
       workosMembershipId: identity.membership.workosMembershipId,
@@ -614,7 +676,7 @@ describe("figmaOauthRoutes", () => {
 
   it("does not leave an unrevoked Figma token when membership is removed during code exchange", async () => {
     const { auth, created, identity } = await createConnectedWorkspace();
-    const code = await consentFigmaAuthorizationCode(created.connection.id);
+    const code = await consentFigmaAuthorizationCode(created.connection);
 
     const [tokenResponse] = await Promise.all([
       exchangeFigmaAuthorizationCode(code),

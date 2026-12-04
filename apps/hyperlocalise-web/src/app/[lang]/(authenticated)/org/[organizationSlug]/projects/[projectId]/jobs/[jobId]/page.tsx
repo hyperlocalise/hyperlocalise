@@ -55,10 +55,15 @@ async function ProjectJobDetailPageLoader({
   let taskOwnerOnly = false;
   // A vendor team's manager hands the team's tasks out from here (`team-task.ts`).
   let canHandOutTask = false;
-  if (
-    isVendor ||
-    (!parseProviderProjectId(projectId) && !(await canAccessProject(auth, projectId)))
-  ) {
+  const isNativeProject = !parseProviderProjectId(projectId);
+  const hasTeamAccess = !isNativeProject || (await canAccessProject(auth, projectId));
+  // Through project access grants only: they see the job, and change it from the editor, where
+  // their grants' languages hold (`lib/projects/access/project-grant-scope.ts`).
+  const grantOnly =
+    !isVendor &&
+    !hasTeamAccess &&
+    Boolean(await canAccessProject(auth, projectId, { includeGrants: true }));
+  if (isVendor || (!hasTeamAccess && !grantOnly)) {
     const task = await findOwnedFileTask({
       organizationId: auth.organization.localOrganizationId,
       userId: auth.user.localUserId,
@@ -79,9 +84,11 @@ async function ProjectJobDetailPageLoader({
     }
   }
   const mayWorkOnJobs = hasCapability(auth.membership.role, "jobs:write");
-  const canEditJobFields = mayWorkOnJobs && !taskOwnerOnly;
-  // A vendor finishes only their own tasks, whatever their role.
-  const canMarkAnyTaskDone = !isVendor && hasCapability(auth.membership.role, "reviews:approve");
+  const canEditJobFields = mayWorkOnJobs && !taskOwnerOnly && !grantOnly;
+  // A vendor finishes only their own tasks, whatever their role. So does someone reaching the
+  // project through grants only: the job routes are the owning team's.
+  const canMarkAnyTaskDone =
+    !isVendor && !grantOnly && hasCapability(auth.membership.role, "reviews:approve");
   const canEditSharedCredentialProviderJobFields = isWorkspaceOperatorRole(auth.membership.role);
 
   return (

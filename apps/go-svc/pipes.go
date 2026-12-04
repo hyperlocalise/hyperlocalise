@@ -53,10 +53,27 @@ var pipesProviderSet = func() map[string]struct{} {
 }()
 
 type pipesAPI struct {
-	pool       dictionaryPool
-	membership organizationMembershipLookup
-	accounts   pipesAccounts
-	driveHTTP  googleDriveHTTP
+	pool        dictionaryPool
+	membership  organizationMembershipLookup
+	accounts    pipesAccounts
+	driveHTTP   googleDriveHTTP
+	activityLog activityLogPublisher
+}
+
+// publishIntegrationActivity records a Pipes provider connecting or disconnecting. The provider
+// slug is the connection id: a workspace has one connection per Pipes provider.
+func (api *pipesAPI) publishIntegrationActivity(ctx context.Context, actor pipesActor, eventType, provider string) {
+	publishActivityEvent(ctx, api.activityLog, "pipes", activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      eventType,
+		OrganizationID: actor.organizationID,
+		Payload: map[string]any{
+			"connectionId":    provider,
+			"integrationKind": provider,
+		},
+		TargetID:   provider,
+		TargetKind: "integration",
+	})
 }
 
 type pipesActor struct {
@@ -355,6 +372,7 @@ func (api *pipesAPI) putAPIKey(r *http.Request, actor pipesActor) (any, int, err
 	if err != nil {
 		return nil, 0, err
 	}
+	api.publishIntegrationActivity(r.Context(), actor, "integration_connected", provider)
 	return map[string]any{"pipe": status}, http.StatusOK, nil
 }
 
@@ -376,6 +394,7 @@ func (api *pipesAPI) deletePipe(r *http.Request, actor pipesActor) (any, int, er
 	if err := api.clearProviderSettings(r.Context(), actor, provider); err != nil {
 		return nil, 0, err
 	}
+	api.publishIntegrationActivity(r.Context(), actor, "integration_disconnected", provider)
 	return nil, http.StatusNoContent, nil
 }
 

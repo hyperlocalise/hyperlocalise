@@ -526,6 +526,7 @@ export function CanvaConnectionPanel({
                 setCopied(false);
               }}
             >
+              <CheckIcon data-icon="inline-start" />
               <FormattedMessage {...canvaConnectionPanelMessages.done} />
             </Button>
           </DialogFooter>

@@ -72,6 +72,7 @@ import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-b
 import { ProjectContentSyncPanel } from "./project-content-sync-panel";
 import { ProjectSettingsNav, type ProjectSettingsNavItemId } from "./project-settings-nav";
 import { projectSettingsPageContentMessages } from "./project-settings-page-content.messages";
+import { ProjectPeoplePanel } from "./project-people-panel";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
 const SECTION_SEARCH_PARAM = "section";
@@ -502,6 +503,7 @@ export function ProjectSettingsPageContent({
     visibleNavItems.add("cdn");
   }
   if (hasPersistedProjectRow) {
+    visibleNavItems.add("people");
     visibleNavItems.add("issue-templates");
     visibleNavItems.add("content-editor");
   }
@@ -780,6 +782,9 @@ export function ProjectSettingsPageContent({
             />
           ) : null}
 
+          {activeNavItem === "people" ? (
+            <ProjectPeoplePanel organizationSlug={organizationSlug} projectId={projectId} />
+          ) : null}
           {activeNavItem === "cdn" ? (
             <ProjectCdnDistributionsPanel
               organizationSlug={organizationSlug}

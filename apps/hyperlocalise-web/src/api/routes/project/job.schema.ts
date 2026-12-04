@@ -195,6 +195,50 @@ export const updateJobBodySchema = z
     message: "Give a task to a person or to a vendor team, not both",
   });
 
+/** How many jobs one bulk action may touch: a page of the jobs list. */
+export const MAX_BULK_JOB_IDS = 100;
+
+const bulkJobIdsSchema = z
+  .array(z.string().trim().min(1).max(128))
+  .min(1)
+  .max(MAX_BULK_JOB_IDS)
+  .transform((ids) => [...new Set(ids)]);
+
+/**
+ * One action on many jobs from the jobs list. `update` takes the same owner and due date fields
+ * as a single job update; each job is checked on its own, so one that cannot take the change
+ * fails without stopping the rest.
+ */
+export const bulkJobActionBodySchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("update"),
+    jobIds: bulkJobIdsSchema,
+    changes: z
+      .object({
+        ownerWorkosUserId: z.string().trim().min(1).max(256).nullable().optional(),
+        ownerTeamId: z.string().uuid().optional(),
+        dueAt: jobDueAtSchema.nullable().optional(),
+      })
+      .refine(
+        (changes) =>
+          changes.ownerWorkosUserId !== undefined ||
+          changes.ownerTeamId !== undefined ||
+          changes.dueAt !== undefined,
+        { message: "At least one of ownerWorkosUserId, ownerTeamId, or dueAt is required" },
+      )
+      .refine(
+        (changes) => changes.ownerTeamId === undefined || changes.ownerWorkosUserId === undefined,
+        { message: "Give tasks to a person or to a vendor team, not both" },
+      ),
+  }),
+  z.object({ action: z.literal("cancel"), jobIds: bulkJobIdsSchema }),
+  z.object({ action: z.literal("delete"), jobIds: bulkJobIdsSchema }),
+]);
+
+export type BulkJobActionBody = z.infer<typeof bulkJobActionBodySchema>;
+
+export type BulkJobActionOutcome = "updated" | "cancelled" | "deleted" | "failed";
+
 /** A vendor team's manager hands a task of the team to a person in it, or back to the team. */
 export const handOutTeamTaskBodySchema = z.object({
   ownerUserId: z.string().uuid().nullable(),

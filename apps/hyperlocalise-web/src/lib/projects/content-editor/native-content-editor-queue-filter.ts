@@ -16,6 +16,8 @@ import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/p
 import { schema } from "@/lib/database/client";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
+import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
+import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { translationQaScanCheckTypes } from "@/lib/qa/types";
 
 const nativeMachineTranslationProvenances = ["translation_job", "agent", "import"] as const;
@@ -158,6 +160,64 @@ function nativeOriginSql(
   )`;
 }
 
+/**
+ * Strings whose current text the author in `qualifier` wrote. The author is the revision that
+ * introduced the current text, so an approval without an edit keeps it; translations with no
+ * revisions fall back to their own provenance and job. Mirrors `editor-cat-translated-by.go`.
+ */
+function nativeTranslatedBySql(
+  input: { organizationId: string; projectId: string; targetLocale: string },
+  qualifier?: string,
+) {
+  const author = parseTranslatedByQualifier(qualifier);
+  if (!author) {
+    return sql`exists (
+      select 1
+      from ${schema.projectTranslations}
+      where ${translationMatchSql(input)}
+        and trim(${schema.projectTranslations.text}) != ''
+    )`;
+  }
+  let authorSql: SQL;
+  switch (author.kind) {
+    case "agent":
+      authorSql = sql`(case when a.actor_kind is null
+        then ${schema.projectTranslations.provenance}::text in ('agent', 'translation_job')
+        else a.actor_kind = 'agent' or (a.actor_kind <> 'user' and a.provenance in ('agent', 'translation_job')) end)`;
+      break;
+    case "member":
+      authorSql = sql`a.actor_kind = 'user' and a.actor_user_id = ${author.userId}::uuid`;
+      break;
+    case "job":
+      authorSql = sql`(case when a.actor_kind is null
+        then ${schema.projectTranslations.sourceJobId} = ${author.jobId}
+        else a.actor_kind <> 'user' and a.source_job_id = ${author.jobId} end)`;
+      break;
+    default:
+      assertNever(author);
+  }
+  return sql`exists (
+    select 1
+    from ${schema.projectTranslations}
+    left join lateral (
+      select r.actor_kind, r.actor_user_id, r.provenance::text as provenance, r.source_job_id
+      from project_translation_revisions r
+      where r.translation_id = ${schema.projectTranslations.id}
+        and r.text = ${schema.projectTranslations.text}
+        and r.created_at > coalesce((
+          select max(p.created_at) from project_translation_revisions p
+          where p.translation_id = ${schema.projectTranslations.id}
+            and p.text <> ${schema.projectTranslations.text}
+        ), '-infinity'::timestamptz)
+      order by r.created_at asc, r.id asc
+      limit 1
+    ) a on true
+    where ${translationMatchSql(input)}
+      and trim(${schema.projectTranslations.text}) != ''
+      and ${authorSql}
+  )`;
+}
+
 function nativeDateBoundSql(
   column:
     | typeof schema.projectTranslationKeys.createdAt
@@ -255,6 +315,9 @@ export function nativeQueueFilterCondition(input: {
         break;
       case "origin":
         fragments.push(nativeOriginSql(input, input.queueFilterQualifier));
+        break;
+      case "translated_by":
+        fragments.push(nativeTranslatedBySql(input, input.queueFilterQualifier));
         break;
       case "with_comments":
         fragments.push(nativeCommentsSql(input, "with"));

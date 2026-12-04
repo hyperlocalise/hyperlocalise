@@ -50,7 +50,12 @@ export function ProjectFileActionDialogs({
         onOpenChange={actions.setImportDialogOpen}
         organizationSlug={actions.organizationSlug}
         projectId={actions.projectId}
-        sourcePath={file.sourcePath}
+        sourcePaths={
+          actions.nativeSourcePaths.includes(file.sourcePath)
+            ? actions.nativeSourcePaths
+            : [file.sourcePath, ...actions.nativeSourcePaths]
+        }
+        initialSourcePath={file.sourcePath}
         targetLocales={actions.targetLocales}
         branch={actions.branch}
       />

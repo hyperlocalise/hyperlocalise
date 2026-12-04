@@ -16,10 +16,12 @@ import { createElement, type FormEvent, useMemo, useState } from "react";
 import {
   CaretDownIcon,
   CaretUpIcon,
-  TrashIcon,
   EyeIcon,
-  TableIcon,
   EyeSlashIcon,
+  FloppyDiskIcon,
+  PlusIcon,
+  TableIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -545,7 +547,11 @@ export function ProjectIssueColumnsSettings({
             </Field>
             <DialogFooter>
               <Button type="submit" disabled={createColumn.isPending}>
-                {createColumn.isPending ? <Spinner /> : null}
+                {createColumn.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <PlusIcon data-icon="inline-start" />
+                )}
                 {createColumn.isPending ? (
                   <FormattedMessage {...messages.creating} />
                 ) : (
@@ -598,7 +604,11 @@ export function ProjectIssueColumnsSettings({
             </Field>
             <DialogFooter>
               <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? <Spinner /> : null}
+                {patchColumn.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <FloppyDiskIcon data-icon="inline-start" />
+                )}
                 {patchColumn.isPending ? (
                   <FormattedMessage {...messages.saving} />
                 ) : (
@@ -657,7 +667,11 @@ export function ProjectIssueColumnsSettings({
             </Field>
             <DialogFooter>
               <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? <Spinner /> : null}
+                {patchColumn.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <FloppyDiskIcon data-icon="inline-start" />
+                )}
                 {patchColumn.isPending ? (
                   <FormattedMessage {...messages.saving} />
                 ) : (

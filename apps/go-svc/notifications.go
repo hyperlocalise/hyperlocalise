@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -25,6 +26,26 @@ type notificationsAPI struct {
 
 type notificationsActor struct {
 	userID, organizationID, role string
+	// vendor is set for a person in a vendor team. They see only notifications about tasks they
+	// own (vendor-access.go), never project or query notifications.
+	vendor bool
+}
+
+// notificationAccessSQL limits issue_notifications (aliased n, joined to projects as p) to what
+// the person may read: notifications on projects their team reaches, and notifications about
+// tasks they own whatever the project's team. A vendor gets only the latter. The arguments are
+// the positions of the org-wide flag, the person's user id and the organization id.
+func notificationAccessSQL(vendor bool, orgWideParam, userParam, orgParam int) string {
+	team := formatQaProjectTeamAccessSQL(orgWideParam, userParam, orgParam)
+	ownedTask := fmt.Sprintf(`(n.job_id is not null and exists (
+            select 1 from jobs oj
+            where oj.id = n.job_id and oj.organization_id = $%d and oj.owner_user_id = $%d
+        ))`, orgParam, userParam)
+	if vendor {
+		// Keep the team clause so every argument is still referenced, but never let it match.
+		return fmt.Sprintf("((false and %s) or %s)", team, ownedTask)
+	}
+	return fmt.Sprintf("(%s or %s)", team, ownedTask)
 }
 
 func (a notificationsActor) canReadAllTeams() bool {
@@ -70,11 +91,17 @@ func writeNotificationsError(w http.ResponseWriter, r *http.Request, phase strin
 }
 
 func (api *notificationsAPI) actor(ctx context.Context, claims AuthClaims, slug string) (notificationsActor, error) {
-	resolved, err := resolveOrganizationActor(ctx, api.pool, api.membership, claims, slug)
+	// Vendors may read the Inbox, limited by notificationAccessSQL to their own tasks.
+	resolved, vendor, err := resolveOrganizationActorAllowingVendorIf(ctx, api.pool, api.membership, claims, slug, true)
 	if err != nil {
 		return notificationsActor{}, mapOrganizationAccessError(err, notificationsFailure)
 	}
-	return notificationsActor(resolved), nil
+	return notificationsActor{
+		userID:         resolved.userID,
+		organizationID: resolved.organizationID,
+		role:           resolved.role,
+		vendor:         vendor,
+	}, nil
 }
 
 func (api *notificationsAPI) handle(fn func(*http.Request, notificationsActor) (any, int, error)) http.Handler {
@@ -176,7 +203,7 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 	}
 	orgWide := actor.canReadAllTeams()
 	args := []any{actor.organizationID, actor.userID, orgWide}
-	where := `n.organization_id = $1 and n.recipient_user_id = $2 and ` + formatQaProjectTeamAccessSQL(3, 2, 1)
+	where := `n.organization_id = $1 and n.recipient_user_id = $2 and ` + notificationAccessSQL(actor.vendor, 3, 2, 1)
 	if query.unreadOnly {
 		where += " and n.read_at is null"
 	}
@@ -191,7 +218,7 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 
 	listArgs := append(append([]any{}, args...), query.limit, query.offset)
 	rows, err := api.pool.Query(r.Context(), `
-        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id,
+        select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id,
                priority_values.value #>> '{}', n.type, n.payload, n.read_at, n.created_at,
                n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url
         from issue_notifications n
@@ -232,7 +259,7 @@ func (api *notificationsAPI) unreadCountHandler(r *http.Request, actor notificat
 	err := api.pool.QueryRow(r.Context(), `
         select count(*) from issue_notifications n
         join projects p on p.id = n.project_id
-        where n.organization_id = $1 and n.recipient_user_id = $2 and `+formatQaProjectTeamAccessSQL(3, 2, 1)+`
+        where n.organization_id = $1 and n.recipient_user_id = $2 and `+notificationAccessSQL(actor.vendor, 3, 2, 1)+`
         and n.read_at is null`,
 		actor.organizationID, actor.userID, orgWide,
 	).Scan(&count)
@@ -245,7 +272,8 @@ func (api *notificationsAPI) unreadCountHandler(r *http.Request, actor notificat
 func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 	var (
 		id, organizationID, projectID, notifType       string
-		issueID, qaRunID, priority                     *string
+		issueID, qaRunID, jobID, translationCommentID  *string
+		priority                                       *string
 		payloadRaw                                     []byte
 		readAt                                         *time.Time
 		createdAt                                      time.Time
@@ -253,23 +281,25 @@ func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 		actorAvatar                                    *string
 	)
 	if err := rows.Scan(
-		&id, &organizationID, &projectID, &issueID, &qaRunID, &priority, &notifType, &payloadRaw, &readAt, &createdAt,
+		&id, &organizationID, &projectID, &issueID, &qaRunID, &jobID, &translationCommentID, &priority, &notifType, &payloadRaw, &readAt, &createdAt,
 		&actorUserID, &actorFirst, &actorLast, &actorEmail, &actorAvatar,
 	); err != nil {
 		return nil, err
 	}
 	return map[string]any{
-		"id":             id,
-		"organizationId": organizationID,
-		"projectId":      projectID,
-		"issueId":        issueID,
-		"qaRunId":        qaRunID,
-		"priority":       normalizedNotificationPriority(priority),
-		"type":           notifType,
-		"payload":        json.RawMessage(payloadRaw),
-		"actor":          formatNotificationActor(actorUserID, actorFirst, actorLast, actorEmail, actorAvatar),
-		"readAt":         readAt,
-		"createdAt":      createdAt,
+		"id":                   id,
+		"organizationId":       organizationID,
+		"projectId":            projectID,
+		"issueId":              issueID,
+		"qaRunId":              qaRunID,
+		"jobId":                jobID,
+		"translationCommentId": translationCommentID,
+		"priority":             normalizedNotificationPriority(priority),
+		"type":                 notifType,
+		"payload":              json.RawMessage(payloadRaw),
+		"actor":                formatNotificationActor(actorUserID, actorFirst, actorLast, actorEmail, actorAvatar),
+		"readAt":               readAt,
+		"createdAt":            createdAt,
 	}, nil
 }
 

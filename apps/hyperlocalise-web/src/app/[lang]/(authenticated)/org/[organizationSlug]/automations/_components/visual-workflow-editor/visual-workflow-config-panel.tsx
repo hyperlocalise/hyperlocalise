@@ -13,8 +13,10 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { WorkflowCredentialField } from "./workflow-credential-field";
 import { WorkflowDataPanel } from "./workflow-data-panel";
@@ -22,10 +24,12 @@ import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-f
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
 import { ConcatenateConfig, TextTemplateConfig } from "./visual-workflow-text-config";
 import { SourceUploadTriggerFields } from "./source-upload-trigger-fields";
+import { goSvcSourceUploadProjectFiles } from "./source-upload-project-files";
 import type {
   WorkflowBinding,
   WorkflowNodeContract,
   VisualWorkflowRfEdge,
+  VisualWorkflowSourceUploadTriggerConfig,
 } from "@/lib/visual-workflows/schema/types";
 import {
   ArrowsClockwiseIcon,
@@ -36,8 +40,10 @@ import {
   TrashIcon,
   PlusIcon,
   CaretRightIcon,
+  CheckIcon,
+  XIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -68,6 +74,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TypographyP } from "@/components/ui/typography";
 import { translationQaCheckTypes } from "@/lib/qa/types";
 import {
+  catalogItemByType,
   createAssignmentRule,
   createCoalesceInputId,
   createComparisonOperandId,
@@ -98,6 +105,7 @@ import type {
   VisualNodeErrorBehavior,
   VisualSubworkflowField,
   VisualTaskStep,
+  VisualTranslationModel,
   VisualWorkflowGithubTriggerEvent,
   VisualWorkflowJobChangedTriggerConfig,
   VisualWorkflowRfNode,
@@ -122,8 +130,22 @@ import {
   upstreamNodeIds,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import { getWorkflowInputFields } from "@/lib/visual-workflows/catalog/node-contracts";
+import {
+  VISUAL_AI_AGENT_SKILLS,
+  VISUAL_AI_AGENT_TOOL_IDS,
+  missingVisualAiAgentSkillTools,
+  visualAiAgentToolsForSkill,
+  type VisualAiAgentToolId,
+} from "@/lib/visual-workflows/catalog/ai-agent-tools";
+import { WORKFLOW_LIMITS } from "@/lib/visual-workflows/runtime/limits";
 import { cn } from "@/lib/primitives/cn";
-import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
+import { formatModelName } from "@/lib/models/format-model-name";
+import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
+import {
+  visualWorkflowNodeHintMessage,
+  visualWorkflowNodeTitleMessage,
+} from "./visual-workflow-node-picker";
+import { templateSourceStep } from "./nodes/visual-workflow-node-summary";
 import {
   canRunForReal,
   isMockable,
@@ -134,6 +156,7 @@ import {
 import {
   useVisualWorkflowResourceOptions,
   type VisualWorkflowMemberOption,
+  type VisualWorkflowModelKeyOption,
   type VisualWorkflowProjectOption,
 } from "./visual-workflow-resource-options";
 import { getVisualWorkflowWebhookUrl } from "../visual-workflows-api";
@@ -148,6 +171,7 @@ import {
 const ANY_PROJECT_VALUE = "__any_project__";
 const UNASSIGNED_VALUE = "__unassigned__";
 const KEEP_ASSIGNEE_VALUE = "__keep_assignee__";
+const ONLY_ENABLED_REPOSITORY_VALUE = "__only_enabled_repository__";
 // Content sync runs for GitHub and GitLab only; other providers fail at run time.
 const CONTENT_SYNC_PROVIDERS: ContentSyncProvider[] = ["github", "gitlab", "bitbucket"];
 
@@ -430,6 +454,23 @@ export function VisualWorkflowConfigPanel({
             <FormattedMessage {...messages.deleteStep} />
           </TooltipContent>
         </Tooltip>
+      </div>
+      {/* Names the step being edited, which the canvas marks only with its selection band. */}
+      <div className="flex items-start gap-3 border-b border-border px-4 py-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+          {createElement(catalogItemByType(node.data.catalogType).icon, {
+            className: "size-4 text-foreground",
+            "aria-hidden": true,
+          })}
+        </span>
+        <div className="flex min-w-0 flex-col">
+          <h2 className="truncate text-sm font-medium text-foreground">
+            <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />
+          </h2>
+          <p className="text-xs text-pretty text-muted-foreground">
+            <FormattedMessage {...visualWorkflowNodeHintMessage(node.data.catalogType)} />
+          </p>
+        </div>
       </div>
       {onChangeContract ? (
         <>
@@ -2806,9 +2847,11 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {config.kind === "trigger.source_upload" ? (
-          <SourceUploadTriggerFields
+          <SourceUploadTriggerSettings
             key={node.id}
             config={config}
+            organizationSlug={organizationSlug}
+            projects={resources.projects}
             onChangeConfig={onChangeConfig}
           />
         ) : null}
@@ -2841,7 +2884,8 @@ export function VisualWorkflowConfigPanel({
         config.kind === "action.check_progress" ||
         config.kind === "action.run_qa" ||
         config.kind === "action.list_source_files" ||
-        config.kind === "action.list_review_work" ? (
+        config.kind === "action.list_review_work" ||
+        config.kind === "action.find_string_context" ? (
           <ProjectIdField
             projects={resources.projects}
             value={config.projectId}
@@ -3111,6 +3155,79 @@ export function VisualWorkflowConfigPanel({
             </div>
           </>
         ) : null}
+        {config.kind === "action.find_string_context" ? (
+          <>
+            <TypographyP className="text-xs text-muted-foreground">
+              <FormattedMessage {...messages.findStringContextHint} />
+            </TypographyP>
+            <TextField
+              id="vw-find-string-context-source-path"
+              label={intl.formatMessage(messages.findStringContextSourcePath)}
+              value={config.sourcePath}
+              {...connectedInputProps("sourcePath")}
+              onChange={(value) => onChangeConfig({ ...config, sourcePath: value })}
+              placeholder="{{ trigger.sourcePath }}"
+            />
+            <TextField
+              id="vw-find-string-context-branch"
+              label={intl.formatMessage(messages.findStringContextBranch)}
+              value={config.branchName}
+              {...connectedInputProps("branchName")}
+              onChange={(value) => onChangeConfig({ ...config, branchName: value })}
+              placeholder="{{ trigger.branchName }}"
+            />
+            <SelectField
+              id="vw-find-string-context-repository"
+              label={intl.formatMessage(messages.githubRepository)}
+              description={intl.formatMessage(messages.findStringContextRepositoryHint)}
+              value={config.repositoryFullName || ONLY_ENABLED_REPOSITORY_VALUE}
+              items={[
+                {
+                  value: ONLY_ENABLED_REPOSITORY_VALUE,
+                  label: intl.formatMessage(messages.findStringContextOnlyEnabledRepository),
+                },
+                ...resources.repositories.map((repository) => ({
+                  value: repository.fullName,
+                  label: repository.fullName,
+                })),
+              ]}
+              onValueChange={(value) => {
+                if (!value) {
+                  return;
+                }
+                onChangeConfig({
+                  ...config,
+                  repositoryFullName: value === ONLY_ENABLED_REPOSITORY_VALUE ? "" : value,
+                });
+              }}
+            />
+            <BoundedCountField
+              id="vw-find-string-context-max-keys"
+              label={intl.formatMessage(messages.findStringContextMaxKeys)}
+              description={intl.formatMessage(messages.findStringContextMaxKeysHint, {
+                max: WORKFLOW_LIMITS.stringContextMaxKeys,
+              })}
+              value={config.maxKeys}
+              min={1}
+              max={WORKFLOW_LIMITS.stringContextMaxKeys}
+              onChange={(maxKeys) => onChangeConfig({ ...config, maxKeys })}
+              // The panel stays mounted from step to step; the field's draft must not.
+              key={node.id}
+            />
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="vw-find-string-context-refresh"
+                checked={config.refresh}
+                onCheckedChange={(checked) =>
+                  onChangeConfig({ ...config, refresh: checked === true })
+                }
+              />
+              <Label htmlFor="vw-find-string-context-refresh" className="text-sm font-normal">
+                {intl.formatMessage(messages.findStringContextRefresh)}
+              </Label>
+            </div>
+          </>
+        ) : null}
         {config.kind === "action.list_source_files" ? (
           <TextField
             id="vw-list-files-path-prefix"
@@ -3183,6 +3300,14 @@ export function VisualWorkflowConfigPanel({
           <PickAssigneeFields
             key={node.id}
             config={config}
+            readsFrom={(text) =>
+              templateSourceStep(text, {
+                stepName: (nodeId) => {
+                  const id = nodeId === "$trigger" ? triggerId : nodeId;
+                  return id && nodes.some((step) => step.id === id) ? stepTitle(id) : undefined;
+                },
+              })
+            }
             members={resources.members}
             connectedInputProps={connectedInputProps}
             onChangeConfig={onChangeConfig}
@@ -3230,6 +3355,18 @@ export function VisualWorkflowConfigPanel({
             {...connectedInputProps("jobId")}
             onChange={(value) => onChangeConfig({ ...config, jobId: value })}
             placeholder="{{ trigger.jobId }}"
+          />
+        ) : null}
+        {config.kind === "action.machine_translate" ? (
+          <TranslationModelField
+            value={config.model}
+            modelKeys={resources.modelKeys}
+            defaultModelKey={resources.defaultModelKey}
+            known={resources.modelKeysKnown}
+            onChange={(model) => {
+              const { model: _previous, ...rest } = config;
+              onChangeConfig(model ? { ...rest, model } : rest);
+            }}
           />
         ) : null}
         {config.kind === "action.machine_translate" ? (
@@ -3490,9 +3627,27 @@ export function VisualWorkflowConfigPanel({
             <TextAreaField
               id="vw-ai-prompt"
               label={intl.formatMessage(messages.aiPrompt)}
+              description={intl.formatMessage(messages.aiPromptHint)}
               value={config.prompt}
               {...connectedInputProps("prompt")}
               onChange={(value) => onChangeConfig({ ...config, prompt: value })}
+            />
+            <TextAreaField
+              id="vw-ai-instructions"
+              label={intl.formatMessage(messages.aiInstructions)}
+              description={intl.formatMessage(messages.aiInstructionsHint)}
+              placeholder={intl.formatMessage(messages.aiInstructionsPlaceholder)}
+              value={config.instructions ?? ""}
+              {...connectedInputProps("instructions")}
+              onChange={(value) => onChangeConfig({ ...config, instructions: value })}
+            />
+            <AiAgentSkillsAndTools
+              config={config}
+              onChangeConfig={onChangeConfig}
+              repositories={resources.repositories}
+              githubConnected={resources.githubConnected}
+              githubRefProps={connectedInputProps("githubRef")}
+              invalidRepository={invalidFields.has("githubInstallationRepositoryId")}
             />
           </>
         ) : null}
@@ -3602,6 +3757,175 @@ export function VisualWorkflowConfigPanel({
   );
 }
 
+type AiAgentConfig = Extract<VisualNodeConfig, { kind: "ai.agent" }>;
+
+const AI_AGENT_TOOL_LABELS: Record<
+  VisualAiAgentToolId,
+  { label: MessageDescriptor; hint: MessageDescriptor }
+> = {
+  web_search: { label: messages.aiToolWebSearch, hint: messages.aiToolWebSearchHint },
+  fetch_url: { label: messages.aiToolFetchUrl, hint: messages.aiToolFetchUrlHint },
+  search_glossary: { label: messages.aiToolGlossary, hint: messages.aiToolGlossaryHint },
+  search_guidelines: { label: messages.aiToolGuidelines, hint: messages.aiToolGuidelinesHint },
+  github_repository: { label: messages.aiToolGithub, hint: messages.aiToolGithubHint },
+};
+
+function AiAgentSkillsAndTools({
+  config,
+  onChangeConfig,
+  repositories,
+  githubConnected,
+  githubRefProps,
+  invalidRepository,
+}: {
+  config: AiAgentConfig;
+  onChangeConfig: (config: VisualNodeConfig) => void;
+  repositories: readonly { id: string; fullName: string }[];
+  githubConnected: boolean;
+  githubRefProps: { port?: BoundPort; invalid: boolean };
+  invalidRepository: boolean;
+}) {
+  const intl = useIntl();
+  const tools = config.tools ?? [];
+  const skillIds = config.skillIds ?? [];
+
+  const setSkill = (skillId: string, checked: boolean) => {
+    const skill = VISUAL_AI_AGENT_SKILLS.find((item) => item.id === skillId);
+    if (!skill) return;
+    if (!checked) {
+      onChangeConfig({ ...config, skillIds: skillIds.filter((id) => id !== skillId) });
+      return;
+    }
+    const needed = visualAiAgentToolsForSkill(skill) ?? [];
+    onChangeConfig({
+      ...config,
+      skillIds: [...new Set([...skillIds, skillId])],
+      tools: VISUAL_AI_AGENT_TOOL_IDS.filter(
+        (tool) => tools.includes(tool) || needed.includes(tool),
+      ),
+    });
+  };
+
+  const setTool = (tool: VisualAiAgentToolId, checked: boolean) => {
+    const nextTools = VISUAL_AI_AGENT_TOOL_IDS.filter((item) =>
+      item === tool ? checked : tools.includes(item),
+    );
+    // A skill cannot stay without the tools it runs on.
+    const nextSkillIds = skillIds.filter(
+      (id) => missingVisualAiAgentSkillTools([id], nextTools).length === 0,
+    );
+    onChangeConfig({ ...config, tools: nextTools, skillIds: nextSkillIds });
+  };
+
+  const skillsNeeding = (tool: VisualAiAgentToolId) =>
+    VISUAL_AI_AGENT_SKILLS.filter(
+      (skill) => skillIds.includes(skill.id) && visualAiAgentToolsForSkill(skill)?.includes(tool),
+    ).map((skill) => skill.name);
+
+  return (
+    <>
+      <div className="grid gap-2">
+        <div className="grid gap-0.5">
+          <Label>
+            <FormattedMessage {...messages.aiSkills} />
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage {...messages.aiSkillsHint} />
+          </p>
+        </div>
+        {VISUAL_AI_AGENT_SKILLS.map((skill) => (
+          <div key={skill.id} className="flex items-start gap-2">
+            <Checkbox
+              id={`vw-ai-skill-${skill.id}`}
+              className="mt-0.5"
+              checked={skillIds.includes(skill.id)}
+              onCheckedChange={(value) => setSkill(skill.id, value === true)}
+            />
+            <div className="grid gap-0.5">
+              <Label htmlFor={`vw-ai-skill-${skill.id}`}>{skill.name}</Label>
+              <p className="text-xs text-muted-foreground">{skill.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-2">
+        <div className="grid gap-0.5">
+          <Label>
+            <FormattedMessage {...messages.aiTools} />
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage {...messages.aiToolsHint} />
+          </p>
+        </div>
+        {VISUAL_AI_AGENT_TOOL_IDS.map((tool) => {
+          const checked = tools.includes(tool);
+          const neededBy = checked ? skillsNeeding(tool) : [];
+          return (
+            <div key={tool} className="flex items-start gap-2">
+              <Checkbox
+                id={`vw-ai-tool-${tool}`}
+                className="mt-0.5"
+                checked={checked}
+                onCheckedChange={(value) => setTool(tool, value === true)}
+              />
+              <div className="grid gap-0.5">
+                <Label htmlFor={`vw-ai-tool-${tool}`}>
+                  <FormattedMessage {...AI_AGENT_TOOL_LABELS[tool].label} />
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  <FormattedMessage {...AI_AGENT_TOOL_LABELS[tool].hint} />
+                </p>
+                {neededBy.length > 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    <FormattedMessage
+                      {...messages.aiSkillNeedsTool}
+                      values={{ skills: intl.formatList(neededBy, { type: "conjunction" }) }}
+                    />
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {tools.includes("github_repository") ? (
+        githubConnected ? (
+          <>
+            <SelectField
+              id="vw-ai-github-repo"
+              label={intl.formatMessage(messages.githubRepository)}
+              value={config.githubInstallationRepositoryId ?? ""}
+              placeholder={intl.formatMessage(messages.selectRepository)}
+              invalid={invalidRepository}
+              items={repositories.map((repository) => ({
+                value: repository.id,
+                label: repository.fullName,
+              }))}
+              onValueChange={(value) => {
+                if (!value) return;
+                onChangeConfig({ ...config, githubInstallationRepositoryId: value });
+              }}
+            />
+            <TextField
+              id="vw-ai-github-ref"
+              label={intl.formatMessage(messages.aiGithubRef)}
+              description={intl.formatMessage(messages.aiGithubRefHint)}
+              value={config.githubRef ?? ""}
+              {...githubRefProps}
+              onChange={(value) => onChangeConfig({ ...config, githubRef: value })}
+              placeholder="main"
+            />
+          </>
+        ) : (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.aiGithubNotConnected} />
+          </TypographyP>
+        )
+      ) : null}
+    </>
+  );
+}
+
 function KeyValueEditor({
   label,
   keyLabel,
@@ -3673,31 +3997,167 @@ function KeyValueEditor({
 
 type PickAssigneeConfig = Extract<VisualNodeConfig, { kind: "action.pick_assignee" }>;
 
-const ASSIGNMENT_STRATEGIES: { value: VisualAssignmentStrategy; message: MessageDescriptor }[] = [
-  { value: "least_busy", message: messages.pickAssigneeStrategyLeastBusy },
-  { value: "round_robin", message: messages.pickAssigneeStrategyRoundRobin },
-  { value: "first", message: messages.pickAssigneeStrategyFirst },
-];
-
 const TASK_STEPS: { value: VisualTaskStep; message: MessageDescriptor }[] = [
   { value: "translate", message: messages.createTaskStepTranslate },
   { value: "edit", message: messages.createTaskStepEdit },
   { value: "proofread", message: messages.createTaskStepProofread },
 ];
 
+const STRATEGY_CHOICES: {
+  value: VisualAssignmentStrategy;
+  label: MessageDescriptor;
+  description: MessageDescriptor;
+}[] = [
+  {
+    value: "least_busy",
+    label: messages.pickAssigneeStrategyLeastBusyShort,
+    description: messages.pickAssigneeStrategyLeastBusyDescription,
+  },
+  {
+    value: "round_robin",
+    label: messages.pickAssigneeStrategyRoundRobinShort,
+    description: messages.pickAssigneeStrategyRoundRobinDescription,
+  },
+  {
+    value: "first",
+    label: messages.pickAssigneeStrategyFirstShort,
+    description: messages.pickAssigneeStrategyFirstDescription,
+  },
+];
+
+/** The conditions a rule can have; a rule shows only those it uses. */
+type AssignmentCondition = "locales" | "jobTypes" | "size" | "dueWithin";
+
+const ASSIGNMENT_CONDITIONS: { value: AssignmentCondition; label: MessageDescriptor }[] = [
+  { value: "locales", label: messages.pickAssigneeConditionLanguage },
+  { value: "jobTypes", label: messages.pickAssigneeConditionJobType },
+  { value: "size", label: messages.pickAssigneeConditionSize },
+  { value: "dueWithin", label: messages.pickAssigneeConditionDueSoon },
+];
+
+function ruleUsesCondition(rule: VisualAssignmentRule, condition: AssignmentCondition) {
+  switch (condition) {
+    case "locales":
+      return parseRuleLocales(rule.locales).length > 0;
+    case "jobTypes":
+      return rule.jobTypes.length > 0;
+    case "size":
+      return rule.minSize !== undefined || rule.maxSize !== undefined;
+    case "dueWithin":
+      return rule.dueWithinHours !== undefined;
+  }
+}
+
+/** The rule without that condition, so it matches any value of it again. */
+function clearRuleCondition(
+  rule: VisualAssignmentRule,
+  condition: AssignmentCondition,
+): VisualAssignmentRule {
+  switch (condition) {
+    case "locales":
+      return { ...rule, locales: "" };
+    case "jobTypes":
+      return { ...rule, jobTypes: [] };
+    case "size":
+      return { ...rule, minSize: undefined, maxSize: undefined };
+    case "dueWithin":
+      return { ...rule, dueWithinHours: undefined };
+  }
+}
+
+function parseRuleLocales(text: string): string[] {
+  return text
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+/** A locale code in its standard spelling, or null when it is not one. */
+function canonicalLocale(code: string): string | null {
+  try {
+    return Intl.getCanonicalLocales(code)[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** A locale as people read it, such as French (Canada), falling back to its code. */
+function localeName(intl: IntlShape, code: string) {
+  try {
+    return intl.formatDisplayName(code, { type: "language" }) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** The rule's conditions in a few words, such as "French, German · Post-edit". */
+function describeRuleConditions(intl: IntlShape, rule: VisualAssignmentRule): string {
+  const parts: string[] = [];
+  const locales = parseRuleLocales(rule.locales);
+  if (locales.length > 0) {
+    parts.push(intl.formatList(locales.map((code) => localeName(intl, code))));
+  }
+  if (rule.jobTypes.length > 0) {
+    parts.push(
+      intl.formatList(
+        rule.jobTypes.map((type) =>
+          intl.formatMessage(TASK_STEPS.find((step) => step.value === type)!.message),
+        ),
+        { type: "disjunction" },
+      ),
+    );
+  }
+  if (rule.minSize !== undefined || rule.maxSize !== undefined) {
+    parts.push(
+      rule.minSize !== undefined && rule.maxSize !== undefined
+        ? intl.formatMessage(messages.pickAssigneeSizeBetween, {
+            min: rule.minSize,
+            max: rule.maxSize,
+          })
+        : rule.minSize !== undefined
+          ? intl.formatMessage(messages.pickAssigneeSizeAtLeast, { min: rule.minSize })
+          : intl.formatMessage(messages.pickAssigneeSizeAtMost, { max: rule.maxSize }),
+    );
+  }
+  if (rule.dueWithinHours !== undefined) {
+    parts.push(
+      intl.formatMessage(messages.pickAssigneeDueWithinSummary, { hours: rule.dueWithinHours }),
+    );
+  }
+  return parts.length > 0 ? parts.join(" · ") : intl.formatMessage(messages.pickAssigneeAnyWork);
+}
+
+/**
+ * Who gets the work: an ordered list of rules read as sentences, with Everyone else as its last
+ * row, then how one person is chosen from a rule's people, then the routed work's details.
+ */
 function PickAssigneeFields({
   config,
+  readsFrom,
   members,
   connectedInputProps,
   onChangeConfig,
 }: {
   config: PickAssigneeConfig;
+  /** The step that a setting's template text reads from, by name. */
+  readsFrom: (text: string) => string | undefined;
   members: readonly VisualWorkflowMemberOption[];
   connectedInputProps: (portId: string) => { port?: BoundPort; invalid?: boolean };
   onChangeConfig: (config: VisualNodeConfig) => void;
 }) {
   const intl = useIntl();
   const peopleSource = config.peopleSource ?? "workspace";
+  // A new rule, and one nobody gets work from, opens for editing.
+  const [openRuleIds, setOpenRuleIds] = useState<ReadonlySet<string>>(
+    () => new Set(config.rules.filter((rule) => rule.assigneeIds.length === 0).map((r) => r.id)),
+  );
+  const setRuleOpen = (ruleId: string, open: boolean) =>
+    setOpenRuleIds((current) => {
+      const next = new Set(current);
+      if (open) next.add(ruleId);
+      else next.delete(ruleId);
+      return next;
+    });
   const setRules = (rules: VisualAssignmentRule[]) => onChangeConfig({ ...config, rules });
   const setPeopleSource = (next: VisualAssigneeSource) => {
     if (next === peopleSource) return;
@@ -3714,131 +4174,286 @@ function PickAssigneeFields({
     rules.splice(to, 0, rule!);
     setRules(rules);
   };
+  const strategy = STRATEGY_CHOICES.find((choice) => choice.value === config.strategy);
+  const usesSize = config.rules.some((rule) => ruleUsesCondition(rule, "size"));
+  const usesDueWithin = config.rules.some((rule) => ruleUsesCondition(rule, "dueWithin"));
+  const jobTypeInput = connectedInputProps("jobType");
+  const localeInput = connectedInputProps("locale");
+  const sizeInput = connectedInputProps("size");
+  const dueAtInput = connectedInputProps("dueAt");
+  /** Where a setting's value comes from: a wire, template text naming a step, or the value itself. */
+  const describeWorkDetail = (
+    input: { port?: BoundPort },
+    value: string,
+    from: MessageDescriptor,
+    set: MessageDescriptor,
+    show: (value: string) => string,
+  ) => {
+    const trimmed = value.trim();
+    const step =
+      input.port?.source?.label ?? (trimmed.startsWith("{{") ? readsFrom(trimmed) : undefined);
+    if (step) return intl.formatMessage(from, { step });
+    if (trimmed.startsWith("{{")) return intl.formatMessage(messages.pickAssigneeWorkFromEarlier);
+    return trimmed ? intl.formatMessage(set, { value: show(trimmed) }) : null;
+  };
+  const workDetails = [
+    describeWorkDetail(
+      localeInput,
+      config.locale,
+      messages.pickAssigneeWorkLanguageFrom,
+      messages.pickAssigneeWorkLanguage,
+      (value) => value,
+    ),
+    describeWorkDetail(
+      jobTypeInput,
+      config.jobType,
+      messages.pickAssigneeWorkJobTypeFrom,
+      messages.pickAssigneeWorkJobType,
+      (value) => jobTypeLabel(intl, value),
+    ),
+  ].filter((part): part is string => part !== null);
+  // A job type the picker cannot show, such as template text, stays editable as text.
+  const jobTypeAsText =
+    Boolean(jobTypeInput.port?.source) ||
+    (config.jobType.trim() !== "" && normalizeTaskStep(config.jobType) === null);
+  const workDetailsInvalid = Boolean(localeInput.invalid || jobTypeInput.invalid);
 
   return (
     <>
-      <TypographyP className="text-xs text-muted-foreground">
-        <FormattedMessage {...messages.pickAssigneeHint} />
-      </TypographyP>
-      <SelectField
-        id="vw-pick-assignee-people-source"
-        label={intl.formatMessage(messages.pickAssigneePeopleSource)}
-        description={intl.formatMessage(messages.pickAssigneePeopleSourceHint)}
-        value={peopleSource}
-        items={[
-          { value: "workspace", label: intl.formatMessage(messages.pickAssigneePeopleWorkspace) },
-          { value: "crowdin", label: intl.formatMessage(messages.pickAssigneePeopleCrowdin) },
-        ]}
-        onValueChange={(value) => {
-          if (value === "workspace" || value === "crowdin") setPeopleSource(value);
-        }}
-      />
-      {peopleSource === "crowdin" ? (
-        <TextField
-          id="vw-pick-assignee-crowdin-project"
-          label={intl.formatMessage(messages.crowdinProjectId)}
-          description={intl.formatMessage(messages.crowdinConnectionHint)}
-          value={config.crowdinProjectId ?? ""}
-          onChange={(value) => onChangeConfig({ ...config, crowdinProjectId: value })}
-          placeholder="123456"
-        />
-      ) : null}
-      <TextField
-        id="vw-pick-assignee-locale"
-        label={intl.formatMessage(messages.pickAssigneeLocale)}
-        description={intl.formatMessage(messages.pickAssigneeLocaleHint)}
-        value={config.locale}
-        {...connectedInputProps("locale")}
-        onChange={(value) => onChangeConfig({ ...config, locale: value })}
-        placeholder="{{ nodes.for_each.item }}"
-      />
-      <TextField
-        id="vw-pick-assignee-job-type"
-        label={intl.formatMessage(messages.pickAssigneeJobType)}
-        description={intl.formatMessage(messages.pickAssigneeJobTypeHint)}
-        value={config.jobType}
-        {...connectedInputProps("jobType")}
-        onChange={(value) => onChangeConfig({ ...config, jobType: value })}
-        placeholder="proofread"
-      />
-      <TextField
-        id="vw-pick-assignee-size"
-        label={intl.formatMessage(messages.pickAssigneeSize)}
-        description={intl.formatMessage(messages.pickAssigneeSizeHint)}
-        value={config.size}
-        {...connectedInputProps("size")}
-        onChange={(value) => onChangeConfig({ ...config, size: value })}
-        placeholder="{{ nodes.check_progress.untranslated }}"
-      />
-      <TextField
-        id="vw-pick-assignee-due-at"
-        label={intl.formatMessage(messages.pickAssigneeDueAt)}
-        description={intl.formatMessage(messages.pickAssigneeDueAtHint)}
-        value={config.dueAt}
-        {...connectedInputProps("dueAt")}
-        onChange={(value) => onChangeConfig({ ...config, dueAt: value })}
-        placeholder="{{ trigger.body.dueAt }}"
-      />
-      <SelectField
-        id="vw-pick-assignee-strategy"
-        label={intl.formatMessage(messages.pickAssigneeStrategy)}
-        value={config.strategy}
-        items={ASSIGNMENT_STRATEGIES.map((strategy) => ({
-          value: strategy.value,
-          label: intl.formatMessage(strategy.message),
-        }))}
-        onValueChange={(value) => {
-          const strategy = ASSIGNMENT_STRATEGIES.find((entry) => entry.value === value);
-          if (strategy) {
-            onChangeConfig({ ...config, strategy: strategy.value });
-          }
-        }}
-      />
       <div className="grid gap-2">
-        <Label>{intl.formatMessage(messages.pickAssigneeRules)}</Label>
-        {config.rules.map((rule, index) => (
-          <AssignmentRuleCard
-            key={rule.id}
-            rule={rule}
-            number={index + 1}
-            members={members}
-            peopleSource={peopleSource}
-            canMoveUp={index > 0}
-            canMoveDown={index < config.rules.length - 1}
-            onMoveUp={() => moveRule(index, index - 1)}
-            onMoveDown={() => moveRule(index, index + 1)}
-            onRemove={() => setRules(config.rules.filter((entry) => entry.id !== rule.id))}
-            onChange={(next) =>
-              setRules(config.rules.map((entry) => (entry.id === rule.id ? next : entry)))
-            }
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label id="vw-pick-assignee-rules-label">
+            <FormattedMessage {...messages.pickAssigneeWhoGetsWork} />
+          </Label>
+          <Tabs
+            value={peopleSource}
+            onValueChange={(value) => {
+              if (value === "workspace" || value === "crowdin") setPeopleSource(value);
+            }}
+          >
+            <TabsList aria-label={intl.formatMessage(messages.pickAssigneePeopleSource)}>
+              <TabsTrigger value="workspace">
+                <FormattedMessage {...messages.pickAssigneePeopleWorkspaceShort} />
+              </TabsTrigger>
+              <TabsTrigger value="crowdin">
+                <FormattedMessage {...messages.pickAssigneePeopleCrowdinShort} />
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.pickAssigneeFirstMatchHint} />
+        </p>
+        {peopleSource === "crowdin" ? (
+          <TextField
+            id="vw-pick-assignee-crowdin-project"
+            label={intl.formatMessage(messages.crowdinProjectId)}
+            description={`${intl.formatMessage(messages.pickAssigneePeopleSourceHint)} ${intl.formatMessage(messages.crowdinConnectionHint)}`}
+            value={config.crowdinProjectId ?? ""}
+            onChange={(value) => onChangeConfig({ ...config, crowdinProjectId: value })}
+            placeholder="123456"
           />
-        ))}
+        ) : null}
+        <ol aria-labelledby="vw-pick-assignee-rules-label" className="grid gap-2">
+          {config.rules.map((rule, index) => (
+            <li key={rule.id}>
+              <AssignmentRuleRow
+                rule={rule}
+                number={index + 1}
+                open={openRuleIds.has(rule.id)}
+                onOpenChange={(open) => setRuleOpen(rule.id, open)}
+                members={members}
+                peopleSource={peopleSource}
+                canMoveUp={index > 0}
+                canMoveDown={index < config.rules.length - 1}
+                onMoveUp={() => moveRule(index, index - 1)}
+                onMoveDown={() => moveRule(index, index + 1)}
+                onRemove={() => setRules(config.rules.filter((entry) => entry.id !== rule.id))}
+                onChange={(next) =>
+                  setRules(config.rules.map((entry) => (entry.id === rule.id ? next : entry)))
+                }
+              />
+            </li>
+          ))}
+          <li className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+            <AssigneePeopleField
+              id="vw-pick-assignee-fallback"
+              label={intl.formatMessage(messages.pickAssigneeEveryoneElse)}
+              description={intl.formatMessage(
+                config.fallbackAssigneeIds.length > 0
+                  ? messages.pickAssigneeEveryoneElseHint
+                  : messages.pickAssigneeEveryoneElseEmptyHint,
+              )}
+              source={peopleSource}
+              members={members}
+              value={config.fallbackAssigneeIds}
+              onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
+            />
+          </li>
+        </ol>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => setRules([...config.rules, createAssignmentRule()])}
+          className="justify-self-start"
+          onClick={() => {
+            const rule = createAssignmentRule();
+            setRules([...config.rules, rule]);
+            setRuleOpen(rule.id, true);
+          }}
         >
           <PlusIcon className="size-4" />
           <FormattedMessage {...messages.pickAssigneeAddRule} />
         </Button>
       </div>
-      <AssigneePeopleField
-        id="vw-pick-assignee-fallback"
-        label={intl.formatMessage(messages.pickAssigneeFallback)}
-        description={intl.formatMessage(messages.pickAssigneeFallbackHint)}
-        source={peopleSource}
-        members={members}
-        value={config.fallbackAssigneeIds}
-        onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
-      />
+
+      <div className="grid gap-1.5">
+        <Label id="vw-pick-assignee-strategy-label">
+          <FormattedMessage {...messages.pickAssigneeSeveralPeople} />
+        </Label>
+        <Tabs
+          value={config.strategy}
+          onValueChange={(value) => {
+            const choice = STRATEGY_CHOICES.find((entry) => entry.value === value);
+            if (choice) onChangeConfig({ ...config, strategy: choice.value });
+          }}
+        >
+          <TabsList aria-labelledby="vw-pick-assignee-strategy-label" className="w-full">
+            {STRATEGY_CHOICES.map((choice) => (
+              <TabsTrigger key={choice.value} value={choice.value} className="flex-1">
+                <FormattedMessage {...choice.label} />
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        {strategy ? (
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage {...strategy.description} />
+          </p>
+        ) : null}
+      </div>
+
+      <Collapsible defaultOpen={workDetailsInvalid}>
+        <CollapsibleTrigger
+          className={cn(
+            "group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-left",
+            workDetailsInvalid ? "border-destructive/60" : null,
+          )}
+        >
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-medium">
+              <FormattedMessage {...messages.pickAssigneeWorkDetails} />
+            </span>
+            <span className="truncate text-xs text-muted-foreground">
+              {workDetails.length > 0
+                ? workDetails.join(" · ")
+                : intl.formatMessage(messages.pickAssigneeWorkDetailsEmpty)}
+            </span>
+          </span>
+          <CaretRightIcon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-90"
+          />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="grid gap-4 pt-3">
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage {...messages.pickAssigneeWorkDetailsHint} />
+          </p>
+          <TextField
+            id="vw-pick-assignee-locale"
+            label={intl.formatMessage(messages.pickAssigneeLocale)}
+            description={intl.formatMessage(messages.pickAssigneeLocaleHint)}
+            value={config.locale}
+            {...localeInput}
+            onChange={(value) => onChangeConfig({ ...config, locale: value })}
+            placeholder="fr-FR"
+          />
+          {jobTypeAsText ? (
+            <TextField
+              id="vw-pick-assignee-job-type"
+              label={intl.formatMessage(messages.pickAssigneeJobType)}
+              value={config.jobType}
+              {...jobTypeInput}
+              onChange={(value) => onChangeConfig({ ...config, jobType: value })}
+            />
+          ) : (
+            <SelectField
+              id="vw-pick-assignee-job-type"
+              label={intl.formatMessage(messages.pickAssigneeJobType)}
+              description={intl.formatMessage(messages.pickAssigneeJobTypeSelectHint)}
+              value={normalizeTaskStep(config.jobType) ?? ANY_JOB_TYPE_VALUE}
+              invalid={jobTypeInput.invalid}
+              items={[
+                {
+                  value: ANY_JOB_TYPE_VALUE,
+                  label: intl.formatMessage(messages.pickAssigneeJobTypeNotSet),
+                },
+                ...TASK_STEPS.map((step) => ({
+                  value: step.value,
+                  label: intl.formatMessage(step.message),
+                })),
+              ]}
+              onValueChange={(value) =>
+                onChangeConfig({
+                  ...config,
+                  jobType: !value || value === ANY_JOB_TYPE_VALUE ? "" : value,
+                })
+              }
+            />
+          )}
+          {usesSize || config.size.trim() || sizeInput.port?.source ? (
+            <TextField
+              id="vw-pick-assignee-size"
+              label={intl.formatMessage(messages.pickAssigneeSize)}
+              description={intl.formatMessage(messages.pickAssigneeSizeHint)}
+              value={config.size}
+              {...sizeInput}
+              onChange={(value) => onChangeConfig({ ...config, size: value })}
+              placeholder="1200"
+            />
+          ) : null}
+          {usesDueWithin || config.dueAt.trim() || dueAtInput.port?.source ? (
+            <TextField
+              id="vw-pick-assignee-due-at"
+              label={intl.formatMessage(messages.pickAssigneeDueAt)}
+              description={intl.formatMessage(messages.pickAssigneeDueAtHint)}
+              value={config.dueAt}
+              {...dueAtInput}
+              onChange={(value) => onChangeConfig({ ...config, dueAt: value })}
+              placeholder="2026-05-01T17:00:00Z"
+            />
+          ) : null}
+        </CollapsibleContent>
+      </Collapsible>
     </>
   );
 }
 
-function AssignmentRuleCard({
+const ANY_JOB_TYPE_VALUE = "any";
+
+function normalizeTaskStep(value: string): VisualTaskStep | null {
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "post-edit" || normalized === "post_edit") return "edit";
+  return TASK_STEPS.some((step) => step.value === normalized)
+    ? (normalized as VisualTaskStep)
+    : null;
+}
+
+function jobTypeLabel(intl: IntlShape, value: string) {
+  const step = normalizeTaskStep(value);
+  const entry = step ? TASK_STEPS.find((candidate) => candidate.value === step) : undefined;
+  return entry ? intl.formatMessage(entry.message) : value.trim();
+}
+
+/**
+ * One rule as a sentence: "When French and Post-edit, give to Alice and Bruno". Opened, it edits
+ * only the conditions it uses, with buttons to add the others.
+ */
+function AssignmentRuleRow({
   rule,
   number,
+  open,
+  onOpenChange,
   members,
   peopleSource,
   canMoveUp,
@@ -3850,6 +4465,8 @@ function AssignmentRuleCard({
 }: {
   rule: VisualAssignmentRule;
   number: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   members: readonly VisualWorkflowMemberOption[];
   peopleSource: VisualAssigneeSource;
   canMoveUp: boolean;
@@ -3861,18 +4478,74 @@ function AssignmentRuleCard({
 }) {
   const intl = useIntl();
   const idPrefix = `vw-assignment-rule-${rule.id}`;
+  // Conditions added in this session show their editor while still empty.
+  const [addedConditions, setAddedConditions] = useState<ReadonlySet<AssignmentCondition>>(
+    () => new Set(),
+  );
+  const shownConditions = ASSIGNMENT_CONDITIONS.filter(
+    (condition) => ruleUsesCondition(rule, condition.value) || addedConditions.has(condition.value),
+  );
+  const hiddenConditions = ASSIGNMENT_CONDITIONS.filter(
+    (condition) => !shownConditions.includes(condition),
+  );
+  const nobody = rule.assigneeIds.length === 0;
   const readCount = (value: string) => {
     const count = Number.parseInt(value, 10);
     return Number.isFinite(count) && count >= 0 ? count : undefined;
   };
+  const removeCondition = (condition: AssignmentCondition) => {
+    setAddedConditions((current) => {
+      const next = new Set(current);
+      next.delete(condition);
+      return next;
+    });
+    onChange(clearRuleCondition(rule, condition));
+  };
+  const peopleNames =
+    peopleSource === "crowdin"
+      ? rule.assigneeIds
+      : rule.assigneeIds.map(
+          (id) => members.find((member) => member.workosUserId === id)?.label ?? id,
+        );
 
   return (
-    <div className="grid gap-3 rounded-md border border-border p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">
-          <FormattedMessage {...messages.pickAssigneeRuleTitle} values={{ number }} />
-        </span>
-        <div className="flex items-center">
+    <div
+      className={cn(
+        "grid gap-3 rounded-lg border bg-card p-3",
+        nobody ? "border-destructive/60" : "border-border",
+      )}
+    >
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-expanded={open}
+          aria-label={intl.formatMessage(messages.pickAssigneeEditRule, { number })}
+          onClick={() => onOpenChange(!open)}
+        >
+          {rule.name.trim() ? (
+            <span className="text-xs font-medium text-muted-foreground">{rule.name}</span>
+          ) : null}
+          <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+            <span className="text-xs text-muted-foreground">
+              <FormattedMessage {...messages.pickAssigneeWhen} />
+            </span>
+            <span>{describeRuleConditions(intl, rule)}</span>
+          </span>
+          <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+            <span className="text-xs text-muted-foreground">
+              <FormattedMessage {...messages.pickAssigneeGiveTo} />
+            </span>
+            {nobody ? (
+              <span className="text-destructive">
+                <FormattedMessage {...messages.pickAssigneeNobodyYet} />
+              </span>
+            ) : (
+              <span>{intl.formatList(peopleNames)}</span>
+            )}
+          </span>
+        </button>
+        <div className="flex shrink-0 items-center">
           <Button
             type="button"
             variant="ghost"
@@ -3904,78 +4577,288 @@ function AssignmentRuleCard({
           </Button>
         </div>
       </div>
-      <TextField
-        id={`${idPrefix}-name`}
-        label={intl.formatMessage(messages.pickAssigneeRuleName)}
-        value={rule.name}
-        placeholder={intl.formatMessage(messages.pickAssigneeRuleNamePlaceholder)}
-        onChange={(name) => onChange({ ...rule, name })}
-      />
-      <TextField
-        id={`${idPrefix}-locales`}
-        label={intl.formatMessage(messages.pickAssigneeRuleLocales)}
-        description={intl.formatMessage(messages.pickAssigneeRuleLocalesHint)}
-        value={rule.locales}
-        placeholder="fr, de-DE"
-        onChange={(locales) => onChange({ ...rule, locales })}
-      />
-      <fieldset className="grid gap-1.5">
-        <legend className="mb-1.5 text-sm font-medium">
-          {intl.formatMessage(messages.pickAssigneeRuleJobTypes)}
-        </legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {TASK_STEPS.map((step) => (
-            <CheckboxField
-              key={step.value}
-              id={`${idPrefix}-type-${step.value}`}
-              label={intl.formatMessage(step.message)}
-              checked={rule.jobTypes.includes(step.value)}
-              onCheckedChange={(checked) =>
-                onChange({
-                  ...rule,
-                  jobTypes: checked
-                    ? TASK_STEPS.map((entry) => entry.value).filter(
-                        (value) => value === step.value || rule.jobTypes.includes(value),
-                      )
-                    : rule.jobTypes.filter((value) => value !== step.value),
-                })
-              }
-            />
+
+      {open ? (
+        <div className="grid gap-3 border-t border-border pt-3">
+          {shownConditions.map((condition) => (
+            <div key={condition.value} className="grid gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">
+                  <FormattedMessage {...condition.label} />
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-label={intl.formatMessage(messages.pickAssigneeRemoveCondition, {
+                    condition: intl.formatMessage(condition.label),
+                  })}
+                  onClick={() => removeCondition(condition.value)}
+                >
+                  <XIcon aria-hidden className="size-3.5" />
+                </Button>
+              </div>
+              {condition.value === "locales" ? (
+                <RuleLocalesField
+                  id={`${idPrefix}-locales`}
+                  value={rule.locales}
+                  onChange={(locales) => onChange({ ...rule, locales })}
+                />
+              ) : condition.value === "jobTypes" ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {TASK_STEPS.map((step) => {
+                    const pressed = rule.jobTypes.includes(step.value);
+                    return (
+                      <Button
+                        key={step.value}
+                        type="button"
+                        size="xs"
+                        variant={pressed ? "secondary" : "outline"}
+                        aria-pressed={pressed}
+                        onClick={() =>
+                          onChange({
+                            ...rule,
+                            jobTypes: pressed
+                              ? rule.jobTypes.filter((value) => value !== step.value)
+                              : TASK_STEPS.map((entry) => entry.value).filter(
+                                  (value) => value === step.value || rule.jobTypes.includes(value),
+                                ),
+                          })
+                        }
+                      >
+                        {pressed ? <CheckIcon aria-hidden data-icon="inline-start" /> : null}
+                        <FormattedMessage {...step.message} />
+                      </Button>
+                    );
+                  })}
+                </div>
+              ) : condition.value === "size" ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <NumberField
+                    id={`${idPrefix}-min-size`}
+                    label={intl.formatMessage(messages.pickAssigneeRuleMinSize)}
+                    value={rule.minSize}
+                    onChange={(value) => onChange({ ...rule, minSize: readCount(value) })}
+                  />
+                  <NumberField
+                    id={`${idPrefix}-max-size`}
+                    label={intl.formatMessage(messages.pickAssigneeRuleMaxSize)}
+                    value={rule.maxSize}
+                    onChange={(value) => onChange({ ...rule, maxSize: readCount(value) })}
+                  />
+                </div>
+              ) : (
+                <NumberField
+                  id={`${idPrefix}-due-within`}
+                  label={intl.formatMessage(messages.pickAssigneeRuleDueWithin)}
+                  description={intl.formatMessage(messages.pickAssigneeRuleDueWithinHint)}
+                  value={rule.dueWithinHours}
+                  onChange={(value) => onChange({ ...rule, dueWithinHours: readCount(value) })}
+                />
+              )}
+            </div>
           ))}
+          {hiddenConditions.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">
+                <FormattedMessage {...messages.pickAssigneeAddCondition} />
+              </span>
+              {hiddenConditions.map((condition) => (
+                <Button
+                  key={condition.value}
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="border-dashed"
+                  onClick={() =>
+                    setAddedConditions((current) => new Set(current).add(condition.value))
+                  }
+                >
+                  <PlusIcon aria-hidden data-icon="inline-start" />
+                  <FormattedMessage {...condition.label} />
+                </Button>
+              ))}
+            </div>
+          ) : null}
+          <AssigneePeopleField
+            id={`${idPrefix}-people`}
+            label={intl.formatMessage(messages.pickAssigneeGiveTo)}
+            description={
+              nobody ? intl.formatMessage(messages.pickAssigneeRulePeopleRequired) : undefined
+            }
+            source={peopleSource}
+            members={members}
+            value={rule.assigneeIds}
+            onChange={(ids) => onChange({ ...rule, assigneeIds: ids })}
+          />
+          <TextField
+            id={`${idPrefix}-name`}
+            label={intl.formatMessage(messages.pickAssigneeRuleNameOptional)}
+            value={rule.name}
+            placeholder={intl.formatMessage(messages.pickAssigneeRuleNamePlaceholder)}
+            onChange={(name) => onChange({ ...rule, name })}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="justify-self-end"
+            onClick={() => onOpenChange(false)}
+          >
+            <FormattedMessage {...messages.pickAssigneeDoneEditing} />
+          </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {intl.formatMessage(messages.pickAssigneeRuleJobTypesHint)}
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A rule's languages as chips. A typed code joins the list on Enter, a comma or leaving the box,
+ * in its standard spelling; one that is not a language code is kept in the box with why.
+ */
+function RuleLocalesField({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const intl = useIntl();
+  const [draft, setDraft] = useState("");
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const locales = parseRuleLocales(value);
+  const commit = () => {
+    const entries = parseRuleLocales(draft);
+    if (entries.length === 0) return;
+    const next = [...locales];
+    const rejected: string[] = [];
+    for (const entry of entries) {
+      const code = canonicalLocale(entry);
+      if (!code) rejected.push(entry);
+      else if (!next.includes(code)) next.push(code);
+    }
+    // Entries that are not language codes stay in the box, with why, so nothing typed is lost.
+    setInvalid(rejected[0] ?? null);
+    setDraft(rejected.join(", "));
+    if (next.length !== locales.length) onChange(next.join(", "));
+  };
+  const errorId = `${id}-error`;
+
+  return (
+    <div className="grid gap-1.5">
+      {locales.length > 0 ? (
+        <ul
+          className="flex flex-wrap gap-1.5"
+          aria-label={intl.formatMessage(messages.pickAssigneeConditionLanguage)}
+        >
+          {locales.map((code) => (
+            <li
+              key={code}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
+            >
+              <span>{localeName(intl, code)}</span>
+              <span className="font-mono text-[10px] text-muted-foreground">{code}</span>
+              <button
+                type="button"
+                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
+                aria-label={intl.formatMessage(messages.pickAssigneeRemoveLocale, {
+                  locale: localeName(intl, code),
+                })}
+                onClick={() => onChange(locales.filter((entry) => entry !== code).join(", "))}
+              >
+                <XIcon aria-hidden className="size-3" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Input
+        id={id}
+        value={draft}
+        className="font-mono text-sm"
+        spellCheck={false}
+        aria-label={intl.formatMessage(messages.pickAssigneeAddLocale)}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={invalid ? errorId : undefined}
+        placeholder="fr, de-DE"
+        onChange={(event) => {
+          setInvalid(null);
+          setDraft(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === ",") {
+            event.preventDefault();
+            commit();
+          }
+        }}
+        onBlur={commit}
+      />
+      {invalid ? (
+        <p id={errorId} className="text-xs text-destructive">
+          <FormattedMessage {...messages.pickAssigneeLocaleInvalid} values={{ value: invalid }} />
         </p>
-      </fieldset>
-      <div className="grid grid-cols-2 gap-2">
-        <NumberField
-          id={`${idPrefix}-min-size`}
-          label={intl.formatMessage(messages.pickAssigneeRuleMinSize)}
-          value={rule.minSize}
-          onChange={(value) => onChange({ ...rule, minSize: readCount(value) })}
-        />
-        <NumberField
-          id={`${idPrefix}-max-size`}
-          label={intl.formatMessage(messages.pickAssigneeRuleMaxSize)}
-          value={rule.maxSize}
-          onChange={(value) => onChange({ ...rule, maxSize: readCount(value) })}
-        />
-      </div>
-      <NumberField
-        id={`${idPrefix}-due-within`}
-        label={intl.formatMessage(messages.pickAssigneeRuleDueWithin)}
-        description={intl.formatMessage(messages.pickAssigneeRuleDueWithinHint)}
-        value={rule.dueWithinHours}
-        onChange={(value) => onChange({ ...rule, dueWithinHours: readCount(value) })}
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.pickAssigneeLocalesRegionHint} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A whole-number setting kept between `min` and `max`. The typed text stays as typed while the
+ * field has focus, so it can be cleared and retyped; a value in range is saved as it is typed,
+ * and leaving the field puts it back in range.
+ */
+function BoundedCountField({
+  id,
+  label,
+  description,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description?: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (next: number) => Math.min(Math.max(next, min), max);
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={draft ?? String(value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          const parsed = Number.parseInt(event.target.value, 10);
+          if (Number.isFinite(parsed) && parsed >= min && parsed <= max && parsed !== value) {
+            onChange(parsed);
+          }
+        }}
+        onBlur={() => {
+          const parsed = Number.parseInt(draft ?? "", 10);
+          if (draft !== null && Number.isFinite(parsed) && clamp(parsed) !== value) {
+            onChange(clamp(parsed));
+          }
+          setDraft(null);
+        }}
       />
-      <AssigneePeopleField
-        id={`${idPrefix}-people`}
-        label={intl.formatMessage(messages.pickAssigneeRulePeople)}
-        source={peopleSource}
-        members={members}
-        value={rule.assigneeIds}
-        onChange={(ids) => onChange({ ...rule, assigneeIds: ids })}
-      />
+      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
     </div>
   );
 }
@@ -4606,6 +5489,136 @@ function ProjectIdField({
         </Select>
       ) : null}
     </div>
+  );
+}
+
+const WORKSPACE_DEFAULT_MODEL_VALUE = "workspace-default";
+
+function translationModelValue(model: VisualTranslationModel) {
+  return `${model.provider}:${model.id}`;
+}
+
+/**
+ * Which model AI translate runs with: the workspace default, or a model of a provider the workspace
+ * has a key for. A chosen model whose key was removed stays shown, with what to do about it.
+ */
+function TranslationModelField({
+  value,
+  modelKeys,
+  defaultModelKey,
+  known,
+  onChange,
+}: {
+  value: VisualTranslationModel | undefined;
+  modelKeys: readonly VisualWorkflowModelKeyOption[];
+  defaultModelKey: VisualWorkflowModelKeyOption | null;
+  /** False while loading, or when this person cannot see the workspace's keys. */
+  known: boolean;
+  onChange: (model: VisualTranslationModel | undefined) => void;
+}) {
+  const intl = useIntl();
+  const modelLabel = (model: VisualTranslationModel) =>
+    intl.formatMessage(messages.translationModelOption, {
+      model: formatModelName(model.id),
+      provider: llmProviderContentEditoralog[model.provider].label,
+    });
+  const keyedModels = modelKeys.flatMap((key) =>
+    (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
+      provider: key.provider,
+      id,
+    })),
+  );
+  const keyMissing =
+    value !== undefined && known && !modelKeys.some((key) => key.provider === value.provider);
+  const items = [
+    {
+      value: WORKSPACE_DEFAULT_MODEL_VALUE,
+      label: !known
+        ? intl.formatMessage(messages.translationModelWorkspaceDefaultUnknown)
+        : intl.formatMessage(messages.translationModelWorkspaceDefault, {
+            model: defaultModelKey
+              ? formatModelName(defaultModelKey.defaultModel)
+              : intl.formatMessage(messages.translationModelHyperlocalise),
+          }),
+    },
+    ...keyedModels.map((model) => ({
+      value: translationModelValue(model),
+      label: modelLabel(model),
+    })),
+    // A chosen model stays listed when its key is gone or unknown here, so the box still names it.
+    ...(value &&
+    !keyedModels.some((model) => translationModelValue(model) === translationModelValue(value))
+      ? [{ value: translationModelValue(value), label: modelLabel(value) }]
+      : []),
+  ];
+
+  return (
+    <div className="grid gap-1.5">
+      <SelectField
+        id="vw-machine-translate-model"
+        label={intl.formatMessage(messages.translationModel)}
+        value={value ? translationModelValue(value) : WORKSPACE_DEFAULT_MODEL_VALUE}
+        items={items}
+        invalid={keyMissing}
+        description={
+          keyMissing
+            ? undefined
+            : intl.formatMessage(
+                !known || modelKeys.length > 0
+                  ? messages.translationModelHint
+                  : messages.translationModelNoKeysHint,
+              )
+        }
+        onValueChange={(next) => {
+          if (!next || next === WORKSPACE_DEFAULT_MODEL_VALUE) {
+            onChange(undefined);
+            return;
+          }
+          const model = keyedModels.find((entry) => translationModelValue(entry) === next);
+          if (model) onChange(model);
+        }}
+      />
+      {keyMissing ? (
+        <p className="text-xs text-destructive">
+          <FormattedMessage
+            {...messages.translationModelKeyMissing}
+            values={{ provider: llmProviderContentEditoralog[value.provider].label }}
+          />
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Source uploads only happen in native projects, so the picker browses those. */
+function SourceUploadTriggerSettings({
+  config,
+  organizationSlug,
+  projects,
+  onChangeConfig,
+}: {
+  config: VisualWorkflowSourceUploadTriggerConfig;
+  organizationSlug?: string;
+  projects: readonly VisualWorkflowProjectOption[];
+  onChangeConfig: (config: VisualWorkflowSourceUploadTriggerConfig) => void;
+}) {
+  const { client: goSvcClient } = useGoSvcClient();
+  const projectFiles = useMemo(
+    () =>
+      organizationSlug ? goSvcSourceUploadProjectFiles(goSvcClient, organizationSlug) : undefined,
+    [goSvcClient, organizationSlug],
+  );
+  const nativeProjects = useMemo(
+    () => projects.filter((project) => project.source !== "external_tms"),
+    [projects],
+  );
+  return (
+    <SourceUploadTriggerFields
+      config={config}
+      onChangeConfig={onChangeConfig}
+      projects={nativeProjects}
+      projectFiles={projectFiles}
+    />
   );
 }
 

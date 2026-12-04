@@ -34,8 +34,11 @@ import {
   projectTranslationRevisionColumns,
   recordProjectTranslationRevisions,
   writeProjectTranslations,
+  type ProjectTranslationRevisionSource,
+  type ProjectTranslationSnapshots,
   type TranslationRevisionActor,
 } from "@/lib/projects/translations/project-translation-revisions";
+import { enqueueFileJobAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
 import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
@@ -60,6 +63,26 @@ function chunkItems<T>(items: readonly T[], size: number): T[][] {
     chunks.push(items.slice(index, index + chunkSize));
   }
   return chunks;
+}
+
+/**
+ * Strings a job write added or changed, by translation key. Approved translations the job
+ * left alone, and rewrites to the same text and status, are not changes.
+ */
+function agentTranslationChanges(
+  before: ProjectTranslationSnapshots,
+  saved: readonly ProjectTranslationRevisionSource[],
+): Array<{ change: "added" | "updated"; segmentId: string }> {
+  return saved.flatMap((row): Array<{ change: "added" | "updated"; segmentId: string }> => {
+    const previous = before.get(row.id);
+    if (!previous) {
+      return [{ change: "added", segmentId: row.translationKeyId }];
+    }
+    if (previous.text === row.text && previous.status === row.status) {
+      return [];
+    }
+    return [{ change: "updated", segmentId: row.translationKeyId }];
+  });
 }
 
 function sourceTextHash(sourceText: string) {
@@ -1535,7 +1558,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translationValues,
       PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
     )) {
-      await writeProjectTranslations(
+      const changes = await writeProjectTranslations(
         this.database,
         {
           organizationId: input.organizationId,
@@ -1564,16 +1587,30 @@ export class ProjectTranslationService extends ProjectServiceBase {
             })
             .returning(projectTranslationRevisionColumns);
           await recordProjectTranslationRevisions(tx, { before, saved });
+          return agentTranslationChanges(before, saved);
         },
       );
+      if (changes.length > 0) {
+        await enqueueFileJobAgentTranslationActivities({
+          jobId: input.jobId,
+          modelId: null,
+          nextStatus: "needs_review",
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: input.sourcePath,
+          targetLocale: input.targetLocale,
+          segments: changes,
+        });
+      }
     }
   }
 
   /**
    * Migrates already-translated entries into a target locale, matching them to
    * existing source keys for the given file. Imported translations are stored as
-   * approved (provenance: import) and overwrite any existing translation for the
-   * key/locale pair, since the caller is explicitly importing known-good content.
+   * approved (provenance: import) unless `status` asks for review, and overwrite any
+   * existing translation for the key/locale pair, since the caller is explicitly
+   * importing known content.
    */
   async importApprovedTranslationsFromEntries(input: {
     organizationId: string;
@@ -1584,11 +1621,19 @@ export class ProjectTranslationService extends ProjectServiceBase {
     actorUserId?: string | null;
     /** Native version branch; the default branch when omitted. */
     branchName?: string | null;
-  }): Promise<{ matched: number; imported: number; skipped: number }> {
+    /** Status the imported translations take. Defaults to approved. */
+    status?: ImportedTranslationStatus;
+    /**
+     * Another key to try for an entry whose own key is not a source key, such as an XLIFF
+     * unit's `name` when its `id` is a translation tool's own id.
+     */
+    keyAliases?: Record<string, string>;
+  }): Promise<ImportedTranslationCounts> {
     const entryKeys = Object.keys(input.entries);
     if (entryKeys.length === 0) {
-      return { matched: 0, imported: 0, skipped: 0 };
+      return { matched: 0, imported: 0, skipped: 0, empty: 0, unmatched: 0 };
     }
+    const importStatus = input.status ?? "approved";
 
     const branchName = resolvedProjectBranchName(input.branchName);
     const [sourceFile] = await this.database
@@ -1605,7 +1650,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .limit(1);
 
     if (!sourceFile) {
-      return { matched: 0, imported: 0, skipped: entryKeys.length };
+      return {
+        matched: 0,
+        imported: 0,
+        skipped: entryKeys.length,
+        empty: 0,
+        unmatched: entryKeys.length,
+      };
     }
 
     // An integration import that only brings back a translation's current text has not reviewed
@@ -1628,8 +1679,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
       keepUnchangedInReview = project?.approvedTranslationsOnSourceChange === "needs_review";
     }
 
-    const keys: Array<{ id: string; key: string }> = [];
-    for (const keyBatch of chunkItems(entryKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+    const keyAliases = input.keyAliases ?? {};
+    const lookupKeys = [
+      ...new Set([
+        ...entryKeys,
+        ...entryKeys.flatMap((key) => (Object.hasOwn(keyAliases, key) ? [keyAliases[key]!] : [])),
+      ]),
+    ];
+    const sourceKeys: Array<{ id: string; key: string }> = [];
+    for (const keyBatch of chunkItems(lookupKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
       const rows = await this.database
         .select({
           id: schema.projectTranslationKeys.id,
@@ -1643,14 +1701,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
             inArray(schema.projectTranslationKeys.key, keyBatch),
           ),
         );
-      keys.push(...rows);
+      sourceKeys.push(...rows);
     }
 
-    const reviewedAt = new Date();
-    const reviewedByUserId = input.actorUserId ?? null;
+    const { keys, entries } = resolveImportedEntryKeys(input.entries, keyAliases, sourceKeys);
+
+    const approved = importStatus === "approved";
+    const reviewedAt = approved ? new Date() : null;
+    const reviewedByUserId = approved ? (input.actorUserId ?? null) : null;
+    const actorUserId = input.actorUserId ?? null;
 
     const translationValues = keys.flatMap((key) => {
-      const text = input.entries[key.key];
+      const text = entries[key.key];
       if (!text?.trim()) {
         return [];
       }
@@ -1662,7 +1724,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           translationKeyId: key.id,
           targetLocale: input.targetLocale,
           text,
-          status: "approved" as const,
+          status: importStatus,
           provenance: "import" as const,
           // An import does not say who wrote the text.
           origin: "unknown" as const,
@@ -1675,15 +1737,22 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const matched = keys.length;
     const imported = translationValues.length;
     const skipped = entryKeys.length - imported;
+    const counts = {
+      matched,
+      imported,
+      skipped,
+      empty: matched - imported,
+      unmatched: entryKeys.length - matched,
+    };
 
     if (translationValues.length === 0) {
-      return { matched, imported, skipped };
+      return counts;
     }
 
     const operationId = `import:${randomUUID()}`;
     const actor: TranslationRevisionActor = {
-      actorKind: reviewedByUserId ? "user" : "system",
-      actorUserId: reviewedByUserId,
+      actorKind: actorUserId ? "user" : "system",
+      actorUserId,
     };
     for (const translationBatch of chunkItems(
       translationValues,
@@ -1738,18 +1807,35 @@ export class ProjectTranslationService extends ProjectServiceBase {
         organizationId: input.organizationId,
         projectId: input.projectId,
         targetLocale: input.targetLocale,
+        status: importStatus,
         matched,
         imported,
         skipped,
       },
-      "imported approved project translations",
+      "imported project translations",
     );
 
-    return { matched, imported, skipped };
+    return counts;
   }
 }
 
 export const projectTranslationService = new ProjectTranslationService();
+
+/** Status an imported translation takes: approved, or waiting for review. */
+export type ImportedTranslationStatus = "approved" | "needs_review";
+
+export type ImportedTranslationCounts = {
+  /** Entries whose key is in the source file. */
+  matched: number;
+  /** Translations written. */
+  imported: number;
+  /** Entries not written: `empty` plus `unmatched`. */
+  skipped: number;
+  /** Matched entries with no target text. */
+  empty: number;
+  /** Entries whose key is not in the source file. */
+  unmatched: number;
+};
 
 export const getRepositorySourceFileByPath = (
   input: Parameters<ProjectTranslationService["getRepositorySourceFileByPath"]>[0],
@@ -1810,6 +1896,35 @@ export const persistStringJobTranslations = (
 export const persistFileJobTranslations = (
   input: Parameters<ProjectTranslationService["persistFileJobTranslations"]>[0],
 ) => projectTranslationService.persistFileJobTranslations(input);
+
+/**
+ * Matches each imported entry to a source key: its own key first, then its alias. A source key
+ * takes the first entry that names it, so an alias never overwrites an entry matched by key.
+ */
+export function resolveImportedEntryKeys(
+  importedEntries: Record<string, string>,
+  keyAliases: Record<string, string>,
+  sourceKeys: ReadonlyArray<{ id: string; key: string }>,
+) {
+  const sourceKeyByKey = new Map(sourceKeys.map((sourceKey) => [sourceKey.key, sourceKey]));
+  const entries: Record<string, string> = {};
+  const keys: Array<{ id: string; key: string }> = [];
+  const claim = (key: string, text: string) => {
+    const sourceKey = sourceKeyByKey.get(key);
+    if (!sourceKey || Object.hasOwn(entries, key)) return false;
+    entries[key] = text;
+    keys.push(sourceKey);
+    return true;
+  };
+  const aliased: Array<[string, string]> = [];
+  for (const [key, text] of Object.entries(importedEntries)) {
+    if (claim(key, text)) continue;
+    const alias = Object.hasOwn(keyAliases, key) ? keyAliases[key] : undefined;
+    if (alias !== undefined) aliased.push([alias, text]);
+  }
+  for (const [alias, text] of aliased) claim(alias, text);
+  return { keys, entries };
+}
 
 export const importApprovedProjectTranslationsFromEntries = (
   input: Parameters<ProjectTranslationService["importApprovedTranslationsFromEntries"]>[0],

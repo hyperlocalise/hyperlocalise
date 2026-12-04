@@ -50,7 +50,7 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 		select exists(
 			select 1 from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-				and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+				and `+formatProjectReadAccessSQL(3, 4, 2)+`
 		)`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&exists); err != nil {

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CheckIcon, CopyIcon, PlusIcon } from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -375,6 +375,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                 if (deletingId) deleteEndpoint.mutate(deletingId);
               }}
             >
+              <TrashIcon data-icon="inline-start" />
               <FormattedMessage {...messages.delete} />
             </Button>
           </DialogFooter>
@@ -624,6 +625,7 @@ function CreateEndpointDialog({
               <FormattedMessage {...messages.cancel} />
             </Button>
             <Button type="submit" disabled={!url.trim() || createEndpoint.isPending}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage
                 {...(createEndpoint.isPending ? messages.creating : messages.create)}
               />
@@ -685,6 +687,7 @@ function SecretDialog({ secret, onClose }: { secret: string | null; onClose: () 
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={onClose}>
+            <CheckIcon data-icon="inline-start" />
             <FormattedMessage {...messages.done} />
           </Button>
         </DialogFooter>

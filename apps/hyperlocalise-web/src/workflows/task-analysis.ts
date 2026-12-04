@@ -13,18 +13,16 @@
 import { isMemoryUnavailableError } from "@/lib/reporting/memory-unavailable";
 import type { TaskAnalysisInput } from "@/lib/reporting/task-analysis";
 
-import {
-  analyseTaskLanguageStep,
-  refreshTaskDaysStep,
-  setTaskAnalysisStatusStep,
-} from "./steps/task-analysis";
+import { analyseTaskLanguageStep, setTaskAnalysisStatusStep } from "./steps/task-analysis";
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
  * Records a task for people's strings for Reports, off the request that created the task: one
- * step per language, then the task's days in the summary, then the task's analysis state, which
- * its Report tab reads. The state was set pending when the task was created.
+ * step per language, then the task's analysis state, which its Report tab reads. The state was
+ * set pending when the task was created. Recording marks the task's days, and the scheduled run
+ * puts them in the summary: a refresh per task rebuilt the project's whole day each time, which a
+ * burst of new tasks repeated back to back.
  */
 export async function taskAnalysisWorkflow(input: TaskAnalysisInput) {
   "use workflow";
@@ -33,7 +31,6 @@ export async function taskAnalysisWorkflow(input: TaskAnalysisInput) {
   // The task's strings, once a language has been recorded: kept on the state however it ends.
   let strings: number | null = null;
   try {
-    const days = new Set<string>();
     let incomplete = false;
     let error: string | null = null;
     for (const targetLocale of new Set(input.targetLocales)) {
@@ -52,19 +49,6 @@ export async function taskAnalysisWorkflow(input: TaskAnalysisInput) {
         incomplete = true;
       }
       strings = Math.max(strings ?? 0, recorded.strings);
-      for (const day of recorded.days) days.add(day);
-    }
-    if (days.size > 0) {
-      try {
-        await refreshTaskDaysStep({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          days: [...days],
-        });
-      } catch (failure) {
-        // The strings are recorded; the next scheduled run puts them in the summary.
-        error = messageOf(failure);
-      }
     }
     await setTaskAnalysisStatusStep({ ...state, status: "done", incomplete, strings, error });
     return { strings: strings ?? 0 };

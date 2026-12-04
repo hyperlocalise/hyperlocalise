@@ -92,6 +92,22 @@ export async function enqueueJobCancelledActivity(
   });
 }
 
+/** A job removed for good. The payload names only the job, never what it held. */
+export async function enqueueJobDeletedActivity(input: Omit<JobActivityInput, "status">) {
+  return enqueueActivityLogEvent({
+    ...activityActor(input),
+    eventType: "job_deleted",
+    organizationId: input.organizationId,
+    payload: {
+      jobId: input.jobId,
+      kind: input.kind,
+      ...(input.projectId ? { projectId: input.projectId } : {}),
+    },
+    targetId: input.jobId,
+    targetKind: "job",
+  });
+}
+
 export type JobUpdatedField = "title" | "description" | "dueAt" | "owner";
 
 /**
@@ -143,6 +159,34 @@ export async function enqueueJobFailedActivity(
       ...jobPayload(input),
       errorCode: stableJobFailureCode(input.errorCode),
     },
+    targetId: input.jobId,
+    targetKind: "job",
+  });
+}
+
+/** A failed or queued job sent back to the queue by a person. */
+export async function enqueueJobRetriedActivity(
+  input: Omit<JobActivityInput, "status"> & { status: "queued" },
+) {
+  return enqueueActivityLogEvent({
+    ...activityActor(input),
+    eventType: "job_retried",
+    organizationId: input.organizationId,
+    payload: jobPayload(input),
+    targetId: input.jobId,
+    targetKind: "job",
+  });
+}
+
+/** A task for people marked done by its assignee or a reviewer. */
+export async function enqueueJobCompletedActivity(
+  input: Omit<JobActivityInput, "status"> & { status: "succeeded" },
+) {
+  return enqueueActivityLogEvent({
+    ...activityActor(input),
+    eventType: "job_completed",
+    organizationId: input.organizationId,
+    payload: jobPayload(input),
     targetId: input.jobId,
     targetKind: "job",
   });

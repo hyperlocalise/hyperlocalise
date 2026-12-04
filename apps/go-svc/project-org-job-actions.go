@@ -45,6 +45,8 @@ func (api *projectAPI) forwardOrgJobLifecycle(r *http.Request, actor projectActo
 	if _, _, err := callProjectWorkflow(r.Context(), "job_action", workflowPayload(actor, projectID, map[string]any{
 		"jobId":  jobID,
 		"action": action,
+		// Mark done stops on open queries unless the person chose to finish anyway.
+		"acknowledgeOpenQueries": r.URL.Query().Get("acknowledgeOpenQueries") == "true",
 	})); err != nil {
 		return nil, 0, err
 	}

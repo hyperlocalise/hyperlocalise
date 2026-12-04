@@ -61,6 +61,10 @@ export interface ContentEditorSegmentCommentInput {
   text: string;
   type?: ContentEditorSegmentCommentType;
   issueType?: ContentEditorIssueType;
+  /** Reply in this root comment's thread (native projects). */
+  parentCommentId?: string;
+  /** People mentioned in the text, who are notified (native projects). */
+  mentionedUserIds?: string[];
 }
 
 export interface ContentEditorSegmentComment {
@@ -71,6 +75,12 @@ export interface ContentEditorSegmentComment {
   createdAt: string | null;
   locale: string | null;
   author?: string | null;
+  authorUserId?: string | null;
+  /** Set on replies: the root comment of their thread. */
+  parentId?: string | null;
+  /** Set on a resolved root comment. */
+  resolvedAt?: string | null;
+  resolvedBy?: string | null;
 }
 
 /** Queue list identity — no locale, target, or editor metadata. */

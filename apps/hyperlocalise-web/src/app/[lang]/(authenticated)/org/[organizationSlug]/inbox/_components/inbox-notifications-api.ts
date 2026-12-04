@@ -20,6 +20,8 @@ export type InboxIssueNotification = {
   projectId: string;
   issueId: string | null;
   qaRunId?: string | null;
+  jobId?: string | null;
+  translationCommentId?: string | null;
   priority: IssuePriority | null;
   type: IssueNotificationType;
   payload: {
@@ -34,6 +36,14 @@ export type InboxIssueNotification = {
     nextStatus?: string;
     previousAssigneeUserId?: string | null;
     nextAssigneeUserId?: string | null;
+    jobKind?: string;
+    dueAt?: string | null;
+    targetLocale?: string | null;
+    targetLocales?: string[];
+    translationKeyId?: string;
+    externalStringId?: string;
+    sourcePath?: string;
+    threadCommentId?: string;
   };
   actor: {
     userId: string;

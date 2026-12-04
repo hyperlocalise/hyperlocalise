@@ -19,6 +19,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createApp } from "@/api/app";
 import { db, schema } from "@/lib/database/client";
+import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
@@ -163,6 +164,55 @@ describe("project file bilingual import route", () => {
         branchName: undefined,
       }),
     );
+  });
+
+  it("parses a bilingual export the browser staged in blob storage", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    parseFilteredMock.mockResolvedValue({
+      rows: [
+        {
+          key: "greeting",
+          sourceText: "Hello",
+          targetText: "Bonjour",
+          sourceLocale: "en",
+          targetLocale: "fr",
+          sourcePath: "locales/en.json",
+        },
+      ],
+    });
+    importCatBilingualRowsMock.mockResolvedValue({ matched: 0, imported: 0, skipped: 0, files: 0 });
+    const adapter = getFileStorageAdapter();
+    const stagedPathname = `staged-uploads/projects/${projectId}/${randomUUID()}/queue-fr.xliff`;
+    await adapter.put({
+      key: stagedPathname,
+      body: Buffer.from("<xliff/>"),
+      contentType: "application/xliff+xml",
+    });
+
+    const form = new FormData();
+    form.set("sourcePath", "locales/en.json");
+    form.set("locale", "fr");
+    form.set("uploadPathname", stagedPathname);
+    form.set("filename", "queue-fr.xliff");
+    const response = await app.request(
+      `/api/orgs/${encodeURIComponent(admin.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(projectId)}/files/bilingual/import`,
+      { method: "POST", body: form, headers },
+    );
+
+    expect(response.status).toBe(200);
+    expect(parseFilteredMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: "xliff",
+        filename: "queue-fr.xliff",
+        body: new Uint8Array(Buffer.from("<xliff/>")),
+      }),
+    );
+    expect(await adapter.get({ keyOrUrl: stagedPathname })).toBeNull();
   });
 
   it("imports onto the named version branch instead of main", async () => {

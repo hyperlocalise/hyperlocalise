@@ -228,7 +228,9 @@ export const JobsPageContent = observer(function JobsPageContent({
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   // A vendor has only the Assigned list: the other lists are closed to them, so not asked for.
-  const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
+  const session = useOptionalAppShellSession();
+  const isVendor = session?.isVendor ?? false;
+  const canManageJobs = (session?.canManageJobs ?? false) && !isVendor;
   const pageStore = useJobsListUrlState(projectId);
   const statusFilter = pageStore.statusFilter;
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
@@ -321,6 +323,7 @@ export const JobsPageContent = observer(function JobsPageContent({
     <>
       <JobsPageView
         assignedNativeJobs={assignedNativeJobs}
+        canManageJobs={canManageJobs}
         createdNativeJobs={createdNativeJobs}
         hasActiveTmsConnection={
           hasActiveTmsConnection || tmsJobsQuery.isLoading || tmsJobsQuery.isFetching

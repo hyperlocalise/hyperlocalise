@@ -29,6 +29,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import type { CatBilingualImportCounts } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
+import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 export function ContentEditorImportDialog({
   open,
@@ -134,7 +135,11 @@ export function ContentEditorImportDialog({
                 });
             }}
           >
-            {isImporting ? <Spinner className="size-3.5 text-primary-foreground" /> : null}
+            {isImporting ? (
+              <Spinner className="size-3.5 text-primary-foreground" data-icon="inline-start" />
+            ) : (
+              <UploadSimpleIcon data-icon="inline-start" />
+            )}
             <FormattedMessage {...messages.import} />
           </Button>
         </DialogFooter>

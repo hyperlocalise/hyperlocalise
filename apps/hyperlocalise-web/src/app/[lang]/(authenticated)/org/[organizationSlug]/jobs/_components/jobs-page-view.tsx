@@ -30,7 +30,8 @@ import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
-import { JobsGroupedList } from "./jobs-grouped-list";
+import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
+import { JobsGroupedList, type JobsListSelection } from "./jobs-grouped-list";
 import { JobsKanbanBoard } from "./jobs-kanban-board";
 import { JobsListToolbar } from "./jobs-list-toolbar";
 import type { JobsPageStore } from "./jobs-page-store";
@@ -490,6 +491,7 @@ function JobsCollection({
   organizationSlug,
   projectId,
   renderJobLink,
+  selection,
   viewMode,
 }: {
   activeStatus?: string;
@@ -501,6 +503,7 @@ function JobsCollection({
   organizationSlug: string;
   projectId?: string;
   renderJobLink: JobsLinkRenderer;
+  selection?: JobsListSelection;
   viewMode: JobsViewMode;
 }) {
   if (viewMode === "kanban") {
@@ -529,6 +532,7 @@ function JobsCollection({
       projectId={projectId}
       renderJobLink={renderJobLink}
       activeStatus={activeStatus}
+      selection={selection}
     />
   );
 }
@@ -561,7 +565,9 @@ function JobsResourceSection({
   projectId,
   renderError,
   renderJobLink,
+  selection,
   title,
+  toolbar,
   viewMode,
 }: {
   activeStatus?: string;
@@ -576,12 +582,16 @@ function JobsResourceSection({
   projectId?: string;
   renderError: JobsErrorRenderer;
   renderJobLink: JobsLinkRenderer;
+  selection?: JobsListSelection;
   title: string;
+  /** Shown between the header and the list, such as the bar for selected jobs. */
+  toolbar?: ReactNode;
   viewMode: JobsViewMode;
 }) {
   return (
     <div className="space-y-3">
       <JobsSectionHeader title={title} description={description} />
+      {toolbar}
       {error ? (
         <div className="rounded-xl border bg-card px-4 py-10 text-center">
           {renderError({ error, organizationSlug })}
@@ -597,6 +607,7 @@ function JobsResourceSection({
           organizationSlug={organizationSlug}
           projectId={projectId}
           renderJobLink={renderJobLink}
+          selection={selection}
           viewMode={viewMode}
         />
       )}
@@ -607,6 +618,7 @@ function JobsResourceSection({
 export const JobsPageView = observer(function JobsPageView({
   assignedNativeJobs = [],
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
+  canManageJobs = false,
   createdNativeJobs = [],
   hasActiveTmsConnection = false,
   headerActions,
@@ -635,6 +647,11 @@ export const JobsPageView = observer(function JobsPageView({
 }: {
   assignedNativeJobs?: JobRow[];
   buildJobDetailHref?: typeof buildJobDetailHref;
+  /**
+   * Admins and localization managers tick jobs in the row list to assign, set a due date, cancel
+   * or delete them together. Needs `pageStore`, which holds the ticks.
+   */
+  canManageJobs?: boolean;
   createdNativeJobs?: JobRow[];
   hasActiveTmsConnection?: boolean;
   headerActions?: ReactNode;
@@ -765,6 +782,31 @@ export const JobsPageView = observer(function JobsPageView({
   const showNativeSection = !isProviderProjectScope;
   const showTmsSection = isProviderProjectScope || (!projectId && hasActiveTmsConnection);
 
+  const isBulkSelectionEnabled = Boolean(
+    pageStore && canManageJobs && !isPersonalWork && showNativeSection && listViewMode === "row",
+  );
+  const visibleNativeJobIds = useMemo(
+    () => visibleNativeJobs.map((job) => job.id),
+    [visibleNativeJobs],
+  );
+
+  // Ticks follow what is shown: a filter, a delete or switching to the board drops the rest.
+  useEffect(() => {
+    pageStore?.retainSelectedJobs(isBulkSelectionEnabled ? visibleNativeJobIds : []);
+  }, [isBulkSelectionEnabled, pageStore, visibleNativeJobIds]);
+
+  // Read here, in the observer, so the plain list below re-renders when a tick changes.
+  const selectedJobIds = pageStore?.selectedJobIds;
+  const nativeSelection = useMemo<JobsListSelection | undefined>(() => {
+    if (!isBulkSelectionEnabled || !pageStore || !selectedJobIds) return undefined;
+    const selected = new Set(selectedJobIds);
+    return {
+      isSelected: (jobId) => selected.has(jobId),
+      onToggle: (jobId) => pageStore.toggleJobSelected(jobId),
+      onSetMany: (jobIds, selected) => pageStore.setJobsSelected(jobIds, selected),
+    };
+  }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
+
   const nativeEmptyLabel = projectId
     ? intl.formatMessage(jobsPageViewMessages.emptyNativeProject)
     : scope === "personal"
@@ -834,7 +876,20 @@ export const JobsPageView = observer(function JobsPageView({
               projectId={projectId}
               renderError={renderError}
               renderJobLink={renderJobLink}
+              selection={nativeSelection}
               title={nativeJobsTitle}
+              toolbar={
+                nativeSelection && pageStore ? (
+                  <JobsBulkActionBar
+                    organizationSlug={organizationSlug}
+                    selectedJobIds={pageStore.selectedJobIds}
+                    onClearSelection={() => pageStore.clearSelectedJobs()}
+                    onJobsSettled={(changedJobIds) =>
+                      pageStore.setJobsSelected(changedJobIds, false)
+                    }
+                  />
+                ) : null
+              }
               description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
               viewMode={listViewMode}
             />

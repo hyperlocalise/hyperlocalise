@@ -12,9 +12,11 @@
  */
 import type { Edge, Node } from "@xyflow/react";
 
+import type { LlmProvider } from "@/lib/database/types";
 import type { EmailProviderSlug } from "@/lib/email/constants";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 
+import type { VisualAiAgentToolId } from "../catalog/ai-agent-tools";
 import type { SourcePathMatchSyntax } from "../dispatch/source-path-filter";
 import {
   JOB_KINDS,
@@ -45,6 +47,7 @@ export type VisualCatalogType =
   | "action.list_source_files"
   | "action.list_review_work"
   | "action.translation_as_source"
+  | "action.find_string_context"
   | "action.file_read"
   | "action.file_write"
   | "action.file_convert"
@@ -144,6 +147,9 @@ export type VisualArrayTransformOperation = "filter" | "map" | "reduce" | "find"
  * How Pick assignee chooses among the people of the matched rule: the first one listed, each in
  * turn across runs, or whoever has the fewest open jobs.
  */
+/** A model of a provider the workspace has its own key for, such as Anthropic's claude-sonnet-5. */
+export type VisualTranslationModel = { provider: LlmProvider; id: string };
+
 export type VisualAssignmentStrategy = "first" | "round_robin" | "least_busy";
 
 export type VisualAssigneeSource = "workspace" | "crowdin";
@@ -316,6 +322,8 @@ export type VisualNodeConfig =
       /** Comma-separated locales; empty means every target locale of the project. */
       targetLocales: string;
       useTranslationMemory?: boolean;
+      /** The model to translate with, from a provider the workspace has a key for; unset uses the workspace default. */
+      model?: VisualTranslationModel;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -404,6 +412,21 @@ export type VisualNodeConfig =
       allowAnyProject?: boolean;
       /** The project that takes the file as its source, in its source language. */
       destinationProjectId: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.find_string_context";
+      /** Wired from the Source upload trigger by default. */
+      projectId: string;
+      sourcePath: string;
+      /** Empty means `main`. */
+      branchName: string;
+      /** The GitHub repository to search; empty uses the workspace's only enabled repository. */
+      repositoryFullName: string;
+      /** Whether strings that already have context for their current text are looked up again. */
+      refresh: boolean;
+      /** The most strings this step looks up in one run; the rest are left for the next run. */
+      maxKeys: number;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -562,7 +585,20 @@ export type VisualNodeConfig =
       segments: VisualConcatenateSegment[];
       separator: string;
     }
-  | { kind: "ai.agent"; prompt: string; onError?: VisualNodeErrorBehavior }
+  | {
+      kind: "ai.agent";
+      prompt: string;
+      /** Standing guidance for the agent, kept apart from the task in `prompt`. */
+      instructions?: string;
+      /** Automation skills whose procedures the agent follows. */
+      skillIds?: string[];
+      tools?: VisualAiAgentToolId[];
+      /** Repository the `github_repository` tool reads. */
+      githubInstallationRepositoryId?: string;
+      /** Branch, tag or commit to read; the repository's default branch when blank. */
+      githubRef?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
   | { kind: "logic.for_each"; collection: string }
   | {
       kind: "logic.array_transform";

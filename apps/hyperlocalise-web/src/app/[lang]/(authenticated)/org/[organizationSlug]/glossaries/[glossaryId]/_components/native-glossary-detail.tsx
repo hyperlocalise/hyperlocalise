@@ -17,15 +17,17 @@ import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
 import {
-  PlusIcon,
+  ArrowLeftIcon,
   BookOpenTextIcon,
-  TrashIcon,
+  CheckIcon,
+  ClockCounterClockwiseIcon,
+  DotsThreeIcon,
   DownloadSimpleIcon,
   FunnelIcon,
+  PlusIcon,
+  TrashIcon,
   UploadSimpleIcon,
-  ClockCounterClockwiseIcon,
-  ArrowLeftIcon,
-  DotsThreeIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -1028,6 +1030,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   disabled={store.filterDraftIsEmpty}
                   onClick={() => store.clearFilterDraft()}
                 >
+                  <XIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.clearFilters} />
                 </Button>
                 <Button
@@ -1038,6 +1041,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   <FormattedMessage {...messages.filtersCancel} />
                 </Button>
                 <Button type="button" onClick={() => store.applyConceptFilters()}>
+                  <CheckIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.filtersApply} />
                 </Button>
               </DialogFooter>
