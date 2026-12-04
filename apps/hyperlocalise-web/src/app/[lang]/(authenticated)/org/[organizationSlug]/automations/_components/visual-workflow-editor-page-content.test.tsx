@@ -39,6 +39,12 @@ import type { VisualWorkflowsApi } from "./visual-workflows-api";
 const mocks = vi.hoisted(() => ({
   routerPush: vi.fn(),
   routerReplace: vi.fn(),
+  publishWorkflowVersion: vi.fn(async () => ({ revision: 3 })),
+}));
+
+vi.mock("./visual-workflows-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./visual-workflows-api")>()),
+  publishWorkflowVersion: mocks.publishWorkflowVersion,
 }));
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
@@ -116,13 +122,13 @@ vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({
   },
 }));
 
-function createWorkflow(): VisualWorkflowRecord {
+function createWorkflow(status: VisualWorkflowRecord["status"] = "draft"): VisualWorkflowRecord {
   return {
     id: "workflow-1",
     organizationId: "org_1",
     authorUserId: null,
     projectId: null,
-    status: "draft",
+    status,
     name: "Lead ping",
     definition: parseVisualWorkflowV3Definition(createEmptyVisualWorkflowDefinition("Lead ping")),
     definitionVersion: 1,
@@ -157,6 +163,7 @@ function renderPage(
   api: VisualWorkflowsApi,
   extra?: ReactNode,
   testSetup?: VisualWorkflowTestSetup,
+  status: VisualWorkflowRecord["status"] = "draft",
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -169,7 +176,7 @@ function renderPage(
         {extra}
         <VisualWorkflowEditorPageContent
           organizationSlug="acme"
-          workflow={createWorkflow()}
+          workflow={createWorkflow(status)}
           testSetup={testSetup}
           visualWorkflowsApi={api}
         />
@@ -259,6 +266,30 @@ describe("VisualWorkflowEditorPageContent leave guard", () => {
         expect.objectContaining({ testSetup }),
       ),
     );
+  });
+
+  it("keeps a draft without publishing it", async () => {
+    const user = userEvent.setup();
+    const { api, updateVisualWorkflow } = createApi();
+    renderPage(api);
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateVisualWorkflow).toHaveBeenCalledOnce());
+
+    expect(mocks.publishWorkflowVersion).not.toHaveBeenCalled();
+  });
+
+  it("publishes the saved changes of a live workflow", async () => {
+    const user = userEvent.setup();
+    const { api, updateVisualWorkflow } = createApi();
+    renderPage(api, undefined, undefined, "active");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(mocks.publishWorkflowVersion).toHaveBeenCalledWith("acme", "workflow-1", 2),
+    );
+    expect(updateVisualWorkflow).toHaveBeenCalledOnce();
   });
 
   it("goes to the workflow list after deleting without asking", async () => {

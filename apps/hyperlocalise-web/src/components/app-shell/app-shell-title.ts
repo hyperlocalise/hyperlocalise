@@ -493,14 +493,6 @@ function formatNewAutomationTitle(intl: IntlShape): string {
   });
 }
 
-function formatVisualWorkflowsTitle(intl: IntlShape): string {
-  return intl.formatMessage({
-    defaultMessage: "Workflow",
-    id: "hCsDX+6VsZ",
-    description: "App shell breadcrumb title for a workflow's canvas",
-  });
-}
-
 function formatGlossaryHistoryTitle(intl: IntlShape): string {
   return intl.formatMessage({
     defaultMessage: "Glossary history",
@@ -700,17 +692,6 @@ export function getAppShellBreadcrumbs(
     }
 
     const automationsHref = buildOrgPath(organizationSlug, "automations");
-
-    if (subsection === "visual-workflows") {
-      const crumbs: AppShellBreadcrumb[] = [
-        {
-          label: formatRouteTitle(intl, "automations"),
-          href: automationsHref,
-        },
-        { label: formatVisualWorkflowsTitle(intl) },
-      ];
-      return crumbs;
-    }
 
     if (subsection === "new" || subsection === "create") {
       return [

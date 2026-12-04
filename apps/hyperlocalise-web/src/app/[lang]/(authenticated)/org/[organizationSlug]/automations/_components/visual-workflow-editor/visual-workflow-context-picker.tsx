@@ -63,16 +63,18 @@ export function VisualWorkflowContextPicker({
         onClose();
       }
     }
-    function onPointer(event: MouseEvent) {
+    function onPointer(event: PointerEvent) {
       if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
         onClose();
       }
     }
+    // Capture phase: the canvas pane stops pointer events from bubbling (pan and zoom),
+    // so a bubbling listener never hears a click on the empty canvas.
     window.addEventListener("keydown", onKey);
-    window.addEventListener("mousedown", onPointer);
+    window.addEventListener("pointerdown", onPointer, true);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mousedown", onPointer);
+      window.removeEventListener("pointerdown", onPointer, true);
     };
   }, [onClose]);
 
