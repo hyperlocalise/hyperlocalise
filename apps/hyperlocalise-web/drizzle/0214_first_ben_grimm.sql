@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_resource_usage_sync_states" ADD COLUMN "pending_delta" integer;

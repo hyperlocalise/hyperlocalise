@@ -124,76 +124,129 @@ func syncWorkspaceResourceFeature(
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, lockKey); err != nil {
 		return result, err
 	}
-	stateID, syncedUsage, syncSequence, err := getOrCreateWorkspaceResourceSyncState(ctx, tx, organizationID, featureID)
+	state, err := getOrCreateWorkspaceResourceSyncState(ctx, tx, organizationID, featureID)
 	if err != nil {
 		return result, err
 	}
-	result.PreviousSyncedUsage = syncedUsage
-	result.Delta = localUsage - syncedUsage
-	nextSequence := syncSequence + 1
-	operationKey := lockKey + ":" + strconv.Itoa(nextSequence)
+	result.PreviousSyncedUsage = state.syncedUsage
+	result.Delta = localUsage - state.syncedUsage
+	operationKeyFor := func(sequence int) string { return lockKey + ":" + strconv.Itoa(sequence) }
 
-	if result.Delta == 0 {
+	// Every idempotency key is sent with exactly one value. An earlier attempt
+	// whose outcome is unknown (timeout, 5xx) may already be applied in Autumn,
+	// so it is replayed with the same key and value first: Autumn applies it
+	// once either way, and a 409 then really means "already applied". Sending
+	// a different value under that key would make Autumn drop the difference.
+	replayed := false
+	if state.pendingDelta != nil {
+		operationKey := operationKeyFor(state.syncSequence + 1)
+		result.OperationKey = &operationKey
+		if trackErr := trackWorkspaceResourceDelta(ctx, client, organizationID, featureID, *state.pendingDelta, operationKey); trackErr != nil {
+			return failWorkspaceResourceSync(ctx, tx, result, state, *state.pendingDelta, trackErr)
+		}
+		state.syncedUsage += *state.pendingDelta
+		state.syncSequence++
+		state.pendingDelta = nil
+		replayed = true
+	}
+
+	delta := localUsage - state.syncedUsage
+	if delta == 0 {
+		status := workspaceResourceSyncUpToDate
+		if replayed {
+			status = workspaceResourceSyncSynced
+		}
 		if _, err := tx.Exec(ctx, `update workspace_resource_usage_sync_states
-            set status='up_to_date', last_sync_error=null, last_synced_at=now(), updated_at=now()
-            where id=$1`, stateID); err != nil {
+            set synced_usage=$2, sync_sequence=$3, pending_delta=null, status=$4, last_sync_error=null, last_synced_at=now(), updated_at=now()
+            where id=$1`, state.id, state.syncedUsage, state.syncSequence, status); err != nil {
 			return result, err
 		}
-		result.Status = workspaceResourceSyncUpToDate
+		result.Status = status
 		return result, tx.Commit(ctx)
 	}
 
+	operationKey := operationKeyFor(state.syncSequence + 1)
 	result.OperationKey = &operationKey
-	trackCtx, cancel := context.WithTimeout(ctx, autumnTrackTimeout)
-	trackErr := client.Track(trackCtx, autumn.TrackRequest{
-		CustomerID:     organizationID,
-		FeatureID:      featureID,
-		Value:          float64(result.Delta),
-		IdempotencyKey: operationKey,
-		Properties: map[string]any{
-			"source":     workspaceResourceSyncKeyPrefix,
-			"feature_id": featureID,
-		},
-	})
-	cancel()
-	if status, ok := autumn.HTTPStatus(trackErr); ok && status == 409 {
-		trackErr = nil
-	}
-	if trackErr != nil {
-		message := workspaceResourceSyncErrorMessage(trackErr)
-		if _, err := tx.Exec(ctx, `update workspace_resource_usage_sync_states
-            set status='failed', last_sync_error=$2, updated_at=now()
-            where id=$1`, stateID, message); err != nil {
-			return result, err
-		}
-		result.Status = workspaceResourceSyncFailed
-		result.Error = &message
-		return result, tx.Commit(ctx)
+	if trackErr := trackWorkspaceResourceDelta(ctx, client, organizationID, featureID, delta, operationKey); trackErr != nil {
+		return failWorkspaceResourceSync(ctx, tx, result, state, delta, trackErr)
 	}
 
 	if _, err := tx.Exec(ctx, `update workspace_resource_usage_sync_states
-        set synced_usage=$2, sync_sequence=$3, status='synced', last_sync_error=null, last_synced_at=now(), updated_at=now()
-        where id=$1`, stateID, localUsage, nextSequence); err != nil {
+        set synced_usage=$2, sync_sequence=$3, pending_delta=null, status='synced', last_sync_error=null, last_synced_at=now(), updated_at=now()
+        where id=$1`, state.id, localUsage, state.syncSequence+1); err != nil {
 		return result, err
 	}
 	result.Status = workspaceResourceSyncSynced
 	return result, tx.Commit(ctx)
 }
 
-func getOrCreateWorkspaceResourceSyncState(ctx context.Context, tx pgx.Tx, organizationID, featureID string) (id string, syncedUsage, syncSequence int, err error) {
-	err = tx.QueryRow(ctx, `insert into workspace_resource_usage_sync_states (organization_id, feature_id, synced_usage)
+// trackWorkspaceResourceDelta sends one delta to Autumn. A 409 means Autumn
+// already applied this idempotency key, which is only ever sent with this value.
+func trackWorkspaceResourceDelta(ctx context.Context, client *autumn.Client, organizationID, featureID string, delta int, operationKey string) error {
+	trackCtx, cancel := context.WithTimeout(ctx, autumnTrackTimeout)
+	defer cancel()
+	err := client.Track(trackCtx, autumn.TrackRequest{
+		CustomerID:     organizationID,
+		FeatureID:      featureID,
+		Value:          float64(delta),
+		IdempotencyKey: operationKey,
+		Properties: map[string]any{
+			"source":     workspaceResourceSyncKeyPrefix,
+			"feature_id": featureID,
+		},
+	})
+	if status, ok := autumn.HTTPStatus(err); ok && status == 409 {
+		return nil
+	}
+	return err
+}
+
+// failWorkspaceResourceSync records a failed attempt. Whatever already synced
+// in this run is kept, and the delta just sent is remembered so the next sync
+// replays it under the same idempotency key.
+func failWorkspaceResourceSync(
+	ctx context.Context,
+	tx pgx.Tx,
+	result workspaceResourceSyncFeatureResult,
+	state workspaceResourceSyncState,
+	attemptedDelta int,
+	trackErr error,
+) (workspaceResourceSyncFeatureResult, error) {
+	message := workspaceResourceSyncErrorMessage(trackErr)
+	if _, err := tx.Exec(ctx, `update workspace_resource_usage_sync_states
+        set synced_usage=$2, sync_sequence=$3, pending_delta=$4, status='failed', last_sync_error=$5, updated_at=now()
+        where id=$1`, state.id, state.syncedUsage, state.syncSequence, attemptedDelta, message); err != nil {
+		return result, err
+	}
+	result.Status = workspaceResourceSyncFailed
+	result.Error = &message
+	return result, tx.Commit(ctx)
+}
+
+type workspaceResourceSyncState struct {
+	id           string
+	syncedUsage  int
+	syncSequence int
+	pendingDelta *int
+}
+
+func getOrCreateWorkspaceResourceSyncState(ctx context.Context, tx pgx.Tx, organizationID, featureID string) (workspaceResourceSyncState, error) {
+	var state workspaceResourceSyncState
+	err := tx.QueryRow(ctx, `insert into workspace_resource_usage_sync_states (organization_id, feature_id, synced_usage)
         values ($1, $2, 0)
         on conflict do nothing
-        returning id, synced_usage, sync_sequence`, organizationID, featureID).Scan(&id, &syncedUsage, &syncSequence)
+        returning id, synced_usage, sync_sequence, pending_delta`, organizationID, featureID).
+		Scan(&state.id, &state.syncedUsage, &state.syncSequence, &state.pendingDelta)
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return id, syncedUsage, syncSequence, err
+		return state, err
 	}
-	err = tx.QueryRow(ctx, `select id, synced_usage, sync_sequence from workspace_resource_usage_sync_states
-        where organization_id=$1 and feature_id=$2 limit 1`, organizationID, featureID).Scan(&id, &syncedUsage, &syncSequence)
+	err = tx.QueryRow(ctx, `select id, synced_usage, sync_sequence, pending_delta from workspace_resource_usage_sync_states
+        where organization_id=$1 and feature_id=$2 limit 1`, organizationID, featureID).
+		Scan(&state.id, &state.syncedUsage, &state.syncSequence, &state.pendingDelta)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = errors.New("workspace_resource_usage_sync_state_missing")
 	}
-	return id, syncedUsage, syncSequence, err
+	return state, err
 }
 
 func workspaceResourceSyncErrorMessage(err error) string {
