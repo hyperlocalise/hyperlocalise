@@ -81,7 +81,6 @@ export const spellcheckDictionaryWords = pgTable(
       table.locale,
       table.wordNormalized,
     ),
-    index("idx_spellcheck_word_library_words_library_locale").on(table.dictionaryId, table.locale),
   ],
 );
 

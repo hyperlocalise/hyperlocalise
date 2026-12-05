@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ActivityLogEventInput } from "./activity-log-contract";
 import {
+  ACTIVITY_LOG_SQS_BATCH_SIZE,
   ACTIVITY_LOG_SQS_SEND_TIMEOUT_MS,
   enqueueActivityLogEvent,
   enqueueActivityLogEvents,
@@ -25,6 +26,11 @@ const { awsCredentialsProviderMock, sendMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("@aws-sdk/client-sqs", () => ({
+  SendMessageBatchCommand: class {
+    constructor(input: unknown) {
+      Object.assign(this, input, { batch: true });
+    }
+  },
   SendMessageCommand: class {
     constructor(input: unknown) {
       Object.assign(this, input);
@@ -200,8 +206,8 @@ describe("enqueueActivityLogEvent", () => {
     });
   });
 
-  it("enqueues multiple events with bounded fan-out", async () => {
-    sendMock.mockResolvedValue({ MessageId: "message-1" });
+  it("enqueues multiple events in one SQS batch call", async () => {
+    sendMock.mockResolvedValue({ Successful: [], Failed: [] });
 
     const result = await enqueueActivityLogEvents([
       projectCreatedEvent("org-1"),
@@ -210,6 +216,74 @@ describe("enqueueActivityLogEvent", () => {
 
     expect(result).toHaveLength(2);
     expect(result.every((entry) => entry.ok)).toBe(true);
-    expect(sendMock).toHaveBeenCalledTimes(2);
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const command = sendMock.mock.calls[0][0];
+    expect(command).toMatchObject({
+      batch: true,
+      QueueUrl: "https://sqs.test.local/queue/activity-log",
+    });
+    expect(command.Entries).toHaveLength(2);
+    expect(
+      command.Entries.map(
+        (entry: { MessageBody: string }) => JSON.parse(entry.MessageBody).event.organizationId,
+      ),
+    ).toEqual(["org-1", "org-2"]);
+  });
+
+  it("sends at most ten events per batch", async () => {
+    sendMock.mockResolvedValue({ Successful: [], Failed: [] });
+
+    const result = await enqueueActivityLogEvents(
+      Array.from({ length: 25 }, (_, index) => projectCreatedEvent(`org-${index}`)),
+    );
+
+    expect(result.every((entry) => entry.ok)).toBe(true);
+    expect(sendMock).toHaveBeenCalledTimes(3);
+    const sizes = sendMock.mock.calls.map((call) => call[0].Entries.length);
+    expect(sizes.toSorted((a, b) => b - a)).toEqual([10, 10, 5]);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(ACTIVITY_LOG_SQS_BATCH_SIZE);
+  });
+
+  it("reports failed batch entries and invalid payloads in input order", async () => {
+    sendMock.mockImplementation(async (command: { Entries: Array<{ Id: string }> }) => ({
+      Successful: [],
+      Failed: [{ Id: command.Entries[1]!.Id, Code: "InternalError", SenderFault: false }],
+    }));
+    const error = vi.fn();
+    const unsafe = {
+      ...projectCreatedEvent("org-unsafe"),
+      payload: { secret: "must-not-leave-the-request" },
+    } as unknown as ActivityLogEventInput;
+
+    const result = await enqueueActivityLogEvents(
+      [projectCreatedEvent("org-1"), unsafe, projectCreatedEvent("org-2")],
+      { logger: { error } },
+    );
+
+    expect(result.map((entry) => entry.ok)).toEqual([true, false, false]);
+    expect(sendMock.mock.calls[0][0].Entries).toHaveLength(2);
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ failure: "payload_validation", organizationId: "org-unsafe" }),
+      "workspace activity log enqueue failed",
+    );
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ failure: "sqs_enqueue", organizationId: "org-2" }),
+      "workspace activity log enqueue failed",
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain("must-not-leave-the-request");
+  });
+
+  it("fails every event in a batch whose send throws", async () => {
+    sendMock.mockRejectedValue(new Error("SQS infrastructure failure"));
+
+    const result = await enqueueActivityLogEvents(
+      [projectCreatedEvent("org-1"), projectCreatedEvent("org-2")],
+      { logger: { error: vi.fn() } },
+    );
+
+    expect(result).toEqual([
+      { ok: false, error: { code: "activity_log_enqueue_failed" } },
+      { ok: false, error: { code: "activity_log_enqueue_failed" } },
+    ]);
   });
 });

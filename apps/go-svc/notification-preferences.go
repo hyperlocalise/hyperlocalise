@@ -12,6 +12,8 @@ import (
 type notificationPreferencesBody struct {
 	EmailEnabled *bool   `json:"emailEnabled"`
 	EmailFormat  *string `json:"emailFormat"`
+	// Whether to hear about tasks the person can claim (job_available). Kept when left out.
+	AvailableTasks *bool `json:"availableTasks"`
 }
 
 func invalidNotificationPreferencesPayload() error {
@@ -31,16 +33,17 @@ func readNotificationPreferencesBody(r *http.Request, dest *notificationPreferen
 }
 
 func defaultNotificationPreferences() map[string]any {
-	return map[string]any{"emailEnabled": false, "emailFormat": "digest"}
+	return map[string]any{"emailEnabled": false, "emailFormat": "digest", "availableTasks": true}
 }
 
 func (api *notificationsAPI) getPreferencesHandler(r *http.Request, actor notificationsActor) (any, int, error) {
-	var emailEnabled bool
+	var emailEnabled, availableTasks bool
 	var emailFormat string
 	err := api.pool.QueryRow(r.Context(), `
-        select email_enabled, email_format from user_notification_preferences where user_id = $1`,
+        select email_enabled, email_format, available_tasks_enabled
+        from user_notification_preferences where user_id = $1`,
 		actor.userID,
-	).Scan(&emailEnabled, &emailFormat)
+	).Scan(&emailEnabled, &emailFormat, &availableTasks)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return map[string]any{"preferences": defaultNotificationPreferences()}, 200, nil
 	}
@@ -48,8 +51,9 @@ func (api *notificationsAPI) getPreferencesHandler(r *http.Request, actor notifi
 		return nil, 0, err
 	}
 	return map[string]any{"preferences": map[string]any{
-		"emailEnabled": emailEnabled,
-		"emailFormat":  emailFormat,
+		"emailEnabled":   emailEnabled,
+		"emailFormat":    emailFormat,
+		"availableTasks": availableTasks,
 	}}, 200, nil
 }
 
@@ -67,19 +71,24 @@ func (api *notificationsAPI) putPreferencesHandler(r *http.Request, actor notifi
 		return nil, 0, invalidNotificationPreferencesPayload()
 	}
 
-	if _, err := api.pool.Exec(r.Context(), `
-        insert into user_notification_preferences (user_id, email_enabled, email_format, updated_at)
-        values ($1, $2, $3, now())
+	var availableTasks bool
+	if err := api.pool.QueryRow(r.Context(), `
+        insert into user_notification_preferences
+            (user_id, email_enabled, email_format, available_tasks_enabled, updated_at)
+        values ($1, $2, $3, coalesce($4, true), now())
         on conflict (user_id) do update set
             email_enabled = excluded.email_enabled,
             email_format = excluded.email_format,
-            updated_at = excluded.updated_at`,
-		actor.userID, *body.EmailEnabled, *body.EmailFormat,
-	); err != nil {
+            available_tasks_enabled = coalesce($4, user_notification_preferences.available_tasks_enabled),
+            updated_at = excluded.updated_at
+        returning available_tasks_enabled`,
+		actor.userID, *body.EmailEnabled, *body.EmailFormat, body.AvailableTasks,
+	).Scan(&availableTasks); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"preferences": map[string]any{
-		"emailEnabled": *body.EmailEnabled,
-		"emailFormat":  *body.EmailFormat,
+		"emailEnabled":   *body.EmailEnabled,
+		"emailFormat":    *body.EmailFormat,
+		"availableTasks": availableTasks,
 	}}, 200, nil
 }

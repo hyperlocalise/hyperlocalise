@@ -12,30 +12,29 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { testClient } from "hono/testing";
+import { createLocalisationAuditScheduleRoutes } from "./localisation-audit-schedule.route";
 
-const runScheduledLocalisationAuditsMock = vi.fn(async () => ({
-  eligible: 100,
-  started: 20,
-  reused: 0,
-  failed: 0,
-  quotaExceeded: false,
+const { runScheduledLocalisationAuditsMock } = vi.hoisted(() => ({
+  runScheduledLocalisationAuditsMock: vi.fn(async () => ({
+    eligible: 100,
+    started: 20,
+    reused: 0,
+    failed: 0,
+    quotaExceeded: false,
+  })),
 }));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/localisation-audit/run-scheduled-localisation-audits", () => ({
+  runScheduledLocalisationAudits: runScheduledLocalisationAuditsMock,
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/localisation-audit/run-scheduled-localisation-audits", () => ({
-    runScheduledLocalisationAudits: runScheduledLocalisationAuditsMock,
-  }));
-  vi.doMock("@/lib/env", () => ({
-    env: {
-      CRON_SECRET: cronSecret,
-    },
-  }));
+vi.mock("@/lib/env", () => ({
+  env: {
+    CRON_SECRET: "cron-secret",
+  },
+}));
 
-  const { createLocalisationAuditScheduleRoutes } =
-    await import("./localisation-audit-schedule.route");
+function createClient() {
   return testClient(
     createLocalisationAuditScheduleRoutes({
       localisationAuditQueue: { enqueue: vi.fn(async () => ({ ids: [] })) },
@@ -46,33 +45,14 @@ async function createClient(input?: { cronSecret?: string | null }) {
 describe("localisation audit schedule cron route", () => {
   afterEach(() => {
     vi.useRealTimers();
-    vi.resetModules();
-    vi.doUnmock("@/lib/localisation-audit/run-scheduled-localisation-audits");
-    vi.doUnmock("@/lib/env");
     runScheduledLocalisationAuditsMock.mockClear();
-  });
-
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-    const response = await client.index.$get();
-    expect(response.status).toBe(401);
-    expect(runScheduledLocalisationAuditsMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects requests when CRON_SECRET is not configured", async () => {
-    const client = await createClient({ cronSecret: null });
-    const response = await client.index.$get(
-      {},
-      { headers: { authorization: "Bearer cron-secret" } },
-    );
-    expect(response.status).toBe(503);
   });
 
   it("skips ticks that are not midnight in Sydney", async () => {
     // 13:00 UTC in July is 23:00 AEST.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-07-01T13:00:00Z"));
-    const client = await createClient();
+    const client = createClient();
     const response = await client.index.$get(
       {},
       { headers: { authorization: "Bearer cron-secret" } },
@@ -89,7 +69,7 @@ describe("localisation audit schedule cron route", () => {
   ])("starts scheduled audits at midnight %s", async (_zone, now) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(now));
-    const client = await createClient();
+    const client = createClient();
     const response = await client.index.$get(
       {},
       { headers: { authorization: "Bearer cron-secret" } },

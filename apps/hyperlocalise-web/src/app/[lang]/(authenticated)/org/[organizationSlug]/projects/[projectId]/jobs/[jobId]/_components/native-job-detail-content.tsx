@@ -24,6 +24,8 @@ import {
   DotsThreeIcon,
   ListBulletsIcon,
   ProhibitIcon,
+  HandGrabbingIcon,
+  ArrowUUpLeftIcon,
   StopCircleIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
@@ -90,7 +92,10 @@ import {
   NativeJobSourceFilesSection,
 } from "./native-job-detail-helpers";
 import { reportsQueryKey } from "@/components/reports/reports-queries";
-import { isWaitingTask } from "@/lib/projects/jobs/person-task";
+import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
+import { JobOpenQueriesNotice } from "./job-open-queries-notice";
+import { TaskAudienceDialog } from "./task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
 import {
   canCancelJob,
@@ -115,6 +120,14 @@ async function parseActionError(response: Response, fallback: string) {
 
 /** The task behind a task owner's page is finished, cancelled or was given to someone else. */
 class TaskNoLongerOpenError extends Error {}
+
+/** Mark done stopped because queries are still open on the task's languages. */
+class OpenQueriesBlockMarkDoneError extends Error {
+  constructor(readonly count: number) {
+    super("open_queries");
+    this.name = "OpenQueriesBlockMarkDoneError";
+  }
+}
 
 export function NativeJobDetailContent({
   jobId,
@@ -151,6 +164,9 @@ export function NativeJobDetailContent({
   const [markFailedDialogOpen, setMarkFailedDialogOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [markDoneDialogOpen, setMarkDoneDialogOpen] = useState(false);
+  const [audienceDialogOpen, setAudienceDialogOpen] = useState(false);
+  // Set when Mark done stopped on open queries; the dialog then offers to finish anyway.
+  const [openQueriesBlockingCount, setOpenQueriesBlockingCount] = useState<number | null>(null);
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
@@ -286,11 +302,12 @@ export function NativeJobDetailContent({
   });
 
   const markTaskDone = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (input?: { acknowledgeOpenQueries?: boolean }) => {
       const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"][
         "mark-done"
       ].$post({
         param: { organizationSlug, jobId },
+        query: input?.acknowledgeOpenQueries ? { acknowledgeOpenQueries: "true" } : {},
       });
 
       if (response.status === 409) {
@@ -298,6 +315,9 @@ export function NativeJobDetailContent({
           error?: string;
           details?: { count?: number };
         } | null;
+        if (body?.error === "open_queries") {
+          throw new OpenQueriesBlockMarkDoneError(body.details?.count ?? 1);
+        }
         if (body?.error === "qa_must_fix_findings") {
           throw new Error(
             intl.formatMessage(messages.taskQaMustFix, { count: body.details?.count ?? 1 }),
@@ -334,6 +354,12 @@ export function NativeJobDetailContent({
       toast.success(intl.formatMessage(messages.taskMarkedDone));
     },
     onError: async (error) => {
+      if (error instanceof OpenQueriesBlockMarkDoneError) {
+        // Keep the dialog open: it now lists the open queries and offers to finish anyway.
+        setOpenQueriesBlockingCount(error.count);
+        await queryClient.invalidateQueries({ queryKey: ["job-open-queries", organizationSlug] });
+        return;
+      }
       toast.error(
         error instanceof Error ? error.message : intl.formatMessage(messages.failedToMarkTaskDone),
       );
@@ -353,8 +379,57 @@ export function NativeJobDetailContent({
 
   const job = jobQuery.data;
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
+  const claimTask = useMutation({
+    mutationFn: async (action: "claim" | "release") => {
+      const route = apiClient.api.orgs[":organizationSlug"].jobs[":jobId"];
+      const response =
+        action === "claim"
+          ? await route.claim.$post({ param: { organizationSlug, jobId } })
+          : await route.release.$post({ param: { organizationSlug, jobId } });
+      if (response.status === 409) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(
+          intl.formatMessage(
+            body?.error === "task_already_claimed"
+              ? messages.taskAlreadyClaimed
+              : messages.taskAlreadyClosed,
+          ),
+        );
+      }
+      if (!response.ok) {
+        throw new Error(
+          await parseActionError(
+            response,
+            intl.formatMessage(
+              action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
+            ),
+          ),
+        );
+      }
+      return action;
+    },
+    onSuccess: async (action) => {
+      toast.success(
+        intl.formatMessage(action === "claim" ? messages.taskClaimed : messages.taskReleased),
+      );
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      router.refresh();
+    },
+    onError: async (error) => {
+      toast.error(
+        error instanceof Error ? error.message : intl.formatMessage(messages.failedToClaimTask),
+      );
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+    },
+  });
+
   const jobActionPending =
-    retryJob.isPending || markJobFailed.isPending || cancelJob.isPending || markTaskDone.isPending;
+    retryJob.isPending ||
+    markJobFailed.isPending ||
+    cancelJob.isPending ||
+    markTaskDone.isPending ||
+    claimTask.isPending;
   const failureDetails = job ? readJobFailureDetails(job) : null;
   // Any failed job that a person did not own explains itself, whether or not an
   // agent was formally assigned; partial agent runs list their unfinished locales.
@@ -377,6 +452,13 @@ export function NativeJobDetailContent({
       ? canOpenJobContentEditor(job)
       : false;
   const isProviderBacked = Boolean(job && isProviderBackedJob(job));
+  const openQueryLocales =
+    job &&
+    !isProviderBacked &&
+    job.projectId &&
+    (job.status === "queued" || job.status === "running" || job.status === "waiting_for_review")
+      ? readJobTargetLocales(job.inputPayload)
+      : [];
   const isNativeEditable = Boolean(job && canEditJobFields && !isProviderBacked);
   const description = job
     ? isProviderBacked
@@ -429,6 +511,10 @@ export function NativeJobDetailContent({
     ) {
       return { ...property, value: intl.formatMessage(messages.taskOwnerIsYou) };
     }
+    // Someone who may claim the task sees that nobody has it yet.
+    if (taskOwnerOnly && property.id === "assignees" && job && isUnclaimedTask(job)) {
+      return { ...property, value: intl.formatMessage(messages.taskUnclaimed) };
+    }
     if (!isNativeEditable || !job) {
       return property;
     }
@@ -465,9 +551,58 @@ export function NativeJobDetailContent({
       ),
     };
   });
+  const audienceText =
+    (job?.assignmentMode === "claim" || job?.assignmentMode === "auto") &&
+    job.audience &&
+    job.audience.length > 0
+      ? job.audience
+          .map((entry) =>
+            entry.roles && entry.roles.length > 0
+              ? intl.formatMessage(messages.taskAudienceEntryWithRoles, {
+                  name: entry.name,
+                  roles: entry.roles.map((role) => role.replaceAll("_", " ")).join(", "),
+                })
+              : entry.name,
+          )
+          .join(", ")
+      : null;
+  // A manager may change who an open or waiting task for people is for.
+  const canEditAudience = Boolean(
+    job &&
+    isNativeEditable &&
+    !taskOwnerOnly &&
+    job.assigneeType !== "agent" &&
+    isOpenOrWaitingTask(job) &&
+    (job.kind === "proofread" || taskStepOfJob(job) === "translate"),
+  );
+  const withAudience =
+    audienceText || canEditAudience
+      ? [
+          ...editableProperties,
+          {
+            id: "audience",
+            label: intl.formatMessage(messages.taskAudienceLabel),
+            value: (
+              <span className="flex flex-wrap items-center gap-2">
+                <span>{audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}</span>
+                {canEditAudience ? (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={propertyEditDisabled}
+                    onClick={() => setAudienceDialogOpen(true)}
+                  >
+                    <FormattedMessage {...messages.editTaskAudience} />
+                  </Button>
+                ) : null}
+              </span>
+            ),
+          },
+        ]
+      : editableProperties;
   const properties = job?.afterJobId
     ? [
-        ...editableProperties,
+        ...withAudience,
         {
           id: "comes-after",
           label: intl.formatMessage(jobComesAfterFieldMessages.label),
@@ -482,7 +617,7 @@ export function NativeJobDetailContent({
           ),
         },
       ]
-    : editableProperties;
+    : withAudience;
 
   useAppShellBreadcrumbAppend({
     id: "job-detail",
@@ -533,6 +668,31 @@ export function NativeJobDetailContent({
           variant="outline"
         />
       ) : null}
+      {canMarkOwnTaskDone && job.claimableByMe ? (
+        <Button
+          size="sm"
+          variant="default"
+          disabled={jobActionPending}
+          onClick={() => claimTask.mutate("claim")}
+        >
+          <HandGrabbingIcon />
+          <FormattedMessage {...messages.claimTask} />
+        </Button>
+      ) : null}
+      {(job.assignmentMode === "claim" || job.assignmentMode === "auto") &&
+      currentUserId !== undefined &&
+      job.ownerUserId === currentUserId &&
+      isOpenOrWaitingTask(job) ? (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={jobActionPending}
+          onClick={() => claimTask.mutate("release")}
+        >
+          <ArrowUUpLeftIcon />
+          <FormattedMessage {...messages.releaseTask} />
+        </Button>
+      ) : null}
       {(canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
       canMarkTaskDone(job) &&
       (canMarkAnyTaskDone || (currentUserId !== undefined && job.ownerUserId === currentUserId)) ? (
@@ -549,7 +709,7 @@ export function NativeJobDetailContent({
       {showCatAction && contentEditorHref ? (
         <Button
           size="sm"
-          variant={isFailed && retryInHeader ? "outline" : "default"}
+          variant={(isFailed && retryInHeader) || job.claimableByMe ? "outline" : "default"}
           nativeButton={false}
           render={<Link href={contentEditorHref} />}
         >
@@ -663,9 +823,17 @@ export function NativeJobDetailContent({
         }
         renderExtraMain={
           showFailureNotice ||
+          openQueryLocales.length > 0 ||
           (job && (isProviderBackedJob(job) || (!taskOwnerOnly && hasJobActivityFeed(job))))
             ? () => (
                 <>
+                  {openQueryLocales.length > 0 ? (
+                    <JobOpenQueriesNotice
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      targetLocales={openQueryLocales}
+                    />
+                  ) : null}
                   {showFailureNotice && failureDetails ? (
                     <JobFailureNotice
                       details={failureDetails}
@@ -734,11 +902,30 @@ export function NativeJobDetailContent({
         </AlertDialogContent>
       </AlertDialog>
 
+      {job && audienceDialogOpen ? (
+        <TaskAudienceDialog
+          open={audienceDialogOpen}
+          onOpenChange={setAudienceDialogOpen}
+          organizationSlug={organizationSlug}
+          jobId={jobId}
+          initial={{
+            mode: job.assignmentMode ?? "direct",
+            strategy: job.autoStrategy ?? null,
+            claimWithinHours: job.claimWithinHours ?? null,
+            audience: job.audience ?? [],
+          }}
+          queryKey={jobQueryKey}
+        />
+      ) : null}
+
       <AlertDialog
         open={markDoneDialogOpen}
         onOpenChange={(open) => {
           if (!markTaskDone.isPending) {
             setMarkDoneDialogOpen(open);
+            if (!open) {
+              setOpenQueriesBlockingCount(null);
+            }
           }
         }}
       >
@@ -748,17 +935,31 @@ export function NativeJobDetailContent({
               <FormattedMessage {...messages.markTaskDoneTitle} />
             </AlertDialogTitle>
             <AlertDialogDescription>
-              <FormattedMessage {...messages.markTaskDoneDescription} />
+              {openQueriesBlockingCount !== null ? (
+                <FormattedMessage
+                  {...messages.markTaskDoneOpenQueries}
+                  values={{ count: openQueriesBlockingCount }}
+                />
+              ) : (
+                <FormattedMessage {...messages.markTaskDoneDescription} />
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={markTaskDone.isPending}>
               <FormattedMessage {...messages.keepTaskOpen} />
             </AlertDialogCancel>
-            <Button disabled={markTaskDone.isPending} onClick={() => markTaskDone.mutate()}>
+            <Button
+              disabled={markTaskDone.isPending}
+              onClick={() =>
+                markTaskDone.mutate({ acknowledgeOpenQueries: openQueriesBlockingCount !== null })
+              }
+            >
               <CheckIcon data-icon="inline-start" />
               {markTaskDone.isPending ? (
                 <FormattedMessage {...messages.markingTaskDone} />
+              ) : openQueriesBlockingCount !== null ? (
+                <FormattedMessage {...messages.markTaskDoneAnyway} />
               ) : (
                 <FormattedMessage {...messages.markTaskDone} />
               )}
@@ -805,4 +1006,13 @@ export function NativeJobDetailContent({
       </AlertDialog>
     </>
   );
+}
+
+/** A task given to a group that nobody has claimed yet. */
+function isUnclaimedTask(job: JobDetailRecord): boolean {
+  return job.assignmentMode === "claim" && !job.ownerUserId && isOpenOrWaitingTask(job);
+}
+
+function isOpenOrWaitingTask(job: JobDetailRecord): boolean {
+  return job.status === "waiting_for_review" || isWaitingTask(job);
 }

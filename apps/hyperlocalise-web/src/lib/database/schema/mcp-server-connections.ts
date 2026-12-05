@@ -10,16 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  boolean,
-  index,
-  integer,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
 
@@ -63,6 +54,5 @@ export const mcpServerConnections = pgTable(
   },
   (table) => [
     uniqueIndex("mcp_server_connections_org_url_key").on(table.organizationId, table.serverUrl),
-    index("idx_mcp_server_connections_org").on(table.organizationId),
   ],
 );

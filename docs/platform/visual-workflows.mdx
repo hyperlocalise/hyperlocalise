@@ -11,11 +11,11 @@ On **Automations → New automation**, **Start a localisation workflow** offers 
 
 | Template | What it does |
 | --- | --- |
-| **AI translation on upload** | **Source upload** → **Machine translate** → **Check progress** and **Wait** until the job finishes → **Run QA** on that job's file and languages → **If** → **Notify Slack** with the result. If the translation does not finish within 90 minutes, a third Slack step says so. |
-| **MTPE: AI translation, then post-edit** | **Source upload** → **Machine translate** → **For each** target language: **Pick assignee** → **Assign task** (post-edit, due in 48 hours). Each task waits for the machine translation through **Comes after**. |
-| **TEP: translate, edit, proofread** | **Source upload** → **For each** of the project's target languages: **Pick assignee** and **Assign task** for translate, edit and proofread, each due in 72 hours and waiting for the one before it. |
+| **AI translation on upload** | **Source upload** → **AI translate** → **Check progress** and **Wait** until the job finishes → **Run QA** on that job's file and languages → **If** → **Notify Slack** with the result. If the translation does not finish within 90 minutes, a third Slack step says so. |
+| **MTPE: AI translation, then post-edit** | **Source upload** → **AI translate** → **For each** target language: **Pick assignee** → **Assign task** (post-edit, due in 48 hours). Each task waits for the machine translation through **Comes after**. |
+| **TEP: translate, edit, proofread** | **Source upload** → **For each** of the project's target languages: **Assign task** for translate, edit and proofread, each given to a team, first to claim it, due in 72 hours and waiting for the one before it. The translator, editor and proofreader each finish with **Mark done**. The edit and proofread steps ask for a different reviewer, so nobody checks their own work. |
 | **Review done: QA, then fix or deliver** | **Job changed** on finished **Post-edit** or **Proofread** tasks → **Run QA** on that task's file and languages → **If**. Passing work is announced in Slack. Failing work goes back to the same person as a new post-edit task due in 24 hours. When they mark it done, the workflow runs again, until QA passes. |
-| **AI translation with a QA gate** | **Source upload** → **Machine translate** → **Check progress** and **Wait** → **Run QA** on that job's file and languages → **If** `needsHumanReview`. Work that needs no review is announced in Slack as ready to ship. Otherwise, **For each** language: **Pick assignee** → **Assign task** (post-edit review, due in 48 hours), then Slack says how many segments were flagged. |
+| **AI translation with a QA gate** | **Source upload** → **AI translate** → **Check progress** and **Wait** → **Run QA** on that job's file and languages → **If** `needsHumanReview`. Work that needs no review is announced in Slack as ready to ship. Otherwise, **For each** language: **Pick assignee** → **Assign task** (post-edit review, due in 48 hours), then Slack says how many segments were flagged. |
 
 Before you publish, the issue list names what is left for you:
 
@@ -34,6 +34,8 @@ On a **Source upload** trigger:
   - **Glob** (the default): `*` matches within a folder, `**` across folders, `?` one character, `{md,mdx}` either one, and `[ab]` one of a set. A pattern without a `/`, such as `*.json`, matches the file name in any folder.
   - **Regex**: a regular expression tested against the whole path, ignoring case, such as `^locales/en/.*\.json$`. A repeated group that repeats again, such as `(a+)+`, is refused because it can be very slow.
 
+With **Glob** patterns and a project selected on the trigger, use **Browse files** to pick files and folders from that project. Checked paths become glob patterns in **Only files matching**.
+
 A pattern that cannot be used matches no file, and the workflow cannot be published until it is fixed.
 
 Later steps can read the file's `sourcePath`, `fileName`, `fileExtension`, `branchName` and `isNewFile`, and the project's `sourceLocale` and `targetLocales`, for example to loop over the languages with **For each**.
@@ -41,7 +43,7 @@ Later steps can read the file's `sourcePath`, `fileName`, `fileExtension`, `bran
 ## Build and connect data
 
 1. Choose a manual, scheduled, GitHub, source-upload, **Webhook**, or [**Job changed**](/platform/developers/webhooks#start-automations-on-job-changes) trigger.
-2. Add HTTP, AI, Slack, email, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
+2. Add HTTP, **AI Agent**, Slack, email, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
 3. Connect execution order on the canvas.
 4. Select a node. Its settings open on the **Configuration** tab. A setting that can take its value from an earlier step shows a port mark beside its name: type a value, insert fields from earlier steps by typing `{{` or with the braces button beside the box, or wire the port on the canvas. An inserted field shows as a pill naming its step and field; a red pill names a step that does not run before this one. Backspace removes a pill whole. On the canvas, each pill draws a thin dashed line from the field it reads to the setting's port; it cannot be selected or moved. Data wires are thin solid lines, and the connections that decide the order steps run in are thicker. A wired setting shows which step feeds it.
 5. Review the **Outputs** tab for expected fields. Test results show actual redacted values.
@@ -174,8 +176,8 @@ Human steps in MTPE and TEP flows can set owners and deadlines on native jobs an
 
 | Step | Use it to |
 | --- | --- |
-| **Pick assignee** | Choose one person from a ordered rule table on locale, job type, size, and due date. Spread work **first listed**, **round-robin**, or to the **least busy** person (fewest open native jobs, or open Crowdin tasks when people come from Crowdin). Wire `assigneeId` into **Assign task** or **Update job**. |
-| **Assign task** | Create a translate, post-edit, or proofread task on a source file with an optional assignee and **due date**: a date (ISO 8601, for example `2026-05-01T17:00:00Z`) or a period counted from when the step runs (`+3d` for three days, `+12h` for twelve hours). A post-edit or proofread task can go to a [vendor](/platform/workspace/roles#vendors) or to a member outside the project's team, who then work on that task's file only; choose a member whose role can work on jobs, because a read-only member can open the task but not finish it. A translate task cannot go to a vendor. The assignee finishes a post-edit or proofread task with [**Mark done**](/platform/translation/jobs#finish-a-proofread-or-post-edit-task). To make a post-edit or proofread task wait, wire an earlier **Assign task** or **Machine translate** step's `jobId` into **Comes after**: the task opens when that job is marked done, finishes, or is cancelled, so one run can machine translate a file and set up both tasks. To act when a task is finished, start another workflow from **Job changed** with **Job kinds** set to **Post-edit** or **Proofread**. In later steps the trigger's `jobKind` is `proofread` for both; its `taskStep` tells them apart (`edit` for post-edit). |
+| **Pick assignee** | Choose one person from a ordered rule table on locale, job type, size, and due date. Spread work **first listed**, **round-robin**, or to the **least busy** person (fewest open native jobs, or open Crowdin tasks when people come from Crowdin). Wire `assigneeId` into **Assign task** or **Update job**. **Leave out** lists people the step never picks, usually an earlier **Pick assignee** step's `assigneeId`, so nobody reviews their own work. |
+| **Assign task** | Create a translate, post-edit, or proofread task on a source file with an optional assignee and **due date**: a date (ISO 8601, for example `2026-05-01T17:00:00Z`) or a period counted from when the step runs (`+3d` for three days, `+12h` for twelve hours). A post-edit or proofread task can go to a [vendor](/platform/workspace/roles#vendors) or to a member outside the project's team, who then work on that task's file only; choose a member whose role can work on jobs, because a read-only member can open the task but not finish it. A translate task cannot go to a vendor. The assignee finishes the task with [**Mark done**](/platform/translation/jobs#finish-a-task-for-people). To make a post-edit or proofread task wait, wire an earlier **Assign task** or **AI translate** step's `jobId` into **Comes after**: the task opens when that job is marked done, finishes, or is cancelled, so one run can machine translate a file and set up both tasks. Its owner gets a **Task open** notice in their Inbox and by email when it opens. A translate task cannot wait. Set **Who does it** to **First to claim it** to give the task to the people and teams under **Assign to** instead of one assignee: the first of them to [claim](/platform/translation/jobs#tasks-anyone-in-a-group-can-claim) it does it. Each row is a person or a team, or a value **From an earlier step**, such as a **Pick assignee** step's `assigneeId`, and can be narrowed to some roles. Set it to **Assign automatically** to have one of them given the task when it opens, with **How to pick**: least busy, take turns, or first in the list. **Different reviewer** keeps the task from whoever owns the task it comes after. **Leave out** lists people who can never have it. **Tell me if unclaimed after (hours)** sends you and the localization managers a notice when nobody has the task in time. The step's `claimable` output is `true` for a task waiting to be claimed, and `assigned` is `true` once someone has it. To act when a task is finished, start another workflow from **Job changed** with **Job kinds** set to **Post-edit** or **Proofread**. In later steps the trigger's `jobKind` is `proofread` for both; its `taskStep` tells them apart (`edit` for post-edit). |
 | **Update job** | Reassign a native job, rename it, or set or clear its due date (a date, or a period such as `+3d`, counted again if the step is retried). Leave assignee or due date empty to keep the current value. |
 | **Crowdin task** | Create Crowdin translate or proofread tasks with optional assignees and a deadline (a date, or a period such as `+3d`). |
 
@@ -185,7 +187,18 @@ On **Pick assignee**, rules are checked from top to bottom; the first rule whose
 
 Job types accept common aliases such as `post-edit`, `MTPE`, and `review` for translate, edit, and proofread steps.
 
-## Create translation jobs
+## Find context for new strings
+
+**Find string context** searches your GitHub repository for where each string of a source file is used, and saves what the string is, where it shows and how to translate it. Translators see the context in the editor, and translation jobs started afterwards use it.
+
+1. Start from a **Source upload** trigger. The step reads **Project**, **Source file path** and **Branch** from the trigger by default.
+2. Add **Find string context** before **Create translation job**, so the job uses the context.
+3. Choose the **GitHub repository**, or keep **Only enabled repository** when the workspace has one repository turned on.
+
+Only strings without context for their current text are looked up, so a re-upload looks up only new and changed strings. Context is kept per branch. A string the repository had nothing for is searched again after 7 days, in case the code that uses it has landed since. Tick **Look up strings that already have context** to look every string up again, for example after a large code change. **Most strings per run** limits how many strings one run looks up (up to 100). When strings are left over, `{{ nodes.find_string_context.truncated }}` is `true`, and the next run continues with them.
+
+The step outputs `foundCount`, `notFoundCount` (strings with no usage in the repository), `skippedCount` (strings that already had context), `previouslyNotFoundCount` (strings the repository had nothing for in the last 7 days, not searched again yet), `foundKeys` and `notFoundKeys`. If a lookup fails, the step follows its **If this step fails** setting; retry the run to try again. Each run of the step uses agent runs from your plan, one for every 8 strings.
+
 
 **Create translation job** enqueues a durable [AI translation job](/platform/translation/jobs) and exposes `jobId`, `status`, `targetLocales`, and `createdAt`. Wire `jobId` into **Check progress**, **Wait**, **Run QA**, or an **Assign task** step's **Comes after** field.
 
@@ -197,9 +210,29 @@ Job types accept common aliases such as `post-edit`, `MTPE`, and `review` for tr
 | **Instructions** | Optional free-text guidance passed to the translation agent with the job. |
 | **Context overrides** | Optional JSON object, or a template that resolves to an object, merged into the job context after instructions. Instructions plus overrides may not exceed 20,000 characters in total. |
 
-Compared with **Machine translate**, this step can start from arbitrary text (not only a file already in the project), accepts **Instructions** and **Context overrides**, and does not turn translation memory on or off (that step's **Use translation memory** toggle). **Machine translate** stays the right choice on a **Source upload** trigger when you only need the uploaded file translated with TM.
+Compared with **AI translate**, this step can start from arbitrary text (not only a file already in the project), accepts **Instructions** and **Context overrides**, and does not turn translation memory on or off (that step's **Use translation memory** toggle). **AI translate** stays the right choice on a **Source upload** trigger when you only need the uploaded file translated with TM.
+
+### AI translate model
+
+**AI translate** uses the workspace's default model unless you pick one under **Model**. The list shows the models of each provider you have saved a key for on the AI engine page. Workflows saved before this setting existed keep using the default. If you remove the key of the provider a step names, the step's settings say so, and its runs fail with that reason until you add the key back or pick another model.
 
 When a run retries the step, the same workflow step key reuses the first job it created instead of enqueueing duplicates. The step is safe inside **Retry** when duplicate jobs are acceptable or the retry body is idempotent.
+
+## Run an AI agent step
+
+**AI Agent** runs a short agent loop on a **Prompt** you wire or type, then passes the result to later steps as `text` and optional structured `json.*` outputs you declare on the **Outputs** tab.
+
+| Setting | Use it to |
+| --- | --- |
+| **Prompt** | The task for this run. Wire upstream fields into the text with `{{ nodes.<step id>.<field> }}` templates. |
+| **Instructions** | Extra rules for this step only (up to 20,000 characters). They sit below built-in agent guidance and any selected skills. |
+| **Skills** | Attach workspace automation skills whose tools the step can run: **Research the web**, **Review translation changes**, and **Summarise localisation changes**. Each skill requires its tools to be enabled; publish validation blocks a skill without them. |
+| **Tools** | Optional capabilities: **Web search**, **Fetch URL**, **Search glossary**, **Search guidelines**, and **Read GitHub repository** (read-only checkout; no writes, commits, or shell). |
+| **GitHub repository** and **Ref** | Required when **Read GitHub repository** or a repository skill is selected. Pick an enabled repository and branch or tag. |
+
+A run makes at most 24 model steps while tools are enabled. The step uses your workspace default translation model and counts toward AI usage like other agent runs. On the **Test** tab, mock outputs the same way as other steps that call out.
+
+Compared with single-shot **Summarize** or **HTTP Request** steps, **AI Agent** is for multi-step research: searching the web or glossary, reading a repository, and returning a cited answer. Use **Create translation job** or **AI translate** when you need a durable translation job instead.
 
 ## Follow up edits on a schedule
 

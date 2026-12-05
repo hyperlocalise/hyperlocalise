@@ -22,6 +22,14 @@ import { db, schema } from "@/lib/database/client";
 import { isErr, isOk, ok } from "@/lib/primitives/result/results";
 import { claimTranslationJob } from "@/lib/translation/jobs";
 
+const activity = vi.hoisted(() => ({
+  enqueueJobCompletedActivity: vi.fn(async () => undefined),
+  enqueueJobOpenedActivities: vi.fn(async () => []),
+}));
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
+  ...activity,
+}));
 vi.mock("@/lib/billing/ai-features", () => ({
   ensureAiFeaturesAllowed: vi.fn(async () => ok(undefined)),
 }));
@@ -91,6 +99,7 @@ describe("a waiting task", () => {
       actorUserId: user.id,
       actorMayFinishAnyTask: true,
       accessWhere: eq(schema.jobs.organizationId, organization.id),
+      activityActor: { actorCredentialId: null, actorKind: "user" as const, actorUserId: user.id },
     });
     expect(isErr(done) && done.error.code).toBe("job_action_unavailable");
 
@@ -110,9 +119,32 @@ describe("a waiting task", () => {
         actorUserId: user.id,
         actorMayFinishAnyTask: true,
         accessWhere: eq(schema.jobs.organizationId, organization.id),
+        activityActor: {
+          actorCredentialId: null,
+          actorKind: "user" as const,
+          actorUserId: user.id,
+        },
       });
     expect(isOk(await finish(earlier!.id))).toBe(true);
+    expect(activity.enqueueJobCompletedActivity).toHaveBeenLastCalledWith(
+      expect.objectContaining({ jobId: earlier!.id, taskStep: "edit" }),
+    );
     expect(await openWaitingTasks(db, { organizationId: organization.id })).toBe(1);
+    // The activity log records that the proofread opened after the post-edit.
+    expect(activity.enqueueJobOpenedActivities).toHaveBeenCalledWith([
+      {
+        afterJobId: earlier!.id,
+        jobId: task!.id,
+        kind: "proofread",
+        organizationId: organization.id,
+        projectId: project.id,
+        taskStep: "proofread",
+      },
+    ]);
+    // A second sweep opens nothing and logs nothing.
+    activity.enqueueJobOpenedActivities.mockClear();
+    expect(await openWaitingTasks(db, { organizationId: organization.id })).toBe(0);
+    expect(activity.enqueueJobOpenedActivities).not.toHaveBeenCalled();
     expect(isOk(await finish(task!.id))).toBe(true);
   });
 });

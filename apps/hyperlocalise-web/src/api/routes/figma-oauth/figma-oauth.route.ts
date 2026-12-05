@@ -17,9 +17,9 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 
 import { figmaCorsMiddleware } from "@/api/auth/figma-cors";
-import { hasCapability } from "@/api/auth/policy";
 import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { badRequestResponse } from "@/api/response.schema";
+import { ensureFigmaConnection } from "@/lib/figma/connections";
 import {
   authenticateFigmaOauthClient,
   buildFigmaOauthRedirect,
@@ -33,7 +33,7 @@ import {
   getFigmaOauthRedirectAllowlist,
   isAllowedFigmaOauthRedirectUri,
   isFigmaOauthConfigured,
-  listFigmaOauthConsentConnections,
+  listFigmaOauthConsentWorkspaces,
   parseFigmaOauthAuthorizationRequest,
   readFigmaOauthHandoff,
   refreshFigmaOauthTokens,
@@ -52,7 +52,9 @@ const authorizationQuerySchema = z.object({
 });
 
 const consentBodySchema = z.object({
-  connectionId: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  /** Optional: an existing connection to authorize. Otherwise the workspace's first one. */
+  connectionId: z.string().uuid().optional(),
 });
 
 const tokenRequestSchema = z.discriminatedUnion("grant_type", [
@@ -244,7 +246,7 @@ export function createFigmaOauthRoutes(): Hono {
             redirectUri: authRequest.redirectUri,
             state: authRequest.state,
             error: "invalid_request",
-            errorDescription: "A Figma connection is required.",
+            errorDescription: "A workspace is required.",
           }),
           302,
         );
@@ -257,23 +259,11 @@ export function createFigmaOauthRoutes(): Hono {
         return c.redirect(signInUrl.toString(), 302);
       }
 
-      const connections = await listFigmaOauthConsentConnections(auth.user.localUserId);
-      const connection = connections.find(
-        (candidate) => candidate.connectionId === parsedBody.data.connectionId,
+      const workspaces = await listFigmaOauthConsentWorkspaces(auth.user.localUserId);
+      const selectedWorkspace = workspaces.find(
+        (workspace) => workspace.organizationId === parsedBody.data.organizationId,
       );
-      if (!connection?.enabled) {
-        return c.redirect(
-          buildFigmaOauthRedirect({
-            redirectUri: authRequest.redirectUri,
-            state: authRequest.state,
-            error: "access_denied",
-            errorDescription: "The selected Figma connection is unavailable.",
-          }),
-          302,
-        );
-      }
-
-      if (!hasCapability(connection.role, "provider_credentials:write")) {
+      if (!selectedWorkspace) {
         return c.redirect(
           buildFigmaOauthRedirect({
             redirectUri: authRequest.redirectUri,
@@ -285,13 +275,19 @@ export function createFigmaOauthRoutes(): Hono {
         );
       }
 
+      const connection = await ensureFigmaConnection({
+        organizationId: selectedWorkspace.organizationId,
+        userId: auth.user.localUserId,
+        connectionId: parsedBody.data.connectionId,
+      });
+
       const code = await createFigmaOauthAuthorizationCode({
         clientId: authRequest.clientId,
         redirectUri: authRequest.redirectUri,
         codeChallenge: authRequest.codeChallenge,
         userId: auth.user.localUserId,
         organizationId: connection.organizationId,
-        connectionId: connection.connectionId,
+        connectionId: connection.id,
       });
       deleteCookie(c, FIGMA_OAUTH_REQUEST_COOKIE, { path: "/" });
       return c.redirect(

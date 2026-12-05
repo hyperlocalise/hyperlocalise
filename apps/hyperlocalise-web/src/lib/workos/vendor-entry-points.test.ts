@@ -32,7 +32,7 @@ import { db, schema } from "@/lib/database/client";
 import {
   getFigmaConnectionByOauthAccessToken,
   issueFigmaOauthTokens,
-  listFigmaOauthConsentConnections,
+  listFigmaOauthConsentWorkspaces,
   refreshFigmaOauthTokens,
 } from "@/lib/figma/oauth";
 
@@ -211,7 +211,7 @@ describe("plugin sign-ins", () => {
       );
     const lists = () =>
       Promise.all([
-        listFigmaOauthConsentConnections(s.person.id),
+        listFigmaOauthConsentWorkspaces(s.person.id),
         listCanvaOauthConsentWorkspaces(s.person.id),
       ]);
 

@@ -1,5 +1,5 @@
 {
-  "id": "6ea0c4f4-48e3-4b80-a9a9-c8a78abbad5f",
+  "id": "21236a15-a122-47dc-a172-17b0c466ee7d",
   "prevId": "40578fd0-ea20-451e-b836-8ab349001a1f",
   "version": "7",
   "dialect": "postgresql",
@@ -18553,6 +18553,517 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.sanity_plugin_oauth_authorization_codes": {
+      "name": "sanity_plugin_oauth_authorization_codes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "redirect_uri": {
+          "name": "redirect_uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_challenge": {
+          "name": "code_challenge",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_challenge_method": {
+          "name": "code_challenge_method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'S256'"
+        },
+        "studio_origin": {
+          "name": "studio_origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connection_id": {
+          "name": "connection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consumed_at": {
+          "name": "consumed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sanity_plugin_oauth_authorization_codes_code_hash_key": {
+          "name": "sanity_plugin_oauth_authorization_codes_code_hash_key",
+          "columns": [
+            {
+              "expression": "code_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_sanity_plugin_oauth_authorization_codes_expires": {
+          "name": "idx_sanity_plugin_oauth_authorization_codes_expires",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_sanity_plugin_oauth_authorization_codes_connection": {
+          "name": "idx_sanity_plugin_oauth_authorization_codes_connection",
+          "columns": [
+            {
+              "expression": "connection_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sanity_plugin_oauth_authorization_codes_user_id_users_id_fk": {
+          "name": "sanity_plugin_oauth_authorization_codes_user_id_users_id_fk",
+          "tableFrom": "sanity_plugin_oauth_authorization_codes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sanity_plugin_oauth_authorization_codes_organization_id_organizations_id_fk": {
+          "name": "sanity_plugin_oauth_authorization_codes_organization_id_organizations_id_fk",
+          "tableFrom": "sanity_plugin_oauth_authorization_codes",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sanity_plugin_oauth_authorization_codes_connection_id_sanity_plugin_connections_id_fk": {
+          "name": "sanity_plugin_oauth_authorization_codes_connection_id_sanity_plugin_connections_id_fk",
+          "tableFrom": "sanity_plugin_oauth_authorization_codes",
+          "tableTo": "sanity_plugin_connections",
+          "columnsFrom": [
+            "connection_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sanity_plugin_oauth_handoffs": {
+      "name": "sanity_plugin_oauth_handoffs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "read_key_hash": {
+          "name": "read_key_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "write_key_hash": {
+          "name": "write_key_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "studio_origin": {
+          "name": "studio_origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_description": {
+          "name": "error_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "consumed_at": {
+          "name": "consumed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sanity_plugin_oauth_handoffs_read_key_hash_key": {
+          "name": "sanity_plugin_oauth_handoffs_read_key_hash_key",
+          "columns": [
+            {
+              "expression": "read_key_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sanity_plugin_oauth_handoffs_write_key_hash_key": {
+          "name": "sanity_plugin_oauth_handoffs_write_key_hash_key",
+          "columns": [
+            {
+              "expression": "write_key_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_sanity_plugin_oauth_handoffs_expires": {
+          "name": "idx_sanity_plugin_oauth_handoffs_expires",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sanity_plugin_oauth_tokens": {
+      "name": "sanity_plugin_oauth_tokens",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "connection_id": {
+          "name": "connection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "studio_origin": {
+          "name": "studio_origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token_hash": {
+          "name": "access_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "refresh_token_hash": {
+          "name": "refresh_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sanity_plugin_oauth_tokens_access_token_hash_key": {
+          "name": "sanity_plugin_oauth_tokens_access_token_hash_key",
+          "columns": [
+            {
+              "expression": "access_token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sanity_plugin_oauth_tokens_refresh_token_hash_key": {
+          "name": "sanity_plugin_oauth_tokens_refresh_token_hash_key",
+          "columns": [
+            {
+              "expression": "refresh_token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_sanity_plugin_oauth_tokens_connection": {
+          "name": "idx_sanity_plugin_oauth_tokens_connection",
+          "columns": [
+            {
+              "expression": "connection_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_sanity_plugin_oauth_tokens_org": {
+          "name": "idx_sanity_plugin_oauth_tokens_org",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_sanity_plugin_oauth_tokens_studio_origin": {
+          "name": "idx_sanity_plugin_oauth_tokens_studio_origin",
+          "columns": [
+            {
+              "expression": "studio_origin",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sanity_plugin_oauth_tokens_connection_id_sanity_plugin_connections_id_fk": {
+          "name": "sanity_plugin_oauth_tokens_connection_id_sanity_plugin_connections_id_fk",
+          "tableFrom": "sanity_plugin_oauth_tokens",
+          "tableTo": "sanity_plugin_connections",
+          "columnsFrom": [
+            "connection_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sanity_plugin_oauth_tokens_user_id_users_id_fk": {
+          "name": "sanity_plugin_oauth_tokens_user_id_users_id_fk",
+          "tableFrom": "sanity_plugin_oauth_tokens",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sanity_plugin_oauth_tokens_organization_id_organizations_id_fk": {
+          "name": "sanity_plugin_oauth_tokens_organization_id_organizations_id_fk",
+          "tableFrom": "sanity_plugin_oauth_tokens",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.canva_connection_claims": {
       "name": "canva_connection_claims",
       "schema": "",
@@ -32987,6 +33498,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "branch_name": {
+          "name": "branch_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'main'"
+        },
         "source_path": {
           "name": "source_path",
           "type": "text",
@@ -33017,6 +33535,19 @@
           "primaryKey": false,
           "notNull": true
         },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'found'"
+        },
+        "visual_workflow_run_id": {
+          "name": "visual_workflow_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "uuid",
@@ -33039,8 +33570,8 @@
         }
       },
       "indexes": {
-        "project_file_string_repository_contexts_lookup": {
-          "name": "project_file_string_repository_contexts_lookup",
+        "project_file_string_repository_contexts_branch_lookup": {
+          "name": "project_file_string_repository_contexts_branch_lookup",
           "columns": [
             {
               "expression": "organization_id",
@@ -33050,6 +33581,12 @@
             },
             {
               "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "branch_name",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -33094,7 +33631,28 @@
               "nulls": "last"
             },
             {
+              "expression": "branch_name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
               "expression": "source_path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_project_file_string_repository_contexts_run": {
+          "name": "idx_project_file_string_repository_contexts_run",
+          "columns": [
+            {
+              "expression": "visual_workflow_run_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -33138,6 +33696,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "project_file_string_repository_contexts_status_check": {
+          "name": "project_file_string_repository_contexts_status_check",
+          "value": "\"project_file_string_repository_contexts\".\"status\" in ('found', 'not_found')"
+        },
         "project_file_string_repository_contexts_summary_length_check": {
           "name": "project_file_string_repository_contexts_summary_length_check",
           "value": "char_length(\"project_file_string_repository_contexts\".\"summary\") <= 16384"

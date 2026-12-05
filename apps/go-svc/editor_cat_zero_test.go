@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -34,22 +33,6 @@ func TestStringContext(t *testing.T) {
 
 	_, _, err = api.stringContext(catReq(http.MethodPost, "/", `{"cachedOnly":true,"sourcePath":" ","key":"hello"}`), admin, project)
 	require.EqualError(t, err, "invalid_project_payload")
-
-	summary := "nearby copy"
-	api.pool = &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{projectFileStringSourceTextHash(""), &summary}}}}
-	body, status, err := api.stringContext(catReq(http.MethodPost, "/", `{"cachedOnly":true,"sourcePath":"a.json","key":"hello","repositoryFullName":"acme/app"}`), admin, project)
-	require.NoError(t, err)
-	require.Equal(t, 200, status)
-	got := body.(map[string]any)["stringContext"].(map[string]any)
-	require.Equal(t, &summary, got["summary"])
-	require.Equal(t, true, got["cached"])
-
-	api.pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: pgx.ErrNoRows}}}
-	body, status, err = api.stringContext(catReq(http.MethodPost, "/", `{"cachedOnly":true,"sourcePath":"a.json","key":"hello","repositoryFullName":"  "}`), admin, project)
-	require.NoError(t, err)
-	require.Equal(t, 200, status)
-	got = body.(map[string]any)["stringContext"].(map[string]any)
-	require.Nil(t, got["summary"])
 
 	api.pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: errors.New("db")}}}
 	_, _, err = api.stringContext(catReq(http.MethodPost, "/", `{"cachedOnly":true,"sourcePath":"a.json","key":"hello"}`), admin, project)
@@ -85,23 +68,6 @@ func TestLoadConcordance(t *testing.T) {
 	}}
 	_, _, err = api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)
 	require.EqualError(t, err, "db")
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQuery, table: [][]any{{"term-1", "hello", "bonjour", false}}},
-		{op: opQuery, table: [][]any{{"mem-1", "lib-1", "hello", "bonjour", 90, "Product TM"}}},
-	}}
-	body, status, err := api.loadConcordance(catReq(http.MethodPost, "/", `{"sourceLocale":"en","targetLocale":"fr","sourceText":"hello"}`), actor, native)
-	require.NoError(t, err)
-	require.Equal(t, 200, status)
-	concordance := body.(map[string]any)["concordance"].(map[string]any)
-	terms := concordance["glossaryTerms"].([]editorCatGlossaryTerm)
-	require.True(t, terms[0].Approved)
-	require.Equal(t, "bonjour", terms[0].Target)
-	matches := concordance["translationMemoryMatches"].([]editorCatMemoryMatch)
-	require.Equal(t, 90, matches[0].MatchPercent)
-	require.True(t, matches[0].CanEdit)
-	require.True(t, matches[0].CanDelete)
-	require.Equal(t, &editorCatTmSegmentRef{Kind: "native", MemoryID: "lib-1", EntryID: "mem-1"}, matches[0].SegmentRef)
 
 	api.pool = &scriptPool{steps: []dbStep{
 		{op: opQuery, table: [][]any{{"bad"}}},

@@ -40,10 +40,11 @@ const publicJobTaskStepSQL = `CASE WHEN j.assignee_type = 'agent' OR EXISTS (SEL
 		WHEN j.kind = 'proofread' THEN CASE WHEN j.input_payload->'metadata'->>'workflowTaskStep' = 'edit' THEN 'post_edit' ELSE 'proofread' END
 		WHEN j.kind = 'translation' AND j.input_payload->'metadata'->>'workflowTaskStep' = 'translate' THEN 'translate' END`
 
-const publicJobAccessSQL = `j.organization_id=$2 and ($3 or exists(select 1 from projects p
+var publicJobAccessSQL = `j.organization_id=$2 and ($3 or exists(select 1 from projects p
         join teams t on t.organization_id=p.organization_id and (t.id=p.team_id or (p.team_id is null and t.slug='default'))
         join team_memberships m on m.team_id=t.id and m.user_id=$4
-        where p.id=j.project_id and p.organization_id=$2))`
+        where p.id=j.project_id and p.organization_id=$2)
+        or (j.project_id is not null and ` + projectGrantAccessSQLParams("j.project_id", 4, 2) + `))`
 
 type publicJobsAPI struct {
 	auth *publicAPIAuth
@@ -286,7 +287,8 @@ func (api *publicJobsAPI) loadLatest(ctx context.Context, principal publicAPIPri
 	err := pool.QueryRow(ctx, `select p.id from projects p
         where p.id=$1 and p.organization_id=$2
         and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id
-            where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))))`,
+            where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default')))
+            or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`,
 		projectID, principal.OrganizationID, orgWide, principal.UserID).Scan(&found)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return publicJobRow{}, publicJobProjectNotFound()

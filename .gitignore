@@ -60,3 +60,4 @@ dist/
 # AI Workflow v2 local sidecar (personal machine only; never open in contributor PRs)
 .ai/
 CLAUDE.md
+.cache/

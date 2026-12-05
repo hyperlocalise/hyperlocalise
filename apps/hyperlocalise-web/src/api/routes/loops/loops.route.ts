@@ -28,6 +28,11 @@ import {
 } from "@/lib/loops/pipes";
 import { pingLoopsCredentials } from "@/lib/loops/ping";
 import type { LoopsPipesError, LoopsSettingsError } from "@/lib/loops/types";
+import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import { upsertLoopsConnectionBodySchema } from "./loops.schema";
@@ -143,6 +148,18 @@ export function createLoopsRoutes() {
         if (isErr(keyResult)) {
           return mapLoopsError(c, keyResult.error);
         }
+      }
+
+      if (trimmedApiKey) {
+        const logKeySaved = statusResult.value.connected
+          ? enqueueIntegrationCredentialRotatedActivity
+          : enqueueIntegrationConnectedActivity;
+        await logKeySaved({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: "loops",
+          integrationKind: "loops",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
       }
 
       return c.json({ loops: { connected: true } }, 200);

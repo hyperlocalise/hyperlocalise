@@ -1,0 +1,36 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import { readTranslationModelChoice, translationModelMetadata } from "./translation-model-choice";
+
+describe("translation model choice", () => {
+  it("carries a model through job metadata", () => {
+    const metadata = {
+      workflowStepKey: "run-1:translate",
+      ...translationModelMetadata({ provider: "anthropic", id: "claude-sonnet-5" }),
+    };
+
+    expect(readTranslationModelChoice(metadata)).toEqual({
+      provider: "anthropic",
+      id: "claude-sonnet-5",
+    });
+  });
+
+  it("uses the workspace default for no choice, or one the catalogue does not list", () => {
+    expect(readTranslationModelChoice(undefined)).toBeNull();
+    expect(readTranslationModelChoice({ workflowStepKey: "x" })).toBeNull();
+    expect(readTranslationModelChoice({ modelProvider: "anthropic", modelId: "nope" })).toBeNull();
+    expect(readTranslationModelChoice({ modelProvider: "acme", modelId: "x" })).toBeNull();
+  });
+});

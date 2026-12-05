@@ -22,9 +22,10 @@ import {
   ListChecksIcon,
   SignOutIcon,
   UserMinusIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react";
 
-import { isVendorPagePath, vendorHomePath } from "@/api/auth/vendor-access";
+import { isVendorPagePath, vendorHomePath, vendorTeamPath } from "@/api/auth/vendor-access";
 import { LeaveWorkspaceDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog";
 import { LocaleDialog } from "@/components/locale-toggle/locale-dialog";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
@@ -61,10 +62,13 @@ import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import { vendorShellMessages } from "./vendor-shell.messages";
+import { VendorTaskNotificationsMenu } from "./vendor-task-notifications-menu";
 
 type VendorShellClientProps = {
   children: ReactNode;
   activeOrganization: { name: string; slug: string };
+  /** A vendor team's manager also gets My team, to run their own people. */
+  isVendorManager?: boolean;
   /** Whether this is the only workspace the person belongs to. */
   isOnlyWorkspace: boolean;
   user: { id: string; name: string; email: string; avatarUrl?: string };
@@ -78,6 +82,7 @@ type VendorShellClientProps = {
 export function VendorShellClient({
   children,
   activeOrganization,
+  isVendorManager = false,
   isOnlyWorkspace,
   user,
 }: VendorShellClientProps) {
@@ -87,6 +92,7 @@ export function VendorShellClient({
   const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const homePath = vendorHomePath(activeOrganization.slug);
+  const teamPath = vendorTeamPath(activeOrganization.slug);
   const navigationGroups = useMemo<readonly NavigationGroup[]>(
     () => [
       {
@@ -97,10 +103,20 @@ export function VendorShellClient({
             icon: ListChecksIcon,
             tone: "indigo",
           },
+          ...(isVendorManager
+            ? [
+                {
+                  label: intl.formatMessage(vendorShellMessages.myTeam),
+                  href: teamPath,
+                  icon: UsersThreeIcon,
+                  tone: "indigo" as const,
+                },
+              ]
+            : []),
         ],
       },
     ],
-    [homePath, intl],
+    [homePath, intl, isVendorManager, teamPath],
   );
   const currentUser = useMemo(
     () => ({ avatarUrl: user.avatarUrl ?? null, email: user.email, name: user.name }),
@@ -164,6 +180,20 @@ export function VendorShellClient({
                     </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+                {isVendorManager ? (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      isActive={pathname.replace(/\/$/, "").endsWith("/my-team")}
+                      tooltip={intl.formatMessage(vendorShellMessages.myTeam)}
+                      render={<Link href={teamPath} />}
+                    >
+                      <UsersThreeIcon className="size-4" />
+                      <span>
+                        <FormattedMessage {...vendorShellMessages.myTeam} />
+                      </span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ) : null}
               </SidebarMenu>
             </SidebarContent>
             <SidebarRail />
@@ -184,6 +214,7 @@ export function VendorShellClient({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <AppShellHeaderActions />
+                  <VendorTaskNotificationsMenu organizationSlug={activeOrganization.slug} />
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={

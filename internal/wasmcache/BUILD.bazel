@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "wasmcache",
+    srcs = ["wasmcache.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/wasmcache",
+    visibility = ["//visibility:public"],
+    deps = ["@com_github_tetratelabs_wazero//:wazero"],
+)
+
+go_test(
+    name = "wasmcache_test",
+    srcs = ["wasmcache_test.go"],
+    embed = [":wasmcache"],
+)

@@ -49,7 +49,7 @@ func ownedAssignmentProjectID(ctx context.Context, db dictionaryDB, actor worksp
 
 func listGuidelineAssignmentProjects(ctx context.Context, db dictionaryDB, actor workspaceActor, organizationID string, table, joinColumn string, joinValue string) ([]guidelineProjectAssignment, error) {
 	rows, err := db.Query(ctx, `select p.id, p.name, p.source_locale from `+table+` a join projects p on p.id=a.project_id
-		where a.organization_id=$1 and a.`+joinColumn+`=$2 and p.organization_id=$1 and `+formatQaProjectTeamAccessSQL(3, 4, 1)+` order by p.name, a.project_id`,
+		where a.organization_id=$1 and a.`+joinColumn+`=$2 and p.organization_id=$1 and `+formatProjectReadAccessSQL(3, 4, 1)+` order by p.name, a.project_id`,
 		organizationID, joinValue, actor.role == "admin" || actor.role == "localization_manager", actor.userID)
 	if err != nil {
 		return nil, err
@@ -141,10 +141,13 @@ func (api *guidelineDocumentAPI) attachDocumentProject(_ http.ResponseWriter, r 
 	if err != nil {
 		return 0, nil, err
 	}
-	_, err = api.knowledge.workspace.pool.Exec(r.Context(), `insert into guideline_document_projects (organization_id, document_id, project_id)
+	tag, err := api.knowledge.workspace.pool.Exec(r.Context(), `insert into guideline_document_projects (organization_id, document_id, project_id)
 		values ($1,$2,$3) on conflict (document_id, project_id) do nothing`, actor.organizationID, record.ID, projectID)
 	if err != nil {
 		return 0, nil, err
+	}
+	if tag.RowsAffected() > 0 {
+		api.publishProjectAssignmentActivity(r.Context(), actor, "guideline_document_project_attached", record.ID, projectID)
 	}
 	return api.listDocumentProjects(nil, r, actor)
 }
@@ -161,10 +164,43 @@ func (api *guidelineDocumentAPI) detachDocumentProject(_ http.ResponseWriter, r 
 	if err != nil {
 		return 0, nil, err
 	}
-	_, err = api.knowledge.workspace.pool.Exec(r.Context(), `delete from guideline_document_projects where organization_id=$1 and document_id=$2 and project_id=$3`,
+	tag, err := api.knowledge.workspace.pool.Exec(r.Context(), `delete from guideline_document_projects where organization_id=$1 and document_id=$2 and project_id=$3`,
 		actor.organizationID, record.ID, projectID)
 	if err != nil {
 		return 0, nil, err
 	}
+	if tag.RowsAffected() > 0 {
+		api.publishProjectAssignmentActivity(r.Context(), actor, "guideline_document_project_detached", record.ID, projectID)
+	}
 	return http.StatusNoContent, nil, nil
+}
+
+func (api *guidelineDocumentAPI) publishProjectAssignmentActivity(ctx context.Context, actor workspaceActor, eventType, documentID, projectID string) {
+	publishActivityEvent(ctx, api.knowledge.workspace.activityLog, "guideline", activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      eventType,
+		OrganizationID: actor.organizationID,
+		Payload: map[string]any{
+			"projectId":  projectID,
+			"resourceId": documentID,
+		},
+		TargetID:   projectID,
+		TargetKind: "project",
+	})
+}
+
+// publishDocumentActivity records a guideline document upload, change or deletion. The title is
+// the name the workspace gave it; the file and its text never reach the log.
+func (api *guidelineDocumentAPI) publishDocumentActivity(ctx context.Context, actor workspaceActor, eventType string, record guidelineDocumentRecord) {
+	publishActivityEvent(ctx, api.knowledge.workspace.activityLog, "guideline", activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      eventType,
+		OrganizationID: actor.organizationID,
+		Payload: map[string]any{
+			"name":       record.Title,
+			"resourceId": record.ID,
+		},
+		TargetID:   record.ID,
+		TargetKind: "guideline_document",
+	})
 }

@@ -38,6 +38,10 @@ describe("sourcePathMatches", () => {
     ["Locales/EN/*.json", "locales/en/app.json", true],
     ["locales/en/*.json", "./locales/en/app.json", true],
     ["locales/en/*.json", "locales\\en\\app.json", true],
+    ["/app.json", "app.json", true],
+    ["/app.json", "nested/app.json", false],
+    ["/*.md", "readme.md", true],
+    ["/*.md", "docs/readme.md", false],
   ])("glob %s on %s is %s", (pattern, path, expected) => {
     expect(sourcePathMatches(path, glob([pattern]))).toBe(expected);
   });

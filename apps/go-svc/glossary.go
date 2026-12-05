@@ -302,7 +302,8 @@ func glossaryAccessPredicate(alias string, org, user, manager int) string {
 		` or exists(select 1 from project_glossaries pg join projects p on p.id=pg.project_id where pg.glossary_id=` + alias + `.id and pg.organization_id=$` + o +
 		` and p.organization_id=$` + o +
 		` and exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$` + u +
-		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))))`
+		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
+		` or ` + projectGrantAccessSQL("p.id", "$"+u, "$"+o) + `))`
 }
 
 func itoa(n int) string {

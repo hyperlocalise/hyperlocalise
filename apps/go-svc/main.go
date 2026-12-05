@@ -109,7 +109,7 @@ func main() {
 		tms:         tms,
 	}
 	h.qaReports = &qaReportAPI{activityLog: activityLogPublisher}
-	h.teams = &teamAPI{}
+	h.teams = &teamAPI{activityLog: activityLogPublisher}
 	h.members = &memberAPI{
 		seats:     fallbackMemberSeats{limit: localSeatFallbackLimit},
 		analytics: newGAProductUsageTrackerFromEnv(),
@@ -176,7 +176,7 @@ func main() {
 		h.knowledgeMemories.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
-	h.pipes = &pipesAPI{}
+	h.pipes = &pipesAPI{activityLog: activityLogPublisher}
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
 		h.workspace.flags = workosWorkspaceFlags{client: workosClient}

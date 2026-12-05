@@ -186,7 +186,6 @@ export const experimentVariants = pgTable(
   },
   (table) => [
     uniqueIndex("experiment_variants_experiment_key_key").on(table.experimentId, table.key),
-    index("idx_experiment_variants_experiment_id").on(table.experimentId),
     index("idx_experiment_variants_audience_id").on(table.audienceId),
     check(
       "experiment_variants_rollout_percentage_check",
@@ -246,7 +245,6 @@ export const experimentFlagAssignments = pgTable(
   },
   (table) => [
     uniqueIndex("experiment_flag_assignments_flag_variant_key").on(table.flagId, table.variantId),
-    index("idx_experiment_flag_assignments_flag_id").on(table.flagId),
     index("idx_experiment_flag_assignments_variant_id").on(table.variantId),
   ],
 );

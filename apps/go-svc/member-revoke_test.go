@@ -29,6 +29,7 @@ func revokeUnitDeleteSteps() []dbStep {
 		{op: opExec},
 		{op: opExec},
 		{op: opExec},
+		{op: opExec},
 	}
 }
 
@@ -159,4 +160,28 @@ func TestReconcileRevokedMembershipScripted(t *testing.T) {
 		require.ErrorIs(t, (&memberAPI{pool: pool}).reconcileRevokedMembership(ctx, actor, revokeUnitMember(invitedWorkosUserIDPrefix+"x"), "member_removed", nil), boom)
 		requireScriptDone(t, pool)
 	})
+}
+
+func TestRevokeMemberDropsPersonalProjectGrants(t *testing.T) {
+	api, scope, _ := memberTestAPI(t, "admin")
+	scope.MustProject(t, "project_grant_"+scope.Slug, "Granted")
+	userID, workosUserID, _ := mustActiveMember(t, scope, uniqueTestEmail("granted"), "translator")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role)
+        values ($1, $2, $3, 'manager')`, scope.OrganizationID, "project_grant_"+scope.Slug, userID)
+	require.NoError(t, err)
+
+	rec := memberRequest(api, scope, http.MethodDelete, scope.OrgPath("/members/"+workosUserID), "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+	// Invited back: the old grant must not return with them.
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into organization_memberships (organization_id, user_id, workos_membership_id, role)
+        values ($1, $2, null, 'translator')`, scope.OrganizationID, userID)
+	require.NoError(t, err)
+	var grants int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        select count(*)::int from project_access_grants where organization_id=$1 and user_id=$2`,
+		scope.OrganizationID, userID).Scan(&grants))
+	require.Equal(t, 0, grants)
 }

@@ -20,6 +20,7 @@ import {
   qaWorkspaceFindingsErrorMswHandlers,
   qaWorkspaceLoadMoreMswHandlers,
   qaWorkspaceLoadingMswHandlers,
+  qaWorkspaceManyFindingsMswHandlers,
   qaWorkspaceMswHandlers,
   qaWorkspaceWhitespaceMswHandlers,
 } from "@/components/qa/qa-msw-handlers";
@@ -89,6 +90,9 @@ export const Default: Story = {
     await expect(canvas.getByText("4 findings")).toBeInTheDocument();
     await expect(canvas.getByText("Placeholder mismatch")).toBeInTheDocument();
     await expect(canvas.getByText("The translation is missing {count}.")).toBeInTheDocument();
+    for (const toggle of canvas.getAllByRole("button", { name: /^Show or hide details for / })) {
+      await userEvent.click(toggle);
+    }
     await expect(canvas.getByText("Issue WEB-14")).toBeInTheDocument();
     await expect(canvas.getByText("Needs recheck")).toBeInTheDocument();
     await expect(canvas.getByText("Showing 4 of 4 findings")).toBeInTheDocument();
@@ -208,6 +212,23 @@ export const FindingsError: Story = {
       { timeout: 15_000 },
     );
     await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  },
+};
+
+/** A long run of one check in one locale: rows stay one line each until opened. */
+export const ManyFindings: Story = {
+  parameters: {
+    msw: {
+      handlers: qaWorkspaceManyFindingsMswHandlers,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("nbsp0Key0")).toBeInTheDocument();
+    const toggle = canvas.getByRole("button", { name: "Show or hide details for nbsp1Key7" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getByRole("button", { name: "Show spaces" })).toBeInTheDocument();
   },
 };
 

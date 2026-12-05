@@ -279,7 +279,7 @@ export async function promoteInvitedPlaceholderUser(
     .from(schema.users)
     .where(
       and(
-        eq(schema.users.email, normalizedEmail),
+        sql`lower(${schema.users.email}) = ${normalizedEmail}`,
         like(schema.users.workosUserId, `${INVITED_WORKOS_USER_ID_PREFIX}%`),
       ),
     )
@@ -435,7 +435,7 @@ export async function removePendingOrganizationMembershipForInvite(
       workosUserId: schema.users.workosUserId,
     })
     .from(schema.users)
-    .where(eq(schema.users.email, normalizedEmail))
+    .where(sql`lower(${schema.users.email}) = ${normalizedEmail}`)
     .limit(1);
 
   if (!user) {

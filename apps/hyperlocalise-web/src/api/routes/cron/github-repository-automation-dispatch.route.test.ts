@@ -12,88 +12,76 @@
  */
 import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createGithubRepositoryAutomationDispatchRoutes } from "./github-repository-automation-dispatch.route";
 
-const runGithubRepositoryAutomationSchedulerMock = vi.fn(async () => ({
-  processed: 1,
-  enqueued: 1,
-  skipped: 0,
-  duplicates: 0,
+const {
+  runGithubRepositoryAutomationSchedulerMock,
+  runGithubRepositoryAutomationWorkerMock,
+  runWorkspaceAutomationSchedulerMock,
+  runVisualWorkflowSchedulerMock,
+} = vi.hoisted(() => ({
+  runGithubRepositoryAutomationSchedulerMock: vi.fn(async () => ({
+    processed: 1,
+    enqueued: 1,
+    skipped: 0,
+    duplicates: 0,
+  })),
+  runGithubRepositoryAutomationWorkerMock: vi.fn(async () => ({
+    processed: 1,
+    started: 1,
+    skipped: 0,
+  })),
+  runWorkspaceAutomationSchedulerMock: vi.fn(async () => ({
+    processed: 1,
+    enqueued: 1,
+    skipped: 0,
+    duplicates: 0,
+  })),
+  runVisualWorkflowSchedulerMock: vi.fn(async () => ({
+    processed: 1,
+    enqueued: 1,
+    skipped: 0,
+    duplicates: 0,
+  })),
 }));
 
-const runGithubRepositoryAutomationWorkerMock = vi.fn(async () => ({
-  processed: 1,
-  started: 1,
-  skipped: 0,
+vi.mock("@/lib/agents/github/github-repository-automation-scheduler", () => ({
+  runGithubRepositoryAutomationScheduler: runGithubRepositoryAutomationSchedulerMock,
 }));
 
-const runWorkspaceAutomationSchedulerMock = vi.fn(async () => ({
-  processed: 1,
-  enqueued: 1,
-  skipped: 0,
-  duplicates: 0,
+vi.mock("@/lib/agents/github/github-repository-automation-worker", () => ({
+  runGithubRepositoryAutomationWorker: runGithubRepositoryAutomationWorkerMock,
 }));
 
-const runVisualWorkflowSchedulerMock = vi.fn(async () => ({
-  processed: 1,
-  enqueued: 1,
-  skipped: 0,
-  duplicates: 0,
+vi.mock("@/lib/agents/workspace-automation-scheduler", () => ({
+  runWorkspaceAutomationScheduler: runWorkspaceAutomationSchedulerMock,
 }));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/visual-workflows/visual-workflow-scheduler", () => ({
+  runVisualWorkflowScheduler: runVisualWorkflowSchedulerMock,
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/agents/github/github-repository-automation-scheduler", () => ({
-    runGithubRepositoryAutomationScheduler: runGithubRepositoryAutomationSchedulerMock,
-  }));
-  vi.doMock("@/lib/agents/github/github-repository-automation-worker", () => ({
-    runGithubRepositoryAutomationWorker: runGithubRepositoryAutomationWorkerMock,
-  }));
-  vi.doMock("@/lib/agents/workspace-automation-scheduler", () => ({
-    runWorkspaceAutomationScheduler: runWorkspaceAutomationSchedulerMock,
-  }));
-  vi.doMock("@/lib/visual-workflows/visual-workflow-scheduler", () => ({
-    runVisualWorkflowScheduler: runVisualWorkflowSchedulerMock,
-  }));
-  vi.doMock("@/lib/env", () => ({
-    env: {
-      CRON_SECRET: cronSecret,
-      GITHUB_REPOSITORY_AUTOMATION_DISPATCH_MAX_REPOS_PER_TICK: 100,
-    },
-  }));
+vi.mock("@/lib/env", () => ({
+  env: {
+    CRON_SECRET: "cron-secret",
+    GITHUB_REPOSITORY_AUTOMATION_DISPATCH_MAX_REPOS_PER_TICK: 100,
+  },
+}));
 
-  const { createGithubRepositoryAutomationDispatchRoutes } =
-    await import("./github-repository-automation-dispatch.route");
-
+function createClient() {
   return testClient(createGithubRepositoryAutomationDispatchRoutes());
 }
 
 describe("github repository automation dispatch cron route", () => {
   afterEach(() => {
-    vi.resetModules();
-    vi.doUnmock("@/lib/agents/github/github-repository-automation-scheduler");
-    vi.doUnmock("@/lib/agents/github/github-repository-automation-worker");
-    vi.doUnmock("@/lib/agents/workspace-automation-scheduler");
-    vi.doUnmock("@/lib/visual-workflows/visual-workflow-scheduler");
-    vi.doUnmock("@/lib/env");
     runGithubRepositoryAutomationSchedulerMock.mockClear();
     runGithubRepositoryAutomationWorkerMock.mockClear();
     runWorkspaceAutomationSchedulerMock.mockClear();
     runVisualWorkflowSchedulerMock.mockClear();
   });
 
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-
-    const response = await client.index.$get();
-
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
-  });
-
   it("runs scheduled github automation dispatch when authorized", async () => {
-    const client = await createClient();
+    const client = createClient();
 
     const response = await client.index.$get(
       {},

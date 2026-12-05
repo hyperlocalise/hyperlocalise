@@ -323,7 +323,8 @@ export function ProjectFileDetailPanelView({
           onOpenChange={setImportDialogOpen}
           organizationSlug={organizationSlug}
           projectId={projectId}
-          sourcePath={sourcePath}
+          sourcePaths={[sourcePath]}
+          initialSourcePath={sourcePath}
           targetLocales={targetLocales}
           branch={branch}
         />

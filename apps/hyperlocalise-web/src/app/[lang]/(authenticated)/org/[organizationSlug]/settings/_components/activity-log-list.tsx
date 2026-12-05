@@ -93,8 +93,14 @@ const eventActions = {
   translation_memory_action_rejected: messages.translationMemoryActionRejectedAction,
   job_created: messages.jobCreatedAction,
   job_cancelled: messages.jobCancelledAction,
+  job_deleted: messages.jobDeletedAction,
   job_failed: messages.jobFailedAction,
   job_updated: messages.jobUpdatedAction,
+  job_retried: messages.jobRetriedAction,
+  job_completed: messages.jobCompletedAction,
+  job_opened: messages.jobOpenedAction,
+  job_claimed: messages.jobClaimedAction,
+  job_released: messages.jobReleasedAction,
   automation_created: messages.automationCreatedAction,
   automation_deleted: messages.automationDeletedAction,
   automation_run_started: messages.automationRunStartedAction,
@@ -129,6 +135,43 @@ const eventActions = {
   linked_domain_verified: messages.linkedDomainVerifiedAction,
   linked_domain_cancelled: messages.linkedDomainCancelledAction,
   linked_domain_markets_changed: messages.linkedDomainMarketsChangedAction,
+  webhook_endpoint_created: messages.webhookEndpointCreatedAction,
+  webhook_endpoint_updated: messages.webhookEndpointUpdatedAction,
+  webhook_endpoint_deleted: messages.webhookEndpointDeletedAction,
+  webhook_endpoint_secret_rotated: messages.webhookEndpointSecretRotatedAction,
+  cdn_destination_created: messages.cdnDestinationCreatedAction,
+  cdn_destination_updated: messages.cdnDestinationUpdatedAction,
+  cdn_destination_deleted: messages.cdnDestinationDeletedAction,
+  ota_distribution_created: messages.otaDistributionCreatedAction,
+  ota_distribution_updated: messages.otaDistributionUpdatedAction,
+  ota_distribution_released: messages.otaDistributionReleasedAction,
+  ota_distribution_rotated: messages.otaDistributionRotatedAction,
+  ota_distribution_revoked: messages.otaDistributionRevokedAction,
+  tms_agent_automation_updated: messages.tmsAgentAutomationUpdatedAction,
+  tms_agent_automation_removed: messages.tmsAgentAutomationRemovedAction,
+  team_created: messages.teamCreatedAction,
+  team_updated: messages.teamUpdatedAction,
+  team_deleted: messages.teamDeletedAction,
+  team_member_added: messages.teamMemberAddedAction,
+  team_member_removed: messages.teamMemberRemovedAction,
+  project_access_granted: messages.projectAccessGrantedAction,
+  project_access_updated: messages.projectAccessUpdatedAction,
+  project_access_revoked: messages.projectAccessRevokedAction,
+  dictionary_project_detached: messages.dictionaryProjectDetachedAction,
+  guideline_document_uploaded: messages.guidelineDocumentUploadedAction,
+  guideline_document_updated: messages.guidelineDocumentUpdatedAction,
+  guideline_document_deleted: messages.guidelineDocumentDeletedAction,
+  guideline_document_project_attached: messages.guidelineDocumentProjectAttachedAction,
+  guideline_document_project_detached: messages.guidelineDocumentProjectDetachedAction,
+  project_branch_created: messages.projectBranchCreatedAction,
+  project_branch_updated: messages.projectBranchUpdatedAction,
+  project_branch_deleted: messages.projectBranchDeletedAction,
+  project_branch_merged: messages.projectBranchMergedAction,
+  project_branch_synced: messages.projectBranchSyncedAction,
+  project_template_created: messages.projectTemplateCreatedAction,
+  project_template_updated: messages.projectTemplateUpdatedAction,
+  project_template_deleted: messages.projectTemplateDeletedAction,
+  linked_domain_project_changed: messages.linkedDomainProjectChangedAction,
 } satisfies Record<ImplementedActivityEventType, MessageDescriptor>;
 
 export const activityLogEventActions = eventActions;
@@ -302,7 +345,8 @@ function ActivityLogRow({
   const details = payloadEntries(item.payload);
   const targetLocale = payloadString(item.payload, "targetLocale");
   const modelId = payloadString(item.payload, "modelId");
-  const jobId = payloadString(item.payload, "jobId");
+  // A deleted job has no page left to open.
+  const jobId = item.eventType === "job_deleted" ? null : payloadString(item.payload, "jobId");
   const projectId = payloadString(item.payload, "projectId");
   const actionMessage =
     item.eventType === "string_segment_translation_updated" && item.payload.change === "added"

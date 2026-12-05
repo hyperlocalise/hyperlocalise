@@ -17,6 +17,12 @@ import type { SQL } from "drizzle-orm";
 
 const dbSelectMock = vi.fn();
 
+// The grant helpers read the full schema; these tests mock only part of it.
+vi.mock("@/lib/projects/access/project-grant-scope", () => ({
+  projectGrantVisibilitySql: vi.fn(() => ({})),
+  resolveProjectAccessLevel: vi.fn(async () => ({ kind: "full" })),
+}));
+
 vi.mock("@/lib/database/client", () => ({
   db: {
     select: dbSelectMock,

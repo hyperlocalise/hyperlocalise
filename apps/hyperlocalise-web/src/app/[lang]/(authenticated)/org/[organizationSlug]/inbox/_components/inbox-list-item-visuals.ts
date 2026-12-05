@@ -14,9 +14,13 @@
  */
 import {
   WarningIcon,
+  BriefcaseIcon,
+  CalendarIcon,
   ChatCircleIcon,
+  EyeIcon,
   ChatTextIcon,
   FlagIcon,
+  PlayIcon,
   EnvelopeIcon,
   SlackLogoIcon,
   CodeIcon,
@@ -141,6 +145,48 @@ export function getNotificationListItemVisual(
       return {
         typeIcon: WarningIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.qaScanFailedType),
+        badgeClassName: inboxBadgeIconAmber,
+      };
+    case "job_assigned":
+      return {
+        typeIcon: BriefcaseIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobAssignedType),
+        badgeClassName: inboxBadgeIconPrimary,
+      };
+    case "job_ready_for_review":
+      return {
+        typeIcon: EyeIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType),
+        badgeClassName: inboxBadgeIconGreen,
+      };
+    case "job_opened":
+      return {
+        typeIcon: PlayIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOpenedType),
+        badgeClassName: inboxBadgeIconBlue,
+      };
+    case "job_available":
+      return {
+        typeIcon: UsersIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobAvailableType),
+        badgeClassName: inboxBadgeIconPurple,
+      };
+    case "job_unclaimed":
+      return {
+        typeIcon: WarningIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType),
+        badgeClassName: inboxBadgeIconAmber,
+      };
+    case "job_due_soon":
+      return {
+        typeIcon: CalendarIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueSoonType),
+        badgeClassName: inboxBadgeIconAmber,
+      };
+    case "job_overdue":
+      return {
+        typeIcon: CalendarIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOverdueType),
         badgeClassName: inboxBadgeIconAmber,
       };
     default:

@@ -17,6 +17,7 @@ import { canAccessProject } from "@/api/auth/team-access";
 import { isInVendorTeam, vendorHomePath } from "@/api/auth/vendor-access";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { findOwnedFileTask } from "@/lib/projects/jobs/task-access";
+import { findAvailableTask } from "@/lib/projects/jobs/task-audience";
 import { findManagedTeamTask } from "@/lib/projects/jobs/team-task";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
@@ -43,8 +44,8 @@ async function ProjectJobDetailPageLoader({
 }) {
   const { organizationSlug, projectId: rawProjectId, jobId } = await params;
   const projectId = normalizeProjectId(rawProjectId);
-  // Open to vendors (`vendor-access.ts`), for an open or waiting task they own, or one given to a
-  // vendor team they manage.
+  // Open to vendors (`vendor-access.ts`), for an open or waiting task they own, one given to a
+  // vendor team they manage, or one they may claim.
   const auth = await requireAppAuthContext({ organizationSlug, allowVendor: true });
   const isVendor = isInVendorTeam(auth);
   // A person is here through the project's team, as before, or only through a task they own:
@@ -55,10 +56,15 @@ async function ProjectJobDetailPageLoader({
   let taskOwnerOnly = false;
   // A vendor team's manager hands the team's tasks out from here (`team-task.ts`).
   let canHandOutTask = false;
-  if (
-    isVendor ||
-    (!parseProviderProjectId(projectId) && !(await canAccessProject(auth, projectId)))
-  ) {
+  const isNativeProject = !parseProviderProjectId(projectId);
+  const hasTeamAccess = !isNativeProject || (await canAccessProject(auth, projectId));
+  // Through project access grants only: they see the job, and change it from the editor, where
+  // their grants' languages hold (`lib/projects/access/project-grant-scope.ts`).
+  const grantOnly =
+    !isVendor &&
+    !hasTeamAccess &&
+    Boolean(await canAccessProject(auth, projectId, { includeGrants: true }));
+  if (isVendor || (!hasTeamAccess && !grantOnly)) {
     const task = await findOwnedFileTask({
       organizationId: auth.organization.localOrganizationId,
       userId: auth.user.localUserId,
@@ -72,16 +78,29 @@ async function ProjectJobDetailPageLoader({
           jobId,
         })
       : null;
+    // An unclaimed task they may claim (`task-audience.ts`): its page, to claim it.
+    const availableTask = task
+      ? null
+      : await findAvailableTask({
+          organizationId: auth.organization.localOrganizationId,
+          userId: auth.user.localUserId,
+          jobId,
+        });
     canHandOutTask = Boolean(teamTask && teamTask.projectId === projectId);
-    taskOwnerOnly = Boolean(task && task.projectId === projectId) || canHandOutTask;
+    taskOwnerOnly =
+      Boolean(task && task.projectId === projectId) ||
+      Boolean(availableTask && availableTask.projectId === projectId) ||
+      canHandOutTask;
     if (isVendor && !taskOwnerOnly) {
       redirect(vendorHomePath(organizationSlug));
     }
   }
   const mayWorkOnJobs = hasCapability(auth.membership.role, "jobs:write");
-  const canEditJobFields = mayWorkOnJobs && !taskOwnerOnly;
-  // A vendor finishes only their own tasks, whatever their role.
-  const canMarkAnyTaskDone = !isVendor && hasCapability(auth.membership.role, "reviews:approve");
+  const canEditJobFields = mayWorkOnJobs && !taskOwnerOnly && !grantOnly;
+  // A vendor finishes only their own tasks, whatever their role. So does someone reaching the
+  // project through grants only: the job routes are the owning team's.
+  const canMarkAnyTaskDone =
+    !isVendor && !grantOnly && hasCapability(auth.membership.role, "reviews:approve");
   const canEditSharedCredentialProviderJobFields = isWorkspaceOperatorRole(auth.membership.role);
 
   return (

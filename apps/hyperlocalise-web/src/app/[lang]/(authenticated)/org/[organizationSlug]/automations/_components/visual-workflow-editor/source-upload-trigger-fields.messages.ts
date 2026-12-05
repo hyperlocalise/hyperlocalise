@@ -42,8 +42,8 @@ export const sourceUploadTriggerFieldsMessages = defineMessages({
   },
   globHint: {
     defaultMessage:
-      "* matches within a folder, ** across folders, and '{a,b}' either one. A pattern without a / matches the file name in any folder.",
-    id: "GTuqE3OpBf",
+      "* matches within a folder, ** across folders, and '{a,b}' either one. A pattern without a / matches the file name in any folder; start with / to match only at the top level.",
+    id: "hWq1RM2jda",
     description: "How glob patterns work, under the Source upload path filter",
   },
   regexHint: {
@@ -127,5 +127,43 @@ export const sourceUploadTriggerFieldsMessages = defineMessages({
     defaultMessage: "Skipped: no pattern matches",
     id: "KnE38OJSY5",
     description: "Result when the tried path matches none of the Source upload patterns",
+  },
+  browseFiles: {
+    defaultMessage: "Browse files",
+    id: "R/9R5b/ZZ2",
+    description:
+      "Button that opens a picker to check files and folders for the Source upload filter",
+  },
+  matchPickProject: {
+    defaultMessage: "Choose a project to see which of its files match.",
+    id: "HibnIUGWYj",
+    description: "Shown under the Source upload filter while the trigger watches every project",
+  },
+  matchLoading: {
+    defaultMessage: "Checking the project's files…",
+    id: "80LemXlMHP",
+    description: "Shown while the Source upload filter counts matching files",
+  },
+  matchCount: {
+    defaultMessage:
+      "{matched, plural, one {# of {total, number} files} other {# of {total, number} files}} in {project} match",
+    id: "ptWDUYiyZU",
+    description: "How many of the project's files the Source upload filter matches",
+  },
+  matchCountTruncated: {
+    defaultMessage:
+      "{matched, plural, one {# of the first {total, number} files} other {# of the first {total, number} files}} in {project} match",
+    id: "nC/gHPFqfP",
+    description: "How many files match when only the first files of a large project were checked",
+  },
+  matchMore: {
+    defaultMessage: "{count, plural, one {and # more} other {and # more}}",
+    id: "AAaxWU5Uk9",
+    description: "After a few matching file paths: how many more match",
+  },
+  matchNone: {
+    defaultMessage: "No current file matches. Files uploaded later can still match.",
+    id: "5tLKbi96uA",
+    description: "Shown when the Source upload filter matches none of the project's files",
   },
 });

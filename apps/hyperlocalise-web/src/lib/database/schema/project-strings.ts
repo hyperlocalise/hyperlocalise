@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -65,6 +66,11 @@ export const projectTranslationKeys = pgTable(
     context: text("context"),
     type: text("type"),
     maxLength: integer("max_length"),
+    /**
+     * Words in the source text, as go-svc counts them for progress. Null until counted; a trigger
+     * clears it when the source text changes, and progress reads fill it again.
+     */
+    sourceWordCount: integer("source_word_count"),
     /** Free labels such as a feature or request name; letters, digits, `_` and `-`. */
     tags: text("tags")
       .array()
@@ -106,6 +112,16 @@ export const projectTranslationKeys = pgTable(
     index("idx_project_translation_keys_project_branch").on(table.projectId, table.branchName),
     index("idx_project_translation_keys_file").on(table.repositorySourceFileId),
     index("idx_project_translation_keys_tags").using("gin", table.tags),
+    // Editor search: key, source text and context joined by a unit separator. Queries must use the
+    // same expression (project-translation-service, go-svc editor-cat-queue).
+    index("idx_project_translation_keys_search_trgm").using(
+      "gin",
+      table.projectId,
+      sql`normalize(${table.key} || chr(31) || ${table.sourceText} || chr(31) || coalesce(${table.context}, ''), NFC) gin_trgm_ops`,
+    ),
+    index("idx_project_translation_keys_source_file_version")
+      .on(table.sourceFileVersionId)
+      .where(sql`${table.sourceFileVersionId} is not null`),
   ],
 );
 
@@ -150,6 +166,16 @@ export const projectTranslations = pgTable(
     uniqueIndex("project_translations_key_locale").on(table.translationKeyId, table.targetLocale),
     index("idx_project_translations_org_project").on(table.organizationId, table.projectId),
     index("idx_project_translations_status").on(table.projectId, table.status),
+    // Editor search of the active locale's translations.
+    index("idx_project_translations_text_trgm").using(
+      "gin",
+      table.projectId,
+      table.targetLocale,
+      sql`normalize(${table.text}, NFC) gin_trgm_ops`,
+    ),
+    index("idx_project_translations_source_job")
+      .on(table.sourceJobId)
+      .where(sql`${table.sourceJobId} is not null`),
   ],
 );
 
@@ -201,6 +227,15 @@ export const projectTranslationRevisions = pgTable(
       table.projectId,
       table.operationId,
     ),
+    // Foreign keys that cascade or set null when a key, project, job or revision is deleted.
+    index("idx_project_translation_revisions_translation_key").on(table.translationKeyId),
+    index("idx_project_translation_revisions_project").on(table.projectId),
+    index("idx_project_translation_revisions_source_job")
+      .on(table.sourceJobId)
+      .where(sql`${table.sourceJobId} is not null`),
+    index("idx_project_translation_revisions_restored_from")
+      .on(table.restoredFromRevisionId)
+      .where(sql`${table.restoredFromRevisionId} is not null`),
   ],
 );
 
@@ -228,6 +263,17 @@ export const projectTranslationComments = pgTable(
     authorUserId: uuid("author_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    // Replies point at the root comment of their thread. Threads are one level deep.
+    parentId: uuid("parent_id"),
+    mentionedUserIds: jsonb("mentioned_user_ids")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    // Set on a root comment when its thread is resolved; replies never carry it.
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedByUserId: uuid("resolved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -240,5 +286,12 @@ export const projectTranslationComments = pgTable(
       table.translationKeyId,
       table.targetLocale,
     ),
+    index("idx_project_translation_comments_project").on(table.projectId),
+    index("idx_project_translation_comments_parent").on(table.parentId),
+    foreignKey({
+      columns: [table.parentId],
+      foreignColumns: [table.id],
+      name: "project_translation_comments_parent_id_fk",
+    }).onDelete("cascade"),
   ],
 );

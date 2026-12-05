@@ -657,6 +657,8 @@ async function loadKeySnapshots(
     return [];
   }
 
+  // Joined on the branch's keys rather than passing every key id: a large branch would exceed the
+  // bind parameter limit, and the join reads translations through their key index.
   const translations = await database
     .select({
       translationKeyId: schema.projectTranslations.translationKeyId,
@@ -665,10 +667,14 @@ async function loadKeySnapshots(
       status: schema.projectTranslations.status,
     })
     .from(schema.projectTranslations)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.projectTranslations.translationKeyId),
+    )
     .where(
-      inArray(
-        schema.projectTranslations.translationKeyId,
-        keys.map((key) => key.id),
+      and(
+        eq(schema.projectTranslationKeys.projectId, projectId),
+        eq(schema.projectTranslationKeys.branchName, branchName),
       ),
     );
 
@@ -1050,6 +1056,9 @@ async function applyBranchChanges(
     );
   const fileIdByPath = new Map(files.map((file) => [file.sourcePath, file.id]));
 
+  // Files are created first (few per merge); the keys and translations are then written in batches,
+  // not one statement per key and locale, so a large merge does not hold its locks for long.
+  const pending = new Map<string, { snapshot: KeySnapshot; fileId: string | null }>();
   for (const change of accepted) {
     const snapshot = sourceByIdentity.get(keyIdentity(change));
     if (!snapshot) {
@@ -1130,26 +1139,54 @@ async function applyBranchChanges(
       }
     }
 
-    const [existing] = await tx
-      .select({ id: schema.projectTranslationKeys.id })
+    pending.set(targetKeyIdentity(fileId, snapshot.key), { snapshot, fileId });
+  }
+  if (pending.size === 0) {
+    return;
+  }
+
+  const keyIdByIdentity = new Map<string, string>();
+  const pendingKeys = [...new Set([...pending.values()].map((entry) => entry.snapshot.key))];
+  for (const keys of chunkItems(pendingKeys, BRANCH_MERGE_WRITE_BATCH_SIZE)) {
+    const existing = await tx
+      .select({
+        id: schema.projectTranslationKeys.id,
+        key: schema.projectTranslationKeys.key,
+        repositorySourceFileId: schema.projectTranslationKeys.repositorySourceFileId,
+      })
       .from(schema.projectTranslationKeys)
       .where(
         and(
           eq(schema.projectTranslationKeys.projectId, input.projectId),
           eq(schema.projectTranslationKeys.branchName, input.targetBranchName),
-          eq(schema.projectTranslationKeys.key, snapshot.key),
-          fileId
-            ? eq(schema.projectTranslationKeys.repositorySourceFileId, fileId)
-            : isNull(schema.projectTranslationKeys.repositorySourceFileId),
+          inArray(schema.projectTranslationKeys.key, keys),
         ),
-      )
-      .limit(1);
+      );
+    for (const row of existing) {
+      const identity = targetKeyIdentity(row.repositorySourceFileId, row.key);
+      // The first match wins, as the single-row lookup this replaces did.
+      if (!keyIdByIdentity.has(identity)) {
+        keyIdByIdentity.set(identity, row.id);
+      }
+    }
+  }
 
-    let keyId = existing?.id;
-    if (!keyId) {
-      const [created] = await tx
-        .insert(schema.projectTranslationKeys)
-        .values({
+  const toInsert: Array<{ identity: string; snapshot: KeySnapshot; fileId: string | null }> = [];
+  const toUpdate: Array<{ id: string; snapshot: KeySnapshot }> = [];
+  for (const [identity, entry] of pending) {
+    const id = keyIdByIdentity.get(identity);
+    if (id) {
+      toUpdate.push({ id, snapshot: entry.snapshot });
+    } else {
+      toInsert.push({ identity, ...entry });
+    }
+  }
+
+  for (const batch of chunkItems(toInsert, BRANCH_MERGE_WRITE_BATCH_SIZE)) {
+    const created = await tx
+      .insert(schema.projectTranslationKeys)
+      .values(
+        batch.map(({ snapshot, fileId }) => ({
           organizationId: input.organizationId,
           projectId: input.projectId,
           repositorySourceFileId: fileId,
@@ -1162,52 +1199,94 @@ async function applyBranchChanges(
           maxLength: snapshot.maxLength,
           tags: snapshot.tags,
           isHidden: snapshot.isHidden,
-        })
-        .returning({ id: schema.projectTranslationKeys.id });
-      keyId = created?.id;
-    } else {
-      await tx
-        .update(schema.projectTranslationKeys)
-        .set({
-          sourceText: snapshot.sourceText,
-          normalizedSourceText: normalizeTranslationMemorySourceText(snapshot.sourceText),
-          context: snapshot.context,
-          type: snapshot.type,
-          maxLength: snapshot.maxLength,
-          tags: snapshot.tags,
-          isHidden: snapshot.isHidden,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.projectTranslationKeys.id, keyId));
+        })),
+      )
+      .returning({
+        id: schema.projectTranslationKeys.id,
+        key: schema.projectTranslationKeys.key,
+        repositorySourceFileId: schema.projectTranslationKeys.repositorySourceFileId,
+      });
+    for (const row of created) {
+      keyIdByIdentity.set(targetKeyIdentity(row.repositorySourceFileId, row.key), row.id);
     }
+  }
+
+  for (const batch of chunkItems(toUpdate, BRANCH_MERGE_WRITE_BATCH_SIZE)) {
+    const rows = batch.map(({ id, snapshot }) => ({
+      id,
+      source_text: snapshot.sourceText,
+      normalized_source_text: normalizeTranslationMemorySourceText(snapshot.sourceText),
+      context: snapshot.context,
+      type: snapshot.type,
+      max_length: snapshot.maxLength,
+      tags: snapshot.tags,
+      is_hidden: snapshot.isHidden,
+    }));
+    await tx.execute(sql`
+      update ${schema.projectTranslationKeys} k
+      set source_text = v.source_text,
+        normalized_source_text = v.normalized_source_text,
+        context = v.context,
+        type = v.type,
+        max_length = v.max_length,
+        tags = v.tags,
+        is_hidden = v.is_hidden,
+        updated_at = now()
+      from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as v(
+        id uuid, source_text text, normalized_source_text text, context text, type text,
+        max_length integer, tags text[], is_hidden boolean
+      )
+      where k.id = v.id
+    `);
+  }
+
+  // One row per key and locale: a statement cannot upsert the same row twice.
+  const translationRows = new Map<string, typeof schema.projectTranslations.$inferInsert>();
+  for (const [identity, { snapshot }] of pending) {
+    const keyId = keyIdByIdentity.get(identity);
     if (!keyId) {
       continue;
     }
-
     for (const translation of snapshot.translations) {
-      await tx
-        .insert(schema.projectTranslations)
-        .values({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          translationKeyId: keyId,
-          targetLocale: translation.locale,
-          text: translation.text,
-          status:
-            translation.status as (typeof schema.projectTranslationStatusEnum.enumValues)[number],
-        })
-        .onConflictDoUpdate({
-          target: [
-            schema.projectTranslations.translationKeyId,
-            schema.projectTranslations.targetLocale,
-          ],
-          set: {
-            text: translation.text,
-            status:
-              translation.status as (typeof schema.projectTranslationStatusEnum.enumValues)[number],
-            updatedAt: new Date(),
-          },
-        });
+      translationRows.set(`${keyId}:${translation.locale}`, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        translationKeyId: keyId,
+        targetLocale: translation.locale,
+        text: translation.text,
+        status:
+          translation.status as (typeof schema.projectTranslationStatusEnum.enumValues)[number],
+      });
     }
   }
+  for (const batch of chunkItems([...translationRows.values()], BRANCH_MERGE_WRITE_BATCH_SIZE)) {
+    await tx
+      .insert(schema.projectTranslations)
+      .values(batch)
+      .onConflictDoUpdate({
+        target: [
+          schema.projectTranslations.translationKeyId,
+          schema.projectTranslations.targetLocale,
+        ],
+        set: {
+          text: sql`excluded.text`,
+          status: sql`excluded.status`,
+          updatedAt: new Date(),
+        },
+      });
+  }
+}
+
+const BRANCH_MERGE_WRITE_BATCH_SIZE = 500;
+
+function targetKeyIdentity(fileId: string | null, key: string) {
+  return `${fileId ?? ""}::${key}`;
+}
+
+function chunkItems<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
 }

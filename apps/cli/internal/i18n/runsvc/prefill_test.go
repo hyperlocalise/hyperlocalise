@@ -3,6 +3,8 @@ package runsvc
 import (
 	"strings"
 	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 )
 
 func TestApplyPrefilledEntriesFlatRequiresTargetPath(t *testing.T) {
@@ -95,5 +97,50 @@ func TestApplyPrefilledEntriesFlatStillWorks(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(warnings, "\n"), "prefilled_entries_reused target=out-fr.json count=1") {
 		t.Fatalf("expected flat reuse warning, got %v", warnings)
+	}
+}
+
+func TestApplyPrefilledEntriesTranslatesBrokenMarkdownPrefillsInstead(t *testing.T) {
+	t.Parallel()
+	source := "Open [docs](https://example.com) now.\n\nSecond paragraph here.\n"
+	parsed, err := translationfileparser.MarkdownParser{}.Parse([]byte(source))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	const linkKey, plainKey = "md.Paragraph[0]/line[0]", "md.Paragraph[1]/line[0]"
+	task := func(key string) Task {
+		return Task{TargetPath: "out-fr.md", TargetLocale: "fr", EntryKey: key, SourcePath: "in.md", SourceLocale: "en", SourceText: parsed[key]}
+	}
+	tasks := []Task{
+		task(linkKey),
+		task(plainKey),
+		{TargetPath: "out-fr.json", TargetLocale: "fr", EntryKey: "hello", SourcePath: "in.json", SourceLocale: "en", SourceText: "Hello"},
+	}
+	staged := map[string]stagedOutput{}
+	filtered, reused, warnings, err := applyPrefilledEntries(tasks, staged, nil, map[string]map[string]string{
+		"fr": {
+			// The link's placeholders are gone, as machine translation can leave them.
+			linkKey:  "Ouvrir maintenant.",
+			plainKey: "Deuxième paragraphe.",
+			"hello":  "Bonjour",
+		},
+	}, "")
+	if err != nil {
+		t.Fatalf("applyPrefilledEntries: %v", err)
+	}
+	if reused != 2 {
+		t.Fatalf("expected 2 reused entries, got %d", reused)
+	}
+	if len(filtered) != 1 || filtered[0].EntryKey != linkKey {
+		t.Fatalf("expected only the broken markdown entry left to translate, got %+v", filtered)
+	}
+	if _, ok := staged["out-fr.md"].entries[linkKey]; ok {
+		t.Fatalf("did not expect the broken prefill to be staged, got %+v", staged["out-fr.md"].entries)
+	}
+	if staged["out-fr.md"].entries[plainKey] != "Deuxième paragraphe." || staged["out-fr.json"].entries["hello"] != "Bonjour" {
+		t.Fatalf("expected the valid prefills staged, got %+v", staged)
+	}
+	if !strings.Contains(strings.Join(warnings, "\n"), "prefilled_entries_rejected_by_locale count=1") {
+		t.Fatalf("expected rejected warning, got %v", warnings)
 	}
 }

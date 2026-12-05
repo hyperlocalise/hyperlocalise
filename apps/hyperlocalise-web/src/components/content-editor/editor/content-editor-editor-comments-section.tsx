@@ -12,9 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ChatTextIcon } from "@phosphor-icons/react";
+import { ArrowBendUpLeftIcon, ChatTextIcon, CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { toast } from "sonner";
+
+import {
+  extractMentionIdsFromMarkdown,
+  MarkdownPreview,
+} from "@/components/markdown-editor/markdown-editor";
 
 import {
   IssueTypePicker,
@@ -27,6 +33,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
+import { ContentEditorCommentMentionComposer } from "@/components/content-editor/editor/content-editor-comment-mention-composer";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import {
+  useContentEditorCommentThreads,
+  type ContentEditorCommentThreads,
+} from "@/components/content-editor/editor/content-editor-comment-threads-context";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -168,6 +180,210 @@ function ContentEditorEditorCommentsList({
   );
 }
 
+type CommentThread = {
+  root: ContentEditorSegmentComment;
+  replies: ContentEditorSegmentComment[];
+};
+
+/** Root comments in order, each with its replies. A reply whose root is missing stands alone. */
+export function groupCommentThreads(comments: ContentEditorSegmentComment[]): CommentThread[] {
+  const ids = new Set(comments.map((comment) => comment.id));
+  const repliesByParent = new Map<string, ContentEditorSegmentComment[]>();
+  const threads: CommentThread[] = [];
+  for (const comment of comments) {
+    if (comment.parentId && ids.has(comment.parentId)) {
+      const replies = repliesByParent.get(comment.parentId) ?? [];
+      replies.push(comment);
+      repliesByParent.set(comment.parentId, replies);
+    } else {
+      threads.push({ root: comment, replies: [] });
+    }
+  }
+  for (const thread of threads) {
+    thread.replies = repliesByParent.get(thread.root.id) ?? [];
+  }
+  return threads;
+}
+
+function ThreadCommentBody({
+  comment,
+  intl,
+}: {
+  comment: ContentEditorSegmentComment;
+  intl: IntlShape;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
+        {comment.author ? (
+          <span className="font-medium text-foreground">{comment.author}</span>
+        ) : null}
+        {comment.createdAt ? <span>{formatCommentTimestamp(intl, comment.createdAt)}</span> : null}
+      </div>
+      <MarkdownPreview
+        value={comment.text}
+        chrome="minimal"
+        className="border-0 bg-transparent p-0 text-sm leading-relaxed"
+      />
+    </div>
+  );
+}
+
+function ContentEditorCommentThreadItem({
+  thread,
+  segmentId,
+  threads,
+  intl,
+  canAddComment,
+  isBusy,
+  isResolvingComment,
+  resolvingCommentId,
+  onAddComment,
+  onResolveComment,
+}: {
+  thread: CommentThread;
+  segmentId: string;
+  threads: ContentEditorCommentThreads;
+  intl: IntlShape;
+  canAddComment: boolean;
+  isBusy: boolean;
+  isResolvingComment: boolean;
+  resolvingCommentId: string | null;
+  onAddComment?: (input: ContentEditorSegmentCommentInput) => void | Promise<void>;
+  onResolveComment?: (commentId: string) => void | Promise<void>;
+}) {
+  const { root, replies } = thread;
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyDraft, setReplyDraft] = useState("");
+  const [replyKey, setReplyKey] = useState(0);
+  const [isSendingReply, setIsSendingReply] = useState(false);
+  const [isReopening, setIsReopening] = useState(false);
+  const isThreadRoot = root.type === "comment" && !root.parentId;
+  const isResolved = Boolean(root.resolvedAt);
+  const resolvingThis = isResolvingComment && resolvingCommentId === root.id;
+
+  async function sendReply() {
+    const text = replyDraft.trim();
+    if (!text || !onAddComment || isSendingReply) {
+      return;
+    }
+    setIsSendingReply(true);
+    try {
+      await onAddComment({
+        text,
+        parentCommentId: root.id,
+        mentionedUserIds: extractMentionIdsFromMarkdown(text).mentionedUserIds,
+      });
+      setReplyDraft("");
+      setReplyKey((key) => key + 1);
+      setReplyOpen(false);
+    } finally {
+      setIsSendingReply(false);
+    }
+  }
+
+  async function reopen() {
+    setIsReopening(true);
+    try {
+      await threads.onReopenComment(segmentId, root.id);
+    } catch {
+      toast.error(intl.formatMessage(threadMessages.reopenFailed));
+    } finally {
+      setIsReopening(false);
+    }
+  }
+
+  return (
+    <li
+      className={
+        isResolved
+          ? "space-y-3 rounded-lg border border-border bg-background p-3 opacity-70"
+          : "space-y-3 rounded-lg border border-border bg-background p-3"
+      }
+    >
+      {isResolved ? (
+        <Badge variant="outline" className="gap-1">
+          <CheckIcon className="size-3" />
+          {root.resolvedBy
+            ? intl.formatMessage(threadMessages.resolvedBy, { name: root.resolvedBy })
+            : intl.formatMessage(threadMessages.resolved)}
+        </Badge>
+      ) : null}
+      <ThreadCommentBody comment={root} intl={intl} />
+      {replies.length > 0 ? (
+        <ul className="space-y-3 border-l border-border pl-3">
+          {replies.map((reply) => (
+            <li key={reply.id}>
+              <ThreadCommentBody comment={reply} intl={intl} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {replyOpen ? (
+        <div className="space-y-2">
+          <ContentEditorCommentMentionComposer
+            key={replyKey}
+            organizationSlug={threads.organizationSlug}
+            projectId={threads.projectId}
+            value={replyDraft}
+            onChange={setReplyDraft}
+            placeholder={intl.formatMessage(threadMessages.replyPlaceholder)}
+            disabled={isSendingReply}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setReplyOpen(false)}
+              disabled={isSendingReply}
+            >
+              <FormattedMessage {...threadMessages.cancel} />
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => void sendReply()}
+              disabled={!replyDraft.trim() || isSendingReply}
+            >
+              {isSendingReply ? <Spinner className="size-4" /> : null}
+              <FormattedMessage {...threadMessages.sendReply} />
+            </Button>
+          </div>
+        </div>
+      ) : isThreadRoot && canAddComment && (threads.canResolve || !isResolved) ? (
+        <div className="flex justify-end gap-1">
+          {!isResolved && onAddComment ? (
+            <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
+              <ArrowBendUpLeftIcon className="size-4" />
+              <FormattedMessage {...threadMessages.reply} />
+            </Button>
+          ) : null}
+          {!threads.canResolve ? null : isResolved ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void reopen()}
+              disabled={isBusy || isReopening}
+            >
+              {isReopening ? <Spinner className="size-4" /> : null}
+              <FormattedMessage {...threadMessages.reopen} />
+            </Button>
+          ) : onResolveComment ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void onResolveComment(root.id)}
+              disabled={isBusy || isResolvingComment}
+            >
+              {resolvingThis ? <Spinner className="size-4" /> : <CheckIcon className="size-4" />}
+              <FormattedMessage {...threadMessages.resolve} />
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
 export function ContentEditorEditorCommentsSection({
   segment,
   isLoading,
@@ -196,7 +412,10 @@ export function ContentEditorEditorCommentsSection({
   variant?: "default" | "inspector";
 }) {
   const intl = useIntl();
+  const threads = useContentEditorCommentThreads();
   const segmentComments = segment.comments ?? [];
+  // Bumped after posting so the rich-text composer starts empty again.
+  const [composerKey, setComposerKey] = useState(0);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentInputTypes, setCommentInputTypes] = useState<
     Record<string, ContentEditorSegmentCommentType>
@@ -222,15 +441,18 @@ export function ContentEditorEditorCommentsSection({
       return;
     }
 
+    const isIssue = supportsIssueComments && commentInputType === "issue";
     const input: ContentEditorSegmentCommentInput = {
       text: trimmedCommentDraft,
-      ...(supportsIssueComments && commentInputType === "issue"
-        ? { type: "issue" as const, issueType }
+      ...(isIssue ? { type: "issue" as const, issueType } : {}),
+      ...(threads && !isIssue
+        ? { mentionedUserIds: extractMentionIdsFromMarkdown(trimmedCommentDraft).mentionedUserIds }
         : {}),
     };
 
     await onAddComment(input);
     handleCommentDraftChange("");
+    setComposerKey((key) => key + 1);
   }
 
   function handleCommentInputTypeChange(value: string) {
@@ -261,26 +483,74 @@ export function ContentEditorEditorCommentsSection({
           </span>
         )}
       </div>
-      <ContentEditorEditorCommentsList
-        comments={segmentComments}
-        isLoading={isLoading}
-        intl={intl}
-        isResolvingComment={isResolvingComment}
-        isPostingComment={isPostingComment}
-        resolvingCommentId={resolvingCommentId}
-        onResolveComment={onResolveComment}
-      />
-      <div className="relative">
-        <Textarea
-          value={commentDraft}
-          onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
-          className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 text-sm leading-relaxed text-foreground placeholder:text-subtle-foreground"
-          placeholder={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
-          disabled={!canAddComment || isPostingComment || isResolvingComment}
-          data-cat-comment-input="true"
+      {threads && !isLoading && segmentComments.length > 0 ? (
+        <ul className="space-y-3">
+          {groupCommentThreads(segmentComments).map((thread) =>
+            thread.root.type === "issue" ? (
+              <ContentEditorEditorCommentItem
+                key={thread.root.id}
+                comment={thread.root}
+                intl={intl}
+                isResolvingComment={isResolvingComment}
+                isPostingComment={isPostingComment}
+                resolvingCommentId={resolvingCommentId}
+                onResolveComment={threads.canResolve ? onResolveComment : undefined}
+              />
+            ) : (
+              <ContentEditorCommentThreadItem
+                key={thread.root.id}
+                thread={thread}
+                segmentId={segment.id}
+                threads={threads}
+                intl={intl}
+                canAddComment={canAddComment}
+                isBusy={isPostingComment || isResolvingComment}
+                isResolvingComment={isResolvingComment}
+                resolvingCommentId={resolvingCommentId}
+                onAddComment={onAddComment}
+                onResolveComment={onResolveComment}
+              />
+            ),
+          )}
+        </ul>
+      ) : (
+        <ContentEditorEditorCommentsList
+          comments={segmentComments}
+          isLoading={isLoading}
+          intl={intl}
+          isResolvingComment={isResolvingComment}
+          isPostingComment={isPostingComment}
+          resolvingCommentId={resolvingCommentId}
+          onResolveComment={onResolveComment}
         />
-        {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
-      </div>
+      )}
+      {threads && commentInputType === "comment" ? (
+        <div className="relative">
+          <ContentEditorCommentMentionComposer
+            key={`${segment.id}:${composerKey}`}
+            organizationSlug={threads.organizationSlug}
+            projectId={threads.projectId}
+            value={commentDraft}
+            onChange={handleCommentDraftChange}
+            placeholder={intl.formatMessage(threadMessages.commentPlaceholder)}
+            disabled={!canAddComment || isPostingComment || isResolvingComment}
+            focusTarget
+          />
+          {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
+        </div>
+      ) : (
+        <div className="relative">
+          <Textarea
+            value={commentDraft}
+            onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
+            className="min-h-20 resize-y rounded-lg border-border bg-background px-3 py-3 text-sm leading-relaxed text-foreground placeholder:text-subtle-foreground"
+            placeholder={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
+            disabled={!canAddComment || isPostingComment || isResolvingComment}
+            data-cat-comment-input="true"
+          />
+          {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
+        </div>
+      )}
       {supportsIssueComments ? (
         <div className="flex flex-wrap items-center gap-3">
           <Tabs value={commentInputType} onValueChange={handleCommentInputTypeChange}>

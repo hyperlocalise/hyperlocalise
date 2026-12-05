@@ -20,6 +20,9 @@ import {
   type DeliverDueWebhooksResult,
   type WebhookSender,
 } from "@/lib/outbound-webhooks/webhook-deliveries";
+import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { reassignReleasedTask } from "@/lib/projects/jobs/auto-assign-task";
+import { notifyForJobChangeEvent } from "@/lib/projects/jobs/job-notifications";
 import { openWaitingTasks } from "@/lib/projects/jobs/waiting-task";
 import {
   dispatchVisualWorkflowsForJobChange,
@@ -51,6 +54,7 @@ function toRecord(row: JobChangeEventRow): JobChangeEventRecord {
     fromStatus: row.fromStatus,
     toStatus: row.toStatus,
     assigneeType: row.assigneeType,
+    actorUserId: row.actorUserId,
     occurredAt: row.occurredAt,
   };
 }
@@ -98,6 +102,19 @@ async function markDispatched(eventId: string, now: Date, abandoned = false) {
     .where(eq(schema.jobChangeEvents.id, eventId));
 }
 
+/** A change after which an `auto` task may be open with nobody on it. */
+function mayLeaveAutoTaskOpen(event: JobChangeEventRecord): boolean {
+  switch (event.type) {
+    case "job.created":
+    case "job.assignee_changed":
+      return event.toStatus === "waiting_for_review" && event.assigneeType === null;
+    case "job.status_changed":
+      return event.toStatus === "waiting_for_review";
+    default:
+      return false;
+  }
+}
+
 export type DispatchJobChangeEventsResult = {
   claimed: number;
   dispatched: number;
@@ -105,6 +122,8 @@ export type DispatchJobChangeEventsResult = {
   abandoned: number;
   workflowRuns: number;
   webhookDeliveries: number;
+  /** Inbox notifications raised for assignees (assigned, ready for review). */
+  notifications: number;
 };
 
 /** Fans claimed job changes out to matching visual workflows and outbound webhook endpoints. */
@@ -115,6 +134,7 @@ export async function dispatchJobChangeEvents(input?: {
   /** Only this workspace's events, for replays and tests; every workspace when unset. */
   organizationId?: string;
   enqueueWebhooks?: typeof enqueueWebhookDeliveriesForEvent;
+  notifyPeople?: typeof notifyForJobChangeEvent;
 }): Promise<DispatchJobChangeEventsResult> {
   const now = input?.now ?? new Date();
   const rows = await claimJobChangeEvents(input?.limit ?? 200, now, input?.organizationId);
@@ -125,8 +145,12 @@ export async function dispatchJobChangeEvents(input?: {
     abandoned: 0,
     workflowRuns: 0,
     webhookDeliveries: 0,
+    notifications: 0,
   };
   const workflowCache: ActiveVisualWorkflowCache = new Map();
+  // Emailed in one batch after the loop, so a burst of assignments does not render and queue
+  // emails one event at a time inside the tick.
+  const notificationIds: string[] = [];
 
   for (const row of rows) {
     const event = toRecord(row);
@@ -142,6 +166,38 @@ export async function dispatchJobChangeEvents(input?: {
         now,
       });
       result.workflowRuns += runs.filter((run) => run.outcome === "enqueued").length;
+      // A task the public API service made or had given back, which has no auto-assign of its
+      // own, is given out here, leaving out whoever gave it back. The app gives its own tasks out
+      // at once, so this is then a no-op.
+      if (mayLeaveAutoTaskOpen(event)) {
+        try {
+          await reassignReleasedTask({ organizationId: event.organizationId, jobId: event.jobId });
+        } catch (error) {
+          logger.warn(
+            {
+              jobChangeEventId: event.id,
+              jobId: event.jobId,
+              error: error instanceof Error ? error.name : "unknown",
+            },
+            "auto-assign from job change failed",
+          );
+        }
+      }
+      // Best effort: telling people must never hold back the webhooks and workflows above.
+      try {
+        const ids = await (input?.notifyPeople ?? notifyForJobChangeEvent)(event);
+        notificationIds.push(...ids);
+        result.notifications += ids.length;
+      } catch (error) {
+        logger.warn(
+          {
+            jobChangeEventId: event.id,
+            jobId: event.jobId,
+            error: error instanceof Error ? error.name : "unknown",
+          },
+          "job change notification failed",
+        );
+      }
       await markDispatched(event.id, now);
       result.dispatched += 1;
     } catch (error) {
@@ -166,6 +222,9 @@ export async function dispatchJobChangeEvents(input?: {
       );
     }
   }
+
+  // Never throws: delivery failures are logged inside.
+  await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
 
   return result;
 }

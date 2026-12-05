@@ -424,6 +424,8 @@ export function useContentEditorMutations(input: {
       text: string;
       type?: "comment" | "issue";
       issueType?: ContentEditorIssueType;
+      parentCommentId?: string;
+      mentionedUserIds?: string[];
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -445,6 +447,12 @@ export function useContentEditorMutations(input: {
               text: mutationInput.text,
               type: mutationInput.type,
               issueType: mutationInput.issueType,
+              ...(mutationInput.parentCommentId
+                ? { parentCommentId: mutationInput.parentCommentId }
+                : {}),
+              ...(mutationInput.mentionedUserIds?.length
+                ? { mentionedUserIds: mutationInput.mentionedUserIds }
+                : {}),
             },
             catOptions,
           );
@@ -540,7 +548,12 @@ export function useContentEditorMutations(input: {
   });
 
   const resolveCommentMutation = useMutation({
-    mutationFn: async (mutationInput: { externalStringId: string; externalCommentId: string }) => {
+    mutationFn: async (mutationInput: {
+      externalStringId: string;
+      externalCommentId: string;
+      /** Reopen a resolved string comment thread instead (native projects only). */
+      reopen?: boolean;
+    }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
         mutationInput.externalStringId,
@@ -551,13 +564,20 @@ export function useContentEditorMutations(input: {
       return runNativeCat(
         prefersGoSvcCat(input),
         async () => {
-          const body = await input.goSvcClient!.cat.resolveComment(
-            input.organizationSlug,
-            input.projectId,
-            mutationInput.externalCommentId,
-            { sourcePath, externalResourceId },
-            catOptions,
-          );
+          const body = mutationInput.reopen
+            ? await input.goSvcClient!.cat.reopenComment(
+                input.organizationSlug,
+                input.projectId,
+                mutationInput.externalCommentId,
+                catOptions,
+              )
+            : await input.goSvcClient!.cat.resolveComment(
+                input.organizationSlug,
+                input.projectId,
+                mutationInput.externalCommentId,
+                { sourcePath, externalResourceId },
+                catOptions,
+              );
           return body.comment;
         },
         async () => {

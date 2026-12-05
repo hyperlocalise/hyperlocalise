@@ -12,6 +12,24 @@
  */
 
 export const ACTIVITY_ACTOR_KINDS = ["user", "system", "agent", "api_key"] as const;
+
+/**
+ * The step of a task for people on job events: translate, post-edit (`edit`) or proofread. Post-edit
+ * and proofread tasks are both stored as proofread jobs, and a translate task as a translation job,
+ * so `kind` alone cannot tell them apart. Left out for every other job.
+ */
+export type ActivityTaskStep = "translate" | "edit" | "proofread";
+
+/**
+ * How a task for people is given out (docs/adr/2026-12-05-task-audiences-design.md): counts and
+ * role names only, so no names or emails reach the log.
+ */
+export type ActivityTaskAssignment = {
+  mode: "direct" | "claim" | "auto";
+  people: number;
+  teams: number;
+  roles: readonly string[];
+};
 export type ActivityActorKind = (typeof ACTIVITY_ACTOR_KINDS)[number];
 
 export const ACTIVITY_TARGET_KINDS = [
@@ -32,6 +50,12 @@ export const ACTIVITY_TARGET_KINDS = [
   "string_segment",
   "dictionary",
   "linked_domain",
+  "webhook_endpoint",
+  "cdn_destination",
+  "ota_distribution",
+  "team",
+  "guideline_document",
+  "project_template",
 ] as const;
 export type ActivityTargetKind = (typeof ACTIVITY_TARGET_KINDS)[number];
 
@@ -81,8 +105,14 @@ export type OrganizationApiKeyActivityEventType =
 export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_created",
   "job_cancelled",
+  "job_deleted",
   "job_failed",
   "job_updated",
+  "job_retried",
+  "job_completed",
+  "job_opened",
+  "job_claimed",
+  "job_released",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -140,6 +170,47 @@ export const FILE_SEGMENT_ACTIVITY_EVENT_TYPES = [
 ] as const;
 export type FileSegmentActivityEventType = (typeof FILE_SEGMENT_ACTIVITY_EVENT_TYPES)[number];
 
+export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
+  "webhook_endpoint_created",
+  "webhook_endpoint_updated",
+  "webhook_endpoint_deleted",
+  "webhook_endpoint_secret_rotated",
+  "cdn_destination_created",
+  "cdn_destination_updated",
+  "cdn_destination_deleted",
+  "ota_distribution_created",
+  "ota_distribution_updated",
+  "ota_distribution_released",
+  "ota_distribution_rotated",
+  "ota_distribution_revoked",
+  "tms_agent_automation_updated",
+  "tms_agent_automation_removed",
+  "team_created",
+  "team_updated",
+  "team_deleted",
+  "team_member_added",
+  "team_member_removed",
+  "project_access_granted",
+  "project_access_updated",
+  "project_access_revoked",
+  "dictionary_project_detached",
+  "guideline_document_uploaded",
+  "guideline_document_updated",
+  "guideline_document_deleted",
+  "guideline_document_project_attached",
+  "guideline_document_project_detached",
+  "project_branch_created",
+  "project_branch_updated",
+  "project_branch_deleted",
+  "project_branch_merged",
+  "project_branch_synced",
+  "project_template_created",
+  "project_template_updated",
+  "project_template_deleted",
+  "linked_domain_project_changed",
+] as const;
+export type ConfigurationActivityEventType = (typeof CONFIGURATION_ACTIVITY_EVENT_TYPES)[number];
+
 export const IMPLEMENTED_ACTIVITY_EVENT_TYPES = [
   ...V1_ACTIVITY_EVENT_TYPES,
   ...ORGANIZATION_API_KEY_ACTIVITY_EVENT_TYPES,
@@ -149,6 +220,7 @@ export const IMPLEMENTED_ACTIVITY_EVENT_TYPES = [
   ...FILE_SEGMENT_ACTIVITY_EVENT_TYPES,
   ...DICTIONARY_ACTIVITY_EVENT_TYPES,
   ...LINKED_DOMAIN_ACTIVITY_EVENT_TYPES,
+  ...CONFIGURATION_ACTIVITY_EVENT_TYPES,
 ] as const;
 export type ImplementedActivityEventType = (typeof IMPLEMENTED_ACTIVITY_EVENT_TYPES)[number];
 
@@ -160,7 +232,8 @@ export type ActivityEventType =
   | QueryActivityEventType
   | FileSegmentActivityEventType
   | DictionaryActivityEventType
-  | LinkedDomainActivityEventType;
+  | LinkedDomainActivityEventType
+  | ConfigurationActivityEventType;
 
 export type ActivityMembershipRole =
   | "admin"
@@ -196,6 +269,65 @@ type FileActivityPayload = {
   sourcePath: string;
   storedFileId?: string;
   versionId?: string;
+};
+
+type WebhookEndpointPayload = {
+  changedFields?: readonly string[];
+  resourceId: string;
+};
+
+type CdnDestinationPayload = {
+  changedFields?: readonly string[];
+  name?: string;
+  resourceId: string;
+};
+
+type OtaDistributionPayload = {
+  changedFields?: readonly string[];
+  name?: string;
+  projectId: string;
+  resourceId: string;
+};
+
+type TmsAgentAutomationPayload = {
+  projectId?: string;
+  providerCredentialId?: string;
+  scope: "organization" | "project" | "provider_credential";
+};
+
+type TeamPayload = {
+  changedFields?: readonly string[];
+  name?: string;
+  teamId: string;
+};
+
+type TeamMemberPayload = {
+  memberUserId: string;
+  role?: string;
+  teamId: string;
+};
+
+type ProjectAccessGrantPayload = {
+  grantId: string;
+  locales: readonly string[];
+  principalKind: "team" | "user";
+  projectId: string;
+  role: string;
+  teamId?: string;
+  workosUserId?: string;
+};
+
+type ProjectBranchPayload = {
+  branchName: string;
+  changedFields?: readonly string[];
+  projectId: string;
+  targetBranchName?: string;
+};
+
+type LinkedDomainProjectPayload = {
+  name?: string;
+  projectId: string | null;
+  resourceId: string;
 };
 
 type StringSegmentActivityPayload = {
@@ -325,12 +457,20 @@ export type ActivityPayloadByEventType = {
     kind: string;
     projectId?: string;
     status: string;
+    taskStep?: ActivityTaskStep;
+    assignment?: ActivityTaskAssignment;
   };
   job_cancelled: {
     jobId: string;
     kind: string;
     projectId?: string;
     status: "cancelled";
+    taskStep?: ActivityTaskStep;
+  };
+  job_deleted: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
   };
   job_failed: {
     errorCode: string;
@@ -340,10 +480,50 @@ export type ActivityPayloadByEventType = {
     status: "failed";
   };
   job_updated: {
-    changedFields: readonly ("title" | "description" | "dueAt" | "owner")[];
+    changedFields: readonly ("title" | "description" | "dueAt" | "owner" | "audience")[];
     jobId: string;
     kind: string;
     projectId?: string;
+    taskStep?: ActivityTaskStep;
+    /** Set when the platform gave the task to someone (`auto-assign-task.ts`). */
+    strategy?: "least_busy" | "round_robin" | "first";
+    assignment?: ActivityTaskAssignment;
+  };
+  job_retried: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    status: "queued";
+  };
+  job_completed: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    status: "succeeded";
+    taskStep?: ActivityTaskStep;
+  };
+  /** A task that waited for an earlier job opened, because that job was marked done or cancelled. */
+  job_opened: {
+    afterJobId: string;
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    status: "waiting_for_review";
+    taskStep?: ActivityTaskStep;
+  };
+  /** A person took a task given to a group they are in (`task-audience.ts`). */
+  job_claimed: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
+  /** The owner gave a task back to its group. */
+  job_released: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
   };
   automation_created: {
     automationId: string;
@@ -491,6 +671,43 @@ export type ActivityPayloadByEventType = {
     previousMarketIds: readonly string[];
     resourceId: string;
   };
+  webhook_endpoint_created: WebhookEndpointPayload;
+  webhook_endpoint_updated: WebhookEndpointPayload;
+  webhook_endpoint_deleted: WebhookEndpointPayload;
+  webhook_endpoint_secret_rotated: WebhookEndpointPayload;
+  cdn_destination_created: CdnDestinationPayload;
+  cdn_destination_updated: CdnDestinationPayload;
+  cdn_destination_deleted: CdnDestinationPayload;
+  ota_distribution_created: OtaDistributionPayload;
+  ota_distribution_updated: OtaDistributionPayload;
+  ota_distribution_released: OtaDistributionPayload;
+  ota_distribution_rotated: OtaDistributionPayload;
+  ota_distribution_revoked: OtaDistributionPayload;
+  tms_agent_automation_updated: TmsAgentAutomationPayload;
+  tms_agent_automation_removed: TmsAgentAutomationPayload;
+  team_created: TeamPayload;
+  team_updated: TeamPayload;
+  team_deleted: TeamPayload;
+  team_member_added: TeamMemberPayload;
+  team_member_removed: TeamMemberPayload;
+  project_access_granted: ProjectAccessGrantPayload;
+  project_access_updated: ProjectAccessGrantPayload;
+  project_access_revoked: ProjectAccessGrantPayload;
+  dictionary_project_detached: AttachmentPayload;
+  guideline_document_uploaded: SafeResourcePayload;
+  guideline_document_updated: SafeResourcePayload;
+  guideline_document_deleted: SafeResourcePayload;
+  guideline_document_project_attached: AttachmentPayload;
+  guideline_document_project_detached: AttachmentPayload;
+  project_branch_created: ProjectBranchPayload;
+  project_branch_updated: ProjectBranchPayload;
+  project_branch_deleted: ProjectBranchPayload;
+  project_branch_merged: ProjectBranchPayload;
+  project_branch_synced: ProjectBranchPayload;
+  project_template_created: SafeResourcePayload;
+  project_template_updated: SafeResourcePayload;
+  project_template_deleted: SafeResourcePayload;
+  linked_domain_project_changed: LinkedDomainProjectPayload;
 };
 
 export type ActivityTargetKindByEventType = {
@@ -530,8 +747,14 @@ export type ActivityTargetKindByEventType = {
   translation_memory_action_rejected: "translation_memory";
   job_created: "job";
   job_cancelled: "job";
+  job_deleted: "job";
   job_failed: "job";
   job_updated: "job";
+  job_retried: "job";
+  job_completed: "job";
+  job_opened: "job";
+  job_claimed: "job";
+  job_released: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";
@@ -566,6 +789,43 @@ export type ActivityTargetKindByEventType = {
   linked_domain_verified: "linked_domain";
   linked_domain_cancelled: "linked_domain";
   linked_domain_markets_changed: "linked_domain";
+  webhook_endpoint_created: "webhook_endpoint";
+  webhook_endpoint_updated: "webhook_endpoint";
+  webhook_endpoint_deleted: "webhook_endpoint";
+  webhook_endpoint_secret_rotated: "webhook_endpoint";
+  cdn_destination_created: "cdn_destination";
+  cdn_destination_updated: "cdn_destination";
+  cdn_destination_deleted: "cdn_destination";
+  ota_distribution_created: "ota_distribution";
+  ota_distribution_updated: "ota_distribution";
+  ota_distribution_released: "ota_distribution";
+  ota_distribution_rotated: "ota_distribution";
+  ota_distribution_revoked: "ota_distribution";
+  tms_agent_automation_updated: "organization";
+  tms_agent_automation_removed: "organization";
+  team_created: "team";
+  team_updated: "team";
+  team_deleted: "team";
+  team_member_added: "team";
+  team_member_removed: "team";
+  project_access_granted: "project";
+  project_access_updated: "project";
+  project_access_revoked: "project";
+  dictionary_project_detached: "project";
+  guideline_document_uploaded: "guideline_document";
+  guideline_document_updated: "guideline_document";
+  guideline_document_deleted: "guideline_document";
+  guideline_document_project_attached: "project";
+  guideline_document_project_detached: "project";
+  project_branch_created: "project";
+  project_branch_updated: "project";
+  project_branch_deleted: "project";
+  project_branch_merged: "project";
+  project_branch_synced: "project";
+  project_template_created: "project_template";
+  project_template_updated: "project_template";
+  project_template_deleted: "project_template";
+  linked_domain_project_changed: "linked_domain";
 };
 
 type ActivityLogEventBase = {

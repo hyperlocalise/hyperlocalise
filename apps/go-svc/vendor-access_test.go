@@ -374,13 +374,18 @@ func (f teamTaskFixture) join(t *testing.T, teamID, userID, role string) {
 	require.NoError(t, err)
 }
 
-// giveToTeam gives the task to the team, held by owner or by no one.
+// giveToTeam gives the task to the team, first to claim it, held by owner or by no one.
 func (f teamTaskFixture) giveToTeam(t *testing.T, jobID, teamID string, owner *string) {
 	t.Helper()
 	_, err := f.scope.Pool.Exec(t.Context(), `
-        update jobs set owner_team_id = $2, owner_user_id = $3,
-            assignee_type = case when $3::uuid is null then null else 'user'::job_assignee_type end
-        where id = $1`, jobID, teamID, owner)
+        update jobs set assignment_mode = 'claim', owner_user_id = $2,
+            assignee_type = case when $2::uuid is null then null else 'user'::job_assignee_type end
+        where id = $1`, jobID, owner)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(t.Context(), `
+        insert into job_audience_entries (organization_id, job_id, position, kind, team_id)
+        select organization_id, id, 0, 'team', $2::uuid from jobs
+        where id = $1 and not exists (select 1 from job_audience_entries where job_id = $1 and team_id = $2::uuid)`, jobID, teamID)
 	require.NoError(t, err)
 }
 
@@ -452,11 +457,15 @@ func TestVendorTeamManagerSeesTheTeamsTasks(t *testing.T) {
 		f.giveToTeam(t, f.task, f.teamID, nil)
 	})
 
-	t.Run("a member of the team sees none of it", func(t *testing.T) {
+	t.Run("a member of the team may claim the team's open task, but not hand tasks out", func(t *testing.T) {
 		_, err := f.scope.Pool.Exec(t.Context(), `update team_memberships set role='member' where team_id=$1 and user_id=$2`, f.teamID, f.scope.UserID)
 		require.NoError(t, err)
 		require.Empty(t, f.jobList("?relationship=assigned"))
-		require.Equal(t, http.StatusNotFound, f.jobDetailCode(f.task))
+		// The team is the task's audience, so they see it among their Available tasks and on its page.
+		require.Contains(t, f.jobList("?relationship=available&limit=100"), f.task)
+		require.Equal(t, http.StatusOK, f.jobDetailCode(f.task))
+		// A task handed to someone else in the team stays hidden.
+		require.Equal(t, http.StatusNotFound, f.jobDetailCode(handedOut))
 		code, _ := f.ownerEmails(t, f.task)
 		require.Equal(t, http.StatusNotFound, code)
 	})
@@ -689,6 +698,49 @@ func TestTaskOwnerOutsideTheProjectTeam(t *testing.T) {
 	})
 }
 
+// mustGrant shares the fixture's project with its person through a project access grant.
+func (f taskFixture) mustGrant(t *testing.T, role string, locales []string) {
+	t.Helper()
+	if locales == nil {
+		locales = []string{}
+	}
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, $4::project_grant_role, $5)`,
+		f.scope.OrganizationID, f.scope.ProjectID, f.scope.UserID, role, locales)
+	require.NoError(t, err)
+}
+
+// A grant adds access: it never takes away the task a person already owns in the project.
+func TestTaskOwnerKeepsTheTaskWhenGrantedProjectAccess(t *testing.T) {
+	t.Run("a grant on another language", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		f.mustTask(t, taskSeed{step: "edit", locales: `["de"]`})
+		f.mustGrant(t, "translator", []string{"fr"})
+
+		require.Equal(t, http.StatusOK, f.queue(f.path, "de", "").Code)
+		rec := f.save(f.path, "de", f.keyID, false)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		// The grant still opens its own language on every file.
+		require.Equal(t, http.StatusOK, f.queue(f.otherPath, "fr", "").Code)
+		// Neither opens a language outside both.
+		require.Equal(t, http.StatusForbidden, f.queue(f.otherPath, "de", "").Code)
+		require.Equal(t, http.StatusForbidden, f.queue(f.path, "ja", "").Code)
+	})
+
+	t.Run("a viewer grant", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		f.mustTask(t, taskSeed{step: "edit", locales: `["de"]`})
+		f.mustGrant(t, "viewer", nil)
+
+		rec := f.save(f.path, "de", f.keyID, false)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		// Outside the task the viewer grant reads but does not edit.
+		require.Equal(t, http.StatusOK, f.queue(f.otherPath, "fr", "").Code)
+		require.Equal(t, http.StatusForbidden, f.save(f.otherPath, "fr", f.otherKey, false).Code)
+	})
+}
+
 func TestJobAssignableOwners(t *testing.T) {
 	emails := func(rec *httptest.ResponseRecorder) []string {
 		var body struct {
@@ -812,12 +864,12 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		return out
 	}
 
-	require.Equal(t, []string{"editor-cat.go", "member.go", "organization-actor.go", "project.go"}, keys(callers),
+	require.Equal(t, []string{"editor-cat.go", "member.go", "notifications.go", "organization-actor.go", "project.go"}, keys(callers),
 		"only these resolve an actor that may be a vendor; each must then limit a vendor to their own tasks")
 	require.Equal(t, []string{
 		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
-		"member-handlers.go", "organization-actor.go", "project-jobs.go", "team-handlers.go",
-		"vendor-access.go",
+		"member-handlers.go", "organization-actor.go", "project-access.go", "project-grants.go",
+		"project-jobs.go", "team-handlers.go", "vendor-access.go", "vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
 	// to accept a vendor.
@@ -849,6 +901,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 
 	sort.Strings(opened)
 	require.Equal(t, []string{
+		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
+		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
 		"GET cat",
 		"GET cat/queue",
@@ -862,6 +916,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs/{jobId}",
 		// Who a vendor team's manager can hand a task of the team to.
 		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners",
+		// A vendor team's manager listing their own team's people.
+		"GET vendorTeamMembers",
 		"POST cat/comments",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
 		"POST cat/targets",
@@ -870,6 +926,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST m/leave",
 		// Finish an open task job the vendor owns (web mark-done parity).
 		"POST orgRoutePrefix/jobs/{jobId}/mark-done",
+		// A vendor team's manager inviting a translator or reviewer into their team.
+		"POST vendorTeamMembers",
 	}, opened, "the routes a vendor may call")
 }
 

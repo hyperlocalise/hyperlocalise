@@ -52,14 +52,14 @@ check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
 
 .PHONY: check-build-go-svc-cgo
-check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell provider (requires libhunspell-dev + pkg-config locally; matches Dockerfile.vercel)
+check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell provider (requires libhunspell-dev + pkg-config locally; matches apps/go-svc/Dockerfile.ecs)
 	CGO_ENABLED=1 go build -tags cgo_hunspell -o /dev/null ./apps/go-svc
 	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/go-svc/...
 	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/go-svc/...
 
 .PHONY: docker-build-go-svc
 docker-build-go-svc: ## build go-svc container image locally
-	docker build -f Dockerfile.vercel .
+	docker build -f apps/go-svc/Dockerfile.ecs .
 
 .PHONY: install
 install: ## install golang binary
@@ -79,10 +79,15 @@ test-root: clean ## run root-module tests with JSON output and coverage
 	go test -cover -coverprofile=coverage.out ./...
 	go tool cover -func=coverage.out | sort -rnk3
 
+# The CLI runs under the race detector in test-cli-race; testing it here as well
+# compiled and ran every CLI package twice. Coverage lives in test-root/cover:
+# nothing consumes a profile from these targets, and instrumenting every package
+# slows compilation.
+go_workspace_test_packages = $(shell go list ./... | grep -v -E '/apps/cli(/|$$)')
+
 .PHONY: test-workspace
-test-workspace: clean ## run workspace tests
-	go test -cover -coverprofile=coverage.out ./...
-	go tool cover -func=coverage.out | sort -rnk3
+test-workspace: clean ## run workspace tests outside the CLI (the CLI runs in test-cli-race)
+	go test $(go_workspace_test_packages)
 
 .PHONY: test-go-svc
 .PHONY: db-refresh
@@ -161,7 +166,7 @@ precommit: ## run local CI validation flow
 	make fmt
 	git diff --exit-code
 	make lint
-	make test-workspace
+	make test
 	make check-build
 
 .PHONY: staticcheck

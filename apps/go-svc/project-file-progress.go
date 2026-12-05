@@ -50,7 +50,7 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 		select exists(
 			select 1 from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-				and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+				and `+formatProjectReadAccessSQL(3, 4, 2)+`
 		)`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&exists); err != nil {
@@ -60,18 +60,32 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 		return nil, projectNotFound()
 	}
 
+	if err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID); err != nil {
+		return nil, err
+	}
+	// Totals are summed per file in Postgres from the stored word counts.
 	rows, err := api.pool.Query(ctx, `
-		select f.source_path, k.source_text, coalesce(t.text, ''), coalesce(t.status::text, '')
-		from project_translation_keys k
-		join repository_source_files f on f.id = k.repository_source_file_id
-			and f.organization_id = k.organization_id
-			and f.project_id = k.project_id
-		left join project_translations t on t.translation_key_id = k.id
-			and t.organization_id = k.organization_id
-			and t.project_id = k.project_id
-			and t.target_locale = $3
-		where k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
-			and `+editorCatExcludeCalloutFenceSQL("k"),
+		with marked as (
+			select f.source_path, coalesce(k.source_word_count, 0) as words,
+				coalesce(t.text, '') ~ '`+nonSpaceCharPattern+`' as translated,
+				coalesce(t.status::text, '') = 'approved' as approved
+			from project_translation_keys k
+			join repository_source_files f on f.id = k.repository_source_file_id
+				and f.organization_id = k.organization_id
+				and f.project_id = k.project_id
+			left join project_translations t on t.translation_key_id = k.id
+				and t.organization_id = k.organization_id
+				and t.project_id = k.project_id
+				and t.target_locale = $3
+			where k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
+				and `+editorCatExcludeCalloutFenceSQL("k")+`
+		)
+		select source_path,
+			coalesce(sum(words), 0)::int, count(*)::int,
+			coalesce(sum(words) filter (where translated), 0)::int, count(*) filter (where translated)::int,
+			coalesce(sum(words) filter (where approved), 0)::int, count(*) filter (where approved)::int
+		from marked
+		group by source_path`,
 		actor.organizationID, projectID, locale)
 	if err != nil {
 		return nil, fmt.Errorf("list native file progress: %w", err)
@@ -80,26 +94,17 @@ func (api *projectAPI) fileProgress(ctx context.Context, actor projectActor, pro
 
 	statsByPath := make(map[string]*fileProgressStats)
 	for rows.Next() {
-		var sourcePath, sourceText, text, status string
-		if err := rows.Scan(&sourcePath, &sourceText, &text, &status); err != nil {
+		var sourcePath string
+		stats := &fileProgressStats{}
+		if err := rows.Scan(
+			&sourcePath,
+			&stats.words.Total, &stats.phrases.Total,
+			&stats.words.Translated, &stats.phrases.Translated,
+			&stats.words.Approved, &stats.phrases.Approved,
+		); err != nil {
 			return nil, fmt.Errorf("scan native file progress: %w", err)
 		}
-		stats := statsByPath[sourcePath]
-		if stats == nil {
-			stats = &fileProgressStats{}
-			statsByPath[sourcePath] = stats
-		}
-		words := countNativeSourceWords(sourceText)
-		stats.words.Total += words
-		stats.phrases.Total++
-		if strings.TrimSpace(text) != "" {
-			stats.words.Translated += words
-			stats.phrases.Translated++
-		}
-		if status == "approved" {
-			stats.words.Approved += words
-			stats.phrases.Approved++
-		}
+		statsByPath[sourcePath] = stats
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list native file progress: %w", err)

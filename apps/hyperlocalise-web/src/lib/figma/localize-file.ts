@@ -55,6 +55,7 @@ import {
   propagateFigmaTranslationsBySharedSource,
   segmentsToTranslationFile,
 } from "./segment-file";
+import { buildFigmaKeyMetadata, FIGMA_KEY_METADATA_FIELD } from "./figma-key-metadata";
 import type {
   CollectedFigmaPage,
   CollectFigmaPageResult,
@@ -657,6 +658,10 @@ export async function collectFigmaPage(input: {
   fileName?: string;
   pageName?: string;
   segments: FigmaDesignSegment[];
+  /** Labels for every string in the file. */
+  tags?: string[];
+  /** Keep approved translations approved when a string's text changes. */
+  keepApprovedTranslations?: boolean;
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<CollectFigmaPageResult> {
   const project = await getAccessibleFigmaProject(input.auth, input.projectId);
@@ -679,6 +684,7 @@ export async function collectFigmaPage(input: {
 
   const fileBody = JSON.stringify(translationFile, null, 2);
   const sourceHash = createHash("sha256").update(fileBody).digest("hex");
+  const keyMetadata = buildFigmaKeyMetadata(input.segments, translationFile, input.tags);
   const adapter = input.fileStorageAdapter ?? getFileStorageAdapter();
   const filename = buildFigmaPageFileName({
     pageName: input.pageName,
@@ -702,6 +708,7 @@ export async function collectFigmaPage(input: {
       figmaFileKey: input.fileKey,
       figmaPageId: input.pageId,
       segmentCount,
+      ...(keyMetadata ? { [FIGMA_KEY_METADATA_FIELD]: keyMetadata } : {}),
     },
     adapter,
   });
@@ -713,6 +720,7 @@ export async function collectFigmaPage(input: {
     uploadedByApiKeyId: input.apiKeyId,
     uploadedByUserId: input.auth.user.localUserId,
     uploadSurface: "figma_plugin",
+    keepApprovedTranslations: input.keepApprovedTranslations === true,
   });
 
   try {

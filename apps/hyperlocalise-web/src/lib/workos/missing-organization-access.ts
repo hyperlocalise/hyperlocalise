@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { redirect } from "next/navigation";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 
 import { reconcileWorkosMembershipsForUser } from "@/api/auth/workos-membership-reconcile";
 import { promoteInvitedPlaceholderUser } from "@/api/auth/workos-sync";
@@ -40,7 +40,9 @@ export async function hasPendingOrganizationMembership(email: string): Promise<b
       schema.organizations,
       eq(schema.organizationMemberships.organizationId, schema.organizations.id),
     )
-    .where(and(eq(schema.users.email, normalizedEmail), ...pendingMembershipConditions))
+    .where(
+      and(sql`lower(${schema.users.email}) = ${normalizedEmail}`, ...pendingMembershipConditions),
+    )
     .limit(1);
 
   return Boolean(membership);

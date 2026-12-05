@@ -135,7 +135,7 @@ func TestParseJobListQuery(t *testing.T) {
 			require.Equal(t, []any{key}, issues[0].Path)
 		}
 		_, err := parseJobListQuery(url.Values{"relationship": {"mine"}})
-		requireJobQueryIssues(t, err, []jobQueryIssue{{Path: []any{"relationship"}, Message: `Invalid option: expected one of "assigned"|"created"`}})
+		requireJobQueryIssues(t, err, []jobQueryIssue{{Path: []any{"relationship"}, Message: `Invalid option: expected one of "assigned"|"created"|"available"`}})
 	})
 
 	t.Run("orders issues by schema key", func(t *testing.T) {
@@ -292,7 +292,7 @@ func TestProjectJobReadsShape(t *testing.T) {
         "assetType":"image","assetOperation":"resize","assetConfig":{},
         "externalProviderKind":null,"externalJobId":null,"externalTaskId":null,"externalStatus":null,"externalTitle":null,
         "externalDueDate":null,"externalTargetLocales":null,"externalAssignedUsers":null,"externalUrl":null,
-        "externalSyncState":null,"externalProviderPayload":null,"linkedJobId":null,"afterJobId":null,
+        "externalSyncState":null,"externalProviderPayload":null,"linkedJobId":null,"afterJobId":null,"assignmentMode":"direct","audience":[],
         "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,
         "sourceFilename":null,"sourcePath":null`
 
@@ -586,7 +586,7 @@ func TestOrgJobReadsShape(t *testing.T) {
 	require.Nil(t, detail.Job["dueAt"])
 	require.Contains(t, detail.Job, "afterJobId")
 	require.Nil(t, detail.Job["afterJobId"])
-	require.Len(t, detail.Job, 46)
+	require.Len(t, detail.Job, 48)
 
 	requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(mirrorID)), http.StatusNotFound, "job_not_found", "Job not found")
 }
@@ -780,4 +780,58 @@ func TestOrgJobDetailErrors(t *testing.T) {
 	rec := f.get(t, "/jobs/"+url.PathEscape(" "+jobID+" "))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+}
+
+func TestOrgJobsAvailableToClaim(t *testing.T) {
+	f := newProjectJobsFixture(t, "admin")
+	ctx := t.Context()
+	insertTask := func(t *testing.T, excluded bool) string {
+		t.Helper()
+		jobID := mustProjectJob(t, f.scope, projectJobSeed{
+			kind: "proofread", status: "waiting_for_review",
+			inputPayload: `{"sourceFileId":"file_1","metadata":{"workflowTaskStep":"proofread"}}`,
+		})
+		excludedIDs := "{}"
+		if excluded {
+			excludedIDs = "{" + f.scope.UserID + "}"
+		}
+		_, err := f.scope.Pool.Exec(ctx, `update jobs set assignment_mode = 'claim', excluded_user_ids = $2::uuid[] where id = $1`, jobID, excludedIDs)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(ctx, `insert into job_audience_entries (organization_id, job_id, kind, user_id, roles)
+            values ($1, $2, 'user', $3, '{admin}')`, f.scope.OrganizationID, jobID, f.scope.UserID)
+		require.NoError(t, err)
+		return jobID
+	}
+	available := insertTask(t, false)
+	insertTask(t, true)
+	mustProjectJob(t, f.scope, projectJobSeed{kind: "proofread", status: "waiting_for_review", inputPayload: `{"sourceFileId":"file_2"}`})
+
+	require.Equal(t, []string{available}, decodeProjectJobIDs(t, f.get(t, "/jobs?relationship=available")))
+
+	rec := f.get(t, "/jobs/"+available)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var detail struct {
+		Job struct {
+			AssignmentMode string `json:"assignmentMode"`
+			ClaimableByMe  *bool  `json:"claimableByMe"`
+			Audience       []struct {
+				Kind  string   `json:"kind"`
+				ID    string   `json:"id"`
+				Roles []string `json:"roles"`
+			} `json:"audience"`
+		} `json:"job"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &detail))
+	require.Equal(t, "claim", detail.Job.AssignmentMode)
+	require.NotNil(t, detail.Job.ClaimableByMe)
+	require.True(t, *detail.Job.ClaimableByMe)
+	require.Len(t, detail.Job.Audience, 1)
+	require.Equal(t, "user", detail.Job.Audience[0].Kind)
+	require.Equal(t, f.scope.UserID, detail.Job.Audience[0].ID)
+	require.Equal(t, []string{"admin"}, detail.Job.Audience[0].Roles)
+
+	// Once claimed it leaves the list.
+	_, err := f.scope.Pool.Exec(ctx, `update jobs set owner_user_id = $2 where id = $1`, available, f.scope.UserID)
+	require.NoError(t, err)
+	require.Empty(t, decodeProjectJobIDs(t, f.get(t, "/jobs?relationship=available")))
 }

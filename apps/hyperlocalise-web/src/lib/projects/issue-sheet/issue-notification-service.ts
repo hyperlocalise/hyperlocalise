@@ -50,6 +50,8 @@ export type IssueNotification = {
   projectId: string;
   issueId: string | null;
   qaRunId: string | null;
+  jobId: string | null;
+  translationCommentId: string | null;
   priority: IssuePriority | null;
   type: IssueNotificationType;
   payload: IssueNotificationPayload;
@@ -103,6 +105,8 @@ function mapNotificationRow(row: {
   projectId: string;
   issueId: string | null;
   qaRunId: string | null;
+  jobId: string | null;
+  translationCommentId: string | null;
   priority: string | null;
   type: string;
   payload: IssueNotificationPayload;
@@ -120,6 +124,8 @@ function mapNotificationRow(row: {
     projectId: row.projectId,
     issueId: row.issueId,
     qaRunId: row.qaRunId,
+    jobId: row.jobId,
+    translationCommentId: row.translationCommentId,
     priority: normalizeIssuePriority(row.priority),
     type: row.type as IssueNotificationType,
     payload: row.payload,
@@ -512,6 +518,72 @@ export class IssueNotificationService extends ProjectServiceBase {
     });
   }
 
+  /**
+   * Job notifications. Callers pass only recipients who can access the project, or the task
+   * (its owner, or someone who may claim it: `task-access.ts`, `task-audience.ts`). A dedupe key
+   * already used is skipped rather than re-raised, so replaying a job change event or a reminder
+   * sweep never marks a read notification unread again.
+   */
+  async notifyJob(input: {
+    organizationId: string;
+    projectId: string;
+    jobId: string;
+    actorUserId: string | null;
+    recipientUserIds: Iterable<string>;
+    type: Extract<
+      IssueNotificationType,
+      | "job_assigned"
+      | "job_ready_for_review"
+      | "job_opened"
+      | "job_available"
+      | "job_unclaimed"
+      | "job_due_soon"
+      | "job_overdue"
+    >;
+    dedupeKeyFor: (recipientUserId: string) => string;
+    payload: IssueNotificationPayload;
+    /**
+     * Leave email to the caller, which sends one batch for many notifications
+     * (`issueNotificationEmailService.scheduleImmediateDelivery`).
+     */
+    deferEmail?: boolean;
+    database?: DatabaseClient;
+  }): Promise<string[]> {
+    const database = input.database ?? this.database;
+    const recipients = [...new Set(input.recipientUserIds)].filter(
+      (userId) => userId !== input.actorUserId,
+    );
+    if (recipients.length === 0) {
+      return [];
+    }
+
+    const inserted = await database
+      .insert(schema.issueNotifications)
+      .values(
+        recipients.map((recipientUserId) => ({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          recipientUserId,
+          actorUserId: input.actorUserId,
+          jobId: input.jobId,
+          type: input.type,
+          dedupeKey: input.dedupeKeyFor(recipientUserId),
+          payload: input.payload,
+        })),
+      )
+      .onConflictDoNothing({
+        target: [schema.issueNotifications.recipientUserId, schema.issueNotifications.dedupeKey],
+      })
+      .returning({ id: schema.issueNotifications.id });
+
+    const notificationIds = inserted.map((row) => row.id);
+    if (!input.deferEmail) {
+      const { issueNotificationEmailService } = await import("./issue-notification-email-service");
+      await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
+    }
+    return notificationIds;
+  }
+
   /** Callers must pass only recipients who can access the project. */
   async notifyQaRun(input: {
     organizationId: string;
@@ -578,6 +650,8 @@ export class IssueNotificationService extends ProjectServiceBase {
         projectId: schema.issueNotifications.projectId,
         issueId: schema.issueNotifications.issueId,
         qaRunId: schema.issueNotifications.qaRunId,
+        jobId: schema.issueNotifications.jobId,
+        translationCommentId: schema.issueNotifications.translationCommentId,
         priority: sql<string | null>`${priorityValues.value} #>> '{}'`,
         type: schema.issueNotifications.type,
         payload: schema.issueNotifications.payload,
@@ -640,6 +714,8 @@ export class IssueNotificationService extends ProjectServiceBase {
         projectId: schema.issueNotifications.projectId,
         issueId: schema.issueNotifications.issueId,
         qaRunId: schema.issueNotifications.qaRunId,
+        jobId: schema.issueNotifications.jobId,
+        translationCommentId: schema.issueNotifications.translationCommentId,
         priority: sql<string | null>`${priorityValues.value} #>> '{}'`,
         type: schema.issueNotifications.type,
         payload: schema.issueNotifications.payload,

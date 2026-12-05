@@ -175,8 +175,6 @@ export const githubInstallationRepositories = pgTable(
       table.githubInstallationId,
       table.githubRepositoryId,
     ),
-    index("idx_github_installation_repositories_org").on(table.organizationId),
-    index("idx_github_installation_repositories_installation").on(table.githubInstallationId),
     index("idx_github_installation_repositories_org_enabled").on(
       table.organizationId,
       table.enabled,
@@ -377,7 +375,6 @@ export const githubRepositoryAutomationCommitResults = pgTable(
       table.jobId,
       table.commitSha,
     ),
-    index("idx_github_repository_automation_commit_results_job").on(table.jobId),
   ],
 );
 
@@ -455,7 +452,6 @@ export const githubAutoReviewRepositories = pgTable(
       table.organizationId,
       table.githubInstallationRepositoryId,
     ),
-    index("idx_github_auto_review_repositories_org").on(table.organizationId),
     index("idx_github_auto_review_repositories_repo").on(table.githubInstallationRepositoryId),
   ],
 );

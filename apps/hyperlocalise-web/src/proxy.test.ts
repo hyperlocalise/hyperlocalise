@@ -165,77 +165,21 @@ describe("proxy", () => {
     expect(response?.headers.get("x-middleware-set-cookie")).toBeNull();
   });
 
-  it("redirects localized marketing paths without a locale prefix", async () => {
+  it.each([
+    "/product/agents-automation",
+    "/claim-domain/tourfinder-au-kidldm",
+    "/blog",
+    "/pricing",
+    "/company",
+    "/contact",
+    "/iris",
+  ])("redirects %s without a locale prefix", async (pathname) => {
     authkitProxyMock.mockReset();
 
-    const response = await proxy(createRequest("/product/agents-automation"), {} as never);
+    const response = await proxy(createRequest(pathname), {} as never);
 
     expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe(
-      "https://www.hyperlocalise.com/en/product/agents-automation",
-    );
-    expect(authkitProxyMock).not.toHaveBeenCalled();
-  });
-
-  it("redirects claim-domain paths without a locale prefix", async () => {
-    authkitProxyMock.mockReset();
-
-    const response = await proxy(createRequest("/claim-domain/tourfinder-au-kidldm"), {} as never);
-
-    expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe(
-      "https://www.hyperlocalise.com/en/claim-domain/tourfinder-au-kidldm",
-    );
-    expect(authkitProxyMock).not.toHaveBeenCalled();
-  });
-
-  it("redirects blog paths without a locale prefix", async () => {
-    authkitProxyMock.mockReset();
-
-    const response = await proxy(createRequest("/blog"), {} as never);
-
-    expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe("https://www.hyperlocalise.com/en/blog");
-    expect(authkitProxyMock).not.toHaveBeenCalled();
-  });
-
-  it("redirects pricing paths without a locale prefix", async () => {
-    authkitProxyMock.mockReset();
-
-    const response = await proxy(createRequest("/pricing"), {} as never);
-
-    expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe("https://www.hyperlocalise.com/en/pricing");
-    expect(authkitProxyMock).not.toHaveBeenCalled();
-  });
-
-  it("redirects company paths without a locale prefix", async () => {
-    authkitProxyMock.mockReset();
-
-    const response = await proxy(createRequest("/company"), {} as never);
-
-    expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe("https://www.hyperlocalise.com/en/company");
-    expect(authkitProxyMock).not.toHaveBeenCalled();
-  });
-
-  it("redirects contact paths without a locale prefix", async () => {
-    authkitProxyMock.mockReset();
-
-    const response = await proxy(createRequest("/contact"), {} as never);
-
-    expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe("https://www.hyperlocalise.com/en/contact");
-    expect(authkitProxyMock).not.toHaveBeenCalled();
-  });
-
-  it("redirects iris paths without a locale prefix", async () => {
-    authkitProxyMock.mockReset();
-
-    const response = await proxy(createRequest("/iris"), {} as never);
-
-    expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe("https://www.hyperlocalise.com/en/iris");
+    expect(response?.headers.get("location")).toBe(`https://www.hyperlocalise.com/en${pathname}`);
     expect(authkitProxyMock).not.toHaveBeenCalled();
   });
 

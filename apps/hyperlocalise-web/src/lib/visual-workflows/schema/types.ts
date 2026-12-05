@@ -12,9 +12,11 @@
  */
 import type { Edge, Node } from "@xyflow/react";
 
+import type { LlmProvider } from "@/lib/database/types";
 import type { EmailProviderSlug } from "@/lib/email/constants";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 
+import type { VisualAiAgentToolId } from "../catalog/ai-agent-tools";
 import type { SourcePathMatchSyntax } from "../dispatch/source-path-filter";
 import {
   JOB_KINDS,
@@ -45,6 +47,7 @@ export type VisualCatalogType =
   | "action.list_source_files"
   | "action.list_review_work"
   | "action.translation_as_source"
+  | "action.find_string_context"
   | "action.file_read"
   | "action.file_write"
   | "action.file_convert"
@@ -144,9 +147,24 @@ export type VisualArrayTransformOperation = "filter" | "map" | "reduce" | "find"
  * How Pick assignee chooses among the people of the matched rule: the first one listed, each in
  * turn across runs, or whoever has the fewest open jobs.
  */
+/** A model of a provider the workspace has its own key for, such as Anthropic's claude-sonnet-5. */
+export type VisualTranslationModel = { provider: LlmProvider; id: string };
+
 export type VisualAssignmentStrategy = "first" | "round_robin" | "least_busy";
 
 export type VisualAssigneeSource = "workspace" | "crowdin";
+
+/**
+ * One row of **Assign to** on **Assign task**: a person (a WorkOS user id) or a team, fixed or
+ * from a template, narrowed to some workspace roles when `roles` is not empty. A template may give
+ * several ids, such as a list from **Pick assignee** or a trigger.
+ */
+export type VisualTaskAudienceRow = {
+  id: string;
+  kind: "user" | "team";
+  value: string;
+  roles?: string[];
+};
 
 /** One row of Pick assignee's rule table. An empty condition matches any value. */
 export type VisualAssignmentRule = {
@@ -316,6 +334,8 @@ export type VisualNodeConfig =
       /** Comma-separated locales; empty means every target locale of the project. */
       targetLocales: string;
       useTranslationMemory?: boolean;
+      /** The model to translate with, from a provider the workspace has a key for; unset uses the workspace default. */
+      model?: VisualTranslationModel;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -347,6 +367,22 @@ export type VisualNodeConfig =
       afterJobId?: string;
       /** Due this many hours after the step runs, when `dueAt` is empty. */
       dueInHours?: number;
+      /**
+       * `claim` gives the task to the people and teams in `assignTo` instead of
+       * `assigneeWorkosUserId`: the first of them to claim it does it. `auto` gives it to one of
+       * them when it opens, picked with `autoStrategy`. Empty or `direct` keeps one assignee.
+       */
+      assignmentMode?: "direct" | "claim" | "auto";
+      /** With `claim` or `auto`: the people and teams the task is for, in order. */
+      assignTo?: VisualTaskAudienceRow[];
+      /** With `auto`: how the person is picked; least busy when empty. */
+      autoStrategy?: VisualAssignmentStrategy;
+      /** Never give the task to whoever owns the task it comes after (`afterJobId`). */
+      differentReviewer?: boolean;
+      /** Comma-separated WorkOS user ids or templates of people never given the task. */
+      excludeAssigneeIds?: string;
+      /** With `claim`: tell the workflow's owner if nobody claimed the task this long after it opened. */
+      claimWithinHours?: number;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -407,6 +443,21 @@ export type VisualNodeConfig =
       onError?: VisualNodeErrorBehavior;
     }
   | {
+      kind: "action.find_string_context";
+      /** Wired from the Source upload trigger by default. */
+      projectId: string;
+      sourcePath: string;
+      /** Empty means `main`. */
+      branchName: string;
+      /** The GitHub repository to search; empty uses the workspace's only enabled repository. */
+      repositoryFullName: string;
+      /** Whether strings that already have context for their current text are looked up again. */
+      refresh: boolean;
+      /** The most strings this step looks up in one run; the rest are left for the next run. */
+      maxKeys: number;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
       kind: "action.file_read";
       fileId: string;
       encoding: "utf-8" | "base64";
@@ -451,6 +502,11 @@ export type VisualNodeConfig =
       rules: VisualAssignmentRule[];
       /** The people when no rule matches; empty fails the step. */
       fallbackAssigneeIds: string[];
+      /**
+       * People never picked: comma-separated ids or a template, such as an earlier Pick assignee
+       * step's `assigneeId`, so a proofreader is not the person who edited.
+       */
+      excludeAssigneeIds?: string;
       strategy: VisualAssignmentStrategy;
       /** Whose ids the rules list: workspace members (the default) or Crowdin project members. */
       peopleSource?: VisualAssigneeSource;
@@ -562,7 +618,20 @@ export type VisualNodeConfig =
       segments: VisualConcatenateSegment[];
       separator: string;
     }
-  | { kind: "ai.agent"; prompt: string; onError?: VisualNodeErrorBehavior }
+  | {
+      kind: "ai.agent";
+      prompt: string;
+      /** Standing guidance for the agent, kept apart from the task in `prompt`. */
+      instructions?: string;
+      /** Automation skills whose procedures the agent follows. */
+      skillIds?: string[];
+      tools?: VisualAiAgentToolId[];
+      /** Repository the `github_repository` tool reads. */
+      githubInstallationRepositoryId?: string;
+      /** Branch, tag or commit to read; the repository's default branch when blank. */
+      githubRef?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
   | { kind: "logic.for_each"; collection: string }
   | {
       kind: "logic.array_transform";

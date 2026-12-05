@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -29,7 +30,7 @@ var (
 	jobKindValues         = []string{"translation", "research", "review", "proofread", "sync", "asset_management"}
 	jobTypeValues         = []string{"string", "file", "keys"}
 	jobStatusValues       = []string{"queued", "running", "succeeded", "failed", "waiting_for_review", "cancelled"}
-	jobRelationshipValues = []string{"assigned", "created"}
+	jobRelationshipValues = []string{"assigned", "created", "available"}
 
 	jsDecimalLiteralPattern = regexp.MustCompile(`^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`)
 )
@@ -187,7 +188,8 @@ const jobRecordColumnsSQL = `j.id, j.organization_id::text, j.project_id, j.crea
             e.sync_state, e.provider_payload, e.linked_job_id, j.created_at, j.updated_at, j.completed_at, j.due_at, p.name,
             case when t.type = 'keys' then (select count(*)::int from translation_job_keys jk
                 join project_translation_keys jkk on jkk.id = jk.translation_key_id and not jkk.is_hidden
-                where jk.job_id = j.id) end, j.after_job_id, j.owner_team_id::text`
+                where jk.job_id = j.id) end, j.after_job_id, ` + taskaudience.VendorTeamSQL + `::text,
+            j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours, ` + taskAudienceJSONSQL
 
 const jobRecordFromSQL = `from jobs j
         left join translation_job_details t on t.job_id = j.id
@@ -245,6 +247,17 @@ type jobRecord struct {
 	KeyCount *int `json:"keyCount,omitempty"`
 	// The job a task comes after; while that job is unfinished the task waits as queued.
 	AfterJobID *string `json:"afterJobId"`
+	// direct (one owner), claim (anyone eligible in Audience takes it) or auto (the platform
+	// gives it to one of them when it opens). See task-audience.go.
+	AssignmentMode string `json:"assignmentMode"`
+	// With auto: least_busy, round_robin or first.
+	AutoStrategy *string `json:"autoStrategy,omitempty"`
+	// With an audience: hours after opening when its maker hears nobody has it yet.
+	ClaimWithinHours *int `json:"claimWithinHours,omitempty"`
+	// Who may claim the task: people and teams, with names and role filters. Empty for direct.
+	Audience json.RawMessage `json:"audience"`
+	// Set on a job's own page: whether the reader may claim the task now.
+	ClaimableByMe *bool `json:"claimableByMe,omitempty"`
 	// Set on a job's own page: the file the job is on, as the editor names it.
 	TaskFile *jobTaskFile `json:"taskFile,omitempty"`
 	jobSourceFileDisplay
@@ -271,7 +284,18 @@ func jobIDParam(raw string) (string, bool) {
 
 // requireAccessibleNativeProject restricts access to native projects,
 // excluding encoded provider IDs and external_tms provider projects.
+// requireReadableNativeProject is requireAccessibleNativeProject that also opens to project
+// access grants (project-access.go). What a grant-only person may change is checked where it
+// is changed: the project action runner in the web app for workflow actions.
+func (api *projectAPI) requireReadableNativeProject(ctx context.Context, actor projectActor, projectID string) error {
+	return api.requireNativeProjectWith(ctx, actor, projectID, formatProjectReadAccessSQL(3, 4, 2))
+}
+
 func (api *projectAPI) requireAccessibleNativeProject(ctx context.Context, actor projectActor, projectID string) error {
+	return api.requireNativeProjectWith(ctx, actor, projectID, formatQaProjectTeamAccessSQL(3, 4, 2))
+}
+
+func (api *projectAPI) requireNativeProjectWith(ctx context.Context, actor projectActor, projectID, accessSQL string) error {
 	if strings.HasPrefix(projectID, "ext:") {
 		return projectNotFound()
 	}
@@ -280,7 +304,7 @@ func (api *projectAPI) requireAccessibleNativeProject(ctx context.Context, actor
         select exists(
             select 1 from projects p
             where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-                and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+                and `+accessSQL+`
         )`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&exists); err != nil {
@@ -298,7 +322,7 @@ func (api *projectAPI) projectJobParams(r *http.Request, actor projectActor) (pr
 	if !projectOK || !jobOK {
 		return "", "", projectJobNotFound()
 	}
-	if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return "", "", err
 	}
 	return projectID, jobID, nil
@@ -411,7 +435,7 @@ func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 		&job.AssetType, &job.AssetOperation, &job.AssetConfig, &job.ExternalProviderKind, &job.ExternalJobID, &job.ExternalTaskID,
 		&job.ExternalStatus, &job.ExternalTitle, &dueDate, &job.ExternalTargetLocales, &job.ExternalAssignedUsers, &job.ExternalURL,
 		&job.ExternalSyncState, &job.ExternalProviderPayload, &job.LinkedJobID, &createdAt, &updatedAt, &completedAt, &dueAt, &job.ProjectName, &job.KeyCount,
-		&job.AfterJobID, &job.OwnerTeamID,
+		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience,
 	)
 	if err != nil {
 		return jobWithProjectRecord{}, err
@@ -477,7 +501,7 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return nil, 0, err
 	}
 	args := []any{actor.organizationID, projectID}
@@ -495,6 +519,9 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	case "created":
 		args = append(args, actor.userID)
 		conditions = append(conditions, fmt.Sprintf("j.created_by_user_id = $%d", len(args)))
+	case "available":
+		args = append(args, actor.userID)
+		conditions = append(conditions, availableTaskSQL(1, len(args)))
 	}
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, jobListOrderSQL(query.triage), args)
@@ -575,8 +602,12 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 	var args []any
 	var conditions []string
 	switch {
+	case query.relationship == "available":
+		// Unclaimed tasks the person may claim, a vendor included (task-audience.go).
+		args = []any{actor.organizationID, actor.userID}
+		conditions = []string{availableTaskSQL(1, 2)}
 	case actor.isVendor() && query.relationship != "assigned":
-		// A vendor has only the Assigned list.
+		// A vendor has only the Assigned and Available lists.
 		return map[string]any{"jobs": []jobWithProjectRecord{}}, http.StatusOK, nil
 	case actor.isVendor():
 		// Their open and waiting tasks, and those of a vendor team they manage: never a job
@@ -626,13 +657,13 @@ func (api *projectAPI) orgJobDetailHandler(r *http.Request, actor projectActor) 
 	if !ok {
 		return nil, 0, projectJobNotFound()
 	}
-	// The team rule, or the person's own open or waiting task whatever the project's team.
-	// A vendor has only the second, and the tasks of a vendor team they manage: a team they were
-	// left in gives them nothing.
-	visible := "(" + overviewJobsVisibleSQL() + " or " + ownedFileTaskSQL(1, 3, true) + ") and j.id = $4"
+	// The team rule, or the person's own open or waiting task whatever the project's team, or an
+	// unclaimed task they may claim. A vendor has only the last two, and the tasks of a vendor team
+	// they manage: a team they were left in gives them nothing.
+	visible := "(" + overviewJobsVisibleSQL() + " or " + ownedFileTaskSQL(1, 3, true) + " or " + availableTaskSQL(1, 3) + ") and j.id = $4"
 	args := []any{actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID}
 	if actor.isVendor() {
-		visible = vendorJobSQL(1, 2) + " and j.id = $3"
+		visible = vendorVisibleJobSQL(1, 2) + " and j.id = $3"
 		args = []any{actor.organizationID, actor.userID, jobID}
 	}
 	job, err := scanJobRecord(api.pool.QueryRow(r.Context(), "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+`
@@ -652,6 +683,14 @@ func (api *projectAPI) orgJobDetailHandler(r *http.Request, actor projectActor) 
 	if jobs[0].TaskFile, err = loadJobTaskFile(r.Context(), api.pool, actor.organizationID, jobID); err != nil {
 		return nil, 0, err
 	}
+	if jobs[0].AssignmentMode == "claim" {
+		var claimable bool
+		if err := api.pool.QueryRow(r.Context(), `select exists (select 1 from jobs j where j.id = $3 and `+
+			availableTaskSQL(1, 2)+`)`, actor.organizationID, actor.userID, jobID).Scan(&claimable); err != nil {
+			return nil, 0, fmt.Errorf("check claimable job: %w", err)
+		}
+		jobs[0].ClaimableByMe = &claimable
+	}
 	if actor.isVendor() {
 		redactJobForVendor(&jobs[0])
 	}
@@ -664,6 +703,28 @@ func (api *projectAPI) orgJobDetailHandler(r *http.Request, actor projectActor) 
 // (vendor-access.go). Anyone who can open the project can be given any job, as before, and no
 // other job is ever given to a vendor. Keep in step with job-owner.ts in the web app, which
 // checks the choice when it is saved.
+// audienceTaskAssignableOwners lists who a task with an audience can be given to: the people
+// in its audience who may own it (task-audience.go). It goes to no vendor team: a team is part of
+// the audience instead.
+func (api *projectAPI) audienceTaskAssignableOwners(r *http.Request, actor projectActor, jobID string) (any, int, error) {
+	rows, err := api.pool.Query(r.Context(), `
+        select u.id, u.workos_user_id, u.email, u.first_name, u.last_name, u.avatar_url
+        from jobs j
+        join organization_memberships m on m.organization_id = j.organization_id
+        join users u on u.id = m.user_id
+        where j.id = $2 and j.organization_id = $1
+          and `+eligibleTaskOwnerSQLFor("m.user_id")+`
+        order by u.email asc`, actor.organizationID, jobID)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list task audience owners: %w", err)
+	}
+	members, err := scanAssignableOwners(rows, actor.userID)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"members": members, "teams": []map[string]string{}}, http.StatusOK, nil
+}
+
 func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor projectActor) (any, int, error) {
 	if !actor.canWriteJobs() {
 		return nil, 0, projectForbidden()
@@ -677,8 +738,9 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
 	}
 	var projectID *string
 	var fileTask bool
+	var assignmentMode string
 	err := api.pool.QueryRow(r.Context(), `
-        select j.project_id,
+        select j.project_id, j.assignment_mode::text,
             (j.kind = 'proofread' and e.job_id is null and coalesce(j.input_payload->>'sourceFileId', '') <> ''
                 and (j.status = 'waiting_for_review' or (j.status = 'queued' and j.after_job_id is not null)))
         from jobs j
@@ -686,12 +748,15 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
         where `+overviewJobsVisibleSQL()+` and j.id = $4
         limit 1`,
 		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID,
-	).Scan(&projectID, &fileTask)
+	).Scan(&projectID, &assignmentMode, &fileTask)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && projectID == nil) {
 		return nil, 0, projectJobNotFound()
 	}
 	if err != nil {
 		return nil, 0, fmt.Errorf("get job for assignable owners: %w", err)
+	}
+	if assignmentMode != "direct" {
+		return api.audienceTaskAssignableOwners(r, actor, jobID)
 	}
 	rows, err := api.pool.Query(r.Context(), `
         select u.id, u.workos_user_id, u.email, u.first_name, u.last_name, u.avatar_url
@@ -712,6 +777,7 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
                       and t.organization_id = $1
                       and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
                 )
+                or `+projectGrantAccessSQL("p.id", "m.user_id", "$1")+`
             ))
           )
         order by u.email asc`, actor.organizationID, *projectID, fileTask)
@@ -767,8 +833,10 @@ const assignableVendorTeamSQL = `t.is_vendor and exists (
 func (api *projectAPI) teamTaskAssignableOwners(r *http.Request, actor projectActor, jobID string) (any, int, error) {
 	var teamID string
 	err := api.pool.QueryRow(r.Context(), `
-        select j.owner_team_id::text from jobs j
-        where `+managedTeamTaskSQL(1, 2)+` and j.id = $3`,
+        select mte.team_id::text from jobs j
+        join job_audience_entries mte on `+taskaudience.ManagedTeamEntrySQL(1, 2)+`
+        where `+managedTeamTaskSQL(1, 2)+` and j.id = $3
+        order by mte.position limit 1`,
 		actor.organizationID, actor.userID, jobID).Scan(&teamID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectJobNotFound()

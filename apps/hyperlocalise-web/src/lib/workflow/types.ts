@@ -170,6 +170,10 @@ export type TranslationFileImportEventData = {
   actorUserId?: string | null;
   /** Native version branch; persist defaults to main when omitted. */
   branchName?: string | null;
+  /** Status imported translations take; approved when omitted. */
+  importStatus?: "approved" | "needs_review";
+  /** Name of the uploaded file. An XLIFF upload is read as XLIFF whatever the source format. */
+  translationFilename?: string;
 };
 
 export type TranslationFileImportQueue = JobQueue<TranslationFileImportEventData>;

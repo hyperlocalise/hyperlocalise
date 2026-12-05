@@ -191,6 +191,20 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.qaErrorsIncreasedType);
     case "qa_scan_failed":
       return intl.formatMessage(inboxNotificationsMessages.qaScanFailedType);
+    case "job_assigned":
+      return intl.formatMessage(inboxNotificationsMessages.jobAssignedType);
+    case "job_ready_for_review":
+      return intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType);
+    case "job_opened":
+      return intl.formatMessage(inboxNotificationsMessages.jobOpenedType);
+    case "job_available":
+      return intl.formatMessage(inboxNotificationsMessages.jobAvailableType);
+    case "job_unclaimed":
+      return intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType);
+    case "job_due_soon":
+      return intl.formatMessage(inboxNotificationsMessages.jobDueSoonType);
+    case "job_overdue":
+      return intl.formatMessage(inboxNotificationsMessages.jobOverdueType);
     default:
       return assertNever(type);
   }
@@ -346,7 +360,7 @@ function InboxListFiltersToolbar({
   );
 }
 
-function notificationPreviewText(
+export function notificationPreviewText(
   notification: InboxIssueNotification,
   actorName: string,
   intl: IntlShape,
@@ -358,7 +372,47 @@ function notificationPreviewText(
       });
     case "qa_scan_failed":
       return intl.formatMessage(inboxNotificationsMessages.qaScanFailed);
+    case "job_assigned":
+      return notification.actor
+        ? intl.formatMessage(inboxNotificationsMessages.jobAssigned, { actor: actorName })
+        : intl.formatMessage(inboxNotificationsMessages.jobAssignedNoActor);
+    case "job_ready_for_review":
+      return intl.formatMessage(inboxNotificationsMessages.jobReadyForReview);
+    case "job_opened":
+      return intl.formatMessage(inboxNotificationsMessages.jobOpened);
+    case "job_available":
+      return intl.formatMessage(inboxNotificationsMessages.jobAvailable);
+    case "job_unclaimed":
+      return intl.formatMessage(inboxNotificationsMessages.jobUnclaimed);
+    case "job_due_soon":
+    case "job_overdue":
+      return intl.formatMessage(
+        notification.type === "job_due_soon"
+          ? inboxNotificationsMessages.jobDueSoon
+          : inboxNotificationsMessages.jobOverdue,
+        {
+          dueAt: notification.payload.dueAt
+            ? intl.formatDate(notification.payload.dueAt, {
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })
+            : "",
+        },
+      );
     default:
+      if (notification.translationCommentId) {
+        return notificationSecondaryText(
+          notification.payload.commentExcerpt,
+          intl.formatMessage(
+            notification.type === "mentioned"
+              ? inboxNotificationsMessages.stringMentioned
+              : inboxNotificationsMessages.stringComment,
+            { actor: actorName, key: notification.payload.issueTitle },
+          ),
+        );
+      }
       return notificationSecondaryText(
         notification.payload.commentExcerpt,
         intl.formatMessage(issueNotificationPreviewMessage(notification.type), {
@@ -763,7 +817,11 @@ const NotificationListItem = memo(function NotificationListItem({
           <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />
         ) : null}
         <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {notification.qaRunId ? <CheckCircleIcon className="size-4" /> : avatarLabel}
+          {notification.qaRunId || (notification.jobId && !notification.actor) ? (
+            <CheckCircleIcon className="size-4" />
+          ) : (
+            avatarLabel
+          )}
         </AvatarFallback>
       </InboxListItemAvatar>
       <InboxListItemContent

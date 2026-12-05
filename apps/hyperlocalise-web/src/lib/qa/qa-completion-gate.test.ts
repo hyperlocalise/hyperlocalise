@@ -31,6 +31,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/reporting/capture", () => ({ captureJobStatus: mocks.captureJobStatus }));
 vi.mock("@/lib/job-events/job-events-writer", () => ({ recordJobEvents: mocks.recordJobEvents }));
+vi.mock("@/lib/activity-log/job-automation-events", () => ({
+  enqueueJobCompletedActivity: vi.fn(async () => undefined),
+}));
 
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 
@@ -179,6 +182,7 @@ async function createTaskWithFinding(input: { policy: QaCheckPolicy; findingStat
       actorUserId: user.id,
       actorMayFinishAnyTask: true,
       accessWhere: eq(schema.jobs.organizationId, organization.id),
+      activityActor: { actorCredentialId: null, actorKind: "user" as const, actorUserId: user.id },
     },
   };
 }

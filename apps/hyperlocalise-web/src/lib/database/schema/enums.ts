@@ -39,6 +39,19 @@ export const jobStatusEnum = pgEnum("job_status", [
 /** Distinguishes jobs owned by a workspace member from jobs assigned to the translation agent. */
 export const jobAssigneeTypeEnum = pgEnum("job_assignee_type", ["user", "agent"]);
 /**
+ * How a task for people finds its owner: `direct` (named owner), `claim` (anyone in its audience
+ * takes it) or `auto` (the platform picks someone in its audience when it opens).
+ */
+export const jobAssignmentModeEnum = pgEnum("job_assignment_mode", ["direct", "claim", "auto"]);
+/** How an `auto` task picks its owner; same meanings as the Pick assignee step. */
+export const jobAutoAssignStrategyEnum = pgEnum("job_auto_assign_strategy", [
+  "least_busy",
+  "round_robin",
+  "first",
+]);
+/** Whether a task audience entry names a person or a team. */
+export const jobAudienceEntryKindEnum = pgEnum("job_audience_entry_kind", ["user", "team"]);
+/**
  * Distinguishes string-based translation jobs from file-based translation jobs so job details can point at the right source inputs and outputs.
  */
 export const translationJobTypeEnum = pgEnum("translation_job_type", ["string", "file", "keys"]);
@@ -66,6 +79,16 @@ export const organizationMembershipRoleEnum = pgEnum("organization_membership_ro
  * Defines team-level authorization roles used for project visibility and team membership management inside an organization.
  */
 export const teamMembershipRoleEnum = pgEnum("team_membership_role", ["manager", "member"]);
+/**
+ * Defines the role a project access grant gives on one project. A grant only narrows: the
+ * person's workspace role stays the ceiling (`lib/projects/access/project-grant-policy.ts`).
+ */
+export const projectGrantRoleEnum = pgEnum("project_grant_role", [
+  "viewer",
+  "translator",
+  "reviewer",
+  "manager",
+]);
 /**
  * Represents the lifecycle of reusable localization assets such as glossaries and translation memories, including draft, active, and archived states.
  */

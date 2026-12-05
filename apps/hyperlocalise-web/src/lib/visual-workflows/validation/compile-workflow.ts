@@ -419,6 +419,13 @@ export function compileWorkflowIssues(
       !node.config.rules.some((rule) => rule.assigneeIds.length > 0)
     )
       add("invalid_node_config", node.id, undefined, { field: "rules", reason: "required" });
+    // A task for a group with nobody in the group would stop every run at this step.
+    if (
+      node.config.kind === "action.create_task" &&
+      (node.config.assignmentMode === "claim" || node.config.assignmentMode === "auto") &&
+      !(node.config.assignTo ?? []).some((row) => row.value.trim())
+    )
+      add("invalid_node_config", node.id, undefined, { field: "assignTo", reason: "required" });
     // A pattern that cannot be used matches no file, so the workflow would never start.
     if (node.config.kind === "trigger.source_upload") {
       const syntax = node.config.pathSyntax ?? "glob";

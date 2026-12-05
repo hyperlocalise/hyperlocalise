@@ -59,7 +59,8 @@ const AI_CALL_SITES: Record<string, string> = {
   "lib/qa/quality-estimation.ts": "AI credit tokens, per QE page in lib/qa/run-project-qa-scan.ts",
   "lib/translation/generation.ts":
     "tokens returned to callers (translation jobs, chat translate_string, Contentful fields, editor suggestions), which bill them",
-  "lib/visual-workflows/runtime/execute-node.ts": "AI credit tokens (visual workflow AI step)",
+  "lib/visual-workflows/runtime/ai-agent-node.ts":
+    "AI credit tokens (visual workflow AI agent step), web search subagent metered as agent run and tokens",
   "workflows/repository-agent.ts": "agent run and tokens",
   "workflows/workspace-automation-execution.ts": "agent run and tokens, completed in later steps",
 };

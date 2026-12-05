@@ -195,11 +195,13 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       field("title", "string", false),
       field("dueAt", "string", false),
       field("afterJobId", "string", false),
+      field("excludeAssigneeIds", "unknown", false),
     ],
     outputs: [
       output("jobId"),
       output("step"),
       output("assigned", "boolean"),
+      output("claimable", "boolean", true),
       output("targetLocales", "array"),
       output("dueAt", "string", true),
     ],
@@ -367,6 +369,36 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       stringCount: 12,
     },
   },
+  "action.find_string_context": {
+    inputs: [
+      field("projectId"),
+      field("sourcePath"),
+      field("branchName", "string", false),
+      field("repositoryFullName", "string", false),
+    ],
+    outputs: [
+      output("repositoryFullName"),
+      output("sourcePath"),
+      output("foundCount", "number"),
+      output("notFoundCount", "number"),
+      output("skippedCount", "number"),
+      output("previouslyNotFoundCount", "number", true),
+      output("truncated", "boolean"),
+      output("foundKeys", "array"),
+      output("notFoundKeys", "array"),
+    ],
+    mock: {
+      repositoryFullName: "acme/web",
+      sourcePath: "locales/en/app.json",
+      foundCount: 2,
+      notFoundCount: 1,
+      skippedCount: 4,
+      previouslyNotFoundCount: 0,
+      truncated: false,
+      foundKeys: ["checkout.pay_button", "checkout.summary_title"],
+      notFoundKeys: ["legacy.banner"],
+    },
+  },
   "action.file_read": {
     inputs: [field("fileId"), field("encoding")],
     outputs: [
@@ -474,6 +506,7 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       field("jobType", "string", false),
       field("size", "unknown", false),
       field("dueAt", "string", false),
+      field("excludeAssigneeIds", "unknown", false),
     ],
     outputs: [
       output("assigneeId"),
@@ -560,7 +593,11 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
     },
   },
   "ai.agent": {
-    inputs: [field("prompt")],
+    inputs: [
+      field("prompt"),
+      field("instructions", "string", false),
+      field("githubRef", "string", false),
+    ],
     outputs: [output("text"), output("json", "unknown", true)],
     mock: { text: "Sample AI result" },
   },

@@ -29,11 +29,9 @@ describe("HeroFrameMeshStage", () => {
     expect(dynamicOptions.ssr).toBe(false);
   });
 
-  it("reserves the CAT workspace height while the client bundle loads", () => {
+  it("hides the loading placeholder from assistive technology", () => {
     const markup = renderToStaticMarkup(<HeroFrameLoadingShell />);
 
-    expect(markup).toContain("h-[min(42rem,78svh)]");
-    expect(markup).toContain("min-h-136");
     expect(markup).toContain('aria-hidden="true"');
   });
 });

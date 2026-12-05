@@ -78,13 +78,14 @@ const TAB_FILTERS: Record<
     task?: "one" | "many";
     language?: true;
     step?: true;
+    person?: true;
     rateCard?: true;
     ai?: true;
   }
 > = {
   activity: { dates: true, task: "one", language: true },
   words: { dates: true, task: "one", language: true, step: true },
-  contributors: { dates: true, task: "one", language: true, step: true },
+  contributors: { dates: true, task: "one", language: true, step: true, person: true },
   time: { dates: true, task: "one", language: true },
   ai: { dates: true, task: "one", ai: true },
   costs: { dates: true, language: true },
@@ -234,6 +235,14 @@ export function ReportsFilterBar({
         clear: { step: DEFAULT_REPORTS_STATE.step },
       });
   }
+  // Set from Members → View contributions; it has no picker of its own, only a chip to clear.
+  if (filters.person && state.person)
+    chips.push({
+      key: "person",
+      filter: intl.formatMessage(messages.person),
+      value: intl.formatMessage(messages.onePerson),
+      clear: { person: null },
+    });
   if (filters.ai) {
     const aiFilters = [
       // The URL's values were checked against these lists when it was read.

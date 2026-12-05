@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -55,6 +56,7 @@ func (api *projectAPI) createBranchHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, branchFailure(err)
 	}
+	api.publishBranchActivity(r.Context(), actor, "project_branch_created", projectID, body.Name, nil)
 	return map[string]any{"branch": branch}, http.StatusCreated, nil
 }
 
@@ -95,6 +97,14 @@ func (api *projectAPI) updateBranchHandler(r *http.Request, actor projectActor) 
 	if err != nil {
 		return nil, 0, branchFailure(err)
 	}
+	changedFields := []string{}
+	if input.TitleSet {
+		changedFields = append(changedFields, "title")
+	}
+	if input.IsProtected != nil {
+		changedFields = append(changedFields, "isProtected")
+	}
+	api.publishBranchActivity(r.Context(), actor, "project_branch_updated", projectID, name, map[string]any{"changedFields": changedFields})
 	return map[string]any{"branch": branch}, http.StatusOK, nil
 }
 
@@ -109,6 +119,7 @@ func (api *projectAPI) deleteBranchHandler(r *http.Request, actor projectActor) 
 	if err := nativeproject.DeleteBranch(r.Context(), api.pool, projectID, name); err != nil {
 		return nil, 0, branchFailure(err)
 	}
+	api.publishBranchActivity(r.Context(), actor, "project_branch_deleted", projectID, name, nil)
 	return nil, http.StatusNoContent, nil
 }
 
@@ -161,6 +172,11 @@ func (api *projectAPI) mergeBranchHandler(r *http.Request, actor projectActor) (
 	if err != nil {
 		return nil, 0, branchFailure(err)
 	}
+	var mergeExtra map[string]any
+	if body.TargetName != nil && strings.TrimSpace(*body.TargetName) != "" {
+		mergeExtra = map[string]any{"targetBranchName": nativeproject.NormalizeBranchName(*body.TargetName)}
+	}
+	api.publishBranchActivity(r.Context(), actor, "project_branch_merged", projectID, name, mergeExtra)
 	return map[string]any{"branch": branch}, http.StatusOK, nil
 }
 
@@ -185,6 +201,7 @@ func (api *projectAPI) syncBranchHandler(r *http.Request, actor projectActor) (a
 	if err != nil {
 		return nil, 0, branchFailure(err)
 	}
+	api.publishBranchActivity(r.Context(), actor, "project_branch_synced", projectID, name, nil)
 	return map[string]any{"branch": branch}, http.StatusOK, nil
 }
 
@@ -315,4 +332,24 @@ func normalizeWorkflowSourcePath(value string) string {
 		value = strings.ReplaceAll(value, "//", "/")
 	}
 	return value
+}
+
+// publishBranchActivity records a branch change on the project's activity. The branch name is the
+// workspace's own label for it, as file names are on file events.
+func (api *projectAPI) publishBranchActivity(ctx context.Context, actor projectActor, eventType, projectID, branchName string, extra map[string]any) {
+	payload := map[string]any{
+		"branchName": nativeproject.NormalizeBranchName(branchName),
+		"projectId":  projectID,
+	}
+	for key, value := range extra {
+		payload[key] = value
+	}
+	api.publishActivity(ctx, activityLogEventInput{
+		ActorUserID:    actor.userID,
+		EventType:      eventType,
+		OrganizationID: actor.organizationID,
+		Payload:        payload,
+		TargetID:       projectID,
+		TargetKind:     "project",
+	})
 }

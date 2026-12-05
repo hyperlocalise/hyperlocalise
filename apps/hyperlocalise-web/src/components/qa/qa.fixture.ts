@@ -279,6 +279,37 @@ export const qaWhitespaceFinding = finding({
   targetText: "$2.000 KI-Guthaben pro Monat",
 });
 
+/** Many findings of one check in one locale, like a catalog synced with French-style spacing. */
+export const qaNbspFindings: WorkspaceQaFinding[] = [
+  [
+    "Does this work with GitLab.com merge requests?",
+    "Fungerer dette med merge requests på GitLab.com\u00a0?",
+  ],
+  ["Type: {value}", "Type\u00a0: {value}"],
+  ["Is this useful without a CMS connector?", "Er dette nyttigt uden en CMS-forbindelse\u00a0?"],
+  ["{date}: {count}", "{date}\u00a0: {count}"],
+  [
+    "Do I still need human translators when I use Hyperlocalise?",
+    "Har jeg stadig brug for menneskelige oversættere, når jeg bruger Hyperlocalise\u00a0?",
+  ],
+  ["Status: {status}", "Status\u00a0: {status}"],
+  ["Ready to publish?", "Klar til at udgive\u00a0?"],
+  ["Owner: {name}", "Ejer\u00a0: {name}"],
+].map(([sourceText, targetText], index) =>
+  finding({
+    id: `finding_nbsp_${index}`,
+    key: `nbsp${index}Key${index * 7}`,
+    sourcePath: "lang/en-US.json",
+    checkType: "format",
+    severity: "error",
+    targetLocale: "da-DK",
+    category: "syntax",
+    message: `translation invariant violation: whitespace profile mismatch (non-breaking space count differs from source) | source="${sourceText}" candidate="${targetText}"`,
+    sourceText: sourceText!,
+    targetText: targetText!,
+  }),
+);
+
 export const qaOlderFinding = finding({
   id: "finding_older",
   runId: qaOlderRunId,

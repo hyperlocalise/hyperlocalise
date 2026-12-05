@@ -127,16 +127,14 @@ describe("AutomationsCreatePageContent", () => {
     expect(mocks.createVisualWorkflow).toHaveBeenCalledWith("acme");
   });
 
-  it("features the localisation workflows before every other way to start", () => {
+  it("opens the templates on the localisation workflows", () => {
     renderPage();
 
-    const featured = screen.getByRole("heading", { name: "Localisation workflows" });
-    const other = screen.getByRole("heading", { name: "Other automations" });
-    expect(featured.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      other.compareDocumentPosition(screen.getByRole("heading", { name: "What should happen?" })) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Templates" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Localisation workflows" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Workflows" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     expect(
       screen
         .getByRole("button", { name: "AI translation on upload" })
@@ -171,8 +169,8 @@ describe("AutomationsCreatePageContent", () => {
     renderPage({ workflowAccess: "upgrade" });
 
     expect(screen.queryByRole("button", { name: /^Workflow/ })).toBeNull();
-    // The featured workflows stay visible to show what the upgrade brings, but cannot be started.
-    expect(screen.getByRole("heading", { name: "Localisation workflows" })).toBeTruthy();
+    // The workflow templates stay visible to show what the upgrade brings, but cannot be started.
+    expect(screen.getByText("AI translation on upload")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "AI translation on upload" })).toBeNull();
     expect(screen.getAllByText("Workflows come with a higher plan.").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Upgrade plan" }).length).toBeGreaterThan(0);
@@ -192,7 +190,7 @@ describe("AutomationsCreatePageContent", () => {
     renderPage({ projectId: "proj_1", workflowAccess: "hidden" });
 
     expect(screen.queryByText("Workflow")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Localisation workflows" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Workflows" })).toBeNull();
     expect(screen.getByRole("link", { name: /^Agent/ }).getAttribute("href")).toBe(
       "/org/acme/projects/proj_1/automations/new",
     );
@@ -203,6 +201,7 @@ describe("AutomationsCreatePageContent", () => {
     renderPage();
 
     expect(screen.queryByText("Coming soon")).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Popular" }));
     const templateLinks = () =>
       screen
         .getAllByRole("link")

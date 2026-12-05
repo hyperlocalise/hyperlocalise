@@ -55,6 +55,7 @@ func (api *issueSheetAPI) assertAssignableAssignee(
                       and t.organization_id = $1
                       and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
                 )
+                or `+projectGrantAccessSQL("p.id", "$2", "$1")+`
               )
         )`, organizationID, assigneeUserID, projectID).Scan(&allowed)
 	if err != nil {

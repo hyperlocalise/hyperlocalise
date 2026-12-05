@@ -24,10 +24,14 @@ import { isErr, isOk } from "@/lib/primitives/result/results";
 const mocks = vi.hoisted(() => ({
   captureJobStatus: vi.fn(async (_input: { jobId: string }) => undefined),
   recordJobEvents: vi.fn(async () => undefined),
+  enqueueJobCompletedActivity: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/reporting/capture", () => ({ captureJobStatus: mocks.captureJobStatus }));
 vi.mock("@/lib/job-events/job-events-writer", () => ({ recordJobEvents: mocks.recordJobEvents }));
+vi.mock("@/lib/activity-log/job-automation-events", () => ({
+  enqueueJobCompletedActivity: mocks.enqueueJobCompletedActivity,
+}));
 
 import { markTaskDone } from "./mark-task-done";
 
@@ -68,6 +72,7 @@ async function createTask(values: Partial<typeof schema.jobs.$inferInsert> = {})
       actorUserId: user.id,
       actorMayFinishAnyTask: true,
       accessWhere: eq(schema.jobs.organizationId, organization.id),
+      activityActor: { actorCredentialId: null, actorKind: "user" as const, actorUserId: user.id },
     },
   };
 }
@@ -104,6 +109,17 @@ describe("markTaskDone", () => {
       actorUserId: user.id,
       events: [{ type: "job_marked_done", payload: {} }],
     });
+    expect(mocks.enqueueJobCompletedActivity).toHaveBeenCalledWith({
+      actorCredentialId: null,
+      actorKind: "user",
+      actorUserId: user.id,
+      jobId: task.id,
+      kind: "proofread",
+      organizationId: input.organizationId,
+      projectId: task.projectId,
+      status: "succeeded",
+      taskStep: "proofread",
+    });
   });
 
   it.each(["proofread", "edit"])("finishes a %s task assigned to a person", async (step) => {
@@ -116,9 +132,33 @@ describe("markTaskDone", () => {
     expect((await readStatus(task.id)).status).toBe("succeeded");
   });
 
+  it("finishes a translate task a person holds, so a task waiting on it can open", async () => {
+    const { task, input } = await createTask({
+      kind: "translation",
+      assigneeType: "user",
+      inputPayload: { metadata: { workflowTaskStep: "translate" } },
+    });
+
+    expect(isOk(await markTaskDone(input))).toBe(true);
+    expect((await readStatus(task.id)).status).toBe("succeeded");
+    expect(mocks.enqueueJobCompletedActivity).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: task.id, kind: "translation", taskStep: "translate" }),
+    );
+  });
+
   it.each<[string, Partial<typeof schema.jobs.$inferInsert>, boolean?]>([
     ["an agent's job", { kind: "translation", assigneeType: "agent" }],
-    ["a translation task for people", { kind: "translation", assigneeType: "user" }],
+    // An AI translation job stores no step.
+    ["a translation job with no step", { kind: "translation", assigneeType: "user" }],
+    [
+      "a translate task still running",
+      {
+        kind: "translation",
+        status: "running",
+        assigneeType: "user",
+        inputPayload: { metadata: { workflowTaskStep: "translate" } },
+      },
+    ],
     ["an AI review", { kind: "review" }],
     ["a task already cancelled", { status: "cancelled" }],
     ["a task still queued", { status: "queued" }],

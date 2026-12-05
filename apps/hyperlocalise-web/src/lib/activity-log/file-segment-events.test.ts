@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { enqueueActivityLogEvent, enqueueActivityLogEvents } from "./activity-log-writer";
 import {
   enqueueAgentTranslationActivities,
+  enqueueFileJobAgentTranslationActivities,
   enqueueFileTranslationsImportedActivity,
   enqueueFileUploadedActivity,
   enqueueStringSegmentApprovedActivity,
@@ -90,6 +91,62 @@ describe("file and segment activity helpers", () => {
       { ...segment, payload: { ...payload, change: "added", targetLocale: "fr-FR" } },
       { ...segment, payload: { ...payload, change: "updated", targetLocale: "de-DE" } },
     ]);
+  });
+
+  it("records each string a file job wrote in one language, linked to the job", async () => {
+    await enqueueFileJobAgentTranslationActivities({
+      jobId: "job-1",
+      modelId: null,
+      nextStatus: "needs_review",
+      organizationId: "org-1",
+      projectId: "project-1",
+      sourcePath: "locales/en.json",
+      targetLocale: "de-DE",
+      segments: [
+        { change: "added", segmentId: "key-1" },
+        { change: "updated", segmentId: "key-2" },
+      ],
+    });
+
+    const event = (segmentId: string, change: string) => ({
+      actorCredentialId: null,
+      actorKind: "agent",
+      actorUserId: null,
+      eventType: "string_segment_translation_updated",
+      organizationId: "org-1",
+      payload: {
+        change,
+        fileName: "en.json",
+        jobId: "job-1",
+        name: "en.json",
+        nextStatus: "needs_review",
+        projectId: "project-1",
+        segmentId,
+        sourcePath: "locales/en.json",
+        targetLocale: "de-DE",
+      },
+      targetId: segmentId,
+      targetKind: "string_segment",
+    });
+    expect(vi.mocked(enqueueActivityLogEvents)).toHaveBeenCalledWith([
+      event("key-1", "added"),
+      event("key-2", "updated"),
+    ]);
+  });
+
+  it("enqueues nothing when a file job changed no strings", async () => {
+    await enqueueFileJobAgentTranslationActivities({
+      jobId: "job-1",
+      modelId: null,
+      nextStatus: "needs_review",
+      organizationId: "org-1",
+      projectId: "project-1",
+      sourcePath: "locales/en.json",
+      targetLocale: "de-DE",
+      segments: [],
+    });
+
+    expect(vi.mocked(enqueueActivityLogEvents)).not.toHaveBeenCalled();
   });
 
   it("derives a stable file target from project and path", () => {

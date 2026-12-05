@@ -92,7 +92,38 @@ import { inArray } from "drizzle-orm";
 import {
   importApprovedProjectTranslationsFromEntries,
   PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
+  resolveImportedEntryKeys,
 } from "./project-translation-service";
+
+describe("resolveImportedEntryKeys", () => {
+  const sourceKeys = [
+    { id: "k1", key: "common.systemDefault" },
+    { id: "k2", key: "common.create" },
+  ];
+
+  it("matches an entry by its alias when its own key is not a source key", () => {
+    expect(
+      resolveImportedEntryKeys(
+        { u1: "Préférences système", u2: "Créer", u3: "Orphelin" },
+        { u1: "common.systemDefault", u2: "common.create", u3: "common.gone" },
+        sourceKeys,
+      ),
+    ).toEqual({
+      keys: sourceKeys,
+      entries: { "common.systemDefault": "Préférences système", "common.create": "Créer" },
+    });
+  });
+
+  it("keeps an entry matched by its own key over another entry's alias", () => {
+    const result = resolveImportedEntryKeys(
+      { u1: "Par alias", "common.create": "Par clé" },
+      { u1: "common.create" },
+      sourceKeys,
+    );
+    expect(result.entries).toEqual({ "common.create": "Par clé" });
+    expect(result.keys).toEqual([{ id: "k2", key: "common.create" }]);
+  });
+});
 
 describe("importApprovedTranslationsFromEntries", () => {
   beforeEach(() => {
@@ -120,7 +151,7 @@ describe("importApprovedTranslationsFromEntries", () => {
       actorUserId: "user_1",
     });
 
-    expect(result).toEqual({ matched: 1, imported: 1, skipped: 1 });
+    expect(result).toEqual({ matched: 1, imported: 1, skipped: 1, empty: 0, unmatched: 1 });
 
     expect(valuesMock).toHaveBeenCalledWith([
       expect.objectContaining({
@@ -144,6 +175,39 @@ describe("importApprovedTranslationsFromEntries", () => {
     );
   });
 
+  it("imports as needing review without marking anyone as reviewer", async () => {
+    whereMock
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(
+        () =>
+          Promise.resolve([
+            { id: "key_1", key: "greeting" },
+            { id: "key_2", key: "farewell" },
+          ]) as unknown as { limit: typeof limitMock },
+      );
+    limitMock.mockResolvedValueOnce([{ id: "repo_file_1" }]);
+
+    const result = await importApprovedProjectTranslationsFromEntries({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourcePath: "locales/en.json",
+      targetLocale: "fr",
+      entries: { greeting: "Bonjour", farewell: "  " },
+      actorUserId: "user_1",
+      status: "needs_review",
+    });
+
+    expect(result).toEqual({ matched: 2, imported: 1, skipped: 1, empty: 1, unmatched: 0 });
+    expect(valuesMock).toHaveBeenCalledWith([
+      expect.objectContaining({
+        translationKeyId: "key_1",
+        status: "needs_review",
+        reviewedAt: null,
+        reviewedByUserId: null,
+      }),
+    ]);
+  });
+
   it("skips everything when the source file is not found", async () => {
     limitMock.mockResolvedValueOnce([]);
 
@@ -155,7 +219,7 @@ describe("importApprovedTranslationsFromEntries", () => {
       entries: { greeting: "Bonjour" },
     });
 
-    expect(result).toEqual({ matched: 0, imported: 0, skipped: 1 });
+    expect(result).toEqual({ matched: 0, imported: 0, skipped: 1, empty: 0, unmatched: 1 });
     expect(insertMock).not.toHaveBeenCalled();
   });
 
@@ -168,7 +232,7 @@ describe("importApprovedTranslationsFromEntries", () => {
       entries: {},
     });
 
-    expect(result).toEqual({ matched: 0, imported: 0, skipped: 0 });
+    expect(result).toEqual({ matched: 0, imported: 0, skipped: 0, empty: 0, unmatched: 0 });
     expect(selectMock).not.toHaveBeenCalled();
     expect(insertMock).not.toHaveBeenCalled();
   });
@@ -204,7 +268,13 @@ describe("importApprovedTranslationsFromEntries", () => {
       actorUserId: "user_1",
     });
 
-    expect(result).toEqual({ matched: overflowCount, imported: overflowCount, skipped: 0 });
+    expect(result).toEqual({
+      matched: overflowCount,
+      imported: overflowCount,
+      skipped: 0,
+      empty: 0,
+      unmatched: 0,
+    });
     expect(valuesMock).toHaveBeenCalledTimes(2);
     const insertedBatches = valuesMock.mock.calls.map(
       (call) => (call as unknown[])[0] as unknown[],

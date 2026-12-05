@@ -18,6 +18,7 @@ var jobErrorResponses = []storeErrorResponse{
 	{errJobOwnerNotFound, http.StatusBadRequest, "owner_not_found", "ownerEmail must belong to a workspace member"},
 	{errJobOwnerUnassigable, http.StatusBadRequest, "assignee_not_assignable", "The owner must be an active member with project access"},
 	{errJobOwnerVendor, http.StatusBadRequest, "vendor_owner_not_allowed", vendorOwnerNotAllowedMessage},
+	{errJobOwnerNotAudience, http.StatusBadRequest, "assignee_not_in_task_audience", "The owner must be one of the people this task was given to"},
 }
 
 func writeJobStoreError(w http.ResponseWriter, err error, operation string) {

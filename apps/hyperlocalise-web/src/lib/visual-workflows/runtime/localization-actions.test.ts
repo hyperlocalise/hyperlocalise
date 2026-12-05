@@ -12,6 +12,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+// Activity events go to SQS; keep these tests off the network.
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
+  enqueueJobUpdatedActivity: vi.fn(async () => undefined),
+}));
+
 const mocks = vi.hoisted(() => ({
   selectLimit: vi.fn(),
   enqueueFileTranslationJob: vi.fn(),
@@ -364,6 +370,7 @@ describe("runCreateTaskAction", () => {
         jobId: "job_task",
         step: "edit",
         assigned: true,
+        claimable: false,
         targetLocales: ["fr-FR"],
         dueAt: null,
       },
@@ -418,11 +425,106 @@ describe("runCreateTaskAction", () => {
         jobId: "job_new_task",
         step: "proofread",
         assigned: true,
+        claimable: false,
         targetLocales: ["fr-FR"],
         dueAt: null,
       },
     });
     expect(mocks.createWorkflowTaskJob).toHaveBeenCalledOnce();
+  });
+
+  it("gives a task to people and teams, each row with its roles, leaving out who it names", async () => {
+    mocks.selectLimit.mockResolvedValueOnce([projectRow()]).mockResolvedValueOnce([]);
+    mocks.createWorkflowTaskJob.mockResolvedValue(ok({ jobId: "job_pool", ownerUserId: null }));
+
+    const result = await runCreateTaskAction({
+      organizationId,
+      projectId,
+      sourceFileId,
+      targetLocales: "fr-FR",
+      step: "proofread",
+      assigneeWorkosUserId: "user_ignored",
+      title: "",
+      visualWorkflowId: "workflow_1",
+      nodeId: "create_task",
+      assignmentMode: "claim",
+      assignTo: [
+        { id: "a", kind: "user", value: "user_1, user_2" },
+        { id: "b", kind: "team", value: '["team_1"]', roles: ["reviewer"] },
+        { id: "c", kind: "team", value: " " },
+      ],
+      differentReviewer: true,
+      excludeAssigneeIds: "user_2",
+      claimWithinHours: 4,
+    });
+
+    expect(result).toMatchObject({ ok: true, output: { assigned: false, claimable: true } });
+    expect(mocks.createWorkflowTaskJob).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        metadata: { visualWorkflowId: "workflow_1", workflowNodeId: "create_task" },
+        audience: {
+          mode: "claim",
+          strategy: undefined,
+          entries: [
+            { kind: "user", workosUserId: "user_1", roles: [] },
+            { kind: "user", workosUserId: "user_2", roles: [] },
+            { kind: "team", teamId: "team_1", roles: ["reviewer"] },
+          ],
+          excludeWorkosUserIds: ["user_2"],
+          claimWithinHours: 4,
+        },
+        differentReviewer: true,
+      }),
+    );
+  });
+
+  it("assigns automatically with the step's strategy, least busy by default", async () => {
+    mocks.selectLimit.mockResolvedValue([]).mockResolvedValueOnce([projectRow()]);
+    mocks.createWorkflowTaskJob.mockResolvedValue(ok({ jobId: "job_auto", ownerUserId: "u1" }));
+    const task = {
+      organizationId,
+      projectId,
+      sourceFileId,
+      targetLocales: "fr-FR",
+      step: "edit" as const,
+      assigneeWorkosUserId: "",
+      title: "",
+      assignmentMode: "auto" as const,
+      assignTo: [{ id: "a", kind: "team" as const, value: "team_1" }],
+    };
+
+    const result = await runCreateTaskAction(task);
+
+    expect(result).toMatchObject({ ok: true, output: { assigned: true, claimable: false } });
+    expect(mocks.createWorkflowTaskJob).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        audience: expect.objectContaining({ mode: "auto", strategy: "least_busy" }),
+      }),
+    );
+  });
+
+  it("refuses a claim task with nobody to claim it, or an unknown role", async () => {
+    const task = {
+      organizationId,
+      projectId,
+      sourceFileId,
+      targetLocales: "fr-FR",
+      step: "proofread" as const,
+      assigneeWorkosUserId: "",
+      title: "",
+      assignmentMode: "claim" as const,
+    };
+    await expect(runCreateTaskAction(task)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "missing_task_audience" },
+    });
+    await expect(
+      runCreateTaskAction({
+        ...task,
+        assignTo: [{ id: "a", kind: "team", value: "team_1", roles: ["boss"] }],
+      }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "invalid_task_audience" } });
+    expect(mocks.createWorkflowTaskJob).not.toHaveBeenCalled();
   });
 
   it("passes the task to come after, and reports why such a task was refused", async () => {
@@ -499,6 +601,7 @@ describe("runCreateTaskAction", () => {
         jobId: "job_due",
         step: "edit",
         assigned: true,
+        claimable: false,
         targetLocales: ["fr-FR"],
         dueAt: "2026-05-01T17:00:00.000Z",
       },

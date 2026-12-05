@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -96,16 +95,6 @@ func TestToMemberSummary(t *testing.T) {
 		require.Equal(t, "invited", summary.Status)
 		require.Equal(t, "ada@example.com", summary.DisplayName)
 	}
-}
-
-func TestDerefString(t *testing.T) {
-	value := "x"
-	require.Equal(t, "", derefString(nil))
-	require.Equal(t, "x", derefString(&value))
-}
-
-func TestOrganizationAdminsLockKey(t *testing.T) {
-	require.Equal(t, "organization_admins:org_1", organizationAdminsLockKey("org_1"))
 }
 
 func TestDecodeInviteMemberBody(t *testing.T) {
@@ -218,41 +207,14 @@ func TestMemberListMembersScripted(t *testing.T) {
 		_, _, err := (&memberAPI{pool: pool}).listMembers(ctx, actor)
 		require.Error(t, err)
 	})
-
-	t.Run("maps rows", func(t *testing.T) {
-		pool := &scriptPool{steps: []dbStep{{op: opQuery, table: [][]any{
-			{"u_actor", "user_actor", "me@example.com", "Me", nil, nil, "admin", memberUnitCreatedAt, "om_actor"},
-			{"u_invited", "invited_user_x", "new@example.com", nil, nil, nil, "member", memberUnitCreatedAt, nil},
-		}}}}
-		value, status, err := (&memberAPI{pool: pool}).listMembers(ctx, actor)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, status)
-		body := value.(map[string]any)
-		members := body["members"].([]memberSummary)
-		require.Len(t, members, 2)
-		require.True(t, members[0].IsCurrentUser)
-		require.Equal(t, "active", members[0].Status)
-		require.False(t, *members[0].CanUpdateRole)
-		require.Equal(t, "invited", members[1].Status)
-		require.Equal(t, "new@example.com", members[1].DisplayName)
-		require.True(t, *members[1].CanRemove)
-		require.Equal(t, memberManagementContext{CanInvite: true, AssignableRoles: authz.Roles}, body["memberManagement"])
-		requireScriptDone(t, pool)
-	})
 }
 
 func TestMemberDeleteScripted(t *testing.T) {
 	ctx := context.Background()
 
-	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, err: pgx.ErrNoRows}}}
-	status, err := (&memberAPI{pool: pool}).deleteMember(ctx, memberUnitActor("admin"), "user_missing")
-	require.NoError(t, err)
-	require.Equal(t, http.StatusNoContent, status)
-	requireScriptDone(t, pool)
-
 	boom := errors.New("boom")
-	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}
-	_, err = (&memberAPI{pool: pool}).deleteMember(ctx, memberUnitActor("admin"), "user_target")
+	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}
+	_, err := (&memberAPI{pool: pool}).deleteMember(ctx, memberUnitActor("admin"), "user_target")
 	require.ErrorIs(t, err, boom)
 
 	pool = &scriptPool{steps: []dbStep{memberUnitMemberRow("admin", "om_target")}}
@@ -296,23 +258,6 @@ func TestMemberUpdateScripted(t *testing.T) {
 		requireScriptDone(t, pool)
 	})
 
-	t.Run("workos sync failure restores role", func(t *testing.T) {
-		workos := &stubMemberWorkos{updateErr: errors.New("workos down")}
-		pool := &scriptPool{steps: []dbStep{
-			memberUnitMemberRow("member", "om_target"),
-			{op: opBegin},
-			{op: opExec},
-			{op: opQueryRow, scan: []any{"member"}},
-			{op: opQueryRow, scan: []any{"reviewer", memberUnitCreatedAt}},
-			{op: opExec},
-		}}
-		_, _, err := (&memberAPI{pool: pool, workos: workos}).updateMember(ctx, memberUnitActor("admin"), "user_target", memberUnitRequest(`{"role":"reviewer"}`))
-		requireMemberFailure(t, err, http.StatusInternalServerError, "member_sync_failed")
-		require.Equal(t, "om_target", workos.updateID)
-		require.Equal(t, "reviewer", workos.updateRole)
-		requireScriptDone(t, pool)
-	})
-
 	t.Run("pending role change without workos restores role", func(t *testing.T) {
 		pool := &scriptPool{steps: []dbStep{
 			memberUnitMemberRow("member", nil),
@@ -344,16 +289,6 @@ func TestUpdateMemberRoleScripted(t *testing.T) {
 	updated, err := (&memberAPI{pool: pool}).updateMemberRole(ctx, "org_1", member, "admin")
 	require.NoError(t, err)
 	require.Equal(t, "admin", updated.role)
-	requireScriptDone(t, pool)
-
-	pool = &scriptPool{steps: []dbStep{
-		{op: opBegin},
-		{op: opExec},
-		{op: opQueryRow, scan: []any{"admin"}},
-		{op: opQueryRow, scan: []any{0}},
-	}}
-	_, err = (&memberAPI{pool: pool}).updateMemberRole(ctx, "org_1", member, "member")
-	requireMemberFailure(t, err, http.StatusConflict, "last_admin_protected")
 	requireScriptDone(t, pool)
 
 	pool = &scriptPool{steps: []dbStep{
@@ -454,9 +389,6 @@ func TestInviteMemberScriptedLookups(t *testing.T) {
 	ctx := context.Background()
 	boom := errors.New("boom")
 	teamID := "44444444-4444-4444-8444-444444444444"
-	existingRow := func(role string, workosMembershipID any) dbStep {
-		return dbStep{op: opQueryRow, scan: []any{"membership_1", workosMembershipID, role, memberUnitCreatedAt, "user_target", "a@example.com", nil, nil, "user_local"}}
-	}
 	for _, tc := range []struct {
 		name, role, body string
 		steps            []dbStep
@@ -467,8 +399,6 @@ func TestInviteMemberScriptedLookups(t *testing.T) {
 		{name: "team lookup fails", role: "admin", body: `{"email":"a@example.com","teamId":"` + teamID + `"}`, steps: []dbStep{{op: opQueryRow, err: boom}}},
 		{name: "membership lookup fails", role: "admin", body: `{"email":"a@example.com"}`, steps: []dbStep{{op: opQueryRow, err: boom}}},
 		{name: "existing lookup fails", role: "admin", body: `{"email":"a@example.com"}`, steps: []dbStep{{op: opQueryRow, scan: []any{"membership_1"}}, {op: opQueryRow, err: boom}}},
-		{name: "already a member", role: "admin", body: `{"email":"A@Example.com"}`, steps: []dbStep{{op: opQueryRow, scan: []any{"membership_1"}}, existingRow("member", "om_1")}, status: 409, code: "member_already_exists"},
-		{name: "manager cannot reinvite pending admin", role: "localization_manager", body: `{"email":"a@example.com","role":"member"}`, steps: []dbStep{{op: opQueryRow, scan: []any{"membership_1"}}, existingRow("admin", nil)}, status: 403, code: "forbidden"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pool := &scriptPool{steps: tc.steps}

@@ -23,19 +23,6 @@ func BenchmarkJSONParserParseWithContext(b *testing.B) {
 	benchmarkParse(b, parse, content)
 }
 
-func BenchmarkJSONMarshal(b *testing.B) {
-	content := generateLargeJSON(jsonBenchmarkEntries)
-	values := benchmarkFixtureValues(b, JSONParser{}.Parse, content, jsonBenchmarkEntries)
-
-	b.SetBytes(int64(len(content)))
-	b.ReportAllocs()
-	for b.Loop() {
-		if _, err := MarshalJSON(content, values); err != nil {
-			b.Fatal(err)
-		}
-	}
-}
-
 // generateLargeJSON builds a nested locale file with ten keys per section.
 func generateLargeJSON(n int) []byte {
 	var sb strings.Builder

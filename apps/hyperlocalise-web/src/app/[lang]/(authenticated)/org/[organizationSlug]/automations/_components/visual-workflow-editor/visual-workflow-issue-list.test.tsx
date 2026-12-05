@@ -110,8 +110,19 @@ describe("VisualWorkflowIssueList", () => {
 
     expect(
       screen.getByText(
-        "message reads a value that a run cannot find. Choose it from the fields of earlier steps instead.",
+        "Message reads a value that a run cannot find. Choose it from the fields of earlier steps instead.",
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("names a setting by its label, and says when Pick assignee has nobody to give work to", () => {
+    renderList({
+      issues: [{ code: "invalid_node_config", nodeId: "pick", field: "rules", reason: "required" }],
+      nodes: [node("pick", "action.pick_assignee")],
+    });
+
+    expect(
+      screen.getByText("Choose who gets the work: add people to a rule, or to Everyone else."),
     ).toBeInTheDocument();
   });
 
@@ -125,7 +136,7 @@ describe("VisualWorkflowIssueList", () => {
     expect(screen.getByText("Issue 2 of 3")).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Notify Slack channelId is required. message is not valid.",
+        name: "Notify Slack Slack channel ID is required. Message is not valid.",
       }),
     ).toBeInTheDocument();
     expect(onSelectNode).toHaveBeenLastCalledWith("notify");

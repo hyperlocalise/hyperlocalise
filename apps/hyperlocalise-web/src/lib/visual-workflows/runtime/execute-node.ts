@@ -10,15 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { generateText, Output } from "ai";
-
 import { validateContentSyncConfig } from "@/lib/agents/content-sync/content-sync-config";
 import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-content-sync";
-import {
-  credentialSourceForLanguageModel,
-  extractAiSdkTokenUsage,
-  trackAiCallTokenUsage,
-} from "@/lib/billing/agent-runtime-usage";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
@@ -26,7 +19,6 @@ import {
   runWorkspaceAutomationEmailNotificationTool,
   runWorkspaceAutomationSlackNotificationTool,
 } from "@/lib/agents/workspace-automation/notification-tools";
-import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
 import type { CanonicalVisualWorkflowNode } from "../schema/types";
@@ -64,7 +56,6 @@ export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { WORKFLOW_LIMITS } from "./limits";
-import { workflowStructuredOutputSchema } from "./structured-output";
 const MAX_HTTP_BODY_CHARS = 8_000;
 
 export async function executeVisualWorkflowNode(input: {
@@ -240,6 +231,7 @@ export async function executeVisualWorkflowNode(input: {
         sourceFileId: text(node.config.sourceFileId).trim(),
         targetLocales: list(node.config.targetLocales),
         useTranslationMemory: node.config.useTranslationMemory !== false,
+        model: node.config.model,
       });
     case "action.create_translation_job":
       return runCreateTranslationJobAction({
@@ -259,6 +251,7 @@ export async function executeVisualWorkflowNode(input: {
       return runCreateTaskAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
+        visualWorkflowId: input.visualWorkflowId,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
         targetLocales: list(node.config.targetLocales),
@@ -268,6 +261,13 @@ export async function executeVisualWorkflowNode(input: {
         dueAt: text(node.config.dueAt ?? ""),
         dueInHours: node.config.dueInHours,
         afterJobId: text(node.config.afterJobId ?? "").trim(),
+        nodeId: node.id,
+        assignmentMode: node.config.assignmentMode ?? "direct",
+        assignTo: node.config.assignTo ?? [],
+        autoStrategy: node.config.autoStrategy,
+        differentReviewer: node.config.differentReviewer,
+        excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
+        claimWithinHours: node.config.claimWithinHours,
       });
     case "action.check_progress":
       return runCheckProgressAction({
@@ -317,6 +317,22 @@ export async function executeVisualWorkflowNode(input: {
         idempotencyKey: input.idempotencyKey,
       });
     }
+    case "action.find_string_context": {
+      // Loaded when used: the lookup pulls in the repository agent and its sandbox.
+      const { runFindStringContextAction } = await import("./find-string-context-node");
+      return runFindStringContextAction({
+        organizationId: input.organizationId,
+        projectId: text(node.config.projectId).trim(),
+        sourcePath: text(node.config.sourcePath).trim(),
+        branchName: text(node.config.branchName).trim(),
+        repositoryFullName: text(node.config.repositoryFullName).trim(),
+        refresh: node.config.refresh,
+        maxKeys: node.config.maxKeys,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        idempotencyKey: input.idempotencyKey,
+        signal: input.signal,
+      });
+    }
     case "action.update_job":
       return runUpdateJobAction({
         organizationId: input.organizationId,
@@ -338,6 +354,7 @@ export async function executeVisualWorkflowNode(input: {
         dueAt: text(node.config.dueAt),
         rules: node.config.rules,
         fallbackAssigneeIds: node.config.fallbackAssigneeIds,
+        excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
         strategy: node.config.strategy,
         peopleSource: node.config.peopleSource,
         crowdinProjectId: text(node.config.crowdinProjectId ?? ""),
@@ -600,51 +617,21 @@ export async function executeVisualWorkflowNode(input: {
         };
       }
 
-      try {
-        const languageModel = await resolveHyperlocaliseAgentLanguageModel({
-          organizationId: input.organizationId,
-        });
-        const structured =
-          node.outputFields?.some((field) => field.path.startsWith("json.")) ?? false;
-        const result = await generateText({
-          model: languageModel.model,
-          prompt,
-          maxRetries: 0,
-          ...(structured
-            ? {
-                output: Output.object({
-                  schema: workflowStructuredOutputSchema(node.outputFields ?? []),
-                }),
-              }
-            : {}),
-          abortSignal: input.signal
-            ? AbortSignal.any([input.signal, AbortSignal.timeout(WORKFLOW_LIMITS.aiTimeoutMs)])
-            : AbortSignal.timeout(WORKFLOW_LIMITS.aiTimeoutMs),
-        });
-        await trackAiCallTokenUsage({
-          organizationId: input.organizationId,
-          source: "visual_workflow_ai_step",
-          tokenUsage: extractAiSdkTokenUsage(result.usage),
-          modelId: languageModel.modelId,
-          credentialSource: credentialSourceForLanguageModel(languageModel),
-        });
-        const json = structured ? result.output : undefined;
-        return {
-          ok: true,
-          output: {
-            text: result.text,
-            ...(json !== undefined ? { json } : {}),
-          },
-        };
-      } catch {
-        return {
-          ok: false,
-          error: {
-            code: "ai_agent_failed",
-            message: "AI generation failed or returned an invalid structured result.",
-          },
-        };
-      }
+      // Loaded only here: the agent's tools pull in glossary, guideline and sandbox modules.
+      const { runVisualAiAgentNode } = await import("./ai-agent-node");
+      return runVisualAiAgentNode({
+        organizationId: input.organizationId,
+        nodeId: node.id,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        prompt,
+        instructions: text(node.config.instructions ?? ""),
+        skillIds: node.config.skillIds ?? [],
+        tools: node.config.tools ?? [],
+        githubInstallationRepositoryId: node.config.githubInstallationRepositoryId ?? "",
+        githubRef: text(node.config.githubRef ?? ""),
+        outputFields: node.outputFields ?? [],
+        signal: input.signal,
+      });
     }
     default:
       return {

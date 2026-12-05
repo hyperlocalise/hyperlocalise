@@ -43,7 +43,6 @@ export const iterableConnectionSettings = pgTable(
       table.organizationId,
       table.workosUserId,
     ),
-    index("idx_iterable_connection_settings_org").on(table.organizationId),
   ],
 );
 

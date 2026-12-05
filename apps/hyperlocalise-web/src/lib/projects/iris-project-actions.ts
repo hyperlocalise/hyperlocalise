@@ -16,6 +16,16 @@ import { hasCapability } from "@/api/auth/policy";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
+import {
+  buildProjectGrantScope,
+  grantScopeAllowsAny,
+  grantScopeAllowsLocales,
+  type ProjectGrantScope,
+} from "@/lib/projects/access/project-grant-policy";
+import {
+  loadProjectGrantEntries,
+  type ProjectAccessLevel,
+} from "@/lib/projects/access/project-grant-scope";
 import { createStoredFile, getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
 import { getFileStorageAdapter } from "@/lib/file-storage/get-file-storage-adapter";
@@ -41,15 +51,28 @@ import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lotti
 import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
 import { repositorySourceFileSegmentationSettingsSchema } from "@/lib/projects/files/source-file-segmentation-schema";
 import { sendTranslationAsSource } from "@/lib/projects/files/translation-as-source";
+import {
+  enqueueJobFailedActivity,
+  enqueueJobRetriedActivity,
+  enqueueJobUpdatedActivity,
+  enqueueTaskClaimActivity,
+  jobUpdatedFields,
+} from "@/lib/activity-log/job-automation-events";
 import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
 import { createKeyJob } from "@/lib/projects/jobs/create-key-job";
-import { createWorkflowTaskJob } from "@/lib/projects/jobs/create-workflow-task-job";
+import {
+  createWorkflowTaskJob,
+  type WorkflowTaskAudienceEntry,
+} from "@/lib/projects/jobs/create-workflow-task-job";
+import { releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
+import { claimTask } from "@/lib/projects/jobs/task-audience";
+import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
-import { isErr } from "@/lib/primitives/result/results";
+import { isErr, type Result } from "@/lib/primitives/result/results";
 import { startTranslationQaScan } from "@/lib/qa/run-project-qa-scan";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type {
@@ -91,6 +114,8 @@ type NativeProjectRow = typeof schema.projects.$inferSelect;
 type AccessibleNativeProject = {
   project: NativeProjectRow;
   role: OrganizationMembershipRole;
+  /** Full through the team rule, or limited to project access grants. */
+  access: ProjectAccessLevel;
 };
 
 function jobAccessWhere(organizationId: string, projectId: string): SQL {
@@ -128,7 +153,7 @@ async function loadAccessibleNativeProject(
   if (!project) return null;
 
   if (hasCapability(membership.role, "teams:write")) {
-    return { project, role: membership.role };
+    return { project, role: membership.role, access: { kind: "full" } };
   }
 
   const [team] = await db
@@ -145,9 +170,64 @@ async function loadAccessibleNativeProject(
       ),
     )
     .limit(1);
-  if (!team) return null;
+  if (team) {
+    return { project, role: membership.role, access: { kind: "full" } };
+  }
 
-  return { project, role: membership.role };
+  // Not through the team: through project access grants, if any name them.
+  const grants = await loadProjectGrantEntries({ organizationId, userId, projectId });
+  if (grants.length === 0) return null;
+  const scope = buildProjectGrantScope(membership.role, grants);
+  if (!grantScopeAllowsAny(scope, "read")) return null;
+  return { project, role: membership.role, access: { kind: "grant", scope } };
+}
+
+async function jobTargetLocales(organizationId: string, projectId: string, jobId: string) {
+  const [job] = await db
+    .select({ inputPayload: schema.jobs.inputPayload })
+    .from(schema.jobs)
+    .where(and(jobAccessWhere(organizationId, projectId), eq(schema.jobs.id, jobId)))
+    .limit(1);
+  const payload = job?.inputPayload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
+  const locales = (payload as Record<string, unknown>).targetLocales;
+  return Array.isArray(locales)
+    ? locales.filter((locale): locale is string => typeof locale === "string")
+    : [];
+}
+
+/**
+ * What a person reaching the project only through grants may run. Reads need read; finishing
+ * a task needs edit on every language of the task; everything else changes the project and
+ * needs a manager grant on every language. The person's role is checked by each action too.
+ */
+async function grantAllowsProjectAction(
+  scope: ProjectGrantScope,
+  action: string,
+  organizationId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+): Promise<boolean> {
+  switch (action) {
+    case "download_file": {
+      // A translation download is for one language, which the grants must cover.
+      const locale = asString(payload.locale);
+      return locale
+        ? grantScopeAllowsLocales(scope, "read", [locale])
+        : grantScopeAllowsAny(scope, "read");
+    }
+    case "file_settings_get":
+      return grantScopeAllowsAny(scope, "read");
+    case "job_action": {
+      if (asString(payload.action) === "mark_done") {
+        const locales = await jobTargetLocales(organizationId, projectId, asString(payload.jobId));
+        return grantScopeAllowsLocales(scope, "edit", locales);
+      }
+      return grantScopeAllowsLocales(scope, "manage", []);
+    }
+    default:
+      return grantScopeAllowsLocales(scope, "manage", []);
+  }
 }
 
 async function storedFileIdForPath(
@@ -206,6 +286,18 @@ export async function runIrisProjectAction(
   const accessible = await loadAccessibleNativeProject(organizationId, userId, projectId);
   if (!accessible) return fail(404, "project_not_found", "Project not found");
   const { project, role } = accessible;
+  if (
+    accessible.access.kind === "grant" &&
+    !(await grantAllowsProjectAction(
+      accessible.access.scope,
+      action,
+      organizationId,
+      projectId,
+      payload,
+    ))
+  ) {
+    return fail(403, "project_grant_forbidden", "Your access to this project does not allow this");
+  }
 
   switch (action) {
     case "upload_file":
@@ -579,6 +671,22 @@ async function createJob(
   const metadata: Record<string, string> = { title };
   if (description) metadata.description = description;
 
+  const audience = await taskAudienceOf(payload);
+  if (audience && "error" in audience) {
+    return fail(400, "invalid_job_assignees", audience.error);
+  }
+  // The assignees are for the task for people: a proofread task, or the review after AI work.
+  if (audience && (scope !== "all" || (kind !== "proofread" && !reviewStep))) {
+    return fail(
+      400,
+      "invalid_job_assignees",
+      "Only a proofread task on a file, or its review step, can be given to several people",
+    );
+  }
+  if (audience && (assigneeIds.length > 0 || reviewerUserId)) {
+    return fail(400, "invalid_job_assignees", "Give the task an owner or assignees, not both");
+  }
+
   const fileIds: string[] = [];
   for (const sourcePath of files) {
     const fileId =
@@ -650,6 +758,7 @@ async function createJob(
         step: "proofread",
         title,
         ...(assigneeWorkosUserId ? { assigneeWorkosUserId } : {}),
+        ...(audience ? { audience } : {}),
         ...(dueAt ? { dueAt } : {}),
         metadata,
         branchName,
@@ -685,6 +794,8 @@ async function createJob(
         step: "proofread",
         title,
         ...(reviewerWorkosUserId ? { assigneeWorkosUserId: reviewerWorkosUserId } : {}),
+        // A review given to several people never goes to whoever did the work before it.
+        ...(audience ? { audience, differentReviewer: true } : {}),
         ...(dueAt ? { dueAt } : {}),
         afterJobId: created.jobId,
         metadata,
@@ -695,6 +806,79 @@ async function createJob(
     }
   }
   return ok({ jobs }, 201);
+}
+
+/**
+ * The people and teams a task is for, from `assignees` ({ userId } or { teamId }, each with
+ * optional `roles`) and `assignment` ({ mode, strategy, claimWithinHours }). Null when there are
+ * none.
+ */
+async function taskAudienceOf(
+  payload: Record<string, unknown>,
+): Promise<
+  NonNullable<Parameters<typeof createWorkflowTaskJob>[0]["audience"]> | { error: string } | null
+> {
+  const assignment = readObject(payload.assignment);
+  if (!Array.isArray(payload.assignees) || payload.assignees.length === 0) {
+    return assignment ? { error: "Name the assignees to give the task to" } : null;
+  }
+  if (payload.assignees.length > 50) {
+    return { error: "A task can be given to at most 50 people and teams" };
+  }
+  const entries: WorkflowTaskAudienceEntry[] = [];
+  for (const value of payload.assignees) {
+    const assignee = readObject(value);
+    const roles = Array.isArray(assignee?.roles)
+      ? assignee.roles.filter((role): role is OrganizationMembershipRole =>
+          TASK_AUDIENCE_ROLES.includes(role as OrganizationMembershipRole),
+        )
+      : undefined;
+    const userId = asString(assignee?.userId).trim();
+    const teamId = asString(assignee?.teamId).trim();
+    if (userId && !teamId) {
+      const workos = await workosUserId(userId);
+      if (!workos) return { error: "Every person must be a member of the workspace" };
+      entries.push({ kind: "user", workosUserId: workos, ...(roles?.length ? { roles } : {}) });
+    } else if (teamId && !userId) {
+      entries.push({ kind: "team", teamId, ...(roles?.length ? { roles } : {}) });
+    } else {
+      return { error: "Each assignee is a userId or a teamId" };
+    }
+  }
+  const mode = assignment?.mode === "auto" ? "auto" : "claim";
+  const strategy =
+    assignment?.strategy === "round_robin" || assignment?.strategy === "first"
+      ? assignment.strategy
+      : "least_busy";
+  const claimWithinHours =
+    typeof assignment?.claimWithinHours === "number" &&
+    Number.isInteger(assignment.claimWithinHours) &&
+    assignment.claimWithinHours >= 1 &&
+    assignment.claimWithinHours <= MAX_CLAIM_WITHIN_HOURS
+      ? assignment.claimWithinHours
+      : undefined;
+  return {
+    mode,
+    ...(mode === "auto" ? { strategy } : {}),
+    entries,
+    excludeWorkosUserIds: [],
+    ...(claimWithinHours ? { claimWithinHours } : {}),
+  };
+}
+
+const TASK_AUDIENCE_ROLES: readonly OrganizationMembershipRole[] = [
+  "admin",
+  "localization_manager",
+  "developer",
+  "reviewer",
+  "translator",
+];
+const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
+
+function readObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
 async function workosUserId(userId: string): Promise<string | null> {
@@ -717,6 +901,12 @@ async function jobAction(
   const jobId = asString(payload.jobId);
   const action = asString(payload.action);
   const accessWhere = jobAccessWhere(organizationId, projectId);
+  // go-svc forwards these for the signed-in member, as cancelNativeJob logs them.
+  const activityActor = {
+    actorCredentialId: null,
+    actorKind: "user" as const,
+    actorUserId: userId,
+  };
   if (action === "cancel") {
     const cancelled = await cancelNativeJob({
       organizationId,
@@ -738,18 +928,67 @@ async function jobAction(
         .limit(1);
       ownerWorkosUserId = member?.workosUserId ?? null;
     }
+    const body = {
+      ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
+      ...(action === "due"
+        ? { dueAt: payload.dueAt === null ? null : asString(payload.dueAt) }
+        : {}),
+    };
     const updated = await updateNativeJob({
       organizationId,
       jobId,
       accessWhere,
-      body: {
-        ...(ownerWorkosUserId !== undefined ? { ownerWorkosUserId } : {}),
-        ...(action === "due"
-          ? { dueAt: payload.dueAt === null ? null : asString(payload.dueAt) }
-          : {}),
-      },
+      body,
+      actorUserId: userId,
     });
     if (isErr(updated)) return fail(400, updated.error.code, "Could not update the job");
+    const changedFields = jobUpdatedFields(body);
+    if (changedFields.length > 0) {
+      await enqueueJobUpdatedActivity({
+        ...activityActor,
+        changedFields,
+        jobId: updated.value.id,
+        kind: updated.value.kind,
+        organizationId,
+        projectId: updated.value.projectId,
+      });
+    }
+    return ok({ id: jobId, action });
+  }
+  if (action === "claim" || action === "release") {
+    // The signed-in member claims a task given to people and teams, or gives one they hold back.
+    const result: Result<
+      { id: string; projectId: string | null; kind: string; inputPayload: unknown },
+      { code: string }
+    > =
+      action === "claim"
+        ? await claimTask({ organizationId, jobId, userId })
+        : await releaseTaskAndReassign({ organizationId, jobId, userId });
+    if (isErr(result)) {
+      switch (result.error.code) {
+        case "job_not_found":
+          return fail(404, "job_not_found", "Job not found");
+        case "task_already_claimed":
+          return fail(409, "task_already_claimed", "Someone else claimed this task");
+        case "not_in_task_audience":
+          return fail(
+            403,
+            "not_in_task_audience",
+            "You are not one of the people this task was given to",
+          );
+        default:
+          return fail(409, "job_action_unavailable", "Job action is not available");
+      }
+    }
+    await enqueueTaskClaimActivity({
+      ...activityActor,
+      action: action === "claim" ? "claimed" : "released",
+      jobId: result.value.id,
+      kind: result.value.kind,
+      organizationId,
+      projectId: result.value.projectId,
+      taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+    });
     return ok({ id: jobId, action });
   }
   if (action === "mark_done") {
@@ -759,8 +998,17 @@ async function jobAction(
       actorUserId: userId,
       actorMayFinishAnyTask: hasCapability(role, "reviews:approve"),
       accessWhere,
+      activityActor,
+      acknowledgeOpenQueries: payload.acknowledgeOpenQueries === true,
     });
     if (isErr(done)) {
+      if (done.error.code === "open_queries") {
+        return fail(
+          409,
+          done.error.code,
+          `${done.error.count} open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true`,
+        );
+      }
       if (done.error.code === "not_task_assignee") {
         return fail(403, done.error.code, "Only the assignee or a reviewer can finish this task");
       }
@@ -794,7 +1042,7 @@ async function jobAction(
             .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
         ),
       ),
-      returning: { id: schema.jobs.id },
+      returning: { id: schema.jobs.id, kind: schema.jobs.kind },
     });
     if (!failed) {
       const [existing] = await db
@@ -806,6 +1054,15 @@ async function jobAction(
         ? fail(409, "job_action_unavailable", "Job action is not available")
         : fail(404, "job_not_found", "Job not found");
     }
+    await enqueueJobFailedActivity({
+      ...activityActor,
+      errorCode: "manual_failure",
+      jobId: failed.id,
+      kind: failed.kind,
+      organizationId,
+      projectId,
+      status: "failed",
+    });
     return ok({ id: jobId, action });
   }
   if (action === "retry") {
@@ -829,6 +1086,14 @@ async function jobAction(
         ? fail(409, "job_action_unavailable", "Job action is not available")
         : fail(404, "job_not_found", "Job not found");
     }
+    await enqueueJobRetriedActivity({
+      ...activityActor,
+      jobId: retried.id,
+      kind: "translation",
+      organizationId,
+      projectId,
+      status: "queued",
+    });
     await deps.jobQueue.enqueue({
       kind: "translation",
       jobId,

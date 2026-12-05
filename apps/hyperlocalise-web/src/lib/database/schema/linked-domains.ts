@@ -59,7 +59,6 @@ export const linkedDomains = pgTable(
     uniqueIndex("uq_linked_domains_verified_domain_key")
       .on(table.domainKey)
       .where(sql`${table.status} = 'verified'`),
-    index("idx_linked_domains_org").on(table.organizationId),
     index("idx_linked_domains_domain_slug").on(table.domainSlug),
     index("idx_linked_domains_status").on(table.status),
     index("idx_linked_domains_localisation_audit_id").on(table.localisationAuditId),

@@ -61,6 +61,8 @@ import { PageHeader, WorkspacePageShell } from "../../_components/workspace-reso
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
+import type { TeamProjectGrant } from "@/lib/go-svc/go-svc-project-grant-api";
+
 import type { OrganizationMemberDirectoryEntry, TeamDetail, TeamMemberRow } from "./teams-api";
 import { createTeamFormFromSummary } from "./team-form";
 import {
@@ -314,9 +316,12 @@ export function TeamDetailPageView({
   onEditingMemberChange,
   onRemoveMember,
   onRemovingMemberChange,
+  sharedProjects = [],
 }: {
   organizationSlug: string;
   team: TeamDetail | undefined;
+  /** Projects shared with this team beyond the ones it owns (project access grants). */
+  sharedProjects?: TeamProjectGrant[];
   canManageTeams: boolean;
   currentUserWorkosId: string;
   memberDirectory: OrganizationMemberDirectoryEntry[];
@@ -536,6 +541,37 @@ export function TeamDetailPageView({
           </div>
         )}
       </section>
+
+      {sharedProjects.length > 0 ? (
+        <section
+          aria-label={intl.formatMessage(teamDetailPageViewMessages.sharedProjectsHeading)}
+          className="min-w-0"
+        >
+          <TypographyP size="small" weight="medium" tone="content">
+            <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsHeading} />
+          </TypographyP>
+          <TypographyP className="mt-1 mb-3" size="small" tone="subtle">
+            <FormattedMessage {...teamDetailPageViewMessages.sharedProjectsDescription} />
+          </TypographyP>
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {sharedProjects.map((shared) => (
+              <li key={shared.grantId} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <OrgNavLink
+                  href={`/org/${organizationSlug}/projects/${shared.projectId}`}
+                  className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+                >
+                  {shared.projectName}
+                </OrgNavLink>
+                <span className="text-xs text-muted-foreground">
+                  {shared.locales.length === 0
+                    ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
+                    : shared.locales.join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {team ? (
         <TeamDialog

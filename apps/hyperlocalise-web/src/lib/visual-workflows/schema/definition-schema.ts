@@ -17,9 +17,18 @@ import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
   MAX_SOURCE_PATH_PATTERNS,
 } from "../dispatch/source-path-filter";
+import {
+  VISUAL_AI_AGENT_INSTRUCTIONS_MAX_LENGTH,
+  VISUAL_AI_AGENT_SKILLS,
+  VISUAL_AI_AGENT_TOOL_IDS,
+  isVisualAiAgentSkillId,
+  missingVisualAiAgentSkillTools,
+} from "../catalog/ai-agent-tools";
+import { WORKFLOW_LIMITS } from "../runtime/limits";
 
 import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
+import { isSupportedModelForProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
 import { translationQaCheckTypes } from "@/lib/qa/types";
 import {
   JOB_CHANGE_EVENT_TYPES,
@@ -39,6 +48,14 @@ const visualKeyValuePairSchema = z.object({
 });
 
 const visualNodeErrorBehaviorSchema = z.enum(["stop", "continue", "branch"]);
+
+/** A model the translation runs with; only models the provider's catalogue lists are accepted. */
+const visualTranslationModelSchema = z
+  .object({ provider: llmProviderSchema, id: z.string().trim().min(1).max(128) })
+  .refine((model) => isSupportedModelForProvider(model.provider, model.id), {
+    message: "unsupported_model",
+    path: ["id"],
+  });
 
 const visualTargetLocalesSchema = z.string().trim().max(2000);
 const visualIdListSchema = z.string().trim().max(2000);
@@ -97,6 +114,7 @@ export const visualCatalogTypeSchema = z.enum([
   "action.list_source_files",
   "action.list_review_work",
   "action.translation_as_source",
+  "action.find_string_context",
   "action.file_read",
   "action.file_write",
   "action.file_convert",
@@ -429,6 +447,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
     useTranslationMemory: z.boolean().optional(),
+    model: visualTranslationModelSchema.optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -454,6 +473,27 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     dueAt: visualDueAtSchema,
     afterJobId: z.string().trim().max(256).optional(),
     dueInHours: visualDueInHoursSchema.optional(),
+    assignmentMode: z.enum(["direct", "claim", "auto"]).optional(),
+    assignTo: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(64),
+          kind: z.enum(["user", "team"]),
+          value: z.string().trim().max(1024),
+          roles: z.array(z.string().trim().min(1).max(64)).max(8).optional(),
+        }),
+      )
+      .max(50)
+      .optional(),
+    autoStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
+    differentReviewer: z.boolean().optional(),
+    excludeAssigneeIds: z.string().trim().max(1024).optional(),
+    claimWithinHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 30)
+      .optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -504,6 +544,16 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
+    kind: z.literal("action.find_string_context"),
+    projectId: z.string().trim().max(256),
+    sourcePath: z.string().trim().max(1024),
+    branchName: z.string().trim().max(256),
+    repositoryFullName: z.string().trim().max(256),
+    refresh: z.boolean(),
+    maxKeys: z.number().int().min(1).max(WORKFLOW_LIMITS.stringContextMaxKeys),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
     kind: z.literal("action.file_read"),
     fileId: z.string().trim().max(256),
     encoding: z.enum(["utf-8", "base64"]),
@@ -541,6 +591,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     dueAt: z.string().trim().max(256),
     rules: z.array(visualAssignmentRuleSchema).max(50),
     fallbackAssigneeIds: visualMemberIdsSchema,
+    excludeAssigneeIds: z.string().trim().max(1024).optional(),
     strategy: z.enum(["first", "round_robin", "least_busy"]),
     peopleSource: z.enum(["workspace", "crowdin"]).optional(),
     crowdinProjectId: visualCrowdinIdSchema.optional(),
@@ -881,6 +932,17 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("ai.agent"),
     prompt: z.string().max(20_000),
+    instructions: z.string().max(VISUAL_AI_AGENT_INSTRUCTIONS_MAX_LENGTH).optional(),
+    skillIds: z
+      .array(z.string().refine(isVisualAiAgentSkillId, "ai_agent_skill_not_supported"))
+      .max(VISUAL_AI_AGENT_SKILLS.length)
+      .optional(),
+    tools: z
+      .array(z.enum(VISUAL_AI_AGENT_TOOL_IDS))
+      .max(VISUAL_AI_AGENT_TOOL_IDS.length)
+      .optional(),
+    githubInstallationRepositoryId: z.string().max(200).optional(),
+    githubRef: z.string().max(500).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -1098,6 +1160,21 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
 ]);
 
 export const visualNodeConfigSchema = visualNodeConfigBaseSchema.superRefine((config, context) => {
+  if (config.kind === "ai.agent") {
+    const tools = config.tools ?? [];
+    if (new Set(tools).size !== tools.length) {
+      context.addIssue({ code: "custom", path: ["tools"], message: "ai_agent_tools_duplicate" });
+    }
+    // A skill runs on its tools, so it cannot be added without them.
+    if (missingVisualAiAgentSkillTools(config.skillIds ?? [], tools).length > 0) {
+      context.addIssue({
+        code: "custom",
+        path: ["skillIds"],
+        message: "ai_agent_skill_tools_required",
+      });
+    }
+    return;
+  }
   if (config.kind !== "logic.select_path") return;
 
   const hasDefault = Object.hasOwn(config, "defaultValue");

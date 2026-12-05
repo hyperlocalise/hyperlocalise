@@ -10,8 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, isNull, ne, notExists, or, type SQL } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, ne, notExists, or, sql, type SQL } from "drizzle-orm";
 
+import type { ActivityActor } from "@/lib/activity-log/file-segment-events";
+import { enqueueJobCompletedActivity } from "@/lib/activity-log/job-automation-events";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { countOpenMustFixFindings } from "@/lib/qa/qa-completion-gate";
@@ -19,20 +21,43 @@ import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { captureJobStatus } from "@/lib/reporting/capture";
 
+import { readJobTargetLocales } from "./job-target-locales";
 import { taskFileVersionIdSql } from "./task-access";
 
-export { isMarkableProofreadTask } from "./person-task";
+import { taskStepOfJob } from "./person-task";
+
+export { isMarkableTask } from "./person-task";
 
 export type MarkTaskDoneError =
   | { code: "job_not_found" }
   | { code: "job_action_unavailable" }
   | { code: "not_task_assignee" }
   /** Open findings from must-fix QA checks remain on the task's file and languages. */
-  | { code: "qa_must_fix_findings"; count: number };
+  | { code: "qa_must_fix_findings"; count: number }
+  /** Open queries remain on the task's project and languages, and nobody acknowledged them. */
+  | { code: "open_queries"; count: number };
+
+/** Query statuses that still need an answer. */
+const OPEN_QUERY_STATUSES = ["open", "in_progress"] as const;
 
 /**
- * Marks an open proofread or post-edit task done. Translate tasks, agent jobs, and provider
- * mirrors are excluded.
+ * A proofread or post-edit task, or a translate task a person holds. A translate task is stored as
+ * a translation job with its step in the metadata. The caller also requires `waiting_for_review`,
+ * a status no AI translation job is ever in (`organization-operation-budget.ts`).
+ */
+function markableTaskKindWhere() {
+  return or(
+    eq(schema.jobs.kind, "proofread"),
+    and(
+      eq(schema.jobs.kind, "translation"),
+      sql`coalesce(${schema.jobs.inputPayload} -> 'metadata' ->> 'workflowTaskStep', '') = 'translate'`,
+    ),
+  );
+}
+
+/**
+ * Marks an open translate, post-edit or proofread task done, which opens a task waiting on it.
+ * Agent jobs and provider mirrors are excluded.
  * Reviewers and managers may finish any such task; anyone else only a task assigned to them.
  */
 export async function markTaskDone(input: {
@@ -41,6 +66,13 @@ export async function markTaskDone(input: {
   actorUserId: string;
   actorMayFinishAnyTask: boolean;
   accessWhere: SQL | undefined;
+  /** Who the activity log names. Every caller passes one, so no Mark done goes unlogged. */
+  activityActor: ActivityActor;
+  /**
+   * Finish the task although queries are still open on its languages. Without it, open queries
+   * stop Mark done so the person sees them first.
+   */
+  acknowledgeOpenQueries?: boolean;
   database?: DatabaseClient;
 }): Promise<Result<{ id: string }, MarkTaskDoneError>> {
   const database = input.database ?? db;
@@ -48,6 +80,13 @@ export async function markTaskDone(input: {
   const blocking = await countTaskMustFixFindings(database, input);
   if (blocking > 0) {
     return err({ code: "qa_must_fix_findings", count: blocking });
+  }
+
+  if (!input.acknowledgeOpenQueries) {
+    const openQueries = await countTaskOpenQueries(database, input);
+    if (openQueries > 0) {
+      return err({ code: "open_queries", count: openQueries });
+    }
   }
 
   const [done] = await updateJobs(database, {
@@ -64,7 +103,7 @@ export async function markTaskDone(input: {
       input.accessWhere,
       input.actorMayFinishAnyTask ? undefined : eq(schema.jobs.ownerUserId, input.actorUserId),
       eq(schema.jobs.status, "waiting_for_review"),
-      eq(schema.jobs.kind, "proofread"),
+      markableTaskKindWhere(),
       or(isNull(schema.jobs.assigneeType), ne(schema.jobs.assigneeType, "agent")),
       notExists(
         database
@@ -73,7 +112,13 @@ export async function markTaskDone(input: {
           .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
       ),
     ),
-    returning: { id: schema.jobs.id },
+    returning: {
+      id: schema.jobs.id,
+      kind: schema.jobs.kind,
+      projectId: schema.jobs.projectId,
+      assigneeType: schema.jobs.assigneeType,
+      inputPayload: schema.jobs.inputPayload,
+    },
   });
 
   if (!done) {
@@ -112,6 +157,16 @@ export async function markTaskDone(input: {
   await captureJobStatus({
     jobId: done.id,
     status: "succeeded",
+  });
+
+  await enqueueJobCompletedActivity({
+    ...input.activityActor,
+    jobId: done.id,
+    kind: done.kind,
+    organizationId: input.organizationId,
+    projectId: done.projectId,
+    status: "succeeded",
+    taskStep: taskStepOfJob(done),
   });
 
   return ok({ id: done.id });
@@ -155,7 +210,7 @@ async function countTaskMustFixFindings(
         eq(schema.jobs.organizationId, input.organizationId),
         input.accessWhere,
         eq(schema.jobs.status, "waiting_for_review"),
-        eq(schema.jobs.kind, "proofread"),
+        markableTaskKindWhere(),
       ),
     )
     .limit(1);
@@ -165,16 +220,61 @@ async function countTaskMustFixFindings(
     organizationId: input.organizationId,
     projectId: task.projectId,
     repositorySourceFileId: task.repositorySourceFileId,
-    targetLocales: readTaskTargetLocales(task.inputPayload),
+    targetLocales: readJobTargetLocales(task.inputPayload),
     policy: task.policy,
     database,
   });
 }
 
-function readTaskTargetLocales(inputPayload: unknown): string[] {
-  if (!inputPayload || typeof inputPayload !== "object" || Array.isArray(inputPayload)) return [];
-  const locales = (inputPayload as Record<string, unknown>).targetLocales;
-  return Array.isArray(locales)
-    ? locales.filter((locale): locale is string => typeof locale === "string")
-    : [];
+/**
+ * Open queries on the task's project for its languages. Zero when the task is not one this
+ * function can finish, so the update below reports why.
+ */
+async function countTaskOpenQueries(
+  database: DatabaseClient,
+  input: { organizationId: string; jobId: string; accessWhere: SQL | undefined },
+) {
+  const [task] = await database
+    .select({ projectId: schema.jobs.projectId, inputPayload: schema.jobs.inputPayload })
+    .from(schema.jobs)
+    .where(
+      and(
+        eq(schema.jobs.id, input.jobId),
+        eq(schema.jobs.organizationId, input.organizationId),
+        input.accessWhere,
+        eq(schema.jobs.status, "waiting_for_review"),
+        markableTaskKindWhere(),
+      ),
+    )
+    .limit(1);
+  if (!task?.projectId) return 0;
+
+  return countOpenQueriesForLocales({
+    organizationId: input.organizationId,
+    projectId: task.projectId,
+    targetLocales: readJobTargetLocales(task.inputPayload),
+    database,
+  });
+}
+
+/** Open or in-progress queries on a project for any of these languages. */
+export async function countOpenQueriesForLocales(input: {
+  organizationId: string;
+  projectId: string;
+  targetLocales: string[];
+  database?: DatabaseClient;
+}): Promise<number> {
+  if (input.targetLocales.length === 0) return 0;
+  const [row] = await (input.database ?? db)
+    .select({ total: count() })
+    .from(schema.issueSheetIssues)
+    .where(
+      and(
+        eq(schema.issueSheetIssues.organizationId, input.organizationId),
+        eq(schema.issueSheetIssues.projectId, input.projectId),
+        inArray(schema.issueSheetIssues.status, [...OPEN_QUERY_STATUSES]),
+        inArray(schema.issueSheetIssues.targetLocale, input.targetLocales),
+      ),
+    );
+  return row?.total ?? 0;
 }

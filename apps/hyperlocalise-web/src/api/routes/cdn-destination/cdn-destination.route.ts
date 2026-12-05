@@ -33,6 +33,11 @@ import {
   type CdnDestinationSummary,
   type CdnDestinationWriterError,
 } from "@/lib/ota/destinations";
+import {
+  changedFieldNames,
+  enqueueConfigurationActivity,
+} from "@/lib/activity-log/configuration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import {
@@ -175,21 +180,43 @@ export function createCdnDestinationRoutes() {
       if (isErr(created)) {
         return destinationErrorResponse(c, created.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "cdn_destination_created",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: { name: created.value.name, resourceId: created.value.id },
+        targetId: created.value.id,
+        targetKind: "cdn_destination",
+      });
       return c.json({ destination: toView(created.value) }, 201);
     })
     .patch("/:destinationId", validateParams, validateUpdateBody, async (c) => {
       if (!hasCapability(c.var.auth.membership.role, WRITE_CAPABILITY)) {
         return forbiddenResponse(c);
       }
+      const { destinationId } = c.req.valid("param");
+      const body = c.req.valid("json");
       const updated = await updateCdnDestination({
         organizationId: c.var.auth.organization.localOrganizationId,
-        destinationId: c.req.valid("param").destinationId,
+        destinationId,
         actorUserId: c.var.auth.user.localUserId,
-        ...c.req.valid("json"),
+        ...body,
       });
       if (isErr(updated)) {
         return destinationErrorResponse(c, updated.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "cdn_destination_updated",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: {
+          changedFields: changedFieldNames(body),
+          name: updated.value.name,
+          resourceId: destinationId,
+        },
+        targetId: destinationId,
+        targetKind: "cdn_destination",
+      });
       return c.json({ destination: toView(updated.value) }, 200);
     })
     .delete("/:destinationId", validateParams, async (c) => {
@@ -203,6 +230,14 @@ export function createCdnDestinationRoutes() {
       if (isErr(deleted)) {
         return destinationErrorResponse(c, deleted.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "cdn_destination_deleted",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: { resourceId: c.req.valid("param").destinationId },
+        targetId: c.req.valid("param").destinationId,
+        targetKind: "cdn_destination",
+      });
       return c.body(null, 204);
     });
 }

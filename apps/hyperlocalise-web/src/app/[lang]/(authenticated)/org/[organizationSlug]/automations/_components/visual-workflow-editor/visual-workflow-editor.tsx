@@ -74,6 +74,7 @@ import type {
 import type { VisualWorkflowStatus } from "@/lib/visual-workflows/visual-workflow-types";
 import type { UndoOrigin } from "@/lib/undo-stack/undo-stack";
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
+import { useStableSet } from "@/hooks/use-stable-set";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 import { validateVisualWorkflowV3Definition } from "@/lib/visual-workflows/validation/validate-workflow-v3";
 import {
@@ -97,6 +98,7 @@ import {
 import {
   VisualWorkflowCanvasActionsProvider,
   type VisualWorkflowAddFrom,
+  type VisualWorkflowInsertOnEdge,
 } from "./visual-workflow-canvas-actions";
 import { VisualWorkflowChrome } from "./visual-workflow-chrome";
 import {
@@ -117,7 +119,7 @@ import { VisualWorkflowConfigPanel, type StepSettingsTab } from "./visual-workfl
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
 import { VisualWorkflowEditorPanel } from "./visual-workflow-editor-panel";
 import { VisualWorkflowExecutionsPanel } from "./visual-workflow-executions-panel";
-import { VisualWorkflowIssueList } from "./visual-workflow-issue-list";
+import { VisualWorkflowSetupChecklist } from "./visual-workflow-issue-list";
 import {
   VisualWorkflowRealTestDialog,
   type RealTestStep,
@@ -170,6 +172,8 @@ export function VisualWorkflowEditor({
   assistantEnabled = false,
   assistantApi,
   projectName = null,
+  projectNames,
+  memberNames,
 }: {
   initialNodes?: VisualWorkflowRfNode[];
   initialEdges?: VisualWorkflowRfEdge[];
@@ -207,6 +211,10 @@ export function VisualWorkflowEditor({
   projectName?: string | null;
   /** The assistant's calls, in place of the server's, for stories. Must not change. */
   assistantApi?: AutomationAssistantApi;
+  /** Project names by id, so step cards name their project. */
+  projectNames?: ReadonlyMap<string, string>;
+  /** Member names by WorkOS user id, so step cards name their people. */
+  memberNames?: ReadonlyMap<string, string>;
 }) {
   // Each step's test data and test run choices; kept out of the steps, so editing them is no undo
   // step. They are saved with the draft.
@@ -462,9 +470,12 @@ export function VisualWorkflowEditor({
   useEffect(() => {
     onUnsavedChangesChange?.(hasUnsavedChanges);
   }, [hasUnsavedChanges, onUnsavedChangesChange]);
-  const issueNodeIds = useMemo(
-    () => new Set(issues.flatMap((issue) => (issue.nodeId ? [issue.nodeId] : []))),
-    [issues],
+  // Kept by members, since the issues are rebuilt on every change to the graph, drags included.
+  const issueNodeIds = useStableSet(
+    useMemo(
+      () => new Set(issues.flatMap((issue) => (issue.nodeId ? [issue.nodeId] : []))),
+      [issues],
+    ),
   );
   const hasTrigger = nodes.some((node) => isTriggerType(node.data.catalogType));
   const showConfig = panelMode === "config" && selectedNode !== null;
@@ -823,40 +834,58 @@ export function VisualWorkflowEditor({
     [commit],
   );
 
+  const duplicateNodes = useCallback(
+    (selectedIds: ReadonlySet<string>) => {
+      if (selectedIds.size === 0) {
+        return;
+      }
+      const current = graphRef.current;
+      const result = duplicateVisualWorkflowSelection({
+        nodes: current.nodes,
+        edges: current.edges,
+        selectedIds,
+        nextId: (type, taken) =>
+          nextVisualWorkflowNodeId(
+            type,
+            taken,
+            reservedVisualWorkflowNodeIds({
+              nodes: current.nodes,
+              edges: current.edges,
+              setup: testSetupRef.current,
+              seenNodeIds: seenNodeIdsRef.current,
+            }),
+          ),
+      });
+      commit({ ...current, nodes: result.nodes, edges: result.edges });
+      const lastId = result.pastedIds.at(-1);
+      if (lastId) {
+        setSelectedNodeId(lastId);
+        setPanelMode("config");
+      }
+    },
+    [commit],
+  );
+
   const duplicateSelection = useCallback(() => {
-    const current = graphRef.current;
     const selectedIds = new Set(
-      current.nodes.filter((node) => node.selected).map((node) => node.id),
+      graphRef.current.nodes.filter((node) => node.selected).map((node) => node.id),
     );
     if (selectedIds.size === 0 && selectedNodeId) {
       selectedIds.add(selectedNodeId);
     }
-    if (selectedIds.size === 0) {
-      return;
-    }
-    const result = duplicateVisualWorkflowSelection({
-      nodes: current.nodes,
-      edges: current.edges,
-      selectedIds,
-      nextId: (type, taken) =>
-        nextVisualWorkflowNodeId(
-          type,
-          taken,
-          reservedVisualWorkflowNodeIds({
-            nodes: current.nodes,
-            edges: current.edges,
-            setup: testSetupRef.current,
-            seenNodeIds: seenNodeIdsRef.current,
-          }),
-        ),
-    });
-    commit({ ...current, nodes: result.nodes, edges: result.edges });
-    const lastId = result.pastedIds.at(-1);
-    if (lastId) {
-      setSelectedNodeId(lastId);
-      setPanelMode("config");
-    }
-  }, [commit, selectedNodeId]);
+    duplicateNodes(selectedIds);
+  }, [duplicateNodes, selectedNodeId]);
+
+  const insertOnEdge = useCallback(
+    ({ edgeId, client, position }: VisualWorkflowInsertOnEdge) =>
+      openContextPicker({ client, intent: { spliceEdgeId: edgeId, position } }),
+    [openContextPicker],
+  );
+
+  const duplicateNode = useCallback(
+    (nodeId: string) => duplicateNodes(new Set([nodeId])),
+    [duplicateNodes],
+  );
 
   const copySelection = useCallback(() => {
     const current = graphRef.current;
@@ -1010,9 +1039,8 @@ export function VisualWorkflowEditor({
     () => findMissingTestValues({ nodes, edges, setup: effectiveTestSetup }),
     [edges, effectiveTestSetup, nodes],
   );
-  const realNodeIds = useMemo(
-    () => realTestNodeIds(nodes, effectiveTestSetup),
-    [effectiveTestSetup, nodes],
+  const realNodeIds = useStableSet(
+    useMemo(() => realTestNodeIds(nodes, effectiveTestSetup), [effectiveTestSetup, nodes]),
   );
   const stepTitle = useCallback(
     (nodeId: string) => {
@@ -1365,16 +1393,14 @@ export function VisualWorkflowEditor({
           <div className="relative flex min-h-0 min-w-0 flex-1">
             <VisualWorkflowCanvasActionsProvider
               onAddFromNode={openPicker}
-              onInsertOnEdge={({ edgeId, client, position }) =>
-                openContextPicker({
-                  client,
-                  intent: { spliceEdgeId: edgeId, position },
-                })
-              }
+              onInsertOnEdge={insertOnEdge}
+              onDuplicateNode={duplicateNode}
               issueNodeIds={issueNodeIds}
               freshNodeIds={freshNodeIds}
               pointedNodeId={pointedNodeId}
               realNodeIds={realNodeIds}
+              projectNames={projectNames}
+              memberNames={memberNames}
             >
               <VisualWorkflowCanvas
                 nodes={nodes}
@@ -1523,15 +1549,14 @@ export function VisualWorkflowEditor({
                 />
               ) : (
                 <>
-                  <VisualWorkflowNodePicker
-                    disableTriggers={hasTrigger || addFrom !== null}
-                    onPick={addNode}
-                  />
-                  <VisualWorkflowIssueList
+                  <VisualWorkflowSetupChecklist
                     issues={issues}
                     nodes={nodes}
                     onSelectNode={selectNode}
-                    onShowNode={showNode}
+                  />
+                  <VisualWorkflowNodePicker
+                    disableTriggers={hasTrigger || addFrom !== null}
+                    onPick={addNode}
                   />
                 </>
               )}

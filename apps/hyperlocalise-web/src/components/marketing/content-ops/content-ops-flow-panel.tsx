@@ -40,6 +40,9 @@ import {
 import { CONTENT_OPS_MOCK_INNER_CLASSNAME } from "./content-ops-mock-stage.constants";
 import { contentOpsMockStageMessages } from "./content-ops-mock-stage.messages";
 
+/** The marketing flow is read-only, so adding a step does nothing. Hoisted to keep it stable. */
+const IGNORE_ADD_FROM_NODE = () => undefined;
+
 function buildFlowState(
   templateId: ContentOpsFlowTemplateId,
   subtitles: Readonly<Record<string, string>>,
@@ -200,7 +203,7 @@ export function ContentOpsFlowPanel({
       </div>
 
       <div className="relative min-h-0 min-h-[28rem] w-full flex-1">
-        <VisualWorkflowCanvasActionsProvider onAddFromNode={() => undefined}>
+        <VisualWorkflowCanvasActionsProvider onAddFromNode={IGNORE_ADD_FROM_NODE}>
           <Canvas
             className="h-full w-full"
             defaultEdgeOptions={{

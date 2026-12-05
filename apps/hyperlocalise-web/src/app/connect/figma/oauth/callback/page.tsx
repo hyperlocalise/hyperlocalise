@@ -14,60 +14,59 @@
  */
 import { useEffect, useState } from "react";
 
+import {
+  FigmaOauthCallbackContent,
+  type FigmaOauthCallbackState,
+} from "./figma-oauth-callback-content";
+
+/** Saves the sign-in response for the plugin to pick up, then shows the outcome. */
+async function completeHandoff(search: string): Promise<FigmaOauthCallbackState> {
+  const params = new URLSearchParams(search);
+  const writeKey = params.get("state") ?? "";
+  const code = params.get("code") ?? undefined;
+  const error = params.get("error") ?? undefined;
+  const errorDescription = params.get("error_description") ?? undefined;
+
+  if (!writeKey) {
+    return { kind: "missing" };
+  }
+
+  try {
+    const response = await fetch("/api/oauth/figma/handoff/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writeKey, code, error, errorDescription }),
+    });
+    if (!response.ok) {
+      return { kind: "failed" };
+    }
+  } catch {
+    return { kind: "failed" };
+  }
+
+  if (error === "access_denied") {
+    return { kind: "denied" };
+  }
+  if (error) {
+    return { kind: "failed", detail: errorDescription ?? error };
+  }
+  return code ? { kind: "connected" } : { kind: "missing" };
+}
+
 export default function FigmaOAuthCallbackPage() {
-  const [detail, setDetail] = useState("Completing sign-in…");
+  const [state, setState] = useState<FigmaOauthCallbackState>({ kind: "pending" });
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const writeKey = params.get("state") ?? "";
-    const code = params.get("code") ?? undefined;
-    const error = params.get("error") ?? undefined;
-    const errorDescription = params.get("error_description") ?? undefined;
-
-    const completeHandoff = async () => {
-      if (!writeKey) {
-        setDetail("Missing authorization response. Close this window and try again.");
-        return;
+    let active = true;
+    void completeHandoff(window.location.search).then((next) => {
+      if (active) {
+        setState(next);
       }
-
-      try {
-        const response = await fetch("/api/oauth/figma/handoff/complete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            writeKey,
-            code,
-            error,
-            errorDescription,
-          }),
-        });
-        if (!response.ok) {
-          setDetail("Could not finish sign-in. Close this window and try again in Figma.");
-          return;
-        }
-      } catch {
-        setDetail("Could not finish sign-in. Close this window and try again in Figma.");
-        return;
-      }
-
-      if (error) {
-        setDetail(errorDescription ?? error);
-        return;
-      }
-      if (code) {
-        setDetail("Connected. You can close this window and return to Figma.");
-        return;
-      }
-      setDetail("Missing authorization response. Close this window and try again.");
+    });
+    return () => {
+      active = false;
     };
-
-    void completeHandoff();
   }, []);
 
-  return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "2rem", maxWidth: "28rem" }}>
-      <h1 style={{ fontSize: "1.125rem", fontWeight: 600 }}>Hyperlocalise</h1>
-      <p style={{ marginTop: "0.75rem", lineHeight: 1.5 }}>{detail}</p>
-    </main>
-  );
+  return <FigmaOauthCallbackContent state={state} />;
 }

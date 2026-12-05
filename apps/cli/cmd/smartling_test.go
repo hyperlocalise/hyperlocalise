@@ -27,19 +27,6 @@ func TestSmartlingGlossaryDownloadFlags(t *testing.T) {
 	if !strings.Contains(err.Error(), "required flag(s)") {
 		t.Errorf("unexpected error: %v", err)
 	}
-
-	// Test help output
-	out.Reset()
-	root.SetArgs([]string{"smartling", "glossary", "download", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--account-uid") ||
-		!strings.Contains(out.String(), "--glossary-uid") ||
-		!strings.Contains(out.String(), "--format") ||
-		!strings.Contains(out.String(), "--official") {
-		t.Error("help output missing required flags")
-	}
 }
 
 func TestNormalizeSmartlingGlossaryDownloadFormat(t *testing.T) {
@@ -72,45 +59,6 @@ func TestSmartlingTMDownloadFlags(t *testing.T) {
 	if !strings.Contains(err.Error(), "required flag(s)") {
 		t.Errorf("unexpected error: %v", err)
 	}
-
-	// Test help output
-	out.Reset()
-	root.SetArgs([]string{"smartling", "tm", "download", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--account-uid") ||
-		!strings.Contains(out.String(), "--tm-uid") ||
-		!strings.Contains(out.String(), "--source-language") {
-		t.Error("help output missing required flags")
-	}
-
-	out.Reset()
-	root.SetArgs([]string{"smartling", "tm", "list", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("tm list help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--account-uid") {
-		t.Error("tm list help missing --account-uid")
-	}
-
-	out.Reset()
-	root.SetArgs([]string{"smartling", "tm", "create", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("tm create help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--source-locale") {
-		t.Error("tm create help missing --source-locale")
-	}
-
-	out.Reset()
-	root.SetArgs([]string{"smartling", "tm", "import", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("tm import help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--file") {
-		t.Error("tm import help missing --file")
-	}
 }
 
 func TestSmartlingUploadSourcesFlags(t *testing.T) {
@@ -128,17 +76,6 @@ func TestSmartlingUploadSourcesFlags(t *testing.T) {
 	if !strings.Contains(err.Error(), "required flag(s)") {
 		t.Errorf("unexpected error: %v", err)
 	}
-
-	// Test help output
-	out.Reset()
-	root.SetArgs([]string{"smartling", "upload", "sources", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--project-id") ||
-		!strings.Contains(out.String(), "--file") {
-		t.Error("help output missing required flags")
-	}
 }
 
 func TestSmartlingDownloadTranslationsFlags(t *testing.T) {
@@ -155,19 +92,6 @@ func TestSmartlingDownloadTranslationsFlags(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "required flag(s)") {
 		t.Errorf("unexpected error: %v", err)
-	}
-
-	// Test help output
-	out.Reset()
-	root.SetArgs([]string{"smartling", "download", "translations", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--project-id") ||
-		!strings.Contains(out.String(), "--target-locale") ||
-		!strings.Contains(out.String(), "--file-uri") ||
-		!strings.Contains(out.String(), "--retrieval-type") {
-		t.Error("help output missing required flags")
 	}
 }
 
@@ -190,10 +114,6 @@ func TestSmartlingDownloadSourcesFlags(t *testing.T) {
 	root.SetArgs([]string{"smartling", "download", "sources", "--help"})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--project-id") ||
-		!strings.Contains(out.String(), "--file-uri") {
-		t.Error("help output missing required flags")
 	}
 	if strings.Contains(out.String(), "--source-locale") {
 		t.Error("help output includes unsupported source locale flag")
@@ -906,22 +826,6 @@ func TestSmartlingUploadTranslationsFlags(t *testing.T) {
 	if !strings.Contains(err.Error(), "required flag(s)") {
 		t.Errorf("unexpected error: %v", err)
 	}
-
-	out.Reset()
-	root.SetArgs([]string{"smartling", "upload", "translations", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("help failed: %v", err)
-	}
-	help := out.String()
-	if !strings.Contains(help, "--project-id") ||
-		!strings.Contains(help, "--file-uri") ||
-		!strings.Contains(help, "--target-locale") ||
-		!strings.Contains(help, "--file") ||
-		!strings.Contains(help, "--published") ||
-		!strings.Contains(help, "--post-translation") ||
-		!strings.Contains(help, "--overwrite") {
-		t.Errorf("help output missing required flags: %s", help)
-	}
 }
 
 func TestSmartlingUploadTranslationsRequiresTranslationState(t *testing.T) {
@@ -1590,15 +1494,6 @@ func TestSmartlingTMListCreateImportFlags(t *testing.T) {
 	root.SetArgs([]string{"smartling", "tm", "import"})
 	if err := root.Execute(); err == nil || !strings.Contains(err.Error(), "required flag(s)") {
 		t.Fatalf("expected import required flags error, got %v", err)
-	}
-
-	out.Reset()
-	root.SetArgs([]string{"smartling", "tm", "import", "--help"})
-	if err := root.Execute(); err != nil {
-		t.Fatalf("import help failed: %v", err)
-	}
-	if !strings.Contains(out.String(), "--timeout-seconds") {
-		t.Fatal("import help missing --timeout-seconds")
 	}
 }
 

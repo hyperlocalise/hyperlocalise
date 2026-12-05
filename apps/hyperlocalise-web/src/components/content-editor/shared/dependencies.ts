@@ -25,6 +25,7 @@ import type {
   ContentEditorWorkspaceShell,
 } from "./types";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
   aiSuggestion: string;
@@ -103,6 +104,8 @@ export interface ContentEditorWorkspaceReview {
   onAskQuestion: (segmentId: string, options?: { forceRefresh?: boolean }) => void | Promise<void>;
   onReviewWithAi: (segmentId: string) => void | Promise<void>;
   onExplainGuideline?: (segmentId: string, check: ContentEditorFormatCheck) => void | Promise<void>;
+  /** Marks an MQM error on the saved translation in the latest scored QA scan (native projects). */
+  onMarkMqmError?: (segmentId: string, values: QaMqmFormValues) => Promise<void>;
   onSkip: (segmentId: string) => void;
   onBulkApproveComplete?: () => void | Promise<void>;
   onBulkApprove?: (segmentIds: string[]) => void | Promise<void>;

@@ -16,6 +16,7 @@ import { resolveApiKeyTeamAccessContext } from "@/api/auth/api-key-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 
 import {
   generateFigmaConnectionToken,
@@ -32,6 +33,7 @@ import type {
 type FigmaConnectionRow = typeof schema.figmaConnections.$inferSelect;
 
 const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", "jobs:write"];
+const FIGMA_OAUTH_CONNECTION_NAME = "Figma";
 
 function serializeConnection(connection: FigmaConnectionRow): FigmaConnectionSummary {
   return {
@@ -412,4 +414,88 @@ export async function resolveTeamAccessForFigmaConnection(input: {
     organizationId: input.organizationId,
     createdByUserId: apiKey.createdByUserId,
   });
+}
+
+/**
+ * A key for the connection to act as. The plugin authenticates with OAuth tokens, so the
+ * secret is never shown or stored: only the key's permissions and creator matter.
+ */
+async function createFigmaOauthApiKey(input: { organizationId: string; userId: string }) {
+  const plainKey = generateApiKey();
+  const [apiKey] = await db
+    .insert(schema.organizationApiKeys)
+    .values({
+      organizationId: input.organizationId,
+      name: FIGMA_OAUTH_CONNECTION_NAME,
+      keyHash: hashApiKey(plainKey),
+      keyPrefix: getApiKeyPrefix(plainKey),
+      permissions: [...REQUIRED_API_KEY_PERMISSIONS],
+      createdByUserId: input.userId,
+    })
+    .returning({ id: schema.organizationApiKeys.id });
+
+  if (!apiKey) {
+    throw new Error("figma_api_key_create_failed");
+  }
+
+  return apiKey;
+}
+
+/** Gives a connection a fresh key when its key was revoked or lost a permission. */
+async function replaceUnusableFigmaConnection(input: {
+  connection: FigmaConnectionSummary;
+  userId: string;
+}): Promise<FigmaConnectionSummary> {
+  try {
+    await assertApiKeyUsableForFigma({
+      organizationId: input.connection.organizationId,
+      apiKeyId: input.connection.apiKeyId,
+    });
+    return input.connection;
+  } catch {
+    const apiKey = await createFigmaOauthApiKey({
+      organizationId: input.connection.organizationId,
+      userId: input.userId,
+    });
+    const replaced = await updateFigmaConnection({
+      organizationId: input.connection.organizationId,
+      userId: input.userId,
+      connectionId: input.connection.id,
+      apiKeyId: apiKey.id,
+    });
+    if (!replaced) {
+      throw new Error("figma_connection_replace_failed");
+    }
+    return replaced;
+  }
+}
+
+/**
+ * Returns a usable Figma connection for the workspace, creating one (with its own key) when
+ * none is turned on. Used when someone approves the plugin, so nobody has to set up a key first.
+ */
+export async function ensureFigmaConnection(input: {
+  organizationId: string;
+  userId: string;
+  connectionId?: string;
+}): Promise<FigmaConnectionSummary> {
+  const existing = await listFigmaConnections({ organizationId: input.organizationId });
+  const enabled = input.connectionId
+    ? existing.find((connection) => connection.id === input.connectionId && connection.enabled)
+    : existing.find((connection) => connection.enabled);
+  if (enabled) {
+    return replaceUnusableFigmaConnection({ connection: enabled, userId: input.userId });
+  }
+
+  const apiKey = await createFigmaOauthApiKey({
+    organizationId: input.organizationId,
+    userId: input.userId,
+  });
+  const created = await createFigmaConnection({
+    organizationId: input.organizationId,
+    userId: input.userId,
+    displayName: FIGMA_OAUTH_CONNECTION_NAME,
+    apiKeyId: apiKey.id,
+  });
+  return created.connection;
 }

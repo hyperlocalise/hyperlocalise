@@ -75,6 +75,11 @@ export const projectSettingsNavMessages = defineMessages({
     id: "P3FTUn97ec",
     description: "Project settings nav item for connecting the CLI and CI",
   },
+  people: {
+    defaultMessage: "People",
+    id: "EWXgktX4Dj",
+    description: "Project settings nav item for who can work on the project",
+  },
   cdn: {
     defaultMessage: "CDN",
     id: "H4+1o+HDkH",

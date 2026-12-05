@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"bytes"
+	"mime"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -108,98 +110,32 @@ func TestInferHyperlocaliseFileFormat_Scout(t *testing.T) {
 }
 
 func TestContentTypeForPath_Scout(t *testing.T) {
+	// The host mime table wins when it knows an extension, so each case expects
+	// the fallback only when mime.TypeByExtension has no entry on this machine.
 	tests := []struct {
-		name  string
-		path  string
-		check func(t *testing.T, got string)
+		path     string
+		fallback string
 	}{
-		{
-			name: "custom fallback for strings",
-			path: "ios/en.lproj/Localizable.strings",
-			check: func(t *testing.T, got string) {
-				if got != "text/plain" {
-					t.Errorf("got %q, want text/plain", got)
-				}
-			},
-		},
-		{
-			name: "custom fallback for stringsdict",
-			path: "ios/en.lproj/Localizable.stringsdict",
-			check: func(t *testing.T, got string) {
-				if got != "text/plain" {
-					t.Errorf("got %q, want text/plain", got)
-				}
-			},
-		},
-		{
-			name: "custom fallback for fluent",
-			path: "locales/en.ftl",
-			check: func(t *testing.T, got string) {
-				if got != "text/plain" {
-					t.Errorf("got %q, want text/plain", got)
-				}
-			},
-		},
-		{
-			name: "custom fallback for properties",
-			path: "locales/messages.properties",
-			check: func(t *testing.T, got string) {
-				if got != "text/plain" {
-					t.Errorf("got %q, want text/plain", got)
-				}
-			},
-		},
-		{
-			name: "custom fallback for ini",
-			path: "locales/messages.ini",
-			check: func(t *testing.T, got string) {
-				if got != "text/plain" {
-					t.Errorf("got %q, want text/plain", got)
-				}
-			},
-		},
-		{
-			name: "custom fallback for srt",
-			path: "captions/fr.srt",
-			check: func(t *testing.T, got string) {
-				if got != "application/x-subrip" {
-					t.Errorf("got %q, want application/x-subrip", got)
-				}
-			},
-		},
-		{
-			name: "custom fallback for xcstrings",
-			path: "ios/Localizable.xcstrings",
-			check: func(t *testing.T, got string) {
-				if got != "application/json" {
-					t.Errorf("got %q, want application/json", got)
-				}
-			},
-		},
-		{
-			name: "unknown file extension defaults to octet-stream",
-			path: "unknown/file.unknownformat",
-			check: func(t *testing.T, got string) {
-				if got != "application/octet-stream" {
-					t.Errorf("got %q, want application/octet-stream", got)
-				}
-			},
-		},
-		{
-			name: "markdown file resolves non-empty content-type",
-			path: "docs/guide.md",
-			check: func(t *testing.T, got string) {
-				if got == "" {
-					t.Errorf("expected non-empty content-type for markdown")
-				}
-			},
-		},
+		{path: "ios/en.lproj/Localizable.strings", fallback: "text/plain"},
+		{path: "ios/en.lproj/Localizable.stringsdict", fallback: "text/plain"},
+		{path: "locales/en.ftl", fallback: "text/plain"},
+		{path: "locales/messages.properties", fallback: "text/plain"},
+		{path: "locales/messages.ini", fallback: "text/plain"},
+		{path: "captions/fr.srt", fallback: "application/x-subrip"},
+		{path: "ios/Localizable.xcstrings", fallback: "application/json"},
+		{path: "docs/guide.md", fallback: "text/markdown"},
+		{path: "unknown/file.unknownformat", fallback: "application/octet-stream"},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := contentTypeForPath(tt.path)
-			tt.check(t, got)
+		t.Run(tt.path, func(t *testing.T) {
+			want := tt.fallback
+			if host := mime.TypeByExtension(filepath.Ext(tt.path)); host != "" {
+				want = host
+			}
+			if got := contentTypeForPath(tt.path); got != want {
+				t.Errorf("contentTypeForPath(%q) = %q, want %q", tt.path, got, want)
+			}
 		})
 	}
 }

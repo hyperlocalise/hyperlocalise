@@ -231,3 +231,184 @@ func mustQaReviewerAnnotation(t *testing.T, scope *testenv.Scope, runID, key str
 	require.NoError(t, err)
 	return id
 }
+
+const qaCleanScanQuality = `{"quality":{"model":"mqm","version":3,"threshold":95,"score":100,"passed":true,"wordCount":20,"penaltyPoints":0,"criticalCount":0,"byLocale":{"de-DE":{"score":100,"passed":true,"wordCount":20,"penaltyPoints":0,"criticalCount":0}},"penaltyByDimension":{},"penalties":{}}}`
+
+// mustQaCleanTranslation adds a translated key with no finding, before the scan that follows.
+func mustQaCleanTranslation(t *testing.T, scope *testenv.Scope, key string) (keyID, translationID string) {
+	t.Helper()
+	fileID := mustEditorCatSourceFile(t, scope, "locales/"+key+".json")
+	keyID = mustEditorCatKey(t, scope, fileID, key, "Hello world")
+	translationID = mustEditorCatTranslation(t, scope, keyID, "de-DE", "Hallo Welt", "draft")
+	return keyID, translationID
+}
+
+func mustQaScoredRun(t *testing.T, scope *testenv.Scope, quality string) string {
+	t.Helper()
+	runID := uuid.NewString()
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into translation_qa_runs(id, organization_id, project_id, trigger, status, summary, completed_at, created_at)
+        values ($1,$2,$3,'manual','succeeded',$4::jsonb,now(),now() + interval '1 second')`,
+		runID, scope.OrganizationID, scope.ProjectID, quality)
+	require.NoError(t, err)
+	return runID
+}
+
+func qaTranslationAnnotationPath(scope *testenv.Scope) string {
+	return scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/annotations")
+}
+
+func TestQaAnnotateTranslationWithoutFinding(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "admin")
+	ctx := t.Context()
+	keyID, translationID := mustQaCleanTranslation(t, scope, "home.title")
+	runID := mustQaScoredRun(t, scope, qaCleanScanQuality)
+
+	rec := qaReportRequest(api, scope, http.MethodPost, qaTranslationAnnotationPath(scope),
+		`{"translationKeyId":"`+keyID+`","targetLocale":"de-DE","dimension":"accuracy","subcategory":"mistranslation","severity":"major","spanStart":6,"spanEnd":10,"comment":"Wrong word"}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var body struct {
+		Finding struct {
+			ID            string   `json:"id"`
+			RunID         string   `json:"runId"`
+			CheckType     string   `json:"checkType"`
+			RelatedTokens []string `json:"relatedTokens"`
+		} `json:"finding"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, runID, body.Finding.RunID)
+	require.Equal(t, "reviewer_annotation", body.Finding.CheckType)
+	require.Equal(t, []string{"Welt"}, body.Finding.RelatedTokens)
+
+	var stored struct {
+		translationKeyID, translationID, sourcePath, key, source, target, origin, dimension, severity string
+	}
+	require.NoError(t, scope.Pool.QueryRow(ctx, `select translation_key_id::text, translation_id::text,
+            source_path, key, source_text, target_text, origin, mqm_dimension, mqm_severity
+        from translation_qa_findings where id = $1`, body.Finding.ID).Scan(
+		&stored.translationKeyID, &stored.translationID, &stored.sourcePath, &stored.key, &stored.source,
+		&stored.target, &stored.origin, &stored.dimension, &stored.severity))
+	require.Equal(t, keyID, stored.translationKeyID)
+	require.Equal(t, translationID, stored.translationID)
+	require.Equal(t, "locales/home.title.json", stored.sourcePath)
+	require.Equal(t, "home.title", stored.key)
+	require.Equal(t, "Hello world", stored.source)
+	require.Equal(t, "Hallo Welt", stored.target)
+	require.Equal(t, "reviewer", stored.origin)
+	require.Equal(t, "accuracy", stored.dimension)
+	require.Equal(t, "major", stored.severity)
+
+	var findingCount int
+	var rawQuality []byte
+	require.NoError(t, scope.Pool.QueryRow(ctx,
+		`select finding_count, summary->'quality' from translation_qa_runs where id = $1`, runID).
+		Scan(&findingCount, &rawQuality))
+	require.Equal(t, 1, findingCount)
+	var quality qaQuality
+	require.NoError(t, json.Unmarshal(rawQuality, &quality))
+	require.Equal(t, 20, quality.WordCount, "the clean segment was already in the scan's word count")
+	require.Less(t, quality.Score, 100.0)
+	require.Equal(t, 20, quality.ByLocale["de-DE"].WordCount)
+	require.NotNil(t, quality.Human)
+	require.Equal(t, 1, quality.Human.FindingCount)
+	require.Equal(t, quality.Score, quality.Human.Score)
+}
+
+func TestQaAnnotateTranslationForbiddenForMember(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "member")
+	rec := qaReportRequest(api, scope, http.MethodPost, qaTranslationAnnotationPath(scope),
+		`{"translationKeyId":"`+uuid.NewString()+`","targetLocale":"de-DE","dimension":"accuracy","severity":"major"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "forbidden")
+}
+
+func TestQaAnnotateTranslationRefusals(t *testing.T) {
+	ctx := t.Context()
+	annotate := func(api *qaReportAPI, scope *testenv.Scope, keyID, locale string) string {
+		t.Helper()
+		rec := qaReportRequest(api, scope, http.MethodPost, qaTranslationAnnotationPath(scope),
+			`{"translationKeyId":"`+keyID+`","targetLocale":"`+locale+`","dimension":"accuracy","severity":"major"}`)
+		require.GreaterOrEqual(t, rec.Code, 400, rec.Body.String())
+		return rec.Body.String()
+	}
+
+	t.Run("no scan", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		keyID, _ := mustQaCleanTranslation(t, scope, "a")
+		require.Contains(t, annotate(api, scope, keyID, "de-DE"), "qa_scan_not_found")
+	})
+
+	t.Run("unscored scan", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		keyID, _ := mustQaCleanTranslation(t, scope, "a")
+		_ = mustQaScoredRun(t, scope, `{}`)
+		require.Contains(t, annotate(api, scope, keyID, "de-DE"), "qa_scan_not_scored")
+	})
+
+	t.Run("locale not scored", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		keyID, _ := mustQaCleanTranslation(t, scope, "a")
+		_ = mustEditorCatTranslation(t, scope, keyID, "fr-FR", "Bonjour", "draft")
+		_ = mustQaScoredRun(t, scope, qaCleanScanQuality)
+		require.Contains(t, annotate(api, scope, keyID, "fr-FR"), "qa_segment_not_scanned")
+	})
+
+	t.Run("translation added after the scan", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		_ = mustQaScoredRun(t, scope, qaCleanScanQuality)
+		keyID, _ := mustQaCleanTranslation(t, scope, "late")
+		_, err := scope.Pool.Exec(ctx, `update project_translations set created_at = now() + interval '1 hour'
+            where translation_key_id = $1`, keyID)
+		require.NoError(t, err)
+		require.Contains(t, annotate(api, scope, keyID, "de-DE"), "qa_segment_not_scanned")
+	})
+
+	t.Run("scan flagged it untranslated", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		keyID, _ := mustQaCleanTranslation(t, scope, "missing")
+		runID := mustQaScoredRun(t, scope, qaCleanScanQuality)
+		findingID := mustQaFinding(t, scope, runID, scope.ProjectID, "missing")
+		_, err := scope.Pool.Exec(ctx, `update translation_qa_findings set translation_key_id = $1 where id = $2`, keyID, findingID)
+		require.NoError(t, err)
+		require.Contains(t, annotate(api, scope, keyID, "de-DE"), "qa_segment_not_scanned")
+	})
+
+	t.Run("empty translation", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		keyID, _ := mustQaCleanTranslation(t, scope, "blank")
+		_, err := scope.Pool.Exec(ctx, `update project_translations set text = '  ' where translation_key_id = $1`, keyID)
+		require.NoError(t, err)
+		_ = mustQaScoredRun(t, scope, qaCleanScanQuality)
+		require.Contains(t, annotate(api, scope, keyID, "de-DE"), "invalid_qa_annotation")
+	})
+
+	t.Run("hidden key", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		keyID, _ := mustQaCleanTranslation(t, scope, "hidden")
+		_, err := scope.Pool.Exec(ctx, `update project_translation_keys set is_hidden = true where id = $1`, keyID)
+		require.NoError(t, err)
+		_ = mustQaScoredRun(t, scope, qaCleanScanQuality)
+		require.Contains(t, annotate(api, scope, keyID, "de-DE"), "qa_translation_not_found")
+	})
+
+	t.Run("span outside the translation", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		keyID, _ := mustQaCleanTranslation(t, scope, "span")
+		runID := mustQaScoredRun(t, scope, qaCleanScanQuality)
+		rec := qaReportRequest(api, scope, http.MethodPost, qaTranslationAnnotationPath(scope),
+			`{"translationKeyId":"`+keyID+`","targetLocale":"de-DE","dimension":"accuracy","severity":"major","spanStart":40,"spanEnd":44}`)
+		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "invalid_qa_annotation")
+		var count int
+		require.NoError(t, scope.Pool.QueryRow(ctx, `select count(*) from translation_qa_findings where run_id = $1`, runID).Scan(&count))
+		require.Zero(t, count)
+	})
+
+	t.Run("key of another organization", func(t *testing.T) {
+		api, scope := qaReportTestAPI(t, "admin")
+		_ = mustQaScoredRun(t, scope, qaCleanScanQuality)
+		_, foreign := qaReportTestAPI(t, "admin")
+		foreignKeyID, _ := mustQaCleanTranslation(t, foreign, "foreign")
+		require.Contains(t, annotate(api, scope, foreignKeyID, "de-DE"), "qa_translation_not_found")
+	})
+}

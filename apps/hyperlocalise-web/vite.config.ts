@@ -112,6 +112,14 @@ export default defineConfig({
     // https://vitest.dev/guide/improving-performance#test-isolation
     isolate: false,
     setupFiles: ["./src/test/setup-module-mocks.ts", "./src/test/setup-dom.ts"],
+    // Every test file loads src/test, so a change there must run the whole suite,
+    // including on PRs (`vp test --changed`). The first three are Vitest's defaults.
+    forceRerunTriggers: [
+      "**/package.json/**",
+      "**/vitest.config.*/**",
+      "**/vite.config.*/**",
+      "**/src/test/**",
+    ],
     include: ["src/**/*.test.{ts,tsx}"],
     exclude: ["src/e2e/**"],
     deps: {

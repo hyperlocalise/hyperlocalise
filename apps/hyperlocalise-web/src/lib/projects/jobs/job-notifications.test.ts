@@ -1,0 +1,293 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  JOB_DUE_SOON_WINDOW_MS,
+  decideJobChangeNotification,
+  decideJobDueReminder,
+  decideUnclaimedTaskReminder,
+  isJobChangeEventSilent,
+  isTaskNewlyAvailable,
+  jobNotificationTitle,
+  type JobNotificationSnapshot,
+} from "./job-notifications";
+
+const job: JobNotificationSnapshot = {
+  id: "job_1",
+  organizationId: "org_1",
+  projectId: "project_1",
+  kind: "proofread",
+  status: "queued",
+  ownerUserId: "owner",
+  createdByUserId: "manager",
+  assigneeType: "user",
+  dueAt: null,
+  inputPayload: { targetLocales: ["fr-FR", "de-DE"] },
+};
+
+const event = { id: "event_1", fromStatus: null, toStatus: "queued" as const };
+
+describe("decideJobChangeNotification", () => {
+  it("tells the new owner when someone else assigns them a task", () => {
+    expect(decideJobChangeNotification({ ...event, type: "job.created" }, job)).toEqual({
+      type: "job_assigned",
+      recipientUserId: "owner",
+      actorUserId: "manager",
+      dedupeKey: "job_assigned:job_1:owner:event_1",
+    });
+    expect(
+      decideJobChangeNotification({ ...event, type: "job.assignee_changed" }, job),
+    ).toMatchObject({ type: "job_assigned", recipientUserId: "owner", actorUserId: null });
+  });
+
+  it("stays quiet for self-made, agent, finished and workspace-level jobs", () => {
+    const created = { ...event, type: "job.created" as const };
+    expect(decideJobChangeNotification(created, { ...job, createdByUserId: "owner" })).toBeNull();
+    expect(decideJobChangeNotification(created, { ...job, assigneeType: "agent" })).toBeNull();
+    expect(decideJobChangeNotification(created, { ...job, status: "succeeded" })).toBeNull();
+    expect(decideJobChangeNotification(created, { ...job, projectId: null })).toBeNull();
+    expect(decideJobChangeNotification(created, { ...job, ownerUserId: null })).toBeNull();
+    expect(decideJobChangeNotification({ ...event, type: "job.details_changed" }, job)).toBeNull();
+  });
+
+  it("does not tell someone about a task they assigned to themselves", () => {
+    expect(
+      decideJobChangeNotification(
+        { ...event, type: "job.assignee_changed", actorUserId: "owner" },
+        job,
+      ),
+    ).toBeNull();
+    expect(
+      decideJobChangeNotification(
+        { ...event, type: "job.assignee_changed", actorUserId: "manager" },
+        job,
+      ),
+    ).toMatchObject({ type: "job_assigned", actorUserId: "manager" });
+  });
+
+  it("tells the owner when the task reaches review", () => {
+    const reviewing = { ...job, status: "waiting_for_review" };
+    expect(
+      decideJobChangeNotification(
+        {
+          id: "event_2",
+          type: "job.status_changed",
+          fromStatus: "running",
+          toStatus: "waiting_for_review",
+        },
+        reviewing,
+      ),
+    ).toEqual({
+      type: "job_ready_for_review",
+      recipientUserId: "owner",
+      actorUserId: null,
+      dedupeKey: "job_ready_for_review:job_1:event_2",
+    });
+    // A task that waited for an earlier one opens from queued: its owner can start.
+    expect(
+      decideJobChangeNotification(
+        {
+          id: "event_3",
+          type: "job.status_changed",
+          fromStatus: "queued",
+          toStatus: "waiting_for_review",
+        },
+        { ...reviewing, afterJobId: "job_0" },
+      ),
+    ).toEqual({
+      type: "job_opened",
+      recipientUserId: "owner",
+      actorUserId: null,
+      dedupeKey: "job_opened:job_1:event_3",
+    });
+    // A change already overtaken (the task moved on) tells nobody.
+    expect(
+      decideJobChangeNotification(
+        {
+          id: "event_2",
+          type: "job.status_changed",
+          fromStatus: "running",
+          toStatus: "waiting_for_review",
+        },
+        { ...job, status: "succeeded" },
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("decideJobDueReminder", () => {
+  const now = new Date("2026-12-04T10:00:00Z");
+
+  it("reminds before the due date and again once it passes, once per due date", () => {
+    const soon = new Date(now.getTime() + 60 * 60 * 1000);
+    expect(decideJobDueReminder({ id: "job_1", dueAt: soon }, now)).toEqual({
+      type: "job_due_soon",
+      dedupeKey: `job_due_soon:job_1:${soon.getTime()}`,
+    });
+    const past = new Date(now.getTime() - 60 * 60 * 1000);
+    expect(decideJobDueReminder({ id: "job_1", dueAt: past }, now)).toEqual({
+      type: "job_overdue",
+      dedupeKey: `job_overdue:job_1:${past.getTime()}`,
+    });
+  });
+
+  it("ignores tasks due later, long overdue, or without a due date", () => {
+    expect(decideJobDueReminder({ id: "job_1", dueAt: null }, now)).toBeNull();
+    expect(
+      decideJobDueReminder(
+        { id: "job_1", dueAt: new Date(now.getTime() + JOB_DUE_SOON_WINDOW_MS + 1000) },
+        now,
+      ),
+    ).toBeNull();
+    expect(
+      decideJobDueReminder(
+        { id: "job_1", dueAt: new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000) },
+        now,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("jobNotificationTitle", () => {
+  it("uses the job title, or its kind and languages", () => {
+    expect(
+      jobNotificationTitle({
+        kind: "proofread",
+        inputPayload: { metadata: { title: " Launch " } },
+      }),
+    ).toBe("Launch");
+    expect(jobNotificationTitle(job)).toBe("Proofread task · fr-FR, de-DE");
+    expect(jobNotificationTitle({ kind: "asset_management", inputPayload: null })).toBe(
+      "Asset management task",
+    );
+  });
+});
+
+describe("isJobChangeEventSilent", () => {
+  it("skips the job lookup for events that can never notify", () => {
+    expect(
+      isJobChangeEventSilent({ type: "job.created", toStatus: "queued", assigneeType: "agent" }),
+    ).toBe(true);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.status_changed",
+        toStatus: "running",
+        assigneeType: null,
+      }),
+    ).toBe(true);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.due_date_changed",
+        toStatus: "queued",
+        assigneeType: "user",
+      }),
+    ).toBe(true);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.assignee_changed",
+        toStatus: "queued",
+        assigneeType: "user",
+      }),
+    ).toBe(false);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.status_changed",
+        toStatus: "waiting_for_review",
+        assigneeType: null,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isTaskNewlyAvailable", () => {
+  const unclaimed = {
+    projectId: "project_1",
+    ownerUserId: null,
+    status: "waiting_for_review",
+    assignmentMode: "claim" as const,
+  };
+
+  it("announces an unclaimed task when it is made open, opens, or is given back", () => {
+    expect(
+      isTaskNewlyAvailable(
+        { type: "job.created", fromStatus: null, toStatus: "waiting_for_review" },
+        unclaimed,
+      ),
+    ).toBe(true);
+    expect(
+      isTaskNewlyAvailable(
+        { type: "job.status_changed", fromStatus: "queued", toStatus: "waiting_for_review" },
+        unclaimed,
+      ),
+    ).toBe(true);
+    expect(
+      isTaskNewlyAvailable(
+        {
+          type: "job.assignee_changed",
+          fromStatus: "waiting_for_review",
+          toStatus: "waiting_for_review",
+        },
+        unclaimed,
+      ),
+    ).toBe(true);
+  });
+
+  it("stays quiet for a waiting, claimed or ordinary task", () => {
+    const created = { type: "job.created" as const, fromStatus: null, toStatus: "queued" as const };
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, status: "queued" })).toBe(false);
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, ownerUserId: "ana" })).toBe(false);
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, assignmentMode: "direct" })).toBe(false);
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, projectId: null })).toBe(false);
+  });
+});
+
+describe("decideUnclaimedTaskReminder", () => {
+  const now = new Date("2026-12-05T12:00:00Z");
+  const hours = (count: number) => count * 60 * 60 * 1000;
+
+  it("tells once the claim window passes, and once per due date when it is due soon", () => {
+    expect(
+      decideUnclaimedTaskReminder(
+        {
+          id: "job_1",
+          dueAt: null,
+          claimWithinHours: 4,
+          openedAt: new Date(now.getTime() - hours(5)),
+        },
+        now,
+      ),
+    ).toEqual({ reason: "claim_window", dedupeKey: "job_unclaimed:window:job_1" });
+    const dueAt = new Date(now.getTime() + hours(6));
+    expect(
+      decideUnclaimedTaskReminder(
+        { id: "job_1", dueAt, claimWithinHours: null, openedAt: now },
+        now,
+      ),
+    ).toEqual({ reason: "due_soon", dedupeKey: `job_unclaimed:due:job_1:${dueAt.getTime()}` });
+  });
+
+  it("waits while the window is open and the due date is far", () => {
+    expect(
+      decideUnclaimedTaskReminder(
+        {
+          id: "job_1",
+          dueAt: new Date(now.getTime() + JOB_DUE_SOON_WINDOW_MS + hours(1)),
+          claimWithinHours: 4,
+          openedAt: new Date(now.getTime() - hours(1)),
+        },
+        now,
+      ),
+    ).toBeNull();
+  });
+});

@@ -44,7 +44,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("heading", { name: "Localisation workflows" }),
+      canvas.getByRole("tab", { name: "Workflows", selected: true }),
     ).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: "MTPE: AI translation, then post-edit" }),

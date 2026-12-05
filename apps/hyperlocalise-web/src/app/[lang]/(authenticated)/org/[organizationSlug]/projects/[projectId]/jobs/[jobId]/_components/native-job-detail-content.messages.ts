@@ -153,6 +153,17 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "OgcxgmUfpQ",
     description: "Body of the confirmation dialog for marking a task for people done",
   },
+  markTaskDoneOpenQueries: {
+    defaultMessage:
+      "{count, plural, one {# query is still open on this task's languages. Answer it first, or mark the task done anyway.} other {# queries are still open on this task's languages. Answer them first, or mark the task done anyway.}}",
+    id: "RDRyzJUSs9",
+    description: "Mark task done dialog body when open queries remain on the task's languages",
+  },
+  markTaskDoneAnyway: {
+    defaultMessage: "Mark done anyway",
+    id: "c5YeTx9J7G",
+    description: "Confirm button that finishes a task although queries are still open",
+  },
   keepTaskOpen: {
     defaultMessage: "Keep open",
     id: "sTc8os2V6k",
@@ -185,6 +196,58 @@ export const nativeJobDetailContentMessages = defineMessages({
     description:
       "Error toast when marking a task done while findings from must-fix QA checks are still open on its file",
   },
+  claimTask: {
+    defaultMessage: "Claim",
+    id: "x19Jhe2BnQ",
+    description: "Button on a task given to a group: take the task, so the reader does it",
+  },
+  releaseTask: {
+    defaultMessage: "Give back",
+    id: "NhExfsdhtA",
+    description:
+      "Button on a task the reader claimed: give it back so someone else in the group can claim it",
+  },
+  taskClaimed: {
+    defaultMessage: "Task claimed. It is yours now",
+    id: "6KPZRIj5Mb",
+    description: "Toast after the reader claims a task",
+  },
+  taskReleased: {
+    defaultMessage: "Task given back. Everyone who can claim it was told",
+    id: "h86SY1tHlA",
+    description: "Toast after the reader gives a claimed task back to its group",
+  },
+  taskAlreadyClaimed: {
+    defaultMessage: "Someone else claimed this task first",
+    id: "lANofo/cc1",
+    description: "Error when the reader tries to claim a task another person just claimed",
+  },
+  failedToClaimTask: {
+    defaultMessage: "Could not claim this task",
+    id: "NETXaHpniR",
+    description: "Error when claiming a task fails",
+  },
+  failedToReleaseTask: {
+    defaultMessage: "Could not give this task back",
+    id: "gjU8EbS6KG",
+    description: "Error when giving a claimed task back fails",
+  },
+  taskUnclaimed: {
+    defaultMessage: "Nobody yet",
+    id: "sTKo4Obi5/",
+    description: "Assignee shown on a task given to a group when nobody has claimed it",
+  },
+  taskAudienceLabel: {
+    defaultMessage: "Who does it",
+    id: "vNP3a2dpzR",
+    description: "Label for the people and teams a task is for: who can claim it or be given it",
+  },
+  taskAudienceEntryWithRoles: {
+    defaultMessage: "{name} ({roles})",
+    id: "GTpdAocUMJ",
+    description:
+      "A person or team who can claim a task, narrowed to some workspace roles, for example 'French team (reviewer)'",
+  },
   taskOwnerIsYou: {
     defaultMessage: "You",
     id: "kD8yTqsdeD",
@@ -207,5 +270,15 @@ export const nativeJobDetailContentMessages = defineMessages({
     defaultMessage: "More job actions",
     id: "wPuTE+Xvt4",
     description: "Accessible label for the job detail overflow menu with cancel and mark as failed",
+  },
+  taskAudienceOnePerson: {
+    defaultMessage: "One person",
+    id: "Zp11b8dPVq",
+    description: "Value of the task's Who does it property when the task goes to one person",
+  },
+  editTaskAudience: {
+    defaultMessage: "Change",
+    id: "s3r0xIdTHw",
+    description: "Button on a task's page that opens the dialog to change who does the task",
   },
 });

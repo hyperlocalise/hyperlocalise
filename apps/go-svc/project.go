@@ -310,7 +310,7 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 		where p.organization_id = $1
 			and p.source = 'native'
 			and p.is_active
-			and ` + formatQaProjectTeamAccessSQL(2, 3, 1)
+			and ` + formatProjectReadAccessSQL(2, 3, 1)
 
 	var projects json.RawMessage
 	if err := api.pool.QueryRow(
@@ -340,7 +340,7 @@ func (api *projectAPI) openJobCountHandler(r *http.Request, actor projectActor) 
 			select p.id, p.organization_id
 			from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-				and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+				and `+formatProjectReadAccessSQL(3, 4, 2)+`
 		)
 		select exists(select 1 from project),
 			(select count(*)::int
@@ -514,7 +514,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			select p.id, p.organization_id, p.target_locales
 			from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-				and ` + formatQaProjectTeamAccessSQL(3, 4, 2) + `
+				and ` + formatProjectReadAccessSQL(3, 4, 2) + `
 		),
 		ranked as (
 			select v.id as version_id, v.repository_source_file_id, v.source_path, v.source_hash, v.commit_sha,

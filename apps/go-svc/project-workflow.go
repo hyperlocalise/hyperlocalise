@@ -88,7 +88,8 @@ func workflowPayload(actor projectActor, projectID string, extra map[string]any)
 
 func (api *projectAPI) accessibleWorkflowProject(r *http.Request, actor projectActor) (string, error) {
 	projectID := strings.TrimSpace(r.PathValue("projectId"))
-	if err := api.requireAccessibleNativeProject(r.Context(), actor, projectID); err != nil {
+	// Grant-only people pass here; the web app's action runner holds them to their grants.
+	if err := api.requireReadableNativeProject(r.Context(), actor, projectID); err != nil {
 		return "", err
 	}
 	return projectID, nil

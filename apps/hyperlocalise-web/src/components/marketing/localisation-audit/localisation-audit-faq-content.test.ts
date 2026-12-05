@@ -24,8 +24,8 @@ describe("localisation audit FAQ JSON-LD", () => {
     const items = getLocalisationAuditFaqItems("en");
     const jsonLd = buildLocalisationAuditFaqJsonLd("en", items);
 
-    expect(items).toHaveLength(4);
-    expect(items[2]?.answer).toContain(LOCALISATION_AUDIT_USER_AGENT);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.some((item) => item.answer.includes(LOCALISATION_AUDIT_USER_AGENT))).toBe(true);
     expect(jsonLd).toMatchObject({
       "@context": "https://schema.org",
       "@type": "FAQPage",

@@ -267,14 +267,17 @@ function mtpeOnUpload(options: VisualWorkflowTemplateOptions) {
   );
 }
 
-/** For each language of each new file, translate, edit and proofread it with people. */
+/**
+ * For each language of each new file, translate, edit and proofread it with people. Each task goes
+ * to a team, and the first of them to claim it does it; the editor and the proofreader are never
+ * whoever had the task before.
+ */
 function tepOnUpload(options: VisualWorkflowTemplateOptions) {
   const steps = [
     { suffix: "", step: "translate", label: "Translate" },
     { suffix: "_2", step: "edit", label: "Edit" },
     { suffix: "_3", step: "proofread", label: "Proofread" },
   ] as const;
-  const body = steps.flatMap(({ suffix }) => [`pick_assignee${suffix}`, `create_task${suffix}`]);
 
   return buildDefinition(
     "TEP: translate, edit, proofread",
@@ -284,47 +287,39 @@ function tepOnUpload(options: VisualWorkflowTemplateOptions) {
         id: "for_each",
         type: "logic.for_each",
         config: { collection: "{{ trigger.targetLocales }}" },
-        bodyNodeIds: body,
+        bodyNodeIds: steps.map(({ suffix }) => `create_task${suffix}`),
         at: [1, 0],
       },
-      ...steps.flatMap(({ suffix, step, label }, index): TemplateNode[] => [
-        {
-          id: `pick_assignee${suffix}`,
-          type: "action.pick_assignee",
-          config: { locale: "{{ nodes.for_each.item }}", jobType: step },
-          at: [2 + index * 2, 1],
+      ...steps.map(({ suffix, step, label }, index): TemplateNode => ({
+        id: `create_task${suffix}`,
+        type: "action.create_task",
+        config: {
+          projectId: "{{ trigger.projectId }}",
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          targetLocales: "{{ nodes.for_each.item }}",
+          step,
+          assigneeWorkosUserId: "",
+          assignmentMode: "claim",
+          // The person picks the team before publishing.
+          assignTo: [{ id: "team", kind: "team", value: "" }],
+          ...(index === 0 ? {} : { differentReviewer: true }),
+          title: `${label} {{ trigger.fileName }} ({{ nodes.for_each.item }})`,
+          afterJobId: index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobId }}`,
+          dueInHours: TEP_STEP_DUE_IN_HOURS,
         },
-        {
-          id: `create_task${suffix}`,
-          type: "action.create_task",
-          config: {
-            projectId: "{{ trigger.projectId }}",
-            sourceFileId: "{{ trigger.sourceFileId }}",
-            targetLocales: "{{ nodes.for_each.item }}",
-            step,
-            assigneeWorkosUserId: `{{ nodes.pick_assignee${suffix}.assigneeId }}`,
-            title: `${label} {{ trigger.fileName }} ({{ nodes.for_each.item }})`,
-            afterJobId:
-              index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobId }}`,
-            dueInHours: TEP_STEP_DUE_IN_HOURS,
-          },
-          at: [3 + index * 2, 1],
-        },
-      ]),
+        at: [2 + index, 1],
+      })),
       notifySlack(
         "notify_slack",
-        "{{ trigger.sourcePath }} is ready for translation. Translate, edit and proofread tasks are assigned for {{ nodes.for_each.count }} languages.",
+        "{{ trigger.sourcePath }} is ready for translation. Translate, edit and proofread tasks are open to claim for {{ nodes.for_each.count }} languages.",
         [2, 0],
       ),
     ],
     [
       ["trigger", "for_each"],
-      ["for_each", "pick_assignee", "each"],
-      ["pick_assignee", "create_task"],
-      ["create_task", "pick_assignee_2"],
-      ["pick_assignee_2", "create_task_2"],
-      ["create_task_2", "pick_assignee_3"],
-      ["pick_assignee_3", "create_task_3"],
+      ["for_each", "create_task", "each"],
+      ["create_task", "create_task_2"],
+      ["create_task_2", "create_task_3"],
       ["for_each", "notify_slack", "done"],
     ],
   );

@@ -60,4 +60,10 @@ export const jobsListToolbarMessages = defineMessages({
     id: "W+B8lwWr04",
     description: "Button that clears all active jobs list filters",
   },
+  availableToMe: {
+    defaultMessage: "Available to me",
+    id: "4uISQHTFH/",
+    description:
+      "Jobs list filter, and its chip: only tasks nobody has yet that the reader can claim",
+  },
 });

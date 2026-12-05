@@ -27,6 +27,7 @@ import {
   findOwnedFileTask,
   resolveTaskRouteProjectAccess,
   taskRouteAccessCovers,
+  taskRouteAccessIsTaskScoped,
 } from "@/lib/projects/jobs/task-access";
 import { ensureTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -602,6 +603,41 @@ describe("creating a job with an owner", () => {
 });
 
 describe("access through a task", () => {
+  it("keeps a task owner's task when the project is also shared with them", async () => {
+    const s = await setUp("translator");
+    await s.addTask({ step: "edit", targetLocales: ["de-DE"] });
+    // A grant on another language only: it must add French, not take German away.
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId: s.organization.id,
+      projectId: s.project.id,
+      userId: s.personId,
+      role: "translator",
+      locales: ["fr-FR"],
+    });
+
+    const auth = globalThis.__testApiAuthContext!;
+    const access = await resolveTaskRouteProjectAccess(auth, s.project.id);
+    expect(access?.kind).toBe("team");
+    // The grant's language on every file.
+    expect(
+      taskRouteAccessCovers(access!, { sourcePath: s.otherFile.sourcePath, locale: "fr-FR" }),
+    ).toBe(true);
+    expect(taskRouteAccessIsTaskScoped(access!, "fr-FR")).toBe(false);
+    // The task's language on the task's file only.
+    expect(taskRouteAccessCovers(access!, { sourcePath: s.file.sourcePath, locale: "de-DE" })).toBe(
+      true,
+    );
+    expect(
+      taskRouteAccessCovers(access!, { sourcePath: s.otherFile.sourcePath, locale: "de-DE" }),
+    ).toBe(false);
+    expect(taskRouteAccessIsTaskScoped(access!, "de-DE")).toBe(true);
+    expect(taskRouteAccessCovers(access!, { locale: "ja-JP" })).toBe(false);
+
+    expect((await s.lookUp("de-DE", s.project.id, "Hello")).status).toBe(200);
+    expect((await s.lookUp("de-DE", s.project.id, s.otherFile.sourceText)).status).toBe(404);
+    expect((await s.lookUp("ja-JP", s.project.id, "Hello")).status).toBe(404);
+  });
+
   it("covers every upload of the task's file", async () => {
     const s = await setUp("vendor");
     await s.addTask();
@@ -700,19 +736,37 @@ describe("the AI suggestion through a task", () => {
 });
 
 describe("a task given to a vendor team", () => {
+  /** Who has the task, and the team it was given to: the team in its audience. */
   async function ownerOf(jobId: string) {
     const [job] = await db
-      .select({ ownerUserId: schema.jobs.ownerUserId, ownerTeamId: schema.jobs.ownerTeamId })
+      .select({ ownerUserId: schema.jobs.ownerUserId })
       .from(schema.jobs)
       .where(eq(schema.jobs.id, jobId));
-    return job;
+    const [entry] = await db
+      .select({ teamId: schema.jobAudienceEntries.teamId })
+      .from(schema.jobAudienceEntries)
+      .where(eq(schema.jobAudienceEntries.jobId, jobId));
+    return { ownerUserId: job?.ownerUserId ?? null, ownerTeamId: entry?.teamId ?? null };
   }
 
   async function giveToTeam(jobId: string, teamId: string) {
     await db
       .update(schema.jobs)
-      .set({ ownerTeamId: teamId, ownerUserId: null, assigneeType: null })
+      .set({ ownerUserId: null, assigneeType: null, assignmentMode: "claim" })
       .where(eq(schema.jobs.id, jobId));
+    await db.delete(schema.jobAudienceEntries).where(eq(schema.jobAudienceEntries.jobId, jobId));
+    await db.insert(schema.jobAudienceEntries).values({
+      organizationId: (
+        await db
+          .select({ id: schema.jobs.organizationId })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.id, jobId))
+      )[0]!.id,
+      jobId,
+      position: 0,
+      kind: "team",
+      teamId,
+    });
   }
 
   /** A vendor team, with the given person as its manager if any. */
@@ -838,18 +892,18 @@ describe("a task given to a vendor team", () => {
     expect((await patch({ ownerTeamId: teamId })).status).toBe(200);
     expect(await ownerOf(task)).toEqual({ ownerUserId: null, ownerTeamId: teamId });
 
-    expect((await patch({ ownerWorkosUserId: s.personIdentity.user.workosUserId })).status).toBe(
+    // The team is the task's audience: only someone in it can be named owner. Giving it to anyone
+    // else first makes it a task for one person (`PUT /jobs/{id}/audience`).
+    const outside = await patch({ ownerWorkosUserId: s.personIdentity.user.workosUserId });
+    expect(await s.errorCode(outside)).toBe("assignee_not_in_task_audience");
+    expect((await patch({ ownerWorkosUserId: managerIdentity.user.workosUserId })).status).toBe(
       200,
     );
-    expect(await ownerOf(task)).toEqual({ ownerUserId: s.personId, ownerTeamId: null });
-
-    // Naming the person who already has it keeps the task the team's.
-    await db.update(schema.jobs).set({ ownerTeamId: teamId }).where(eq(schema.jobs.id, task));
-    expect((await patch({ ownerWorkosUserId: s.personIdentity.user.workosUserId })).status).toBe(
-      200,
-    );
-    expect(await ownerOf(task)).toEqual({ ownerUserId: s.personId, ownerTeamId: teamId });
-    // Choosing the team it is with takes it back from the person, for the managers to hand out.
+    expect(await ownerOf(task)).toEqual({
+      ownerUserId: await fixture.getLocalUserId(managerIdentity.user.workosUserId),
+      ownerTeamId: teamId,
+    });
+    // Choosing the team it is with takes it back from the person, for the team to claim.
     expect((await patch({ ownerTeamId: teamId })).status).toBe(200);
     expect(await ownerOf(task)).toEqual({ ownerUserId: null, ownerTeamId: teamId });
 

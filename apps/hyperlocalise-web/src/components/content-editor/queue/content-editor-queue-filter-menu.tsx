@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -47,6 +48,12 @@ import {
   contentEditorAdvancedFilterMessages,
   contentEditorQueueFilterQualifierMessages,
 } from "./content-editor-advanced-filter.messages";
+import { TRANSLATED_BY_AGENT_QUALIFIER } from "@/lib/projects/translations/translated-by-qualifier";
+import { contentEditorTranslatedByMessages } from "./content-editor-translated-by.messages";
+import {
+  useContentEditorTranslatedByOptions,
+  type TranslatedByOption,
+} from "./use-content-editor-translated-by-options";
 
 const statusFilters: ContentEditorQueueFilter[] = [
   "untranslated",
@@ -118,6 +125,68 @@ function FilterItem({
   );
 }
 
+/** Lists the agent, members and recent jobs; mounts only while the submenu is open. */
+function TranslatedBySubmenuItems({
+  organizationSlug,
+  projectId,
+  selectedQualifier,
+  onSelect,
+}: {
+  organizationSlug?: string;
+  projectId?: string;
+  selectedQualifier: string | undefined;
+  onSelect: (qualifier: string) => void;
+}) {
+  const { members, jobs, isLoading } = useContentEditorTranslatedByOptions({
+    organizationSlug,
+    projectId,
+  });
+  const renderOptions = (options: TranslatedByOption[]) =>
+    options.map((option) => (
+      <FilterItem
+        key={option.qualifier}
+        selected={selectedQualifier === option.qualifier}
+        onClick={() => onSelect(option.qualifier)}
+      >
+        <span className="truncate">{option.label}</span>
+      </FilterItem>
+    ));
+
+  return (
+    <>
+      <FilterItem
+        selected={selectedQualifier === TRANSLATED_BY_AGENT_QUALIFIER}
+        onClick={() => onSelect(TRANSLATED_BY_AGENT_QUALIFIER)}
+      >
+        <FormattedMessage {...contentEditorTranslatedByMessages.agent} />
+      </FilterItem>
+      {isLoading ? (
+        <DropdownMenuItem disabled>
+          <FormattedMessage {...contentEditorTranslatedByMessages.loading} />
+        </DropdownMenuItem>
+      ) : null}
+      {members.length > 0 ? (
+        <DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>
+            <FormattedMessage {...contentEditorTranslatedByMessages.members} />
+          </DropdownMenuLabel>
+          {renderOptions(members)}
+        </DropdownMenuGroup>
+      ) : null}
+      {jobs.length > 0 ? (
+        <DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>
+            <FormattedMessage {...contentEditorTranslatedByMessages.jobs} />
+          </DropdownMenuLabel>
+          {renderOptions(jobs)}
+        </DropdownMenuGroup>
+      ) : null}
+    </>
+  );
+}
+
 export function resolveQueueFilterButtonMessage({
   queueFilter,
   queueSort,
@@ -144,6 +213,8 @@ export function ContentEditorQueueFilterMenu({
   availableQueueFilters = contentEditorQueueFilterValues,
   availableQueueSorts = [],
   providerKind,
+  organizationSlug,
+  projectId,
   onSelect,
   onOpenAdvanced,
 }: {
@@ -154,6 +225,9 @@ export function ContentEditorQueueFilterMenu({
   availableQueueFilters?: ContentEditorQueueFilter[];
   availableQueueSorts?: ContentEditorQueueSort[];
   providerKind?: string | null;
+  /** Needed to list members and jobs for the "Translated by" filter. */
+  organizationSlug?: string;
+  projectId?: string;
   onSelect: (input: {
     filter: ContentEditorQueueFilter;
     qualifier?: string;
@@ -206,6 +280,34 @@ export function ContentEditorQueueFilterMenu({
     );
   };
 
+  const renderTranslatedBySubmenu = () => {
+    if (!available.has("translated_by")) {
+      return null;
+    }
+    const parentSelected = !advancedActive && queueFilter === "translated_by";
+    return (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger className={cn(parentSelected && "bg-accent/60")}>
+          <FormattedMessage {...queueFilterMessageByValue.translated_by} />
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className="max-h-96 w-64 overflow-y-auto">
+          <FilterItem
+            selected={parentSelected && !queueFilterQualifier}
+            onClick={() => selectFilter("translated_by")}
+          >
+            <FormattedMessage {...contentEditorQueuePanelMessages.filterSubmenuAll} />
+          </FilterItem>
+          <TranslatedBySubmenuItems
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            selectedQualifier={parentSelected ? queueFilterQualifier : undefined}
+            onSelect={(qualifier) => selectFilter("translated_by", qualifier)}
+          />
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+    );
+  };
+
   return (
     <>
       <DropdownMenuGroup>
@@ -248,6 +350,7 @@ export function ContentEditorQueueFilterMenu({
       {available.has("qa_issues") ||
       available.has("machine_translated") ||
       available.has("origin") ||
+      available.has("translated_by") ||
       available.has("with_comments") ||
       available.has("has_issues") ||
       available.has("hidden") ||
@@ -260,6 +363,7 @@ export function ContentEditorQueueFilterMenu({
         {renderSubmenu("qa_issues", crowdinQaQualifiersForProvider(providerKind))}
         {renderSubmenu("machine_translated", machineTranslationQualifiersForProvider(providerKind))}
         {renderSubmenu("origin", translationOrigins)}
+        {renderTranslatedBySubmenu()}
         {trailingFilters.map((filter) =>
           available.has(filter) ? (
             <FilterItem

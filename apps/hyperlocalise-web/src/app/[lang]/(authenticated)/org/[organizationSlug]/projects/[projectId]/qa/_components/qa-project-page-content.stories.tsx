@@ -498,17 +498,21 @@ export const PromoteFindings: Story = {
 export const MqmScoring: Story = {
   parameters: { msw: { handlers: qaProjectMqmMswHandlers } },
   play: async ({ canvas }) => {
+    for (const toggle of await canvas.findAllByRole("button", {
+      name: /^Show or hide details for/,
+    })) {
+      await userEvent.click(toggle);
+    }
     await expect(await canvas.findByText("Critical · 25 points")).toBeInTheDocument();
     await expect(canvas.getByText("Accuracy › Mistranslation")).toBeInTheDocument();
     await expect(canvas.getByText("AI review")).toBeInTheDocument();
     await expect(canvas.getByText("Style error")).toBeInTheDocument();
     const [markButton] = canvas.getAllByRole("button", { name: "Mark an error" });
     await userEvent.click(markButton!);
-    await userEvent.type(canvas.getByLabelText("Words with the error"), "40 Tage");
-    await expect(await canvas.findByText("Marked: “40 Tage”")).toBeInTheDocument();
+    await expect(await canvas.findByText("Whole segment")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("radio", { name: /Major/ }));
     await userEvent.type(canvas.getByLabelText("Comment"), "Wrong number of days");
-    await userEvent.click(canvas.getByRole("button", { name: "Add error" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Add error · −5 points" }));
     await expect(await canvas.findByText("Wrong number of days")).toBeInTheDocument();
   },
 };

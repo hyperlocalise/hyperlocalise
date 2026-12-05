@@ -302,6 +302,7 @@ func (api *teamAPI) createTeam(ctx context.Context, actor teamActor, r *http.Req
 	}
 	record.CreatedAt = formatTeamTime(created)
 	record.UpdatedAt = formatTeamTime(updated)
+	api.publishTeamActivity(ctx, actor, "team_created", record.ID, map[string]any{"name": record.Name})
 	return map[string]any{"team": record}, 201, nil
 }
 
@@ -420,6 +421,17 @@ func (api *teamAPI) updateTeam(ctx context.Context, actor teamActor, teamID stri
 	}
 	record.CreatedAt = formatTeamTime(created)
 	record.UpdatedAt = formatTeamTime(updated)
+	changedFields := []string{}
+	if setName {
+		changedFields = append(changedFields, "name")
+	}
+	if setSlug {
+		changedFields = append(changedFields, "slug")
+	}
+	api.publishTeamActivity(ctx, actor, "team_updated", record.ID, map[string]any{
+		"changedFields": changedFields,
+		"name":          record.Name,
+	})
 	return map[string]any{"team": record}, 200, nil
 }
 
@@ -427,7 +439,7 @@ func (api *teamAPI) deleteTeam(ctx context.Context, actor teamActor, teamID stri
 	if !actor.canManageTeams() {
 		return 0, teamFailure(403, "forbidden")
 	}
-	_, err := api.accessibleTeam(ctx, actor, teamID)
+	team, err := api.accessibleTeam(ctx, actor, teamID)
 	if err != nil {
 		return 0, err
 	}
@@ -454,6 +466,7 @@ func (api *teamAPI) deleteTeam(ctx context.Context, actor teamActor, teamID stri
 	if tag.RowsAffected() == 0 {
 		return 0, teamFailure(404, "team_not_found")
 	}
+	api.publishTeamActivity(ctx, actor, "team_deleted", teamID, map[string]any{"name": team.Name})
 	return 204, nil
 }
 
@@ -535,7 +548,7 @@ func (api *teamAPI) addTeamMember(ctx context.Context, actor teamActor, teamID s
             select u.id, u.workos_user_id, u.email
             from users u
             inner join organization_memberships m on m.user_id=u.id
-            where u.email=$1 and m.organization_id=$2`, *body.Email, actor.organizationID).
+            where lower(u.email)=lower($1) and m.organization_id=$2`, *body.Email, actor.organizationID).
 			Scan(&userID, &workosUserID, &email)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -582,6 +595,10 @@ func (api *teamAPI) addTeamMember(ctx context.Context, actor teamActor, teamID s
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
+	api.publishTeamActivity(ctx, actor, "team_member_added", teamID, map[string]any{
+		"memberUserId": userID,
+		"role":         role,
+	})
 	return map[string]any{"member": teamMember{WorkosUserID: workosUserID, Email: email, Role: role}}, 201, nil
 }
 
@@ -609,9 +626,12 @@ func (api *teamAPI) removeTeamMember(ctx context.Context, actor teamActor, teamI
 	if err != nil {
 		return 0, err
 	}
-	_, err = api.pool.Exec(ctx, `delete from team_memberships where team_id=$1 and user_id=$2`, teamID, userID)
+	tag, err := api.pool.Exec(ctx, `delete from team_memberships where team_id=$1 and user_id=$2`, teamID, userID)
 	if err != nil {
 		return 0, err
+	}
+	if tag.RowsAffected() > 0 {
+		api.publishTeamActivity(ctx, actor, "team_member_removed", teamID, map[string]any{"memberUserId": userID})
 	}
 	return 204, nil
 }

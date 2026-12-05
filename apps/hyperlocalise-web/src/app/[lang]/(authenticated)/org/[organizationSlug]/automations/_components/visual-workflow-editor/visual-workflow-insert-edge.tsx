@@ -25,6 +25,7 @@ import { useIntl } from "react-intl";
 import type { VisualWorkflowCanvasEdge } from "@/lib/visual-workflows/schema/types";
 
 import { useVisualWorkflowCanvasActions } from "./visual-workflow-canvas-actions";
+import { VisualWorkflowWireToolbar } from "./visual-workflow-canvas-toolbars";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 export function VisualWorkflowInsertEdge({
@@ -38,6 +39,7 @@ export function VisualWorkflowInsertEdge({
   markerEnd,
   style,
   data,
+  selected,
 }: EdgeProps<VisualWorkflowCanvasEdge>) {
   const intl = useIntl();
   const reactFlow = useReactFlow();
@@ -50,7 +52,8 @@ export function VisualWorkflowInsertEdge({
     sourcePosition,
     targetPosition,
   });
-  const canInsert = data?.kind !== "reference" && Boolean(onInsertOnEdge);
+  const isStored = data?.kind !== "reference";
+  const canInsert = isStored && Boolean(onInsertOnEdge);
 
   return (
     <>
@@ -78,6 +81,9 @@ export function VisualWorkflowInsertEdge({
             <PlusIcon className="size-3" />
           </button>
         </EdgeLabelRenderer>
+      ) : null}
+      {isStored && selected ? (
+        <VisualWorkflowWireToolbar edgeId={id} x={labelX} y={labelY} />
       ) : null}
     </>
   );

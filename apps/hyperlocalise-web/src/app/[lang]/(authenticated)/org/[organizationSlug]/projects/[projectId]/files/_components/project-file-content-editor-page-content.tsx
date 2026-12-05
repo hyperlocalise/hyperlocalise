@@ -160,6 +160,7 @@ function ProjectFileContentEditorPageContentInner({
   branch = null,
   sourcePaths = null,
   canWriteDictionaries = false,
+  canReviewQaFindings = false,
   canManageAutomations = false,
   adaptiveWorkspaceEnabled = false,
 }: {
@@ -180,6 +181,8 @@ function ProjectFileContentEditorPageContentInner({
   branch?: string | null;
   sourcePaths?: string | null;
   canWriteDictionaries?: boolean;
+  /** Whether the role may review QA findings and mark MQM errors. */
+  canReviewQaFindings?: boolean;
   canManageAutomations?: boolean;
   adaptiveWorkspaceEnabled?: boolean;
 }) {
@@ -942,6 +945,7 @@ function ProjectFileContentEditorPageContentInner({
         className="min-h-0 flex-1"
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
+        canReviewQaFindings={canReviewQaFindings}
         adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
       />
     </ContentEditorPageRoot>

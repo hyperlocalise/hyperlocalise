@@ -602,6 +602,50 @@ describe("reporting daily summary", () => {
     expect(await refreshSummaryDay(mark)).toBe("refreshed");
   });
 
+  it("leaves a day marked after the run started to the next run, so a busy project is rebuilt once per run", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
+    await save({ segment: "s2", text: "Good morning", locale: "fr-FR", on: "2026-06-02" });
+    await refreshPendingSummary({ organizationIds: [organization.id] });
+    await markSummaryDays(db, organization.id, [
+      { projectId: project.id, day: "2026-06-01" },
+      { projectId: project.id, day: "2026-06-02" },
+    ]);
+    // As a write that marks the day again while the run is refreshing the project would stamp it.
+    await db
+      .update(schema.reportingSummaryQueue)
+      .set({ markedAt: sql`now() + interval '1 minute'` })
+      .where(
+        and(
+          eq(schema.reportingSummaryQueue.projectId, project.id),
+          eq(schema.reportingSummaryQueue.day, "2026-06-02"),
+        ),
+      );
+    const marked = async () =>
+      (
+        await db
+          .select({ day: schema.reportingSummaryQueue.day })
+          .from(schema.reportingSummaryQueue)
+          .where(eq(schema.reportingSummaryQueue.projectId, project.id))
+      ).map((mark) => mark.day);
+
+    // The project comes up for its earlier mark, and that refresh takes every marked day.
+    const outcome = await refreshPendingSummary({ organizationIds: [organization.id] });
+    expect(outcome).toMatchObject({ daysRefreshed: 2, projectsSkipped: 0 });
+    expect(await marked()).toEqual([]);
+
+    // A project marked only after the run started waits for the next run.
+    await markSummaryDays(db, organization.id, [{ projectId: project.id, day: "2026-06-01" }]);
+    await db
+      .update(schema.reportingSummaryQueue)
+      .set({ markedAt: sql`now() + interval '1 minute'` })
+      .where(eq(schema.reportingSummaryQueue.projectId, project.id));
+    expect(await refreshPendingSummary({ organizationIds: [organization.id] })).toMatchObject({
+      daysRefreshed: 0,
+    });
+    expect(await marked()).toEqual(["2026-06-01"]);
+  });
+
   it("gives up on a refresh that runs too long and moves the project to the back of the queue", async () => {
     const { organization, project, save } = await createWorkspace();
     await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });

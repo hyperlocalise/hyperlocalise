@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -143,7 +144,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		queueFilter = "all"
 	}
 	switch queueFilter {
-	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "with_comments":
+	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments":
 	default:
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
@@ -162,6 +163,9 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		if origin := trimEditorCat(values.Get("queueFilterQualifier")); translationorigin.Valid(origin) {
 			queueFilterQualifier = origin
 		}
+	}
+	if queueFilter == "translated_by" {
+		queueFilterQualifier = parseEditorCatTranslatedByQualifier(values.Get("queueFilterQualifier"))
 	}
 	advancedFilter, err := parseEditorCatAdvancedFilter(values.Get("queueAdvanced"))
 	if err != nil {
@@ -330,7 +334,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		MessageFormat:       messageFormat,
 		PlaceholderPatterns: placeholderPatterns,
 		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEdit(),
+		CanEditTranslations: actor.canEditLocale(query.targetLocale),
 		Truncated:           pagination.HasMore,
 		Segments:            keys,
 		Pagination:          &pagination,
@@ -354,7 +358,7 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		Filename:            "All Files",
 		Provider:            nil,
 		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEdit(),
+		CanEditTranslations: actor.canEditLocale(query.targetLocale),
 		Truncated:           pagination.HasMore,
 		Segments:            keys,
 		Pagination:          &pagination,
@@ -429,7 +433,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		Filename:            filenameFromSourcePath(query.sourcePath),
 		Provider:            nil,
 		TargetLocale:        query.targetLocale,
-		CanEditTranslations: actor.canEdit(),
+		CanEditTranslations: actor.canEditLocale(query.targetLocale),
 		Truncated:           false,
 		Segments:            segments,
 	}, nil
@@ -581,6 +585,13 @@ func (api *editorCatAPI) sourceFileID(r *http.Request, actor editorCatActor, pro
 // rebuilding the replacer trie and allocating heap memory on every ILIKE escape.
 var editorCatIlikeReplacer = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
+// editorCatTrigramSearchMinRunes is the shortest search that has trigrams to look up.
+const editorCatTrigramSearchMinRunes = 3
+
+// editorCatKeySearchTextSQL is the key text that idx_project_translation_keys_search_trgm indexes:
+// key, source text and context joined by a unit separator. The web editor uses the same text.
+const editorCatKeySearchTextSQL = `normalize(s.key || chr(31) || s.source_text || chr(31) || coalesce(s.context, ''), NFC)`
+
 func escapeEditorCatIlike(value string) string {
 	return editorCatIlikeReplacer.Replace(value)
 }
@@ -612,7 +623,22 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		searchN := strconv.Itoa(len(args))
 		args = append(args, query.targetLocale)
 		localeN := strconv.Itoa(len(args))
-		where += ` and (
+		if utf8.RuneCountInString(query.search) >= editorCatTrigramSearchMinRunes {
+			// Matching ids through the trigram indexes, then filtering by them, lets a search
+			// read only the keys and translations that contain the text. The key expression
+			// must match idx_project_translation_keys_search_trgm exactly.
+			args[len(args)-2] = "%" + escapeEditorCatIlike(strings.ReplaceAll(query.search, "\x1f", "")) + "%"
+			where += ` and k.id in (
+            select s.id from project_translation_keys s
+            where s.project_id=$2 and s.organization_id=$1
+              and ` + editorCatKeySearchTextSQL + ` ilike $` + searchN + ` escape '\'
+            union all
+            select t.translation_key_id from project_translations t
+            where t.project_id=$2 and t.organization_id=$1
+              and t.target_locale=$` + localeN + ` and normalize(t.text, NFC) ilike $` + searchN + ` escape '\'
+        )`
+		} else {
+			where += ` and (
             normalize(k.key, NFC) ilike $` + searchN + ` escape '\' or
             normalize(k.source_text, NFC) ilike $` + searchN + ` escape '\' or
             normalize(coalesce(k.context,''), NFC) ilike $` + searchN + ` escape '\' or
@@ -622,6 +648,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
                   and t.target_locale=$` + localeN + ` and normalize(t.text, NFC) ilike $` + searchN + ` escape '\'
             )
         )`
+		}
 	}
 	// pgx rejects unused arguments. Bind targetLocale only in the statements
 	// whose SQL actually references it. The count query has no ORDER BY, so a
@@ -682,6 +709,28 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         where ` + where + `
         order by ` + order + `
         limit $` + limitN + ` offset $` + offsetN
+	if includeSourcePath && query.queueSort != "untranslated_first" {
+		// The files come first in path order (the offset 0 keeps that subquery apart), and each
+		// file's keys are read in key order through its index, so a page stops once it has its
+		// rows instead of sorting every key on the branch.
+		listSQL = `
+        select ` + selectCols + `
+        from (
+            select f.id, f.source_path, f.message_format, f.placeholder_patterns
+            from repository_source_files f
+            where f.organization_id=$1 and f.project_id=$2
+            order by f.source_path
+            offset 0
+        ) f
+        cross join lateral (
+            select k.*
+            from project_translation_keys k
+            where k.repository_source_file_id = f.id and ` + where + `
+            order by k.key, k.id
+        ) k
+        order by ` + order + `
+        limit $` + limitN + ` offset $` + offsetN
+	}
 	if query.grouped {
 		// Prefer an unlocked occurrence so a grouped row stays editable when siblings are.
 		lockedRank := `exists(select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$` + lockLocaleN + ` and l.external_string_id=k.id::text)`
@@ -796,7 +845,7 @@ func (api *editorCatAPI) attachGroupSummaries(r *http.Request, segments []editor
         with reps as (
             select k.id::text as rep_id, `+identity+` as group_identity
             from project_translation_keys k
-            where k.organization_id=$1 and k.project_id=$2 and k.id::text = any($`+idsN+`::text[])
+            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+idsN+`::text[]::uuid[])
         ), members as (
             select reps.rep_id, k.id
             from project_translation_keys k`+join+`

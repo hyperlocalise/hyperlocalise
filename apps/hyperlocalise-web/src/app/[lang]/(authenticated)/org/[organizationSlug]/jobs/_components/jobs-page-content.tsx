@@ -164,7 +164,7 @@ async function fetchNativeWorkspaceJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
   statusFilter: JobsStatusFilter,
-  relationship?: "assigned" | "created",
+  relationship?: "assigned" | "created" | "available",
 ) {
   const body = await jobApi.list<JobListResponse>(organizationSlug, {
     limit: 100,
@@ -179,9 +179,11 @@ async function fetchNativeProjectJobs(
   organizationSlug: string,
   projectId: string,
   statusFilter: JobsStatusFilter,
+  relationship?: "available",
 ) {
   const body = await jobApi.listProject<JobListResponse>(organizationSlug, projectId, {
     limit: 100,
+    ...(relationship ? { relationship } : {}),
     ...(statusFilter === "all" ? {} : { status: statusFilter }),
   });
   return body.jobs;
@@ -228,7 +230,9 @@ export const JobsPageContent = observer(function JobsPageContent({
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   // A vendor has only the Assigned list: the other lists are closed to them, so not asked for.
-  const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
+  const session = useOptionalAppShellSession();
+  const isVendor = session?.isVendor ?? false;
+  const canManageJobs = (session?.canManageJobs ?? false) && !isVendor;
   const pageStore = useJobsListUrlState(projectId);
   const statusFilter = pageStore.statusFilter;
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
@@ -240,6 +244,8 @@ export const JobsPageContent = observer(function JobsPageContent({
   });
   const loadTmsJobsFailedMessage = intl.formatMessage(jobsPageContentMessages.loadTmsJobsFailed);
 
+  // Available to me: only tasks nobody has yet that the person may claim.
+  const availableOnly = scope !== "personal" && pageStore.availableOnly;
   const nativeJobsQueryKey = [
     "jobs",
     organizationSlug,
@@ -247,6 +253,7 @@ export const JobsPageContent = observer(function JobsPageContent({
     scope,
     statusFilter,
     projectId ?? "workspace",
+    availableOnly ? "available" : "all",
   ] as const;
   const tmsJobsQueryKey = [
     "jobs",
@@ -261,10 +268,21 @@ export const JobsPageContent = observer(function JobsPageContent({
     enabled: !isVendor && !isProviderProjectScope && (scope !== "personal" || !projectId),
     queryFn: async () => {
       if (projectId) {
-        return fetchNativeProjectJobs(goSvcClient.job, organizationSlug, projectId, statusFilter);
+        return fetchNativeProjectJobs(
+          goSvcClient.job,
+          organizationSlug,
+          projectId,
+          statusFilter,
+          availableOnly ? "available" : undefined,
+        );
       }
 
-      return fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter);
+      return fetchNativeWorkspaceJobs(
+        goSvcClient.job,
+        organizationSlug,
+        statusFilter,
+        availableOnly ? "available" : undefined,
+      );
     },
   });
   const assignedNativeJobsQuery = useQuery({
@@ -272,6 +290,13 @@ export const JobsPageContent = observer(function JobsPageContent({
     enabled: scope === "personal" && !projectId,
     queryFn: async () =>
       fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
+  });
+  // Unclaimed tasks the person may claim (`task-audience.ts`), a vendor included.
+  const availableNativeJobsQuery = useQuery({
+    queryKey: [...nativeJobsQueryKey, "available"],
+    enabled: scope === "personal" && !projectId,
+    queryFn: async () =>
+      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, "all", "available"),
   });
   const createdNativeJobsQuery = useQuery({
     queryKey: [...nativeJobsQueryKey, "created"],
@@ -303,6 +328,7 @@ export const JobsPageContent = observer(function JobsPageContent({
   const nativeJobs = toNativeJobRows(toJobRows(nativeJobsQuery.data ?? []));
   const assignedNativeJobs = toNativeJobRows(toJobRows(assignedNativeJobsQuery.data ?? []));
   const createdNativeJobs = toNativeJobRows(toJobRows(createdNativeJobsQuery.data ?? []));
+  const availableNativeJobs = toNativeJobRows(toJobRows(availableNativeJobsQuery.data ?? []));
   const tmsJobs = filterJobsByStatus(toJobRows(tmsJobsQuery.data ?? []), statusFilter);
 
   const nativeError =
@@ -321,6 +347,8 @@ export const JobsPageContent = observer(function JobsPageContent({
     <>
       <JobsPageView
         assignedNativeJobs={assignedNativeJobs}
+        availableNativeJobs={availableNativeJobs}
+        canManageJobs={canManageJobs}
         createdNativeJobs={createdNativeJobs}
         hasActiveTmsConnection={
           hasActiveTmsConnection || tmsJobsQuery.isLoading || tmsJobsQuery.isFetching

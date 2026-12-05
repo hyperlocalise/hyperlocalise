@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -19,7 +20,8 @@ import (
 // its handler resolves the actor with resolveOrganizationActorAllowingVendorIf, and each handler
 // that does must limit a vendor to the post-edit and proofread tasks on a file that they own:
 // the job list and the task's page for open and waiting tasks, the editor for open tasks only,
-// in the task's file and languages. Within those, their role decides what they may do.
+// in the task's file and languages, and Inbox notifications about tasks they own
+// (notificationAccessSQL in notifications.go). Within those, their role decides what they may do.
 //
 // A vendor team's manager also sees the tasks given to that team, and hands each one to a person
 // in the team (managedTeamTaskSQL).
@@ -39,23 +41,27 @@ func ownedFileTaskSQL(organizationArg, userArg int, includeWaiting bool) string 
 }
 
 // managedTeamTaskSQL matches an open or waiting post-edit or proofread task on one file that was
-// given to a vendor team the person manages (team role manager). A manager sees such a task and
-// hands it to a person in the team or back to the team; they open its editor or mark it done
-// only once they own it. The arguments are as for ownedFileTaskSQL.
+// given to a vendor team the person manages (team role manager): the team is in its audience. A
+// manager sees such a task and hands it to a person in the team or back to the team; they open
+// its editor or mark it done only once they own it. The arguments are as for ownedFileTaskSQL.
 //
 // The web app keeps the same rule in src/lib/projects/jobs/team-task.ts. Keep them in step.
 func managedTeamTaskSQL(organizationArg, userArg int) string {
-	return fmt.Sprintf(`(j.organization_id = $%[1]d and j.owner_team_id in (
-                select mtm.team_id from team_memberships mtm join teams mt on mt.id = mtm.team_id
-                where mtm.user_id = $%[2]d and mtm.role = 'manager' and mt.is_vendor
-                  and mt.organization_id = $%[1]d)
-            and %[3]s)`, organizationArg, userArg, fileTaskSQL(true))
+	return fmt.Sprintf(`(j.organization_id = $%[1]d and exists (
+                select 1 from job_audience_entries mte where %[2]s)
+            and %[3]s)`, organizationArg, taskaudience.ManagedTeamEntrySQL(organizationArg, userArg), fileTaskSQL(true))
 }
 
-// vendorJobSQL is every job a vendor may see in the job list and on the task's page: their own
-// open or waiting tasks, and those given to a vendor team they manage.
+// vendorJobSQL is every job a vendor may see in the job list and act on: their own open or
+// waiting tasks, and those given to a vendor team they manage.
 func vendorJobSQL(organizationArg, userArg int) string {
 	return "(" + ownedFileTaskSQL(organizationArg, userArg, true) + " or " + managedTeamTaskSQL(organizationArg, userArg) + ")"
+}
+
+// vendorVisibleJobSQL is every task whose page a vendor may open: vendorJobSQL, and unclaimed
+// tasks they may claim (task-audience.go), which they can only claim.
+func vendorVisibleJobSQL(organizationArg, userArg int) string {
+	return "(" + vendorJobSQL(organizationArg, userArg) + " or " + availableTaskSQL(organizationArg, userArg) + ")"
 }
 
 // fileTaskSQL matches a post-edit or proofread task on one file (aliased j) that is open or, with
@@ -303,6 +309,8 @@ var taskOwnerMetadataKeys = []string{"title", "description", "workflowTaskStep",
 // the job, how it ran and whatever its creator stored with it are not theirs to read.
 func redactJobForVendor(job *jobWithProjectRecord) {
 	job.CreatedByUserID = nil
+	// Who else may claim the task is the workspace's business.
+	job.Audience = json.RawMessage(`[]`)
 	job.OutcomeKind = nil
 	job.OutcomePayload = nil
 	job.LastError = nil

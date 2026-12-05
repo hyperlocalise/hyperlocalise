@@ -46,18 +46,40 @@ type lockedJob struct {
 	OwnerUserID  *string
 	AssigneeType *string
 	External     bool
+	// WorkflowTaskStep is the step saved in the job's input metadata, or "".
+	WorkflowTaskStep string
 }
 
-// completeJobTransition follows the web app's markTaskDone: only an open proofread or post-edit
-// task for people can be completed. Both are stored as proofread jobs.
+// taskStep follows the web app's personTaskStep: the step of a task for people (translate,
+// edit for post-edit, or proofread), or "" for any other job. Post-edit and proofread tasks are
+// both stored as proofread jobs, so job activity names the step to tell them apart.
+func (j lockedJob) taskStep() string {
+	if j.AssigneeType != nil && *j.AssigneeType == "agent" {
+		return ""
+	}
+	switch {
+	case j.Kind == "proofread" && j.WorkflowTaskStep == "edit":
+		return "edit"
+	case j.Kind == "proofread":
+		return "proofread"
+	case j.Kind == "translation" && j.WorkflowTaskStep == "translate":
+		return "translate"
+	}
+	return ""
+}
+
+// completeJobTransition follows the web app's markTaskDone: only an open translate, post-edit or
+// proofread task for people can be completed. Post-edit and proofread tasks are stored as
+// proofread jobs; a translate task is a translation job with its step in the metadata, and no AI
+// translation job ever waits for review.
 var completeJobTransition = jobTransition{
 	ToStatus: "succeeded",
 	// No message: lists show an outcome message as a failure reason.
 	Outcome:  map[string]string{"code": "marked_done_by_user"},
 	JobEvent: "job_marked_done",
+	Activity: "job_completed",
 	allowed: func(j lockedJob) bool {
-		return j.Status == "waiting_for_review" && j.Kind == "proofread" &&
-			(j.AssigneeType == nil || *j.AssigneeType != "agent")
+		return j.Status == "waiting_for_review" && j.taskStep() != ""
 	},
 }
 
@@ -91,12 +113,13 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		var locked lockedJob
 		err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, j.status::text, j.owner_user_id::text,
-				j.assignee_type::text, x.job_id IS NOT NULL
+				j.assignee_type::text, x.job_id IS NOT NULL,
+				COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', '')
 			FROM jobs j
 			LEFT JOIN external_job_details x ON x.job_id = j.id
 			WHERE `+jobAccessPredicate+` AND j.id = $3
 			FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&locked.ProjectID, &locked.Kind,
-			&locked.Status, &locked.OwnerUserID, &locked.AssigneeType, &locked.External)
+			&locked.Status, &locked.OwnerUserID, &locked.AssigneeType, &locked.External, &locked.WorkflowTaskStep)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errJobNotFound
 		}
@@ -141,6 +164,9 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 			payload := map[string]any{"jobId": jobID, "kind": locked.Kind, "status": t.ToStatus}
 			if locked.ProjectID != nil {
 				payload["projectId"] = *locked.ProjectID
+			}
+			if step := locked.taskStep(); step != "" {
+				payload["taskStep"] = step
 			}
 			if err := insertActivity(ctx, tx, actor, activityEvent{
 				EventType: t.Activity, TargetID: jobID, TargetKind: "job", Payload: payload,

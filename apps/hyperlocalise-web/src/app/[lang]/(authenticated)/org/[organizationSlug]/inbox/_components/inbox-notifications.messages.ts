@@ -149,6 +149,124 @@ export const inboxNotificationsMessages = defineMessages({
     id: "7M/8dl8Baw",
     description: "Shown when a selected notification issue cannot be loaded",
   },
+  jobAssigned: {
+    defaultMessage: "{actor} assigned you this task",
+    id: "DoeJVD3L4K",
+    description: "Inbox notification preview when someone assigns the reader a task",
+  },
+  jobAssignedNoActor: {
+    defaultMessage: "You were assigned this task",
+    id: "TJnxfLV5vC",
+    description:
+      "Inbox notification preview when the reader is assigned a task and we do not know by whom",
+  },
+  jobReadyForReview: {
+    defaultMessage: "This task is ready for your review",
+    id: "tA00xzUToj",
+    description: "Inbox notification preview when a task assigned to the reader reaches review",
+  },
+  jobOpened: {
+    defaultMessage: "The task before this one is done. You can start now",
+    id: "L5TQ/p2/g1",
+    description:
+      "Inbox notification preview when a task that waited for an earlier task opens for the reader",
+  },
+  jobDueSoon: {
+    defaultMessage: "Due {dueAt}",
+    id: "4vNhxoe99b",
+    description:
+      "Inbox notification preview for a task due within a day. {dueAt} is a date and time",
+  },
+  jobOverdue: {
+    defaultMessage: "Overdue since {dueAt}",
+    id: "hY9NZ6vOfp",
+    description:
+      "Inbox notification preview for a task past its due date. {dueAt} is a date and time",
+  },
+  jobAssignedType: {
+    defaultMessage: "Task assigned",
+    id: "RdQSFWflK+",
+    description: "Inbox filter and badge label for task assignment notifications",
+  },
+  jobReadyForReviewType: {
+    defaultMessage: "Ready for review",
+    id: "IB4nNOF0H9",
+    description: "Inbox filter and badge label for task ready-for-review notifications",
+  },
+  jobAvailable: {
+    defaultMessage: "You can claim this task. The first to claim it does it",
+    id: "55/wJoApWE",
+    description:
+      "Inbox notification preview when a task given to a group the reader is in is open and nobody has claimed it",
+  },
+  jobUnclaimed: {
+    defaultMessage: "Nobody has claimed this task yet",
+    id: "J0suO2YH4H",
+    description:
+      "Inbox notification preview for the task's creator when a task given to a group is still unclaimed",
+  },
+  jobAvailableType: {
+    defaultMessage: "Task to claim",
+    id: "ISsl4SNNMt",
+    description: "Inbox filter and badge label for notifications about tasks the reader can claim",
+  },
+  jobUnclaimedType: {
+    defaultMessage: "Unclaimed task",
+    id: "cvowtPxJ+f",
+    description: "Inbox filter and badge label for notifications that a task is still unclaimed",
+  },
+  jobOpenedType: {
+    defaultMessage: "Task open",
+    id: "v8RjnVIsv6",
+    description: "Inbox filter and badge label for notifications that a waiting task opened",
+  },
+  jobDueSoonType: {
+    defaultMessage: "Due soon",
+    id: "FD2HtB0rzZ",
+    description: "Inbox filter and badge label for task due-soon reminders",
+  },
+  jobOverdueType: {
+    defaultMessage: "Overdue",
+    id: "wAmoxaoba8",
+    description: "Inbox filter and badge label for overdue task reminders",
+  },
+  stringMentioned: {
+    defaultMessage: "{actor} mentioned you on string {key}",
+    id: "PUHTrDQeH/",
+    description:
+      "Inbox notification preview for a mention in a string comment. {key} is the string key",
+  },
+  stringComment: {
+    defaultMessage: "{actor} replied on string {key}",
+    id: "DFttZyW/g2",
+    description:
+      "Inbox notification preview for a reply in a string comment thread the reader is in",
+  },
+  jobPanelLabel: {
+    defaultMessage: "Task notification",
+    id: "KXAuelJfv5",
+    description: "Accessible label for the inbox panel showing a task notification",
+  },
+  openTask: {
+    defaultMessage: "Open task",
+    id: "d4opiJWhRV",
+    description: "Button in the inbox task notification panel that opens the task",
+  },
+  stringPanelLabel: {
+    defaultMessage: "String comment notification",
+    id: "5u85MgtRSv",
+    description: "Accessible label for the inbox panel showing a string comment notification",
+  },
+  openString: {
+    defaultMessage: "Open in editor",
+    id: "q3ezuv8fC+",
+    description: "Button in the inbox string comment panel that opens the string in the editor",
+  },
+  stringLocale: {
+    defaultMessage: "Language: {locale}",
+    id: "6uJL5ws4O0",
+    description: "Language of the string a comment notification is about",
+  },
   loadMore: {
     defaultMessage: "Load more",
     id: "J9Nh4r/Fsj",

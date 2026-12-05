@@ -97,6 +97,7 @@ async function postImport(input: {
   file: File;
   headers: Record<string, string>;
   branch?: string;
+  status?: string;
 }) {
   const form = new FormData();
   form.set("sourcePath", input.sourcePath);
@@ -104,6 +105,9 @@ async function postImport(input: {
   form.set("file", input.file);
   if (input.branch) {
     form.set("branch", input.branch);
+  }
+  if (input.status) {
+    form.set("status", input.status);
   }
 
   return app.request(
@@ -141,17 +145,26 @@ describe("project file translation import route", () => {
     });
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      import: { status: "queued", sourcePath: "locales/en.json", locale: "fr" },
+    const body = (await response.json()) as { import: { id: string } };
+    expect(body).toEqual({
+      import: {
+        id: expect.any(String),
+        status: "queued",
+        sourcePath: "locales/en.json",
+        locale: "fr",
+        importStatus: "approved",
+      },
     });
 
     expect(enqueuedImports).toHaveLength(1);
     expect(enqueuedImports[0]).toMatchObject({
       organizationId,
       projectId,
+      storedFileId: body.import.id,
       sourcePath: "locales/en.json",
       targetLocale: "fr",
       branchName: "main",
+      importStatus: "approved",
     });
     expect(enqueueFileTranslationsImportedActivityMock).not.toHaveBeenCalled();
 
@@ -161,6 +174,164 @@ describe("project file translation import route", () => {
       .where(eq(schema.storedFiles.projectId, projectId));
     expect(storedFiles).toHaveLength(1);
     expect(storedFiles[0]?.role).toBe("reference");
+  });
+
+  it("imports a file the browser staged in blob storage and removes the staged copy", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    const stagedPathname = `staged-uploads/projects/${projectId}/${randomUUID()}/fr.json`;
+    await fileStorageAdapter.put({
+      key: stagedPathname,
+      body: Buffer.from('{"greeting":"Bonjour"}'),
+      contentType: "application/json",
+    });
+
+    const form = new FormData();
+    form.set("sourcePath", "locales/en.json");
+    form.set("locale", "fr");
+    form.set("uploadPathname", stagedPathname);
+    form.set("filename", "fr.json");
+    const response = await app.request(
+      `/api/orgs/${encodeURIComponent(admin.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(projectId)}/files/translations/import`,
+      { method: "POST", body: form, headers },
+    );
+
+    expect(response.status).toBe(200);
+    expect(enqueuedImports).toHaveLength(1);
+    expect(enqueuedImports[0]).toMatchObject({
+      translationFilename: "fr.json",
+      targetLocale: "fr",
+    });
+    expect(await fileStorageAdapter.get({ keyOrUrl: stagedPathname })).toBeNull();
+  });
+
+  it("rejects a staged pathname from another project", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    const stagedPathname = `staged-uploads/projects/project_other/${randomUUID()}/fr.json`;
+    await fileStorageAdapter.put({
+      key: stagedPathname,
+      body: Buffer.from("{}"),
+      contentType: "application/json",
+    });
+
+    const form = new FormData();
+    form.set("sourcePath", "locales/en.json");
+    form.set("locale", "fr");
+    form.set("uploadPathname", stagedPathname);
+    form.set("filename", "fr.json");
+    const response = await app.request(
+      `/api/orgs/${encodeURIComponent(admin.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(projectId)}/files/translations/import`,
+      { method: "POST", body: form, headers },
+    );
+
+    expect(response.status).toBe(400);
+    expect(enqueuedImports).toHaveLength(0);
+    expect(await fileStorageAdapter.get({ keyOrUrl: stagedPathname })).not.toBeNull();
+  });
+
+  it("queues an import as translated and reads its state back", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    const slug = admin.organization.slug ?? "missing-slug";
+
+    const response = await postImport({
+      slug,
+      projectId,
+      sourcePath: "locales/en.json",
+      locale: "fr",
+      file: new File(['{"greeting":"Bonjour"}'], "fr.json", { type: "application/json" }),
+      headers,
+      status: "needs_review",
+    });
+    expect(response.status).toBe(200);
+    const { import: started } = (await response.json()) as { import: { id: string } };
+    expect(enqueuedImports[0]?.importStatus).toBe("needs_review");
+
+    const importPath = `/api/orgs/${encodeURIComponent(slug)}/projects/${encodeURIComponent(projectId)}/files/translations/import/${started.id}`;
+    const queued = await app.request(importPath, { headers });
+    expect(queued.status).toBe(200);
+    await expect(queued.json()).resolves.toEqual({
+      import: {
+        id: started.id,
+        filename: "fr.json",
+        sourcePath: "locales/en.json",
+        locale: "fr",
+        importStatus: "needs_review",
+        state: { status: "queued" },
+      },
+    });
+
+    const { recordTranslationFileImportState } =
+      await import("@/lib/projects/files/translation-file-import-state");
+    await recordTranslationFileImportState({
+      organizationId,
+      storedFileId: started.id,
+      state: { status: "imported", imported: 4, empty: 1, unmatched: 0 },
+    });
+    const finished = await app.request(importPath, { headers });
+    await expect(finished.json()).resolves.toMatchObject({
+      import: { state: { status: "imported", imported: 4, empty: 1, unmatched: 0 } },
+    });
+  });
+
+  it("accepts an XLIFF file for a JSON source and rejects other formats", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    const slug = admin.organization.slug ?? "missing-slug";
+
+    const mismatch = await postImport({
+      slug,
+      projectId,
+      sourcePath: "locales/en.json",
+      locale: "fr",
+      file: new File(['msgid "a"'], "fr.po", { type: "text/plain" }),
+      headers,
+    });
+    expect(mismatch.status).toBe(400);
+    await expect(mismatch.json()).resolves.toMatchObject({
+      error: "translation_file_format_mismatch",
+    });
+    expect(enqueuedImports).toHaveLength(0);
+
+    const xliff = await postImport({
+      slug,
+      projectId,
+      sourcePath: "locales/en.json",
+      locale: "fr",
+      file: new File(["<xliff/>"], "client-fr.xliff", { type: "application/xliff+xml" }),
+      headers,
+    });
+    expect(xliff.status).toBe(200);
+    expect(enqueuedImports[0]).toMatchObject({
+      sourcePath: "locales/en.json",
+      translationFilename: "client-fr.xliff",
+    });
+  });
+
+  it("returns not found for an import from another project", async () => {
+    const { admin, headers, projectId } = await createNativeProject(["fr"]);
+    const response = await app.request(
+      `/api/orgs/${encodeURIComponent(admin.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(projectId)}/files/translations/import/${randomUUID()}`,
+      { headers },
+    );
+    expect(response.status).toBe(404);
   });
 
   it("rejects an unsupported translation file format", async () => {

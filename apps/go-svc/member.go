@@ -101,6 +101,8 @@ func (api *memberAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn))
 	}
 	route("GET "+m, bindActor(api, (*memberAPI).listMembersHandler))
+	// Last active is read on demand from the Members page, not with the list.
+	route("GET "+m+"/last-active", bindActor(api, (*memberAPI).listMembersLastActiveHandler))
 	route("POST "+m, bindActor(api, (*memberAPI).inviteMemberHandler))
 	route("PATCH "+m+"/{workosUserId}", bindActor(api, (*memberAPI).updateMemberHandler))
 	route("DELETE "+m+"/{workosUserId}", bindActor(api, (*memberAPI).deleteMemberHandler))
@@ -110,6 +112,7 @@ func (api *memberAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	}
 	routeAllowingVendor("GET "+m+"/leave", bindActor(api, (*memberAPI).leaveWorkspacePreviewHandler))
 	routeAllowingVendor("POST "+m+"/leave", bindActor(api, (*memberAPI).leaveWorkspaceHandler))
+	api.registerVendorTeam(routeAllowingVendor)
 }
 
 func (api *memberAPI) actorFor(ctx context.Context, claims AuthClaims, slug string, allowVendor bool) (memberActor, error) {

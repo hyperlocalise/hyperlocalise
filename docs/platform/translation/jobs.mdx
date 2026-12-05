@@ -65,17 +65,35 @@ For a native job that is queued, running, or waiting for review, select **Cancel
 
 **Mark as failed** is a separate recovery action for active native jobs. It prevents the current workflow from later updating the job and removes it from the active queue. Use it when you have decided to abandon that attempt, rather than treating it as a refresh button.
 
-## Finish a proofread or post-edit task
+## Finish a task for people
 
-When the work on a proofread or post-edit task is finished, select **Mark done** and confirm. The task moves to **Succeeded** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the task. The file language shows as **Ready** after this, even if some strings are still unfinished.
+When the work on a translate, post-edit or proofread task is finished, select **Mark done** and confirm. The task moves to **Succeeded** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the task. The file language shows as **Ready** after this, even if some strings are still unfinished.
 
-Reviewers, localization managers, and admins can mark any such task done. Anyone else with job access can mark done only a task assigned to them. Translate tasks from visual workflows do not have **Mark done**. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-task-for-people).
+Reviewers, localization managers, and admins can mark any such task done. Anyone else with job access can mark done only a task assigned to them. A task waiting for this one opens about a minute later, and its owner gets a **Task open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-task-for-people).
 
 ## Who a task can be given to
 
-While it is open or waiting, a post-edit or proofread task on a file can be given to a [vendor](/platform/workspace/roles#vendors), to a vendor team, whose [manager](/platform/workspace/roles#a-vendor-teams-manager) hands it to a person in the team, and to any active member whose role can work on jobs, whichever team the project belongs to. Its owner can open the task, the editor for its file and languages, and **Mark done**, even without access to the rest of the project. Outside the project's team they see the task and its file only, and are taken back to **My Jobs** when the task is done.
+While it is open or waiting, a post-edit or proofread task on a file can be given to a [vendor](/platform/workspace/roles#vendors), to a vendor team, whose people can claim it and whose [manager](/platform/workspace/roles#a-vendor-teams-manager) can hand it to a person in the team, and to any active member whose role can work on jobs, whichever team the project belongs to. Its owner can open the task, the editor for its file and languages, and **Mark done**, even without access to the rest of the project. Outside the project's team they see the task and its file only, and are taken back to **My Jobs** when the task is done.
 
 When the owner of any other job is changed, a finished task included, the new owner must be someone who can open its project. No other job can be given to a vendor.
+
+## Tasks anyone in a group can claim
+
+A translate, post-edit or proofread task can be given to a group instead of one person: any mix of people and teams, optionally only those with some workspace roles, such as "the French team, reviewers only". Nobody owns the task at first. The first person in the group to select **Claim** owns it, and from then on it works like any other task.
+
+- Everyone who can claim an open task gets a **Task to claim** notice in their Inbox and by email. It also shows under **Available to claim** at the top of **My Jobs**.
+- The task's page shows who can claim it under **Can claim**. **Open Editor** and **Mark done** appear once you have claimed it.
+- Team membership counts when you claim: someone who joins the team later can claim the task, and someone who leaves can no longer claim it.
+- Only active members whose role can work on jobs can claim. A translate task also needs access to its project, and can't go to a vendor; a post-edit or proofread task on a file needs no project access. A task can also leave people out, or ask for a different reviewer, so whoever did the step before it never does this one.
+- A task that waits for another can be claimed before it opens, so you can take the next step ahead of time.
+- Changed your mind? **Give back** returns a task you claimed to the group, and everyone who can claim it is told again.
+- Localization managers can still give an unclaimed task straight to someone in the group, or take it off its owner. **Change** next to **Who does it** on the task's page changes the group, how the task is given out, and the claim window.
+- If nobody claims a task within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice.
+- Don't want **Task to claim** notices? Turn off **Tasks I can claim** in your notification settings.
+
+Instead of waiting for a claim, a task can be **assigned automatically** when it opens, to the least busy person in the group, to each in turn, or to the first in the list who can take it. Someone given a task this way can give it back, and it goes to someone else in the group. If nobody is left, the task waits for the group to claim it, and the localization managers are told.
+
+Make such tasks with a [visual automation](/platform/visual-workflows)'s **Assign task** step, set to **First to claim it** or **Assign automatically**, with the [Public API](/platform/api#file-task-for-a-person), or from **Create job** by sending the review to a team. The jobs list's **Available to me** filter shows the tasks you can claim.
 
 ## Tasks that wait for another
 

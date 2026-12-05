@@ -40,6 +40,11 @@ import {
 } from "@/lib/ota/release";
 import { hostedOtaPublicBaseUrl, otaManifestUrl } from "@/lib/ota/urls";
 import { otaDistributionWriter, type OtaDistributionWriterError } from "@/lib/ota/writer";
+import {
+  changedFieldNames,
+  enqueueConfigurationActivity,
+} from "@/lib/activity-log/configuration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 
@@ -418,6 +423,18 @@ export function createOtaDistributionRoutes() {
       if (isErr(created)) {
         return writerErrorResponse(c, created.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "ota_distribution_created",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: {
+          name: created.value.name,
+          projectId: resolved.project.id,
+          resourceId: created.value.id,
+        },
+        targetId: created.value.id,
+        targetKind: "ota_distribution",
+      });
       return c.json(
         {
           distribution: toView(created.value, await extrasFor(created.value)),
@@ -448,6 +465,19 @@ export function createOtaDistributionRoutes() {
       if (isErr(updated)) {
         return writerErrorResponse(c, updated.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "ota_distribution_updated",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: {
+          changedFields: changedFieldNames(body),
+          name: existing.name,
+          projectId: resolved.project.id,
+          resourceId: existing.id,
+        },
+        targetId: existing.id,
+        targetKind: "ota_distribution",
+      });
       return c.json(
         {
           distribution: toView(updated.value, await extrasFor(updated.value)),
@@ -476,6 +506,18 @@ export function createOtaDistributionRoutes() {
       if (isErr(published)) {
         return publishErrorResponse(c, published.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "ota_distribution_released",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: {
+          name: existing.name,
+          projectId: resolved.project.id,
+          resourceId: existing.id,
+        },
+        targetId: existing.id,
+        targetKind: "ota_distribution",
+      });
       return c.json(
         { release: published.value.release, manifestUrl: published.value.manifestUrl },
         201,
@@ -502,6 +544,18 @@ export function createOtaDistributionRoutes() {
       if (isErr(rotated)) {
         return publishErrorResponse(c, rotated.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "ota_distribution_rotated",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: {
+          name: existing.name,
+          projectId: resolved.project.id,
+          resourceId: existing.id,
+        },
+        targetId: existing.id,
+        targetKind: "ota_distribution",
+      });
       return c.json(
         {
           distribution: toView(
@@ -534,6 +588,18 @@ export function createOtaDistributionRoutes() {
       if (isErr(revoked)) {
         return publishErrorResponse(c, revoked.error);
       }
+      await enqueueConfigurationActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        eventType: "ota_distribution_revoked",
+        organizationId: c.var.auth.organization.localOrganizationId,
+        payload: {
+          name: existing.name,
+          projectId: resolved.project.id,
+          resourceId: existing.id,
+        },
+        targetId: existing.id,
+        targetKind: "ota_distribution",
+      });
       return c.json(
         {
           distribution: toView(revoked.value, await extrasFor(revoked.value)),

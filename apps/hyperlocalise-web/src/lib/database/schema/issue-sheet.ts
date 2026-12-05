@@ -26,6 +26,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { agentRuns } from "./agents";
+import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projectTranslationComments, projectTranslationKeys } from "./project-strings";
 import { projects } from "./projects";
@@ -109,6 +110,8 @@ export const issueSheetIssues = pgTable(
       table.createdAt,
     ),
     index("idx_issue_sheet_issues_project_locale").on(table.projectId, table.targetLocale),
+    // Workspace-wide open issue counts filter by status without a project.
+    index("idx_issue_sheet_issues_org_status").on(table.organizationId, table.status),
     index("idx_issue_sheet_issues_linked_comment").on(table.linkedCommentId),
     index("idx_issue_sheet_issues_translation_key").on(table.translationKeyId),
     index("idx_issue_sheet_issues_org_project_number").on(
@@ -240,7 +243,6 @@ export const issueSheetComments = pgTable(
       name: "issue_sheet_comments_parent_id_issue_sheet_comments_id_fk",
     }).onDelete("cascade"),
     uniqueIndex("issue_sheet_comments_issue_path_key").on(table.issueId, table.path),
-    index("idx_issue_sheet_comments_issue_path").on(table.issueId, table.path),
     index("idx_issue_sheet_comments_issue_created").on(table.issueId, table.createdAt, table.id),
     index("idx_issue_sheet_comments_org_project_issue").on(
       table.organizationId,
@@ -380,12 +382,31 @@ export type IssueNotificationType =
   | "status_changed"
   | "assignee_changed"
   | "qa_errors_increased"
-  | "qa_scan_failed";
+  | "qa_scan_failed"
+  | "job_assigned"
+  | "job_ready_for_review"
+  | "job_opened"
+  | "job_available"
+  | "job_unclaimed"
+  | "job_due_soon"
+  | "job_overdue";
 
 export type IssueNotificationPayload = {
-  /** Notification subject: the issue title, or the project name for QA alerts. */
+  /**
+   * Notification subject: the issue title, the project name for QA alerts, the job title for
+   * job notifications, or the string key for string comment notifications.
+   */
   issueTitle: string;
   projectId: string;
+  jobKind?: string;
+  dueAt?: string | null;
+  targetLocale?: string | null;
+  targetLocales?: string[];
+  translationKeyId?: string;
+  externalStringId?: string;
+  sourcePath?: string;
+  /** Root comment of the string comment thread the notification is about. */
+  threadCommentId?: string;
   errorCount?: number;
   errorsChange?: number;
   errorCode?: string | null;
@@ -423,7 +444,6 @@ export const issueSheetSubscriptions = pgTable(
   (table) => [
     uniqueIndex("issue_sheet_subscriptions_issue_user_key").on(table.issueId, table.userId),
     index("idx_issue_sheet_subscriptions_user_org").on(table.userId, table.organizationId),
-    index("idx_issue_sheet_subscriptions_issue").on(table.issueId),
   ],
 );
 
@@ -450,6 +470,11 @@ export const issueNotifications = pgTable(
     }),
     issueId: uuid("issue_id").references(() => issueSheetIssues.id, { onDelete: "cascade" }),
     qaRunId: uuid("qa_run_id").references(() => translationQaRuns.id, { onDelete: "cascade" }),
+    jobId: text("job_id").references(() => jobs.id, { onDelete: "cascade" }),
+    translationCommentId: uuid("translation_comment_id").references(
+      () => projectTranslationComments.id,
+      { onDelete: "cascade" },
+    ),
     type: text("type").$type<IssueNotificationType>().notNull(),
     dedupeKey: text("dedupe_key").notNull(),
     payload: jsonb("payload")
@@ -477,9 +502,11 @@ export const issueNotifications = pgTable(
     ),
     index("idx_issue_notifications_issue").on(table.issueId),
     index("idx_issue_notifications_qa_run").on(table.qaRunId),
+    index("idx_issue_notifications_job").on(table.jobId),
+    index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}) = 1`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}) = 1`,
     ),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,
@@ -504,6 +531,9 @@ export const userNotificationPreferences = pgTable("user_notification_preference
     .$type<UserNotificationEmailFormat>()
     .notNull()
     .default("digest"),
+  // Whether to hear about tasks the person can claim (`job_available`). Not only email: off
+  // means no Inbox notice either.
+  availableTasksEnabled: boolean("available_tasks_enabled").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()

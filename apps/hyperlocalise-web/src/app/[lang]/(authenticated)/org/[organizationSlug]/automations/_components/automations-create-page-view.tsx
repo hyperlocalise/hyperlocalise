@@ -39,13 +39,18 @@ import {
   type AutomationsLinkRenderer,
 } from "./automation-template-card";
 import { automationsCreatePageViewMessages as messages } from "./automations-create-page-view.messages";
-import { FeaturedLocalisationWorkflows } from "./featured-localisation-workflows";
 import { AUTOMATION_TYPE_ICONS, type AutomationsPageAssistant } from "./automations-page-view";
 import { automationsPageViewMessages } from "./automations-page-view.messages";
 import {
   resolveTemplateCategoryTabs,
   resolveUsableAutomationTemplates,
 } from "./automations-page-view-model";
+import { WorkflowTemplateCards } from "./workflow-template-cards";
+
+/** The Templates tab that lists workflow templates; the other tabs are agent template categories. */
+const WORKFLOW_TEMPLATES_TAB = "workflows";
+
+type TemplateTab = WorkspaceAutomationTemplateCategory | typeof WORKFLOW_TEMPLATES_TAB;
 
 /** How many templates show before "Show all", so the page stays a choice and not a catalogue. */
 const COLLAPSED_TEMPLATE_COUNT = 6;
@@ -180,9 +185,9 @@ function WorkflowCard({
 }
 
 /**
- * Where a new automation starts. The common localisation workflows come first; below them, every
- * other way to start: describe it to the assistant, build an agent or a workflow yourself, or begin
- * from an agent template.
+ * Where a new automation starts: describe it to the assistant, build an agent or a workflow yourself,
+ * or begin from a template. Templates open on the localisation workflows where workflows are offered,
+ * with the agent template categories beside them.
  */
 export function AutomationsCreatePageView({
   organizationSlug,
@@ -209,8 +214,10 @@ export function AutomationsCreatePageView({
 }) {
   const intl = useIntl();
   const automationsBasePath = buildAutomationsPath(organizationSlug, { projectId });
-  const [templateCategory, setTemplateCategory] =
-    useState<WorkspaceAutomationTemplateCategory>("popular");
+  const showWorkflowTemplates = workflowAccess !== "hidden";
+  const [templateTab, setTemplateTab] = useState<TemplateTab>(
+    showWorkflowTemplates ? WORKFLOW_TEMPLATES_TAB : "popular",
+  );
   const [showAllTemplates, setShowAllTemplates] = useState(false);
 
   const usableTemplates = useMemo(() => resolveUsableAutomationTemplates(templates), [templates]);
@@ -220,11 +227,14 @@ export function AutomationsCreatePageView({
   );
   const categoryTemplates = useMemo(
     () =>
-      usableTemplates.filter((template) =>
-        workspaceAutomationTemplateMatchesCategory(template, templateCategory),
-      ),
-    [templateCategory, usableTemplates],
+      templateTab === WORKFLOW_TEMPLATES_TAB
+        ? []
+        : usableTemplates.filter((template) =>
+            workspaceAutomationTemplateMatchesCategory(template, templateTab),
+          ),
+    [templateTab, usableTemplates],
   );
+  const tabCount = templateCategoryTabs.length + (showWorkflowTemplates ? 1 : 0);
   const shownTemplates = showAllTemplates
     ? categoryTemplates
     : categoryTemplates.slice(0, COLLAPSED_TEMPLATE_COUNT);
@@ -242,27 +252,6 @@ export function AutomationsCreatePageView({
       />
 
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
-        {workflowAccess === "hidden" ? null : (
-          <FeaturedLocalisationWorkflows
-            access={workflowAccess}
-            organizationSlug={organizationSlug}
-            creatingTemplateId={creatingWorkflow ? creatingTemplateId : null}
-            disabled={creatingWorkflow}
-            onCreate={onCreateWorkflow}
-          />
-        )}
-
-        {workflowAccess === "hidden" ? null : (
-          <div className="flex flex-col gap-1 border-t border-border pt-8">
-            <h2 className="font-sans text-lg font-medium text-balance text-foreground">
-              <FormattedMessage {...messages.otherAutomationsTitle} />
-            </h2>
-            <TypographyP tone="subtle">
-              <FormattedMessage {...messages.otherAutomationsDescription} />
-            </TypographyP>
-          </div>
-        )}
-
         {assistant ? (
           <section aria-labelledby="describe-automation-title" className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
@@ -324,7 +313,7 @@ export function AutomationsCreatePageView({
           </div>
         </section>
 
-        {usableTemplates.length > 0 ? (
+        {showWorkflowTemplates || usableTemplates.length > 0 ? (
           <section aria-labelledby="automation-templates-title" className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <h3
@@ -334,19 +323,28 @@ export function AutomationsCreatePageView({
                 <FormattedMessage {...messages.templatesTitle} />
               </h3>
               <TypographyP tone="subtle">
-                <FormattedMessage {...messages.templatesDescription} />
+                <FormattedMessage
+                  {...(showWorkflowTemplates
+                    ? messages.templatesDescription
+                    : messages.templatesAgentDescription)}
+                />
               </TypographyP>
             </div>
             <Tabs
-              value={templateCategory}
+              value={templateTab}
               onValueChange={(value) => {
-                setTemplateCategory(value as WorkspaceAutomationTemplateCategory);
+                setTemplateTab(value as TemplateTab);
                 setShowAllTemplates(false);
               }}
               className="gap-5"
             >
-              {templateCategoryTabs.length > 1 ? (
+              {tabCount > 1 ? (
                 <TabsList>
+                  {showWorkflowTemplates ? (
+                    <TabsTrigger value={WORKFLOW_TEMPLATES_TAB}>
+                      <FormattedMessage {...messages.workflowTemplatesTab} />
+                    </TabsTrigger>
+                  ) : null}
                   {templateCategoryTabs.map((category) => (
                     <TabsTrigger key={category.id} value={category.id}>
                       <FormattedMessage {...TEMPLATE_CATEGORY_MESSAGES[category.id]} />
@@ -354,16 +352,26 @@ export function AutomationsCreatePageView({
                   ))}
                 </TabsList>
               ) : null}
-              <div className="grid gap-4 md:grid-cols-2">
-                {shownTemplates.map((template) => (
-                  <AutomationTemplateCard
-                    key={template.id}
-                    automationsBasePath={automationsBasePath}
-                    renderAutomationLink={renderAutomationLink}
-                    template={template}
-                  />
-                ))}
-              </div>
+              {templateTab === WORKFLOW_TEMPLATES_TAB && showWorkflowTemplates ? (
+                <WorkflowTemplateCards
+                  access={workflowAccess}
+                  organizationSlug={organizationSlug}
+                  creatingTemplateId={creatingWorkflow ? creatingTemplateId : null}
+                  disabled={creatingWorkflow}
+                  onCreate={onCreateWorkflow}
+                />
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {shownTemplates.map((template) => (
+                    <AutomationTemplateCard
+                      key={template.id}
+                      automationsBasePath={automationsBasePath}
+                      renderAutomationLink={renderAutomationLink}
+                      template={template}
+                    />
+                  ))}
+                </div>
+              )}
             </Tabs>
             {categoryTemplates.length > COLLAPSED_TEMPLATE_COUNT ? (
               <div>

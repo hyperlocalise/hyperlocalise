@@ -45,7 +45,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          node-version: "24.22.3"
+          node-version: "24.23.0"
           working-directory: apps/hyperlocalise-web
           cache: true
           # setup-vp defaults to `vp install` at the repo root, which has no
@@ -144,7 +144,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          node-version: "24.22.3"
+          node-version: "24.23.0"
           working-directory: apps/hyperlocalise-web
           cache: true
           # setup-vp defaults to `vp install` at the repo root, which has no
@@ -167,9 +167,11 @@ jobs:
           path: |
             apps/hyperlocalise-web/.cache/vitest
             apps/hyperlocalise-web/.cache/vite
-          key: ${{ runner.os }}-vitest-${{ hashFiles('apps/hyperlocalise-web/pnpm-lock.yaml', 'apps/hyperlocalise-web/vite.config.ts') }}-${{ github.sha }}
+          # No commit SHA in the key: with one, every run uploaded a fresh cache
+          # and evicted useful entries. The optimizer output depends on the
+          # lockfile and config only.
+          key: ${{ runner.os }}-vitest-${{ hashFiles('apps/hyperlocalise-web/pnpm-lock.yaml', 'apps/hyperlocalise-web/vite.config.ts') }}
           restore-keys: |
-            ${{ runner.os }}-vitest-${{ hashFiles('apps/hyperlocalise-web/pnpm-lock.yaml', 'apps/hyperlocalise-web/vite.config.ts') }}-
             ${{ runner.os }}-vitest-
 
       - name: Test hyperlocalise-web
@@ -180,6 +182,16 @@ jobs:
           if [ -n "${VITEST_CHANGED_SINCE}" ]; then
             echo "PR: running tests related to changes since ${VITEST_CHANGED_SINCE}"
             vp test --changed "${VITEST_CHANGED_SINCE}" --passWithNoTests
+            # These guards scan the source tree instead of importing what they
+            # check, so --changed never selects them. They are cheap; run them on
+            # every PR. Add any new tree-scanning guard here.
+            echo "PR: running source-tree guard tests"
+            vp test run \
+              src/lib/billing/ai-call-sites.test.ts \
+              src/lib/job-change-events/job-writes.guard.test.ts \
+              src/workflows/workflow-step-sandbox-imports.test.ts \
+              src/workflows/chat-workflow-sandbox.test.ts \
+              src/agents/automations/workspace/agent/tools/billing-keys.test.ts
           else
             echo "Running full test suite"
             vp test

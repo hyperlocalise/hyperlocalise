@@ -45,6 +45,11 @@ import {
   upsertCustomerIoConnectionSettings,
 } from "@/lib/customer-io/settings";
 import type { CustomerIoPipesError, CustomerIoSettingsError } from "@/lib/customer-io/types";
+import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 
 import {
@@ -292,6 +297,18 @@ export function createCustomerIoRoutes() {
       });
       if (isErr(result)) {
         return badRequestResponse(c, result.error.code, result.error.message);
+      }
+
+      if (trimmedApiKey) {
+        const logKeySaved = statusResult.value.connected
+          ? enqueueIntegrationCredentialRotatedActivity
+          : enqueueIntegrationConnectedActivity;
+        await logKeySaved({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId: "customer_io",
+          integrationKind: "customer_io",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
       }
 
       return c.json({ customerIo: result.value }, 200);

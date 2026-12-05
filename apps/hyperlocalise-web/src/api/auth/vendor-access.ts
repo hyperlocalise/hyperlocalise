@@ -50,6 +50,11 @@ export function vendorHomePath(organizationSlug: string) {
   return `/org/${organizationSlug}/my-jobs`;
 }
 
+/** Where a vendor team's manager runs their own people. */
+export function vendorTeamPath(organizationSlug: string) {
+  return `/org/${organizationSlug}/my-team`;
+}
+
 /** Dashboard for everyone else; My jobs for a vendor, including after a workspace rename. */
 export function workspaceHomePath(organizationSlug: string, inVendorTeam = false) {
   return inVendorTeam ? vendorHomePath(organizationSlug) : `/org/${organizationSlug}/dashboard`;
@@ -63,6 +68,9 @@ export function workspaceHomePath(organizationSlug: string, inVendorTeam = false
 export const VENDOR_API_ROUTES: ReadonlySet<string> = new Set([
   // A vendor team's manager hands a task of the team to a person in it, or back to the team.
   "POST /api/orgs/:organizationSlug/jobs/:jobId/hand-out",
+  // Claim a task given to a group the vendor is in, and give back a task they claimed.
+  "POST /api/orgs/:organizationSlug/jobs/:jobId/claim",
+  "POST /api/orgs/:organizationSlug/jobs/:jobId/release",
   // Mark done, on an open task the vendor owns.
   "POST /api/orgs/:organizationSlug/jobs/:jobId/mark-done",
   // The editor's memory and glossary lookup, for the languages of an open task they own.
@@ -81,12 +89,12 @@ export function isVendorApiRoute(method: string, routePattern: string | undefine
 }
 
 /**
- * The pages a vendor may open: My jobs, a task's page and the editor opened from a task. Each
- * of them also passes `allowVendor` when it loads on the server and limits a vendor to their
- * own tasks. The path may carry a language prefix.
+ * The pages a vendor may open: My jobs, a task's page, the editor opened from a task, and for a
+ * vendor team's manager My team. Each of them also passes `allowVendor` when it loads on the
+ * server and limits a vendor to their own tasks or team. The path may carry a language prefix.
  */
 const VENDOR_PAGE_PATHS = [
-  /^(?:\/[A-Za-z-]+)?\/org\/[^/]+\/(?:my-jobs|my-work)\/?$/,
+  /^(?:\/[A-Za-z-]+)?\/org\/[^/]+\/(?:my-jobs|my-work|my-team)\/?$/,
   /^(?:\/[A-Za-z-]+)?\/org\/[^/]+\/projects\/[^/]+\/jobs\/[^/]+(?:\/strings)?\/?$/,
 ];
 

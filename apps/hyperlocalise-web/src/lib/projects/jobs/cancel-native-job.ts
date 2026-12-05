@@ -19,6 +19,8 @@ import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { captureJobStatus } from "@/lib/reporting/capture";
 
+import { taskStepOfJob } from "./person-task";
+
 // waiting_for_review is included so native proofread jobs (and review-gated
 // translation jobs) can be cancelled. Those that are not tasks for people
 // count toward the open-job budget while they wait.
@@ -61,7 +63,12 @@ export async function cancelNativeJob(input: {
           .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
       ),
     ),
-    returning: { id: schema.jobs.id, kind: schema.jobs.kind },
+    returning: {
+      id: schema.jobs.id,
+      kind: schema.jobs.kind,
+      assigneeType: schema.jobs.assigneeType,
+      inputPayload: schema.jobs.inputPayload,
+    },
   });
 
   if (!cancelled) {
@@ -88,6 +95,7 @@ export async function cancelNativeJob(input: {
     kind: cancelled.kind,
     organizationId: input.organizationId,
     status: "cancelled",
+    taskStep: taskStepOfJob(cancelled),
   });
 
   // Reports: the task's unfinished strings leave its project's Progress. Never throws.

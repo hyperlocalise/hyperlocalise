@@ -55,7 +55,7 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 			select p.id, p.target_locales
 			from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
-				and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+				and `+formatProjectReadAccessSQL(3, 4, 2)+`
 		)
 		select exists(select 1 from project), coalesce((select target_locales from project), '[]'::jsonb)
 		`,
@@ -74,11 +74,14 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 		return nil, fmt.Errorf("decode native project target locales: %w", err)
 	}
 
-	wordCountByKey, phraseTotal, wordTotal, err := api.nativeProjectSourceWordCounts(ctx, actor.organizationID, projectID)
+	if err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID); err != nil {
+		return nil, err
+	}
+	phraseTotal, wordTotal, err := api.nativeProjectSourceTotals(ctx, actor.organizationID, projectID)
 	if err != nil {
 		return nil, err
 	}
-	statsByLocale, err := api.nativeProjectLocaleStats(ctx, actor.organizationID, projectID, wordCountByKey)
+	statsByLocale, err := api.nativeProjectLocaleStats(ctx, actor.organizationID, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -102,38 +105,66 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 	return rows, nil
 }
 
-func (api *projectAPI) nativeProjectSourceWordCounts(
-	ctx context.Context,
-	organizationID, projectID string,
-) (map[string]int, int, int, error) {
+// nativeProgressKeysSQL selects the keys that progress counts: not hidden and not markdown callout
+// fences. Parameters $1 and $2 are the organization and project.
+const nativeProgressKeysSQL = `k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
+		  and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'`
+
+// nativeWordCountFillBatchSize bounds each word count write.
+const nativeWordCountFillBatchSize = 1000
+
+// fillNativeSourceWordCounts stores the word count of keys that have none: new keys, and keys
+// whose source text changed (a database trigger clears the count on that update). Only those
+// keys' text is read, so progress no longer loads every key's source text on each request.
+func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizationID, projectID string) error {
 	rows, err := api.pool.Query(ctx, `
-		select k.id, k.source_text
+		select k.id::text, k.source_text
 		from project_translation_keys k
-		where k.organization_id = $1 and k.project_id = $2 and k.is_hidden = false
-		  and trim(k.source_text) <> ':::' and trim(k.source_text) not like ':::callout%'
+		where `+nativeProgressKeysSQL+` and k.source_word_count is null
 		`, organizationID, projectID)
 	if err != nil {
-		return nil, 0, 0, fmt.Errorf("list native project translation keys: %w", err)
+		return fmt.Errorf("list native keys without word counts: %w", err)
 	}
-	defer rows.Close()
-
-	wordCountByKey := make(map[string]int)
-	phraseTotal := 0
-	wordTotal := 0
+	var ids, texts []string
+	var counts []int
 	for rows.Next() {
 		var keyID, sourceText string
 		if err := rows.Scan(&keyID, &sourceText); err != nil {
-			return nil, 0, 0, fmt.Errorf("scan native project translation key: %w", err)
+			rows.Close()
+			return fmt.Errorf("scan native key without word count: %w", err)
 		}
-		count := countNativeSourceWords(sourceText)
-		wordCountByKey[keyID] = count
-		phraseTotal++
-		wordTotal += count
+		ids = append(ids, keyID)
+		texts = append(texts, sourceText)
+		counts = append(counts, countNativeSourceWords(sourceText))
 	}
+	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, 0, 0, fmt.Errorf("list native project translation keys: %w", err)
+		return fmt.Errorf("list native keys without word counts: %w", err)
 	}
-	return wordCountByKey, phraseTotal, wordTotal, nil
+	for start := 0; start < len(ids); start += nativeWordCountFillBatchSize {
+		end := min(start+nativeWordCountFillBatchSize, len(ids))
+		// The source text must still be the counted text, so a concurrent edit keeps its cleared count.
+		if _, err := api.pool.Exec(ctx, `
+			update project_translation_keys k
+			set source_word_count = v.words
+			from unnest($1::text[]::uuid[], $2::int[], $3::text[]) as v(id, words, source_text)
+			where k.id = v.id and k.source_text = v.source_text and k.source_word_count is null
+			`, ids[start:end], counts[start:end], texts[start:end]); err != nil {
+			return fmt.Errorf("store native key word counts: %w", err)
+		}
+	}
+	return nil
+}
+
+func (api *projectAPI) nativeProjectSourceTotals(ctx context.Context, organizationID, projectID string) (int, int, error) {
+	var phraseTotal, wordTotal int
+	if err := api.pool.QueryRow(ctx, `
+		select count(*)::int, coalesce(sum(k.source_word_count), 0)::int
+		from project_translation_keys k
+		where `+nativeProgressKeysSQL, organizationID, projectID).Scan(&phraseTotal, &wordTotal); err != nil {
+		return 0, 0, fmt.Errorf("total native project source words: %w", err)
+	}
+	return phraseTotal, wordTotal, nil
 }
 
 // nonSpaceCharPattern matches a character that Go's strings.TrimSpace would keep: anything but
@@ -143,31 +174,18 @@ const nonSpaceCharPattern = `[^\s\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u20
 func (api *projectAPI) nativeProjectLocaleStats(
 	ctx context.Context,
 	organizationID, projectID string,
-	wordCountByKey map[string]int,
 ) (map[string]*localeProgressStats, error) {
-	if len(wordCountByKey) == 0 {
-		return map[string]*localeProgressStats{}, nil
-	}
-	keyIDs := make([]string, 0, len(wordCountByKey))
-	wordCounts := make([]int, 0, len(wordCountByKey))
-	for keyID, wordCount := range wordCountByKey {
-		keyIDs = append(keyIDs, keyID)
-		wordCounts = append(wordCounts, wordCount)
-	}
-	// The counted keys (not hidden, not callouts) and their word counts go in as arrays, so the
-	// query reads translations through their project index without joining every key, and the
-	// totals are summed in Postgres: one row comes back per locale, not one per translation.
+	// The counted keys and their stored word counts are joined in Postgres, and the totals are
+	// summed there: one row comes back per locale, not one per translation.
 	rows, err := api.pool.Query(ctx, `
-		with counted as (
-			select key_id::uuid as key_id, words
-			from unnest($3::text[], $4::int[]) as u(key_id, words)
-		), marked as (
-			select t.target_locale, c.words, t.updated_at,
+		with marked as (
+			select t.target_locale, coalesce(k.source_word_count, 0) as words, t.updated_at,
 				t.text ~ '`+nonSpaceCharPattern+`' as translated,
 				t.status = 'approved' as approved
-			from project_translations t
-			join counted c on c.key_id = t.translation_key_id
-			where t.organization_id = $1 and t.project_id = $2
+			from project_translation_keys k
+			join project_translations t on t.translation_key_id = k.id
+			where `+nativeProgressKeysSQL+`
+			  and t.organization_id = $1 and t.project_id = $2
 		)
 		select target_locale,
 			count(*) filter (where translated)::int,
@@ -177,7 +195,7 @@ func (api *projectAPI) nativeProjectLocaleStats(
 			max(updated_at)
 		from marked
 		group by target_locale
-		`, organizationID, projectID, keyIDs, wordCounts)
+		`, organizationID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list native project translations: %w", err)
 	}

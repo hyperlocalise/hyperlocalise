@@ -15,10 +15,14 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
+
+vi.mock("@/lib/activity-log/job-automation-events", () => ({
+  enqueueJobCompletedActivity: vi.fn(async () => undefined),
+}));
 
 import { markTaskDone } from "./mark-task-done";
 
@@ -65,6 +69,7 @@ describe("markTaskDone with Reports", () => {
       actorUserId: user.id,
       actorMayFinishAnyTask: true,
       accessWhere: eq(schema.jobs.organizationId, organization.id),
+      activityActor: { actorCredentialId: null, actorKind: "user" as const, actorUserId: user.id },
     };
 
     await markTaskDone(input);

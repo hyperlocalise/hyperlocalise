@@ -12,7 +12,11 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { humanizeQaFindingMessage } from "./humanize-qa-finding-message";
+import {
+  countNonBreakingSpaces,
+  humanizeQaFindingMessage,
+  parseWhitespaceMismatch,
+} from "./humanize-qa-finding-message";
 
 describe("humanizeQaFindingMessage", () => {
   it("keeps reviewer-facing messages unchanged", () => {
@@ -54,5 +58,40 @@ describe("humanizeQaFindingMessage", () => {
         'translation invariant violation: special character parity mismatch (expected [\\n], got [\\t]) | source="a\\n" candidate="a\\t"',
       ),
     ).toBe("Special character parity mismatch: expected [\\n], got [\\t]");
+  });
+});
+
+describe("parseWhitespaceMismatch", () => {
+  it("reads every failed part of a whitespace check", () => {
+    expect(
+      parseWhitespaceMismatch(
+        'translation invariant violation: whitespace profile mismatch (leading whitespace differs from source; non-breaking space count differs from source) | source="a" candidate="b"',
+      ),
+    ).toEqual({ leading: true, trailing: false, nbsp: true });
+  });
+
+  it("reads the newer dropped-space wording", () => {
+    expect(
+      parseWhitespaceMismatch(
+        'translation invariant violation: whitespace profile mismatch (translation has fewer non-breaking spaces than source) | source="a"',
+      ),
+    ).toEqual({ leading: false, trailing: false, nbsp: true });
+  });
+
+  it("returns null for other findings", () => {
+    expect(parseWhitespaceMismatch("Placeholder {name} is missing")).toBeNull();
+  });
+});
+
+describe("countNonBreakingSpaces", () => {
+  it("counts U+00A0 only", () => {
+    expect(countNonBreakingSpaces("2.000 $ KI Guthaben !")).toBe(2);
+    expect(countNonBreakingSpaces("$2,000 per month")).toBe(0);
+  });
+
+  it("counts &nbsp; entities like the Go whitespace check", () => {
+    expect(countNonBreakingSpaces("Hello&nbsp;world")).toBe(1);
+    expect(countNonBreakingSpaces("A&NBSP;B&Nbsp;C\u00a0D")).toBe(3);
+    expect(countNonBreakingSpaces("Hello world")).toBe(0);
   });
 });

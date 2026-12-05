@@ -503,10 +503,21 @@ describe("reporting capture", () => {
     await holder.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
       analysisScopeLockKey({ ...scope, step: "translation" }),
     ]);
+    const {
+      rows: [{ pid: holderPid }],
+    } = await holder.query<{ pid: number }>("select pg_backend_pid() as pid");
     const captures = ["Save changes", "Save all changes"].map((text) =>
       captureAnalysis({ ...scope, sourceEntries: { greeting: text } }),
     );
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Wait until both captures are blocked on the lock, rather than sleeping.
+    for (;;) {
+      const { rows } = await db.$client.query<{ count: number }>(
+        "select count(*)::integer as count from pg_stat_activity where $1::integer = any(pg_blocking_pids(pid))",
+        [holderPid],
+      );
+      if ((rows[0]?.count ?? 0) >= 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     expect(await currentRows()).toEqual([]);
 
     await holder.query("commit");

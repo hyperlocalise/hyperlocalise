@@ -445,7 +445,6 @@ export const tmsAgentAutomationSettings = pgTable(
     unique("tms_agent_automation_settings_org_scope_key")
       .on(table.organizationId, table.scope, table.projectId, table.providerCredentialId)
       .nullsNotDistinct(),
-    index("idx_tms_agent_automation_settings_org").on(table.organizationId),
     check(
       "tms_agent_automation_settings_scope_shape",
       sql`(
@@ -649,8 +648,6 @@ export const providerWebhookSubscriptions = pgTable(
       table.providerCredentialId,
       table.providerWebhookId,
     ),
-    index("idx_provider_webhook_subscriptions_org").on(table.organizationId),
-    index("idx_provider_webhook_subscriptions_credential").on(table.providerCredentialId),
     index("idx_provider_webhook_subscriptions_credential_project").on(
       table.providerCredentialId,
       table.projectId,

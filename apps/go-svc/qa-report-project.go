@@ -56,6 +56,9 @@ const qaProjectTeamAccessSQL = `($%d or exists(
             and (t.id = p.team_id or (p.team_id is null and t.slug = 'default'))
         ))`
 
+// formatQaProjectTeamAccessSQL is the team gate: org-wide or the owning team. Routes that change
+// a project keep it. Read routes that also open to project access grants use
+// formatProjectReadAccessSQL (project-access.go).
 func formatQaProjectTeamAccessSQL(orgWideParam, userParam, orgParam int) string {
 	return fmt.Sprintf(qaProjectTeamAccessSQL, orgWideParam, userParam, orgParam)
 }

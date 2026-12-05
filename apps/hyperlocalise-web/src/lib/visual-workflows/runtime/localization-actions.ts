@@ -14,6 +14,10 @@ import { createHash } from "node:crypto";
 
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 
+import {
+  enqueueJobUpdatedActivity,
+  jobUpdatedFields,
+} from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
 import { isErr } from "@/lib/primitives/result/results";
@@ -27,7 +31,15 @@ import type {
   TranslationQaScanScope,
 } from "@/lib/qa/types";
 import { validateTranslationSegment } from "@/lib/qa/validate-segment";
-import type { VisualTaskStep } from "../schema/types";
+import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
+import type { WorkflowTaskAudienceEntry } from "@/lib/projects/jobs/create-workflow-task-job";
+
+import type {
+  VisualAssignmentStrategy,
+  VisualTaskAudienceRow,
+  VisualTaskStep,
+  VisualTranslationModel,
+} from "../schema/types";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowList } from "./parse-workflow-list";
 
@@ -268,7 +280,12 @@ async function findJobForStep(input: {
 }) {
   if (!input.idempotencyKey) return null;
   const [job] = await db
-    .select({ id: schema.jobs.id, status: schema.jobs.status, dueAt: schema.jobs.dueAt })
+    .select({
+      id: schema.jobs.id,
+      status: schema.jobs.status,
+      dueAt: schema.jobs.dueAt,
+      ownerUserId: schema.jobs.ownerUserId,
+    })
     .from(schema.jobs)
     .where(
       and(
@@ -281,12 +298,26 @@ async function findJobForStep(input: {
   return job ?? null;
 }
 
+/** The job's metadata: the step's run key, and the model the step names, which the job reads back. */
+function machineTranslateMetadata(input: {
+  idempotencyKey?: string;
+  model?: VisualTranslationModel;
+}): Record<string, string> | undefined {
+  const metadata: Record<string, string> = {
+    ...(input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : {}),
+    ...(input.model ? translationModelMetadata(input.model) : {}),
+  };
+  return Object.keys(metadata).length > 0 ? metadata : undefined;
+}
+
 export async function runMachineTranslateAction(
   input: ActionInput & {
     projectId: string;
     sourceFileId: string;
     targetLocales: unknown;
     useTranslationMemory: boolean;
+    /** The model the step names; the workspace default when unset. */
+    model?: VisualTranslationModel;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
   if (!input.projectId || !input.sourceFileId) {
@@ -334,7 +365,7 @@ export async function runMachineTranslateAction(
     sourceLocale: project.sourceLocale,
     targetLocales,
     ignoreTranslationMemory: !input.useTranslationMemory,
-    metadata: input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : undefined,
+    metadata: machineTranslateMetadata(input),
     jobQueue: createTranslationJobEventQueue(),
   });
   if (!result.ok) return failure(result.code, result.message);
@@ -353,6 +384,16 @@ export async function runCreateTaskAction(
     dueAt?: string;
     dueInHours?: number;
     afterJobId?: string;
+    /** The workflow that runs the step; its author hears when a claimable task stays unclaimed. */
+    visualWorkflowId?: string;
+    /** The step's node, which keeps a round-robin turn for its `auto` tasks. */
+    nodeId?: string;
+    assignmentMode?: "direct" | "claim" | "auto";
+    assignTo?: readonly VisualTaskAudienceRow[];
+    autoStrategy?: VisualAssignmentStrategy;
+    differentReviewer?: boolean;
+    excludeAssigneeIds?: unknown;
+    claimWithinHours?: number;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
   if (!input.projectId || !input.sourceFileId) {
@@ -360,6 +401,15 @@ export async function runCreateTaskAction(
       "missing_task_config",
       "Choose a project and a source file before assigning a task.",
     );
+  }
+  const mode = input.assignmentMode ?? "direct";
+  const claim = mode !== "direct";
+  const audience = claim ? readTaskAudienceRows(input.assignTo ?? []) : { entries: [] };
+  if ("error" in audience) {
+    return failure("invalid_task_audience", audience.error);
+  }
+  if (claim && audience.entries.length === 0) {
+    return failure("missing_task_audience", "Choose the people or teams this task is for.");
   }
   const dueAt = resolveWorkflowDueAt(input);
   if (dueAt === undefined) return invalidDueDate();
@@ -386,7 +436,8 @@ export async function runCreateTaskAction(
       output: {
         jobId: existing.id,
         step: input.step,
-        assigned: Boolean(input.assigneeWorkosUserId),
+        assigned: existing.ownerUserId !== null,
+        claimable: claim && existing.ownerUserId === null,
         targetLocales,
         dueAt: existing.dueAt?.toISOString() ?? null,
       },
@@ -405,7 +456,24 @@ export async function runCreateTaskAction(
     title: input.title,
     dueAt: dueAt ?? undefined,
     afterJobId: input.afterJobId || undefined,
-    metadata: input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : undefined,
+    metadata:
+      input.idempotencyKey || input.visualWorkflowId
+        ? {
+            ...(input.idempotencyKey ? { workflowStepKey: input.idempotencyKey } : {}),
+            ...(input.visualWorkflowId ? { visualWorkflowId: input.visualWorkflowId } : {}),
+            ...(input.visualWorkflowId && input.nodeId ? { workflowNodeId: input.nodeId } : {}),
+          }
+        : undefined,
+    audience: claim
+      ? {
+          mode: mode === "auto" ? "auto" : "claim",
+          strategy: mode === "auto" ? (input.autoStrategy ?? "least_busy") : undefined,
+          entries: audience.entries,
+          excludeWorkosUserIds: workflowIdList(input.excludeAssigneeIds),
+          claimWithinHours: input.claimWithinHours,
+        }
+      : undefined,
+    differentReviewer: input.differentReviewer,
   });
   if (isErr(result)) return failure(result.error.code, result.error.message);
 
@@ -415,10 +483,57 @@ export async function runCreateTaskAction(
       jobId: result.value.jobId,
       step: input.step,
       assigned: result.value.ownerUserId !== null,
+      claimable: claim && result.value.ownerUserId === null,
       targetLocales,
       dueAt: dueAt?.toISOString() ?? null,
     },
   };
+}
+
+const TASK_AUDIENCE_ROLES = new Set<string>([
+  "admin",
+  "localization_manager",
+  "developer",
+  "reviewer",
+  "translator",
+]);
+
+function isTaskAudienceRole(
+  role: string,
+): role is "admin" | "localization_manager" | "developer" | "reviewer" | "translator" {
+  return TASK_AUDIENCE_ROLES.has(role);
+}
+
+/**
+ * The Assign to rows as audience entries. A row's value may hold several ids (typed "a, b" or a
+ * list from an earlier step); each becomes its own entry with the row's roles. Blank rows are
+ * skipped.
+ */
+function readTaskAudienceRows(
+  rows: readonly VisualTaskAudienceRow[],
+): { entries: WorkflowTaskAudienceEntry[] } | { error: string } {
+  const entries: WorkflowTaskAudienceEntry[] = [];
+  for (const row of rows) {
+    const roles = row.roles ?? [];
+    const unknownRole = roles.find((role) => !isTaskAudienceRole(role));
+    if (unknownRole) {
+      return { error: `"${unknownRole}" is not a workspace role.` };
+    }
+    const narrowed = roles.filter(isTaskAudienceRole);
+    for (const id of workflowIdList(row.value)) {
+      entries.push(
+        row.kind === "user"
+          ? { kind: "user", workosUserId: id, roles: narrowed }
+          : { kind: "team", teamId: id, roles: narrowed },
+      );
+    }
+  }
+  return { entries };
+}
+
+/** Ids typed as "a, b" or wired from an earlier step's list, without blanks or repeats. */
+function workflowIdList(value: unknown): string[] {
+  return parseWorkflowList(value);
 }
 
 export async function runCheckProgressAction(
@@ -597,14 +712,15 @@ export async function runUpdateJobAction(
   }
 
   const { updateNativeJob } = await import("@/lib/projects/jobs/update-native-job");
+  const body = {
+    ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
+    ...(title ? { title } : {}),
+    ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
+  };
   const result = await updateNativeJob({
     organizationId: input.organizationId,
     jobId: input.jobId,
-    body: {
-      ...(input.assigneeWorkosUserId ? { ownerWorkosUserId: input.assigneeWorkosUserId } : {}),
-      ...(title ? { title } : {}),
-      ...(dueAt ? { dueAt: dueAt.toISOString() } : {}),
-    },
+    body,
     accessWhere: eq(schema.jobs.organizationId, input.organizationId),
   });
   if (isErr(result)) {
@@ -614,6 +730,17 @@ export async function runUpdateJobAction(
       error.code === "job_not_found" ? "The job to update was not found." : error.message,
     );
   }
+  // A workflow run makes this change, so the log names the system, as it does for approvals.
+  await enqueueJobUpdatedActivity({
+    actorCredentialId: null,
+    actorKind: "system",
+    actorUserId: null,
+    changedFields: jobUpdatedFields(body),
+    jobId: result.value.id,
+    kind: result.value.kind,
+    organizationId: input.organizationId,
+    projectId: result.value.projectId,
+  });
 
   return {
     ok: true,

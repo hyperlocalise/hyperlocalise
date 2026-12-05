@@ -18,6 +18,11 @@ export const vendorShellMessages = defineMessages({
     id: "aCFyq1MoYq",
     description: "The only sidebar link a vendor has: the tasks given to them",
   },
+  myTeam: {
+    defaultMessage: "My Team",
+    id: "TpfLWBy/xM",
+    description: "Sidebar link for a vendor team's manager to manage the people in their team",
+  },
   allWorkspaces: {
     defaultMessage: "View all workspaces",
     id: "2VTgmOaEaZ",

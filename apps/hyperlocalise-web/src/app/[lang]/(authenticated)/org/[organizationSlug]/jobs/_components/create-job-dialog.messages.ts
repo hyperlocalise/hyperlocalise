@@ -411,4 +411,16 @@ export const createJobDialogMessages = defineMessages({
     id: "z5ymak0pZv",
     description: "Error when the follow-up proofread job could not be created",
   },
+  reviewTeamOption: {
+    defaultMessage: "{team} (first to claim)",
+    id: "btUydN/4wg",
+    description:
+      "Choice in the reviewer picker of the create job dialog: give the review to a team, and the first of them to claim it does it",
+  },
+  reviewTeamOptionHint: {
+    defaultMessage: "Never the person who translated it",
+    id: "lfyjvd88jB",
+    description:
+      "Second line of a team choice in the reviewer picker: the translator of the job is never given its review",
+  },
 });

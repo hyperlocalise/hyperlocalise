@@ -35,6 +35,19 @@ describe("subworkflow durable resume", () => {
     ).toBe(false);
   });
 
+  it("stops when a step asks not to be tried again inside the slice", () => {
+    expect(
+      shouldStopAutomaticNodeRetry({
+        execution: {
+          ok: false,
+          error: { code: "agent_failed", message: "Agent failed.", automaticRetry: false },
+        },
+        offset: 0,
+        maxAttempts: 3,
+      }),
+    ).toBe(true);
+  });
+
   it("exempts an active child wait and subtracts completed child-wait time", () => {
     const nowMs = Date.parse("2026-10-13T06:00:00.000Z");
     const startedAt = "2026-10-13T02:00:00.000Z";

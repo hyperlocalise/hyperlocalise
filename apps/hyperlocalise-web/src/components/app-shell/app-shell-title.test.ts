@@ -407,7 +407,6 @@ describe("getAppShellBreadcrumbs", () => {
   it("links Automations from a workflow's canvas", () => {
     expect(getAppShellBreadcrumbs("/org/acme/automations/visual-workflows/wf_1", intl)).toEqual([
       { label: "Automations", href: "/org/acme/automations" },
-      { label: "Workflow" },
     ]);
   });
 

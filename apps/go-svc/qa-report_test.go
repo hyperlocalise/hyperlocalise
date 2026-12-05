@@ -1,11 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
 
@@ -52,8 +54,34 @@ func TestQaReportInvalidFindingsQuery(t *testing.T) {
 
 func TestQaReportWorkspaceFindingsAppliesTeamACL(t *testing.T) {
 	api, scope := qaReportTestAPI(t, "translator")
+	openTeamID := scope.MustTeam(t, "open", "Open", "member")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$1 where id=$2`, openTeamID, scope.ProjectID)
+	require.NoError(t, err)
+	visibleRun := mustQaRun(t, scope, scope.ProjectID, "succeeded", 1, 1, 0)
+	visibleID := mustQaFinding(t, scope, visibleRun, scope.ProjectID, "visible")
+
+	teamID := scope.MustTeam(t, "secret", "Secret", "")
+	hiddenProjectID := "projacl_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into projects (id, organization_id, created_by_user_id, name, identifier, source, team_id)
+        values ($1, $2, $3, 'Secret', 'SECRETACL', 'native', $4)`,
+		hiddenProjectID, scope.OrganizationID, scope.UserID, teamID)
+	require.NoError(t, err)
+	hiddenRun := mustQaRun(t, scope, hiddenProjectID, "succeeded", 1, 1, 0)
+	mustQaFinding(t, scope, hiddenRun, hiddenProjectID, "hidden")
+
 	rec := qaReportRequest(api, scope, http.MethodGet, scope.OrgPath("/qa-reports/findings"), "")
-	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Findings []struct {
+			ID string `json:"id"`
+		} `json:"findings"`
+		Total int `json:"total"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, 1, body.Total)
+	require.Len(t, body.Findings, 1)
+	require.Equal(t, visibleID, body.Findings[0].ID)
 }
 
 func TestQaReportWorkspacePromoteDeniesInaccessibleProject(t *testing.T) {

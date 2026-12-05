@@ -29,6 +29,12 @@ import {
   workspaceResourceLimitMessage,
   type WorkspaceResourceLimitError,
 } from "@/lib/billing/workspace-resource-limits";
+import {
+  enqueueIntegrationConnectedActivity,
+  enqueueIntegrationCredentialRotatedActivity,
+  enqueueIntegrationDisconnectedActivity,
+} from "@/lib/activity-log/integration-events";
+import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
 import { isErr } from "@/lib/primitives/result/results";
 import {
   createWebflowConnection,
@@ -192,6 +198,13 @@ export function createWebflowConnectionRoutes() {
         return badRequestResponse(c, createResult.error.code, createResult.error.message);
       }
 
+      await enqueueIntegrationConnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: createResult.value.id,
+        integrationKind: "webflow",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
+
       return c.json({ webflowConnection: createResult.value }, 201);
     })
     .get("/:connectionId", validateConnectionParams, async (c) => {
@@ -269,6 +282,15 @@ export function createWebflowConnectionRoutes() {
         return notFoundResponse(c, "webflow_connection_not_found");
       }
 
+      if (payload.siteToken !== undefined) {
+        await enqueueIntegrationCredentialRotatedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          connectionId,
+          integrationKind: "webflow",
+          organizationId: c.var.auth.organization.localOrganizationId,
+        });
+      }
+
       return c.json({ webflowConnection }, 200);
     })
     .delete("/:connectionId", validateConnectionParams, async (c) => {
@@ -284,6 +306,13 @@ export function createWebflowConnectionRoutes() {
       if (!deleted) {
         return notFoundResponse(c, "webflow_connection_not_found");
       }
+
+      await enqueueIntegrationDisconnectedActivity({
+        ...sessionActivityActor(c.var.auth.user.localUserId),
+        connectionId: connectionId,
+        integrationKind: "webflow",
+        organizationId: c.var.auth.organization.localOrganizationId,
+      });
 
       return c.body(null, 204);
     })

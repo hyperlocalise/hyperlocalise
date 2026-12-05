@@ -337,42 +337,36 @@ export const qaMqmMessages = defineMessages({
     description: "QA review: opens the form to mark an MQM error in a translation",
     id: "H1IaDl9v2X",
   },
+  markErrorNeedsScoring: {
+    defaultMessage: "Turn on Score scans in QA settings, then rescan, to mark errors here.",
+    description:
+      "QA review: shown on a finding row when reviewers cannot mark errors because the scan was not scored",
+    id: "zv0NBcuWfp",
+  },
   markErrorTitle: {
     defaultMessage: "Mark an error in this translation",
     description: "QA review: heading of the form to mark an MQM error",
     id: "iZzkh2gb5I",
   },
   selectHint: {
-    defaultMessage:
-      "Select the wrong words in the translation. Leave nothing selected for an error in the whole segment, such as something missing.",
+    defaultMessage: "Select words in the translation to narrow it.",
     description: "QA review: explains how to mark the words of an MQM error",
-    id: "iJMev2kQbU",
-  },
-  markedWords: {
-    defaultMessage: "Words with the error",
-    description:
-      "QA review: label of the field holding the words a reviewer marked as an MQM error",
-    id: "BJrKpSU1pq",
+    id: "FpU7wUMB04",
   },
   markedText: {
-    defaultMessage: "Marked: “{text}”",
+    defaultMessage: "“{text}”",
     description: "QA review: the words a reviewer selected for an MQM error",
-    id: "/nSzSNGr4o",
+    id: "clUYUlt+oa",
   },
   wholeSegment: {
-    defaultMessage: "No words marked: the error is for the whole segment.",
+    defaultMessage: "Whole segment",
     description: "QA review: the MQM error applies to the whole segment, with no words marked",
-    id: "ay9i4APaar",
+    id: "eD6O6zo790",
   },
   clearSelection: {
     defaultMessage: "Clear",
     description: "QA review: clears the marked words of an MQM error",
     id: "ECceKk3Jns",
-  },
-  selectionOutside: {
-    defaultMessage: "These words are not in the translation.",
-    description: "QA review: the words a reviewer typed are not in the translation",
-    id: "7FSwru2tpt",
   },
   dimension: {
     defaultMessage: "Error type",
@@ -409,15 +403,20 @@ export const qaMqmMessages = defineMessages({
     description: "QA review: placeholder of the comment on a marked MQM error",
     id: "Bw7aqMqP17",
   },
-  addError: {
-    defaultMessage: "Add error",
-    description: "QA review: saves a marked MQM error",
-    id: "EIp91mZ8Ky",
+  marking: {
+    defaultMessage: "Marking",
+    description: "QA review: label before the words a reviewer marked, or Whole segment",
+    id: "ePm2WZMhzV",
   },
-  saveClassification: {
-    defaultMessage: "Save",
-    description: "QA review: saves a changed MQM classification",
-    id: "yfy4xm8uB6",
+  addErrorWithPoints: {
+    defaultMessage: "Add error · {points, plural, =0 {no points} one {−# point} other {−# points}}",
+    description: "QA review: submit button that adds an MQM error, with the points it costs",
+    id: "b+TlDGy121",
+  },
+  saveWithPoints: {
+    defaultMessage: "Save · {points, plural, =0 {no points} one {−# point} other {−# points}}",
+    description: "QA review: submit button that saves a finding's new severity, with its points",
+    id: "tt4UzZXUR3",
   },
   cancel: {
     defaultMessage: "Cancel",

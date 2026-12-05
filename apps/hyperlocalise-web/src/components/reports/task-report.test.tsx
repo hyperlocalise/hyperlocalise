@@ -256,17 +256,22 @@ describe("Task report", () => {
       { error: "feature_unavailable", message: "Reports is not enabled for this workspace" },
     ],
   ])("asks again soon when go-svc %s", async (_, status, body) => {
-    const settings = mocks.bodies.settings;
-    mocks.statuses.settings = status;
-    mocks.bodies.settings = body;
-    renderReport();
-    await waitFor(() => expect(callsTo("settings")).toHaveLength(1));
-    delete mocks.statuses.settings;
-    mocks.bodies.settings = settings;
-    expect(
-      await screen.findByRole("table", { name: "Task match analysis" }, { timeout: 3_000 }),
-    ).toBeInTheDocument();
-    expect(callsTo("settings")).toHaveLength(2);
+    // The retry waits a second (reportsQueries retryDelay); step over it.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const settings = mocks.bodies.settings;
+      mocks.statuses.settings = status;
+      mocks.bodies.settings = body;
+      renderReport();
+      await waitFor(() => expect(callsTo("settings")).toHaveLength(1));
+      delete mocks.statuses.settings;
+      mocks.bodies.settings = settings;
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(await screen.findByRole("table", { name: "Task match analysis" })).toBeInTheDocument();
+      expect(callsTo("settings")).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each(["reports_busy", "report_timed_out"])(

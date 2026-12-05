@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { ReactNode } from "react";
 
@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -204,23 +205,10 @@ export function VisualWorkflowChrome({
             <FormattedMessage {...messages.deleteWorkflow} />
           </Button>
         ) : null}
-        {onStatusChange ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={statusDisabled || isSaving}
-            onClick={() => onStatusChange(true)}
-          >
-            {intl.formatMessage({
-              defaultMessage: "Publish",
-              id: "rUIfR5O8Wi",
-              description: "Publish and activate the current workflow draft",
-            })}
-          </Button>
-        ) : null}
         {onSave ? (
           <ShortcutHintAnchor shortcut="save">
             <Button type="button" size="sm" disabled={saveDisabled || isSaving} onClick={onSave}>
+              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
               {isSaving ? (
                 <FormattedMessage {...messages.saving} />
               ) : (
@@ -233,6 +221,7 @@ export function VisualWorkflowChrome({
             <TooltipTrigger
               render={
                 <Button type="button" size="sm" disabled>
+                  <FloppyDiskIcon />
                   <FormattedMessage {...messages.save} />
                 </Button>
               }

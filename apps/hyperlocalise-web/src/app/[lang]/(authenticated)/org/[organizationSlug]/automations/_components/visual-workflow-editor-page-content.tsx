@@ -39,6 +39,7 @@ import {
   createVisualWorkflowsApi,
   type VisualWorkflowsApi,
 } from "./visual-workflows-api";
+import { useVisualWorkflowResourceNames } from "./visual-workflow-editor/visual-workflow-resource-options";
 import { VisualWorkflowEditor } from "./visual-workflow-editor/visual-workflow-editor";
 import { visualWorkflowEditorMessages } from "./visual-workflow-editor/visual-workflow-editor.messages";
 import { visualWorkflowsPageMessages } from "./visual-workflows-page.messages";
@@ -90,6 +91,7 @@ export function VisualWorkflowEditorPageContent({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const resourceNames = useVisualWorkflowResourceNames(organizationSlug);
   const revision = useRef(workflow.revision);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   // The breadcrumb shows the name as last saved, so a rename appears there once it is saved.
@@ -205,6 +207,43 @@ export function VisualWorkflowEditorPageContent({
     }
   };
 
+  // A live workflow runs its published version, so saving it publishes the changes too.
+  // While it is off, Save keeps a draft and the switch is what makes it live.
+  const handleSave = async (
+    definition: VisualWorkflowV3Definition,
+    nextTestSetup: VisualWorkflowTestSetup,
+  ) => {
+    if (workflow.status !== "active") {
+      saveMutation.mutate(definition, nextTestSetup);
+      return;
+    }
+    setStatusChanging(true);
+    try {
+      try {
+        await persistMutation.mutateAsync({ definition, testSetup: nextTestSetup });
+      } catch {
+        toast.error(<FormattedMessage {...visualWorkflowEditorMessages.saveFailed} />);
+        return;
+      }
+      try {
+        const published = await publishWorkflowVersion(
+          organizationSlug,
+          workflow.id,
+          revision.current,
+        );
+        revision.current = published.revision;
+      } catch (error) {
+        showStatusChangeError(error);
+        return;
+      }
+      void queryClient.invalidateQueries({ queryKey: ["visual-workflows", organizationSlug] });
+      router.refresh();
+      toast.success(<FormattedMessage {...visualWorkflowEditorMessages.saved} />);
+    } finally {
+      setStatusChanging(false);
+    }
+  };
+
   return (
     <div className="-mx-4 -my-4 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8">
       <VisualWorkflowEditor
@@ -212,8 +251,8 @@ export function VisualWorkflowEditorPageContent({
         initialNodes={editorState.nodes}
         initialEdges={editorState.edges}
         initialTestSetup={testSetup}
-        onSave={(definition, nextTestSetup) => saveMutation.mutate(definition, nextTestSetup)}
-        isSaving={saveMutation.isPending}
+        onSave={handleSave}
+        isSaving={saveMutation.isPending || statusChanging}
         savedDefinition={savedDefinition}
         savedTestSetup={savedTestSetup}
         onUnsavedChangesChange={setHasUnsavedChanges}
@@ -222,6 +261,8 @@ export function VisualWorkflowEditorPageContent({
         visualWorkflowsApi={injectedApi}
         assistantEnabled={assistantEnabled}
         projectName={projectName}
+        projectNames={resourceNames.projectNames}
+        memberNames={resourceNames.memberNames}
         workflowStatus={workflow.status}
         onStatusChange={handleStatusChange}
         statusUpdating={saveMutation.isPending || statusChanging}

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations } from "./organizations";
 
@@ -29,6 +29,10 @@ export const workspaceResourceUsageSyncStates = pgTable(
     featureId: text("feature_id").notNull(),
     syncedUsage: integer("synced_usage").notNull().default(0),
     syncSequence: integer("sync_sequence").notNull().default(0),
+    // Delta sent under idempotency key `sync_sequence + 1` by an attempt whose
+    // outcome is unknown (timeout, 5xx). Autumn may have applied it, so the next
+    // sync replays exactly this value under that key before sending more.
+    pendingDelta: integer("pending_delta"),
     status: text("status").notNull().default("pending"),
     lastSyncError: text("last_sync_error"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
@@ -43,6 +47,5 @@ export const workspaceResourceUsageSyncStates = pgTable(
       table.organizationId,
       table.featureId,
     ),
-    index("idx_workspace_resource_usage_sync_states_org").on(table.organizationId),
   ],
 );

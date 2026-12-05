@@ -275,7 +275,7 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 }
 
 func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.canEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -294,6 +294,9 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	targetLocale := trimEditorCat(body.TargetLocale)
 	if sourcePath == "" || targetLocale == "" {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if !actor.canEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	revisionID, err := parseEditorCatUUID(r.PathValue("revisionId"))
 	if err != nil {

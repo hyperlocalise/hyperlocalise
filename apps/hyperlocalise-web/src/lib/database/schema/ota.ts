@@ -92,7 +92,6 @@ export const organizationCdnDestinations = pgTable(
       .$onUpdateFn(() => new Date()),
   },
   (table) => [
-    index("idx_organization_cdn_destinations_org").on(table.organizationId),
     uniqueIndex("organization_cdn_destinations_org_name_key").on(table.organizationId, table.name),
     check(
       "organization_cdn_destinations_name_not_blank_check",
@@ -156,7 +155,6 @@ export const otaDistributions = pgTable(
   },
   (table) => [
     uniqueIndex("ota_distributions_public_hash_key").on(table.publicHash),
-    index("idx_ota_distributions_project_id").on(table.projectId),
     index("idx_ota_distributions_org").on(table.organizationId),
     index("idx_ota_distributions_project_revoked").on(table.projectId, table.revokedAt),
     index("idx_ota_distributions_project_branch").on(table.projectId, table.branchName),

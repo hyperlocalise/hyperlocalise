@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type { LlmProvider } from "@/lib/database/types";
@@ -52,8 +52,13 @@ export async function organizationHasOwnModelKey(organizationId: string): Promis
   return credential !== undefined;
 }
 
+/**
+ * The workspace's most recently saved model key, or, with `provider`, its key for that provider.
+ * Null when there is none.
+ */
 export async function loadLatestOrganizationProviderCredential(
   organizationId: string,
+  options?: { provider?: LlmProvider },
 ): Promise<LoadedOrganizationProviderCredential> {
   const [credential] = await db
     .select({
@@ -66,7 +71,14 @@ export async function loadLatestOrganizationProviderCredential(
       keyVersion: schema.organizationLlmProviderCredentials.keyVersion,
     })
     .from(schema.organizationLlmProviderCredentials)
-    .where(eq(schema.organizationLlmProviderCredentials.organizationId, organizationId))
+    .where(
+      and(
+        eq(schema.organizationLlmProviderCredentials.organizationId, organizationId),
+        options?.provider
+          ? eq(schema.organizationLlmProviderCredentials.provider, options.provider)
+          : undefined,
+      ),
+    )
     .orderBy(desc(schema.organizationLlmProviderCredentials.updatedAt))
     .limit(1);
 

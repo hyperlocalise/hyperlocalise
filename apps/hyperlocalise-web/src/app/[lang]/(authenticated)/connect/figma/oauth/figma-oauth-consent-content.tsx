@@ -12,84 +12,138 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
+import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { CheckIcon } from "@phosphor-icons/react";
 
+import {
+  OauthConsentCard,
+  OauthConsentSelectField,
+} from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
-import { TypographyH1 } from "@/components/ui/typography";
 
 import { figmaOauthConsentMessages } from "./figma-oauth-consent.messages";
 
-type ConsentConnectionOption = {
-  connectionId: string;
-  displayName: string;
-  enabled: boolean;
+export type FigmaConsentWorkspaceOption = {
+  organizationId: string;
   organizationName: string;
   organizationSlug: string | null;
 };
 
+const PERMISSIONS = [
+  figmaOauthConsentMessages.permissionProjects,
+  figmaOauthConsentMessages.permissionUpload,
+  figmaOauthConsentMessages.permissionTranslations,
+];
+
+/** The current workspace first, then by name. */
+function sortWorkspaces(
+  workspaces: FigmaConsentWorkspaceOption[],
+  defaultOrganizationId: string | null,
+) {
+  return [...workspaces].sort((a, b) => {
+    const aCurrent = a.organizationId === defaultOrganizationId ? 0 : 1;
+    const bCurrent = b.organizationId === defaultOrganizationId ? 0 : 1;
+    return aCurrent - bCurrent || a.organizationName.localeCompare(b.organizationName);
+  });
+}
+
+function PermissionList() {
+  return (
+    <div className="rounded-lg border border-border bg-muted/40 p-3 text-left">
+      <p className="text-xs font-medium text-muted-foreground">
+        <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
+      </p>
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {PERMISSIONS.map((message) => (
+          <li key={message.id} className="flex items-start gap-2 text-sm text-foreground">
+            <CheckIcon
+              aria-hidden
+              weight="bold"
+              className="mt-0.5 size-3.5 shrink-0 text-primary"
+            />
+            <FormattedMessage {...message} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted-foreground">
+        <FormattedMessage {...figmaOauthConsentMessages.roleNote} />
+      </p>
+    </div>
+  );
+}
+
 export function FigmaOauthConsentContent({
   hasRequest,
-  connections,
-  defaultOrganizationSlug,
+  workspaces,
+  defaultOrganizationId,
 }: {
   hasRequest: boolean;
-  connections: ConsentConnectionOption[];
-  defaultOrganizationSlug: string | null;
+  workspaces: FigmaConsentWorkspaceOption[];
+  defaultOrganizationId: string | null;
 }) {
   const intl = useIntl();
-  const enabledConnections = connections.filter((connection) => connection.enabled);
-  const integrationsHref = defaultOrganizationSlug
-    ? `/org/${defaultOrganizationSlug}/integrations`
-    : "/auth/select-organization";
+  const workspaceFieldId = useId();
+  const sortedWorkspaces = sortWorkspaces(workspaces, defaultOrganizationId);
+  const [organizationId, setOrganizationId] = useState(sortedWorkspaces[0]?.organizationId ?? "");
+  const only = sortedWorkspaces.length === 1 ? sortedWorkspaces[0] : undefined;
+  const options = sortedWorkspaces.map((workspace) => ({
+    value: workspace.organizationId,
+    label: workspace.organizationName,
+  }));
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-2">
-        <TypographyH1>
-          <FormattedMessage {...figmaOauthConsentMessages.title} />
-        </TypographyH1>
-        <p className="text-sm text-muted-foreground">
-          {hasRequest ? (
+    <OauthConsentCard
+      partnerLogoSrc="/images/figma-logo.svg"
+      partnerLogoAlt={intl.formatMessage(figmaOauthConsentMessages.figmaLogoAlt)}
+      title={<FormattedMessage {...figmaOauthConsentMessages.title} />}
+      description={
+        hasRequest ? (
+          sortedWorkspaces.length > 0 ? (
             <FormattedMessage {...figmaOauthConsentMessages.description} />
-          ) : (
-            <FormattedMessage {...figmaOauthConsentMessages.missingRequest} />
-          )}
+          ) : null
+        ) : (
+          <FormattedMessage {...figmaOauthConsentMessages.missingRequest} />
+        )
+      }
+    >
+      {hasRequest && sortedWorkspaces.length === 0 ? (
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          <FormattedMessage {...figmaOauthConsentMessages.noWorkspaces} />
         </p>
-      </div>
-
-      {hasRequest && enabledConnections.length === 0 ? (
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            <FormattedMessage {...figmaOauthConsentMessages.noConnections} />
-          </p>
-          <Button render={<Link href={integrationsHref} />}>
-            <FormattedMessage {...figmaOauthConsentMessages.openIntegrations} />
-          </Button>
-        </div>
       ) : null}
 
-      {hasRequest && enabledConnections.length > 0 ? (
-        <form method="post" action="/api/oauth/figma/consent" className="flex flex-col gap-4">
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            <FormattedMessage {...figmaOauthConsentMessages.connectionLabel} />
-            <select
-              name="connectionId"
-              required
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-              defaultValue={enabledConnections[0]?.connectionId}
-              aria-label={intl.formatMessage(figmaOauthConsentMessages.connectionLabel)}
+      {hasRequest && sortedWorkspaces.length > 0 ? (
+        <form method="post" action="/api/oauth/figma/consent" className="mt-5 flex flex-col gap-4">
+          {only ? (
+            <div className="flex flex-col gap-2 text-left">
+              <p className="text-sm font-medium text-foreground">
+                <FormattedMessage {...figmaOauthConsentMessages.singleWorkspaceLabel} />
+              </p>
+              <input type="hidden" name="organizationId" value={only.organizationId} />
+              <div className="rounded-lg border border-border bg-background px-3 py-2">
+                <p className="truncate text-sm font-medium">{only.organizationName}</p>
+              </div>
+            </div>
+          ) : (
+            <label
+              htmlFor={workspaceFieldId}
+              className="flex flex-col gap-2 text-left text-sm font-medium text-foreground"
             >
-              {enabledConnections.map((connection) => (
-                <option key={connection.connectionId} value={connection.connectionId}>
-                  {connection.organizationName}
-                  {connection.organizationSlug ? ` (${connection.organizationSlug})` : ""}
-                  {` · ${connection.displayName}`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-2">
+              <FormattedMessage {...figmaOauthConsentMessages.workspaceLabel} />
+              <OauthConsentSelectField
+                fieldId={workspaceFieldId}
+                name="organizationId"
+                value={organizationId}
+                onValueChange={setOrganizationId}
+                options={options}
+              />
+            </label>
+          )}
+
+          <PermissionList />
+
+          <div className="flex flex-wrap justify-center gap-2">
             <Button type="submit">
               <FormattedMessage {...figmaOauthConsentMessages.allow} />
             </Button>
@@ -99,6 +153,6 @@ export function FigmaOauthConsentContent({
           </div>
         </form>
       ) : null}
-    </div>
+    </OauthConsentCard>
   );
 }

@@ -17,8 +17,10 @@ on:
 permissions:
   contents: read
 
+# Labels other than 'run-evals' still start this workflow (the job then skips).
+# Keying the group on the label stops them from cancelling an eval in progress.
 concurrency:
-  group: web-evals-${{ github.ref }}
+  group: web-evals-${{ github.ref }}-${{ github.event.label.name || 'dispatch' }}
   cancel-in-progress: true
 
 env:
@@ -42,7 +44,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
-          node-version: "24.22.3"
+          node-version: "24.23.0"
           working-directory: apps/hyperlocalise-web
           cache: true
           # setup-vp defaults to `vp install` at the repo root, which has no

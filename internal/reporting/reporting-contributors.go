@@ -8,6 +8,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 // Contributors: each person's finished work in a period, by memory match band and by post-edit
@@ -325,6 +327,11 @@ func (api *API) Contributors(r *http.Request, actor Actor) (any, int, error) {
 	unit := q.unit()
 	step := q.choice("step", "", reportingStepOptions...)
 	format := q.format()
+	// person narrows the report to one member, from the Members page's View contributions.
+	person := q.id("person")
+	if person != "" && uuid.Validate(person) != nil {
+		q.fail()
+	}
 	if err := q.err(); err != nil {
 		return nil, 0, err
 	}
@@ -342,6 +349,10 @@ func (api *API) Contributors(r *http.Request, actor Actor) (any, int, error) {
 			step:      step,
 			financial: view.financial,
 		}
+		if person != "" {
+			in.contributorID = person
+		}
+		// Someone without money access sees only their own work, whatever they asked for.
 		if !view.financial {
 			in.contributorID = view.userID
 		}

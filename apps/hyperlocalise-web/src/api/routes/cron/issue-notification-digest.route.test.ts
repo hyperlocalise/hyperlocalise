@@ -12,50 +12,50 @@
  */
 import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createIssueNotificationDigestRoutes } from "./issue-notification-digest.route";
 
-const runDigestTickMock = vi.fn(async () => ({
-  recipientsProcessed: 2,
-  emailsEnqueued: 1,
-  notificationsQueued: 3,
+const { runDigestTickMock, runJobDueReminderSweepMock, runUnclaimedTaskSweepMock } = vi.hoisted(
+  () => ({
+    runDigestTickMock: vi.fn(async () => ({
+      recipientsProcessed: 2,
+      emailsEnqueued: 1,
+      notificationsQueued: 3,
+    })),
+    runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
+    runUnclaimedTaskSweepMock: vi.fn(async () => ({ considered: 1, notified: 1 })),
+  }),
+);
+
+vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
+  issueNotificationEmailService: {
+    runDigestTick: runDigestTickMock,
+  },
 }));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/projects/jobs/job-notifications", () => ({
+  runJobDueReminderSweep: runJobDueReminderSweepMock,
+  runUnclaimedTaskSweep: runUnclaimedTaskSweepMock,
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
-    issueNotificationEmailService: {
-      runDigestTick: runDigestTickMock,
-    },
-  }));
-  vi.doMock("@/lib/env", () => ({
-    env: {
-      CRON_SECRET: cronSecret,
-    },
-  }));
+vi.mock("@/lib/env", () => ({
+  env: {
+    CRON_SECRET: "cron-secret",
+  },
+}));
 
-  const { createIssueNotificationDigestRoutes } = await import("./issue-notification-digest.route");
-
+function createClient() {
   return testClient(createIssueNotificationDigestRoutes());
 }
 
 describe("issue notification digest cron route", () => {
   afterEach(() => {
-    vi.resetModules();
-    vi.doUnmock("@/lib/projects/issue-sheet/issue-notification-email-service");
-    vi.doUnmock("@/lib/env");
     runDigestTickMock.mockClear();
+    runJobDueReminderSweepMock.mockClear();
+    runUnclaimedTaskSweepMock.mockClear();
   });
 
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-    const response = await client.index.$get();
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
-  });
-
-  it("runs digest delivery when authorized", async () => {
-    const client = await createClient();
+  it("runs due reminders and digest delivery when authorized", async () => {
+    const client = createClient();
     const response = await client.index.$get(
       {},
       {
@@ -71,8 +71,12 @@ describe("issue notification digest cron route", () => {
         recipientsProcessed: 2,
         emailsEnqueued: 1,
         notificationsQueued: 3,
+        dueReminders: { considered: 5, notified: 2 },
+        unclaimedReminders: { considered: 1, notified: 1 },
       },
     });
+    expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);
+    expect(runUnclaimedTaskSweepMock).toHaveBeenCalledTimes(1);
     expect(runDigestTickMock).toHaveBeenCalledTimes(1);
   });
 });

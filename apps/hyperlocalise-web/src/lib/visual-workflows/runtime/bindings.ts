@@ -13,6 +13,7 @@
 import type {
   CanonicalVisualWorkflowNode,
   VisualKeyValuePair,
+  VisualTaskAudienceRow,
   WorkflowBinding,
 } from "../schema/types";
 import { getWorkflowInputFields, matchesWorkflowType } from "../catalog/node-contracts";
@@ -135,6 +136,13 @@ export function resolveWorkflowNodeInputs(
   }
   if (node.type === "action.http") {
     resolveUnboundHttpActionTemplates(config, bound, context);
+  }
+  if (node.type === "action.create_task" && Array.isArray(config.assignTo)) {
+    // Each Assign to row may be a template, such as Pick assignee's output.
+    config.assignTo = (config.assignTo as VisualTaskAudienceRow[]).map((row) => ({
+      ...row,
+      value: resolveVisualWorkflowTemplate(row.value, context),
+    }));
   }
   return { ...node, config: config as CanonicalVisualWorkflowNode["config"] };
 }

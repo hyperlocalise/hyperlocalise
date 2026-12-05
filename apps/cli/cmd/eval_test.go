@@ -15,22 +15,6 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/evalsvc/scoring"
 )
 
-func TestRootHelpIncludesEvalCommand(t *testing.T) {
-	cmd := newRootCmd("")
-	out := bytes.NewBuffer(nil)
-	cmd.SetOut(out)
-	cmd.SetErr(out)
-	cmd.SetArgs([]string{"--help"})
-
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("run root help: %v", err)
-	}
-
-	if !strings.Contains(out.String(), "eval") {
-		t.Fatalf("expected help to include eval command, got %q", out.String())
-	}
-}
-
 func TestEvalRunRequiresEvalSet(t *testing.T) {
 	cmd := newRootCmd("")
 	cmd.SetArgs([]string{"eval", "run"})

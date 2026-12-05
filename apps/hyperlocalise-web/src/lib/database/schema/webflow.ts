@@ -66,7 +66,6 @@ export const webflowConnections = pgTable(
       table.siteId,
       table.pipesWorkosUserId,
     ),
-    index("idx_webflow_connections_org").on(table.organizationId),
   ],
 );
 

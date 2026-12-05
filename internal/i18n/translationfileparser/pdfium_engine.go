@@ -6,6 +6,7 @@ import (
 	"io"
 	"sync"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/wasmcache"
 	"github.com/klippa-app/go-pdfium"
 	pdfiumerrors "github.com/klippa-app/go-pdfium/errors"
 	"github.com/klippa-app/go-pdfium/webassembly"
@@ -17,7 +18,7 @@ import (
 const pdfiumMemoryLimitPages = 8192
 
 var (
-	pdfiumCompilationCache = wazero.NewCompilationCache()
+	pdfiumCompilationCache = wasmcache.New()
 	pdfiumPoolOnce         sync.Once
 	pdfiumPool             pdfium.Pool
 	pdfiumPoolErr          error

@@ -15,6 +15,8 @@ export type FigmaDesignSegment = {
   nodeId: string;
   regionIndex: number;
   text: string;
+  context?: string;
+  maxLength?: number;
 };
 
 export type FigmaSessionProject = {
