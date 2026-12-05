@@ -16,7 +16,7 @@ import type { LocalisationAuditCreditDefinition } from "./types";
  * Bump when credits, weights, or scoring rules change so reports scored under
  * different rules are never ranked against each other without a label.
  */
-export const LOCALISATION_AUDIT_METHODOLOGY_VERSION = 2;
+export const LOCALISATION_AUDIT_METHODOLOGY_VERSION = 3;
 
 export const LOCALISATION_AUDIT_CREDITS: LocalisationAuditCreditDefinition[] = [
   {
@@ -109,7 +109,25 @@ export const LOCALISATION_AUDIT_CREDITS: LocalisationAuditCreditDefinition[] = [
     mode: "hybrid",
     weight: 5,
     rubric:
-      "Localized pages should not leave source-language copy in place, except brand names and URLs.",
+      "Localized pages should not leave source-language copy in place. Brand names, URLs, language names in a switcher, and words spelled the same in both languages (e.g. Solutions, Documentation) are not untranslated.",
+  },
+  {
+    id: "translation-coverage",
+    dimension: "linguistic",
+    title: "Translation coverage",
+    mode: "heuristic",
+    weight: 2,
+    rubric:
+      "Every source page that declares alternates should have a version in each language the site publishes.",
+  },
+  {
+    id: "mixed-language",
+    dimension: "linguistic",
+    title: "Mixed language",
+    mode: "heuristic",
+    weight: 2,
+    rubric:
+      "Pages in non-Latin scripts should not carry leftover English sentences next to the translated copy.",
   },
   {
     id: "terminology-consistency",

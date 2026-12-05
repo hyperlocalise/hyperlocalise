@@ -105,6 +105,7 @@ export async function scoreCreditsWithLuna(input: {
         "Only use the provided evidence. Do not invent pages or quotes.",
         "Return one result per credit id. Prefer fewer, concrete findings (max 3 per credit).",
         "High-confidence only when the evidence is explicit.",
+        "Words spelled the same in the source and target language (e.g. Solutions, Documentation, Contact, Services in French), brand and product names, social network names, and language names in a language switcher are not untranslated copy. Do not report them as untranslated or lower a score for them.",
         "Locale-prefixed URLs that share the same path after the locale, including homepages such as /de/ and /es/, are equivalent pages. Do not treat that as dropping the current path.",
         "If the evidence has no dates, numbers, currency, addresses, accessible names, long headings, or component drift, do not invent a finding or lower the score for those credits.",
         "Always include every schema field. Use null for where, evidence, advice, or url when unknown.",
