@@ -13,8 +13,12 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { enqueueJobOpenedActivities } from "@/lib/activity-log/job-automation-events";
 import { schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
+
+import { autoAssignTask } from "./auto-assign-task";
+import { taskStepOfJob } from "./person-task";
 
 /**
  * A post-edit or proofread task can come after another job (`jobs.after_job_id`). Until that job
@@ -65,7 +69,8 @@ const OPEN_WAITING_TASKS_BATCH = 500;
  * Opens every waiting task whose earlier job is now marked done or cancelled. Run once a minute
  * with the job change events, whichever service finished the earlier job; safe to repeat, and a
  * task missed by one run is found by the next. Each opened task records its own status change, so
- * webhooks and Job changed workflows hear that it can start. Returns how many it opened.
+ * webhooks and Job changed workflows hear that it can start, and the activity log records
+ * `job_opened`. Returns how many it opened.
  */
 export async function openWaitingTasks(
   database: DatabaseClient,
@@ -99,7 +104,34 @@ export async function openWaitingTasks(
       ),
       eq(schema.jobs.status, "queued"),
     ),
-    returning: { id: schema.jobs.id },
+    returning: {
+      id: schema.jobs.id,
+      organizationId: schema.jobs.organizationId,
+      projectId: schema.jobs.projectId,
+      kind: schema.jobs.kind,
+      afterJobId: schema.jobs.afterJobId,
+      assigneeType: schema.jobs.assigneeType,
+      inputPayload: schema.jobs.inputPayload,
+      assignmentMode: schema.jobs.assignmentMode,
+      ownerUserId: schema.jobs.ownerUserId,
+    },
   });
+  // Only rows this update opened are logged, so a repeated sweep logs nothing twice.
+  await enqueueJobOpenedActivities(
+    opened.map((task) => ({
+      afterJobId: task.afterJobId!,
+      jobId: task.id,
+      kind: task.kind,
+      organizationId: task.organizationId,
+      projectId: task.projectId,
+      taskStep: taskStepOfJob(task),
+    })),
+  );
+  // An `auto` task is given out when it opens, so the pick reflects who is free now.
+  for (const task of opened) {
+    if (task.assignmentMode === "auto" && !task.ownerUserId) {
+      await autoAssignTask({ organizationId: task.organizationId, jobId: task.id, database });
+    }
+  }
   return opened.length;
 }

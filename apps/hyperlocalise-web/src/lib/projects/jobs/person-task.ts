@@ -36,15 +36,46 @@ export function personTaskStep(job: {
   return job.kind === "translation" && job.workflowTaskStep === "translate" ? "translate" : null;
 }
 
-/** An open proofread or post-edit task waiting on a person. Translate tasks have no Mark done. */
-export function isMarkableProofreadTask(job: {
+/** The step stored in a job's input metadata, or null. */
+export function readWorkflowTaskStep(inputPayload: unknown): string | null {
+  const metadata =
+    inputPayload && typeof inputPayload === "object" && !Array.isArray(inputPayload)
+      ? (inputPayload as Record<string, unknown>).metadata
+      : null;
+  const step =
+    metadata && typeof metadata === "object" && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>).workflowTaskStep
+      : null;
+  return typeof step === "string" ? step : null;
+}
+
+/** The step of a task for people read from its stored row, or null for any other job. */
+export function taskStepOfJob(job: {
+  kind: string;
+  assigneeType?: string | null;
+  inputPayload?: unknown;
+}): VisualTaskStep | null {
+  return personTaskStep({
+    kind: job.kind,
+    assigneeType: job.assigneeType,
+    workflowTaskStep: readWorkflowTaskStep(job.inputPayload),
+  });
+}
+
+/**
+ * An open translate, post-edit or proofread task waiting on a person, which Mark done finishes.
+ * Matches `markTaskDone` (`mark-task-done.ts`).
+ */
+export function isMarkableTask(job: {
   kind: string;
   status: string;
   assigneeType?: string | null;
+  inputPayload?: unknown;
 }): boolean {
-  return (
-    job.kind === "proofread" && job.status === "waiting_for_review" && job.assigneeType !== "agent"
-  );
+  if (job.status !== "waiting_for_review" || job.assigneeType === "agent") {
+    return false;
+  }
+  return taskStepOfJob(job) !== null;
 }
 
 /** A task that comes after another job and has not opened yet (`waiting-task.ts`). */

@@ -2918,6 +2918,133 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "wEo1jzylG4",
     description: "Assign task step option: a person proofreads edited translations",
   },
+  createTaskMode: {
+    defaultMessage: "Who does it",
+    id: "UC10ffBLTG",
+    description:
+      "Select on the assign task step: one named person, the first of a group to claim it, or one of a group picked automatically",
+  },
+  createTaskModeDirect: {
+    defaultMessage: "One person",
+    id: "YPbGgb/Wdr",
+    description: "Assign task option: the task goes to one named assignee",
+  },
+  createTaskModeClaim: {
+    defaultMessage: "First to claim it",
+    id: "UioqQJc/Qf",
+    description:
+      "Assign task option: the task goes to a group of people and teams, and the first of them to claim it does it",
+  },
+  createTaskModeAuto: {
+    defaultMessage: "Assign automatically",
+    id: "dzxThkmGoE",
+    description:
+      "Assign task option: the platform gives the task to one of a group of people and teams when it opens",
+  },
+  createTaskAssignTo: {
+    defaultMessage: "Assign to",
+    id: "XXnBYhp3yZ",
+    description: "Label of the list of people and teams on the assign task step",
+  },
+  createTaskAssignToHint: {
+    defaultMessage:
+      "People and teams this task is for. A row can come from an earlier step, such as Pick assignee.",
+    id: "2I9GBBWcL5",
+    description: "Help text under Assign to on the assign task step",
+  },
+  createTaskRowKind: {
+    defaultMessage: "Type",
+    id: "/fcP4ts5sx",
+    description: "Select on an Assign to row: a person or a team",
+  },
+  createTaskRowPerson: {
+    defaultMessage: "Person",
+    id: "ixyryORAao",
+    description: "Assign to row type, and the label of its person picker",
+  },
+  createTaskRowTeam: {
+    defaultMessage: "Team",
+    id: "1E9pdq0w6M",
+    description: "Assign to row type, and the label of its team picker",
+  },
+  createTaskRowFromStep: {
+    defaultMessage: "From an earlier step",
+    id: "UpOuesxi6u",
+    description:
+      "Assign to row option that takes the person or team from an earlier workflow step, and the label of its text field",
+  },
+  createTaskRemoveRow: {
+    defaultMessage: "Remove row {index}",
+    id: "aKSua5gbBy",
+    description: "Accessible label of the button that removes an Assign to row",
+  },
+  createTaskAddRow: {
+    defaultMessage: "Add person or team",
+    id: "kpVNA9lYXT",
+    description: "Button that adds a row to Assign to on the assign task step",
+  },
+  createTaskAutoStrategy: {
+    defaultMessage: "How to pick",
+    id: "zDbIamgTWH",
+    description: "Select on the assign task step: how the platform picks the person it assigns",
+  },
+  createTaskDifferentReviewer: {
+    defaultMessage: "Different reviewer: never give it to whoever has the task before",
+    id: "iFJHP0YVD2",
+    description:
+      "Checkbox on the assign task step that keeps the owner of the earlier task from getting this one",
+  },
+  createTaskClaimRoles: {
+    defaultMessage: "Only these roles",
+    id: "7d+FYZBrtO",
+    description: "Role picker that narrows who can claim a task on the assign task step",
+  },
+  createTaskClaimAnyRole: {
+    defaultMessage: "Any role",
+    id: "7HvgfxwU6I",
+    description: "Placeholder in the role picker on the assign task step when no role is chosen",
+  },
+  createTaskExcludeHint: {
+    defaultMessage: "People never given this task, for example whoever edited it before review.",
+    id: "mwEHtisz4J",
+    description: "Help text for the leave-out field on the assign task step",
+  },
+  createTaskClaimWithin: {
+    defaultMessage: "Tell me if unclaimed after (hours)",
+    id: "hbt1rzAtdo",
+    description:
+      "Number of hours after which the workflow's creator is told nobody claimed the task",
+  },
+  createTaskClaimWithinHint: {
+    defaultMessage: "You are also told when an unclaimed task is due within a day.",
+    id: "dclejqU3aF",
+    description: "Help text for the unclaimed reminder field on the assign task step",
+  },
+  createTaskRoleAdmin: {
+    defaultMessage: "Admin",
+    id: "JrO/WQ0S+1",
+    description: "Workspace role name in the assign task role picker",
+  },
+  createTaskRoleLocalizationManager: {
+    defaultMessage: "Localization manager",
+    id: "cuYhlIMqZF",
+    description: "Workspace role name in the assign task role picker",
+  },
+  createTaskRoleDeveloper: {
+    defaultMessage: "Developer",
+    id: "HKTZw91/aR",
+    description: "Workspace role name in the assign task role picker",
+  },
+  createTaskRoleReviewer: {
+    defaultMessage: "Reviewer",
+    id: "5i74xWBPzd",
+    description: "Workspace role name in the assign task role picker",
+  },
+  createTaskRoleTranslator: {
+    defaultMessage: "Translator",
+    id: "7HdMbJhYHy",
+    description: "Workspace role name in the assign task role picker",
+  },
   createTaskAssignee: {
     defaultMessage: "Assignee",
     id: "qlnfAQRHov",
@@ -3039,6 +3166,17 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "When the work is due, usually from an earlier step.",
     id: "KS8MsRJBMT",
     description: "Help text under the pick assignee due date input",
+  },
+  pickAssigneeExclude: {
+    defaultMessage: "Leave out",
+    id: "10TyBR58OA",
+    description: "Label of the pick assignee input listing people who are never picked",
+  },
+  pickAssigneeExcludeHint: {
+    defaultMessage:
+      "People this step never picks, usually an earlier step's assignee, so one person does not review their own work.",
+    id: "C+CHLWK1AO",
+    description: "Help text under the pick assignee input listing people who are never picked",
   },
   pickAssigneeRuleNamePlaceholder: {
     defaultMessage: "French reviewers",

@@ -41,6 +41,15 @@ function withPersonChoices(definition: VisualWorkflowV3Definition): VisualWorkfl
       if (node.config.kind === "action.pick_assignee") {
         return { ...node, config: { ...node.config, fallbackAssigneeIds: ["user_mock"] } };
       }
+      if (node.config.kind === "action.create_task" && node.config.assignTo) {
+        return {
+          ...node,
+          config: {
+            ...node.config,
+            assignTo: node.config.assignTo.map((row) => ({ ...row, value: "team_mock" })),
+          },
+        };
+      }
       return node;
     }),
   };
@@ -91,9 +100,9 @@ const PERSON_CHOICES: Record<VisualWorkflowTemplateId, string[]> = {
   ],
   "mtpe-on-upload": ["pick_assignee.rules", "notify_slack.channelId"],
   "tep-on-upload": [
-    "pick_assignee.rules",
-    "pick_assignee_2.rules",
-    "pick_assignee_3.rules",
+    "create_task.assignTo",
+    "create_task_2.assignTo",
+    "create_task_3.assignTo",
     "notify_slack.channelId",
   ],
   "review-done-qa": ["notify_slack.channelId", "notify_slack_2.channelId"],
@@ -223,6 +232,8 @@ describe("visual workflow templates", () => {
       step: "proofread",
       afterJobId: "job_edit",
       dueInHours: 72,
+      assignmentMode: "claim",
+      differentReviewer: true,
     });
   });
 

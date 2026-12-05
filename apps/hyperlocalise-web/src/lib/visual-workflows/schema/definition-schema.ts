@@ -473,6 +473,27 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     dueAt: visualDueAtSchema,
     afterJobId: z.string().trim().max(256).optional(),
     dueInHours: visualDueInHoursSchema.optional(),
+    assignmentMode: z.enum(["direct", "claim", "auto"]).optional(),
+    assignTo: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(64),
+          kind: z.enum(["user", "team"]),
+          value: z.string().trim().max(1024),
+          roles: z.array(z.string().trim().min(1).max(64)).max(8).optional(),
+        }),
+      )
+      .max(50)
+      .optional(),
+    autoStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
+    differentReviewer: z.boolean().optional(),
+    excludeAssigneeIds: z.string().trim().max(1024).optional(),
+    claimWithinHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 30)
+      .optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -570,6 +591,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     dueAt: z.string().trim().max(256),
     rules: z.array(visualAssignmentRuleSchema).max(50),
     fallbackAssigneeIds: visualMemberIdsSchema,
+    excludeAssigneeIds: z.string().trim().max(1024).optional(),
     strategy: z.enum(["first", "round_robin", "least_busy"]),
     peopleSource: z.enum(["workspace", "crowdin"]).optional(),
     crowdinProjectId: visualCrowdinIdSchema.optional(),

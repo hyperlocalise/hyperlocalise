@@ -19,6 +19,7 @@ import {
   CheckCircleIcon,
   CircleHalfIcon,
   ClockCounterClockwiseIcon,
+  HandGrabbingIcon,
   WarningCircleIcon,
   type IconProps,
 } from "@phosphor-icons/react";
@@ -645,8 +646,81 @@ function TabLabel({
   );
 }
 
+/** Unclaimed tasks the person may claim. Each opens the task's page, where Claim is. */
+function AvailableJobsCard({
+  context,
+  jobs,
+}: {
+  context: Omit<RowContext, "intent" | "tab">;
+  jobs: JobRow[];
+}) {
+  const intl = useIntl();
+  return (
+    <section
+      className="rounded-xl border border-purple-200 bg-card dark:border-purple-900"
+      aria-label={intl.formatMessage(messages.availableTitle)}
+    >
+      <header className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
+        <HandGrabbingIcon className="size-4 text-purple-800 dark:text-purple-300" aria-hidden />
+        <TypographyP size="small" weight="medium" tone="content">
+          <FormattedMessage {...messages.availableTitle} />
+        </TypographyP>
+        <Badge variant="secondary" className="rounded-full px-1.5 tabular-nums">
+          {jobs.length}
+        </Badge>
+        <span className="ms-auto text-xs text-muted-foreground">
+          <FormattedMessage {...messages.availableDescription} />
+        </span>
+      </header>
+      <ul className="divide-y divide-border/60">
+        {jobs.map((job) => {
+          const detailHref = context.buildDetailHref(
+            context.organizationSlug,
+            job.projectId,
+            job.id,
+          );
+          const due = jobDueDate(job);
+          return (
+            <li key={job.id} className="flex items-center gap-3 px-4 py-2.5">
+              <div className="min-w-0 flex-1">
+                {detailHref
+                  ? context.renderJobLink({
+                      href: detailHref,
+                      kind: "title",
+                      children: myJobTitle(job, intl),
+                    })
+                  : myJobTitle(job, intl)}
+                <p className="truncate text-xs text-muted-foreground">
+                  {[
+                    jobSubtitle(job, intl),
+                    due
+                      ? intl.formatMessage(messages.availableDue, {
+                          when: formatRelativeTime(due, context.now),
+                        })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              {detailHref
+                ? context.renderJobLink({
+                    href: detailHref,
+                    kind: "details",
+                    children: intl.formatMessage(messages.availableAction),
+                  })
+                : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function MyJobsView({
   assignedJobs,
+  availableJobs = [],
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   createdJobs,
   hasFilters,
@@ -665,6 +739,8 @@ export function MyJobsView({
 }: {
   /** Jobs assigned to you, from Hyperlocalise and the connected TMS together. */
   assignedJobs: JobRow[];
+  /** Unclaimed tasks you may claim. */
+  availableJobs?: JobRow[];
   buildJobDetailHref?: typeof buildJobDetailHref;
   createdJobs: JobRow[];
   hasFilters: boolean;
@@ -712,9 +788,13 @@ export function MyJobsView({
     />
   );
 
+  const availableCard =
+    availableJobs.length > 0 ? <AvailableJobsCard context={shared} jobs={availableJobs} /> : null;
+
   if (!showCreatedTab) {
     return (
       <div className="space-y-3">
+        {availableCard}
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...jobsPageViewMessages.sectionAssignedToMe} />
         </TypographyP>
@@ -724,41 +804,44 @@ export function MyJobsView({
   }
 
   return (
-    <Tabs
-      value={activeTab}
-      onValueChange={(value) => {
-        const next = value as MyJobsTab;
-        setLocalTab(next);
-        onTabChange?.(next);
-      }}
-      className="gap-4"
-    >
-      <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsAriaLabel)}>
-        <TabsTrigger value="assigned">
-          <TabLabel
-            label={intl.formatMessage(jobsPageViewMessages.sectionAssignedToMe)}
-            activeCount={countActiveJobs(assignedJobs, now)}
-            needsAttention={countAttentionJobs(assignedJobs, "assigned", now) > 0}
+    <div className="space-y-4">
+      {availableCard}
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          const next = value as MyJobsTab;
+          setLocalTab(next);
+          onTabChange?.(next);
+        }}
+        className="gap-4"
+      >
+        <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsAriaLabel)}>
+          <TabsTrigger value="assigned">
+            <TabLabel
+              label={intl.formatMessage(jobsPageViewMessages.sectionAssignedToMe)}
+              activeCount={countActiveJobs(assignedJobs, now)}
+              needsAttention={countAttentionJobs(assignedJobs, "assigned", now) > 0}
+            />
+          </TabsTrigger>
+          <TabsTrigger value="created">
+            <TabLabel
+              label={intl.formatMessage(jobsPageViewMessages.sectionCreatedByMe)}
+              activeCount={countActiveJobs(createdJobs, now)}
+              needsAttention={countAttentionJobs(createdJobs, "created", now) > 0}
+            />
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="assigned">{assignedPanel}</TabsContent>
+        <TabsContent value="created">
+          <MyJobsTabPanel
+            {...shared}
+            tab="created"
+            jobs={createdJobs}
+            isLoading={isCreatedLoading}
+            error={nativeError}
           />
-        </TabsTrigger>
-        <TabsTrigger value="created">
-          <TabLabel
-            label={intl.formatMessage(jobsPageViewMessages.sectionCreatedByMe)}
-            activeCount={countActiveJobs(createdJobs, now)}
-            needsAttention={countAttentionJobs(createdJobs, "created", now) > 0}
-          />
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="assigned">{assignedPanel}</TabsContent>
-      <TabsContent value="created">
-        <MyJobsTabPanel
-          {...shared}
-          tab="created"
-          jobs={createdJobs}
-          isLoading={isCreatedLoading}
-          error={nativeError}
-        />
-      </TabsContent>
-    </Tabs>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

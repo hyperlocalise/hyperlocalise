@@ -126,6 +126,8 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/jobs/{jobId}/report", s.jobReport)
 	mux.HandleFunc("/v1/jobs/{jobId}/complete", s.jobComplete)
 	mux.HandleFunc("/v1/jobs/{jobId}/cancel", s.jobCancel)
+	mux.HandleFunc("/v1/jobs/{jobId}/claim", s.jobClaim)
+	mux.HandleFunc("/v1/jobs/{jobId}/release", s.jobRelease)
 	mux.HandleFunc("/v1/projects/{projectId}/source-files", s.projectSourceFiles)
 	mux.HandleFunc("/v1/projects/{projectId}/source-files/{fileId}", s.projectSourceFile)
 	mux.HandleFunc("/v1/projects/{projectId}/content-sync", s.projectContentSyncRoute)

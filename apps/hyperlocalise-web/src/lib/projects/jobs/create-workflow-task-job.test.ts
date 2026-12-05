@@ -25,14 +25,17 @@ import { createWorkflowTaskJob } from "./create-workflow-task-job";
 
 const mocks = vi.hoisted(() => ({
   startTaskAnalysis: vi.fn(async () => undefined),
-  enqueueJobCreatedActivity: vi.fn(async () => undefined),
+  enqueueJobCreatedActivity: vi.fn(async (_input: Record<string, unknown>) => undefined),
+  enqueueJobUpdatedActivity: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/reporting/task-analysis-start", () => ({
   startTaskAnalysis: mocks.startTaskAnalysis,
 }));
-vi.mock("@/lib/activity-log/job-automation-events", () => ({
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
   enqueueJobCreatedActivity: mocks.enqueueJobCreatedActivity,
+  enqueueJobUpdatedActivity: mocks.enqueueJobUpdatedActivity,
 }));
 
 const projectFixture = createProjectTestFixture();
@@ -174,6 +177,93 @@ describe("createWorkflowTaskJob", () => {
       const refused = await create("proofread", afterJobId);
       expect(isErr(refused) && refused.error.code).toBe("after_job_not_found");
     }
+  });
+
+  it("gives an open task to its audience automatically, and logs how it is given out", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const file = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "locales/messages.json" },
+    });
+    const reviewer = await projectFixture.createLocalWorkosIdentity(
+      projectFixture.createWorkosIdentityForOrganization(identity.organization, "reviewer"),
+    );
+
+    const result = await createWorkflowTaskJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceFileId: file.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      step: "proofread",
+      audience: {
+        mode: "auto",
+        strategy: "first",
+        entries: [{ kind: "user", workosUserId: reviewer.user.workosUserId, roles: ["reviewer"] }],
+        excludeWorkosUserIds: [],
+      },
+    });
+
+    expect(isOk(result) && result.value.ownerUserId).toBe(reviewer.user.id);
+    expect(mocks.enqueueJobCreatedActivity).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        assignment: { mode: "auto", people: 1, teams: 0, roles: ["reviewer"] },
+      }),
+    );
+    expect(mocks.enqueueJobUpdatedActivity).toHaveBeenCalledWith(
+      expect.objectContaining({ actorKind: "system", changedFields: ["owner"], strategy: "first" }),
+    );
+  });
+
+  it("refuses a different-reviewer task for whoever owns the task before", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const file = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "locales/messages.json" },
+    });
+    const editor = await projectFixture.createLocalWorkosIdentity(
+      projectFixture.createWorkosIdentityForOrganization(identity.organization, "reviewer"),
+    );
+    const task = {
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceFileId: file.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      assigneeWorkosUserId: editor.user.workosUserId,
+    };
+    const edit = await createWorkflowTaskJob({ ...task, step: "edit" });
+    if (!isOk(edit)) throw new Error("edit task not created");
+
+    const refused = await createWorkflowTaskJob({
+      ...task,
+      step: "proofread",
+      afterJobId: edit.value.jobId,
+      differentReviewer: true,
+    });
+    expect(isErr(refused) && refused.error.code).toBe("assignee_same_as_previous_review");
+
+    const unassigned = await createWorkflowTaskJob({
+      ...task,
+      assigneeWorkosUserId: undefined,
+      step: "proofread",
+      afterJobId: edit.value.jobId,
+      differentReviewer: true,
+    });
+    if (!isOk(unassigned)) throw new Error("proofread task not created");
+    const [stored] = await db
+      .select({ excludeAfterJobOwner: schema.jobs.excludeAfterJobOwner })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, unassigned.value.jobId));
+    expect(stored).toEqual({ excludeAfterJobOwner: true });
   });
 
   it("creates a task while 50 AI jobs are open, and the tasks leave room for AI jobs", async () => {

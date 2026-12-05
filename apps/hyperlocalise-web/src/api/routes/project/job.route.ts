@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, notExists, or } from "drizzle-orm";
+import { and, eq, notExists, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -30,6 +30,7 @@ import { validationErrorResponse } from "@/api/errors";
 import {
   badRequestResponse,
   conflictResponse,
+  forbiddenResponse,
   internalErrorResponse,
   notFoundResponse,
   serviceUnavailableResponse,
@@ -68,6 +69,8 @@ import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import {
   enqueueJobDeletedActivity,
   enqueueJobUpdatedActivity,
+  taskAssignmentSummary,
+  enqueueTaskClaimActivity,
   jobUpdatedFields,
 } from "@/lib/activity-log/job-automation-events";
 import {
@@ -75,6 +78,7 @@ import {
   OrganizationJobBudgetExceededError,
 } from "@/lib/security/organization-operation-budget";
 import { getOrganizationJobById } from "@/lib/projects/jobs/organization-job-query-service";
+import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { mergeNativeFileTranslationJobMetadata } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { enrichJobWithSourceFileDisplay } from "@/lib/projects/jobs/enrich-jobs-with-source-file-names";
 import type {
@@ -127,6 +131,7 @@ import {
   jobParamsSchema,
   jobProjectParamsSchema,
   updateJobBodySchema,
+  updateTaskAudienceBodySchema,
   workspaceJobParamsSchema,
   type BulkJobActionOutcome,
 } from "./job.schema";
@@ -134,9 +139,17 @@ import { deleteNativeJobs } from "@/lib/projects/jobs/delete-native-jobs";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
 import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
+import { autoAssignTask, releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
 import { refuseVendorOwnerUnlessFileTask } from "@/lib/projects/jobs/job-owner";
 import { ownedFileTaskWhere } from "@/lib/projects/jobs/task-access";
 import { handOutTeamTask } from "@/lib/projects/jobs/team-task";
+import {
+  claimTask,
+  replaceTaskAudience,
+  setTaskAudience,
+  validateTaskAudience,
+  type TaskAudienceEntryInput,
+} from "@/lib/projects/jobs/task-audience";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -162,7 +175,11 @@ const jobSelect = {
   projectId: schema.jobs.projectId,
   createdByUserId: schema.jobs.createdByUserId,
   ownerUserId: schema.jobs.ownerUserId,
-  ownerTeamId: schema.jobs.ownerTeamId,
+  // The vendor team the task was given to: the first vendor team in its audience.
+  ownerTeamId: sql<string | null>`(select vte.team_id from ${schema.jobAudienceEntries} vte
+    join ${schema.teams} vt on vt.id = vte.team_id
+    where vte.job_id = ${schema.jobs.id} and vt.is_vendor
+    order by vte.position, vte.created_at limit 1)`,
   assigneeType: schema.jobs.assigneeType,
   kind: schema.jobs.kind,
   type: schema.translationJobDetails.type,
@@ -270,6 +287,19 @@ const validateProjectParams = validator("param", (value, c) => {
     return projectNotFoundResponse(c);
   }
 
+  return parsed.data;
+});
+
+const validateTaskAudienceBody = validator("json", (value, c) => {
+  const parsed = updateTaskAudienceBodySchema.safeParse(value);
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_task_audience",
+      "Invalid task audience payload",
+      parsed.error.issues,
+    );
+  }
   return parsed.data;
 });
 
@@ -504,6 +534,39 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         }
       }
 
+      if ((payload.assignment || payload.claimWithinHours) && !payload.assignees) {
+        return badRequestResponse(
+          c,
+          "invalid_job_assignees",
+          "Name the assignees to give the task to",
+        );
+      }
+      if (payload.assignees && payload.ownerWorkosUserId) {
+        return badRequestResponse(
+          c,
+          "invalid_job_assignees",
+          "Give the task an owner or assignees, not both",
+        );
+      }
+      let audience: TaskAudienceEntryInput[] | null = null;
+      if (payload.assignees) {
+        if (!(jobKind === "proofread" && payload.type === "file")) {
+          return badRequestResponse(
+            c,
+            "invalid_job_assignees",
+            "Only a post-edit or proofread task on a file can be given to several people",
+          );
+        }
+        const validated = await validateTaskAudience({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          entries: payload.assignees,
+        });
+        if (isErr(validated)) {
+          return badRequestResponse(c, validated.error.code, validated.error.message);
+        }
+        audience = validated.value;
+      }
+
       let ownerUserId: string | null = null;
       if (payload.ownerWorkosUserId) {
         const [owner] = await db
@@ -648,9 +711,27 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               inputPayload: enrichedInputPayload,
               dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
               afterJobId: payload.afterJobId ?? null,
+              ...(audience
+                ? {
+                    assignmentMode: payload.assignment?.mode ?? "claim",
+                    autoStrategy:
+                      payload.assignment?.mode === "auto"
+                        ? (payload.assignment.strategy ?? "least_busy")
+                        : null,
+                    claimWithinHours: payload.claimWithinHours ?? null,
+                  }
+                : {}),
+              excludeAfterJobOwner: Boolean(payload.differentReviewer && payload.afterJobId),
             },
             returning: "all",
           });
+          if (audience) {
+            await replaceTaskAudience(tx, {
+              organizationId: c.var.auth.organization.localOrganizationId,
+              jobId,
+              entries: audience,
+            });
+          }
 
           const [details] = await tx
             .insert(schema.translationJobDetails)
@@ -723,7 +804,16 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         organizationId: job.organizationId,
         projectId: job.projectId,
         status: job.status,
+        taskStep: taskStepOfJob(job),
+        assignment: audience
+          ? taskAssignmentSummary({ mode: payload.assignment?.mode ?? "claim", entries: audience })
+          : null,
       });
+
+      // An `auto` task made open is given out now; a waiting one when it opens.
+      if (audience && payload.assignment?.mode === "auto" && job.status === "waiting_for_review") {
+        await autoAssignTask({ organizationId: job.organizationId, jobId: job.id });
+      }
 
       // A proofread task runs no agent, so Reports records its strings now, in the background:
       // a file's strings, or the strings a task made of chosen strings was given.
@@ -1621,6 +1711,7 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
             case "assignee_not_assignable":
             case "vendor_owner_not_allowed":
             case "team_not_assignable":
+            case "assignee_not_in_task_audience":
             case "project_required":
               return badRequestResponse(c, result.error.code, result.error.message);
             default:
@@ -1763,6 +1854,138 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
           );
         },
       )
+      .post("/:jobId/claim", validateWorkspaceJobParams, async (c) => {
+        // Open to vendors (`vendor-access.ts`): anyone eligible in a task's audience may claim it
+        // (`task-audience.ts`), whatever team its project is in.
+        if (!isJobMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const params = c.req.valid("param");
+        const organizationId = c.var.auth.organization.localOrganizationId;
+        const userId = c.var.auth.user.localUserId;
+        const result = await claimTask({ organizationId, jobId: params.jobId, userId });
+        if (isErr(result)) {
+          switch (result.error.code) {
+            case "job_not_found":
+              return notFoundResponse(c, "job_not_found", "Job not found");
+            case "job_action_unavailable":
+              return conflictResponse(c, "job_action_unavailable", "This task cannot be claimed");
+            case "task_already_claimed":
+              return conflictResponse(c, "task_already_claimed", "Someone else claimed this task");
+            case "not_in_task_audience":
+              return forbiddenResponse(
+                c,
+                "not_in_task_audience",
+                "You are not one of the people this task was given to",
+              );
+            default:
+              return assertNever(result.error);
+          }
+        }
+        await enqueueTaskClaimActivity({
+          action: "claimed",
+          actorCredentialId: null,
+          actorKind: "user",
+          actorUserId: userId,
+          jobId: result.value.id,
+          kind: result.value.kind,
+          organizationId,
+          projectId: result.value.projectId,
+          taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+        });
+        return c.json({ job: { id: result.value.id, ownerUserId: result.value.ownerUserId } }, 200);
+      })
+      .post("/:jobId/release", validateWorkspaceJobParams, async (c) => {
+        // Open to vendors: only the owner gives a task back to its audience.
+        if (!isJobMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const params = c.req.valid("param");
+        const organizationId = c.var.auth.organization.localOrganizationId;
+        const userId = c.var.auth.user.localUserId;
+        const result = await releaseTaskAndReassign({
+          organizationId,
+          jobId: params.jobId,
+          userId,
+        });
+        if (isErr(result)) {
+          switch (result.error.code) {
+            case "job_not_found":
+              return notFoundResponse(c, "job_not_found", "Job not found");
+            case "job_action_unavailable":
+              return conflictResponse(c, "job_action_unavailable", "This task cannot be released");
+            default:
+              return assertNever(result.error);
+          }
+        }
+        await enqueueTaskClaimActivity({
+          action: "released",
+          actorCredentialId: null,
+          actorKind: "user",
+          actorUserId: userId,
+          jobId: result.value.id,
+          kind: result.value.kind,
+          organizationId,
+          projectId: result.value.projectId,
+          taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+        });
+        return c.json(
+          { job: { id: result.value.id, ownerUserId: result.value.nextOwnerUserId } },
+          200,
+        );
+      })
+      .put("/:jobId/audience", validateWorkspaceJobParams, validateTaskAudienceBody, async (c) => {
+        if (!isJobMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const organizationId = c.var.auth.organization.localOrganizationId;
+        const result = await setTaskAudience({
+          organizationId,
+          jobId: params.jobId,
+          accessWhere: await buildAccessibleJobsWhere(c.var.auth),
+          mode: body.mode,
+          strategy: body.strategy,
+          entries: body.assignees,
+          claimWithinHours: body.claimWithinHours,
+          actorUserId: c.var.auth.user.localUserId,
+        });
+        if (isErr(result)) {
+          switch (result.error.code) {
+            case "job_not_found":
+              return notFoundResponse(c, "job_not_found", "Job not found");
+            case "job_action_unavailable":
+              return conflictResponse(
+                c,
+                "job_action_unavailable",
+                "Only an open or waiting task for people can be given to several people",
+              );
+            case "invalid_task_audience":
+              return badRequestResponse(c, result.error.code, result.error.message);
+            default:
+              return assertNever(result.error);
+          }
+        }
+        await enqueueJobUpdatedActivity({
+          actorCredentialId: null,
+          actorKind: "user",
+          actorUserId: c.var.auth.user.localUserId,
+          changedFields: ["audience"],
+          jobId: result.value.id,
+          kind: result.value.kind,
+          organizationId,
+          projectId: result.value.projectId,
+          taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+          assignment: taskAssignmentSummary({ mode: body.mode, entries: result.value.entries }),
+        });
+        let ownerUserId = result.value.ownerUserId;
+        if (body.mode === "auto" && !ownerUserId) {
+          const outcome = await autoAssignTask({ organizationId, jobId: result.value.id });
+          if (outcome.kind === "assigned") ownerUserId = outcome.ownerUserId;
+        }
+        return c.json({ job: { id: result.value.id, ownerUserId } }, 200);
+      })
       .post(
         "/:jobId/mark-done",
         validateWorkspaceJobParams,

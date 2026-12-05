@@ -12,18 +12,26 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { isMarkableProofreadTask, isWaitingTask, personTaskStep } from "./person-task";
+import { isMarkableTask, isWaitingTask, personTaskStep } from "./person-task";
 
 describe("person-task", () => {
-  it("marks open proofread and post-edit tasks, not translation, agent or finished ones", () => {
+  it("marks open translate, post-edit and proofread tasks, not AI, agent or finished ones", () => {
     const open = { kind: "proofread", status: "waiting_for_review" };
-    expect(isMarkableProofreadTask({ ...open, assigneeType: "user" })).toBe(true);
-    expect(isMarkableProofreadTask(open)).toBe(true);
-    expect(isMarkableProofreadTask({ ...open, assigneeType: "agent" })).toBe(false);
-    expect(isMarkableProofreadTask({ ...open, status: "queued" })).toBe(false);
-    expect(isMarkableProofreadTask({ ...open, kind: "translation", assigneeType: "user" })).toBe(
-      false,
-    );
+    expect(isMarkableTask({ ...open, assigneeType: "user" })).toBe(true);
+    expect(isMarkableTask(open)).toBe(true);
+    expect(isMarkableTask({ ...open, assigneeType: "agent" })).toBe(false);
+    expect(isMarkableTask({ ...open, status: "queued" })).toBe(false);
+    const translate = {
+      kind: "translation",
+      status: "waiting_for_review",
+      assigneeType: "user",
+      inputPayload: { metadata: { workflowTaskStep: "translate" } },
+    };
+    expect(isMarkableTask(translate)).toBe(true);
+    expect(isMarkableTask({ ...translate, status: "running" })).toBe(false);
+    expect(isMarkableTask({ ...translate, assigneeType: "agent" })).toBe(false);
+    // An AI translation job stores no step.
+    expect(isMarkableTask({ ...translate, inputPayload: { metadata: {} } })).toBe(false);
   });
 
   it("names the step of a task for people", () => {

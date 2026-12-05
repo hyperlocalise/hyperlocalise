@@ -13,6 +13,27 @@
 import { defineMessages } from "react-intl";
 
 export const myJobsViewMessages = defineMessages({
+  availableTitle: {
+    defaultMessage: "Available to claim",
+    id: "TDnJD6OhnM",
+    description:
+      "Heading of the My jobs list of tasks given to a group the reader is in that nobody has claimed",
+  },
+  availableDescription: {
+    defaultMessage: "The first to claim a task does it",
+    id: "+4GLyNJBqW",
+    description: "Short explanation next to the Available to claim heading on My jobs",
+  },
+  availableAction: {
+    defaultMessage: "View and claim",
+    id: "nB9r8OZp9Q",
+    description: "Link on an unclaimed task in My jobs to its page, where the reader can claim it",
+  },
+  availableDue: {
+    defaultMessage: "Due {when}",
+    id: "Zrj9hczEa3",
+    description: "Due date of an unclaimed task in My jobs, for example 'Due in 2 days'",
+  },
   tabsAriaLabel: {
     defaultMessage: "My jobs lists",
     id: "F6V26YfJpm",

@@ -374,13 +374,18 @@ func (f teamTaskFixture) join(t *testing.T, teamID, userID, role string) {
 	require.NoError(t, err)
 }
 
-// giveToTeam gives the task to the team, held by owner or by no one.
+// giveToTeam gives the task to the team, first to claim it, held by owner or by no one.
 func (f teamTaskFixture) giveToTeam(t *testing.T, jobID, teamID string, owner *string) {
 	t.Helper()
 	_, err := f.scope.Pool.Exec(t.Context(), `
-        update jobs set owner_team_id = $2, owner_user_id = $3,
-            assignee_type = case when $3::uuid is null then null else 'user'::job_assignee_type end
-        where id = $1`, jobID, teamID, owner)
+        update jobs set assignment_mode = 'claim', owner_user_id = $2,
+            assignee_type = case when $2::uuid is null then null else 'user'::job_assignee_type end
+        where id = $1`, jobID, owner)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(t.Context(), `
+        insert into job_audience_entries (organization_id, job_id, position, kind, team_id)
+        select organization_id, id, 0, 'team', $2::uuid from jobs
+        where id = $1 and not exists (select 1 from job_audience_entries where job_id = $1 and team_id = $2::uuid)`, jobID, teamID)
 	require.NoError(t, err)
 }
 
@@ -452,11 +457,15 @@ func TestVendorTeamManagerSeesTheTeamsTasks(t *testing.T) {
 		f.giveToTeam(t, f.task, f.teamID, nil)
 	})
 
-	t.Run("a member of the team sees none of it", func(t *testing.T) {
+	t.Run("a member of the team may claim the team's open task, but not hand tasks out", func(t *testing.T) {
 		_, err := f.scope.Pool.Exec(t.Context(), `update team_memberships set role='member' where team_id=$1 and user_id=$2`, f.teamID, f.scope.UserID)
 		require.NoError(t, err)
 		require.Empty(t, f.jobList("?relationship=assigned"))
-		require.Equal(t, http.StatusNotFound, f.jobDetailCode(f.task))
+		// The team is the task's audience, so they see it among their Available tasks and on its page.
+		require.Contains(t, f.jobList("?relationship=available&limit=100"), f.task)
+		require.Equal(t, http.StatusOK, f.jobDetailCode(f.task))
+		// A task handed to someone else in the team stays hidden.
+		require.Equal(t, http.StatusNotFound, f.jobDetailCode(handedOut))
 		code, _ := f.ownerEmails(t, f.task)
 		require.Equal(t, http.StatusNotFound, code)
 	})

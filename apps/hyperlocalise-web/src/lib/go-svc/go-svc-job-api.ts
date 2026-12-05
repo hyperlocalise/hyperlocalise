@@ -21,7 +21,7 @@ export type GoSvcJobListQuery = {
   status?: string;
   open?: boolean;
   triage?: boolean;
-  relationship?: "assigned" | "created";
+  relationship?: "assigned" | "created" | "available";
   limit?: number;
 };
 

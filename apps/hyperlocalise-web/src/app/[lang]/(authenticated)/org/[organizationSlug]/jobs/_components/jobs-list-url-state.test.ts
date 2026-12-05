@@ -45,7 +45,7 @@ describe("jobs-list-url-state", () => {
       status: "failed",
     });
 
-    expect(cleared).toEqual({ search: "", status: "all" });
+    expect(cleared).toEqual({ search: "", status: "all", availableOnly: false });
     expect(buildJobsListHref("/org/acme/jobs", cleared)).toBe("/org/acme/jobs");
   });
 

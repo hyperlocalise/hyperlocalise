@@ -23,17 +23,21 @@ export type MyJobsTab = (typeof MY_JOBS_TABS)[number];
 
 /** Not `tab`, which project pages already use for their own sections. */
 const MY_JOBS_TAB_PARAM = "list";
+const AVAILABLE_PARAM = "available";
 
 export type JobsListUrlState = {
   search: string;
   status: JobsListStatusFilter;
   /** My Jobs only: the open tab. Unset means the page picks one. */
   tab?: MyJobsTab;
+  /** Only tasks nobody has yet that the reader may claim (`task-audience.ts`). */
+  availableOnly?: boolean;
 };
 
 export type JobsListFilterChip =
   | { key: "search"; value: string }
-  | { key: "status"; value: Exclude<JobsListStatusFilter, "all"> };
+  | { key: "status"; value: Exclude<JobsListStatusFilter, "all"> }
+  | { key: "available"; value: true };
 
 const DEFAULT_STATE: JobsListUrlState = {
   search: "",
@@ -55,6 +59,7 @@ export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsLi
     search: searchParams.get("search")?.trim() ?? "",
     status: isJobsListStatusFilter(status) ? status : "all",
     ...(isMyJobsTab(tab) ? { tab } : {}),
+    ...(searchParams.get(AVAILABLE_PARAM) === "1" ? { availableOnly: true } : {}),
   };
 }
 
@@ -79,6 +84,11 @@ export function buildJobsListSearchParams(
   } else {
     params.delete(MY_JOBS_TAB_PARAM);
   }
+  if (state.availableOnly) {
+    params.set(AVAILABLE_PARAM, "1");
+  } else {
+    params.delete(AVAILABLE_PARAM);
+  }
   return params;
 }
 
@@ -96,6 +106,7 @@ export function clearJobsListFilters(state: JobsListUrlState): JobsListUrlState 
     ...state,
     search: "",
     status: "all",
+    availableOnly: false,
   };
 }
 
@@ -106,6 +117,9 @@ export function getActiveJobsFilterChips(state: JobsListUrlState): JobsListFilte
   }
   if (state.status !== "all") {
     chips.push({ key: "status", value: state.status });
+  }
+  if (state.availableOnly) {
+    chips.push({ key: "available", value: true });
   }
   return chips;
 }

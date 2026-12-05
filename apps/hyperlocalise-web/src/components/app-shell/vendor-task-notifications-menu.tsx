@@ -53,6 +53,10 @@ function typeMessage(type: string): MessageDescriptor | null {
       return messages.assigned;
     case "job_ready_for_review":
       return messages.readyForReview;
+    case "job_opened":
+      return messages.opened;
+    case "job_available":
+      return messages.available;
     case "job_due_soon":
       return messages.dueSoon;
     case "job_overdue":
@@ -63,7 +67,7 @@ function typeMessage(type: string): MessageDescriptor | null {
 }
 
 /**
- * Task updates for a vendor, who has no Inbox: tasks given to them, ready for review, due soon
+ * Task updates for a vendor, who has no Inbox: tasks given to them, opened, ready for review, due soon
  * or overdue. Each opens the task's page.
  */
 export function VendorTaskNotificationsMenu({ organizationSlug }: { organizationSlug: string }) {

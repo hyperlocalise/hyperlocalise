@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -20,6 +21,7 @@ var (
 	errJobOwnerNotFound    = errors.New("job owner is not a workspace member")
 	errJobOwnerUnassigable = errors.New("job owner cannot access the project")
 	errJobOwnerVendor      = errors.New("a vendor can own only a post-edit or proofread task on a file")
+	errJobOwnerNotAudience = errors.New("job owner is not one of the people the task was given to")
 )
 
 var (
@@ -65,6 +67,27 @@ type job struct {
 	Step *string `json:"step"`
 	// After is the job this task comes after; while that job is unfinished the task is queued.
 	After *string `json:"after"`
+	// Assignees are the people and teams a task was given to, empty for a task for one person.
+	Assignees []jobAssignee `json:"assignees"`
+	// Assignment says how a task with assignees is given out; null for a task for one person.
+	Assignment *jobAssignmentRule `json:"assignment"`
+	// Claimed is true once someone owns the task.
+	Claimed bool `json:"claimed"`
+}
+
+// jobAssignee is a person (by email) or a team a task was given to, as the create body names them.
+type jobAssignee struct {
+	Email  *string  `json:"email,omitempty"`
+	TeamID *string  `json:"teamId,omitempty"`
+	Roles  []string `json:"roles,omitempty"`
+}
+
+// jobAssignmentRule is how a task with assignees is given out: the first to claim it, or one of
+// them picked when it opens.
+type jobAssignmentRule struct {
+	Mode             string  `json:"mode"`
+	Strategy         *string `json:"strategy,omitempty"`
+	ClaimWithinHours *int    `json:"claimWithinHours,omitempty"`
 }
 
 type jobFilters struct {
@@ -99,7 +122,20 @@ const jobColumns = `
 	j.due_at, ou.email,
 	j.input_payload->>'sourceFileId', sf.source_path, sf.branch_name,
 	j.input_payload->>'sourceLocale', j.input_payload->'targetLocales',
-	` + jobTaskStepSQL + `, j.after_job_id`
+	` + jobTaskStepSQL + `, j.after_job_id,
+	` + jobAssigneesSQL + `, j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours`
+
+// jobAssigneesSQL is a task's audience (aliased j) as the public API names it: people by email,
+// teams by id, in the order they were given.
+const jobAssigneesSQL = `COALESCE((
+		SELECT jsonb_agg(jsonb_strip_nulls(CASE WHEN tae.kind = 'user'
+			THEN jsonb_build_object('email', tau.email, 'roles', to_jsonb(tae.roles))
+			ELSE jsonb_build_object('teamId', tae.team_id::text, 'roles', to_jsonb(tae.roles)) END)
+			ORDER BY tae.position, tae.created_at)
+		FROM job_audience_entries tae
+		LEFT JOIN users tau ON tau.id = tae.user_id
+		WHERE tae.job_id = j.id
+	), '[]'::jsonb)`
 
 // jobTaskStepSQL is a job's step as a task for people, as the web app's personTaskStep names it
 // (post-edit as post_edit): null for an agent's job and for one mirrored from a provider. go-svc's
@@ -120,12 +156,27 @@ func scanJob(row rowScanner) (job, error) {
 	var outcomeKind *string
 	var outcomePayload, targetLocales []byte
 	var sourceFileID, sourcePath, sourceBranch *string
+	var assignees []byte
+	var assignmentMode string
+	var assignment jobAssignmentRule
 	err := row.Scan(&item.ID, &item.ProjectID, &item.Kind, &item.Type, &item.Status, &outcomeKind,
 		&outcomePayload, &item.LastError, &item.CreatedAt, &item.UpdatedAt, &item.CompletedAt,
 		&item.Title, &item.Description, &item.DueAt, &item.OwnerEmail,
 		&sourceFileID, &sourcePath, &sourceBranch, &item.SourceLocale, &targetLocales,
-		&item.Step, &item.After)
+		&item.Step, &item.After,
+		&assignees, &assignmentMode, &assignment.Strategy, &assignment.ClaimWithinHours)
 	if err == nil {
+		item.Assignees = []jobAssignee{}
+		if len(assignees) > 0 {
+			if decodeErr := json.Unmarshal(assignees, &item.Assignees); decodeErr != nil {
+				return job{}, fmt.Errorf("decode job assignees: %w", decodeErr)
+			}
+		}
+		if assignmentMode != "direct" {
+			assignment.Mode = assignmentMode
+			item.Assignment = &assignment
+		}
+		item.Claimed = item.OwnerEmail != nil
 		item.OutputFiles = jobOutputFiles(item.Type, outcomeKind, outcomePayload)
 		item.SourceFile = jobSourceFileOf(sourceFileID, sourcePath, sourceBranch)
 		item.TargetLocales = jobTargetLocales(targetLocales)
@@ -276,14 +327,15 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 	var before jobAssignment
 	var beforeDetails jobDetails
 	var fileTask bool
+	var assignmentMode string
 	err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, x.job_id IS NOT NULL,
-			`+jobFileTaskSQL+`,
+			`+jobFileTaskSQL+`, j.assignment_mode::text,
 			j.owner_user_id::text, j.assignee_type::text,
 			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description'
 		FROM jobs j
 		LEFT JOIN external_job_details x ON x.job_id = j.id
 		WHERE `+jobAccessPredicate+` AND j.id = $3
-		FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&projectID, &kind, &external, &fileTask, &before.OwnerUserID, &before.AssigneeType,
+		FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&projectID, &kind, &external, &fileTask, &assignmentMode, &before.OwnerUserID, &before.AssigneeType,
 		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return job{}, errJobNotFound
@@ -303,16 +355,30 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 		set.add("due_at = ?", patch.DueAt.Value)
 	}
 	if patch.OwnerEmail.Set {
-		// Choosing anyone but the task's current owner takes it from the vendor team it was given
-		// to, as updateNativeJob does in the web app.
+		// A task given to people and teams, a vendor team's included, keeps them: taken off its
+		// owner it goes back to be claimed, as updateNativeJob does in the web app.
 		if patch.OwnerEmail.Value == nil {
-			set.conditions = append(set.conditions, "owner_team_id = NULL", "owner_user_id = NULL", "assignee_type = NULL")
+			set.conditions = append(set.conditions, "owner_user_id = NULL", "assignee_type = NULL")
+			// Taking an `auto` task off its owner leaves it to be claimed, as in the web app.
+			if assignmentMode == "auto" {
+				set.conditions = append(set.conditions, "assignment_mode = 'claim'")
+			}
 		} else {
 			ownerID, err := assignableJobOwner(ctx, tx, actor, *projectID, *patch.OwnerEmail.Value, fileTask)
 			if err != nil {
 				return job{}, err
 			}
-			set.add("owner_team_id = CASE WHEN owner_user_id = ?::uuid THEN owner_team_id END", ownerID)
+			// A task given to people and teams goes only to one of them (updateNativeJob).
+			if assignmentMode != "direct" {
+				var eligible bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM jobs j WHERE j.id = $1 AND `+
+					taskaudience.EligibleOwnerSQL(2)+`)`, jobID, ownerID).Scan(&eligible); err != nil {
+					return job{}, fmt.Errorf("check task audience: %w", err)
+				}
+				if !eligible {
+					return job{}, errJobOwnerNotAudience
+				}
+			}
 			set.add("owner_user_id = ?::uuid", ownerID)
 			set.conditions = append(set.conditions, "assignee_type = 'user'")
 		}

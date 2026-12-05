@@ -43,8 +43,12 @@ import { projectIdSchema } from "@/lib/projects/identity/project-id";
 import { listAssignableIssueMembers } from "@/lib/projects/issue-sheet/issue-sheet-assignee";
 import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
+import { releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
+import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import { claimTask } from "@/lib/projects/jobs/task-audience";
 import {
   enqueueJobUpdatedActivity,
+  enqueueTaskClaimActivity,
   jobUpdatedFields,
 } from "@/lib/activity-log/job-automation-events";
 import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
@@ -270,6 +274,7 @@ const jobSummarySelect = {
   status: schema.jobs.status,
   inputPayload: schema.jobs.inputPayload,
   assigneeType: schema.jobs.assigneeType,
+  assignmentMode: schema.jobs.assignmentMode,
   ownerUserId: schema.jobs.ownerUserId,
   ownerEmail: schema.users.email,
   ownerFirstName: schema.users.firstName,
@@ -325,6 +330,8 @@ function toMcpJobSummary(row: JobSummaryRow, now: Date) {
     type: row.type ?? null,
     status: row.status,
     assigneeType: row.assigneeType ?? null,
+    // direct: one owner; claim: the first of its assignees to claim it; auto: given to one of them.
+    assignmentMode: row.assignmentMode,
     owner,
     provider: row.externalProviderKind ?? null,
     externalUrl: row.externalUrl ?? null,
@@ -530,6 +537,84 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       }
 
       return mcpToolJson({ id: result.value.id, status: "cancelled" });
+    },
+  );
+
+  server.registerTool(
+    "claim_task",
+    {
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+      description:
+        "Claim a task given to several people and teams (assignmentMode claim) for yourself. Fails with task_already_claimed when someone else has it, or not_in_task_audience when you are not one of its assignees.",
+      inputSchema: mcpCancelJobInputSchema,
+    },
+    async ({ jobId }) => {
+      if (!isJobMutationAllowed(apiAuth.membership.role)) {
+        return mcpToolError("forbidden", "Insufficient permissions to claim tasks");
+      }
+      const userId = apiAuth.user.localUserId;
+      const result = await claimTask({ organizationId, jobId, userId });
+      if (isErr(result)) {
+        const messages = {
+          job_not_found: "Job not found",
+          job_action_unavailable: "This task cannot be claimed",
+          task_already_claimed: "Someone else claimed this task",
+          not_in_task_audience: "You are not one of the people this task was given to",
+        } as const;
+        return mcpToolError(result.error.code, messages[result.error.code]);
+      }
+      await enqueueTaskClaimActivity({
+        ...mcpActivityActor(userId),
+        action: "claimed",
+        jobId: result.value.id,
+        kind: result.value.kind,
+        organizationId,
+        projectId: result.value.projectId,
+        taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+      });
+      return mcpToolJson({ id: result.value.id, claimed: true });
+    },
+  );
+
+  server.registerTool(
+    "release_task",
+    {
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+      description:
+        "Give back a task you claimed or were given automatically, so its other assignees can take it. An automatically assigned task goes to someone else in its audience.",
+      inputSchema: mcpCancelJobInputSchema,
+    },
+    async ({ jobId }) => {
+      if (!isJobMutationAllowed(apiAuth.membership.role)) {
+        return mcpToolError("forbidden", "Insufficient permissions to release tasks");
+      }
+      const userId = apiAuth.user.localUserId;
+      const result = await releaseTaskAndReassign({ organizationId, jobId, userId });
+      if (isErr(result)) {
+        return result.error.code === "job_not_found"
+          ? mcpToolError("job_not_found", "Job not found")
+          : mcpToolError("job_action_unavailable", "This task cannot be released");
+      }
+      await enqueueTaskClaimActivity({
+        ...mcpActivityActor(userId),
+        action: "released",
+        jobId: result.value.id,
+        kind: result.value.kind,
+        organizationId,
+        projectId: result.value.projectId,
+        taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+      });
+      return mcpToolJson({ id: result.value.id, claimed: result.value.nextOwnerUserId !== null });
     },
   );
 

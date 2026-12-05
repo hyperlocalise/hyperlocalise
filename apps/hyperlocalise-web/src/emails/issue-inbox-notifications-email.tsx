@@ -99,6 +99,12 @@ export function actionVerb(type: IssueNotificationType): string {
       return "assigned you the task";
     case "job_ready_for_review":
       return "sent you the task for review";
+    case "job_opened":
+      return "is open:";
+    case "job_available":
+      return "can be claimed:";
+    case "job_unclaimed":
+      return "is still unclaimed:";
     case "job_due_soon":
       return "is due soon:";
     case "job_overdue":
@@ -116,6 +122,9 @@ function isJobNotification(item: EmailNotificationItem): boolean {
   return (
     item.type === "job_assigned" ||
     item.type === "job_ready_for_review" ||
+    item.type === "job_opened" ||
+    item.type === "job_available" ||
+    item.type === "job_unclaimed" ||
     item.type === "job_due_soon" ||
     item.type === "job_overdue"
   );
@@ -131,6 +140,12 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "You have a new task.";
     case "job_ready_for_review":
       return "A task is ready for your review.";
+    case "job_opened":
+      return "The task before this one is done. You can start now.";
+    case "job_available":
+      return "You can claim this task. The first to claim it does it.";
+    case "job_unclaimed":
+      return "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.";
     case "job_due_soon":
       return "This task is due within a day.";
     case "job_overdue":

@@ -118,6 +118,7 @@ describe("markTaskDone", () => {
       organizationId: input.organizationId,
       projectId: task.projectId,
       status: "succeeded",
+      taskStep: "proofread",
     });
   });
 
@@ -131,9 +132,33 @@ describe("markTaskDone", () => {
     expect((await readStatus(task.id)).status).toBe("succeeded");
   });
 
+  it("finishes a translate task a person holds, so a task waiting on it can open", async () => {
+    const { task, input } = await createTask({
+      kind: "translation",
+      assigneeType: "user",
+      inputPayload: { metadata: { workflowTaskStep: "translate" } },
+    });
+
+    expect(isOk(await markTaskDone(input))).toBe(true);
+    expect((await readStatus(task.id)).status).toBe("succeeded");
+    expect(mocks.enqueueJobCompletedActivity).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: task.id, kind: "translation", taskStep: "translate" }),
+    );
+  });
+
   it.each<[string, Partial<typeof schema.jobs.$inferInsert>, boolean?]>([
     ["an agent's job", { kind: "translation", assigneeType: "agent" }],
-    ["a translation task for people", { kind: "translation", assigneeType: "user" }],
+    // An AI translation job stores no step.
+    ["a translation job with no step", { kind: "translation", assigneeType: "user" }],
+    [
+      "a translate task still running",
+      {
+        kind: "translation",
+        status: "running",
+        assigneeType: "user",
+        inputPayload: { metadata: { workflowTaskStep: "translate" } },
+      },
+    ],
     ["an AI review", { kind: "review" }],
     ["a task already cancelled", { status: "cancelled" }],
     ["a task still queued", { status: "queued" }],

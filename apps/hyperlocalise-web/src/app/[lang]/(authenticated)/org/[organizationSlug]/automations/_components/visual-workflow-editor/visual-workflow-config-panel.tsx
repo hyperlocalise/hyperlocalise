@@ -95,6 +95,7 @@ import type {
   VisualAssignmentRule,
   VisualAssigneeSource,
   VisualAssignmentStrategy,
+  VisualTaskAudienceRow,
   VisualArrayTransformOperation,
   VisualCatalogType,
   VisualComparisonOperand,
@@ -3403,29 +3404,112 @@ export function VisualWorkflowConfigPanel({
               }}
             />
             <SelectField
-              id="vw-create-task-assignee"
-              label={intl.formatMessage(messages.createTaskAssignee)}
-              value={config.assigneeWorkosUserId || UNASSIGNED_VALUE}
+              id="vw-create-task-mode"
+              label={intl.formatMessage(messages.createTaskMode)}
+              value={config.assignmentMode ?? "direct"}
               items={[
-                {
-                  value: UNASSIGNED_VALUE,
-                  label: intl.formatMessage(messages.createTaskUnassigned),
-                },
-                ...resources.members.map((member) => ({
-                  value: member.workosUserId,
-                  label: member.label,
-                })),
+                { value: "direct", label: intl.formatMessage(messages.createTaskModeDirect) },
+                { value: "claim", label: intl.formatMessage(messages.createTaskModeClaim) },
+                { value: "auto", label: intl.formatMessage(messages.createTaskModeAuto) },
               ]}
               onValueChange={(value) => {
-                if (!value) {
+                if (value !== "direct" && value !== "claim" && value !== "auto") {
                   return;
                 }
-                onChangeConfig({
-                  ...config,
-                  assigneeWorkosUserId: value === UNASSIGNED_VALUE ? "" : value,
-                });
+                onChangeConfig({ ...config, assignmentMode: value });
               }}
             />
+            {config.assignmentMode === "claim" || config.assignmentMode === "auto" ? (
+              <>
+                <TaskAudienceRowsField
+                  rows={config.assignTo ?? []}
+                  members={resources.members}
+                  teams={resources.taskTeams}
+                  onChange={(assignTo) => onChangeConfig({ ...config, assignTo })}
+                />
+                {config.assignmentMode === "auto" ? (
+                  <SelectField
+                    id="vw-create-task-auto-strategy"
+                    label={intl.formatMessage(messages.createTaskAutoStrategy)}
+                    description={intl.formatMessage(
+                      (
+                        STRATEGY_CHOICES.find(
+                          (choice) => choice.value === (config.autoStrategy ?? "least_busy"),
+                        ) ?? STRATEGY_CHOICES[0]!
+                      ).description,
+                    )}
+                    value={config.autoStrategy ?? "least_busy"}
+                    items={STRATEGY_CHOICES.map((choice) => ({
+                      value: choice.value,
+                      label: intl.formatMessage(choice.label),
+                    }))}
+                    onValueChange={(value) => {
+                      const choice = STRATEGY_CHOICES.find((entry) => entry.value === value);
+                      if (choice) onChangeConfig({ ...config, autoStrategy: choice.value });
+                    }}
+                  />
+                ) : null}
+                <TextField
+                  id="vw-create-task-exclude"
+                  label={intl.formatMessage(messages.pickAssigneeExclude)}
+                  description={intl.formatMessage(messages.createTaskExcludeHint)}
+                  value={config.excludeAssigneeIds ?? ""}
+                  {...connectedInputProps("excludeAssigneeIds")}
+                  onChange={(value) => onChangeConfig({ ...config, excludeAssigneeIds: value })}
+                  placeholder="{{ nodes.pick_assignee.assigneeId }}"
+                />
+                <NumberField
+                  id="vw-create-task-claim-within"
+                  label={intl.formatMessage(messages.createTaskClaimWithin)}
+                  description={intl.formatMessage(messages.createTaskClaimWithinHint)}
+                  value={config.claimWithinHours}
+                  onChange={(value) => {
+                    const hours = Number.parseInt(value, 10);
+                    onChangeConfig({
+                      ...config,
+                      claimWithinHours:
+                        Number.isFinite(hours) && hours > 0 ? Math.min(hours, 24 * 30) : undefined,
+                    });
+                  }}
+                />
+              </>
+            ) : null}
+            {config.step !== "translate" ? (
+              <CheckboxField
+                id="vw-create-task-different-reviewer"
+                label={intl.formatMessage(messages.createTaskDifferentReviewer)}
+                checked={config.differentReviewer === true}
+                onCheckedChange={(checked) =>
+                  onChangeConfig({ ...config, differentReviewer: checked || undefined })
+                }
+              />
+            ) : null}
+            {config.assignmentMode === "claim" || config.assignmentMode === "auto" ? null : (
+              <SelectField
+                id="vw-create-task-assignee"
+                label={intl.formatMessage(messages.createTaskAssignee)}
+                value={config.assigneeWorkosUserId || UNASSIGNED_VALUE}
+                items={[
+                  {
+                    value: UNASSIGNED_VALUE,
+                    label: intl.formatMessage(messages.createTaskUnassigned),
+                  },
+                  ...resources.members.map((member) => ({
+                    value: member.workosUserId,
+                    label: member.label,
+                  })),
+                ]}
+                onValueChange={(value) => {
+                  if (!value) {
+                    return;
+                  }
+                  onChangeConfig({
+                    ...config,
+                    assigneeWorkosUserId: value === UNASSIGNED_VALUE ? "" : value,
+                  });
+                }}
+              />
+            )}
             <TextField
               id="vw-create-task-title"
               label={intl.formatMessage(messages.createTaskTitle)}
@@ -4181,6 +4265,7 @@ function PickAssigneeFields({
   const localeInput = connectedInputProps("locale");
   const sizeInput = connectedInputProps("size");
   const dueAtInput = connectedInputProps("dueAt");
+  const excludeInput = connectedInputProps("excludeAssigneeIds");
   /** Where a setting's value comes from: a wire, template text naming a step, or the value itself. */
   const describeWorkDetail = (
     input: { port?: BoundPort },
@@ -4423,6 +4508,15 @@ function PickAssigneeFields({
               placeholder="2026-05-01T17:00:00Z"
             />
           ) : null}
+          <TextField
+            id="vw-pick-assignee-exclude"
+            label={intl.formatMessage(messages.pickAssigneeExclude)}
+            description={intl.formatMessage(messages.pickAssigneeExcludeHint)}
+            value={config.excludeAssigneeIds ?? ""}
+            {...excludeInput}
+            onChange={(value) => onChangeConfig({ ...config, excludeAssigneeIds: value })}
+            placeholder="{{ nodes.pick_assignee.assigneeId }}"
+          />
         </CollapsibleContent>
       </Collapsible>
     </>
@@ -4969,11 +5063,168 @@ function CrowdinUserIdsField({
   );
 }
 
+const TASK_AUDIENCE_ROLES = [
+  "admin",
+  "localization_manager",
+  "developer",
+  "reviewer",
+  "translator",
+] as const;
+
+const taskAudienceRoleMessages = {
+  admin: messages.createTaskRoleAdmin,
+  localization_manager: messages.createTaskRoleLocalizationManager,
+  developer: messages.createTaskRoleDeveloper,
+  reviewer: messages.createTaskRoleReviewer,
+  translator: messages.createTaskRoleTranslator,
+} as const;
+
+/** The value of a row's picker that turns the row into a template from an earlier step. */
+const FROM_EARLIER_STEP = "__from_earlier_step__";
+
+/**
+ * Assign to on Assign task: people and teams, each picked or taken from an earlier step, and each
+ * narrowed to some workspace roles.
+ */
+function TaskAudienceRowsField({
+  rows,
+  members,
+  teams,
+  onChange,
+}: {
+  rows: readonly VisualTaskAudienceRow[];
+  members: readonly VisualWorkflowMemberOption[];
+  teams: readonly { id: string; label: string }[];
+  onChange: (rows: VisualTaskAudienceRow[]) => void;
+}) {
+  const intl = useIntl();
+  // Rows typed as a template stay text fields even while the template is still empty.
+  const [templateRowIds, setTemplateRowIds] = useState<ReadonlySet<string>>(
+    () => new Set(rows.filter((row) => row.value.includes("{{")).map((row) => row.id)),
+  );
+  const update = (index: number, patch: Partial<VisualTaskAudienceRow>) =>
+    onChange(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+
+  return (
+    <div className="grid gap-2">
+      <Label>
+        <FormattedMessage {...messages.createTaskAssignTo} />
+      </Label>
+      <p className="text-xs text-muted-foreground">
+        <FormattedMessage {...messages.createTaskAssignToHint} />
+      </p>
+      {rows.map((row, index) => {
+        const options =
+          row.kind === "user"
+            ? members.map((member) => ({ value: member.workosUserId, label: member.label }))
+            : teams.map((team) => ({ value: team.id, label: team.label }));
+        const asTemplate = templateRowIds.has(row.id);
+        return (
+          <div key={row.id} className="grid gap-2 rounded-md border p-2">
+            <div className="flex items-end gap-2">
+              <div className="w-28 shrink-0">
+                <SelectField
+                  id={`vw-create-task-row-kind-${row.id}`}
+                  label={intl.formatMessage(messages.createTaskRowKind)}
+                  value={row.kind}
+                  items={[
+                    { value: "user", label: intl.formatMessage(messages.createTaskRowPerson) },
+                    { value: "team", label: intl.formatMessage(messages.createTaskRowTeam) },
+                  ]}
+                  onValueChange={(kind) => {
+                    if (kind === "user" || kind === "team") update(index, { kind, value: "" });
+                  }}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                {asTemplate ? (
+                  <TextField
+                    id={`vw-create-task-row-value-${row.id}`}
+                    label={intl.formatMessage(messages.createTaskRowFromStep)}
+                    value={row.value}
+                    onChange={(value) => update(index, { value })}
+                    placeholder="{{ nodes.pick_assignee.assigneeId }}"
+                  />
+                ) : (
+                  <SelectField
+                    id={`vw-create-task-row-value-${row.id}`}
+                    label={intl.formatMessage(
+                      row.kind === "user"
+                        ? messages.createTaskRowPerson
+                        : messages.createTaskRowTeam,
+                    )}
+                    value={row.value}
+                    items={[
+                      ...options,
+                      // Someone who has since left stays visible, so the list is not silently cut.
+                      ...(row.value && !options.some((option) => option.value === row.value)
+                        ? [{ value: row.value, label: row.value }]
+                        : []),
+                      {
+                        value: FROM_EARLIER_STEP,
+                        label: intl.formatMessage(messages.createTaskRowFromStep),
+                      },
+                    ]}
+                    onValueChange={(value) => {
+                      if (!value) return;
+                      if (value === FROM_EARLIER_STEP) {
+                        setTemplateRowIds((current) => new Set(current).add(row.id));
+                        update(index, { value: "" });
+                        return;
+                      }
+                      update(index, { value });
+                    }}
+                  />
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={intl.formatMessage(messages.createTaskRemoveRow, {
+                  index: index + 1,
+                })}
+                onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
+              >
+                <TrashIcon className="size-4" />
+              </Button>
+            </div>
+            <MemberPickerField
+              id={`vw-create-task-row-roles-${row.id}`}
+              label={intl.formatMessage(messages.createTaskClaimRoles)}
+              placeholder={intl.formatMessage(messages.createTaskClaimAnyRole)}
+              emptyText={intl.formatMessage(messages.createTaskClaimAnyRole)}
+              members={TASK_AUDIENCE_ROLES.map((role) => ({
+                workosUserId: role,
+                label: intl.formatMessage(taskAudienceRoleMessages[role]),
+              }))}
+              value={row.roles ?? []}
+              onChange={(roles) => update(index, { roles: roles.length > 0 ? roles : undefined })}
+            />
+          </div>
+        );
+      })}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={rows.length >= 50}
+        onClick={() => onChange([...rows, { id: crypto.randomUUID(), kind: "team", value: "" }])}
+      >
+        <PlusIcon className="size-4" />
+        <FormattedMessage {...messages.createTaskAddRow} />
+      </Button>
+    </div>
+  );
+}
+
 /** Picks workspace members, keeping people who have since left so the list is not silently cut. */
 function MemberPickerField({
   id,
   label,
   description,
+  placeholder,
+  emptyText,
   members,
   value,
   onChange,
@@ -4981,6 +5232,9 @@ function MemberPickerField({
   id: string;
   label: string;
   description?: string;
+  /** Overrides "Search people", for a picker of other things (teams, roles). */
+  placeholder?: string;
+  emptyText?: string;
   members: readonly VisualWorkflowMemberOption[];
   value: readonly string[];
   onChange: (ids: string[]) => void;
@@ -5016,13 +5270,15 @@ function MemberPickerField({
           <ComboboxChipsInput
             placeholder={
               selected.length === 0
-                ? intl.formatMessage(messages.pickAssigneeSearchPeople)
+                ? (placeholder ?? intl.formatMessage(messages.pickAssigneeSearchPeople))
                 : undefined
             }
           />
         </ComboboxChips>
         <ComboboxContent>
-          <ComboboxEmpty>{intl.formatMessage(messages.pickAssigneeNoPeople)}</ComboboxEmpty>
+          <ComboboxEmpty>
+            {emptyText ?? intl.formatMessage(messages.pickAssigneeNoPeople)}
+          </ComboboxEmpty>
           <ComboboxList>
             {(member: VisualWorkflowMemberOption) => (
               <ComboboxItem key={member.workosUserId} value={member}>

@@ -119,38 +119,40 @@ func TestJobStoreDatabase(t *testing.T) {
 	require.Len(t, f.activities(t, "job_updated"), 3)
 }
 
-// A task given to a vendor team leaves the team when someone else is chosen, and stays the
-// team's when the person who already has it is named.
+// A task given to a vendor team has the team as its audience: only someone in the team can be
+// named its owner, and taking it off its owner leaves it with the team to claim.
 func TestJobOwnerAndVendorTeam(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
 	jobID := "job_" + uuid.NewString()
-	f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload)
-		VALUES ($1, $2, $3, 'proofread', 'waiting_for_review', '{}'::jsonb)`, jobID, f.actor.OrganizationID, f.project)
+	f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload, assignment_mode)
+		VALUES ($1, $2, $3, 'proofread', 'waiting_for_review', '{"sourceFileId":"file_1"}'::jsonb, 'claim')`,
+		jobID, f.actor.OrganizationID, f.project)
 	var teamID, email string
 	require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO teams (organization_id, slug, name, is_vendor)
 		VALUES ($1, $2, 'Agency', true) RETURNING id`, f.actor.OrganizationID, "agency-"+uuid.NewString()).Scan(&teamID))
+	f.exec(t, `INSERT INTO job_audience_entries (organization_id, job_id, position, kind, team_id)
+		VALUES ($1, $2, 0, 'team', $3)`, f.actor.OrganizationID, jobID, teamID)
 	require.NoError(t, f.pool.QueryRow(ctx, `SELECT email FROM users WHERE id = $1`, f.actor.UserID).Scan(&email))
-	team := func() *string {
-		var id *string
-		require.NoError(t, f.pool.QueryRow(ctx, `SELECT owner_team_id::text FROM jobs WHERE id = $1`, jobID).Scan(&id))
-		return id
-	}
-	setOwner := func(value *string) {
+	setOwner := func(value *string) error {
 		_, err := f.store.updateJob(ctx, f.actor, jobID, jobPatch{OwnerEmail: optionalString{Set: true, Value: value}})
-		require.NoError(t, err)
+		return err
 	}
 
-	f.exec(t, `UPDATE jobs SET owner_team_id = $2 WHERE id = $1`, jobID, teamID)
-	setOwner(&email)
-	require.Nil(t, team(), "a person chosen takes the task from the team")
+	require.ErrorIs(t, setOwner(&email), errJobOwnerNotAudience, "someone outside the team")
 
-	f.exec(t, `UPDATE jobs SET owner_team_id = $2 WHERE id = $1`, jobID, teamID)
-	setOwner(&email)
-	require.Equal(t, teamID, *team(), "naming the current owner changes nothing")
+	f.exec(t, `INSERT INTO team_memberships (team_id, user_id) VALUES ($1, $2)`, teamID, f.actor.UserID)
+	require.NoError(t, setOwner(&email))
+	read, err := f.store.getJob(ctx, f.actor, jobID)
+	require.NoError(t, err)
+	require.True(t, read.Claimed)
+	require.Equal(t, []jobAssignee{{TeamID: &teamID}}, read.Assignees)
 
-	setOwner(nil)
-	require.Nil(t, team(), "no one takes the task from the team")
+	require.NoError(t, setOwner(nil))
+	read, err = f.store.getJob(ctx, f.actor, jobID)
+	require.NoError(t, err)
+	require.False(t, read.Claimed)
+	require.Equal(t, "claim", read.Assignment.Mode, "the team keeps the task to claim")
 }
 
 func TestJobStoreSourceFile(t *testing.T) {

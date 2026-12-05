@@ -18,7 +18,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Popover,
   PopoverContent,
@@ -51,6 +53,9 @@ function formatJobsFilterChipLabel(
   intl: ReturnType<typeof useIntl>,
   chip: JobsListFilterChip,
 ): string {
+  if (chip.key === "available") {
+    return intl.formatMessage(messages.availableToMe);
+  }
   if (chip.key === "status") {
     return intl.formatMessage(messages.chipStatus, {
       value: intl.formatMessage(getJobsStatusFilterMessage(chip.value)),
@@ -66,6 +71,8 @@ export function JobsListToolbar({
   onStatusFilterChange,
   onClearFilters,
   showStatusFilter = true,
+  availableOnly,
+  onAvailableOnlyChange,
   trailing,
 }: {
   searchDraft: string;
@@ -74,12 +81,16 @@ export function JobsListToolbar({
   onStatusFilterChange: (status: JobsListStatusFilter) => void;
   onClearFilters: () => void;
   showStatusFilter?: boolean;
+  /** Set to offer the Available to me filter: tasks nobody has yet that the reader may claim. */
+  availableOnly?: boolean;
+  onAvailableOnlyChange?: (availableOnly: boolean) => void;
   trailing?: ReactNode;
 }) {
   const intl = useIntl();
   const chips = getActiveJobsFilterChips({
     search: searchDraft,
     status: showStatusFilter ? statusFilter : "all",
+    availableOnly: Boolean(onAvailableOnlyChange && availableOnly),
   });
   const hasActiveFilters = chips.length > 0;
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
@@ -140,6 +151,18 @@ export function JobsListToolbar({
                   </SelectContent>
                 </Select>
               </WorkspaceFilterField>
+              {onAvailableOnlyChange ? (
+                <div className="flex items-center gap-2 px-1">
+                  <Checkbox
+                    id="jobs-filter-available"
+                    checked={availableOnly === true}
+                    onCheckedChange={(checked) => onAvailableOnlyChange(checked === true)}
+                  />
+                  <Label htmlFor="jobs-filter-available" className="text-sm font-normal">
+                    <FormattedMessage {...messages.availableToMe} />
+                  </Label>
+                </div>
+              ) : null}
             </PopoverContent>
           </Popover>
         ) : null}
@@ -161,6 +184,10 @@ export function JobsListToolbar({
                   onClick={() => {
                     if (chip.key === "search") {
                       onSearchDraftChange("");
+                      return;
+                    }
+                    if (chip.key === "available") {
+                      onAvailableOnlyChange?.(false);
                       return;
                     }
                     onStatusFilterChange("all");

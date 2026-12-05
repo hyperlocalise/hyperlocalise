@@ -81,6 +81,18 @@ func TestJobCreateRequestHashMatchesPlatform(t *testing.T) {
 				Step: strPtr("proofread"), After: strPtr("job_1"),
 			},
 		}, "c2c25d6925d2bc09e1ff2251ed107374f5b08a1fed874499c787a4753de662c6"},
+		{"file task with assignees", jobCreate{
+			Type: "file", ProjectID: "proj_1",
+			Assignees: []jobAssignee{
+				{Email: strPtr("Ana@Example.com"), Roles: []string{"translator", "reviewer"}},
+				{TeamID: strPtr("8f14e45f-ceea-467a-9a36-dedd4bea2543")},
+			},
+			Assignment: &jobAssignmentRule{Mode: "auto", Strategy: strPtr("first"), ClaimWithinHours: intPtr(24)},
+			File: &fileJobInput{
+				SourceFileID: "file_1", FileFormat: "json", SourceLocale: "en",
+				TargetLocales: []string{"fr", "de"}, Branch: strPtr("release/1"), Step: strPtr("proofread"),
+			},
+		}, "c70d373f476dafb5002ed9edf09b49fc9b69cf8a6d13a1caf2588fa812059da2"},
 	}
 	for _, tc := range cases {
 		got, err := tc.input.requestHash()
@@ -279,7 +291,7 @@ func TestJobCreateDatabase(t *testing.T) {
 		require.Equal(t, "job.created", changeType)
 		require.Equal(t, "waiting_for_review", toStatus)
 		events := f.activities(t, "job_created")
-		require.Equal(t, map[string]any{"jobId": created.ID, "kind": "proofread", "projectId": f.project, "status": "waiting_for_review"},
+		require.Equal(t, map[string]any{"jobId": created.ID, "kind": "proofread", "projectId": f.project, "status": "waiting_for_review", "taskStep": "proofread"},
 			events[len(events)-1].Payload)
 
 		_, _, err = f.store.createJob(ctx, f.actor, jobCreate{
@@ -436,6 +448,14 @@ func TestJobCreateDatabase(t *testing.T) {
 		require.Equal(t, map[string]any{"ticket": "WX-2", "workflowTaskStep": "edit", "title": "Post-edit: guide.json"}, payload["metadata"])
 		require.NotContains(t, payload, "step")
 		require.Nil(t, afterOf(postEdit.ID))
+		// The activity log names the step, so a post-edit task is not mistaken for a proofread.
+		var postEditActivity map[string]any
+		for _, event := range f.activities(t, "job_created") {
+			if event.TargetID == postEdit.ID {
+				postEditActivity = event.Payload
+			}
+		}
+		require.Equal(t, "edit", postEditActivity["taskStep"])
 
 		proofread, _, err := f.store.createJob(ctx, f.actor, task("proofread", &postEdit.ID, "Revise FR"), nil)
 		require.NoError(t, err)
@@ -518,6 +538,56 @@ func TestJobCreateDatabase(t *testing.T) {
 
 		_, _, err = f.store.createJob(ctx, f.actor, input, &jobIdempotency{Key: key.Key, RequestHash: "other"})
 		require.ErrorIs(t, err, errIdempotencyKeyReused)
+	})
+
+	t.Run("a file task given to a team and a person", func(t *testing.T) {
+		fileID := "file_" + uuid.NewString()
+		f.exec(t, `INSERT INTO stored_files (id, organization_id, project_id, created_by_user_id, role, source_kind,
+				storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256, metadata)
+			VALUES ($1, $2, $3, $4, 'source', 'repository_file', 'vercel_blob', $1, 'https://blob.test/' || $1,
+				'team.json', 'application/json', 2, 'abc', '{"sourcePath":"docs/team.json"}'::jsonb)`,
+			fileID, f.actor.OrganizationID, f.project, f.actor.UserID)
+		var teamID string
+		require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO teams (organization_id, name, slug) VALUES ($1, 'Reviewers', $2) RETURNING id`,
+			f.actor.OrganizationID, "reviewers-"+fileID[5:13]).Scan(&teamID))
+		email := f.ownerEmail(t)
+		step := "proofread"
+		task := jobCreate{
+			Type: "file", ProjectID: f.project,
+			Assignees: []jobAssignee{
+				{TeamID: &teamID, Roles: []string{"reviewer"}},
+				{Email: strPtr(strings.ToUpper(email))},
+			},
+			Assignment: &jobAssignmentRule{Mode: "claim", ClaimWithinHours: intPtr(12)},
+			File:       &fileJobInput{SourceFileID: fileID, FileFormat: "json", SourceLocale: "en", TargetLocales: []string{"fr"}, Step: &step},
+		}
+		created, _, err := f.store.createJob(ctx, f.actor, task, nil)
+		require.NoError(t, err)
+		read, err := f.store.getJob(ctx, f.actor, created.ID)
+		require.NoError(t, err)
+		require.False(t, read.Claimed)
+		require.Equal(t, &jobAssignmentRule{Mode: "claim", ClaimWithinHours: intPtr(12)}, read.Assignment)
+		require.Equal(t, []jobAssignee{{TeamID: &teamID, Roles: []string{"reviewer"}}, {Email: &email}}, read.Assignees)
+		var activity map[string]any
+		for _, event := range f.activities(t, "job_created") {
+			if event.TargetID == created.ID {
+				activity = event.Payload
+			}
+		}
+		require.Equal(t, map[string]any{"mode": "claim", "people": float64(1), "teams": float64(1), "roles": []any{"reviewer"}}, activity["assignment"])
+
+		withOwner := task
+		withOwner.OwnerEmail = email
+		_, _, err = f.store.createJob(ctx, f.actor, withOwner, nil)
+		require.ErrorAs(t, err, &jobAssigneesError{})
+		aiJob := task
+		aiJob.File = &fileJobInput{SourceFileID: fileID, FileFormat: "json", SourceLocale: "en", TargetLocales: []string{"fr"}}
+		_, _, err = f.store.createJob(ctx, f.actor, aiJob, nil)
+		require.ErrorAs(t, err, &jobAssigneesError{})
+		otherTeam := task
+		otherTeam.Assignees = []jobAssignee{{TeamID: strPtr(uuid.NewString())}}
+		_, _, err = f.store.createJob(ctx, f.actor, otherTeam, nil)
+		require.ErrorAs(t, err, &taskAudienceError{})
 	})
 
 	t.Run("owner must be a workspace member", func(t *testing.T) {

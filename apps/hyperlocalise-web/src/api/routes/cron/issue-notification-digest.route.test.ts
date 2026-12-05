@@ -19,6 +19,7 @@ const runDigestTickMock = vi.fn(async () => ({
   notificationsQueued: 3,
 }));
 const runJobDueReminderSweepMock = vi.fn(async () => ({ considered: 5, notified: 2 }));
+const runUnclaimedTaskSweepMock = vi.fn(async () => ({ considered: 1, notified: 1 }));
 
 async function createClient(input?: { cronSecret?: string | null }) {
   const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
@@ -31,6 +32,7 @@ async function createClient(input?: { cronSecret?: string | null }) {
   }));
   vi.doMock("@/lib/projects/jobs/job-notifications", () => ({
     runJobDueReminderSweep: runJobDueReminderSweepMock,
+    runUnclaimedTaskSweep: runUnclaimedTaskSweepMock,
   }));
   vi.doMock("@/lib/env", () => ({
     env: {
@@ -51,6 +53,7 @@ describe("issue notification digest cron route", () => {
     vi.doUnmock("@/lib/projects/jobs/job-notifications");
     runDigestTickMock.mockClear();
     runJobDueReminderSweepMock.mockClear();
+    runUnclaimedTaskSweepMock.mockClear();
   });
 
   it("rejects requests without the cron secret", async () => {
@@ -78,9 +81,11 @@ describe("issue notification digest cron route", () => {
         emailsEnqueued: 1,
         notificationsQueued: 3,
         dueReminders: { considered: 5, notified: 2 },
+        unclaimedReminders: { considered: 1, notified: 1 },
       },
     });
     expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);
+    expect(runUnclaimedTaskSweepMock).toHaveBeenCalledTimes(1);
     expect(runDigestTickMock).toHaveBeenCalledTimes(1);
   });
 });

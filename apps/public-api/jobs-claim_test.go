@@ -1,0 +1,95 @@
+package main
+
+import (
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+)
+
+func TestJobClaimDatabase(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	// A second member, a translator, who is in the task's audience through a team.
+	otherID := uuid.NewString()
+	otherEmail := otherID + "@example.com"
+	f.exec(t, `INSERT INTO users (id, workos_user_id, email) VALUES ($1, $2, $3)`, otherID, "user_"+otherID, otherEmail)
+	f.exec(t, `INSERT INTO organization_memberships (organization_id, user_id, workos_membership_id, role)
+		VALUES ($1, $2, $3, 'translator')`, f.actor.OrganizationID, otherID, "om_"+otherID)
+	t.Cleanup(func() { _, _ = f.pool.Exec(t.Context(), `DELETE FROM users WHERE id = $1`, otherID) })
+	var teamID string
+	require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO teams (organization_id, name, slug) VALUES ($1, 'Reviewers', $2) RETURNING id`,
+		f.actor.OrganizationID, "reviewers-"+otherID[:8]).Scan(&teamID))
+	f.exec(t, `INSERT INTO team_memberships (team_id, user_id) VALUES ($1, $2)`, teamID, otherID)
+
+	insertTask := func(t *testing.T, mode string) string {
+		id := "job_" + uuid.NewString()
+		f.exec(t, `INSERT INTO jobs (id, organization_id, project_id, kind, status, input_payload, assignment_mode)
+			VALUES ($1, $2, $3, 'proofread', 'waiting_for_review', '{"sourceFileId":"file_1","metadata":{}}'::jsonb, $4::job_assignment_mode)`,
+			id, f.actor.OrganizationID, f.project, mode)
+		f.exec(t, `INSERT INTO job_audience_entries (organization_id, job_id, position, kind, team_id)
+			VALUES ($1, $2, 0, 'team', $3)`, f.actor.OrganizationID, id, teamID)
+		return id
+	}
+	other := principal{TokenID: "token-other", UserID: otherID, OrganizationID: f.actor.OrganizationID, Role: "translator"}
+
+	t.Run("a member of the team claims and gives back the task", func(t *testing.T) {
+		jobID := insertTask(t, "claim")
+		claimed, err := f.store.claimJob(ctx, other, jobID)
+		require.NoError(t, err)
+		require.True(t, claimed.Claimed)
+		require.Equal(t, "claim", claimed.Assignment.Mode)
+		require.Equal(t, []jobAssignee{{TeamID: &teamID}}, claimed.Assignees)
+
+		_, err = f.store.claimJob(ctx, other, jobID)
+		require.ErrorIs(t, err, errTaskAlreadyClaimed)
+
+		released, err := f.store.releaseJob(ctx, other, jobID)
+		require.NoError(t, err)
+		require.False(t, released.Claimed)
+		var releasers int
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM job_change_events
+			WHERE job_id = $1 AND type = 'job.assignee_changed' AND assignee_type IS NULL AND actor_user_id = $2`,
+			jobID, otherID).Scan(&releasers))
+		require.Equal(t, 1, releasers)
+	})
+
+	t.Run("someone outside the audience cannot claim it", func(t *testing.T) {
+		jobID := insertTask(t, "claim")
+		_, err := f.store.claimJob(ctx, f.actor, jobID)
+		require.ErrorIs(t, err, errNotInTaskAudience)
+	})
+
+	t.Run("a task for one person cannot be claimed or given back", func(t *testing.T) {
+		jobID := insertTask(t, "direct")
+		_, err := f.store.claimJob(ctx, other, jobID)
+		require.ErrorIs(t, err, errJobActionUnavailable)
+		_, err = f.store.releaseJob(ctx, other, jobID)
+		require.ErrorIs(t, err, errJobNotFound)
+	})
+
+	t.Run("an owner change keeps to the audience", func(t *testing.T) {
+		jobID := insertTask(t, "claim")
+		actorEmail := f.ownerEmail(t)
+		_, err := f.store.updateJob(ctx, f.actor, jobID, jobPatch{OwnerEmail: optionalString{Set: true, Value: &actorEmail}})
+		require.ErrorIs(t, err, errJobOwnerNotAudience)
+		updated, err := f.store.updateJob(ctx, f.actor, jobID, jobPatch{OwnerEmail: optionalString{Set: true, Value: &otherEmail}})
+		require.NoError(t, err)
+		require.True(t, updated.Claimed)
+	})
+
+	t.Run("taking an auto task off its owner leaves it to be claimed", func(t *testing.T) {
+		jobID := insertTask(t, "auto")
+		f.exec(t, `UPDATE jobs SET owner_user_id = $2, assignee_type = 'user' WHERE id = $1`, jobID, otherID)
+		updated, err := f.store.updateJob(ctx, f.actor, jobID, jobPatch{OwnerEmail: optionalString{Set: true}})
+		require.NoError(t, err)
+		require.Equal(t, "claim", updated.Assignment.Mode)
+	})
+}
+
+func (f dbFixture) ownerEmail(t *testing.T) string {
+	t.Helper()
+	var email string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `SELECT email FROM users WHERE id = $1`, f.actor.UserID).Scan(&email))
+	return email
+}

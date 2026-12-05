@@ -45,6 +45,21 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 	if err := validateJobLocales(scope, sourceLocale, targetLocales); err != nil {
 		return createdJobResult{}, false, err
 	}
+	var audience []taskAudienceEntry
+	if input.Assignment != nil && input.Assignees == nil {
+		return createdJobResult{}, false, jobAssigneesError{"Name the assignees to give the task to"}
+	}
+	if input.Assignees != nil {
+		if input.OwnerEmail != "" {
+			return createdJobResult{}, false, jobAssigneesError{"Give the task an owner or assignees, not both"}
+		}
+		if input.File == nil || input.File.Step == nil {
+			return createdJobResult{}, false, jobAssigneesError{"Only a file task with a step can be given to several people"}
+		}
+		if audience, err = resolveTaskAudience(ctx, s.pool, actor.OrganizationID, input.Assignees); err != nil {
+			return createdJobResult{}, false, err
+		}
+	}
 	var ownerID *string
 	if input.OwnerEmail != "" {
 		var id string
@@ -133,14 +148,19 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 			user := "user"
 			assigneeType = &user
 		}
+		mode, strategy, claimWithin := taskAssignmentColumns(input, audience)
 		if _, err := tx.Exec(ctx, `INSERT INTO jobs
-				(id, organization_id, project_id, kind, status, input_payload, api_key_id, owner_user_id, assignee_type, due_at, after_job_id)
+				(id, organization_id, project_id, kind, status, input_payload, api_key_id, owner_user_id, assignee_type, due_at, after_job_id,
+				 assignment_mode, auto_strategy, claim_within_hours)
 			VALUES ($1, $2, $3, $4::job_kind, $5::job_status, $6::jsonb,
 				(SELECT k.id FROM organization_api_keys k WHERE k.id::text = $7 AND k.organization_id = $2),
-				$8, $9::job_assignee_type, $10, $11)`,
+				$8, $9::job_assignee_type, $10, $11, $12::job_assignment_mode, $13::job_auto_assign_strategy, $14)`,
 			result.ID, actor.OrganizationID, scope.ID, kind, result.Status, string(encodedPayload),
-			actor.TokenID, ownerID, assigneeType, input.DueAt, afterJobID); err != nil {
+			actor.TokenID, ownerID, assigneeType, input.DueAt, afterJobID, mode, strategy, claimWithin); err != nil {
 			return fmt.Errorf("insert job: %w", err)
+		}
+		if err := insertTaskAudience(ctx, tx, actor.OrganizationID, result.ID, audience); err != nil {
+			return err
 		}
 		// The job change outbox, as the web app's insertJobs records it.
 		if _, err := tx.Exec(ctx, `INSERT INTO job_change_events
@@ -175,7 +195,7 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 			EventType:  "job_created",
 			TargetID:   result.ID,
 			TargetKind: "job",
-			Payload:    map[string]any{"jobId": result.ID, "kind": kind, "projectId": scope.ID, "status": result.Status},
+			Payload:    createdJobActivityPayload(result, kind, scope.ID, input, audience),
 		})
 	})
 	if errors.Is(err, errIdempotencyTaken) {
@@ -528,4 +548,21 @@ func insertKeyJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 		return fmt.Errorf("insert key job strings: %w", err)
 	}
 	return nil
+}
+
+// createdJobActivityPayload is the job_created payload. A task for people names its step, as the
+// web app's job activity does: a key job is a proofread task, and a file task carries its step.
+func createdJobActivityPayload(result createdJobResult, kind, projectID string, input jobCreate, audience []taskAudienceEntry) map[string]any {
+	payload := map[string]any{"jobId": result.ID, "kind": kind, "projectId": projectID, "status": result.Status}
+	if audience != nil {
+		mode, _, _ := taskAssignmentColumns(input, audience)
+		payload["assignment"] = taskAssignmentSummary(mode, audience)
+	}
+	switch {
+	case input.Type == "keys":
+		payload["taskStep"] = "proofread"
+	case input.File != nil && input.File.Step != nil:
+		payload["taskStep"] = taskStepStored[*input.File.Step].Step
+	}
+	return payload
 }

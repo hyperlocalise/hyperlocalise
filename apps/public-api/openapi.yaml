@@ -2389,6 +2389,16 @@ paths:
                   format: email
                   maxLength: 320
                   description: A workspace member's email.
+                assignees:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  description: >-
+                    For a file task with `fileInput.step`, instead of `ownerEmail`: the people (by
+                    email) and teams the task is for, each optionally narrowed to some workspace
+                    roles. The first of them to claim it owns it, unless `assignment.mode` is `auto`.
+                  items: { $ref: "#/components/schemas/JobAssignee" }
+                assignment: { $ref: "#/components/schemas/JobAssignment" }
                 keysInput:
                   type: object
                   additionalProperties: false
@@ -2824,6 +2834,52 @@ paths:
               schema: { $ref: "#/components/schemas/JobResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/jobs/{jobId}/claim:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    post:
+      operationId: claimJob
+      tags: [Jobs]
+      summary: Claim a task given to several people and teams
+      description: >-
+        Requires `jobs:write`. Acts as the key's owner, with the same rules as Claim in the app.
+        A task nobody has yet goes to you when you are one of its assignees; a waiting task can be
+        claimed before it opens. Returns `403 not_in_task_audience` when you are not one of them,
+        `409 task_already_claimed` when someone else has it, and `409 job_action_unavailable` for
+        any other job.
+      responses:
+        "200":
+          description: The claimed task.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/jobs/{jobId}/release:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    post:
+      operationId: releaseJob
+      tags: [Jobs]
+      summary: Give back a task you hold
+      description: >-
+        Requires `jobs:write`. Acts as the key's owner, as Give back in the app: a task given to
+        several people and teams that you hold goes back to them. A task assigned automatically
+        then goes to someone else among them, leaving you out, within a minute. Returns
+        `404 job_not_found` when you don't hold the task.
+      responses:
+        "200":
+          description: The task, back with its assignees.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
@@ -3978,9 +4034,39 @@ components:
         reviewStatus: { type: string }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    JobAssignee:
+      type: object
+      additionalProperties: false
+      description: A person by `email` or a team by `teamId`; exactly one.
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+        teamId: { type: string, format: uuid }
+        roles:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: { type: string, enum: [admin, localization_manager, developer, reviewer, translator] }
+    JobAssignment:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [claim, auto]
+          description: "`claim`: the first assignee to claim it owns it. `auto`: one of them is given it when it opens."
+        strategy:
+          type: string
+          enum: [least_busy, round_robin, first]
+          description: For `auto`. Least busy when left out.
+        claimWithinHours:
+          type: integer
+          minimum: 1
+          maximum: 720
+          description: Tell whoever made the task when nobody has it this many hours after it opened.
     Job:
       type: object
-      required: [id, projectId, kind, type, status, createdAt, updatedAt, completedAt, lastError, title, description, dueAt, ownerEmail, outputFiles, sourceFile, sourceLocale, targetLocales, step, after]
+      required: [id, projectId, kind, type, status, createdAt, updatedAt, completedAt, lastError, title, description, dueAt, ownerEmail, assignees, assignment, claimed, outputFiles, sourceFile, sourceLocale, targetLocales, step, after]
       properties:
         id: { type: string }
         projectId: { type: [string, "null"] }
@@ -3995,6 +4081,16 @@ components:
         description: { type: [string, "null"] }
         dueAt: { type: [string, "null"], format: date-time }
         ownerEmail: { type: [string, "null"] }
+        assignees:
+          type: array
+          description: The people and teams a task is for; empty for a task for one person.
+          items: { $ref: "#/components/schemas/JobAssignee" }
+        assignment:
+          oneOf:
+            - { $ref: "#/components/schemas/JobAssignment" }
+            - { type: "null" }
+          description: How a task with assignees is given out; `null` for a task for one person.
+        claimed: { type: boolean, description: "`true` once someone has the task." }
         outputFiles:
           type: [array, "null"]
           description: Translated files of a finished file job.

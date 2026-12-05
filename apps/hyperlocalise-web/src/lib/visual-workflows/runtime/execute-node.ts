@@ -251,6 +251,7 @@ export async function executeVisualWorkflowNode(input: {
       return runCreateTaskAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
+        visualWorkflowId: input.visualWorkflowId,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
         targetLocales: list(node.config.targetLocales),
@@ -260,6 +261,13 @@ export async function executeVisualWorkflowNode(input: {
         dueAt: text(node.config.dueAt ?? ""),
         dueInHours: node.config.dueInHours,
         afterJobId: text(node.config.afterJobId ?? "").trim(),
+        nodeId: node.id,
+        assignmentMode: node.config.assignmentMode ?? "direct",
+        assignTo: node.config.assignTo ?? [],
+        autoStrategy: node.config.autoStrategy,
+        differentReviewer: node.config.differentReviewer,
+        excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
+        claimWithinHours: node.config.claimWithinHours,
       });
     case "action.check_progress":
       return runCheckProgressAction({
@@ -346,6 +354,7 @@ export async function executeVisualWorkflowNode(input: {
         dueAt: text(node.config.dueAt),
         rules: node.config.rules,
         fallbackAssigneeIds: node.config.fallbackAssigneeIds,
+        excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
         strategy: node.config.strategy,
         peopleSource: node.config.peopleSource,
         crowdinProjectId: text(node.config.crowdinProjectId ?? ""),

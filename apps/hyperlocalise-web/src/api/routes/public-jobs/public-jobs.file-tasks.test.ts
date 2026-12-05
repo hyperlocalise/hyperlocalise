@@ -30,9 +30,12 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   return { ...actual, ensureAiFeaturesAllowed: ensureAiFeaturesAllowedMock };
 });
 
-vi.mock("@/lib/activity-log/job-automation-events", () => ({
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
   enqueueJobCreatedActivity: vi.fn(),
   enqueueJobFailedActivity: vi.fn(),
+  enqueueJobUpdatedActivity: vi.fn(),
+  enqueueTaskClaimActivity: vi.fn(),
 }));
 
 import { createApp } from "@/api/app";
@@ -374,5 +377,84 @@ describe("analysing a task on request", () => {
     expect(external.status).toBe(409);
     expect(await external.json()).toMatchObject({ error: "job_action_unavailable" });
     expect(startTaskAnalysisMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("public file tasks for several people", () => {
+  it("gives a task to a team and the key's owner, who claims it and gives it back", async () => {
+    const { project, user, apiKey, post } = await fixtureWithFile();
+    const [team] = await db
+      .insert(schema.teams)
+      .values({
+        organizationId: project.organizationId,
+        name: "Reviewers",
+        slug: `rev-${user.id.slice(0, 8)}`,
+      })
+      .returning();
+
+    const created = await post(
+      { step: "proofread" },
+      {
+        assignees: [{ teamId: team!.id, roles: ["reviewer"] }, { email: user.email.toUpperCase() }],
+        assignment: { mode: "claim", claimWithinHours: 8 },
+      },
+    );
+    expect(created.status).toBe(201);
+    const task = ((await created.json()) as CreatedJob).job;
+    expect(await jobRow(task.id)).toMatchObject({
+      assignmentMode: "claim",
+      claimWithinHours: 8,
+      ownerUserId: null,
+    });
+    const entries = await db
+      .select()
+      .from(schema.jobAudienceEntries)
+      .where(eq(schema.jobAudienceEntries.jobId, task.id));
+    expect(entries.map((entry) => [entry.position, entry.kind, entry.roles])).toEqual(
+      expect.arrayContaining([
+        [0, "team", ["reviewer"]],
+        [1, "user", null],
+      ]),
+    );
+
+    const headers = { headers: { "x-api-key": apiKey } };
+    const claim = await client.api.v1.jobs[":jobId"].claim.$post(
+      { param: { jobId: task.id } },
+      headers,
+    );
+    expect(claim.status).toBe(200);
+    expect((await jobRow(task.id))?.ownerUserId).toBe(user.id);
+    const again = await client.api.v1.jobs[":jobId"].claim.$post(
+      { param: { jobId: task.id } },
+      headers,
+    );
+    expect(again.status).toBe(409);
+
+    const release = await client.api.v1.jobs[":jobId"].release.$post(
+      { param: { jobId: task.id } },
+      headers,
+    );
+    expect(release.status).toBe(200);
+    expect((await jobRow(task.id))?.ownerUserId).toBeNull();
+  });
+
+  it("refuses assignees with an owner, or on AI work", async () => {
+    const { user, post } = await fixtureWithFile();
+    const both = await post(
+      { step: "proofread" },
+      { ownerEmail: user.email, assignees: [{ email: user.email }] },
+    );
+    expect(both.status).toBe(400);
+    expect(await both.json()).toMatchObject({ error: "invalid_job_assignees" });
+
+    const ai = await post({}, { assignees: [{ email: user.email }] });
+    expect(ai.status).toBe(400);
+    expect(await ai.json()).toMatchObject({ error: "invalid_job_assignees" });
+
+    const unknown = await post(
+      { step: "proofread" },
+      { assignees: [{ email: "nobody@example.com" }] },
+    );
+    expect(unknown.status).toBe(400);
   });
 });
