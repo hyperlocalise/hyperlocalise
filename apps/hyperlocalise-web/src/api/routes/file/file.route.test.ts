@@ -188,6 +188,37 @@ describe("file download route", () => {
     expect(response.status).toBe(404);
   });
 
+  it("rejects a request made through another organization's slug", async () => {
+    const identityA = createWorkosIdentity();
+    const identityB = createWorkosIdentity();
+    const headersA = await authHeadersFor(identityA);
+    const authContextA = globalThis.__testApiAuthContext!;
+
+    await authHeadersFor(identityB);
+    const orgIdB = globalThis.__testApiAuthContext!.activeOrganization.localOrganizationId;
+    const file = await createStoredFile({
+      organizationId: orgIdB,
+      role: "source",
+      sourceKind: "chat_upload",
+      filename: "source.json",
+      contentType: "application/json",
+      content: Buffer.from("secret"),
+      adapter: fileStorageAdapter,
+    });
+
+    globalThis.__testApiAuthContext = authContextA;
+    const response = await app.request(
+      `/api/orgs/${identityB.organization.slug}/files/${file.id}`,
+      {
+        method: "GET",
+        headers: headersA,
+      },
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: "organization_slug_unresolvable" });
+  });
+
   it("returns 404 when a member downloads another user's workspace file", async () => {
     const uploader = createWorkosIdentityWithRole("member");
     const requester = createWorkosIdentityForOrganization(uploader.organization, "member");

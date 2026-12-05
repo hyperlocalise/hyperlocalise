@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import type { ApiAuthContext, WorkosAuthIdentity } from "@/api/auth/workos";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { enrichAuthContextWithCapabilities } from "@/api/auth/policy";
+import { OrganizationSlugUnresolvableError } from "@/api/auth/workos-session";
 import { syncWorkosIdentity } from "@/api/auth/workos-sync";
 import { db } from "@/lib/database/client";
 import { resolveOrganizationMembershipAccessSource } from "@/lib/workos/membership-access";
@@ -111,8 +112,11 @@ export function switchAuthContextOrganization(
     (organization) => organization.slug === organizationSlug,
   );
 
+  // Production (`selectActiveOrganization`) rejects a slug the person is not a
+  // member of. Falling back to their own organization here would let a route
+  // that ignores the slug pass a cross-organization test.
   if (!activeOrganization) {
-    return authContext;
+    throw new OrganizationSlugUnresolvableError(organizationSlug);
   }
 
   return enrichAuthContextWithCapabilities({
