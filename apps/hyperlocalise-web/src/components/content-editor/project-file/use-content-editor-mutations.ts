@@ -45,6 +45,7 @@ import {
   useInvalidateCatSegmentTarget,
   useSyncCatSegmentTargetAfterSave,
 } from "./use-content-editor-segment-target";
+import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 
@@ -284,6 +285,8 @@ export function useContentEditorMutations(input: {
       coalesceQueueRefresh?: boolean;
       /** Saves one translation variant: only these occurrences, identified by one of them. */
       variant?: { sourcePath: string; occurrenceIds: string[] };
+      /** The save gate's outcome, recorded by go-svc on the new revision. */
+      qa?: TranslationSaveQaReport;
     }) => {
       const segment = input.contentEditorFile?.segments.find(
         (entry) => entry.externalStringId === mutationInput.externalStringId,
@@ -316,6 +319,7 @@ export function useContentEditorMutations(input: {
               text: mutationInput.text,
               approve: mutationInput.approve,
               ...(group ? { group } : {}),
+              ...(mutationInput.qa ? { qa: mutationInput.qa } : {}),
             },
             catOptions,
           );

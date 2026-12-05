@@ -304,6 +304,9 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		Approve          *bool  `json:"approve"`
 		// Group writes the translation to every identical source string in this queue scope.
 		Group *editorCatSaveGroupScope `json:"group"`
+		// QA is the editor's save-gate outcome: saved anyway, and failing checks it ran that
+		// go-svc cannot re-run. Optional; older clients omit it.
+		QA *editorCatQaReport `json:"qa"`
 	}
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
@@ -387,6 +390,14 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 	if len(keyIDs) > 1 {
 		operationID = uuid.NewString()
 	}
+	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), tx, actor.organizationID, project.ID)
+	if err != nil {
+		return nil, 0, err
+	}
+	qaTrigger := "editor_save"
+	if body.Approve != nil && *body.Approve {
+		qaTrigger = "editor_approve"
+	}
 	var saved editorCatTranslation
 	savedIDs := make([]string, 0, len(keyIDs))
 	savedPaths := make([]string, 0, len(keyIDs))
@@ -408,20 +419,27 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		if err != nil {
 			return nil, 0, err
 		}
-		if body.Group != nil {
-			if err = editorCatValidateTargetText(editorCatValidationInput{
-				sourceText:    occurrenceSourceText,
-				sourcePath:    occurrencePath,
-				targetText:    body.Text,
-				targetLocale:  targetLocale,
-				maxLength:     occurrenceMaxLength,
-				messageFormat: occurrenceMessageFormat,
+		validation := editorCatValidationInput{
+			sourceText:    occurrenceSourceText,
+			sourcePath:    occurrencePath,
+			targetText:    body.Text,
+			targetLocale:  targetLocale,
+			maxLength:     occurrenceMaxLength,
+			messageFormat: occurrenceMessageFormat,
 
-				placeholderPatterns: occurrencePlaceholderPatterns,
-			}); err != nil {
+			placeholderPatterns: occurrencePlaceholderPatterns,
+		}
+		if body.Group != nil {
+			if err = editorCatValidateTargetText(validation); err != nil {
 				return nil, 0, err
 			}
 		}
+		qaCheck := runEditorCatQaCheck(editorCatQaCheckInput{
+			validation: validation,
+			policy:     qaPolicy,
+			trigger:    qaTrigger,
+			report:     body.QA,
+		})
 		var before *editorCatTranslationSnapshot
 		before, err = lockEditorCatTranslation(r.Context(), tx, actor.organizationID, occurrenceID, targetLocale)
 		if err != nil {
@@ -467,6 +485,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 			afterStatus:   savedStatus,
 			actorUserID:   actor.userID,
 			operationID:   operationID,
+			qaCheck:       encodeRevisionQaCheck(qaCheck),
 		})
 		if err != nil {
 			return nil, 0, err
@@ -477,6 +496,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 		}
 		if revisionID != "" {
 			payload["revisionId"] = revisionID
+			qaCheck.qaActivityFields(payload)
 		}
 		if operationID != "" {
 			payload["operationId"] = operationID
@@ -580,12 +600,25 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 	if err != nil {
 		return nil, 0, err
 	}
+	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), tx, actor.organizationID, project.ID)
+	if err != nil {
+		return nil, 0, err
+	}
+	validation, err := loadEditorCatValidationInput(r.Context(), tx, actor.organizationID, project.ID, keyID, trimEditorCat(body.SourcePath), text, trimEditorCat(body.TargetLocale))
+	if err != nil {
+		return nil, 0, err
+	}
 	if _, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
 		translationID: id,
 		before:        before,
 		afterText:     text,
 		afterStatus:   status,
 		actorUserID:   actor.userID,
+		qaCheck: encodeRevisionQaCheck(runEditorCatQaCheck(editorCatQaCheckInput{
+			validation: validation,
+			policy:     qaPolicy,
+			trigger:    "editor_status",
+		})),
 	}); err != nil {
 		return nil, 0, err
 	}

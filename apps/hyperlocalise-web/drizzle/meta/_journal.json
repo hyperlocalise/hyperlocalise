@@ -1541,6 +1541,13 @@
       "when": 1796501646134,
       "tag": "0219_job_audience_entries_job_index",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1796505597793,
+      "tag": "0220_soft_impossible_man",
+      "breakpoints": true
     }
   ]
 }

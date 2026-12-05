@@ -215,6 +215,9 @@ export const projectTranslationRevisions = pgTable(
       (): AnyPgColumn => projectTranslationRevisions.id,
       { onDelete: "set null" },
     ),
+    /** QA checks run on this revision's text when it was written; null when none ran. */
+    qaCheck:
+      jsonb("qa_check").$type<import("@/lib/qa/revision-qa-check").TranslationRevisionQaCheck>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

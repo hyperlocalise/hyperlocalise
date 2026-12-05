@@ -18,6 +18,7 @@ import type {
   ValidateSegmentResult,
 } from "./go-svc-client.types";
 import { catPath, orgPath, type GoSvcRequest } from "./go-svc-request";
+import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 
 export type FigmaVisualContextSyncBody = {
   organizationId: string;
@@ -246,7 +247,7 @@ export class GoSvcCatApi {
   saveTranslation(
     organizationSlug: string,
     projectId: string,
-    body: ProjectFileContentEditorTranslationBody,
+    body: ProjectFileContentEditorTranslationBody & { qa?: TranslationSaveQaReport },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<ProjectFileContentEditorTranslationResponse>(

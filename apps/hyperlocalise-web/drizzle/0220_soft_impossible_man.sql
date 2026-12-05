@@ -1,0 +1,1 @@
+ALTER TABLE "project_translation_revisions" ADD COLUMN "qa_check" jsonb;
