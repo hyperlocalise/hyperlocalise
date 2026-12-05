@@ -1,6 +1,6 @@
 ---
 title: "Import existing translations"
-description: "Upload a translated file for a native source file and verify the imported target language."
+description: "Upload translated files for a native source file and verify the imported target language."
 ---
 
 Use **Import translations** when you already have a translated file for content stored in a native project. The importer matches translation keys to the selected source file.
@@ -13,21 +13,31 @@ Use **Import translations** when you already have a translated file for content 
 - Confirm your role and project access allow translation writes.
 
 <Warning>
-Imported translations replace existing text for matching keys in the selected locale, including previously approved text, and are marked approved. Verify the translated file before importing and download any existing target content you need to retain.
+Imported translations replace existing text for matching keys in the selected locale, including previously approved text, and are marked approved unless you choose **Translated** below. Verify the translated file before importing and download any existing target content you need to retain.
 </Warning>
 
 A translation-file import is different from [importing a translation memory](/platform/translation-memory-import-export). A memory supplies reusable suggestions; this import writes translations for a particular source file and locale.
 
+## Supported file shapes
+
+| What you upload | How it matches |
+| --- | --- |
+| A file in the **same format** as the source (for example `.json` beside `.json`) | Keys in the translation file map to the source file's keys. |
+| A **bilingual XLIFF** file (`.xlf`, `.xliff`, `.xlif`) | Source and target units are read together. Hyperlocalise matches units by `id`, `resname`, or `name`, including when the XLIFF `id` is a tool-specific identifier. Pick the source file the XLIFF belongs to. |
+| An **Apple String Catalog** (`.xcstrings`) with translations | Each string's locale variants import into the project. You can upload one catalog per locale or a multilingual catalog. |
+
+For each row, the dialog shows how many strings or units already carry a translation and which target locale the file names. When the locale is not in the project yet, choose one from the list before importing.
+
 ## Import the target file
 
 1. Open **Projects**, select the native project, and open **Files**.
-2. Open the source file's context menu and select **Import translations**. You can also use the action in the file detail panel.
-3. Check the source path shown in the dialog.
-4. Select **Target locale**. Check the selection even if a locale is already selected.
-5. Under **Translation file**, select **Choose file** and choose the translated file.
+2. Open a source file's context menu and select **Import translations**, or use the action in the file detail panel. You can also start from **Import translations** on the files toolbar when you have several files to load at once.
+3. Drop one or more translated files, or choose them with the file picker.
+4. For each file, confirm **Source file** and **Target locale**. The dialog suggests a source path when the file name matches a project file.
+5. Under **Import as**, choose **Approved** so downloads and delivery can use the text immediately, or **Translated** to keep strings in review in the [Content Editor](/platform/cat).
 6. Select **Import**.
 
-The confirmation says the import has started. Translations appear after processing completes; the confirmation alone does not prove the target content is ready.
+The confirmation says the import has started. Translations appear after processing completes; you can close the dialog and a notice appears when a background import finishes. The confirmation alone does not prove the target content is ready.
 
 Keys that do not match the source and empty or whitespace-only target values are skipped. An import does not add new source keys.
 
@@ -42,8 +52,8 @@ Repeat for each source file and target locale you need to import.
 | Symptom | What to check |
 | --- | --- |
 | No target locales are available | Add the target language in project settings, then reopen the import dialog. |
-| The file format is unsupported | Check the source path and [Platform format capabilities](/platform/file-formats). Upload support alone does not guarantee translation-import support. |
-| Expected translations are missing | Wait for processing, then confirm the source file, selected locale, and matching keys. |
+| The file format is unsupported | Check the source path and [Platform format capabilities](/platform/file-formats). Upload support alone does not guarantee translation-import support. For a bilingual XLIFF, confirm you selected the correct source file. |
+| Expected translations are missing | Wait for processing, then confirm the source file, selected locale, and matching keys. For XLIFF, check that unit ids align with the source file's keys. |
 | The action fails or is unavailable | Check [access](/platform/help/access). For provider-owned files, use the connected TMS's import workflow. |
 
 If the same failure returns, [contact support](/platform/help/contact-support) with the source path, locale, timestamp, and error message.
