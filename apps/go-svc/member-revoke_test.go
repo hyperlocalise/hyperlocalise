@@ -30,7 +30,6 @@ func revokeUnitDeleteSteps() []dbStep {
 		{op: opExec},
 		{op: opExec},
 		{op: opExec},
-		{op: opExec},
 	}
 }
 

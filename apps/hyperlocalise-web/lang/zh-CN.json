@@ -4571,9 +4571,6 @@
   "3NV0GFE6VT": {
     "defaultMessage": "第 {number} 张幻灯片的演讲者备注"
   },
-  "3Na7+Ls1qd": {
-    "defaultMessage": "Deny"
-  },
   "3NiEPa2gwT": {
     "defaultMessage": "项目"
   },
@@ -13313,9 +13310,6 @@
   "Dzv9fpgY9X": {
     "defaultMessage": "已翻译 {translated}% · 已批准 {approved}% · {total, plural, one {# 条字符串} other {# 条字符串}}"
   },
-  "E+8Fn+px7Y": {
-    "defaultMessage": "Sanity 正在请求通过此 Hyperlocalise 工作区访问上传文档、启动翻译任务和写入语言区域的权限。"
-  },
   "E+E8CAWOEz": {
     "defaultMessage": "不支持嵌套重试区域。"
   },
@@ -18941,9 +18935,6 @@
   "Kx/HoZ+1yJ": {
     "defaultMessage": "请输入任务标题。"
   },
-  "Kx1E4UHhnr": {
-    "defaultMessage": "工作区连接"
-  },
   "KxBxzMbBct": {
     "defaultMessage": "您只针对需要本地化的内容类型进行操作，其余空间保持不变。"
   },
@@ -21446,6 +21437,9 @@
   "NxZ1+uFfVi": {
     "defaultMessage": "排名和 AI 提及量持续攀升。同一套策略已安排用于日本市场。"
   },
+  "NxiJon5OaM": {
+    "defaultMessage": "正在重定向…"
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "此 Canva 授权请求缺失或已过期。请从 Canva 重新开始。"
   },
@@ -21580,9 +21574,6 @@
   },
   "O7tg9OZcEc": {
     "defaultMessage": "检测字符串变更，收集 PR 上下文，起草翻译，并控制发布——让工程团队在合并前而不是上线后发现本地化问题。"
-  },
-  "O8GZ8KEQlv": {
-    "defaultMessage": "将 Sanity 连接到 Hyperlocalise"
   },
   "O8QpBLhNQX": {
     "defaultMessage": "将 {competitor} 作为权威记录系统"
@@ -26393,6 +26384,9 @@
   "U6z1gdRGY3": {
     "defaultMessage": "问题模板"
   },
+  "U73OA4TcfM": {
+    "defaultMessage": "使用 Sanity 进行授权"
+  },
   "U76tWGMJVU": {
     "defaultMessage": "已启动自动化运行"
   },
@@ -26851,9 +26845,6 @@
   },
   "UeADOH2IXX": {
     "defaultMessage": "艾瑞丝"
-  },
-  "UeIGZOrfgq": {
-    "defaultMessage": "此 Sanity 授权请求缺失或已过期。请从 Sanity 重新开始。"
   },
   "UeLBtvYSfh": {
     "defaultMessage": "没有符合搜索条件的事件类型。"
@@ -32138,9 +32129,6 @@
   "ayQm+lJH/B": {
     "defaultMessage": "{hour}:00"
   },
-  "aygAD3uUfX": {
-    "defaultMessage": "Sanity"
-  },
   "ayl3/ZVjNl": {
     "defaultMessage": "Web 应用项目"
   },
@@ -33706,9 +33694,6 @@
   },
   "csuMeaGNQo": {
     "defaultMessage": "创建新项目"
-  },
-  "cszcBIv646": {
-    "defaultMessage": "Hyperlocalise"
   },
   "ct3IfkjjG0": {
     "defaultMessage": "源语言"
@@ -38240,6 +38225,9 @@
   "i3xNDFJAo9": {
     "defaultMessage": "此文件类型没有额外的导入筛选器。"
   },
+  "i43mUVka9x": {
+    "defaultMessage": "身份验证方式"
+  },
   "i4A7M/kiSy": {
     "defaultMessage": "Ready for your review"
   },
@@ -38668,9 +38656,6 @@
   },
   "iZP5T1j4Xm": {
     "defaultMessage": "输出"
-  },
-  "iZS+Jl1+Sh": {
-    "defaultMessage": "工作区"
   },
   "iZaQ7K2itB": {
     "defaultMessage": "输入网址..."
@@ -44726,9 +44711,6 @@
   "plpqSFRajq": {
     "defaultMessage": "保存项目分配"
   },
-  "pm1TRAF3RM": {
-    "defaultMessage": "正在重定向…"
-  },
   "pm6XQRllKJ": {
     "defaultMessage": "Iris 为每个市场创译广告文案、横幅广告和视频。对于电子邮件，可连接 Braze、HubSpot、Mailchimp、Iterable 或 Customer.io，并在团队现有的制作平台中本地化模板和营销活动。"
   },
@@ -46480,9 +46462,6 @@
   },
   "rqKQ19f7kE": {
     "defaultMessage": "将源文件移入此项目，并将准备好的翻译写回。无需提示。"
-  },
-  "rqU5fqNTYZ": {
-    "defaultMessage": "使用 Sanity 进行授权"
   },
   "rqW//zBYSL": {
     "defaultMessage": "字符串改动会隐藏在大型拉取请求中，而不清楚其本地化影响。"
@@ -48656,9 +48635,6 @@
   "uT9Dk2E9I0": {
     "defaultMessage": "当前提供商目标"
   },
-  "uTZgj87WJT": {
-    "defaultMessage": "允许访问"
-  },
   "uTvnPE4eRG": {
     "defaultMessage": "审阅层"
   },
@@ -50482,9 +50458,6 @@
   },
   "wdhrNg8UHz": {
     "defaultMessage": "打开职位"
-  },
-  "wdsH3flxH3": {
-    "defaultMessage": "身份验证方式"
   },
   "we+P5cHH+C": {
     "defaultMessage": "在所有步骤中使用测试数据"

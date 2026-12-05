@@ -5079,10 +5079,6 @@
     "defaultMessage": "Speaker notes, slide {number}",
     "description": "Group heading for paragraphs in PowerPoint speaker notes"
   },
-  "3Na7+Ls1qd": {
-    "defaultMessage": "Deny",
-    "description": "Deny Sanity OAuth access"
-  },
   "3NiEPa2gwT": {
     "defaultMessage": "the project",
     "description": "What an undo step changed, used in 'Undo {change}' and 'Undid {change}'"
@@ -14967,10 +14963,6 @@
     "defaultMessage": "Translated {translated}% · Approved {approved}% · {total, plural, one {# string} other {# strings}}",
     "description": "Tooltip for the translated and approved percentages shown next to a file in the files tree"
   },
-  "E+8Fn+px7Y": {
-    "defaultMessage": "Sanity is requesting access to upload documents, start translation jobs, and write locales through this Hyperlocalise workspace.",
-    "description": "Description for the Sanity OAuth consent page"
-  },
   "E+E8CAWOEz": {
     "defaultMessage": "Nested retry regions are not supported.",
     "description": "Validation issue for nested retry"
@@ -21271,10 +21263,6 @@
     "defaultMessage": "Enter a job title.",
     "description": "Validation error when creating a job without a title"
   },
-  "Kx1E4UHhnr": {
-    "defaultMessage": "Workspace connection",
-    "description": "Label for the Sanity connection picker on the OAuth consent page"
-  },
   "KxBxzMbBct": {
     "defaultMessage": "You target the content types that need localisation. The rest of the space stays untouched.",
     "description": "Contentful integration FAQ answer about content types"
@@ -24203,6 +24191,10 @@
     "defaultMessage": "Rankings and AI mentions climb. The same playbook is queued for Japan.",
     "description": "market-entry use case page: scenario › events › #4 › body"
   },
+  "NxiJon5OaM": {
+    "defaultMessage": "Redirecting…",
+    "description": "Button label while the Sanity sign-in page loads"
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "This Canva authorization request is missing or expired. Start again from Canva.",
     "description": "Error when the Canva OAuth request cookie is missing"
@@ -24338,10 +24330,6 @@
   "O7B5and18u": {
     "defaultMessage": "Reload layers",
     "description": "Image viewer: reload"
-  },
-  "O8GZ8KEQlv": {
-    "defaultMessage": "Connect Sanity to Hyperlocalise",
-    "description": "Title for the Sanity OAuth consent page"
   },
   "O8QpBLhNQX": {
     "defaultMessage": "Keep {competitor} as the system of record",
@@ -29731,6 +29719,10 @@
     "defaultMessage": "Issue templates",
     "description": "Project settings nav item for issue template assignees"
   },
+  "U73OA4TcfM": {
+    "defaultMessage": "Authorize with Sanity",
+    "description": "Button to start connecting by signing in to Sanity"
+  },
   "U75FV1Jrsm": {
     "defaultMessage": "Invitation sent",
     "description": "Toast after inviting someone to the vendor team"
@@ -30246,10 +30238,6 @@
   "UeADOH2IXX": {
     "defaultMessage": "Iris",
     "description": "AI channel: Iris, the Hyperlocalise desktop app for creatives"
-  },
-  "UeIGZOrfgq": {
-    "defaultMessage": "This Sanity authorization request is missing or expired. Start again from Sanity.",
-    "description": "Error when the Sanity OAuth request cookie is missing"
   },
   "UeLBtvYSfh": {
     "defaultMessage": "No event types match your search.",
@@ -36131,10 +36119,6 @@
     "defaultMessage": "Viewer",
     "description": "Grant role viewer"
   },
-  "aygAD3uUfX": {
-    "defaultMessage": "Sanity",
-    "description": "Alt text for the Sanity mark on the OAuth consent page"
-  },
   "ayl3/ZVjNl": {
     "defaultMessage": "Web app project",
     "description": "localisation-cli-and-api use case page: hero › visual › floating › title"
@@ -37886,10 +37870,6 @@
   "csuMeaGNQo": {
     "defaultMessage": "Create new project",
     "description": "Project option"
-  },
-  "cszcBIv646": {
-    "defaultMessage": "Hyperlocalise",
-    "description": "Alt text for the Hyperlocalise logomark on the OAuth consent page"
   },
   "ct3IfkjjG0": {
     "defaultMessage": "Source locale",
@@ -42975,6 +42955,10 @@
     "defaultMessage": "This file type has no extra import filters.",
     "description": "Shown when the selected file cannot use import filters"
   },
+  "i43mUVka9x": {
+    "defaultMessage": "Authentication method",
+    "description": "Label for the Sanity sign-in vs API token selector"
+  },
   "i4A7M/kiSy": {
     "defaultMessage": "Ready for your review",
     "description": "Vendor task update: the task reached review"
@@ -43438,10 +43422,6 @@
   "iZP5T1j4Xm": {
     "defaultMessage": "Output",
     "description": "Reports tab grouping word counts and AI usage"
-  },
-  "iZS+Jl1+Sh": {
-    "defaultMessage": "Workspace",
-    "description": "Label for the workspace picker on the Sanity OAuth consent page"
   },
   "iZaQ7K2itB": {
     "defaultMessage": "Enter URL...",
@@ -50243,10 +50223,6 @@
     "defaultMessage": "The repository's default branch on GitHub. A GitHub sync always reads it.",
     "description": "Help text under the read-only branch field of a GitHub project sync"
   },
-  "pm1TRAF3RM": {
-    "defaultMessage": "Redirecting…",
-    "description": "Button label while Sanity OAuth URL loads"
-  },
   "pm6XQRllKJ": {
     "defaultMessage": "Iris transcreates ad copy, banners and video for each market. For email, connect Braze, HubSpot, Mailchimp, Iterable or Customer.io and localise templates and campaigns where your team already builds them.",
     "description": "Homepage FAQ answer 13"
@@ -52190,10 +52166,6 @@
   "rqH4qSNbvK": {
     "defaultMessage": "Connected as {accountLogin}. {repoSummary}",
     "description": "GitHub integration description when connected with a known account login"
-  },
-  "rqU5fqNTYZ": {
-    "defaultMessage": "Authorize with Sanity",
-    "description": "Button to start Sanity OAuth via WorkOS Pipes"
   },
   "rqmhfb50Yj": {
     "defaultMessage": "{width} × {height}",
@@ -54619,10 +54591,6 @@
     "defaultMessage": "Current provider target",
     "description": "Column heading for the current TMS target text"
   },
-  "uTZgj87WJT": {
-    "defaultMessage": "Allow access",
-    "description": "Approve Sanity OAuth access"
-  },
   "uTvnPE4eRG": {
     "defaultMessage": "Review layer",
     "description": "Smartling product name"
@@ -56638,10 +56606,6 @@
   "wdSsaQCBt9": {
     "defaultMessage": "Enter a title.",
     "description": "Validation error when the guideline title is empty"
-  },
-  "wdsH3flxH3": {
-    "defaultMessage": "Authentication method",
-    "description": "Label for Sanity OAuth vs API token selector"
   },
   "we+P5cHH+C": {
     "defaultMessage": "Use test data everywhere",

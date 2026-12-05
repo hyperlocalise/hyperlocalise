@@ -4571,9 +4571,6 @@
   "3NV0GFE6VT": {
     "defaultMessage": "Sprechernotizen, Folie {number}"
   },
-  "3Na7+Ls1qd": {
-    "defaultMessage": "Ablehnen"
-  },
   "3NiEPa2gwT": {
     "defaultMessage": "das Projekt"
   },
@@ -13313,9 +13310,6 @@
   "Dzv9fpgY9X": {
     "defaultMessage": "Übersetzt {translated}% · Freigegeben {approved}% · {total, plural, one {# Zeichenfolge} other {# Zeichenfolgen}}"
   },
-  "E+8Fn+px7Y": {
-    "defaultMessage": "Sanity fordert Zugriff an, um Dokumente hochzuladen, Übersetzungsaufträge zu starten und Gebietsschemata über diesen Hyperlocalise-Arbeitsbereich zu bearbeiten."
-  },
   "E+E8CAWOEz": {
     "defaultMessage": "Verschachtelte Wiederholungsbereiche werden nicht unterstützt."
   },
@@ -18941,9 +18935,6 @@
   "Kx/HoZ+1yJ": {
     "defaultMessage": "Geben Sie einen Jobtitel ein."
   },
-  "Kx1E4UHhnr": {
-    "defaultMessage": "Arbeitsbereichsverbindung"
-  },
   "KxBxzMbBct": {
     "defaultMessage": "Sie wählen gezielt die Inhaltstypen aus, die lokalisiert werden müssen. Der Rest des Spaces bleibt unverändert."
   },
@@ -21446,6 +21437,9 @@
   "NxZ1+uFfVi": {
     "defaultMessage": "Rankings und KI-Erwähnungen nehmen zu. Derselbe Maßnahmenplan steht für Japan schon bereit."
   },
+  "NxiJon5OaM": {
+    "defaultMessage": "Weiterleitung…"
+  },
   "NyPxv6K9eG": {
     "defaultMessage": "Diese Canva-Autorisierungsanfrage fehlt oder ist abgelaufen. Starte erneut von Canva aus."
   },
@@ -21580,9 +21574,6 @@
   },
   "O7tg9OZcEc": {
     "defaultMessage": "Zeichenfolgenänderungen erkennen, PR-Kontext sammeln, Übersetzungen entwerfen und Releases freigeben — damit Engineering-Teams Lokalisierungsprobleme vor dem Merge erkennen, nicht erst nach dem Launch."
-  },
-  "O8GZ8KEQlv": {
-    "defaultMessage": "Sanity mit Hyperlocalise verbinden"
   },
   "O8QpBLhNQX": {
     "defaultMessage": "Behalten Sie {competitor} als führendes System bei."
@@ -26393,6 +26384,9 @@
   "U6z1gdRGY3": {
     "defaultMessage": "Issue-Vorlagen"
   },
+  "U73OA4TcfM": {
+    "defaultMessage": "Mit Sanity autorisieren"
+  },
   "U76tWGMJVU": {
     "defaultMessage": "Automatisierung gestartet"
   },
@@ -26851,9 +26845,6 @@
   },
   "UeADOH2IXX": {
     "defaultMessage": "Iris"
-  },
-  "UeIGZOrfgq": {
-    "defaultMessage": "Diese Sanity-Autorisierungsanfrage fehlt oder ist abgelaufen. Beginne erneut bei Sanity."
   },
   "UeLBtvYSfh": {
     "defaultMessage": "Keine Ereignistypen entsprechen Ihrer Suche."
@@ -32138,9 +32129,6 @@
   "ayQm+lJH/B": {
     "defaultMessage": "{hour}:00"
   },
-  "aygAD3uUfX": {
-    "defaultMessage": "Sanity"
-  },
   "ayl3/ZVjNl": {
     "defaultMessage": "Web-App-Projekt"
   },
@@ -33706,9 +33694,6 @@
   },
   "csuMeaGNQo": {
     "defaultMessage": "Neues Projekt erstellen"
-  },
-  "cszcBIv646": {
-    "defaultMessage": "Hyperlocalise"
   },
   "ct3IfkjjG0": {
     "defaultMessage": "Quellgebiet"
@@ -38240,6 +38225,9 @@
   "i3xNDFJAo9": {
     "defaultMessage": "Für diesen Dateityp sind keine zusätzlichen Importfilter verfügbar."
   },
+  "i43mUVka9x": {
+    "defaultMessage": "Authentifizierungsmethode"
+  },
   "i4A7M/kiSy": {
     "defaultMessage": "Ready for your review"
   },
@@ -38668,9 +38656,6 @@
   },
   "iZP5T1j4Xm": {
     "defaultMessage": "Ausgabe"
-  },
-  "iZS+Jl1+Sh": {
-    "defaultMessage": "Arbeitsbereich"
   },
   "iZaQ7K2itB": {
     "defaultMessage": "URL eingeben..."
@@ -44726,9 +44711,6 @@
   "plpqSFRajq": {
     "defaultMessage": "Projektzuweisung speichern"
   },
-  "pm1TRAF3RM": {
-    "defaultMessage": "Weiterleitung…"
-  },
   "pm6XQRllKJ": {
     "defaultMessage": "Iris transkreiert Werbetexte, Banner und Videos für jeden Markt. Für E-Mails verbinden Sie Braze, HubSpot, Mailchimp, Iterable oder Customer.io und lokalisieren Vorlagen und Kampagnen dort, wo Ihr Team sie bereits erstellt."
   },
@@ -46480,9 +46462,6 @@
   },
   "rqKQ19f7kE": {
     "defaultMessage": "Verschiebe die Quelldateien in dieses Projekt und schreibe die fertigen Übersetzungen zurück. Keine Eingabeaufforderung erforderlich."
-  },
-  "rqU5fqNTYZ": {
-    "defaultMessage": "Mit Sanity autorisieren"
   },
   "rqW//zBYSL": {
     "defaultMessage": "Zeichenkettenänderungen verbergen sich in großen Pull Requests ohne klare Auswirkungen auf die Lokalisierung."
@@ -48656,9 +48635,6 @@
   "uT9Dk2E9I0": {
     "defaultMessage": "Aktuelles Anbieterziel"
   },
-  "uTZgj87WJT": {
-    "defaultMessage": "Zugriff erlauben"
-  },
   "uTvnPE4eRG": {
     "defaultMessage": "Prüfungsebene"
   },
@@ -50482,9 +50458,6 @@
   },
   "wdhrNg8UHz": {
     "defaultMessage": "Job öffnen"
-  },
-  "wdsH3flxH3": {
-    "defaultMessage": "Authentifizierungsmethode"
   },
   "we+P5cHH+C": {
     "defaultMessage": "Testdaten überall verwenden"
