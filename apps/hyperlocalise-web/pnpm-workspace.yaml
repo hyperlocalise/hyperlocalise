@@ -50,6 +50,8 @@ overrides:
   "ip-address": "10.7.7"
   hono: "4.13.23"
   "@hono/node-server": "2.1.11"
+  # GHSA-mrhx-c7xc-m3w5: zod < 4.6.6 can exhaust memory on oversized constrained collections.
+  zod: "4.6.7"
   form-data: "4.0.6"
   "axios@^1.0.0": "1.21.1"
   "cross-spawn@^7.0.0": "7.1.2"
