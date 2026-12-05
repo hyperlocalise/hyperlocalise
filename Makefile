@@ -79,10 +79,15 @@ test-root: clean ## run root-module tests with JSON output and coverage
 	go test -cover -coverprofile=coverage.out ./...
 	go tool cover -func=coverage.out | sort -rnk3
 
+# The CLI runs under the race detector in test-cli-race; testing it here as well
+# compiled and ran every CLI package twice. Coverage lives in test-root/cover:
+# nothing consumes a profile from these targets, and instrumenting every package
+# slows compilation.
+go_workspace_test_packages = $(shell go list ./... | grep -v -E '/apps/cli(/|$$)')
+
 .PHONY: test-workspace
-test-workspace: clean ## run workspace tests
-	go test -cover -coverprofile=coverage.out ./...
-	go tool cover -func=coverage.out | sort -rnk3
+test-workspace: clean ## run workspace tests outside the CLI (the CLI runs in test-cli-race)
+	go test $(go_workspace_test_packages)
 
 .PHONY: test-go-svc
 .PHONY: db-refresh
@@ -161,7 +166,7 @@ precommit: ## run local CI validation flow
 	make fmt
 	git diff --exit-code
 	make lint
-	make test-workspace
+	make test
 	make check-build
 
 .PHONY: staticcheck
