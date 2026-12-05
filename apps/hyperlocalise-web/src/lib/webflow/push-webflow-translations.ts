@@ -33,7 +33,7 @@ import {
 import { extractWebflowFieldStrings, listTranslatableWebflowFields } from "./field-detector";
 import { loadWebflowConnectionWithToken } from "./webflow-connection-access";
 import { mapProjectLocalesToWebflow } from "./webflow-locale";
-import { validateSecondaryLocaleComponentWrite } from "./wf-component";
+import { buildWebflowLocalePatch } from "./webflow-locale-patch";
 
 const logger = createLogger("push-webflow-translations");
 
@@ -235,31 +235,24 @@ export async function runPushWebflowTranslations(input: {
         });
         const approvedMap = approved.prefilled as Record<string, string>;
 
-        const patchFieldData: Record<string, string> = {};
-        for (const field of translatableFields) {
-          const translated = approvedMap[field.slug];
-          if (typeof translated !== "string") {
-            continue;
-          }
-          const sourceValue = sourceMap[field.slug];
-          if (typeof sourceValue === "string" && field.type === "RichText") {
-            const guard = validateSecondaryLocaleComponentWrite({
-              sourceHtml: sourceValue,
-              patchHtml: translated,
-            });
-            if (!guard.ok) {
-              result.failedLocales += 1;
-              result.outcomes.push({
-                itemId: syncState.itemId,
-                locale: target.projectLocale,
-                status: "failed",
-                reason: guard.code,
-              });
-              continue;
-            }
-          }
-          patchFieldData[field.slug] = translated;
+        // One unsafe RichText field fails the whole locale: patching the other
+        // fields would leave the customer's item half translated.
+        const patch = buildWebflowLocalePatch({
+          fields: translatableFields,
+          approvedMap,
+          sourceMap,
+        });
+        if (!patch.ok) {
+          result.failedLocales += 1;
+          result.outcomes.push({
+            itemId: syncState.itemId,
+            locale: target.projectLocale,
+            status: "failed",
+            reason: patch.code,
+          });
+          continue;
         }
+        const patchFieldData = patch.fieldData;
 
         if (Object.keys(patchFieldData).length === 0) {
           result.skippedLocales += 1;

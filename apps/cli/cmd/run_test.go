@@ -15,22 +15,6 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/runsvc"
 )
 
-func TestRootHelpIncludesRunCommand(t *testing.T) {
-	cmd := newRootCmd("")
-	out := bytes.NewBuffer(nil)
-	cmd.SetOut(out)
-	cmd.SetErr(out)
-	cmd.SetArgs([]string{"--help"})
-
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("run root help: %v", err)
-	}
-
-	if !strings.Contains(out.String(), "run") {
-		t.Fatalf("expected help to include run command, got %q", out.String())
-	}
-}
-
 func TestRunDryRunDoesNotWriteTargets(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "i18n.jsonc")

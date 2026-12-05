@@ -140,8 +140,10 @@ jobs:
       - name: Bazel build
         run: bazel build --config=ci //:cli
 
-      - name: Bazel test
-        run: bazel test --config=ci //apps/cli/cmd:cmd_test
+      # Build only: go-test runs the cmd tests (under -race). This job checks
+      # that the BUILD files still compile the test target.
+      - name: Bazel build test target
+        run: bazel build --config=ci //apps/cli/cmd:cmd_test
 
   go-test:
     name: Go Test/Build
@@ -174,6 +176,8 @@ jobs:
       DATABASE_URL: postgres://hyperlocalise:hyperlocalise@127.0.0.1:5432/hyperlocalise?sslmode=disable
       VALKEY_URL: redis://127.0.0.1:6379
       GO_SVC_INTEGRATION: "1"
+      # Compiled PDFium WebAssembly, shared by every test process that opens a PDF.
+      HYPERLOCALISE_WAZERO_CACHE_DIR: ${{ github.workspace }}/.cache/wazero
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -199,6 +203,14 @@ jobs:
         with:
           go-version-file: go.mod
 
+      # wazero versions its cache entries, so a stale cache is ignored, not misused.
+      - name: Cache compiled WebAssembly
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/wazero
+          key: ${{ runner.os }}-wazero-${{ hashFiles('go.sum') }}
+
+      # test-workspace skips apps/cli; test-cli-race runs it once, under -race.
       - name: Workspace tests
         run: make test-workspace
 

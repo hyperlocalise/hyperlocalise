@@ -17,8 +17,10 @@ on:
 permissions:
   contents: read
 
+# Labels other than 'run-evals' still start this workflow (the job then skips).
+# Keying the group on the label stops them from cancelling an eval in progress.
 concurrency:
-  group: web-evals-${{ github.ref }}
+  group: web-evals-${{ github.ref }}-${{ github.event.label.name || 'dispatch' }}
   cancel-in-progress: true
 
 env:

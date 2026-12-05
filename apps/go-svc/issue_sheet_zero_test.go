@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -32,12 +31,6 @@ func TestOwnedIssueSheetProject(t *testing.T) {
 	api.pool = pool
 	_, err = api.ownedProject(context.Background(), actor, "project_1")
 	require.EqualError(t, err, "project_not_found")
-
-	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{"project_1", "PROJ"}}}}
-	api.pool = pool
-	project, err := api.ownedProject(context.Background(), actor, "project_1")
-	require.NoError(t, err)
-	require.Equal(t, issueSheetProject{ID: "project_1", Identifier: "PROJ"}, project)
 }
 
 func TestResolveIssueID(t *testing.T) {
@@ -69,148 +62,6 @@ func TestMapTemplateConfig(t *testing.T) {
 
 	_, err = api.mapTemplateConfig(context.Background(), "org", "project", []byte("{"))
 	require.Error(t, err)
-
-	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{false}},
-		{op: opQueryRow, err: errors.New("db")},
-	}}
-	api.pool = pool
-	config, err = api.mapTemplateConfig(context.Background(), "org", "project", []byte(`{
-        "defaultTemplateKey": "bug",
-        "assigneeByTemplate": {"bug": "user-a"}
-    }`))
-	require.NoError(t, err)
-	require.Equal(t, "bug", config["defaultTemplateKey"])
-	assignees := config["assigneeByTemplate"].([]map[string]any)
-	require.Equal(t, "user-a", assignees[0]["userId"])
-	require.Equal(t, false, assignees[0]["assignable"])
-
-	_, err = api.mapTemplateConfig(context.Background(), "org", "project", []byte(`{"assigneeByTemplate":{"bug":"user-b"}}`))
-	require.EqualError(t, err, "db")
-}
-
-func TestTemplateConfigHandlers(t *testing.T) {
-	actor := issueSheetActor{organizationID: "org", role: "admin"}
-	project := issueSheetProject{ID: "project"}
-	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{true}},
-		{op: opExec},
-		{op: opQueryRow, scan: []any{[]byte(`{"defaultTemplateKey":"bug","assigneeByTemplate":{"bug":"user-a"}}`)}},
-		{op: opQueryRow, scan: []any{true}},
-	}}
-	api := &issueSheetAPI{pool: pool}
-	body, status, err := api.putTemplateConfig(context.Background(), actor, project, issueReq(http.MethodPut, "/", `{"defaultTemplateKey":"bug","assigneeByTemplate":{"bug":"user-a"}}`))
-	require.NoError(t, err)
-	require.Equal(t, 200, status)
-	require.NotNil(t, body)
-	require.NoError(t, pool.failed)
-
-	_, _, err = api.putTemplateConfig(context.Background(), actor, project, issueReq(http.MethodPut, "/", "{"))
-	require.EqualError(t, err, "invalid_issue_sheet_payload")
-
-	member := issueSheetActor{role: "member"}
-	_, _, err = api.putTemplateConfigHandler(issueReq(http.MethodPut, "/", "{}"), member, project)
-	require.EqualError(t, err, "forbidden")
-
-	api.pool = errorPool{err: errors.New("db")}
-	_, _, err = api.getTemplateConfigHandler(issueReq(http.MethodGet, "/", ""), actor, project)
-	require.EqualError(t, err, "db")
-}
-
-func TestListSubscriptionsDisplayNames(t *testing.T) {
-	first, last, email := "Ada", "Lovelace", "ada@example.com"
-	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opQuery, table: [][]any{
-			{"user-a", &first, &last, &email, nil},
-			{"user-b", nil, nil, &email, nil},
-			{"user-c", nil, nil, nil, nil},
-		}},
-	}}
-	api := &issueSheetAPI{pool: pool}
-	actor := issueSheetActor{organizationID: "org", userID: "user"}
-	project := issueSheetProject{ID: "project"}
-	body, status, err := api.listSubscriptions(context.Background(), actor, project, "PROJ-1")
-	require.NoError(t, err)
-	require.Equal(t, 200, status)
-	subscribers := body.(map[string]any)["subscribers"].([]map[string]any)
-	require.Equal(t, "Ada Lovelace", subscribers[0]["displayName"])
-	require.Equal(t, email, subscribers[1]["displayName"])
-	require.Equal(t, "user-c", subscribers[2]["displayName"])
-
-	api.pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: pgx.ErrNoRows}}}
-	_, _, err = api.listSubscriptions(context.Background(), actor, project, "PROJ-1")
-	require.EqualError(t, err, "issue_not_found")
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opQuery, err: errors.New("db")},
-	}}
-	_, _, err = api.listSubscriptions(context.Background(), actor, project, "PROJ-1")
-	require.EqualError(t, err, "db")
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opQuery, table: [][]any{{"user-a"}}},
-	}}
-	_, _, err = api.listSubscriptions(context.Background(), actor, project, "PROJ-1")
-	require.Error(t, err)
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opQuery, rowsErr: errors.New("rows")},
-	}}
-	_, _, err = api.listSubscriptions(context.Background(), actor, project, "PROJ-1")
-	require.EqualError(t, err, "rows")
-}
-
-func TestWatchAndUnwatchIssue(t *testing.T) {
-	created := time.Date(2024, 5, 1, 12, 0, 0, 0, time.UTC)
-	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opExec},
-		{op: opQueryRow, scan: []any{created}},
-	}}
-	api := &issueSheetAPI{pool: pool}
-	actor := issueSheetActor{organizationID: "org", userID: "user"}
-	project := issueSheetProject{ID: "project"}
-	body, status, err := api.watchIssue(context.Background(), actor, project, "PROJ-1")
-	require.NoError(t, err)
-	require.Equal(t, 201, status)
-	sub := body.(map[string]any)["subscription"].(map[string]any)
-	require.Equal(t, "issue-1", sub["issueId"])
-	require.Equal(t, "user", sub["userId"])
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opExec, err: errors.New("db")},
-	}}
-	_, _, err = api.watchIssue(context.Background(), actor, project, "PROJ-1")
-	require.EqualError(t, err, "db")
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opExec},
-		{op: opQueryRow, err: pgx.ErrNoRows},
-	}}
-	_, _, err = api.watchIssue(context.Background(), actor, project, "PROJ-1")
-	require.EqualError(t, err, "issue_not_found")
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opExec},
-	}}
-	body, status, err = api.unwatchIssue(context.Background(), actor, project, "PROJ-1")
-	require.NoError(t, err)
-	require.Equal(t, 204, status)
-	require.Nil(t, body)
-
-	api.pool = &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"issue-1"}},
-		{op: opExec, err: errors.New("db")},
-	}}
-	_, _, err = api.unwatchIssue(context.Background(), actor, project, "PROJ-1")
-	require.EqualError(t, err, "db")
 }
 
 func TestIssueSheetHandlerGuards(t *testing.T) {

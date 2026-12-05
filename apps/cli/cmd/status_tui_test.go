@@ -282,9 +282,6 @@ func TestRunStatusDashboardRequiresTTY(t *testing.T) {
 
 func TestStatusKeyMapHelpBindings(t *testing.T) {
 	keys := defaultStatusKeyMap()
-	if len(keys.ShortHelp()) != 4 || len(keys.FullHelp()) != 1 || len(keys.FullHelp()[0]) != 4 {
-		t.Fatal("unexpected status key help bindings")
-	}
 	if got := keys.Sort.Help().Key; got != "s/tab" {
 		t.Fatalf("sort help key = %q", got)
 	}

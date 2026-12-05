@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -199,14 +198,11 @@ func TestGlossaryRequestLogPath(t *testing.T) {
 	require.Equal(t, "/v1/orgs/{organizationSlug}/glossaries/{resource}", requestLogPath(path))
 }
 
-func TestGlossaryCreateBodyRoundTrip(t *testing.T) {
+func TestGlossaryValidateCreateNormalizes(t *testing.T) {
 	payload := glossaryPayload{Name: strPtr("  Brand  "), SourceLocale: strPtr("en_US")}
 	require.NoError(t, payload.validateCreate())
 	require.Equal(t, "Brand", *payload.Name)
 	require.Equal(t, "en-US", *payload.SourceLocale)
-	body, err := json.Marshal(map[string]any{"glossary": map[string]string{"id": testGlossaryID}})
-	require.NoError(t, err)
-	require.Contains(t, string(body), testGlossaryID)
 }
 
 func strPtr(v string) *string { return &v }

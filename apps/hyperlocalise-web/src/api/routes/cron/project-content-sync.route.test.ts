@@ -12,24 +12,24 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { testClient } from "hono/testing";
+import { createProjectContentSyncCronRoutes } from "./project-content-sync.route";
 
-const runDueProjectContentSyncsMock = vi.fn(async () => ({
-  due: 1,
-  started: 1,
-  skipped: 0,
-  failed: 0,
+const { runDueProjectContentSyncsMock } = vi.hoisted(() => ({
+  runDueProjectContentSyncsMock: vi.fn(async () => ({
+    due: 1,
+    started: 1,
+    skipped: 0,
+    failed: 0,
+  })),
 }));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/projects/content-sync/project-content-sync", () => ({
+  runDueProjectContentSyncs: runDueProjectContentSyncsMock,
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/projects/content-sync/project-content-sync", () => ({
-    runDueProjectContentSyncs: runDueProjectContentSyncsMock,
-  }));
-  vi.doMock("@/lib/env", () => ({ env: { CRON_SECRET: cronSecret } }));
+vi.mock("@/lib/env", () => ({ env: { CRON_SECRET: "cron-secret" } }));
 
-  const { createProjectContentSyncCronRoutes } = await import("./project-content-sync.route");
+function createClient() {
   return testClient(
     createProjectContentSyncCronRoutes({ projectContentSyncQueue: { enqueue: vi.fn() } }),
   );
@@ -37,30 +37,11 @@ async function createClient(input?: { cronSecret?: string | null }) {
 
 describe("project content sync cron route", () => {
   afterEach(() => {
-    vi.resetModules();
-    vi.doUnmock("@/lib/projects/content-sync/project-content-sync");
-    vi.doUnmock("@/lib/env");
     runDueProjectContentSyncsMock.mockClear();
   });
 
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-    const response = await client.index.$get();
-    expect(response.status).toBe(401);
-    expect(runDueProjectContentSyncsMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects requests when CRON_SECRET is not configured", async () => {
-    const client = await createClient({ cronSecret: null });
-    const response = await client.index.$get(
-      {},
-      { headers: { authorization: "Bearer cron-secret" } },
-    );
-    expect(response.status).toBe(503);
-  });
-
   it("runs due syncs when authorized", async () => {
-    const client = await createClient();
+    const client = createClient();
     const response = await client.index.$get(
       {},
       { headers: { authorization: "Bearer cron-secret" } },

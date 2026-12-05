@@ -125,6 +125,8 @@ func TestAIGatewayProviderTranslatePreservesUpstreamErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
+				// Tell the SDK not to retry so the 429 case does not wait on backoff.
+				w.Header().Set("x-should-retry", "false")
 				w.WriteHeader(tc.status)
 				_, _ = w.Write([]byte(tc.body))
 			}))

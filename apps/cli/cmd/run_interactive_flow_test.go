@@ -528,30 +528,34 @@ func TestRunInteractiveFileModeSingleSelectionBecomesSelectedFile(t *testing.T) 
 func TestRunInteractiveHelpBindingsPerStep(t *testing.T) {
 	m := newFlowModel(t, runOptions{})
 	cases := []struct {
-		step      runInteractiveStep
-		pane      string
-		wantShort int
+		step runInteractiveStep
+		pane string
 	}{
-		{step: runInteractiveStepMode, wantShort: 5},
-		{step: runInteractiveStepBucket, wantShort: 6},
-		{step: runInteractiveStepFile, pane: "table", wantShort: 7},
-		{step: runInteractiveStepFile, pane: "picker", wantShort: 5},
-		{step: runInteractiveStepOptions, wantShort: 6},
-		{step: runInteractiveStepExperimental, wantShort: 6},
-		{step: runInteractiveStepReview, wantShort: 4},
+		{step: runInteractiveStepMode},
+		{step: runInteractiveStepBucket},
+		{step: runInteractiveStepFile, pane: "table"},
+		{step: runInteractiveStepFile, pane: "picker"},
+		{step: runInteractiveStepOptions},
+		{step: runInteractiveStepExperimental},
+		{step: runInteractiveStepReview},
 	}
 	for _, tc := range cases {
 		step := tc.step
 		m.override = &step
 		m.filePane = tc.pane
 		bindings := m.helpBindings()
-		if len(bindings.ShortHelp()) != tc.wantShort || len(bindings.FullHelp()) != 1 {
-			t.Fatalf("%s/%s: short=%d full=%d", stepTitle(tc.step), tc.pane, len(bindings.ShortHelp()), len(bindings.FullHelp()))
+		short := map[string]bool{}
+		for _, binding := range bindings.ShortHelp() {
+			short[binding.Help().Key] = true
 		}
-	}
-
-	if len(m.keys.ShortHelp()) != 6 || len(m.keys.FullHelp()[0]) != 8 {
-		t.Fatal("unexpected run interactive key map help")
+		for _, want := range []string{m.keys.Confirm.Help().Key, m.keys.Back.Help().Key, m.keys.Quit.Help().Key} {
+			if !short[want] {
+				t.Fatalf("%s/%s: short help missing %q, got %v", stepTitle(tc.step), tc.pane, want, short)
+			}
+		}
+		if len(bindings.FullHelp()) != 1 {
+			t.Fatalf("%s/%s: full help groups=%d", stepTitle(tc.step), tc.pane, len(bindings.FullHelp()))
+		}
 	}
 }
 

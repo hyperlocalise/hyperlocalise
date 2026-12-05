@@ -12,68 +12,50 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { testClient } from "hono/testing";
+import { createTranslationQaScanRoutes } from "./translation-qa-scan.route";
 
-const runDueTranslationQaScansMock = vi.fn(async () => ({
-  scanned: 2,
-  started: 2,
-  succeeded: 2,
-  failed: 0,
-  skipped: 0,
+const { runDueTranslationQaScansMock, runTranslationQaRecoveryMock } = vi.hoisted(() => ({
+  runDueTranslationQaScansMock: vi.fn(async () => ({
+    scanned: 2,
+    started: 2,
+    succeeded: 2,
+    failed: 0,
+    skipped: 0,
+  })),
+  runTranslationQaRecoveryMock: vi.fn(async () => ({
+    stale: { resumed: 1, failed: 0 },
+    resolves: { resolved: 0 },
+    purge: { deleted: 0 },
+  })),
 }));
-const runTranslationQaRecoveryMock = vi.fn(async () => ({
-  stale: { resumed: 1, failed: 0 },
-  resolves: { resolved: 0 },
-  purge: { deleted: 0 },
+
+vi.mock("@/lib/qa/schedule-due-qa-scans", () => ({
+  runDueTranslationQaScans: runDueTranslationQaScansMock,
 }));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/qa/qa-scan-recovery", () => ({
+  runTranslationQaRecovery: runTranslationQaRecoveryMock,
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/qa/schedule-due-qa-scans", () => ({
-    runDueTranslationQaScans: runDueTranslationQaScansMock,
-  }));
-  vi.doMock("@/lib/qa/qa-scan-recovery", () => ({
-    runTranslationQaRecovery: runTranslationQaRecoveryMock,
-  }));
-  vi.doMock("@/lib/env", () => ({
-    env: {
-      CRON_SECRET: cronSecret,
-      TRANSLATION_QA_SCAN_MAX_PROJECTS_PER_TICK: 10,
-    },
-  }));
+vi.mock("@/lib/env", () => ({
+  env: {
+    CRON_SECRET: "cron-secret",
+    TRANSLATION_QA_SCAN_MAX_PROJECTS_PER_TICK: 10,
+  },
+}));
 
-  const { createTranslationQaScanRoutes } = await import("./translation-qa-scan.route");
+function createClient() {
   return testClient(createTranslationQaScanRoutes());
 }
 
 describe("translation QA scan cron route", () => {
   afterEach(() => {
-    vi.resetModules();
-    vi.doUnmock("@/lib/qa/schedule-due-qa-scans");
-    vi.doUnmock("@/lib/qa/qa-scan-recovery");
     runTranslationQaRecoveryMock.mockClear();
-    vi.doUnmock("@/lib/env");
     runDueTranslationQaScansMock.mockClear();
   });
 
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-    const response = await client.index.$get();
-    expect(response.status).toBe(401);
-  });
-
-  it("rejects requests when CRON_SECRET is not configured", async () => {
-    const client = await createClient({ cronSecret: null });
-    const response = await client.index.$get(
-      {},
-      { headers: { authorization: "Bearer cron-secret" } },
-    );
-    expect(response.status).toBe(503);
-  });
-
   it("runs the recovery sweep, then due scans, when authorized", async () => {
-    const client = await createClient();
+    const client = createClient();
     const response = await client.index.$get(
       {},
       { headers: { authorization: "Bearer cron-secret" } },

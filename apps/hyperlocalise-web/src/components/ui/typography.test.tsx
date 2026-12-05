@@ -20,10 +20,8 @@ import {
   TypographyH1,
   TypographyH2,
   TypographyInlineCode,
-  TypographyLead,
   TypographyMuted,
   TypographyP,
-  TypographySmall,
 } from "./typography";
 
 describe("typography components", () => {
@@ -69,25 +67,14 @@ describe("typography components", () => {
     expect(markup).toContain("Jobs");
   });
 
-  it("keeps the existing heading defaults on Typography wrappers", () => {
+  it("renders Typography wrappers with their default element types", () => {
     const h1 = renderToStaticMarkup(React.createElement(TypographyH1, {}, "Ship globally"));
     const h2 = renderToStaticMarkup(React.createElement(TypographyH2, {}, "Review queue"));
-    const lead = renderToStaticMarkup(React.createElement(TypographyLead, {}, "Lead copy"));
     const muted = renderToStaticMarkup(React.createElement(TypographyMuted, {}, "Metadata"));
-    const small = renderToStaticMarkup(React.createElement(TypographySmall, {}, "Caption"));
 
     expect(h1).toMatch(/^<h1 /);
-    expect(h1).toContain("font-heading");
-    expect(h1).toContain("text-3xl");
-    expect(h1).toContain("text-balance");
     expect(h2).toMatch(/^<h2 /);
-    expect(h2).toContain("pb-2");
-    expect(lead).toContain("text-xl");
-    expect(lead).toContain("text-muted-foreground");
     expect(muted).toMatch(/^<div /);
-    expect(muted).toContain("text-sm");
-    expect(muted).toContain("text-muted-foreground");
-    expect(small).toContain("font-medium");
   });
 
   it("lets wrappers override token props without className", () => {

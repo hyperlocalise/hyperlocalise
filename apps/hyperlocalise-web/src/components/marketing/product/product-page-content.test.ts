@@ -12,62 +12,50 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { productFooterLinks, productPagesBySlug, productSlugs } from "./product-page-content";
+import {
+  productFooterLinks,
+  productPages,
+  productSlugs,
+  type ProductMessageKey,
+} from "./product-page-content";
 import { productPageMessages } from "./product-page-content.messages";
 
+function messageKeysFor(page: (typeof productPages)[number]): ProductMessageKey[] {
+  return [
+    page.metadata.titleKey,
+    page.metadata.descriptionKey,
+    page.hero.eyebrowKey,
+    page.hero.headlineKey,
+    page.hero.subcopyKey,
+    page.detailsHeadlineKey,
+    page.summaryKey,
+    ...page.proofPoints.flatMap((point) => [point.titleKey, point.bodyKey]),
+    page.cta.headlineKey,
+    page.cta.descriptionKey,
+    ...(page.howItWorksNarrativeKey ? [page.howItWorksNarrativeKey] : []),
+    ...page.related.map((link) => link.labelKey),
+  ];
+}
+
 describe("product page content", () => {
-  it("includes a marketing page for every product pillar", () => {
-    expect(productSlugs).toEqual([
-      "agents-automation",
-      "multilingual-content-studio",
-      "domains",
-      "hyperlab",
-      "guidelines",
-    ]);
+  it("uses unique slugs", () => {
+    expect(new Set(productSlugs).size).toBe(productSlugs.length);
   });
 
-  it("exposes footer links for Domains and Hyperlab", () => {
-    expect(productFooterLinks.map((link) => link.href)).toEqual([
-      "/product/agents-automation",
-      "/product/multilingual-content-studio",
-      "/product/domains",
-      "/product/hyperlab",
-      "/product/guidelines",
-      "/iris",
-    ]);
+  it("links the footer to every product page", () => {
+    const hrefs = productFooterLinks.map((link) => link.href);
+    for (const slug of productSlugs) {
+      expect(hrefs).toContain(`/product/${slug}`);
+    }
   });
-});
 
-describe("agents automation product copy", () => {
-  it("names the product as a workflow for multilingual content operations", () => {
-    const page = productPagesBySlug["agents-automation"];
-
-    expect(productPageMessages[page.hero.headlineKey].defaultMessage).toBe(
-      "The workflow for multilingual content operations.",
-    );
-    expect(productPageMessages[page.hero.subcopyKey].defaultMessage).toBe(
-      "Connect Slack, Notion, Contentful, and GitHub. Draft, review, and publish in every language.",
-    );
-    expect(page.metadata.keywords).toEqual([
-      "multilingual content operations",
-      "multilingual content automation",
-      "campaign workflow automation",
-      "CMS content automation",
-    ]);
-    expect(productPageMessages[page.detailsHeadlineKey].defaultMessage).toBe(
-      "Build it once. Every language follows it.",
-    );
-    expect(productPageMessages[page.proofPoints[0]!.titleKey].defaultMessage).toBe(
-      "Create the workflow",
-    );
-    expect(productPageMessages[page.proofPoints[1]!.titleKey].defaultMessage).toBe(
-      "It runs in every language",
-    );
-    expect(productPageMessages[page.proofPoints[2]!.titleKey].defaultMessage).toBe(
-      "It lands back in your tools",
-    );
-    expect(productPageMessages[page.cta.headlineKey].defaultMessage).toBe(
-      "Set up the workflow. Watch the next campaign follow it.",
-    );
-  });
+  it.each(productPages.map((page) => [page.slug, page] as const))(
+    "resolves every message key on the %s page to non-empty copy",
+    (_slug, page) => {
+      for (const key of messageKeysFor(page)) {
+        expect(productPageMessages[key]?.defaultMessage, key).toBeTruthy();
+      }
+      expect(page.metadata.keywords.length).toBeGreaterThan(0);
+    },
+  );
 });

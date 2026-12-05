@@ -20,14 +20,21 @@ import {
 } from "./agents-automation-faq-content";
 
 describe("getAgentsAutomationFaqItems", () => {
-  it("returns eight FAQs with FAQPage structured data", () => {
+  it("returns FAQs whose FAQPage data matches the visible items", () => {
     const items = getAgentsAutomationFaqItems("en");
     const copy = getAgentsAutomationFaqSectionCopy("en");
 
-    expect(items).toHaveLength(8);
-    expect(copy.heading).toMatch(/you might ask/i);
+    expect(items.length).toBeGreaterThan(0);
+    expect(new Set(items.map((item) => item.question)).size).toBe(items.length);
+    expect(copy.heading.length).toBeGreaterThan(0);
 
     const jsonLd = buildHomepageFaqJsonLd("en", items);
-    expect(jsonLd.mainEntity).toHaveLength(8);
+    expect(jsonLd.mainEntity).toEqual(
+      items.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    );
   });
 });

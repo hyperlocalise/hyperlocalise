@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/wasmcache"
 	"github.com/klippa-app/go-pdfium"
 	pdfiumerrors "github.com/klippa-app/go-pdfium/errors"
 	"github.com/klippa-app/go-pdfium/requests"
@@ -25,7 +26,7 @@ const (
 
 // Compiling the embedded PDFium module is the expensive part of pool startup,
 // so every extractor in the process shares the compiled code.
-var pdfiumCompilationCache = wazero.NewCompilationCache()
+var pdfiumCompilationCache = wasmcache.New()
 
 // pdfEngine starts PDFium on first use and runs each document in a sandboxed
 // WebAssembly instance with no filesystem access.

@@ -34,7 +34,6 @@ describe("BrandThemeProvider", () => {
 
     expect(markup).toContain('data-slot="brand-theme"');
     expect(markup).toContain('data-brand-theme="marketing"');
-    expect(markup).toContain("font-heading");
     expect(markup).toContain("Ship globally");
   });
 

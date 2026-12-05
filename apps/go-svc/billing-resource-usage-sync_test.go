@@ -307,6 +307,148 @@ func TestBillingResourceUsageSyncPartialFailure(t *testing.T) {
 	require.Equal(t, seatsKey, fake.snapshot()[len(fake.snapshot())-1].body["idempotency_key"])
 }
 
+// A track call that times out may still be applied by Autumn. If usage then
+// changes, the retry must not send the new delta under the old idempotency key:
+// Autumn would answer 409 for the key it already applied and the difference
+// would never be billed. The retry replays the old delta under the old key,
+// then sends the remainder under a new one.
+func TestBillingResourceUsageSyncReplaysAmbiguousAttemptBeforeNewUsage(t *testing.T) {
+	for _, replayStatus := range []int{http.StatusOK, http.StatusConflict} {
+		t.Run(http.StatusText(replayStatus), func(t *testing.T) {
+			seatsKey1 := ""
+			attempt := 0
+			fake := &fakeAutumnTrack{}
+			fake.respond = func(featureID string) (*http.Response, error) {
+				if featureID != "seats" {
+					return autumnResponse(http.StatusOK, `{}`), nil
+				}
+				attempt++
+				switch attempt {
+				case 1:
+					return nil, context.DeadlineExceeded
+				case 2:
+					// Replay of the first attempt: 409 means Autumn applied it before.
+					return autumnResponse(replayStatus, `{"code":"duplicate_idempotency_key"}`), nil
+				default:
+					return autumnResponse(http.StatusOK, `{}`), nil
+				}
+			}
+			api, scope := billingSyncTestAPI(t, "admin", fake)
+			seedCountedResources(t, scope)
+			seatsKey1 = operationKeyFor(scope, "seats", "1")
+
+			first := decodePartialFailure(t, billingSyncRequest(api, scope))
+			require.Equal(t, workspaceResourceSyncFailed, first.Results[0].Status)
+			require.Equal(t, 2, first.Results[0].LocalUsage)
+			require.Equal(t, 2, syncStatePendingDelta(t, scope, "seats"))
+
+			mustPendingSeat(t, scope)
+			retry := decodeSyncResult(t, billingSyncRequest(api, scope))
+			seats := retry.Results[0]
+			require.Equal(t, workspaceResourceSyncSynced, seats.Status)
+			require.Equal(t, 3, seats.LocalUsage)
+			require.Equal(t, 0, seats.PreviousSyncedUsage)
+			require.Equal(t, 3, seats.Delta)
+			require.Equal(t, operationKeyFor(scope, "seats", "2"), *seats.OperationKey)
+
+			var seatCalls []fakeAutumnTrackCall
+			for _, call := range fake.snapshot() {
+				if call.featureID == "seats" {
+					seatCalls = append(seatCalls, call)
+				}
+			}
+			require.Len(t, seatCalls, 3)
+			for i, want := range []struct {
+				key   string
+				value float64
+			}{
+				{seatsKey1, 2},
+				{seatsKey1, 2},
+				{operationKeyFor(scope, "seats", "2"), 1},
+			} {
+				require.Equal(t, want.key, seatCalls[i].body["idempotency_key"], "call %d", i)
+				require.InDelta(t, want.value, seatCalls[i].body["value"], 0, "call %d", i)
+			}
+
+			row := syncStateRow(t, scope, "seats")
+			require.Equal(t, 3, row.syncedUsage)
+			require.Equal(t, 2, row.syncSequence)
+			require.Equal(t, "synced", row.status)
+			require.Nil(t, row.lastSyncError)
+			require.Equal(t, 0, syncStatePendingDelta(t, scope, "seats"))
+		})
+	}
+}
+
+// If usage returns to the last synced value after an ambiguous attempt, the
+// attempt may still have been applied. It is replayed and then reversed rather
+// than reported as up to date.
+func TestBillingResourceUsageSyncReversesAmbiguousAttemptWhenUsageReturns(t *testing.T) {
+	fake := &fakeAutumnTrack{}
+	api, scope := billingSyncTestAPI(t, "admin", fake)
+	// Only the owner counts as a seat; an earlier attempt sent +1 under key 1.
+	mustBillingExec(t, scope, `insert into workspace_resource_usage_sync_states (organization_id, feature_id, synced_usage, sync_sequence, pending_delta, status)
+        values ($1, 'seats', 1, 0, 1, 'failed')`, scope.OrganizationID)
+
+	result := decodeSyncResult(t, billingSyncRequest(api, scope))
+	seats := result.Results[0]
+	require.Equal(t, workspaceResourceSyncSynced, seats.Status)
+	require.Equal(t, 1, seats.LocalUsage)
+
+	var seatCalls []fakeAutumnTrackCall
+	for _, call := range fake.snapshot() {
+		if call.featureID == "seats" {
+			seatCalls = append(seatCalls, call)
+		}
+	}
+	require.Len(t, seatCalls, 2)
+	require.Equal(t, operationKeyFor(scope, "seats", "1"), seatCalls[0].body["idempotency_key"])
+	require.InDelta(t, 1, seatCalls[0].body["value"], 0)
+	require.Equal(t, operationKeyFor(scope, "seats", "2"), seatCalls[1].body["idempotency_key"])
+	require.InDelta(t, -1, seatCalls[1].body["value"], 0)
+
+	row := syncStateRow(t, scope, "seats")
+	require.Equal(t, 1, row.syncedUsage)
+	require.Equal(t, 2, row.syncSequence)
+	require.Equal(t, 0, syncStatePendingDelta(t, scope, "seats"))
+}
+
+// A replay that fails again keeps the same pending delta and key.
+func TestBillingResourceUsageSyncKeepsPendingAttemptWhenReplayFails(t *testing.T) {
+	fake := &fakeAutumnTrack{respond: func(featureID string) (*http.Response, error) {
+		if featureID == "seats" {
+			return autumnResponse(http.StatusBadGateway, ``), nil
+		}
+		return autumnResponse(http.StatusOK, `{}`), nil
+	}}
+	api, scope := billingSyncTestAPI(t, "admin", fake)
+	mustBillingExec(t, scope, `insert into workspace_resource_usage_sync_states (organization_id, feature_id, synced_usage, sync_sequence, pending_delta, status)
+        values ($1, 'seats', 0, 4, 5, 'failed')`, scope.OrganizationID)
+
+	result := decodePartialFailure(t, billingSyncRequest(api, scope))
+	require.Equal(t, workspaceResourceSyncFailed, result.Results[0].Status)
+	require.Equal(t, operationKeyFor(scope, "seats", "5"), *result.Results[0].OperationKey)
+	call := fake.callFor(t, "seats")
+	require.InDelta(t, 5, call.body["value"], 0)
+	row := syncStateRow(t, scope, "seats")
+	require.Equal(t, 0, row.syncedUsage)
+	require.Equal(t, 4, row.syncSequence)
+	require.Equal(t, 5, syncStatePendingDelta(t, scope, "seats"))
+}
+
+// syncStatePendingDelta returns the pending delta, or 0 when none is pending.
+func syncStatePendingDelta(t *testing.T, scope *testenv.Scope, featureID string) int {
+	t.Helper()
+	var pending *int
+	err := scope.Pool.QueryRow(t.Context(), `select pending_delta from workspace_resource_usage_sync_states
+        where organization_id=$1 and feature_id=$2`, scope.OrganizationID, featureID).Scan(&pending)
+	require.NoError(t, err)
+	if pending == nil {
+		return 0
+	}
+	return *pending
+}
+
 func TestBillingResourceUsageSyncAllFailedIsPartialFailure(t *testing.T) {
 	fake := &fakeAutumnTrack{respond: func(string) (*http.Response, error) {
 		return autumnResponse(http.StatusServiceUnavailable, ``), nil

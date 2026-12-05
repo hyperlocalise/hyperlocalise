@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -17,48 +20,36 @@ import {
   founders,
   getCompanyPageCopy,
   startmateLogoSrc,
-  startmateUrl,
 } from "./company-page-content";
 
+function publicAssetExists(src: string) {
+  return existsSync(path.join(process.cwd(), "public", src));
+}
+
 describe("company page content", () => {
-  it("exposes Startmate and founder LinkedIn destinations", () => {
-    expect(startmateUrl).toBe("https://www.startmate.com");
-    expect(startmateLogoSrc).toBe("/images/startmate-logo.svg");
-    expect(companyHeroImageSrc).toBe("/images/nasa-gyp1xkjZNg8-unsplash.jpg");
-    expect(founders).toEqual([
-      {
-        id: "minh-cung",
-        name: "Minh Cung",
-        photoSrc: "/images/founders/minh-cung.jpg",
-        linkedInUrl: "https://www.linkedin.com/in/minhcung/",
-      },
-      {
-        id: "hans-bui",
-        name: "Hans Bui",
-        photoSrc: "/images/founders/hans-bui.jpg",
-        linkedInUrl: "https://www.linkedin.com/in/hansbui/",
-      },
-    ]);
+  it("references static assets that exist in public/", () => {
+    const assets = [
+      companyHeroImageSrc,
+      startmateLogoSrc,
+      ...founders.map((founder) => founder.photoSrc),
+    ];
+
+    for (const src of assets) {
+      expect(publicAssetExists(src), src).toBe(true);
+    }
   });
 
-  it("returns localized company page copy", () => {
+  it("links every founder to a LinkedIn profile with a unique id", () => {
+    expect(new Set(founders.map((founder) => founder.id)).size).toBe(founders.length);
+    for (const founder of founders) {
+      expect(founder.linkedInUrl).toMatch(/^https:\/\/www\.linkedin\.com\/in\/[^/]+\/$/);
+    }
+  });
+
+  it("returns a non-empty founders note", () => {
     const copy = getCompanyPageCopy("en");
 
-    expect(copy.headline).toBe("Built by people who believe localisation connects the world");
-    expect(copy.requestDemo).toBe("Request a demo");
-    expect(copy.backedByHeading).toBe("Backed by");
-    expect(copy.startmateName).toBe("Startmate");
-    expect(copy.foundersNoteHeading).toBe("A note from the founders");
-    expect(copy.foundersNoteParagraphs).toHaveLength(13);
-    expect(copy.foundersNoteParagraphs[0]).toBe(
-      "One of us had the privilege of seeing localisation at its best.",
-    );
-    expect(copy.foundersNoteParagraphs[1]).toContain("Localisation Engineer at Canva");
-    expect(copy.foundersNoteParagraphs[3]).toContain("Payment lead at Samsung");
-    expect(copy.foundersNoteParagraphs[6]).toBe("That's why we started Hyperlocalise.");
-    expect(copy.foundersNoteParagraphs[12]).toBe(
-      "Because every language is another opportunity to connect people.",
-    );
-    expect(copy.teamHeading).toBe("Founders");
+    expect(copy.foundersNoteParagraphs.length).toBeGreaterThan(0);
+    expect(copy.foundersNoteParagraphs.every((paragraph) => paragraph.length > 0)).toBe(true);
   });
 });

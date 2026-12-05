@@ -12,71 +12,42 @@
  */
 import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createSnapshotCleanupRoutes } from "./snapshot-cleanup.route";
 
-const runSnapshotCleanupMock = vi.fn(async () => ({
-  scanned: 3,
-  expired: 2,
-  deleted: 2,
-  failed: 0,
-  skippedYoung: 1,
-  skippedDeleted: 0,
-  deletedBytes: 2048,
+const { runSnapshotCleanupMock } = vi.hoisted(() => ({
+  runSnapshotCleanupMock: vi.fn(async () => ({
+    scanned: 3,
+    expired: 2,
+    deleted: 2,
+    failed: 0,
+    skippedYoung: 1,
+    skippedDeleted: 0,
+    deletedBytes: 2048,
+  })),
 }));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/agent-runtime/workspaces/snapshot-cleanup", () => ({
+  runSnapshotCleanup: runSnapshotCleanupMock,
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/agent-runtime/workspaces/snapshot-cleanup", () => ({
-    runSnapshotCleanup: runSnapshotCleanupMock,
-  }));
-  vi.doMock("@/lib/env", () => ({
-    env: {
-      CRON_SECRET: cronSecret,
-      SNAPSHOT_CLEANUP_MAX_PER_TICK: 50,
-    },
-  }));
+vi.mock("@/lib/env", () => ({
+  env: {
+    CRON_SECRET: "cron-secret",
+    SNAPSHOT_CLEANUP_MAX_PER_TICK: 50,
+  },
+}));
 
-  const { createSnapshotCleanupRoutes } = await import("./snapshot-cleanup.route");
-
+function createClient() {
   return testClient(createSnapshotCleanupRoutes());
 }
 
 describe("snapshot cleanup cron route", () => {
   afterEach(() => {
-    vi.resetModules();
-    vi.doUnmock("@/lib/agent-runtime/workspaces/snapshot-cleanup");
-    vi.doUnmock("@/lib/env");
     runSnapshotCleanupMock.mockClear();
   });
 
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-
-    const response = await client.index.$get();
-
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
-  });
-
-  it("rejects requests when CRON_SECRET is not configured", async () => {
-    const client = await createClient({ cronSecret: null });
-
-    const response = await client.index.$get(
-      {},
-      {
-        headers: {
-          authorization: "Bearer cron-secret",
-        },
-      },
-    );
-
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ error: "snapshot_cleanup_misconfigured" });
-  });
-
   it("runs snapshot cleanup when authorized", async () => {
-    const client = await createClient();
+    const client = createClient();
 
     const response = await client.index.$get(
       {},

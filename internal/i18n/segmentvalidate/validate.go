@@ -103,8 +103,49 @@ func ValidateSegment(req Request) []Check {
 }
 
 // FirstValidationError returns the first validation failure using runsvc-compatible messages.
+//
+// Besides the per-kind format checks it rejects translations that drop or add
+// printf, Qt, or template placeholders (`%s`, `%1$s`, `%@`, `%(name)s`, ...).
+// Unlike ValidateSegment, placeholders are compared as a multiset, so a
+// translation may reorder them; whitespace and special-character profile
+// differences are left to ValidateSegment because they are advisory.
 func FirstValidationError(sourcePath, source, target string) error {
-	return validateForKind(KindForSourcePath(sourcePath), source, target)
+	kind := KindForSourcePath(sourcePath)
+	if err := validateForKind(kind, source, target); err != nil {
+		return err
+	}
+	// Office restores layout from the source file and protects its own tokens.
+	if kind == FormatOffice {
+		return nil
+	}
+	return validateExtraPlaceholderMultiset(source, target)
+}
+
+// validateExtraPlaceholderMultiset reports printf/Qt/template placeholders that
+// the translation dropped or added, ignoring their order.
+func validateExtraPlaceholderMultiset(source, translated string) error {
+	if !strings.ContainsAny(source, "%$") &&
+		!strings.ContainsAny(translated, "%$") &&
+		!strings.Contains(source, "{{") &&
+		!strings.Contains(translated, "{{") {
+		return nil
+	}
+	expected := extractExtraPlaceholders(source)
+	got := extractExtraPlaceholders(translated)
+	if len(expected) == 0 && len(got) == 0 {
+		return nil
+	}
+	sortedExpected := slices.Sorted(slices.Values(expected))
+	sortedGot := slices.Sorted(slices.Values(got))
+	if slices.Equal(sortedExpected, sortedGot) {
+		return nil
+	}
+	return fmt.Errorf(
+		"translation invariant violation: extra placeholder parity mismatch (expected %q, got %q) | %s",
+		expected,
+		got,
+		formatInvariantDebugContext(source, translated),
+	)
 }
 
 func validateForKind(kind FormatKind, source, translated string) error {

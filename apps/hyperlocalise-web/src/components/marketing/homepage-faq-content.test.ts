@@ -19,7 +19,8 @@ describe("homepage FAQ content", () => {
     const items = getHomepageFaqItems("en");
     const jsonLd = buildHomepageFaqJsonLd("en", items);
 
-    expect(items).toHaveLength(13);
+    expect(items.length).toBeGreaterThan(0);
+    expect(new Set(items.map((item) => item.question)).size).toBe(items.length);
     expect(jsonLd).toMatchObject({
       "@context": "https://schema.org",
       "@type": "FAQPage",

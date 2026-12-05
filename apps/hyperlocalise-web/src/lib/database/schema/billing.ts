@@ -29,6 +29,10 @@ export const workspaceResourceUsageSyncStates = pgTable(
     featureId: text("feature_id").notNull(),
     syncedUsage: integer("synced_usage").notNull().default(0),
     syncSequence: integer("sync_sequence").notNull().default(0),
+    // Delta sent under idempotency key `sync_sequence + 1` by an attempt whose
+    // outcome is unknown (timeout, 5xx). Autumn may have applied it, so the next
+    // sync replays exactly this value under that key before sending more.
+    pendingDelta: integer("pending_delta"),
     status: text("status").notNull().default("pending"),
     lastSyncError: text("last_sync_error"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),

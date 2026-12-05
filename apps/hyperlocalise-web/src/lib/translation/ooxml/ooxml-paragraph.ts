@@ -543,11 +543,3 @@ export function marshalOoxmlPart(input: {
   input.renderer.render(out, input.root);
   return out.join("");
 }
-
-/** The Office placeholders in `text`, sorted, for multiset comparison. */
-export function ooxmlPlaceholderTokens(text: string): string[] {
-  if (!text.includes(OOXML_TOKEN_MARKER)) {
-    return [];
-  }
-  return [...text.matchAll(TOKEN_PATTERN)].map((match) => match[0]).toSorted();
-}

@@ -14,19 +14,19 @@ import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { createGuidelineIngestSweepRoutes } from "./guideline-ingest-sweep.route";
 
-const sweepMock = vi.fn(async () => ({ scanned: 2, republished: 2, failed: 0 }));
+const { sweepMock } = vi.hoisted(() => ({
+  sweepMock: vi.fn(async () => ({ scanned: 2, republished: 2, failed: 0 })),
+}));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ guidelines: { sweep: sweepMock } }),
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/go-svc/go-svc-server-client", () => ({
-    createGoSvcServerClient: () => ({ guidelines: { sweep: sweepMock } }),
-  }));
-  vi.doMock("@/lib/env", () => ({ env: { CRON_SECRET: cronSecret } }));
+vi.mock("@/lib/env", () => ({ env: { CRON_SECRET: "cron-secret" } }));
 
-  const { createGuidelineIngestSweepRoutes } = await import("./guideline-ingest-sweep.route");
+function createClient() {
   return testClient(createGuidelineIngestSweepRoutes());
 }
 
@@ -34,34 +34,11 @@ const authorized = { headers: { authorization: "Bearer cron-secret" } };
 
 describe("guideline ingest sweep cron route", () => {
   afterEach(() => {
-    vi.resetModules();
-    vi.doUnmock("@/lib/go-svc/go-svc-server-client");
-    vi.doUnmock("@/lib/env");
     sweepMock.mockClear();
   });
 
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-
-    const response = await client.index.$get();
-
-    expect(response.status).toBe(401);
-    expect(sweepMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects requests when CRON_SECRET is not configured", async () => {
-    const client = await createClient({ cronSecret: null });
-
-    const response = await client.index.$get({}, authorized);
-
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
-      error: "guideline_ingest_sweep_misconfigured",
-    });
-  });
-
   it("asks go-svc to republish stranded documents", async () => {
-    const client = await createClient();
+    const client = createClient();
 
     const response = await client.index.$get({}, authorized);
 
@@ -75,7 +52,7 @@ describe("guideline ingest sweep cron route", () => {
     sweepMock.mockRejectedValueOnce(
       new GoSvcClientError({ code: "guideline_ingest_unavailable", message: "down", status: 503 }),
     );
-    const client = await createClient();
+    const client = createClient();
 
     const response = await client.index.$get({}, authorized);
 

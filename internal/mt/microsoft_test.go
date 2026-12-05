@@ -218,7 +218,6 @@ func TestMicrosoftClientTranslateNoCustomModelOmitsCategory(t *testing.T) {
 
 func TestMicrosoftClientTranslateContextCanceled(t *testing.T) {
 	client := newMicrosoftTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(50 * time.Millisecond)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`[]`))
 	})

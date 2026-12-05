@@ -151,137 +151,84 @@ describe("loadContentEditorSegmentVisualContext", () => {
     expect(loadPhraseCatVisualContextMock).not.toHaveBeenCalled();
   });
 
-  it("dispatches Crowdin visual context with the active credential material", async () => {
-    tryLoadActiveTmsProviderContextMock.mockResolvedValue({
-      providerKind: "crowdin",
+  it.each([
+    {
+      providerKind: "crowdin" as const,
       secretMaterial: "crowdin-token",
-      credential: {
-        baseUrl: "https://crowdin.example",
-        region: null,
-      },
-    });
-    loadCrowdinCatVisualContextMock.mockResolvedValue({
-      screenshots: [{ id: "screen_1", name: "Checkout", imageUrl: "https://example.com/s.png" }],
-    });
-
-    const visualContext = await loadContentEditorSegmentVisualContext({
-      organizationId: "org_1",
-      providerKind: "crowdin",
-      externalProjectId: "project_1",
+      credential: { baseUrl: "https://crowdin.example", region: null },
       externalStringId: "string_1",
-    });
-
-    expect(visualContext.screenshots).toHaveLength(1);
-    expect(crowdinClientOptions).toEqual([
-      {
-        token: "crowdin-token",
-        baseUrl: "https://crowdin.example",
-      },
-    ]);
-    expect(loadCrowdinCatVisualContextMock).toHaveBeenCalledWith({
-      client: expect.any(Object),
-      externalProjectId: "project_1",
-      externalStringId: "string_1",
-    });
-  });
-
-  it("dispatches Lokalise visual context with the active credential material", async () => {
-    tryLoadActiveTmsProviderContextMock.mockResolvedValue({
-      providerKind: "lokalise",
+      loadMock: loadCrowdinCatVisualContextMock,
+      clientOptions: crowdinClientOptions,
+      expectedClientOptions: { token: "crowdin-token", baseUrl: "https://crowdin.example" },
+    },
+    {
+      providerKind: "lokalise" as const,
       secretMaterial: "lokalise-token",
-      credential: {
-        baseUrl: "https://lokalise.example",
-        region: null,
-      },
-    });
-    loadLokaliseCatVisualContextMock.mockResolvedValue({
-      screenshots: [{ id: "screen_1", name: "Checkout", imageUrl: "https://example.com/s.png" }],
-    });
-
-    const visualContext = await loadContentEditorSegmentVisualContext({
-      organizationId: "org_1",
-      providerKind: "lokalise",
-      externalProjectId: "project_1",
+      credential: { baseUrl: "https://lokalise.example", region: null },
       externalStringId: "string_1",
-    });
-
-    expect(visualContext.screenshots).toHaveLength(1);
-    expect(lokaliseClientOptions).toEqual([
-      {
-        token: "lokalise-token",
-        baseUrl: "https://lokalise.example",
-      },
-    ]);
-    expect(loadLokaliseCatVisualContextMock).toHaveBeenCalledWith({
-      client: expect.any(Object),
-      externalProjectId: "project_1",
-      externalStringId: "string_1",
-    });
-  });
-
-  it("dispatches Phrase visual context with token, region, and external identifiers", async () => {
-    tryLoadActiveTmsProviderContextMock.mockResolvedValue({
-      providerKind: "phrase",
+      loadMock: loadLokaliseCatVisualContextMock,
+      clientOptions: lokaliseClientOptions,
+      expectedClientOptions: { token: "lokalise-token", baseUrl: "https://lokalise.example" },
+    },
+    {
+      providerKind: "phrase" as const,
       secretMaterial: "phrase-token",
-      credential: {
-        baseUrl: "https://phrase.example",
-        region: "us",
-      },
-    });
-    loadPhraseCatVisualContextMock.mockResolvedValue({ screenshots: [] });
-
-    await loadContentEditorSegmentVisualContext({
-      organizationId: "org_1",
-      providerKind: "phrase",
-      externalProjectId: "project_1",
+      credential: { baseUrl: "https://phrase.example", region: "us" },
       externalStringId: "string_1",
-    });
-
-    expect(loadPhraseCatVisualContextMock).toHaveBeenCalledWith({
-      client: expect.any(Object),
-      externalProjectId: "project_1",
-      externalStringId: "string_1",
-    });
-    expect(phraseClientOptions).toEqual([
-      {
+      loadMock: loadPhraseCatVisualContextMock,
+      clientOptions: phraseClientOptions,
+      expectedClientOptions: {
         token: "phrase-token",
         region: "us",
         baseUrl: "https://phrase.example",
       },
-    ]);
-  });
-
-  it("dispatches Smartling visual context with the active credential material", async () => {
-    tryLoadActiveTmsProviderContextMock.mockResolvedValue({
-      providerKind: "smartling",
+    },
+    {
+      providerKind: "smartling" as const,
       secretMaterial: "user:secret",
-      credential: {
-        baseUrl: "https://api.smartling.com/auth-api/v2",
-        region: null,
-      },
-    });
-    loadSmartlingCatVisualContextMock.mockResolvedValue({
-      screenshots: [{ id: "ctx-1", name: "Checkout", imageUrl: "data:image/png;base64,abc" }],
-    });
-
-    const visualContext = await loadContentEditorSegmentVisualContext({
-      organizationId: "org_1",
-      providerKind: "smartling",
-      externalProjectId: "project_1",
+      credential: { baseUrl: "https://api.smartling.com/auth-api/v2", region: null },
       externalStringId: "hash-1",
-    });
-
-    expect(visualContext.screenshots).toHaveLength(1);
-    expect(smartlingClientOptions).toEqual([
-      {
+      loadMock: loadSmartlingCatVisualContextMock,
+      clientOptions: smartlingClientOptions,
+      expectedClientOptions: {
         credentials: "user:secret",
         authBaseUrl: "https://api.smartling.com/auth-api/v2",
       },
-    ]);
-    expect(loadSmartlingCatVisualContextMock).toHaveBeenCalledWith({
-      client: expect.any(Object),
-      externalProjectId: "project_1",
-      externalStringId: "hash-1",
-    });
-  });
+    },
+  ])(
+    "dispatches $providerKind visual context with the active credential material",
+    async ({
+      providerKind,
+      secretMaterial,
+      credential,
+      externalStringId,
+      loadMock,
+      clientOptions,
+      expectedClientOptions,
+    }) => {
+      tryLoadActiveTmsProviderContextMock.mockResolvedValue({
+        providerKind,
+        secretMaterial,
+        credential,
+      });
+      loadMock.mockResolvedValue({
+        screenshots: [{ id: "screen_1", name: "Checkout", imageUrl: "https://example.com/s.png" }],
+      });
+
+      const visualContext = await loadContentEditorSegmentVisualContext({
+        organizationId: "org_1",
+        providerKind,
+        externalProjectId: "project_1",
+        externalStringId,
+      });
+
+      expect(visualContext.screenshots).toHaveLength(1);
+      expect(clientOptions).toEqual([expectedClientOptions]);
+      expect(loadMock).toHaveBeenCalledWith({
+        client: expect.any(Object),
+        externalProjectId: "project_1",
+        externalStringId,
+      });
+    },
+  );
 });
