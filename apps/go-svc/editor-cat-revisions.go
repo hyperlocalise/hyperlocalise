@@ -61,6 +61,8 @@ type editorCatRevisionWrite struct {
 	actorUserID            string
 	operationID            string
 	restoredFromRevisionID string
+	// qaCheck is the encoded revisionQaCheck for the written text, or nil when it was not checked.
+	qaCheck []byte
 }
 
 // recordEditorCatRevision appends the translation's current state to its history. The first
@@ -93,15 +95,16 @@ func recordEditorCatRevision(ctx context.Context, db dictionaryDB, organizationI
 	err := db.QueryRow(ctx, `
         insert into project_translation_revisions (
             organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
-            provenance, origin, source_job_id, actor_kind, actor_user_id, operation_id, restored_from_revision_id, created_at
+            provenance, origin, source_job_id, actor_kind, actor_user_id, operation_id, restored_from_revision_id, created_at,
+            qa_check
         )
         select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text, t.status,
             t.provenance, t.origin, t.source_job_id, 'user', $3::uuid, nullif($4::text, ''), nullif($5::text, '')::uuid,
-            clock_timestamp()
+            clock_timestamp(), $6::jsonb
         from project_translations t
         where t.id=$1 and t.organization_id=$2
         returning id`,
-		write.translationID, organizationID, write.actorUserID, write.operationID, write.restoredFromRevisionID,
+		write.translationID, organizationID, write.actorUserID, write.operationID, write.restoredFromRevisionID, write.qaCheck,
 	).Scan(&revisionID)
 	return revisionID, err
 }

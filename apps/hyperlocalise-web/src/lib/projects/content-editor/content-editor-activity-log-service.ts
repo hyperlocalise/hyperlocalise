@@ -27,6 +27,11 @@ export const CONTENT_EDITOR_ACTIVITY_EVENT_TYPES = [
   "string_segment_locked",
   "string_segment_unlocked",
   "string_segment_commented",
+  "string_segment_qa_finding_ignored",
+  "string_segment_qa_finding_reopened",
+  "string_segment_qa_error_marked",
+  "string_segment_qa_error_removed",
+  "string_segment_qa_finding_reclassified",
 ] as const;
 
 export type ContentEditorActivityLogItem = {

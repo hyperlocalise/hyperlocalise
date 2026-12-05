@@ -183,6 +183,11 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		"string_segment_locked",
 		"string_segment_unlocked",
 		"string_segment_commented",
+		"string_segment_qa_finding_ignored",
+		"string_segment_qa_finding_reopened",
+		"string_segment_qa_error_marked",
+		"string_segment_qa_error_removed",
+		"string_segment_qa_finding_reclassified",
 	}
 	eventTypes, err = filterEditorCatActivityEventTypes(eventTypes, query["eventTypes"])
 	if err != nil {
@@ -247,11 +252,11 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 	}
 	if segmentID != "" {
 		placeholder := "$" + strconv.Itoa(argN)
-		conditions = append(conditions, `(e.payload->>'segmentId' = `+placeholder+` OR exists (
-			select 1
-			from jsonb_array_elements_text(coalesce(e.payload->'segmentIds', '[]'::jsonb)) as affected(segment_id)
-			where affected.segment_id = `+placeholder+`
-		))`)
+		// Each arm matches one partial index: the segment btree, or the GIN index on the
+		// segmentIds of bulk events. Keep target_kind and the ? 'segmentIds' guard, or the
+		// planner cannot use them and scans the organization's whole stream.
+		conditions = append(conditions, `e.target_kind = 'string_segment' and (e.payload->>'segmentId' = `+placeholder+`
+			or (e.payload ? 'segmentIds' and e.payload->'segmentIds' ? `+placeholder+`::text))`)
 		args = append(args, segmentID)
 		argN++
 	}

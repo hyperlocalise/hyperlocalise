@@ -1115,6 +1115,7 @@ async function qaStart(
     organizationId,
     projectId,
     trigger: "manual",
+    source: "agent",
     createdByUserId: userId,
     queue: deps.qaQueue,
   });

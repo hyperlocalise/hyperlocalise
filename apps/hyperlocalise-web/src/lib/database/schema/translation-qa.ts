@@ -36,6 +36,11 @@ import { projects } from "./projects";
 import { projectTranslationKeys, projectTranslations } from "./project-strings";
 
 export type TranslationQaRunTrigger = "manual" | "scheduled";
+/**
+ * What started the scan. `trigger` stays manual or scheduled for scheduling and notifications;
+ * this tells a person on the QA page apart from a visual workflow or an agent.
+ */
+export type TranslationQaRunSource = "manual" | "scheduled" | "workflow" | "agent";
 export type TranslationQaRunStatus = "queued" | "running" | "succeeded" | "failed";
 export type TranslationQaScanCadence = "off" | "daily";
 export type TranslationQaSeverity = "error" | "warning";
@@ -119,6 +124,10 @@ export const translationQaRuns = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     trigger: text("trigger").$type<TranslationQaRunTrigger>().notNull(),
+    /** Runs from before this column read as manual; scheduled ones keep `trigger = 'scheduled'`. */
+    source: text("source").$type<TranslationQaRunSource>().notNull().default("manual"),
+    /** The thing that started it, such as the visual workflow run id. */
+    sourceRef: text("source_ref"),
     checkPolicy: jsonb("check_policy")
       .$type<import("@/lib/qa/qa-policy").QaCheckPolicy>()
       .notNull()
@@ -226,7 +235,13 @@ export const translationQaFindings = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("idx_translation_qa_findings_key").on(table.translationKeyId),
+    // One string's findings in one locale across runs, for its QA history. Also serves the key
+    // foreign key's set null.
+    index("idx_translation_qa_findings_key_locale_run").on(
+      table.translationKeyId,
+      table.targetLocale,
+      table.runId,
+    ),
     index("idx_translation_qa_findings_translation").on(table.translationId),
     // Also serves the findings list's order within a run, and lookups by run alone.
     index("idx_translation_qa_findings_run_locale").on(

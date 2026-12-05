@@ -280,6 +280,7 @@ export async function executeVisualWorkflowNode(input: {
     case "action.run_qa":
       return runQaChecksAction({
         organizationId: input.organizationId,
+        visualWorkflowRunId: input.visualWorkflowRunId ?? null,
         mode: node.config.mode,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId ?? "").trim(),

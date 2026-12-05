@@ -22,6 +22,10 @@ import {
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { ValidateSegmentBody } from "@/lib/go-svc/go-svc-client.types";
 import type { MessageFormat } from "@/lib/i18n/message-format";
+import type {
+  TranslationRevisionQaCheck,
+  TranslationRevisionQaFailure,
+} from "@/lib/qa/revision-qa-check";
 
 const FORMAT_CHECK_TIMEOUT_MS = 10_000;
 
@@ -107,6 +111,32 @@ export async function formatProblems(
   },
   validate: ValidateSegment = validateWithGoSvc,
 ): Promise<string[]> {
+  return (await formatCheck(input, validate)).problems;
+}
+
+function failedCheckRecord(check: unknown): TranslationRevisionQaFailure | null {
+  if (typeof check !== "object" || check === null) return null;
+  const { id, status, category } = check as { id?: unknown; status?: unknown; category?: unknown };
+  if (typeof id !== "string" || (status !== "fail" && status !== "warn")) return null;
+  return { id, status, ...(typeof category === "string" && category ? { category } : {}) };
+}
+
+type FormatCheckResult = {
+  problems: string[];
+  /** Checks that failed or warned, for the revision's QA record. */
+  failed: TranslationRevisionQaFailure[];
+  /** go-svc could not be reached, so nothing was checked. */
+  unavailable: boolean;
+};
+
+async function formatCheck(
+  input: TranslationFileSettings & {
+    sourceText: string;
+    translatedText: string;
+    targetLocale: string;
+  },
+  validate: ValidateSegment,
+): Promise<FormatCheckResult> {
   try {
     const { checks } = await validate({
       sourceText: input.sourceText,
@@ -120,28 +150,59 @@ export async function formatProblems(
       modes: [],
       acceptedWords: [],
     });
-    return checks.flatMap((check) => failedCheckMessage(check) ?? []);
+    return {
+      problems: checks.flatMap((check) => failedCheckMessage(check) ?? []),
+      failed: checks.flatMap((check) => failedCheckRecord(check) ?? []),
+      unavailable: false,
+    };
   } catch (error) {
     console.warn("[accept-translations] go-svc format check failed; skipping it", {
       error: error instanceof Error ? error.message : "unknown error",
     });
-    return [];
+    return { problems: [], failed: [], unavailable: true };
   }
 }
 
-export type TranslationCheck =
-  | { ok: true }
-  | {
-      ok: false;
-      problems: string[];
-      /** Whether the answer just repeats the source. */
-      copy: boolean;
-      /**
-       * False when only glossary terms are off. Such an answer is saved for review after the
-       * retry, as a correctly inflected term reads as missing to the glossary check.
-       */
-      blocking: boolean;
-    };
+/** Check id for glossary terms, as the editor reports it. */
+const GLOSSARY_CHECK_ID = "glossary-compliance";
+
+/**
+ * The revision's QA record for an accepted job translation. Null when go-svc could not be
+ * reached, so the history shows the version as not checked rather than passed.
+ */
+export function jobRevisionQaCheck(check: TranslationCheck): TranslationRevisionQaCheck | null {
+  if (check.formatUnavailable) return null;
+  return {
+    version: 1,
+    checkedBy: "job",
+    trigger: "translation_job",
+    modes: [],
+    failed: check.failed,
+    overridden: false,
+  };
+}
+
+type TranslationCheckRecord = {
+  /** Format, placeholder and glossary checks that failed or warned. */
+  failed: TranslationRevisionQaFailure[];
+  formatUnavailable: boolean;
+};
+
+export type TranslationCheck = TranslationCheckRecord &
+  (
+    | { ok: true }
+    | {
+        ok: false;
+        problems: string[];
+        /** Whether the answer just repeats the source. */
+        copy: boolean;
+        /**
+         * False when only glossary terms are off. Such an answer is saved for review after the
+         * retry, as a correctly inflected term reads as missing to the glossary check.
+         */
+        blocking: boolean;
+      }
+  );
 
 /** Runs every accept check on one fresh translation. */
 export async function checkTranslation(
@@ -162,6 +223,8 @@ export async function checkTranslation(
       ],
       copy: true,
       blocking: true,
+      failed: [],
+      formatUnavailable: false,
     };
   }
   const glossary = glossaryProblems({
@@ -169,13 +232,23 @@ export async function checkTranslation(
     translatedText: input.translatedText,
     terms: input.glossaryTerms.filter((term) => term.targetLocale === input.targetLocale),
   });
-  const format = await formatProblems(input, validate);
-  if (glossary.length === 0 && format.length === 0) return { ok: true };
+  const format = await formatCheck(input, validate);
+  const record: TranslationCheckRecord = {
+    failed: [
+      ...format.failed,
+      ...(glossary.length > 0
+        ? [{ id: GLOSSARY_CHECK_ID, status: "warn" as const, category: "glossary" }]
+        : []),
+    ],
+    formatUnavailable: format.unavailable,
+  };
+  if (glossary.length === 0 && format.problems.length === 0) return { ok: true, ...record };
   return {
     ok: false,
-    problems: [...glossary, ...format],
+    problems: [...glossary, ...format.problems],
     copy: false,
-    blocking: format.length > 0,
+    blocking: format.problems.length > 0,
+    ...record,
   };
 }
 

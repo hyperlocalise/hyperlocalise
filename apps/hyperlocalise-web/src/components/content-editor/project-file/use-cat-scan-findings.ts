@@ -84,6 +84,7 @@ export function useCatScanFindings(input: {
             relatedTokens: string[];
             sourceText: string;
             targetText: string;
+            status?: "open" | "ignored" | "resolved";
           }>;
         };
         runId = body.runId;

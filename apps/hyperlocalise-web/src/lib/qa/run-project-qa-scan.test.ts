@@ -191,6 +191,60 @@ describe("run-project-qa-scan claim and reclaim", () => {
     expect(second).toEqual({ ok: false, code: "scan_in_progress" });
   });
 
+  it("records what started the scan, defaulting to its trigger", async () => {
+    const { organization, user } = await authFixture.createLocalWorkosIdentity();
+    const team = await ensureDefaultWorkspaceTeam(organization.id);
+    const project = await insertProject({
+      organizationId: organization.id,
+      userId: user.id,
+      teamId: team.id,
+      source: "native",
+    });
+    const readSource = async (runId: string) => {
+      const [run] = await db
+        .select({
+          trigger: schema.translationQaRuns.trigger,
+          source: schema.translationQaRuns.source,
+          sourceRef: schema.translationQaRuns.sourceRef,
+        })
+        .from(schema.translationQaRuns)
+        .where(eq(schema.translationQaRuns.id, runId));
+      return run;
+    };
+    const finish = (runId: string) =>
+      db
+        .update(schema.translationQaRuns)
+        .set({ status: "succeeded" })
+        .where(eq(schema.translationQaRuns.id, runId));
+
+    const scheduled = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "scheduled",
+    });
+    if (!scheduled.ok) throw new Error("claim failed");
+    await expect(readSource(scheduled.runId)).resolves.toEqual({
+      trigger: "scheduled",
+      source: "scheduled",
+      sourceRef: null,
+    });
+    await finish(scheduled.runId);
+
+    const workflow = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "manual",
+      source: "workflow",
+      sourceRef: "vwr_123",
+    });
+    if (!workflow.ok) throw new Error("claim failed");
+    await expect(readSource(workflow.runId)).resolves.toEqual({
+      trigger: "manual",
+      source: "workflow",
+      sourceRef: "vwr_123",
+    });
+  });
+
   it("reclaims stale running scans so a new claim can proceed", async () => {
     const { organization, user } = await authFixture.createLocalWorkosIdentity();
     const team = await ensureDefaultWorkspaceTeam(organization.id);

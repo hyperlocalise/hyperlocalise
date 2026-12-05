@@ -1,0 +1,2 @@
+CREATE INDEX "idx_organization_activity_events_org_segment_created_at" ON "organization_activity_events" USING btree ("organization_id",("payload"->>'segmentId'),"created_at","id") WHERE "organization_activity_events"."target_kind" = 'string_segment';--> statement-breakpoint
+CREATE INDEX "idx_organization_activity_events_segment_ids" ON "organization_activity_events" USING gin (("payload"->'segmentIds')) WHERE "organization_activity_events"."target_kind" = 'string_segment' and "organization_activity_events"."payload" ? 'segmentIds';

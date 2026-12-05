@@ -40,6 +40,10 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { ContentEditorSegmentActivityTab } from "@/components/content-editor/activity-log/content-editor-segment-activity-tab";
+import {
+  canShowQaHistory,
+  ContentEditorQaHistory,
+} from "@/components/content-editor/qa-history/content-editor-qa-history";
 import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
 import { ContentEditorEditorFormatChecksSection } from "@/components/content-editor/editor/content-editor-editor-format-checks-section";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
@@ -278,6 +282,14 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
         activitySourcePath &&
         !isContentEditorAllFilesSourcePath(activitySourcePath),
       );
+      // Scan history lives on native strings; task-scoped access does not reach project reports.
+      const showQaHistory = Boolean(
+        !taskScoped &&
+        organizationSlug &&
+        projectId &&
+        isNativeContentEditorProviderKind(fileContext.providerKind) &&
+        canShowQaHistory(segment.id),
+      );
       const resolvedTab =
         (activeTab === "unicode" && !showUnicodeTab) ||
         (activeTab === "activity" && !showActivityTab)
@@ -342,6 +354,17 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
                     <FormattedMessage {...contentEditorSideBySidePanelMessages.noQaChecks} />
                   </Text>
                 )}
+                {showQaHistory && organizationSlug && projectId ? (
+                  <div className="mt-4 border-t pt-3">
+                    <ContentEditorQaHistory
+                      key={`${segment.id}:${segment.targetLocale}`}
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      translationKeyId={segment.id}
+                      targetLocale={segment.targetLocale}
+                    />
+                  </div>
+                ) : null}
               </Box>
             </TabsContent>
 

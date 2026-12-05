@@ -155,6 +155,12 @@ func (api *qaReportAPI) annotateFindingHandler(r *http.Request, actor qaReportAc
 	if err != nil {
 		return nil, 0, err
 	}
+	marked := anchor
+	marked.CheckType = qaReviewerAnnotationCheckType
+	if err := insertQaSegmentActivity(ctx, tx, actor, qaActivityErrorMarked, qaSegmentActivitiesFromFindings([]qaFindingRow{marked}),
+		map[string]any{"mqmDimension": body.Dimension, "mqmSeverity": body.Severity}); err != nil {
+		return nil, 0, err
+	}
 	if err := commitQaAnnotation(ctx, tx, actor.organizationID, anchor.RunID); err != nil {
 		return nil, 0, err
 	}
@@ -298,6 +304,13 @@ func (api *qaReportAPI) annotateTranslationHandler(r *http.Request, actor qaRepo
 	if err != nil {
 		return nil, 0, err
 	}
+	keyIDText := keyID.String()
+	if err := insertQaSegmentActivity(ctx, tx, actor, qaActivityErrorMarked, qaSegmentActivitiesFromFindings([]qaFindingRow{{
+		ProjectID: project.ID, TranslationKeyID: &keyIDText, SourcePath: sourcePath, TargetLocale: body.TargetLocale,
+		CheckType: qaReviewerAnnotationCheckType,
+	}}), map[string]any{"mqmDimension": body.Dimension, "mqmSeverity": body.Severity}); err != nil {
+		return nil, 0, err
+	}
 	if err := commitQaAnnotation(ctx, tx, actor.organizationID, runID); err != nil {
 		return nil, 0, err
 	}
@@ -375,6 +388,14 @@ func (api *qaReportAPI) classifyFindingHandler(r *http.Request, actor qaReportAc
 	if err := rescoreQaRuns(ctx, tx, actor.organizationID, runIDs); err != nil {
 		return nil, 0, err
 	}
+	classification := map[string]any{"reset": true}
+	if !body.Reset {
+		classification = map[string]any{"mqmDimension": body.Dimension, "mqmSeverity": body.Severity}
+	}
+	if err := insertQaSegmentActivity(ctx, tx, actor, qaActivityFindingReclassified,
+		qaSegmentActivitiesFromFindings([]qaFindingRow{finding}), classification); err != nil {
+		return nil, 0, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
@@ -414,6 +435,10 @@ func (api *qaReportAPI) deleteAnnotationHandler(r *http.Request, actor qaReportA
 		return nil, 0, err
 	}
 	if err := rescoreQaRuns(ctx, tx, actor.organizationID, runIDs); err != nil {
+		return nil, 0, err
+	}
+	if err := insertQaSegmentActivity(ctx, tx, actor, qaActivityErrorRemoved,
+		qaSegmentActivitiesFromFindings([]qaFindingRow{finding}), nil); err != nil {
 		return nil, 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {

@@ -70,6 +70,12 @@ export const contentEditorActivityFiltersMessages = defineMessages({
     id: "2/3rTQoiy7",
     description: "Activity filter option that shows comments",
   },
+  eventQa: {
+    defaultMessage: "QA reviews",
+    id: "iRPfOXpBlb",
+    description:
+      "Activity filter option that shows QA issues reviewers ignored, reopened, marked or reclassified",
+  },
   eventLockHide: {
     defaultMessage: "Locks and hiding",
     id: "cgtFQ4wcV0",

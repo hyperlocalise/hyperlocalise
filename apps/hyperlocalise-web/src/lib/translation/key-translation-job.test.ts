@@ -375,6 +375,24 @@ describe("translateKeyBatch", () => {
       status: "draft",
     });
     await expect(readTranslation(ids.c!, "fr-FR")).resolves.toBeUndefined();
+    // The job's own checks are kept on the revision it wrote, for the string's QA history.
+    const [revision] = await db
+      .select({ qaCheck: schema.projectTranslationRevisions.qaCheck })
+      .from(schema.projectTranslationRevisions)
+      .where(
+        and(
+          eq(schema.projectTranslationRevisions.translationKeyId, ids.a!),
+          eq(schema.projectTranslationRevisions.targetLocale, "fr-FR"),
+        ),
+      );
+    expect(revision?.qaCheck).toEqual({
+      version: 1,
+      checkedBy: "job",
+      trigger: "translation_job",
+      modes: [],
+      failed: [],
+      overridden: false,
+    });
     expect(mocks.recordJobGenerationProvenance).toHaveBeenCalledTimes(1);
     // The activity log names the agent's model and job for each language it wrote.
     const logged = mocks.enqueueAgentTranslationActivities.mock.calls.map(([call]) => call);

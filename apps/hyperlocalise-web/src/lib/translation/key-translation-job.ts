@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -34,6 +35,7 @@ import {
 } from "@/lib/providers/capabilities/match-resolution";
 import {
   checkTranslation,
+  jobRevisionQaCheck,
   isUntranslatedCopy,
   withRetryFeedback,
 } from "@/lib/translation/accept-translations";
@@ -274,7 +276,12 @@ export async function persistKeyJobTranslations(input: {
   translationKeyId: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
-  translations: Array<{ locale: string; text: string }>;
+  translations: Array<{
+    locale: string;
+    text: string;
+    /** QA checks the job ran on the text, stored on its revision. */
+    qaCheck?: TranslationRevisionQaCheck | null;
+  }>;
   /** Shown in the activity log next to each translation the agent wrote. */
   activity?: { modelId: string | null; sourcePath: string | null };
 }): Promise<string[] | null> {
@@ -381,7 +388,15 @@ export async function persistKeyJobTranslations(input: {
           },
         })
         .returning(projectTranslationRevisionColumns);
-      await recordProjectTranslationRevisions(tx, { before, saved });
+      const qaByLocale = new Map(
+        writable.map((translation) => [translation.locale, translation.qaCheck] as const),
+      );
+      const qaChecks = new Map<string, TranslationRevisionQaCheck>();
+      for (const row of saved) {
+        const qaCheck = qaByLocale.get(row.targetLocale);
+        if (qaCheck) qaChecks.set(row.id, qaCheck);
+      }
+      await recordProjectTranslationRevisions(tx, { before, saved, qaChecks });
       return writable.map((translation) => translation.locale);
     },
   );
@@ -566,6 +581,7 @@ export async function translateKeyBatch(input: {
         generator.project.translationContext,
       );
       const accepted = new Map<string, string>();
+      const acceptedChecks = new Map<string, TranslationRevisionQaCheck | null>();
       // Calls the model for some of the string's languages, keeps the answers that pass the
       // checks, and returns the problems of those worth a retry. On the retry an answer whose
       // only problem is a glossary term is kept for review.
@@ -622,6 +638,7 @@ export async function translateKeyBatch(input: {
           const check = checks[index]!;
           if (check.ok || (retryContext && !check.blocking)) {
             accepted.set(entry.locale, entry.text);
+            acceptedChecks.set(entry.locale, jobRevisionQaCheck(check));
             return;
           }
           if (!retryContext) {
@@ -668,7 +685,11 @@ export async function translateKeyBatch(input: {
         translationKeyId: key.id,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
-        translations: [...accepted].map(([locale, text]) => ({ locale, text })),
+        translations: [...accepted].map(([locale, text]) => ({
+          locale,
+          text,
+          qaCheck: acceptedChecks.get(locale) ?? null,
+        })),
         activity: { modelId: generator.modelId, sourcePath: key.sourcePath },
       });
       if (written === null) {

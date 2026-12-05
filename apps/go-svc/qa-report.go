@@ -110,6 +110,7 @@ func (api *qaReportAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+p+"/last-successful", bindActor(api, (*qaReportAPI).lastSuccessfulProjectQaRunHandler))
 	route("PATCH "+p+"/settings", bindActor(api, (*qaReportAPI).patchProjectQaSettingsHandler))
 	route("GET "+p+"/latest-findings", bindActor(api, (*qaReportAPI).listProjectLatestFindingsHandler))
+	route("GET "+p+"/segments/{keyId}/history", bindActor(api, (*qaReportAPI).segmentQaHistoryHandler))
 	route("POST "+p+"/annotations", bindActor(api, (*qaReportAPI).annotateTranslationHandler))
 	route("POST "+p+"/findings/promote", bindActor(api, (*qaReportAPI).promoteProjectFindingsHandler))
 	route("GET "+p+"/{runId}", bindActor(api, (*qaReportAPI).getProjectQaRunHandler))

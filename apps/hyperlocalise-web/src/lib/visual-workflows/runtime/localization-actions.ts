@@ -918,6 +918,8 @@ export async function runQaChecksAction(
     glossaryReferences?: Record<string, unknown>[];
     translationMemoryReferences?: Record<string, unknown>[];
     selectedChecks?: TranslationQaCheckType[];
+    /** Recorded on the scan so its history can link back to the workflow run. */
+    visualWorkflowRunId?: string | null;
     signal?: AbortSignal;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
@@ -944,6 +946,8 @@ export async function runQaChecksAction(
         organizationId: input.organizationId,
         projectId: input.projectId,
         trigger: "manual",
+        source: "workflow",
+        sourceRef: input.visualWorkflowRunId ?? null,
         scope: resolved.scope,
       });
       if (scan.ok || scan.code !== "scan_in_progress" || Date.now() >= busyUntil) break;

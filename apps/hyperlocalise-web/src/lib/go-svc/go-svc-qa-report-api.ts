@@ -20,6 +20,7 @@ import type {
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/lib/qa/mqm";
 import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
+import type { QaSegmentHistoryPage } from "@/lib/qa/segment-history";
 
 export class GoSvcQaReportApi {
   readonly findings: GoSvcQaReportFindingsApi;
@@ -199,6 +200,28 @@ export class GoSvcProjectQaReportApi {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "projects", projectId, "qa-reports", "settings"),
       { method: "PATCH", body, ...options },
+    );
+  }
+
+  /** One string's QA history in one locale: scans newest first, with its revisions. */
+  segmentHistory(
+    organizationSlug: string,
+    projectId: string,
+    translationKeyId: string,
+    query: { locale: string; cursor?: string; limit?: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ history: QaSegmentHistoryPage }>(
+      orgPath(
+        organizationSlug,
+        "projects",
+        projectId,
+        "qa-reports",
+        "segments",
+        translationKeyId,
+        "history",
+      ),
+      { query, ...options },
     );
   }
 
