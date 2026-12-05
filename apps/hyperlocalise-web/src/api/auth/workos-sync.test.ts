@@ -29,6 +29,7 @@ import {
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { clearReplacingWorkosMembershipSentinel } from "@/api/test-cleanup";
 import { db, schema } from "@/lib/database/client";
+import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 import {
   ACCESS_TOKEN_AUDIT_ACTIONS,
@@ -346,6 +347,7 @@ describe("revokeOrganizationMembershipAccess", () => {
     expect(result).toEqual({
       organizationMembershipsDeleted: 0,
       teamMembershipsDeleted: 0,
+      projectAccessGrantsDeleted: 0,
       mcpSessionsDeleted: 0,
       apiKeysRevoked: 0,
       figmaOauthTokensRevoked: 0,
@@ -560,6 +562,51 @@ describe("revokeOrganizationMembershipAccess", () => {
     expect(alreadyRevokedAfter?.revokedAt?.toISOString()).toBe(
       alreadyRevokedKey!.revokedAt!.toISOString(),
     );
+  });
+
+  it("deletes the departing member's personal project grants in this workspace", async () => {
+    const ownerIdentity = createWorkosIdentity();
+    const departingIdentity = createWorkosIdentityForOrganization(
+      ownerIdentity.organization,
+      "member",
+    );
+    const owner = await syncWorkosIdentity(db, ownerIdentity);
+    const departing = await syncWorkosIdentity(db, departingIdentity);
+    const organizationId = departing.organization.id;
+
+    const projectId = `project_${randomUUID()}`;
+    await db.insert(schema.projects).values({
+      id: projectId,
+      identifier: uniqueTestProjectIdentifier(),
+      organizationId,
+      teamId: null,
+      createdByUserId: owner.user.id,
+      name: "Granted Project",
+      description: "",
+      translationContext: "",
+      source: "native",
+      sourceLocale: "en",
+      targetLocales: ["fr"],
+    });
+    await db.insert(schema.projectAccessGrants).values([
+      { organizationId, projectId, userId: departing.user.id },
+      { organizationId, projectId, userId: owner.user.id },
+    ]);
+
+    // The WorkOS webhook and reconcile both revoke through this function.
+    const result = await revokeOrganizationMembershipAccess(db, {
+      workosMembershipId: departingIdentity.membership.workosMembershipId,
+      workosOrganizationId: ownerIdentity.organization.workosOrganizationId,
+      workosUserId: departingIdentity.user.workosUserId,
+    });
+
+    expect(result.organizationMembershipsDeleted).toBe(1);
+    expect(result.projectAccessGrantsDeleted).toBe(1);
+    const remaining = await db
+      .select({ userId: schema.projectAccessGrants.userId })
+      .from(schema.projectAccessGrants)
+      .where(eq(schema.projectAccessGrants.projectId, projectId));
+    expect(remaining).toEqual([{ userId: owner.user.id }]);
   });
 
   it("revokes the departing member's Figma and Canva OAuth tokens", async () => {

@@ -17,6 +17,7 @@ import { Hono } from "hono";
 import { validator } from "hono/validator";
 
 import { isIntegrationsReadAllowed } from "@/api/auth/capability-guards";
+import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
@@ -240,6 +241,8 @@ export function createGithubInstallationRoutes() {
         organizationId,
         provider: "github",
         repositoryFullNames: repositories.map((repository) => repository.fullName),
+        // Integrations-read alone does not open every project: name only those the caller can see.
+        projectWhere: await buildAccessibleProjectsWhere(c.var.auth, { includeGrants: true }),
       });
 
       return c.json(

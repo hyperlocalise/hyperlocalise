@@ -2125,6 +2125,13 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "nSlUOlCKOC",
     description: "AI agent tool: open and read a URL",
   },
+  aiToolConflict: {
+    defaultMessage:
+      "Can't be on with {tool} in the same step, so repository content stays private.",
+    id: "cKOhNhLylN",
+    description:
+      "Note under an AI agent step tool. {tool} is the name of the other tool that cannot be turned on at the same time",
+  },
   aiToolFetchUrlHint: {
     defaultMessage: "Opens a public URL and reads its text.",
     id: "QVIM/OKT+p",

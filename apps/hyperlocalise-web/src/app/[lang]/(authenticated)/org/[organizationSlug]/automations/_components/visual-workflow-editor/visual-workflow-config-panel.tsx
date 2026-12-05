@@ -135,6 +135,7 @@ import {
   VISUAL_AI_AGENT_SKILLS,
   VISUAL_AI_AGENT_TOOL_IDS,
   missingVisualAiAgentSkillTools,
+  visualAiAgentToolConflict,
   visualAiAgentToolsForSkill,
   type VisualAiAgentToolId,
 } from "@/lib/visual-workflows/catalog/ai-agent-tools";
@@ -3881,18 +3882,27 @@ function AiAgentSkillsAndTools({
       return;
     }
     const needed = visualAiAgentToolsForSkill(skill) ?? [];
+    const conflicts = needed.map(visualAiAgentToolConflict);
+    const nextTools = VISUAL_AI_AGENT_TOOL_IDS.filter(
+      (tool) => needed.includes(tool) || (tools.includes(tool) && !conflicts.includes(tool)),
+    );
     onChangeConfig({
       ...config,
-      skillIds: [...new Set([...skillIds, skillId])],
-      tools: VISUAL_AI_AGENT_TOOL_IDS.filter(
-        (tool) => tools.includes(tool) || needed.includes(tool),
-      ),
+      skillIds: [
+        ...skillIds.filter(
+          (id) => id !== skillId && missingVisualAiAgentSkillTools([id], nextTools).length === 0,
+        ),
+        skillId,
+      ],
+      tools: nextTools,
     });
   };
 
   const setTool = (tool: VisualAiAgentToolId, checked: boolean) => {
+    // Some tools cannot run together, so turning one on turns the other off.
+    const conflict = checked ? visualAiAgentToolConflict(tool) : null;
     const nextTools = VISUAL_AI_AGENT_TOOL_IDS.filter((item) =>
-      item === tool ? checked : tools.includes(item),
+      item === tool ? checked : item !== conflict && tools.includes(item),
     );
     // A skill cannot stay without the tools it runs on.
     const nextSkillIds = skillIds.filter(
@@ -3944,6 +3954,7 @@ function AiAgentSkillsAndTools({
         {VISUAL_AI_AGENT_TOOL_IDS.map((tool) => {
           const checked = tools.includes(tool);
           const neededBy = checked ? skillsNeeding(tool) : [];
+          const conflict = visualAiAgentToolConflict(tool);
           return (
             <div key={tool} className="flex items-start gap-2">
               <Checkbox
@@ -3959,6 +3970,16 @@ function AiAgentSkillsAndTools({
                 <p className="text-xs text-muted-foreground">
                   <FormattedMessage {...AI_AGENT_TOOL_LABELS[tool].hint} />
                 </p>
+                {conflict ? (
+                  <p className="text-xs text-muted-foreground">
+                    <FormattedMessage
+                      {...messages.aiToolConflict}
+                      values={{
+                        tool: intl.formatMessage(AI_AGENT_TOOL_LABELS[conflict].label),
+                      }}
+                    />
+                  </p>
+                ) : null}
                 {neededBy.length > 0 ? (
                   <p className="text-xs text-muted-foreground">
                     <FormattedMessage
