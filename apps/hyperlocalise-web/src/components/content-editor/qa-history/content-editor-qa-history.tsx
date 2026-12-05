@@ -1,0 +1,434 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/typography";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { cn } from "@/lib/primitives/cn";
+import { translationQaCheckLabel } from "@/lib/qa/map-finding-to-format-check";
+import type { QaSegmentHistoryRun } from "@/lib/qa/segment-history";
+import type { TranslationQaRunSource } from "@/lib/qa/types";
+
+import {
+  buildQaHistoryTimeline,
+  checkTypeForRevisionCheckId,
+  filterQaHistory,
+  type QaHistoryEntry,
+  type QaHistoryFilter,
+  type QaHistoryVersion,
+} from "./content-editor-qa-history-model";
+import { contentEditorQaHistoryMessages as messages } from "./content-editor-qa-history.messages";
+
+const QA_HISTORY_PAGE_SIZE = "20";
+const QA_HISTORY_STALE_MS = 60_000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Only native strings have a translation key id the history endpoint can look up. */
+export function canShowQaHistory(segmentId: string) {
+  return UUID_PATTERN.test(segmentId);
+}
+
+const SOURCE_MESSAGES = {
+  scheduled: messages.sourceScheduled,
+  manual: messages.sourceManual,
+  workflow: messages.sourceWorkflow,
+  agent: messages.sourceAgent,
+} satisfies Record<TranslationQaRunSource, (typeof messages)[keyof typeof messages]>;
+
+const FILTERS: { value: QaHistoryFilter; message: (typeof messages)[keyof typeof messages] }[] = [
+  { value: "all", message: messages.filterAll },
+  { value: "issues", message: messages.filterIssues },
+  { value: "reviews", message: messages.filterReviews },
+];
+
+type Tone = "positive" | "warn" | "critical" | "neutral";
+
+const DOT_CLASSES: Record<Tone, string> = {
+  positive: "bg-success",
+  warn: "bg-warning",
+  critical: "bg-destructive",
+  neutral: "bg-muted-foreground/40",
+};
+
+function formatAt(intl: IntlShape, at: string) {
+  return intl.formatDate(at, { dateStyle: "medium", timeStyle: "short" });
+}
+
+function runTone(run: QaSegmentHistoryRun): Tone {
+  if (run.coverage === "passed") return "positive";
+  if (run.coverage === "not_checked") return "neutral";
+  const open = run.findings.filter((finding) => finding.status === "open");
+  if (open.some((finding) => finding.severity === "error")) return "critical";
+  return open.length > 0 ? "warn" : "neutral";
+}
+
+function TimelineItem({
+  tone,
+  title,
+  at,
+  children,
+}: {
+  tone: Tone;
+  title: React.ReactNode;
+  at: string;
+  children?: React.ReactNode;
+}) {
+  const intl = useIntl();
+  return (
+    <li className="relative flex gap-2 pb-3 last:pb-0">
+      <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT_CLASSES[tone])} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <Text size="small" weight="medium" tone="content">
+            {title}
+          </Text>
+          <Text size="xsmall" tone="subtle">
+            <time dateTime={at}>{formatAt(intl, at)}</time>
+          </Text>
+        </div>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }) {
+  const intl = useIntl();
+  const { run, repeats } = entry;
+  const source = intl.formatMessage(SOURCE_MESSAGES[run.source] ?? messages.sourceManual);
+  const title =
+    run.coverage === "issues" ? (
+      <FormattedMessage {...messages.runIssues} values={{ source, count: run.findings.length }} />
+    ) : run.coverage === "passed" ? (
+      <FormattedMessage {...messages.runPassed} values={{ source }} />
+    ) : run.notCheckedReason === "could_not_check" ? (
+      <FormattedMessage {...messages.runNotCheckedFailed} values={{ source }} />
+    ) : run.notCheckedReason === "not_created" ? (
+      <FormattedMessage {...messages.runNotCheckedNew} values={{ source }} />
+    ) : (
+      <FormattedMessage {...messages.runNotCheckedScope} values={{ source }} />
+    );
+  const oldest = repeats.at(-1);
+
+  return (
+    <TimelineItem tone={runTone(run)} title={title} at={run.startedAt}>
+      {run.findings.length > 0 ? (
+        <ul className="flex flex-col gap-1">
+          {run.findings.map((finding) => (
+            <li key={finding.id} className="flex flex-wrap items-center gap-1.5">
+              <Text
+                size="xsmall"
+                tone={finding.status === "open" ? "content" : "subtle"}
+                className={cn(finding.status !== "open" && "line-through")}
+              >
+                {translationQaCheckLabel(finding.checkType)}
+              </Text>
+              {finding.status === "ignored" ? (
+                <Badge variant="outline">
+                  <FormattedMessage {...messages.findingIgnored} />
+                </Badge>
+              ) : finding.status === "resolved" ? (
+                <Badge variant="outline">
+                  <FormattedMessage {...messages.findingResolved} />
+                </Badge>
+              ) : null}
+              <Text size="xsmall" tone="subtle" lineClamp={2} className="w-full">
+                {finding.message}
+              </Text>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {oldest ? (
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage
+            {...messages.runRepeats}
+            values={{ count: repeats.length, date: formatAt(intl, oldest.startedAt) }}
+          />
+        </Text>
+      ) : null}
+    </TimelineItem>
+  );
+}
+
+function SaveCheckEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "save_check" }> }) {
+  const { check } = entry;
+  if (!check) {
+    return (
+      <TimelineItem
+        tone="neutral"
+        title={<FormattedMessage {...messages.saveNotChecked} />}
+        at={entry.at}
+      />
+    );
+  }
+  const failures = [...check.failed, ...(check.editorReported ?? [])];
+  const count = failures.length;
+  const title =
+    check.checkedBy === "job" ? (
+      count > 0 ? (
+        <FormattedMessage {...messages.jobIssues} values={{ count }} />
+      ) : (
+        <FormattedMessage {...messages.jobPassed} />
+      )
+    ) : count === 0 ? (
+      <FormattedMessage {...messages.savePassed} />
+    ) : check.overridden ? (
+      <FormattedMessage {...messages.saveOverridden} values={{ count }} />
+    ) : (
+      <FormattedMessage {...messages.saveIssues} values={{ count }} />
+    );
+  const labels = [
+    ...new Set(
+      failures.map((failure) => translationQaCheckLabel(checkTypeForRevisionCheckId(failure.id))),
+    ),
+  ];
+  const tone: Tone =
+    count === 0
+      ? "positive"
+      : failures.some((failure) => failure.status === "fail")
+        ? "critical"
+        : "warn";
+
+  return (
+    <TimelineItem tone={tone} title={title} at={entry.at}>
+      {labels.length > 0 ? (
+        <Text size="xsmall" tone="subtle">
+          {labels.join(", ")}
+        </Text>
+      ) : null}
+    </TimelineItem>
+  );
+}
+
+function ReviewEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "review" }> }) {
+  const intl = useIntl();
+  const { finding } = entry;
+  return (
+    <TimelineItem
+      tone="neutral"
+      at={entry.at}
+      title={
+        <FormattedMessage
+          {...messages.reviewIgnored}
+          values={{
+            reviewer: finding.reviewedBy ?? intl.formatMessage(messages.someone),
+            check: translationQaCheckLabel(finding.checkType),
+          }}
+        />
+      }
+    >
+      {finding.ignoreReason ? (
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...messages.ignoreReason} values={{ reason: finding.ignoreReason }} />
+        </Text>
+      ) : null}
+    </TimelineItem>
+  );
+}
+
+function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCurrent: boolean }) {
+  const intl = useIntl();
+  const { revision } = version;
+  return (
+    <section className="flex flex-col gap-2">
+      <header className="flex flex-col gap-0.5 border-b pb-1.5">
+        <Text size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
+          {revision ? (
+            <FormattedMessage
+              {...(isCurrent ? messages.currentVersion : messages.earlierVersion)}
+            />
+          ) : (
+            <FormattedMessage {...messages.beforeVersions} />
+          )}
+        </Text>
+        {revision ? (
+          <>
+            <Text size="small" tone="content" lineClamp={2} className="break-words">
+              {revision.text || intl.formatMessage(messages.emptyText)}
+            </Text>
+            <Text size="xsmall" tone="subtle">
+              <FormattedMessage
+                {...messages.versionBy}
+                values={{
+                  actor: revision.actor ?? intl.formatMessage(messages.someone),
+                  date: formatAt(intl, revision.createdAt),
+                }}
+              />
+            </Text>
+          </>
+        ) : null}
+      </header>
+      <ol className="flex flex-col">
+        {version.entries.map((entry) =>
+          entry.kind === "run" ? (
+            <RunEntry key={`run:${entry.run.id}`} entry={entry} />
+          ) : entry.kind === "save_check" ? (
+            <SaveCheckEntry key={`save:${entry.revision.id}`} entry={entry} />
+          ) : (
+            <ReviewEntry key={`review:${entry.finding.id}`} entry={entry} />
+          ),
+        )}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * A string's QA history in one locale, grouped by translation version: published scans, the
+ * checks run when each version was saved, and issues reviewers ignored.
+ */
+export function ContentEditorQaHistory({
+  organizationSlug,
+  projectId,
+  translationKeyId,
+  targetLocale,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  translationKeyId: string;
+  targetLocale: string;
+}) {
+  const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
+  const [filter, setFilter] = useState<QaHistoryFilter>("all");
+
+  const historyQuery = useInfiniteQuery({
+    queryKey: [
+      "cat-qa-segment-history",
+      organizationSlug,
+      projectId,
+      translationKeyId,
+      targetLocale,
+    ],
+    initialPageParam: undefined as string | undefined,
+    staleTime: QA_HISTORY_STALE_MS,
+    queryFn: async ({ pageParam, signal }) => {
+      const { history } = await goSvcClient.qaReport.project.segmentHistory(
+        organizationSlug,
+        projectId,
+        translationKeyId,
+        { locale: targetLocale, cursor: pageParam, limit: QA_HISTORY_PAGE_SIZE },
+        { signal },
+      );
+      return history;
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  });
+
+  const versions = useMemo(
+    () => (historyQuery.data ? buildQaHistoryTimeline(historyQuery.data.pages) : []),
+    [historyQuery.data],
+  );
+  const visible = useMemo(() => filterQaHistory(versions, filter), [versions, filter]);
+  const currentRevisionId = versions.find((version) => version.revision)?.revision?.id;
+
+  let body: React.ReactNode;
+  if (historyQuery.isPending) {
+    body = (
+      <div className="flex items-center gap-2 py-2" role="status">
+        <Spinner className="size-4" />
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.loading} />
+        </Text>
+      </div>
+    );
+  } else if (historyQuery.isError) {
+    body = (
+      <div className="flex flex-col items-start gap-2 py-2" role="alert">
+        <Text size="small" tone="critical">
+          <FormattedMessage {...messages.loadError} />
+        </Text>
+        <Button type="button" variant="outline" size="sm" onClick={() => historyQuery.refetch()}>
+          <FormattedMessage {...messages.retry} />
+        </Button>
+      </div>
+    );
+  } else if (versions.length === 0) {
+    body = (
+      <Text size="small" tone="subtle">
+        <FormattedMessage {...messages.empty} />
+      </Text>
+    );
+  } else {
+    body = (
+      <div className="flex flex-col gap-4">
+        {visible.length === 0 ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.emptyFiltered} />
+          </Text>
+        ) : (
+          visible.map((version) => (
+            <VersionGroup
+              key={version.revision?.id ?? "before"}
+              version={version}
+              isCurrent={Boolean(version.revision && version.revision.id === currentRevisionId)}
+            />
+          ))
+        )}
+        {historyQuery.hasNextPage ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-center"
+            onClick={() => historyQuery.fetchNextPage()}
+            disabled={historyQuery.isFetchingNextPage}
+          >
+            {historyQuery.isFetchingNextPage ? (
+              <Spinner className="size-3.5" />
+            ) : (
+              <FormattedMessage {...messages.loadMore} />
+            )}
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-2" data-qa-history>
+      <div className="flex items-center justify-between gap-2">
+        <Text size="small" weight="medium" tone="content">
+          <FormattedMessage {...messages.title} />
+        </Text>
+        <div
+          role="group"
+          aria-label={intl.formatMessage(messages.filterLabel)}
+          className="flex items-center gap-0.5"
+        >
+          {FILTERS.map((option) => (
+            <Button
+              key={option.value}
+              type="button"
+              size="xs"
+              variant={filter === option.value ? "secondary" : "ghost"}
+              aria-pressed={filter === option.value}
+              onClick={() => setFilter(option.value)}
+            >
+              <FormattedMessage {...option.message} />
+            </Button>
+          ))}
+        </div>
+      </div>
+      {body}
+    </section>
+  );
+}

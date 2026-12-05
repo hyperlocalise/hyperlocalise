@@ -105,6 +105,11 @@ export function mapQaFindingToFormatCheck(
   };
 }
 
+/** English label for a scan check type; the check type itself when unknown. */
+export function translationQaCheckLabel(checkType: string): string {
+  return isTranslationQaCheckType(checkType) ? CHECK_LABELS[checkType] : checkType;
+}
+
 export function isTranslationQaCheckType(value: string): value is TranslationQaCheckType {
   return value in SCAN_FORMAT_CHECK_IDS;
 }
