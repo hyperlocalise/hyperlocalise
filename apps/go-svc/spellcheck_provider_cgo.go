@@ -12,6 +12,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
+	"golang.org/x/text/unicode/norm"
 )
 
 var newHunspellDictionary = hunspell.New
@@ -101,31 +102,55 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 
 	words = uniqueWords(words)
 
-	handle.mu.Lock()
-	defer handle.mu.Unlock()
-
 	var issues []SpellingIssue
 	for _, word := range words {
 		if err := ctx.Err(); err != nil {
 			return issues, err
 		}
 
-		correct, err := handle.dict.Spell(word)
+		issue, misspelled, err := handle.check(word)
 		if err != nil {
-			return nil, fmt.Errorf("spellcheck: check locale %q: %w", locale, err)
+			return nil, fmt.Errorf("spellcheck: locale %q: %w", locale, err)
 		}
-		if correct {
+		if !misspelled {
 			continue
 		}
-
-		suggestions, err := handle.dict.Suggest(word)
-		if err != nil {
-			return nil, fmt.Errorf("spellcheck: suggest locale %q: %w", locale, err)
+		issues = append(issues, issue)
+		// Only maxSpellingIssues warnings are shown, and Suggest is by far
+		// the most expensive Hunspell call, so stop once that many are found.
+		if len(issues) >= maxSpellingIssues {
+			break
 		}
-		issues = append(issues, SpellingIssue{Word: word, Suggestions: suggestions})
 	}
 
 	return issues, nil
+}
+
+// check spells one word. The lock is held per word rather than per request so
+// a long segment cannot block other requests for the same locale.
+func (h *localeHandle) check(word string) (SpellingIssue, bool, error) {
+	// Hunspell dictionaries are NFC; decomposed input would be flagged.
+	query := word
+	if !norm.NFC.IsNormalString(query) {
+		query = norm.NFC.String(query)
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	correct, err := h.dict.Spell(query)
+	if err != nil {
+		return SpellingIssue{}, false, fmt.Errorf("check: %w", err)
+	}
+	if correct {
+		return SpellingIssue{}, false, nil
+	}
+
+	suggestions, err := h.dict.Suggest(query)
+	if err != nil {
+		return SpellingIssue{}, false, fmt.Errorf("suggest: %w", err)
+	}
+	return SpellingIssue{Word: word, Suggestions: suggestions}, true, nil
 }
 
 func (c *hunspellSpellChecker) Close() error {

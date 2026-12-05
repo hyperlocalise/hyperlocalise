@@ -2,6 +2,7 @@ package spellcheck
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -59,7 +60,7 @@ func TestTokenize_ScoutEdgeCases(t *testing.T) {
 		{
 			name: "digit-adjacent product names, diseases, and SKUs",
 			in:   "Order COVID-19 test kits, iPhone15 or Web3 devices, SKU-8800 ready",
-			want: []string{"Order", "COVID", "test", "kits", "iPhone", "or", "Web", "devices", "SKU", "ready"},
+			want: []string{"Order", "COVID", "test", "kits", "or", "devices", "SKU", "ready"},
 		},
 		{
 			name: "canonical UUID skipping without tokenizing hex fragments",
@@ -136,34 +137,34 @@ func TestStripMarkup_ScoutEdgeCases(t *testing.T) {
 	}
 }
 
-func TestSplitICULiterals_ScoutEdgeCases(t *testing.T) {
+func TestStripPlaceholders_ScoutEdgeCases(t *testing.T) {
 	tests := []struct {
 		name string
 		in   string
 		want []string
 	}{
 		{
-			name: "no braces returns slice with original string",
+			name: "no braces returns the original text",
 			in:   "Plain ICU text",
-			want: []string{"Plain ICU text"},
+			want: []string{"Plain", "ICU", "text"},
 		},
 		{
-			name: "malformed ICU syntax falls back to original string",
+			name: "unterminated plural keeps branch text but drops scaffolding",
 			in:   "Hello {count, plural, one {item} other",
-			want: []string{"Hello {count, plural, one {item} other"},
+			want: []string{"Hello", "item"},
 		},
 		{
-			name: "quoted literal brace is retained as literal text",
+			name: "quoted literal braces are blanked, text is kept",
 			in:   "Press '{'Esc'}' key to exit",
-			want: []string{"Press {Esc} key to exit"},
+			want: []string{"Press", "Esc", "key", "to", "exit"},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := splitICULiterals(tt.in)
+			got := strings.Fields(stripPlaceholders(tt.in))
 			if !slices.Equal(got, tt.want) {
-				t.Errorf("splitICULiterals(%q) =\n  got:  %#v\n  want: %#v", tt.in, got, tt.want)
+				t.Errorf("stripPlaceholders(%q) fields =\n  got:  %#v\n  want: %#v", tt.in, got, tt.want)
 			}
 		})
 	}

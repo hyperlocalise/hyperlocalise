@@ -21,6 +21,19 @@ func TestNewAcceptedWordsFoldsCaseAndSkipsInvalid(t *testing.T) {
 	require.Equal(t, 3, accepted.Len())
 }
 
+func TestAcceptedWordsMatchAcrossNormalizationAndApostrophes(t *testing.T) {
+	accepted := NewAcceptedWords([]string{"caf\u00e9", "don't", "O\u2019Brien", "e\u2011mail"})
+
+	// Decomposed (NFD) text, as produced by some keyboards and macOS.
+	require.True(t, accepted.Accept("cafe\u0301"))
+	require.True(t, accepted.Accept("CAFE\u0301"))
+	// Typographic and ASCII apostrophes and hyphens are interchangeable.
+	require.True(t, accepted.Accept("don\u2019t"))
+	require.True(t, accepted.Accept("o'brien"))
+	require.True(t, accepted.Accept("e-mail"))
+	require.False(t, accepted.Accept("dont"))
+}
+
 func TestAcceptedWordsEmptySetRejectsEverything(t *testing.T) {
 	var accepted AcceptedWords
 

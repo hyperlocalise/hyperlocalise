@@ -209,7 +209,7 @@ func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Repo
 				seen := map[string]bool{}
 				spellingCount := 0
 				for _, word := range spellcheck.Tokenize(segment.TargetText) {
-					key := strings.ToLower(word)
+					key := spellcheck.FoldWord(word)
 					if seen[key] {
 						continue
 					}
@@ -366,7 +366,7 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy) (ma
 		key := strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
 		accepted[key] = map[string]bool{}
 		for _, word := range words {
-			accepted[key][strings.ToLower(word)] = true
+			accepted[key][spellcheck.FoldWord(word)] = true
 		}
 	}
 	for _, segment := range segments {
@@ -376,7 +376,7 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy) (ma
 		}
 		localeKey := strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
 		for _, word := range spellcheck.Tokenize(segment.TargetText) {
-			key := strings.ToLower(word)
+			key := spellcheck.FoldWord(word)
 			if accepted[localeKey][key] {
 				continue
 			}
@@ -421,7 +421,7 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy) (ma
 		}
 		normalized := map[string][]string{}
 		for word, suggestions := range output {
-			normalized[strings.ToLower(word)] = suggestions
+			normalized[spellcheck.FoldWord(word)] = suggestions
 		}
 		issues[locale] = normalized
 	}

@@ -14,7 +14,6 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck",
     visibility = ["//visibility:public"],
     deps = [
-        "//internal/i18n/icuparser",
         "//internal/i18n/segmentvalidate",
         "@org_golang_x_text//unicode/norm",
     ],
