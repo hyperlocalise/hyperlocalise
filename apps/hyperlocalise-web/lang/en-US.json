@@ -37531,6 +37531,10 @@
     "defaultMessage": "Enable the workspace guideline for this organization before using it in automations.",
     "description": "Description when the workspace guideline cannot be used yet"
   },
+  "cKOhNhLylN": {
+    "defaultMessage": "Can't be on with {tool} in the same step, so repository content stays private.",
+    "description": "Note under an AI agent step tool. {tool} is the name of the other tool that cannot be turned on at the same time"
+  },
   "cKb/sPVSsm": {
     "defaultMessage": "No stack frames",
     "description": "Empty state when a stack trace has no frames to display"

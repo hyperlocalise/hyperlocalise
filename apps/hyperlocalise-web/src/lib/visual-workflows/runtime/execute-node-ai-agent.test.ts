@@ -227,6 +227,13 @@ describe("executeVisualWorkflowNode AI agent setup", () => {
     expect(mocks.generateText).not.toHaveBeenCalled();
   });
 
+  it("refuses to give a step that reads a repository the fetch tool", async () => {
+    const result = await run({ tools: ["github_repository", "fetch_url"] });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "ai_agent_tools_conflict" } });
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
   it("refuses to read GitHub before a repository is chosen", async () => {
     const result = await run({ tools: ["github_repository"] });
 

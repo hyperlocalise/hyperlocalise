@@ -21,6 +21,7 @@ import {
   VISUAL_AI_AGENT_INSTRUCTIONS_MAX_LENGTH,
   VISUAL_AI_AGENT_SKILLS,
   VISUAL_AI_AGENT_TOOL_IDS,
+  hasConflictingVisualAiAgentTools,
   isVisualAiAgentSkillId,
   missingVisualAiAgentSkillTools,
 } from "../catalog/ai-agent-tools";
@@ -1164,6 +1165,9 @@ export const visualNodeConfigSchema = visualNodeConfigBaseSchema.superRefine((co
     const tools = config.tools ?? [];
     if (new Set(tools).size !== tools.length) {
       context.addIssue({ code: "custom", path: ["tools"], message: "ai_agent_tools_duplicate" });
+    }
+    if (hasConflictingVisualAiAgentTools(tools)) {
+      context.addIssue({ code: "custom", path: ["tools"], message: "ai_agent_tools_conflict" });
     }
     // A skill runs on its tools, so it cannot be added without them.
     if (missingVisualAiAgentSkillTools(config.skillIds ?? [], tools).length > 0) {
