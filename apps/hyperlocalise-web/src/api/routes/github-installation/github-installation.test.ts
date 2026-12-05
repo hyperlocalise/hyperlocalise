@@ -12,6 +12,8 @@
  */
 import "dotenv/config";
 
+import { randomUUID } from "node:crypto";
+
 import { eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
@@ -61,11 +63,12 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { verifyGitHubState } from "@/lib/agents/github/oauth-state";
+import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
 const client = testClient<AppType>(createApp());
 const fixture = createProjectTestFixture();
 
-async function createInstallationFixture(role: "admin" | "member" = "admin") {
+async function createInstallationFixture(role: "admin" | "member" | "developer" = "admin") {
   const identity = fixture.createWorkosIdentityWithRole(role);
   const headers = await fixture.authHeadersFor(identity);
   const auth = globalThis.__testApiAuthContext;
@@ -166,6 +169,45 @@ describe("githubInstallationRoutes", () => {
       private: true,
       enabled: false,
     });
+  });
+
+  it("names only the linked projects the caller can open", async () => {
+    const { auth, headers, organizationSlug } = await createInstallationFixture("developer");
+    const organizationId = auth.organization.localOrganizationId;
+    const projectId = `project_${randomUUID()}`;
+    // No team: the project goes to a workspace team the developer is not in.
+    await db.insert(schema.projects).values({
+      id: projectId,
+      identifier: uniqueTestProjectIdentifier(),
+      organizationId,
+      teamId: null,
+      createdByUserId: auth.user.localUserId,
+      name: "Hidden Project",
+      description: "",
+      translationContext: "",
+      source: "native",
+      sourceLocale: "en",
+      targetLocales: ["fr"],
+    });
+    await db.insert(schema.projectRepositories).values({
+      organizationId,
+      projectId,
+      provider: "github",
+      repositoryFullName: "hyperlocalise/hyperlocalise",
+    });
+
+    const response = await client.api.orgs[":organizationSlug"]["github-installation"][
+      "repositories"
+    ].$get({ param: { organizationSlug }, query: {} }, { headers });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      repositories: Array<{ fullName: string; linkedProjects: Array<{ id: string }> }>;
+    };
+    const repository = body.repositories.find(
+      (item) => item.fullName === "hyperlocalise/hyperlocalise",
+    );
+    expect(repository?.linkedProjects).toEqual([]);
   });
 
   it("forbids members without integrations:read from listing repositories", async () => {

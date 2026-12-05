@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
@@ -212,11 +212,16 @@ export class ProjectRepositoryService extends ProjectServiceBase {
     };
   }
 
-  /** Projects that link each repository of `provider`, keyed by repository full name. */
+  /**
+   * Projects that link each repository of `provider`, keyed by repository full name.
+   * `projectWhere` limits them to the projects the caller may see (`buildAccessibleProjectsWhere`),
+   * so a list shown to a member never names projects they cannot open.
+   */
   async listLinkedProjects(input: {
     organizationId: string;
     provider: RepositoryProvider;
     repositoryFullNames: string[];
+    projectWhere: SQL;
   }): Promise<Map<string, { id: string; name: string }[]>> {
     const linked = new Map<string, { id: string; name: string }[]>();
     if (input.repositoryFullNames.length === 0) {
@@ -235,6 +240,7 @@ export class ProjectRepositoryService extends ProjectServiceBase {
           eq(schema.projectRepositories.organizationId, input.organizationId),
           eq(schema.projectRepositories.provider, input.provider),
           inArray(schema.projectRepositories.repositoryFullName, input.repositoryFullNames),
+          input.projectWhere,
         ),
       )
       .orderBy(asc(schema.projects.name));
