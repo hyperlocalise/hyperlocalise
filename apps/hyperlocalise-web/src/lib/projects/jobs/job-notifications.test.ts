@@ -76,6 +76,23 @@ describe("decideJobChangeNotification", () => {
     ).toMatchObject({ type: "job_assigned", actorUserId: "manager" });
   });
 
+  it("tells nobody when the owner is taken off, even if the task already went to someone else", () => {
+    // An `auto` task given back by "giver" and handed to "owner": the release event must not
+    // tell the new owner that the giver assigned it to them.
+    expect(
+      decideJobChangeNotification(
+        { ...event, type: "job.assignee_changed", actorUserId: "giver", assigneeType: null },
+        job,
+      ),
+    ).toBeNull();
+    expect(
+      decideJobChangeNotification(
+        { ...event, id: "event_2", type: "job.assignee_changed", assigneeType: "user" },
+        job,
+      ),
+    ).toMatchObject({ type: "job_assigned", recipientUserId: "owner", actorUserId: null });
+  });
+
   it("tells the owner when the task reaches review", () => {
     const reviewing = { ...job, status: "waiting_for_review" };
     expect(
@@ -275,6 +292,30 @@ describe("decideUnclaimedTaskReminder", () => {
         now,
       ),
     ).toEqual({ reason: "due_soon", dedupeKey: `job_unclaimed:due:job_1:${dueAt.getTime()}` });
+  });
+
+  it("skips a reason already reminded and moves on to the other", () => {
+    const dueAt = new Date(now.getTime() + hours(6));
+    const openedAt = new Date(now.getTime() - hours(5));
+    expect(
+      decideUnclaimedTaskReminder(
+        { id: "job_1", dueAt, claimWithinHours: 4, openedAt, dueReminderSent: true },
+        now,
+      ),
+    ).toEqual({ reason: "claim_window", dedupeKey: "job_unclaimed:window:job_1" });
+    expect(
+      decideUnclaimedTaskReminder(
+        {
+          id: "job_1",
+          dueAt,
+          claimWithinHours: 4,
+          openedAt,
+          dueReminderSent: true,
+          claimWindowReminderSent: true,
+        },
+        now,
+      ),
+    ).toBeNull();
   });
 
   it("waits while the window is open and the due date is far", () => {

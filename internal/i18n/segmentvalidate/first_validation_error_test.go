@@ -104,3 +104,40 @@ func TestFirstValidationErrorAgreesWithValidateSegmentOnPlaceholders(t *testing.
 func isPlaceholderReorder(source, target string) bool {
 	return validateExtraPlaceholderMultiset(source, target) == nil
 }
+
+// Turkish and some other locales write the percent sign before the number.
+// "%20" must not count as an added Qt placeholder when the source has none.
+func TestFirstValidationErrorAcceptsPrefixPercentTranslations(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, path, source, target string
+	}{
+		{"turkish percent", "en.json", "Save 20% today", "Bugün %20 tasarruf edin"},
+		{"turkish percent with printf", "en.json", "%s saves 20%", "%s %20 tasarruf eder"},
+		{"unknown path", "", "Up to 50% off", "%50'ye varan indirim"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if err := FirstValidationError(tc.path, tc.source, tc.target); err != nil {
+				t.Fatalf("FirstValidationError(%q, %q, %q) = %v, want nil", tc.path, tc.source, tc.target, err)
+			}
+			if err := ValidateExtraPlaceholderParity(tc.source, tc.target); err != nil {
+				t.Fatalf("ValidateExtraPlaceholderParity(%q, %q) = %v, want nil", tc.source, tc.target, err)
+			}
+		})
+	}
+}
+
+// Qt sources still need every Qt token in the translation.
+func TestFirstValidationErrorKeepsQtParityWhenSourceUsesQt(t *testing.T) {
+	t.Parallel()
+
+	if err := FirstValidationError("app_tr.ts", "%1 of %2", "%1 / %2 / %3"); err == nil {
+		t.Fatal("FirstValidationError accepted an added Qt placeholder in a Qt source")
+	}
+	if err := FirstValidationError("app_tr.ts", "%1 of %2", "%1"); err == nil {
+		t.Fatal("FirstValidationError accepted a dropped Qt placeholder")
+	}
+}

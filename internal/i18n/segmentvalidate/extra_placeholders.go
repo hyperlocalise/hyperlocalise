@@ -206,6 +206,29 @@ func isQtBarePlaceholder(match string) bool {
 	return qtBarePlaceholderPattern.MatchString(match)
 }
 
+// withoutUnmatchedQtPlaceholders drops bare Qt tokens (%1, %n, %L1) from the
+// translation's placeholders when the source has none. Without a Qt source,
+// "%20" in a translation is a literal percentage written prefix-style, as in
+// Turkish ("%20 indirim" for "20% off"), not a placeholder the model added.
+func withoutUnmatchedQtPlaceholders(expected, got []string) []string {
+	if len(got) == 0 || slices.ContainsFunc(expected, isQtBarePlaceholder) {
+		return got
+	}
+	if !slices.ContainsFunc(got, isQtBarePlaceholder) {
+		return got
+	}
+	out := make([]string, 0, len(got))
+	for _, placeholder := range got {
+		if !isQtBarePlaceholder(placeholder) {
+			out = append(out, placeholder)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
 func extraPlaceholderHasFormatContinuation(text string, end int) bool {
 	if end >= len(text) {
 		return false
@@ -235,7 +258,7 @@ func validateExtraPlaceholderParityWithTokens(format MessageFormat, source, tran
 		return false, nil
 	}
 	expected := extractExtraPlaceholdersFor(format, source)
-	got := extractExtraPlaceholdersFor(format, translated)
+	got := withoutUnmatchedQtPlaceholders(expected, extractExtraPlaceholdersFor(format, translated))
 	if stringSlicesEqual(expected, got) {
 		return len(expected) > 0, nil
 	}
