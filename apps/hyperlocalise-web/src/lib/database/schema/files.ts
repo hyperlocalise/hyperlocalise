@@ -209,6 +209,13 @@ export const repositorySourceFileVersions = pgTable(
     ingestError: text("ingest_error"),
     ingestedAt: timestamp("ingested_at", { withTimezone: true }),
     ingestWorkflowRunId: text("ingest_workflow_run_id"),
+    /**
+     * When a batch-mode Source upload trigger was told about this version, with the others of its
+     * `workflowRunId`. Null until then, so a sweep can find batches still waiting.
+     */
+    automationBatchDispatchedAt: timestamp("automation_batch_dispatched_at", {
+      withTimezone: true,
+    }),
     /** What a repository sync's ingest could not settle on its own: see `SourceFileSyncReport`. */
     syncReport: jsonb("sync_report").$type<SourceFileSyncReport>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

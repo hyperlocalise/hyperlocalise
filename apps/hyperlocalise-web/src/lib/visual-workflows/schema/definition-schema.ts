@@ -59,6 +59,63 @@ const visualTranslationModelSchema = z
   });
 
 const visualTargetLocalesSchema = z.string().trim().max(2000);
+const MAX_SCOPE_LOCALES = 200;
+const MAX_SCOPE_PICKED_FILES = 500;
+const MAX_SCOPE_TAGS = 10;
+const MAX_SCOPE_KEYS = 500;
+const scopeLocaleSchema = z.string().trim().min(1).max(32);
+
+/** What a localisation step works on; see `VisualWorkScope`. */
+export const visualWorkScopeSchema = z.object({
+  files: z.discriminatedUnion("mode", [
+    z.object({ mode: z.literal("trigger") }),
+    z.object({ mode: z.literal("step"), nodeId: z.string().trim().min(1).max(128) }),
+    z.object({
+      mode: z.literal("patterns"),
+      syntax: z.enum(["glob", "regex"]).optional(),
+      patterns: z
+        .array(z.string().max(MAX_SOURCE_PATH_PATTERN_LENGTH))
+        .max(MAX_SOURCE_PATH_PATTERNS),
+    }),
+    z.object({
+      mode: z.literal("picked"),
+      sourceFileIds: z.array(z.string().trim().min(1).max(128)).max(MAX_SCOPE_PICKED_FILES),
+    }),
+    z.object({ mode: z.literal("project") }),
+    z.object({ mode: z.literal("value"), template: z.string().max(2000) }),
+  ]),
+  languages: z.discriminatedUnion("mode", [
+    z.object({ mode: z.literal("project") }),
+    z.object({
+      mode: z.literal("only"),
+      locales: z.array(scopeLocaleSchema).max(MAX_SCOPE_LOCALES),
+    }),
+    z.object({
+      mode: z.literal("except"),
+      locales: z.array(scopeLocaleSchema).max(MAX_SCOPE_LOCALES),
+    }),
+    z.object({ mode: z.literal("group"), groupId: z.string().trim().max(64) }),
+    z.object({ mode: z.literal("except_group"), groupId: z.string().trim().max(64) }),
+    z.object({ mode: z.literal("value"), template: z.string().max(2000) }),
+  ]),
+  strings: z.object({
+    state: z.enum(["all", "untranslated", "unapproved"]),
+    changedInBatch: z.boolean().optional(),
+    tags: z.array(z.string().trim().min(1).max(64)).max(MAX_SCOPE_TAGS).optional(),
+    keys: z.array(z.string().trim().min(1).max(1000)).max(MAX_SCOPE_KEYS).optional(),
+  }),
+});
+
+export const visualWorkSplitSchema = z.enum(["language", "file", "file_and_language", "all"]);
+
+/** When a notification step sends; see `VisualNotifySend`. */
+export const visualNotifySendSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("each") }),
+  z.object({ mode: z.literal("gather"), minutes: z.number().int().min(1).max(60) }),
+  z.object({ mode: z.literal("hourly") }),
+  z.object({ mode: z.literal("daily"), hourUtc: z.number().int().min(0).max(23) }),
+]);
+
 const visualIdListSchema = z.string().trim().max(2000);
 const visualCrowdinIdSchema = z.string().trim().max(256);
 const visualDueAtSchema = z.string().trim().max(256).optional();
@@ -371,6 +428,8 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
       .array(z.string().max(MAX_SOURCE_PATH_PATTERN_LENGTH))
       .max(MAX_SOURCE_PATH_PATTERNS)
       .optional(),
+    startRun: z.enum(["file", "batch"]).optional(),
+    skipUnchanged: z.boolean().optional(),
   }),
   z.object({
     kind: z.literal("trigger.webhook"),
@@ -429,6 +488,8 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     // Empty until the person picks a channel; publish reports it as required.
     channelId: z.string().trim().max(64),
     message: z.string().max(4000),
+    send: visualNotifySendSchema.optional(),
+    replyInThread: z.boolean().optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -440,6 +501,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     recipients: z.string().trim().max(4000),
     subject: z.string().max(1000),
     message: z.string().max(4000),
+    send: visualNotifySendSchema.optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -447,6 +509,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
     useTranslationMemory: z.boolean().optional(),
     model: visualTranslationModelSchema.optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
@@ -468,13 +531,18 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
+    split: visualWorkSplitSchema.optional(),
+    rules: z.array(visualAssignmentRuleSchema).max(50).optional(),
+    fallbackAssigneeIds: visualMemberIdsSchema.optional(),
+    rulesStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
     step: z.enum(["translate", "edit", "proofread"]),
     assigneeWorkosUserId: z.string().trim().max(256),
     title: z.string().max(256),
     dueAt: visualDueAtSchema,
     afterJobId: z.string().trim().max(256).optional(),
     dueInHours: visualDueInHoursSchema.optional(),
-    assignmentMode: z.enum(["direct", "claim", "auto"]).optional(),
+    assignmentMode: z.enum(["direct", "claim", "auto", "rules"]).optional(),
     assignTo: z
       .array(
         z.object({
@@ -502,6 +570,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
     jobId: z.string().trim().max(256),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
@@ -511,6 +580,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256).optional(),
     targetLocales: visualTargetLocalesSchema.optional(),
+    scope: visualWorkScopeSchema.optional(),
     jobId: z.string().trim().max(256).optional(),
     source: z.string().max(100_000).default(""),
     translation: z.string().max(100_000).default(""),

@@ -262,7 +262,11 @@ export async function executeVisualWorkflowNode(input: {
         dueInHours: node.config.dueInHours,
         afterJobId: text(node.config.afterJobId ?? "").trim(),
         nodeId: node.id,
-        assignmentMode: node.config.assignmentMode ?? "direct",
+        // `rules` is handled with a scope; without one the step keeps a single assignee.
+        assignmentMode:
+          node.config.assignmentMode === "rules"
+            ? "direct"
+            : (node.config.assignmentMode ?? "direct"),
         assignTo: node.config.assignTo ?? [],
         autoStrategy: node.config.autoStrategy,
         differentReviewer: node.config.differentReviewer,

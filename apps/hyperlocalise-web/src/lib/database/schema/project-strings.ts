@@ -96,6 +96,14 @@ export const projectTranslationKeys = pgTable(
       () => repositorySourceFileVersions.id,
       { onDelete: "set null" },
     ),
+    /**
+     * The file version that added this string or last changed its source text. Unlike
+     * `sourceFileVersionId`, an upload that leaves the string as it was does not move it.
+     */
+    sourceChangedVersionId: uuid("source_changed_version_id").references(
+      () => repositorySourceFileVersions.id,
+      { onDelete: "set null" },
+    ),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

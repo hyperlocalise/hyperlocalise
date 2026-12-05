@@ -1562,6 +1562,13 @@
       "when": 1796507259341,
       "tag": "0222_past_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1796514051635,
+      "tag": "0223_stiff_quasar",
+      "breakpoints": true
     }
   ]
 }
