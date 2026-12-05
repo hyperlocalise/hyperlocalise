@@ -30,6 +30,7 @@ import {
   translationQaCheckTypes,
   type TranslationQaCheckType,
   type TranslationQaRunTrigger,
+  type TranslationQaRunSource,
   type TranslationQaScanScope,
 } from "./types";
 import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation";
@@ -152,6 +153,9 @@ export async function startTranslationQaScan(input: {
   organizationId: string;
   projectId: string;
   trigger: TranslationQaRunTrigger;
+  /** Defaults to the trigger: scheduled, or manual. */
+  source?: TranslationQaRunSource;
+  sourceRef?: string | null;
   createdByUserId?: string | null;
   queue: TranslationQaScanQueue;
 }): Promise<TranslationQaScanResult> {
@@ -217,6 +221,9 @@ export async function runProjectTranslationQaScan(input: {
   organizationId: string;
   projectId: string;
   trigger: TranslationQaRunTrigger;
+  /** Defaults to the trigger: scheduled, or manual. */
+  source?: TranslationQaRunSource;
+  sourceRef?: string | null;
   createdByUserId?: string | null;
   /** Checks only part of the project; the whole project when unset. */
   scope?: TranslationQaScanScope;
@@ -1365,6 +1372,9 @@ export async function claimTranslationQaRun(input: {
   organizationId: string;
   projectId: string;
   trigger: TranslationQaRunTrigger;
+  /** Defaults to the trigger: scheduled, or manual. */
+  source?: TranslationQaRunSource;
+  sourceRef?: string | null;
   createdByUserId?: string | null;
   scope?: TranslationQaScanScope;
 }): Promise<TranslationQaScanResult> {
@@ -1390,6 +1400,8 @@ export async function claimTranslationQaRun(input: {
         organizationId: input.organizationId,
         projectId: input.projectId,
         trigger: input.trigger,
+        source: input.source ?? (input.trigger === "scheduled" ? "scheduled" : "manual"),
+        sourceRef: input.sourceRef ?? null,
         checkPolicy: projectPolicy?.policy ?? DEFAULT_QA_POLICY,
         status: "running",
         leaseId: crypto.randomUUID(),

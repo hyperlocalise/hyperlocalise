@@ -58,6 +58,10 @@ export const translationQaRunTriggers = ["manual", "scheduled"] as const;
 
 export type TranslationQaRunTrigger = (typeof translationQaRunTriggers)[number];
 
+export const translationQaRunSources = ["manual", "scheduled", "workflow", "agent"] as const;
+
+export type TranslationQaRunSource = (typeof translationQaRunSources)[number];
+
 export const translationQaRunStatuses = ["queued", "running", "succeeded", "failed"] as const;
 
 export type TranslationQaRunStatus = (typeof translationQaRunStatuses)[number];
