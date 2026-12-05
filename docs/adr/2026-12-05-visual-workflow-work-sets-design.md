@@ -16,7 +16,7 @@ The manager wanted one message, and behind it one piece of work: "these twenty p
 
 ### What the builder does today
 
-1. **A run is one file.** The Source upload trigger fires once per uploaded file version (`dispatchSourceUploadAutomations`, called from the per-file ingest step). The run key is workflow, version and file. A sync that brings N files starts N runs that know nothing of each other. An import has no identity of its own: nothing in the ingest event says which files arrived together.
+1. **A run is one file.** The Source upload trigger fires once per uploaded file version (`dispatchSourceUploadAutomations`, called from the per-file ingest step). The run key is workflow, version and file. A sync that brings N files starts N runs that know nothing of each other. The sync's run id is stored on each file version, but the trigger never reads it.
 2. **Unchanged files run again.** A new commit re-imports every file in a synced folder, so the workflow runs on files whose content did not change (noted in `2026-11-04-project-sync-panel-design.md`).
 3. **Scope is typed into each step as text.** AI translate, Assign task, Check progress and Run QA each take one source file id and a comma-separated list of languages. There is no shared idea of "the work this run is about", so the same scope is repeated in every step and can drift between them.
 4. **Strings cannot be chosen.** No trigger or step filters by string. The jobs API already takes a job on chosen strings across files (`keysTranslationJobInputSchema`: `sourceFileIds`, `keys`, `tags`, `stringIds`, `needing`), but no workflow step reaches it.
@@ -57,91 +57,116 @@ What to leave:
 
 ## Decision
 
+No new step. The steps a manager already uses say what they work on, in one line that reads as a sentence, and each part of the sentence opens a short list of choices.
+
 Three ideas, each usable without the others:
 
-1. A run is about a **work set**: some files, some languages and some strings.
-2. Steps take the work set whole and say how they **divide** it.
+1. A run starts for **everything that arrived together**.
+2. Each step has a **What** line: files, languages, strings.
 3. Messages are **gathered** where they are sent.
 
-### 1. The work set
-
-A work set is files × languages × a rule for strings. It is one value, passed between steps as one chip, and it always shows its size: **12 files · 3 languages · 418 strings · 5,210 words**.
-
-The trigger gives the first one. For Source upload it is the files that arrived, the project's languages, and every string. Later steps narrow it, divide it, or use it.
-
-#### One run for everything that arrived together
+### 1. One run for everything that arrived together
 
 The Source upload trigger gains **Start a run**:
 
-- **For everything that arrived together** (new default)
+- **For each sync or upload** (new default)
 - **For each file** (today's behaviour; existing workflows keep it)
 
-"Together" means one sync, one push, or one upload of several files. Imports get an id for this, given where the files enter (content sync, upload, API). Where no boundary is known, files for the same project and branch that arrive within two minutes of each other form one batch, closed after ten minutes at most. The run starts when the last file of the batch has been read, so string counts are right.
+and **Skip files whose content did not change**, on by default.
 
-The trigger also gains **Skip files whose content did not change**, on by default. It ends the re-run on every commit described above.
+#### What "together" is
 
-The GitHub push trigger gives the changed files of the push as its work set, read from the commits, matched to the project's files by path.
+The identity already exists. Every file version stores `workflow_run_id`, `commit_sha` and `upload_surface` (`repository_source_file_versions`):
 
-A batch of more than 100 files is one run. The limit of 100 stays on For each; steps that take a work set are not loops and have their own limits (below).
+| Where files enter | What is stored today | Batch |
+| --- | --- | --- |
+| Repository sync (GitLab, Bitbucket) | The sync's run id on every version it stores (`storeRepositorySourceFile`), and the commit | The sync run |
+| Repository sync (GitHub) | The same, through `uploadRepositorySourceFilesFromSandbox` | The sync run |
+| Public API (`/v1` files) and the project upload route | `workflowRunId` if the caller sends one | The caller's id |
+| Files page | The route accepts `workflowRunId`; the dialog sends none | One id per drop, made by the dialog (new) |
+| Connectors (Sanity, Figma, Canva, Contentful and the rest) | One document per call | The document, as today |
 
-#### Narrowing: the Choose work step
+So a batch is the project and the `workflow_run_id`. A version without one is a batch of itself, which is today's behaviour. There is no timer and no "wait until quiet".
 
-One new step, **Choose work**, takes a work set (or starts from a project when there is no trigger file, as on a schedule) and narrows it on three tabs.
+Three things are missing:
+
+- **The id does not reach the trigger.** The ingest event (`SourceFileIngestEventData`) carries the version, not the run, and `dispatchSourceUploadAutomations` is called per file. It reads the run id from the version it already has.
+- **Nothing says a batch is complete.** For a sync, the sync knows: GitLab and Bitbucket already wait for every version to be read before they finish (`waitForSourceFileVersionIngest`), so the run starts there, once, with the versions that sync stored. GitHub's sync gains the same wait. For an upload with a caller's id, the run starts when a file finishes reading and no other version with that id is still pending or being read. A file that arrives under the same id after that starts a second run holding only the late files; the run key is the workflow, its version, the id and the first late version.
+- **GitHub re-imports on every commit.** GitLab skips a file whose content matches the last version (`skipUnchanged: "content"`); GitHub skips only within the same commit. GitHub moves to the content rule. This is the cause of the repeats noted in `2026-11-04-project-sync-panel-design.md`, and it needs no trigger setting. The trigger's own skip covers API uploads that send the same bytes again.
+
+A file that fails to read does not hold the batch: the run starts with the rest and names the failed file.
+
+The trigger gives `files` (id, path, name, new or changed), `count`, the sync's commit and branch, and the fields it gives today when the run is for one file. The GitHub push trigger gives the push's changed files in the same shape, matched to project files by path.
+
+### 2. The What line
+
+AI translate, Assign task, Create translation job, Run QA and Check progress replace their two text fields (source file id, comma-separated languages) with one line at the top of the step's settings:
+
+> Translate **the files from this sync** into **all languages**, **every string**
+
+Each bold part is a button. It opens a short list, one choice already made, most choices needing nothing more.
 
 **Files**
 
-- From the trigger, or all files in the project, or a folder
-- Path patterns, with the existing pattern field and "Try a path"
-- File type
-- New files only, or new and changed
+- The files from the trigger (default on the first step)
+- The same as an earlier step (default on later steps)
+- Files matching a pattern (the existing pattern field with "Try a path")
+- Chosen files (the existing file picker)
+- All files in the project
+- A value from an earlier step
 
 **Languages**
 
-- All of the project's languages
-- Only these, or all except these
+- All of the project's languages (default)
+- Only these
+- All except these
 - A language group
+- A value from an earlier step
 
 **Strings**
 
-- State: all, untranslated, not approved, or changed in this batch (new and edited source strings of the files that arrived)
-- Tags: has any of, has all of, has none of
-- Key name: contains, starts with, matches pattern
-- Source text: contains
-- Not already in an open task (on by default; the rule is the one **List work to review** uses)
+- Every string (default)
+- Untranslated
+- Not approved
+- Changed in this sync
+- With tags (all of)
+- With key names
 
-Within a tab, every line must hold. A line that lists several values holds when any of them matches, unless it says "all of". There is one level of "or": **Add another way to match** beside the first group. This is the most that fits a form; anything beyond is two Choose work steps on two branches.
+The three parts are joined by "and": these files, in these languages, these strings. That is the combination asked for, and it needs no condition builder. **Add a filter** under the line adds one more narrowing of the same kind (a second pattern, a tag as well as a state) for the cases the one line does not reach.
 
-Under the tabs, a live count against the real project: **Would match now: 7 files · 3 languages · 212 strings · 2,840 words**, with **Show them** opening the list. This is the single most useful thing in the design. A manager checks a filter by seeing what it catches.
+Under the line, a count against the real project: **Now: 20 files · 3 languages · 212 strings · 2,840 words**, with **Show them**. The step's card on the canvas shows the same sentence, shortened: *20 files → 3 languages · untranslated*. Nothing runs a number of times, or on a scope, that the manager cannot see.
 
-The step gives the narrowed work set, its counts, and three lists for the rare loop: `files`, `languages` and `pairs` (each file with each language).
+**Why this and not a step.** A separate "choose" step makes the manager build a thing, name it and wire it before anything happens, and the scope is then one click away from the step that uses it. On the step itself, the default sentence is already right for the common case, a change is one click, and "the same as an earlier step" keeps a chain of steps on one scope without anyone copying it.
 
-**Language groups** are named sets of languages kept for the workspace ("Tier 1", "CJK", "Nordics"), made in workspace settings and offered wherever languages are chosen. A manager thinks in these, and they stop the same six codes being typed in ten steps.
+**Language groups** are named sets kept for the workspace ("Tier 1", "CJK"), made in workspace settings and offered wherever languages are chosen.
 
-**Changed in this batch** is the option that most needs the batch: twenty posts were synced, three sentences changed, and only those three go to a post-editor.
+#### Assign task: how the work is divided
 
-### 2. Steps take the work set and say how to divide it
+**Assign task** gains **One task for**:
 
-AI translate, Assign task, Create translation job, Run QA and Check progress replace the two text fields (source file id, languages) with one field, **Work**, holding a work set chip. The old fields stay readable in existing workflows and are shown as a work set of one file.
-
-**Assign task** gains **Make one task for**:
-
-- **Each language** (default). Twenty posts into three languages is three tasks.
+- **Each language** (default)
 - **Each file**
-- **Each file and language** (today's result, now without a loop)
+- **Each file and language** (today's result, without a loop)
 - **Everything**
-- **Each language, in parts of about N words**, for work too large for one person
 
-**Pick assignee** moves inside Assign task as an option, **Choose who by rules**, applied to each task as it is made. The separate step stays for other uses. This is what removes the loop from every template: a loop existed only to pick a person per language.
+and **Choose who by rules**, which applies Pick assignee's rule table to each task as it is made. This is what removes the loop from the templates: the loop was there only to pick a person per language. The step gives `tasks` (language, files, assignee, due date, link) and `count`.
 
-**AI translate** takes the whole set and makes one job, on chosen strings across files when the set is narrower than whole files.
+#### What the engine can already do, and what it cannot
 
-Each step states how many times it acts, on the card and in its settings, from the last test or run: **Makes 3 tasks**, **Translates 418 strings into 3 languages**. A For each card says **Runs 3 times**. Nothing runs a number of times the manager cannot see.
+Checked in the code, since the first version of this record left it open.
 
-A step that makes several things gives a list (`tasks`, with language, assignee, word count, due date and link) and a count, so a message can show them.
+- **AI translation across files: exists.** A job on chosen strings (`createKeyJob`, kind `translation`) takes up to 100 files, 5,000 strings or 10 tags on one branch, with `needing: "translation"` for untranslated and `overwriteUnapproved` for the rest. The AI translate step only has to call it when there is more than one file or a string choice.
+- **Proofread task across files: exists.** The same job with kind `proofread`, with an owner, a due date and **Comes after**. Its strings are stored per job (`translation_job_keys`) and the editor already opens them.
+- **Post-edit and translate tasks across files: do not exist.** `createWorkflowTaskJob` takes one file, and a job on chosen strings is always a proofread task (`keyJobInputPayload` strips any other step). Until that changes, **Each language** on a post-edit or translate step makes one task per file and language and shows them as one group in the step's output and in the message. Making it truly one task means letting a job on chosen strings carry the step name.
+- **Claim, auto-assign and vendors.** Tasks on chosen strings take one owner only: no audience, no round-robin, and a vendor cannot own one (`refuseVendorOwnerUnlessFileTask`). **Choose who by rules** across files therefore needs the audience added to these tasks, and the vendor rule decided.
+- **String choices.** State (untranslated, not approved) and tags (all of) exist. Key names match exactly, not by pattern. **Changed in this sync** does not exist: ingest knows which keys it added or changed for a version but does not keep the list. It is the most valuable choice and the one that needs new storage.
+- **Not built at first:** source text contains, key-name patterns, tags "any of" and "none of", and splitting by word count. None has support underneath and none was asked for.
 
-**Routing by language or size.** Switch gains a mode for work sets, **Divide the work**: each branch takes part of the set by language group, by path pattern, or by words (under or over a number), and a last branch takes the rest. "Tier 1 to post-editors, the rest AI with a quality check" is one Switch and two branches, with no loop.
+#### Routing and loops
 
-**Loops, for what is left.** For each accepts `pairs`, which covers "each file, then each language" without nesting. Nesting stays unsupported.
+Switch gains **Divide by language**: each branch takes a language group and a last branch takes the rest, each giving its languages to the What line of the steps after it. "Tier 1 to post-editors, the rest AI with a quality check" is one Switch.
+
+For each accepts the trigger's `files` directly. Nesting stays unsupported.
 
 ### 3. Messages gathered where they are sent
 
@@ -151,57 +176,53 @@ A step that makes several things gives a list (`tasks`, with language, assignee,
 - **One message for runs close together**: messages from this step within a chosen time (5 minutes by default) become one
 - **A summary every hour**, **every day at** a chosen time
 
-This works whether or not the trigger batches, so it fixes workflows that keep "for each file" for a good reason (a file-level approval, a per-file webhook). Gathered sends are held in the outbox that exists and sent by its sweep.
+This works whether or not the trigger batches, so it fixes workflows that keep "for each file". Gathered sends are held in the outbox that exists and sent by its sweep.
 
-The message editor gains a **list block**: pick a list from an earlier step (files, tasks), write one line for an item, and set how many to show before "and 14 more". With the block and the counts, the default message of the upload templates becomes:
+The message editor gains a **list block**: pick a list from an earlier step (files, tasks), write one line for an item, and set how many to show before "and 14 more". The default message of the upload templates becomes:
 
-> **20 files are being translated with AI into French, German and Japanese** (blog, 5,210 words)
+> **20 files are being translated with AI into French, German and Japanese**
 > 3 post-edit tasks open when it is done: Camille (fr), Jonas (de), Yuki (ja). Due Tuesday.
 > hyperlocalise-selected-for-slator…, hyperlocalisation-why-global-growth…, ai-translation-is-not-enough… and 17 more
 
-Two more changes to the Slack step:
-
-- **A channel picker** in place of the typed channel id.
-- **Reply in the thread of an earlier message from this run.** "Translation started" and "Ready to review" then sit in one thread, and a failure is a reply where the manager is already looking.
+Two more changes to the Slack step: a **channel picker** in place of the typed channel id, and **Reply in the thread of an earlier message from this run**.
 
 ### Testing with what really happened
 
-The test panel gains **Try with a past sync**: pick one of the project's recent imports, and the run uses its files as the trigger's work set, with every step that writes or sends mocked unless switched to real. The result reads as a plan before it reads as a log:
+The test panel gains **Try with a past sync**: pick one of the project's recent sync runs or uploads (found by `workflow_run_id`), and the run uses its files, with every step that writes or sends mocked unless switched to real. The result reads as a plan:
 
 > Would make 3 tasks (fr → Camille, de → Jonas, ja → Yuki) · Would send 1 Slack message to #localisation · Would translate 418 strings
 
-With Choose work's live count, this is how a manager trusts a workflow before turning it on. No other tool reviewed has a dry run against real past events; n8n's pinned data and Orchestrator's test run come nearest.
-
 ### Templates
 
-The five upload templates are rebuilt on the batch trigger, Choose work, divided Assign task and one gathered message. "MTPE: AI translation, then post-edit" goes from six steps with a loop to four:
+The five upload templates are rebuilt. "MTPE: AI translation, then post-edit" goes from six steps with a loop to four:
 
-**Source upload** (everything together) → **AI translate** → **Assign task** (each language, who by rules, comes after the AI job) → **Send Slack message**
+**Source upload** (each sync) → **AI translate** → **Assign task** (each language, who by rules, comes after the AI job) → **Send Slack message**
 
-Workflows already made from the old templates are not changed. The editor offers **Send one message per sync** on a Slack step that sent more than five messages inside five minutes in its last runs; accepting sets the gathering option and nothing else.
+Workflows already made from the old templates are not changed. The editor offers **Send one message per sync** on a Slack step that sent more than five messages inside five minutes in its last runs.
 
 ## Order of work
 
 Each part ships alone and is useful alone.
 
-1. **Stop the noise.** Gathering on Send Slack message and Send email, the channel picker, skip unchanged files, the offer on noisy steps. No change to how runs start. This alone would have turned the screenshot into one message.
-2. **The batch.** Import ids, "everything that arrived together", the trigger's file list, the list block in messages, the rebuilt templates.
-3. **The work set.** The Work field, Choose work with Files and Languages tabs and the live count, Assign task's "Make one task for" and "Choose who by rules", language groups, counts on cards.
-4. **Strings.** The Strings tab, AI translate and tasks on chosen strings across files, "changed in this batch".
-5. **Routing and proof.** Divide the work on Switch, `pairs` on For each, try with a past sync, replies in thread.
+1. **Stop the noise.** Gathering on Send Slack message and Send email, the channel picker, GitHub sync skipping unchanged content, the offer on noisy steps. No change to how runs start.
+2. **The batch.** The run id read at dispatch, the run started at the end of a sync, an id per drop on the Files page, "for each sync or upload" on the trigger, the list block, the rebuilt templates.
+3. **The What line.** Files and Languages on the five steps, the count, the card sentence, "the same as an earlier step", **One task for** and **Choose who by rules** on Assign task (per file and language underneath for post-edit), language groups.
+4. **Strings.** The Strings part with state and tags, AI translate and proofread across files through jobs on chosen strings.
+5. **One task across files.** A step name, an audience and the vendor rule on tasks for chosen strings, so **Each language** is truly one task.
+6. **Changed in this sync**, with the stored list of keys a version added or changed.
+7. **Routing and proof.** Divide by language on Switch, try with a past sync, replies in thread.
 
 ## To settle before building
 
-- **Tasks across files.** Jobs on chosen strings span files today. Whether a post-edit or proofread task can cover several files, and how the editor opens it, decides how much of part 3 is new. If it cannot, "each language" first ships as one task per language holding a list of files.
-- **Where an import gets its id.** Content sync, the upload dialog and the API each start ingest separately. The two-minute rule is the fallback, not the plan, for the first two.
-- **A batch that is partly read.** If one file of twenty fails to read, the run should start with nineteen and name the one that failed in its work set, not wait.
-- **Size limits for a work set.** A proposed start: 2,000 files and the existing limit on strings per job, with the task step dividing by words above it.
-- **Counting words for the live count** must be quick enough to answer as the manager edits a filter; it may need stored per-file counts.
+- **The vendor rule.** Vendors own file tasks only. Whether a vendor may own a post-edit task on chosen strings decides part 5 for workspaces that use vendor teams.
+- **The limits of a job on chosen strings**: 100 files and 5,000 strings. A sync above either is divided into several jobs by the step, which the message then has to report as one.
+- **Counting words for the live count** must answer as the manager edits; it may need stored per-file counts.
 
 ## What is not built
 
 - **An expression language.** Chips, counts and the list block cover the messages asked for. Functions in templates would be a second way to do the same thing that only some users could read.
-- **Nested loops.** Dividing a work set and looping over pairs cover the cases known. Nesting brings the question of which loop a value belongs to, which is where Blackbird and n8n users get lost.
-- **Arbitrary and/or trees in filters.** One level of "another way to match" only.
-- **Waiting for edits or uploads to go quiet as a step.** The batch boundary is found where files enter, and gathering is set where messages leave. A general "wait until quiet" step in the middle of a workflow has no clear owner for what it holds.
+- **Nested loops.** **One task for** and the What line cover the cases known. Nesting brings the question of which loop a value belongs to, which is where Blackbird and n8n users get lost.
+- **A condition builder with and/or trees.** Files, languages and strings are joined by "and"; a second scope is a second branch.
+- **A separate step for choosing work.** The first version of this record had one. The choice sits on the step that uses it.
+- **Waiting for uploads to go quiet.** A batch is a sync run or a caller's id, both stored already. Gathering is set where messages leave.
 - **Changing existing workflows.** They keep per-file runs until their owner changes the trigger.
