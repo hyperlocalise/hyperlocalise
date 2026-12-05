@@ -20,7 +20,9 @@ const {
   stopRepositorySandboxMock,
   reserveAgentRuntimeUsageMock,
   trackSucceededAgentRuntimeUsageMock,
+  searchCodeMock,
 } = vi.hoisted(() => ({
+  searchCodeMock: vi.fn(),
   createRepositorySandboxMock: vi.fn(),
   resolveWebProjectRepositoryGitHubContextMock: vi.fn(),
   runSubagentMock: vi.fn(),
@@ -45,6 +47,10 @@ vi.mock("@/lib/agent-runtime/subagents/run-subagent", () => ({
   runSubagent: runSubagentMock,
 }));
 
+vi.mock("@/lib/agents/github/app", () => ({
+  getInstallationOctokit: vi.fn(async () => ({ rest: { search: { code: searchCodeMock } } })),
+}));
+
 vi.mock("@/lib/billing/agent-runtime-usage", () => ({
   reserveAgentRuntimeUsage: reserveAgentRuntimeUsageMock,
   trackSucceededAgentRuntimeUsage: trackSucceededAgentRuntimeUsageMock,
@@ -55,6 +61,8 @@ import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 
 import {
+  MAX_CODE_SEARCH_RANKING_REPOSITORIES,
+  MAX_STRING_CONTEXT_AGENT_REPOSITORIES,
   getCachedProjectFileStringRepositoryContext,
   listCachedProjectStringRepositoryContexts,
   lookupCachedProjectFileStringRepositoryContext,
@@ -468,6 +476,47 @@ describe("lookupProjectFileStringRepositoryContext", () => {
     );
     expect(cached.ok && cached.value.cached).toBe(true);
     expect(runSubagentMock).not.toHaveBeenCalled();
+  });
+
+  it("caps and paces code-search ranking when the workspace has many repositories", async () => {
+    const { organization, project, user } = await fixture.createStoredProjectFixture();
+    await db.insert(schema.githubInstallations).values({
+      organizationId: organization.id,
+      githubInstallationId: "12345",
+      githubAppId: "123",
+      accountLogin: "hyperlocalise",
+      accountType: "Organization",
+    });
+    const REPOSITORY_COUNT = 12;
+    for (let index = 0; index < REPOSITORY_COUNT; index++) {
+      await insertRepository({
+        organizationId: organization.id,
+        githubRepositoryId: String(3000 + index),
+        fullName: `hyperlocalise/repo-${index}`,
+      });
+    }
+    let inFlight = 0;
+    let maxInFlight = 0;
+    searchCodeMock.mockImplementation(async () => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight--;
+      return { data: { total_count: 0 } };
+    });
+
+    const result = await lookupProjectFileStringRepositoryContext(
+      baseInput({
+        organizationId: organization.id,
+        projectId: project.id,
+        localUserId: user.id,
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(searchCodeMock).toHaveBeenCalledTimes(MAX_CODE_SEARCH_RANKING_REPOSITORIES);
+    expect(maxInFlight).toBeLessThanOrEqual(2);
+    expect(runSubagentMock).toHaveBeenCalledTimes(MAX_STRING_CONTEXT_AGENT_REPOSITORIES);
   });
 
   it("searches the project's linked repositories, path-hint matches first, over the workspace's", async () => {
