@@ -20,6 +20,7 @@ import {
   formatFindingWhere,
   htmlLangMatchesPathLocale,
   htmlLangSuggestionForPathLocale,
+  isLatinScriptLanguage,
   isValidHreflangCode,
   isWellFormedHtmlLang,
   languageOf,
@@ -36,6 +37,7 @@ import {
   textHasWesternDigits,
   urlRoutingLocale,
 } from "../shared";
+import { detectBodyLanguage } from "../text-language";
 import type { HeuristicCreditOutcome, HeuristicScorer } from "../types";
 
 /** Mixed prefix/subdomain routing is a "watch" item, not a pass. */
@@ -867,6 +869,53 @@ const CURRENCY_BY_LANGUAGE: Record<string, RegExp> = {
   ko: /₩|KRW/,
 };
 
+/** Grouped number with both separators in English order, e.g. 1,299.00. */
+const ENGLISH_GROUPED_DECIMAL_RE = /(?<![\d.,])\d{1,3}(?:,\d{3})+\.\d{1,2}(?![\d.,])/;
+/** Numeric date that can only be month-first because the middle part is above 12, e.g. 12/31/2026. */
+const MONTH_FIRST_DATE_RE =
+  /(?<![\d/])(?:0?[1-9]|1[0-2])\/(?:1[3-9]|2\d|3[01])\/(?:\d{4}|\d{2})(?![\d/])/;
+/** Numeric date, either order, used to count a page as inspected for date format. */
+const NUMERIC_DATE_RE = /(?<![\d/])\d{1,2}[/.]\d{1,2}[/.](?:\d{4}|\d{2})(?![\d/])/;
+/** Grouped decimal number in either order, used to count a page as inspected for number format. */
+const GROUPED_DECIMAL_RE = /\d{1,3}(?:[.,\u00a0\u202f ]\d{3})+[.,]\d{1,2}/;
+
+const decimalCommaByLocale = new Map<string, boolean>();
+const dayFirstByLocale = new Map<string, boolean>();
+
+/** Whether the locale writes decimals with a comma (de, fr, pt-BR), per CLDR. */
+function usesDecimalComma(locale: string): boolean {
+  const cached = decimalCommaByLocale.get(locale);
+  if (cached != null) return cached;
+  let result = false;
+  try {
+    result =
+      new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === "decimal")
+        ?.value === ",";
+  } catch {
+    // unknown locale: assume English separators
+  }
+  decimalCommaByLocale.set(locale, result);
+  return result;
+}
+
+/** Whether the locale writes numeric dates day before month (en-GB, fr, de), per CLDR. */
+function writesDayBeforeMonth(locale: string): boolean {
+  const cached = dayFirstByLocale.get(locale);
+  if (cached != null) return cached;
+  let result = false;
+  try {
+    const order = new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric" })
+      .formatToParts(new Date(Date.UTC(2026, 11, 31)))
+      .map((part) => part.type)
+      .filter((type) => type === "day" || type === "month");
+    result = order[0] === "day";
+  } catch {
+    // unknown locale: assume month first
+  }
+  dayFirstByLocale.set(locale, result);
+  return result;
+}
+
 const scoreInternationalFormatting: HeuristicScorer = (context) => {
   const findings: LocalisationAuditFinding[] = [];
   const inspectedPages = new Set<string>();
@@ -879,7 +928,8 @@ const scoreInternationalFormatting: HeuristicScorer = (context) => {
     const text = `${page.textSample} ${page.title ?? ""}`;
     const hasDollar = /\$\d/.test(text);
     const hasEuro = /€/.test(text);
-    if (expected && expected.test(text)) {
+    // English pages cannot fail the currency check, so counting them only dilutes the score.
+    if (language !== "en" && expected && expected.test(text)) {
       inspectedPages.add(page.url);
     }
     if (language !== "en" && hasDollar && !hasEuro && expected) {
@@ -899,6 +949,53 @@ const scoreInternationalFormatting: HeuristicScorer = (context) => {
           advice: `Use a ${language}-appropriate currency instead of unlocalized dollar amounts.`,
         }),
       );
+    }
+
+    // Only locales whose format differs from English can fail, so only they are inspected.
+    if (usesDecimalComma(locale) && GROUPED_DECIMAL_RE.test(text)) {
+      inspectedPages.add(page.url);
+      const englishNumber = text.match(ENGLISH_GROUPED_DECIMAL_RE)?.[0];
+      if (englishNumber) {
+        failingPages.add(page.url);
+        findings.push(
+          creditFinding({
+            id: `formatting-number-${findings.length}`,
+            creditId: "international-formatting",
+            category: "technical",
+            severity: "medium",
+            title: "Numbers use English separators",
+            summary: `A ${locale} page writes numbers with a comma for thousands and a point for decimals.`,
+            where: formatFindingWhere({ section: "Page body", tag: "sampled copy" }),
+            url: page.url,
+            evidence: clipFindingEvidence(englishNumber),
+            advice: `Format numbers for ${locale}, for example with Intl.NumberFormat("${locale}").`,
+            confidence: 88,
+          }),
+        );
+      }
+    }
+
+    if (writesDayBeforeMonth(locale) && NUMERIC_DATE_RE.test(text)) {
+      inspectedPages.add(page.url);
+      const monthFirstDate = text.match(MONTH_FIRST_DATE_RE)?.[0];
+      if (monthFirstDate) {
+        failingPages.add(page.url);
+        findings.push(
+          creditFinding({
+            id: `formatting-date-${findings.length}`,
+            creditId: "international-formatting",
+            category: "technical",
+            severity: "medium",
+            title: "Dates are written month first",
+            summary: `A ${locale} page shows a US-style month/day date, but this locale writes the day first.`,
+            where: formatFindingWhere({ section: "Page body", tag: "sampled copy" }),
+            url: page.url,
+            evidence: clipFindingEvidence(monthFirstDate),
+            advice: `Format dates for ${locale}, for example with Intl.DateTimeFormat("${locale}").`,
+            confidence: 90,
+          }),
+        );
+      }
     }
 
     if (language === "ar") {
@@ -970,9 +1067,35 @@ const scoreAccessibilityLocalisation: HeuristicScorer = (context) => {
     if (!locale || languageOf(locale) === "en") continue;
     const samples = [...page.ariaLabels, ...page.altTexts.map((item) => item.alt)];
     if (samples.length === 0) continue;
-    // Latin-script locales share too much vocabulary with English to judge by script.
-    if (isLatinAmbiguous(locale)) {
-      ambiguousSamples ??= { samples: samples.slice(0, 8), locale };
+    // Latin-script locales cannot be judged by script; use function words when there is enough text.
+    if (isLatinScriptLanguage(locale)) {
+      const detected = detectBodyLanguage(samples.join(". "), "en", languageOf(locale));
+      if (detected == null) {
+        ambiguousSamples ??= { samples: samples.slice(0, 8), locale };
+        continue;
+      }
+      inspected += 1;
+      if (detected === "en") {
+        failingPages.add(page.url);
+        findings.push(
+          creditFinding({
+            id: `a11y-untranslated-${findings.length}`,
+            creditId: "accessibility-localisation",
+            category: "technical",
+            severity: "medium",
+            title: "Accessible names look untranslated",
+            summary: `aria-label and alt text on a ${locale} page read as English.`,
+            where: formatFindingWhere({
+              section: "Accessible name",
+              tag: "[aria-label], <img alt>",
+            }),
+            url: page.url,
+            evidence: clipFindingEvidence(samples.slice(0, 3).join(" · ")),
+            advice: "Translate accessible names together with the visible UI.",
+            confidence: 85,
+          }),
+        );
+      }
       continue;
     }
     inspected += 1;
@@ -1005,13 +1128,6 @@ const scoreAccessibilityLocalisation: HeuristicScorer = (context) => {
   }
   return scored(passingShareScore(inspected, failingPages.size), findings);
 };
-
-function isLatinAmbiguous(locale: string): boolean {
-  const language = languageOf(locale);
-  return ["fr", "de", "es", "it", "pt", "nl", "sv", "da", "no", "pl", "ro", "cs", "fi"].includes(
-    language,
-  );
-}
 
 export const technicalHeuristicScorers: Record<string, HeuristicScorer> = {
   "locale-detection": scoreLocaleDetection,

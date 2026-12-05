@@ -1328,3 +1328,456 @@ describe("methodology v2 checks", () => {
     expect(outcome.status).toBe("na");
   });
 });
+
+describe("translation completeness false positives", () => {
+  const englishBody =
+    "Welcome to the platform for your team. We help you ship more with the tools you have, and our guides show how it all works for teams of every size. You can start today and see what is possible.";
+  const frenchBody =
+    "Bienvenue sur la plateforme pour votre équipe. Nous vous aidons avec des outils simples et nos guides sont pour les équipes de toutes tailles. Vous pouvez commencer dans cette page avec votre compte et voir ce qui est possible aux équipes.";
+
+  it("does not flag words spelled the same in both languages or language switcher links", () => {
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          buttons: ["Get started"],
+          anchors: [
+            { href: "/en/solutions", text: "Solutions" },
+            { href: "/en/docs", text: "Documentation" },
+            { href: "https://www.linkedin.com/company/example", text: "LinkedIn" },
+            { href: "/fr/", text: "Français" },
+            { href: "/de/", text: "Deutsch (DE)" },
+          ],
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/fr/",
+          htmlLang: "fr",
+          buttons: ["Commencer maintenant"],
+          anchors: [
+            { href: "/fr/solutions", text: "Solutions" },
+            { href: "/fr/docs", text: "Documentation" },
+            { href: "https://www.linkedin.com/company/example", text: "LinkedIn" },
+            { href: "/fr/", text: "Français" },
+            { href: "/de/", text: "Deutsch (DE)" },
+            { href: "/en/", text: "Read in English instead" },
+          ],
+          textSample: frenchBody,
+        }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "scored", score: 100, findings: [] });
+  });
+
+  it("scores the share of calls to action left in the source language", () => {
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          buttons: ["Get started", "Book a demo"],
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/fr/",
+          htmlLang: "fr",
+          buttons: ["Commencer maintenant", "Book a demo"],
+          textSample: frenchBody,
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.score).toBe(50);
+    expect(outcome.findings[0]?.summary).toBe(
+      "1 of 2 calls to action on a fr page still use English copy.",
+    );
+  });
+
+  it("flags a Latin-script locale page whose body text is still English", () => {
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          buttons: ["Get started"],
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/fr/",
+          htmlLang: "fr",
+          buttons: ["Commencer maintenant"],
+          textSample: englishBody,
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.score).toBe(0);
+    expect(outcome.findings[0]?.title).toBe("Locale URL still reads as English");
+    expect(outcome.findings[0]?.severity).toBe("critical");
+  });
+
+  it("passes a French page without CTAs when its body text reads as French", () => {
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          buttons: ["Get started"],
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/fr/",
+          htmlLang: "fr",
+          textSample: frenchBody,
+        }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "scored", score: 100, findings: [] });
+  });
+});
+
+describe("translation coverage", () => {
+  it("flags source pages whose hreflang omits a published language", () => {
+    const outcome = linguisticHeuristicScorers["translation-coverage"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/pricing",
+          htmlLang: "en",
+          hreflang: [
+            { locale: "en", href: "https://example.com/en/pricing" },
+            { locale: "fr", href: "https://example.com/fr/pricing" },
+            { locale: "x-default", href: "https://example.com/en/pricing" },
+          ],
+        }),
+        emptyCrawledPage({ url: "https://example.com/fr/pricing", htmlLang: "fr" }),
+        emptyCrawledPage({ url: "https://example.com/de/", htmlLang: "de" }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.score).toBe(50);
+    expect(outcome.findings).toHaveLength(1);
+    expect(outcome.findings[0]?.evidence).toContain("Missing: German");
+  });
+
+  it("counts a crawled page on the same path as coverage", () => {
+    const outcome = linguisticHeuristicScorers["translation-coverage"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/pricing",
+          htmlLang: "en",
+          hreflang: [{ locale: "en", href: "https://example.com/en/pricing" }],
+        }),
+        emptyCrawledPage({ url: "https://example.com/de/pricing", htmlLang: "de" }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "scored", score: 100, findings: [] });
+  });
+
+  it("is not applicable when source pages declare no hreflang", () => {
+    const outcome = linguisticHeuristicScorers["translation-coverage"]!(
+      context([
+        emptyCrawledPage({ url: "https://example.com/en/pricing", htmlLang: "en" }),
+        emptyCrawledPage({ url: "https://example.com/de/", htmlLang: "de" }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "na" });
+  });
+});
+
+describe("mixed language", () => {
+  const source = emptyCrawledPage({
+    url: "https://example.com/en/",
+    htmlLang: "en",
+    textSample: "Welcome to the platform for growing product teams around the world.",
+  });
+
+  it("flags English sentences inside Japanese copy", () => {
+    const outcome = linguisticHeuristicScorers["mixed-language"]!(
+      context([
+        source,
+        emptyCrawledPage({
+          url: "https://example.com/ja/",
+          htmlLang: "ja",
+          textSample:
+            "チーム向けのプラットフォームへようこそ。製品をより早く届けます。Learn more about the features of our platform today. 次へ進んでください。",
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.score).toBe(0);
+    expect(outcome.findings[0]?.evidence).toBe(
+      '"Learn more about the features of our platform today"',
+    );
+  });
+
+  it("ignores brand and product names in Latin script", () => {
+    const outcome = linguisticHeuristicScorers["mixed-language"]!(
+      context([
+        source,
+        emptyCrawledPage({
+          url: "https://example.com/ja/",
+          htmlLang: "ja",
+          textSample:
+            "Acme Cloud Pro でチームの作業をもっと早く。Google Workspace と Slack に対応しています。今すぐ始めましょう。",
+        }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "scored", score: 100, findings: [] });
+  });
+});
+
+describe("international formatting numbers and dates", () => {
+  it("flags English number separators on a decimal-comma locale", () => {
+    const outcome = technicalHeuristicScorers["international-formatting"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/de/pricing",
+          htmlLang: "de",
+          textSample: "Der Jahresplan kostet 1,299.00 € für bis zu zehn Personen.",
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.findings.map((finding) => finding.title)).toContain(
+      "Numbers use English separators",
+    );
+  });
+
+  it("accepts local number separators", () => {
+    const outcome = technicalHeuristicScorers["international-formatting"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/de/pricing",
+          htmlLang: "de",
+          textSample: "Der Jahresplan kostet 1.299,00 € für bis zu zehn Personen.",
+        }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "scored", score: 100, findings: [] });
+  });
+
+  it("flags month-first dates on a day-first locale but not on en-US", () => {
+    const flagged = technicalHeuristicScorers["international-formatting"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en-gb/blog",
+          htmlLang: "en-GB",
+          textSample: "Posted on 12/31/2026 by the product team.",
+        }),
+      ]),
+    );
+    const us = technicalHeuristicScorers["international-formatting"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en-us/blog",
+          htmlLang: "en-US",
+          textSample: "Posted on 12/31/2026 by the product team.",
+        }),
+      ]),
+    );
+
+    expect(flagged.status).toBe("scored");
+    if (flagged.status !== "scored") return;
+    expect(flagged.findings[0]?.title).toBe("Dates are written month first");
+    // en-US writes month first, so its dates cannot fail and the page is not inspected.
+    expect(us).toEqual({ status: "na" });
+  });
+});
+
+describe("accessibility localisation on Latin-script locales", () => {
+  it("does not flag Indonesian alt text as English", () => {
+    const outcome = technicalHeuristicScorers["accessibility-localisation"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/id/",
+          htmlLang: "id",
+          altTexts: [
+            {
+              alt: "Tim kami bekerja sama dengan pelanggan di seluruh dunia untuk membangun produk",
+              src: "/team.png",
+            },
+          ],
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("inconclusive");
+  });
+
+  it("flags English accessible names on a French page", () => {
+    const outcome = technicalHeuristicScorers["accessibility-localisation"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/fr/",
+          htmlLang: "fr",
+          ariaLabels: [
+            "Open the menu for your account and see all of your settings",
+            "Close this dialog and go back to the page you were on",
+            "Search the help center for answers to your questions about the product",
+          ],
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.findings[0]?.title).toBe("Accessible names look untranslated");
+  });
+});
+
+describe("script and brand false positives", () => {
+  const englishBody =
+    "Welcome to the platform for your team. We help you ship more with the tools you have, and our guides show how it all works for teams of every size. You can start today and see what is possible.";
+
+  it("passes a translated Greek page that mentions a Latin-script brand", () => {
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/el/",
+          htmlLang: "el",
+          textSample:
+            "Καλώς ήρθατε στην πλατφόρμα Acme Cloud για την ομάδα σας και τους πελάτες σας.",
+        }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "scored", score: 100, findings: [] });
+  });
+
+  it("does not flag app store badges and other off-site product names", () => {
+    const badges = [
+      { href: "https://play.google.com/store/apps/details?id=com.example", text: "Google Play" },
+      { href: "https://apps.apple.com/app/example", text: "App Store" },
+    ];
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          buttons: ["Get started"],
+          anchors: badges,
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/fr/",
+          htmlLang: "fr",
+          buttons: ["Commencer maintenant"],
+          anchors: badges,
+          textSample: "Bienvenue sur la plateforme pour votre équipe.",
+        }),
+      ]),
+    );
+
+    expect(outcome).toEqual({ status: "scored", score: 100, findings: [] });
+  });
+
+  it("still flags an off-site call to action left in English", () => {
+    const demo = [{ href: "https://calendly.com/example/demo", text: "Book a demo" }];
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          anchors: demo,
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/fr/",
+          htmlLang: "fr",
+          anchors: demo,
+          textSample: "Bienvenue sur la plateforme pour votre équipe.",
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.score).toBe(0);
+  });
+
+  it("flags English body text on a locale without a function-word profile", () => {
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/pl/",
+          htmlLang: "pl",
+          textSample: englishBody,
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.findings[0]?.title).toBe("Locale URL still reads as English");
+  });
+
+  it("does not read Polish body text as English", () => {
+    const outcome = linguisticHeuristicScorers["translation-completeness"]!(
+      context([
+        emptyCrawledPage({
+          url: "https://example.com/en/",
+          htmlLang: "en",
+          textSample: englishBody,
+        }),
+        emptyCrawledPage({
+          url: "https://example.com/pl/",
+          htmlLang: "pl",
+          textSample:
+            "Witamy na platformie dla Twojego zespołu. Pomagamy szybciej dostarczać produkty, a nasze przewodniki pokazują, jak to wszystko działa dla zespołów każdej wielkości. Możesz zacząć już dziś i zobaczyć, co jest możliwe.",
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("inconclusive");
+  });
+
+  it("does not let English pages dilute the formatting score", () => {
+    const outcome = technicalHeuristicScorers["international-formatting"]!(
+      context([
+        ...[1, 2, 3, 4].map((index) =>
+          emptyCrawledPage({
+            url: `https://example.com/en/plan-${index}`,
+            htmlLang: "en",
+            textSample: "Plans from $1,299.00 per year, billed on 12/31/2026.",
+          }),
+        ),
+        emptyCrawledPage({
+          url: "https://example.com/de/plan-1",
+          htmlLang: "de",
+          textSample: "Ab 1,299.00 € pro Jahr.",
+        }),
+      ]),
+    );
+
+    expect(outcome.status).toBe("scored");
+    if (outcome.status !== "scored") return;
+    expect(outcome.score).toBe(0);
+  });
+});
