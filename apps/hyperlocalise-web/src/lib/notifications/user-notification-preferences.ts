@@ -15,9 +15,12 @@ import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sh
 export type UserNotificationPreferences = {
   emailEnabled: boolean;
   emailFormat: UserNotificationEmailFormat;
+  /** Whether to hear about tasks the person can claim. On unless turned off. */
+  availableTasks?: boolean;
 };
 
 export const DEFAULT_USER_NOTIFICATION_PREFERENCES: UserNotificationPreferences = {
   emailEnabled: false,
   emailFormat: "digest",
+  availableTasks: true,
 };

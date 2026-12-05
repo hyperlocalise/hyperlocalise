@@ -40,6 +40,7 @@ export type VisualWorkflowMemberOption = {
 export type VisualWorkflowTeamOption = {
   id: string;
   label: string;
+  isVendor?: boolean;
 };
 
 export type VisualWorkflowGithubRepositoryOption = {
@@ -134,11 +135,11 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     enabled: enabled && !accessTokenLoading,
     queryFn: async (): Promise<VisualWorkflowTeamOption[]> => {
       const body = await goSvcClient.team.list(organizationSlug!);
-      // A vendor team cannot approve: its people have no inbox, and the run would wait until
-      // the deadline (`human-approval-requests.ts`). This list is only the Human Approval picker.
-      return body.teams
-        .filter((team) => !team.isVendor)
-        .map((team) => ({ id: team.id, label: team.name }));
+      return body.teams.map((team) => ({
+        id: team.id,
+        label: team.name,
+        isVendor: team.isVendor,
+      }));
     },
   });
 
@@ -283,7 +284,11 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     projects,
     projectsLoading: projectsQuery.isLoading,
     members: membersQuery.data ?? [],
-    teams: teamsQuery.data ?? [],
+    // A vendor team cannot approve: its people have no inbox, and the run would wait until the
+    // deadline (`human-approval-requests.ts`). This list is the Human Approval picker.
+    teams: (teamsQuery.data ?? []).filter((team) => !team.isVendor),
+    /** Every team, vendor teams included: who can claim an Assign task step's task. */
+    taskTeams: teamsQuery.data ?? [],
     modelKeys: modelKeysQuery.data?.providerCredentials ?? [],
     /** The key runs use when a step names no model; null with no key or while loading. */
     defaultModelKey: modelKeysQuery.data?.providerCredential ?? null,

@@ -32,10 +32,15 @@ import { notificationPreferencesFormMessages as messages } from "./notification-
 
 function normalizePreferences(value: unknown): NotificationPreferencesFormValues {
   if (value && typeof value === "object" && "emailEnabled" in value && "emailFormat" in value) {
-    const record = value as { emailEnabled: unknown; emailFormat: unknown };
+    const record = value as {
+      emailEnabled: unknown;
+      emailFormat: unknown;
+      availableTasks?: unknown;
+    };
     return {
       emailEnabled: Boolean(record.emailEnabled),
       emailFormat: record.emailFormat === "immediate" ? "immediate" : "digest",
+      availableTasks: record.availableTasks !== false,
     };
   }
   return { ...DEFAULT_USER_NOTIFICATION_PREFERENCES };
@@ -133,6 +138,7 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
       onEmailFormatChange={(emailFormat: UserNotificationEmailFormat) =>
         persist({ ...values, emailFormat })
       }
+      onAvailableTasksChange={(availableTasks) => persist({ ...values, availableTasks })}
     />
   );
 }

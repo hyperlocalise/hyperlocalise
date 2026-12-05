@@ -9,6 +9,8 @@ import (
 var jobLifecycleErrorResponses = []storeErrorResponse{
 	{errJobActionUnavailable, http.StatusConflict, "job_action_unavailable", "Job action is not available"},
 	{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee", "Only the task's owner, a reviewer, or a manager can complete this task"},
+	{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed", "Someone else claimed this task"},
+	{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience", "You are not one of the people this task was given to"},
 }
 
 // jobComplete marks an open task for people done, as Mark done in the app.
@@ -19,6 +21,16 @@ func (s apiServer) jobComplete(w http.ResponseWriter, r *http.Request) {
 // jobCancel cancels a queued, running, or waiting-for-review job, as Cancel in the app.
 func (s apiServer) jobCancel(w http.ResponseWriter, r *http.Request) {
 	s.jobLifecycle(w, r, "cancel job", resourceStore.cancelJob)
+}
+
+// jobClaim gives an unclaimed task to the key's owner, as Claim in the app.
+func (s apiServer) jobClaim(w http.ResponseWriter, r *http.Request) {
+	s.jobLifecycle(w, r, "claim job", resourceStore.claimJob)
+}
+
+// jobRelease gives a task the key's owner holds back to its assignees, as Give back in the app.
+func (s apiServer) jobRelease(w http.ResponseWriter, r *http.Request) {
+	s.jobLifecycle(w, r, "release job", resourceStore.releaseJob)
 }
 
 // jobLifecycle takes the action as a method expression, so it is only called once the store is

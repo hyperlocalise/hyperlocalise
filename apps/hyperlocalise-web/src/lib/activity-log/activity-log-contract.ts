@@ -12,6 +12,24 @@
  */
 
 export const ACTIVITY_ACTOR_KINDS = ["user", "system", "agent", "api_key"] as const;
+
+/**
+ * The step of a task for people on job events: translate, post-edit (`edit`) or proofread. Post-edit
+ * and proofread tasks are both stored as proofread jobs, and a translate task as a translation job,
+ * so `kind` alone cannot tell them apart. Left out for every other job.
+ */
+export type ActivityTaskStep = "translate" | "edit" | "proofread";
+
+/**
+ * How a task for people is given out (docs/adr/2026-12-05-task-audiences-design.md): counts and
+ * role names only, so no names or emails reach the log.
+ */
+export type ActivityTaskAssignment = {
+  mode: "direct" | "claim" | "auto";
+  people: number;
+  teams: number;
+  roles: readonly string[];
+};
 export type ActivityActorKind = (typeof ACTIVITY_ACTOR_KINDS)[number];
 
 export const ACTIVITY_TARGET_KINDS = [
@@ -92,6 +110,9 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_updated",
   "job_retried",
   "job_completed",
+  "job_opened",
+  "job_claimed",
+  "job_released",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -436,12 +457,15 @@ export type ActivityPayloadByEventType = {
     kind: string;
     projectId?: string;
     status: string;
+    taskStep?: ActivityTaskStep;
+    assignment?: ActivityTaskAssignment;
   };
   job_cancelled: {
     jobId: string;
     kind: string;
     projectId?: string;
     status: "cancelled";
+    taskStep?: ActivityTaskStep;
   };
   job_deleted: {
     jobId: string;
@@ -456,10 +480,14 @@ export type ActivityPayloadByEventType = {
     status: "failed";
   };
   job_updated: {
-    changedFields: readonly ("title" | "description" | "dueAt" | "owner")[];
+    changedFields: readonly ("title" | "description" | "dueAt" | "owner" | "audience")[];
     jobId: string;
     kind: string;
     projectId?: string;
+    taskStep?: ActivityTaskStep;
+    /** Set when the platform gave the task to someone (`auto-assign-task.ts`). */
+    strategy?: "least_busy" | "round_robin" | "first";
+    assignment?: ActivityTaskAssignment;
   };
   job_retried: {
     jobId: string;
@@ -472,6 +500,30 @@ export type ActivityPayloadByEventType = {
     kind: string;
     projectId?: string;
     status: "succeeded";
+    taskStep?: ActivityTaskStep;
+  };
+  /** A task that waited for an earlier job opened, because that job was marked done or cancelled. */
+  job_opened: {
+    afterJobId: string;
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    status: "waiting_for_review";
+    taskStep?: ActivityTaskStep;
+  };
+  /** A person took a task given to a group they are in (`task-audience.ts`). */
+  job_claimed: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
+  /** The owner gave a task back to its group. */
+  job_released: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
   };
   automation_created: {
     automationId: string;
@@ -700,6 +752,9 @@ export type ActivityTargetKindByEventType = {
   job_updated: "job";
   job_retried: "job";
   job_completed: "job";
+  job_opened: "job";
+  job_claimed: "job";
+  job_released: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";

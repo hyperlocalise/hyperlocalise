@@ -137,6 +137,53 @@ export const addKeyJobStringsBodySchema = z.object({
 
 const jobDueAtSchema = z.string().datetime({ offset: true });
 
+export const taskAudienceRoleSchema = z.enum([
+  "admin",
+  "localization_manager",
+  "developer",
+  "reviewer",
+  "translator",
+]);
+
+/** One person or team who may claim a task, optionally narrowed to some workspace roles. */
+export const taskAudienceEntrySchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("user"),
+    userId: z.string().uuid(),
+    roles: z.array(taskAudienceRoleSchema).max(5).nullable().optional(),
+  }),
+  z.object({
+    kind: z.literal("team"),
+    teamId: z.string().uuid(),
+    roles: z.array(taskAudienceRoleSchema).max(5).nullable().optional(),
+  }),
+]);
+
+export const MAX_TASK_AUDIENCE_ENTRIES = 50;
+export const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
+
+/**
+ * How a task with assignees is given out: the first to claim it (`claim`, the default), or one of
+ * them picked when it opens (`auto`, least busy unless another strategy is named).
+ */
+export const taskAssignmentSchema = z.object({
+  mode: z.enum(["claim", "auto"]),
+  strategy: z.enum(["least_busy", "round_robin", "first"]).optional(),
+});
+
+/** A manager changes who a task is for. `direct` takes the audience away. */
+export const updateTaskAudienceBodySchema = z
+  .object({
+    mode: z.enum(["direct", "claim", "auto"]),
+    strategy: z.enum(["least_busy", "round_robin", "first"]).optional(),
+    assignees: z.array(taskAudienceEntrySchema).max(MAX_TASK_AUDIENCE_ENTRIES).default([]),
+    claimWithinHours: z.number().int().min(1).max(MAX_CLAIM_WITHIN_HOURS).nullable().optional(),
+  })
+  .refine((body) => body.mode === "direct" || body.assignees.length > 0, {
+    message: "Name at least one person or team",
+    path: ["assignees"],
+  });
+
 const createJobSharedFields = {
   ownerWorkosUserId: z.string().trim().min(1).max(256).optional(),
   title: z.string().trim().min(1).max(256).optional(),
@@ -148,6 +195,17 @@ const createJobSharedFields = {
    * `queued`, until that job is done (`waiting-task.ts`).
    */
   afterJobId: z.string().trim().min(1).max(128).optional(),
+  /**
+   * Instead of one owner, people and teams who may claim the task: the first to claim it owns
+   * it (`task-audience.ts`). Only for a post-edit or proofread task on a file.
+   */
+  assignees: z.array(taskAudienceEntrySchema).min(1).max(MAX_TASK_AUDIENCE_ENTRIES).optional(),
+  /** With assignees: tell the creator if nobody claimed the task this many hours after it opened. */
+  claimWithinHours: z.number().int().min(1).max(MAX_CLAIM_WITHIN_HOURS).optional(),
+  /** With assignees: claim (the default) or assign automatically. */
+  assignment: taskAssignmentSchema.optional(),
+  /** With afterJobId: never give this task to whoever owns the job it comes after. */
+  differentReviewer: z.boolean().optional(),
 };
 
 export const createJobBodySchema = z.discriminatedUnion("type", [

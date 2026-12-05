@@ -17,6 +17,7 @@ import { canAccessProject } from "@/api/auth/team-access";
 import { isInVendorTeam, vendorHomePath } from "@/api/auth/vendor-access";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { findOwnedFileTask } from "@/lib/projects/jobs/task-access";
+import { findAvailableTask } from "@/lib/projects/jobs/task-audience";
 import { findManagedTeamTask } from "@/lib/projects/jobs/team-task";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
@@ -43,8 +44,8 @@ async function ProjectJobDetailPageLoader({
 }) {
   const { organizationSlug, projectId: rawProjectId, jobId } = await params;
   const projectId = normalizeProjectId(rawProjectId);
-  // Open to vendors (`vendor-access.ts`), for an open or waiting task they own, or one given to a
-  // vendor team they manage.
+  // Open to vendors (`vendor-access.ts`), for an open or waiting task they own, one given to a
+  // vendor team they manage, or one they may claim.
   const auth = await requireAppAuthContext({ organizationSlug, allowVendor: true });
   const isVendor = isInVendorTeam(auth);
   // A person is here through the project's team, as before, or only through a task they own:
@@ -77,8 +78,19 @@ async function ProjectJobDetailPageLoader({
           jobId,
         })
       : null;
+    // An unclaimed task they may claim (`task-audience.ts`): its page, to claim it.
+    const availableTask = task
+      ? null
+      : await findAvailableTask({
+          organizationId: auth.organization.localOrganizationId,
+          userId: auth.user.localUserId,
+          jobId,
+        });
     canHandOutTask = Boolean(teamTask && teamTask.projectId === projectId);
-    taskOwnerOnly = Boolean(task && task.projectId === projectId) || canHandOutTask;
+    taskOwnerOnly =
+      Boolean(task && task.projectId === projectId) ||
+      Boolean(availableTask && availableTask.projectId === projectId) ||
+      canHandOutTask;
     if (isVendor && !taskOwnerOnly) {
       redirect(vendorHomePath(organizationSlug));
     }

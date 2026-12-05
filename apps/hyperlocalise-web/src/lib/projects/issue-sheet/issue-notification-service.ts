@@ -519,7 +519,8 @@ export class IssueNotificationService extends ProjectServiceBase {
   }
 
   /**
-   * Job notifications. Callers pass only recipients who can access the project. A dedupe key
+   * Job notifications. Callers pass only recipients who can access the project, or the task
+   * (its owner, or someone who may claim it: `task-access.ts`, `task-audience.ts`). A dedupe key
    * already used is skipped rather than re-raised, so replaying a job change event or a reminder
    * sweep never marks a read notification unread again.
    */
@@ -531,7 +532,13 @@ export class IssueNotificationService extends ProjectServiceBase {
     recipientUserIds: Iterable<string>;
     type: Extract<
       IssueNotificationType,
-      "job_assigned" | "job_ready_for_review" | "job_due_soon" | "job_overdue"
+      | "job_assigned"
+      | "job_ready_for_review"
+      | "job_opened"
+      | "job_available"
+      | "job_unclaimed"
+      | "job_due_soon"
+      | "job_overdue"
     >;
     dedupeKeyFor: (recipientUserId: string) => string;
     payload: IssueNotificationPayload;

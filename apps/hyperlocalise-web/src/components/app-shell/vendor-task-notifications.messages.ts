@@ -47,6 +47,17 @@ export const vendorTaskNotificationsMessages = defineMessages({
     id: "i4A7M/kiSy",
     description: "Vendor task update: the task reached review",
   },
+  opened: {
+    defaultMessage: "Open: you can start now",
+    id: "1Oigi78mTR",
+    description: "Vendor task update: the task before this one is done, so this task opened",
+  },
+  available: {
+    defaultMessage: "Available: you can claim it",
+    id: "/hC4S3HwOU",
+    description:
+      "Vendor task update: a task given to the vendor's team is open and nobody has claimed it",
+  },
   dueSoon: {
     defaultMessage: "Due soon",
     id: "7UXH75Ri8Y",

@@ -72,4 +72,15 @@ export const notificationPreferencesFormMessages = defineMessages({
     id: "THoRXiMHfa",
     description: "Error when notification preferences fail to load",
   },
+  availableTasksLabel: {
+    defaultMessage: "Tasks I can claim",
+    id: "OPwBjdNM35",
+    description: "Label of the setting that turns notices about claimable tasks on or off",
+  },
+  availableTasksDescription: {
+    defaultMessage:
+      "Tell me in the Inbox when a task given to a team or group I am in is waiting for someone to claim it.",
+    id: "h6OECjZNC+",
+    description: "Description of the setting that turns notices about claimable tasks on or off",
+  },
 });

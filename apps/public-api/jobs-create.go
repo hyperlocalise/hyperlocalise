@@ -137,15 +137,17 @@ func normalizeJobSourcePath(value string) string {
 }
 
 type jobCreateBody struct {
-	Type        string          `json:"type"`
-	ProjectID   string          `json:"projectId"`
-	Title       *string         `json:"title"`
-	Description *string         `json:"description"`
-	DueAt       *string         `json:"dueAt"`
-	OwnerEmail  *string         `json:"ownerEmail"`
-	StringInput *stringJobInput `json:"stringInput"`
-	FileInput   *fileJobInput   `json:"fileInput"`
-	KeysInput   *keysJobInput   `json:"keysInput"`
+	Type        string             `json:"type"`
+	ProjectID   string             `json:"projectId"`
+	Title       *string            `json:"title"`
+	Description *string            `json:"description"`
+	DueAt       *string            `json:"dueAt"`
+	OwnerEmail  *string            `json:"ownerEmail"`
+	Assignees   []jobAssignee      `json:"assignees"`
+	Assignment  *jobAssignmentRule `json:"assignment"`
+	StringInput *stringJobInput    `json:"stringInput"`
+	FileInput   *fileJobInput      `json:"fileInput"`
+	KeysInput   *keysJobInput      `json:"keysInput"`
 }
 
 type stringJobInput struct {
@@ -188,9 +190,12 @@ type jobCreate struct {
 	Description string
 	DueAt       *time.Time
 	OwnerEmail  string
-	String      *stringJobInput
-	File        *fileJobInput
-	Keys        *keysJobInput
+	// Assignees and Assignment give a file task with a step to several people and teams.
+	Assignees  []jobAssignee
+	Assignment *jobAssignmentRule
+	String     *stringJobInput
+	File       *fileJobInput
+	Keys       *keysJobInput
 }
 
 // jobIdempotency is the Idempotency-Key header and the request's hash.
@@ -267,6 +272,26 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 		if !validEmail(out.OwnerEmail) {
 			return jobCreate{}, false
 		}
+	}
+
+	if b.Assignees != nil {
+		if len(b.Assignees) == 0 || len(b.Assignees) > maxTaskAssignees {
+			return jobCreate{}, false
+		}
+		out.Assignees = make([]jobAssignee, len(b.Assignees))
+		for i, assignee := range b.Assignees {
+			checked, ok := assignee.check()
+			if !ok {
+				return jobCreate{}, false
+			}
+			out.Assignees[i] = checked
+		}
+	}
+	if b.Assignment != nil {
+		if !b.Assignment.valid() {
+			return jobCreate{}, false
+		}
+		out.Assignment = b.Assignment
 	}
 
 	inputs := 0
@@ -439,14 +464,17 @@ func nonEmptyMetadata(metadata map[string]string) map[string]string {
 // order, so an Idempotency-Key used on either API matches the same request.
 func (j jobCreate) requestHash() (string, error) {
 	type shared struct {
-		Type        string  `json:"type"`
-		ProjectID   string  `json:"projectId"`
-		Title       *string `json:"title,omitempty"`
-		Description *string `json:"description,omitempty"`
-		DueAt       *string `json:"dueAt,omitempty"`
-		OwnerEmail  *string `json:"ownerEmail,omitempty"`
+		Type        string             `json:"type"`
+		ProjectID   string             `json:"projectId"`
+		Title       *string            `json:"title,omitempty"`
+		Description *string            `json:"description,omitempty"`
+		DueAt       *string            `json:"dueAt,omitempty"`
+		OwnerEmail  *string            `json:"ownerEmail,omitempty"`
+		Assignees   []jobAssignee      `json:"assignees,omitempty"`
+		Assignment  *jobAssignmentRule `json:"assignment,omitempty"`
 	}
 	base := shared{
+		Assignees: hashedAssignees(j.Assignees), Assignment: j.Assignment,
 		Type: j.Type, ProjectID: j.ProjectID, Title: optionalText(j.Title),
 		Description: optionalText(j.Description), OwnerEmail: optionalText(strings.ToLower(j.OwnerEmail)),
 	}
@@ -567,7 +595,13 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	var localeErr jobLocaleError
 	var mismatch jobFormatMismatchError
 	var budget jobBudgetError
+	var assignees jobAssigneesError
+	var audience taskAudienceError
 	switch {
+	case errors.As(err, &assignees):
+		writeError(w, http.StatusBadRequest, "invalid_job_assignees", assignees.Message)
+	case errors.As(err, &audience):
+		writeError(w, http.StatusBadRequest, "invalid_task_audience", audience.Message)
 	case errors.As(err, &localeErr):
 		writeError(w, http.StatusBadRequest, localeErr.Code, localeErr.Message)
 	case errors.As(err, &mismatch):
@@ -602,4 +636,67 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	default:
 		writeStoreError(w, err, "create job")
 	}
+}
+
+// maxTaskAssignees is the web app's MAX_TASK_AUDIENCE_ENTRIES.
+const maxTaskAssignees = 50
+
+// maxClaimWithinHours is the web app's MAX_CLAIM_WITHIN_HOURS.
+const maxClaimWithinHours = 24 * 30
+
+var taskAssigneeRoles = []string{"admin", "localization_manager", "developer", "reviewer", "translator"}
+
+// check trims and validates one assignee: an email or a team id, with up to five roles.
+func (a jobAssignee) check() (jobAssignee, bool) {
+	if (a.Email == nil) == (a.TeamID == nil) || len(a.Roles) > 5 || (a.Roles != nil && len(a.Roles) == 0) {
+		return jobAssignee{}, false
+	}
+	for _, role := range a.Roles {
+		if !member(role, taskAssigneeRoles...) {
+			return jobAssignee{}, false
+		}
+	}
+	out := jobAssignee{Roles: a.Roles}
+	if a.Email != nil {
+		email := strings.TrimSpace(*a.Email)
+		if !validEmail(email) {
+			return jobAssignee{}, false
+		}
+		out.Email = &email
+		return out, true
+	}
+	teamID, err := uuid.Parse(strings.TrimSpace(*a.TeamID))
+	if err != nil {
+		return jobAssignee{}, false
+	}
+	id := teamID.String()
+	out.TeamID = &id
+	return out, true
+}
+
+func (a jobAssignmentRule) valid() bool {
+	if a.Mode != "claim" && a.Mode != "auto" {
+		return false
+	}
+	if a.Strategy != nil && !member(*a.Strategy, "least_busy", "round_robin", "first") {
+		return false
+	}
+	return a.ClaimWithinHours == nil || (*a.ClaimWithinHours >= 1 && *a.ClaimWithinHours <= maxClaimWithinHours)
+}
+
+// hashedAssignees is the assignees as hashPublicJobRequest canonicalizes them: emails
+// lowercased, roles sorted without repeats.
+func hashedAssignees(assignees []jobAssignee) []jobAssignee {
+	if assignees == nil {
+		return nil
+	}
+	out := make([]jobAssignee, len(assignees))
+	for i, assignee := range assignees {
+		out[i] = jobAssignee{TeamID: assignee.TeamID, Roles: sortedUnique(assignee.Roles)}
+		if assignee.Email != nil {
+			email := strings.ToLower(*assignee.Email)
+			out[i].Email = &email
+		}
+	}
+	return out
 }

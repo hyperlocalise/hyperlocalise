@@ -736,19 +736,37 @@ describe("the AI suggestion through a task", () => {
 });
 
 describe("a task given to a vendor team", () => {
+  /** Who has the task, and the team it was given to: the team in its audience. */
   async function ownerOf(jobId: string) {
     const [job] = await db
-      .select({ ownerUserId: schema.jobs.ownerUserId, ownerTeamId: schema.jobs.ownerTeamId })
+      .select({ ownerUserId: schema.jobs.ownerUserId })
       .from(schema.jobs)
       .where(eq(schema.jobs.id, jobId));
-    return job;
+    const [entry] = await db
+      .select({ teamId: schema.jobAudienceEntries.teamId })
+      .from(schema.jobAudienceEntries)
+      .where(eq(schema.jobAudienceEntries.jobId, jobId));
+    return { ownerUserId: job?.ownerUserId ?? null, ownerTeamId: entry?.teamId ?? null };
   }
 
   async function giveToTeam(jobId: string, teamId: string) {
     await db
       .update(schema.jobs)
-      .set({ ownerTeamId: teamId, ownerUserId: null, assigneeType: null })
+      .set({ ownerUserId: null, assigneeType: null, assignmentMode: "claim" })
       .where(eq(schema.jobs.id, jobId));
+    await db.delete(schema.jobAudienceEntries).where(eq(schema.jobAudienceEntries.jobId, jobId));
+    await db.insert(schema.jobAudienceEntries).values({
+      organizationId: (
+        await db
+          .select({ id: schema.jobs.organizationId })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.id, jobId))
+      )[0]!.id,
+      jobId,
+      position: 0,
+      kind: "team",
+      teamId,
+    });
   }
 
   /** A vendor team, with the given person as its manager if any. */
@@ -874,18 +892,18 @@ describe("a task given to a vendor team", () => {
     expect((await patch({ ownerTeamId: teamId })).status).toBe(200);
     expect(await ownerOf(task)).toEqual({ ownerUserId: null, ownerTeamId: teamId });
 
-    expect((await patch({ ownerWorkosUserId: s.personIdentity.user.workosUserId })).status).toBe(
+    // The team is the task's audience: only someone in it can be named owner. Giving it to anyone
+    // else first makes it a task for one person (`PUT /jobs/{id}/audience`).
+    const outside = await patch({ ownerWorkosUserId: s.personIdentity.user.workosUserId });
+    expect(await s.errorCode(outside)).toBe("assignee_not_in_task_audience");
+    expect((await patch({ ownerWorkosUserId: managerIdentity.user.workosUserId })).status).toBe(
       200,
     );
-    expect(await ownerOf(task)).toEqual({ ownerUserId: s.personId, ownerTeamId: null });
-
-    // Naming the person who already has it keeps the task the team's.
-    await db.update(schema.jobs).set({ ownerTeamId: teamId }).where(eq(schema.jobs.id, task));
-    expect((await patch({ ownerWorkosUserId: s.personIdentity.user.workosUserId })).status).toBe(
-      200,
-    );
-    expect(await ownerOf(task)).toEqual({ ownerUserId: s.personId, ownerTeamId: teamId });
-    // Choosing the team it is with takes it back from the person, for the managers to hand out.
+    expect(await ownerOf(task)).toEqual({
+      ownerUserId: await fixture.getLocalUserId(managerIdentity.user.workosUserId),
+      ownerTeamId: teamId,
+    });
+    // Choosing the team it is with takes it back from the person, for the team to claim.
     expect((await patch({ ownerTeamId: teamId })).status).toBe(200);
     expect(await ownerOf(task)).toEqual({ ownerUserId: null, ownerTeamId: teamId });
 

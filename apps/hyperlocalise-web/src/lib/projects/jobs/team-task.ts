@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, exists, inArray, isNotNull, ne, type SQL } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -24,10 +24,10 @@ import { openFileTaskWhere } from "./open-file-task";
 
 /**
  * Tasks given to a vendor team. An open or waiting post-edit or proofread task on a file can be
- * given to a vendor team instead of a person (`jobs.owner_team_id`). The team's managers (team
- * role Manager) see every such task of the team, its page included, and hand each one to a
- * person in the team or back to the team. They work on it only once they own it. Everyone else in
- * the team sees only the tasks they own, as before (`task-access.ts`).
+ * given to a vendor team instead of a person: the team is then the task's audience, first to claim
+ * it (`task-audience.ts`), so anyone in the team who works on jobs can claim it. The team's
+ * managers (team role Manager) also see every such task of the team, its page included, and hand
+ * each one to a person in the team or back to the team. They work on it only once they own it.
  *
  * The Go service keeps the same rule in `managedTeamTaskSQL` in apps/go-svc/vendor-access.go.
  * Keep them in step.
@@ -35,23 +35,19 @@ import { openFileTaskWhere } from "./open-file-task";
 export function managedTeamTaskWhere(input: { organizationId: string; userId: string }): SQL {
   return and(
     eq(schema.jobs.organizationId, input.organizationId),
-    inArray(
-      schema.jobs.ownerTeamId,
-      db
-        .select({ teamId: schema.teamMemberships.teamId })
-        .from(schema.teamMemberships)
-        .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMemberships.teamId))
-        .where(
-          and(
-            eq(schema.teamMemberships.userId, input.userId),
-            eq(schema.teamMemberships.role, "manager"),
-            eq(schema.teams.isVendor, true),
-            eq(schema.teams.organizationId, input.organizationId),
-          ),
-        ),
-    ),
+    sql`exists (${managedTeamEntriesSql(input)})`,
     openFileTaskWhere({ organizationId: input.organizationId, includeWaiting: true }),
   )!;
+}
+
+/** The task's audience entries (outer `jobs`) for a vendor team the person manages. */
+function managedTeamEntriesSql(input: { organizationId: string; userId: string }): SQL {
+  return sql`select mte.team_id from ${schema.jobAudienceEntries} mte
+    join ${schema.teamMemberships} mtm on mtm.team_id = mte.team_id
+    join ${schema.teams} mt on mt.id = mte.team_id
+    where mte.job_id = "jobs"."id"
+      and mtm.user_id = ${input.userId} and mtm.role = 'manager'
+      and mt.is_vendor and mt.organization_id = ${input.organizationId}`;
 }
 
 /** The task with this id when it was given to a vendor team the person manages, or null. */
@@ -151,7 +147,10 @@ export async function handOutTeamTask(input: {
         id: schema.jobs.id,
         projectId: schema.jobs.projectId,
         ownerUserId: schema.jobs.ownerUserId,
-        ownerTeamId: schema.jobs.ownerTeamId,
+        teamId: sql<string | null>`(${managedTeamEntriesSql({
+          organizationId: input.organizationId,
+          userId: input.managerUserId,
+        })} order by mte.position limit 1)`,
       })
       .from(schema.jobs)
       .where(
@@ -165,7 +164,7 @@ export async function handOutTeamTask(input: {
       )
       .limit(1)
       .for("update", { of: schema.jobs });
-    if (!job?.ownerTeamId) {
+    if (!job?.teamId) {
       return err({ code: "job_not_found" as const });
     }
     if (job.ownerUserId === input.ownerUserId) {
@@ -183,7 +182,7 @@ export async function handOutTeamTask(input: {
         .from(schema.teamMemberships)
         .where(
           and(
-            eq(schema.teamMemberships.teamId, job.ownerTeamId),
+            eq(schema.teamMemberships.teamId, job.teamId),
             eq(schema.teamMemberships.userId, input.ownerUserId),
           ),
         )

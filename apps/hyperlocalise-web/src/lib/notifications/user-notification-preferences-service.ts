@@ -39,6 +39,7 @@ export class UserNotificationPreferencesService {
       .select({
         emailEnabled: schema.userNotificationPreferences.emailEnabled,
         emailFormat: schema.userNotificationPreferences.emailFormat,
+        availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
       })
       .from(schema.userNotificationPreferences)
       .where(eq(schema.userNotificationPreferences.userId, userId))
@@ -48,10 +49,7 @@ export class UserNotificationPreferencesService {
       return { ...DEFAULT_USER_NOTIFICATION_PREFERENCES };
     }
 
-    return {
-      emailEnabled: row.emailEnabled,
-      emailFormat: row.emailFormat,
-    };
+    return row;
   }
 
   async upsertForUser(
@@ -68,6 +66,9 @@ export class UserNotificationPreferencesService {
         userId,
         emailEnabled: input.emailEnabled,
         emailFormat,
+        ...(input.availableTasks !== undefined
+          ? { availableTasksEnabled: input.availableTasks }
+          : {}),
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -75,12 +76,16 @@ export class UserNotificationPreferencesService {
         set: {
           emailEnabled: input.emailEnabled,
           emailFormat,
+          ...(input.availableTasks !== undefined
+            ? { availableTasksEnabled: input.availableTasks }
+            : {}),
           updatedAt: new Date(),
         },
       })
       .returning({
         emailEnabled: schema.userNotificationPreferences.emailEnabled,
         emailFormat: schema.userNotificationPreferences.emailFormat,
+        availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
       });
 
     if (!row) {
@@ -88,10 +93,7 @@ export class UserNotificationPreferencesService {
       throw new Error("failed_to_upsert_notification_preferences");
     }
 
-    return {
-      emailEnabled: row.emailEnabled,
-      emailFormat: row.emailFormat,
-    };
+    return row;
   }
 }
 

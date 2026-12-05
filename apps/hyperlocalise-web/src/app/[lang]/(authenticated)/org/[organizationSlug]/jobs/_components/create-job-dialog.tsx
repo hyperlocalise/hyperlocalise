@@ -161,6 +161,9 @@ function isPlanFile(file: FileOption): file is FileOption & CreateJobPlanFile {
   return Boolean(file.storedFileId) && Boolean(file.fileFormat);
 }
 
+/** Marks a team among the review step's choices, which are otherwise WorkOS user ids. */
+const REVIEW_TEAM_PREFIX = "team:";
+
 function toggleValue(values: string[], value: string) {
   return values.includes(value)
     ? values.filter((entry) => entry !== value)
@@ -411,6 +414,13 @@ export function CreateJobDialog({
     },
   });
 
+  // Teams a review step can go to, the first of them to claim it doing it.
+  const reviewTeamsQuery = useQuery({
+    queryKey: ["org-teams", organizationSlug, "create-job"],
+    enabled: open && !isProviderProject,
+    queryFn: async () => (await goSvcClient.team.list(organizationSlug)).teams,
+  });
+
   const providerAssigneesQuery = useQuery({
     queryKey: ["tms-project-members", organizationSlug, projectId, "create-job"],
     enabled: open && Boolean(parsedProviderProject),
@@ -490,6 +500,21 @@ export function CreateJobDialog({
       secondary: member.email,
     }));
   }, [isProviderProject, nativeAssigneesQuery.data, providerAssigneesQuery.data]);
+
+  // A review of whole files can also go to a team: the first of them to claim it does it.
+  const reviewerOptions = useMemo((): AssigneeOption[] => {
+    if (scope !== "all") {
+      return assigneeOptions;
+    }
+    return [
+      ...assigneeOptions,
+      ...(reviewTeamsQuery.data ?? []).map((team) => ({
+        id: `${REVIEW_TEAM_PREFIX}${team.id}`,
+        label: intl.formatMessage(createJobDialogMessages.reviewTeamOption, { team: team.name }),
+        secondary: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
+      })),
+    ];
+  }, [assigneeOptions, intl, reviewTeamsQuery.data, scope]);
 
   const filesLoading = isProviderProject
     ? providerFilesQuery.isLoading
@@ -686,11 +711,23 @@ export function CreateJobDialog({
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
         ...(dueAt ? { dueAt } : {}),
       };
-      const reviewerWorkosUserId = reviewerIds[0];
+      const reviewer = reviewerIds[0];
+      const reviewerIsTeam = Boolean(reviewer?.startsWith(REVIEW_TEAM_PREFIX));
+      // A team takes only a review of whole files; with chosen strings it is left unassigned.
+      const reviewTeamId =
+        reviewerIsTeam && scope === "all" ? reviewer!.slice(REVIEW_TEAM_PREFIX.length) : null;
       const reviewFields = {
         ...sharedFields,
         kind: "proofread" as const,
-        ...(reviewerWorkosUserId ? { ownerWorkosUserId: reviewerWorkosUserId } : {}),
+        ...(reviewTeamId
+          ? {
+              assignees: [{ kind: "team" as const, teamId: reviewTeamId }],
+              assignment: { mode: "claim" as const },
+              differentReviewer: true,
+            }
+          : reviewer && !reviewerIsTeam
+            ? { ownerWorkosUserId: reviewer }
+            : {}),
       };
 
       async function postJob(
@@ -1139,10 +1176,10 @@ export function CreateJobDialog({
                   icon={UserIcon}
                   ariaLabel={intl.formatMessage(createJobDialogMessages.reviewerLabel)}
                   triggerLabel={
-                    assigneeOptions.find((assignee) => assignee.id === reviewerIds[0])?.label ??
+                    reviewerOptions.find((assignee) => assignee.id === reviewerIds[0])?.label ??
                     intl.formatMessage(createJobDialogMessages.noReviewer)
                   }
-                  items={assigneeOptions}
+                  items={reviewerOptions}
                   selectedIds={reviewerIds}
                   onToggle={(assigneeId) =>
                     setReviewerIds((current) => (current.includes(assigneeId) ? [] : [assigneeId]))

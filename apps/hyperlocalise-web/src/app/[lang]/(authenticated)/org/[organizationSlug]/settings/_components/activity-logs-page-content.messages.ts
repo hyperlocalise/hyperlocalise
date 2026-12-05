@@ -275,6 +275,22 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "dmASeTi/eb",
     description: "Activity log event type label for a task marked done",
   },
+  jobClaimedEventType: {
+    defaultMessage: "Job Claimed",
+    id: "No8FGTr9r8",
+    description: "Activity log event type label for a person taking a task given to a group",
+  },
+  jobReleasedEventType: {
+    defaultMessage: "Job Released",
+    id: "CQYkjplCCM",
+    description: "Activity log event type label for a person giving a task back to its group",
+  },
+  jobOpenedEventType: {
+    defaultMessage: "Job Opened",
+    id: "M3EpwfrpO2",
+    description:
+      "Activity log event type label for a task that opened when the task before it was finished",
+  },
   automationRunStartedEventType: {
     defaultMessage: "Automation Run Started",
     id: "Rrk/UZvARR",
@@ -919,6 +935,22 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "marked a task done",
     id: "EqaOIrWxpn",
     description: "Action for a task marked done",
+  },
+  jobClaimedAction: {
+    defaultMessage: "claimed a task",
+    id: "XprZH+db2x",
+    description: "Action for a person taking a task given to a group they are in",
+  },
+  jobReleasedAction: {
+    defaultMessage: "gave a task back to its group",
+    id: "p6rest9Y3d",
+    description: "Action for a person giving a task they claimed back to the group it was given to",
+  },
+  jobOpenedAction: {
+    defaultMessage: "opened a task after the one before it ended",
+    id: "SNKG08NJ+f",
+    description:
+      "Action for a task that opened when the task it waited for was marked done or cancelled",
   },
   automationRunStartedAction: {
     defaultMessage: "started an automation run",

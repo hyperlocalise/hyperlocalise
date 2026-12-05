@@ -68,6 +68,9 @@ export function workspaceHomePath(organizationSlug: string, inVendorTeam = false
 export const VENDOR_API_ROUTES: ReadonlySet<string> = new Set([
   // A vendor team's manager hands a task of the team to a person in it, or back to the team.
   "POST /api/orgs/:organizationSlug/jobs/:jobId/hand-out",
+  // Claim a task given to a group the vendor is in, and give back a task they claimed.
+  "POST /api/orgs/:organizationSlug/jobs/:jobId/claim",
+  "POST /api/orgs/:organizationSlug/jobs/:jobId/release",
   // Mark done, on an open task the vendor owns.
   "POST /api/orgs/:organizationSlug/jobs/:jobId/mark-done",
   // The editor's memory and glossary lookup, for the languages of an open task they own.

@@ -189,6 +189,32 @@ describe("runPickAssigneeAction with Crowdin people", () => {
     });
   });
 
+  it("never picks a person the step leaves out, and says so when that is everyone", async () => {
+    const assignees = new Map([
+      ["12", { name: "Amélie", email: "", openTasks: 0 }],
+      ["14", { name: "Bruno", email: "", openTasks: 3 }],
+    ]);
+    loadCrowdinAssignees.mockResolvedValueOnce({ ok: true, assignees });
+    await expect(
+      runPickAssigneeAction({
+        ...base,
+        rules: [rule({ assigneeIds: ["12", "14"] })],
+        excludeAssigneeIds: " 12 ",
+        strategy: "least_busy",
+      }),
+    ).resolves.toMatchObject({ ok: true, output: { assigneeId: "14", candidates: ["14"] } });
+
+    loadCrowdinAssignees.mockResolvedValueOnce({ ok: true, assignees });
+    await expect(
+      runPickAssigneeAction({
+        ...base,
+        rules: [rule({ assigneeIds: ["12", "14"] })],
+        excludeAssigneeIds: ["12", "14"],
+        strategy: "first",
+      }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "only_excluded_assignees" } });
+  });
+
   it("fails when nobody listed is still in the Crowdin project", async () => {
     loadCrowdinAssignees.mockResolvedValueOnce({ ok: true, assignees: new Map() });
 

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, count, eq, inArray, isNull, ne, notExists, or, type SQL } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, ne, notExists, or, sql, type SQL } from "drizzle-orm";
 
 import type { ActivityActor } from "@/lib/activity-log/file-segment-events";
 import { enqueueJobCompletedActivity } from "@/lib/activity-log/job-automation-events";
@@ -24,7 +24,9 @@ import { captureJobStatus } from "@/lib/reporting/capture";
 import { readJobTargetLocales } from "./job-target-locales";
 import { taskFileVersionIdSql } from "./task-access";
 
-export { isMarkableProofreadTask } from "./person-task";
+import { taskStepOfJob } from "./person-task";
+
+export { isMarkableTask } from "./person-task";
 
 export type MarkTaskDoneError =
   | { code: "job_not_found" }
@@ -39,8 +41,23 @@ export type MarkTaskDoneError =
 const OPEN_QUERY_STATUSES = ["open", "in_progress"] as const;
 
 /**
- * Marks an open proofread or post-edit task done. Translate tasks, agent jobs, and provider
- * mirrors are excluded.
+ * A proofread or post-edit task, or a translate task a person holds. A translate task is stored as
+ * a translation job with its step in the metadata. The caller also requires `waiting_for_review`,
+ * a status no AI translation job is ever in (`organization-operation-budget.ts`).
+ */
+function markableTaskKindWhere() {
+  return or(
+    eq(schema.jobs.kind, "proofread"),
+    and(
+      eq(schema.jobs.kind, "translation"),
+      sql`coalesce(${schema.jobs.inputPayload} -> 'metadata' ->> 'workflowTaskStep', '') = 'translate'`,
+    ),
+  );
+}
+
+/**
+ * Marks an open translate, post-edit or proofread task done, which opens a task waiting on it.
+ * Agent jobs and provider mirrors are excluded.
  * Reviewers and managers may finish any such task; anyone else only a task assigned to them.
  */
 export async function markTaskDone(input: {
@@ -86,7 +103,7 @@ export async function markTaskDone(input: {
       input.accessWhere,
       input.actorMayFinishAnyTask ? undefined : eq(schema.jobs.ownerUserId, input.actorUserId),
       eq(schema.jobs.status, "waiting_for_review"),
-      eq(schema.jobs.kind, "proofread"),
+      markableTaskKindWhere(),
       or(isNull(schema.jobs.assigneeType), ne(schema.jobs.assigneeType, "agent")),
       notExists(
         database
@@ -95,7 +112,13 @@ export async function markTaskDone(input: {
           .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
       ),
     ),
-    returning: { id: schema.jobs.id, kind: schema.jobs.kind, projectId: schema.jobs.projectId },
+    returning: {
+      id: schema.jobs.id,
+      kind: schema.jobs.kind,
+      projectId: schema.jobs.projectId,
+      assigneeType: schema.jobs.assigneeType,
+      inputPayload: schema.jobs.inputPayload,
+    },
   });
 
   if (!done) {
@@ -143,6 +166,7 @@ export async function markTaskDone(input: {
     organizationId: input.organizationId,
     projectId: done.projectId,
     status: "succeeded",
+    taskStep: taskStepOfJob(done),
   });
 
   return ok({ id: done.id });
@@ -186,7 +210,7 @@ async function countTaskMustFixFindings(
         eq(schema.jobs.organizationId, input.organizationId),
         input.accessWhere,
         eq(schema.jobs.status, "waiting_for_review"),
-        eq(schema.jobs.kind, "proofread"),
+        markableTaskKindWhere(),
       ),
     )
     .limit(1);
@@ -219,7 +243,7 @@ async function countTaskOpenQueries(
         eq(schema.jobs.organizationId, input.organizationId),
         input.accessWhere,
         eq(schema.jobs.status, "waiting_for_review"),
-        eq(schema.jobs.kind, "proofread"),
+        markableTaskKindWhere(),
       ),
     )
     .limit(1);

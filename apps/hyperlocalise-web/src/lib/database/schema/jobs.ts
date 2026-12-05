@@ -13,6 +13,8 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -30,12 +32,16 @@ import type { JobEventType } from "@/lib/job-events/job-events-contract";
 import {
   externalTmsProviderKindEnum,
   jobAssigneeTypeEnum,
+  jobAssignmentModeEnum,
+  jobAudienceEntryKindEnum,
+  jobAutoAssignStrategyEnum,
   jobKindEnum,
   jobStatusEnum,
   translationJobOutcomeKindEnum,
   translationJobTypeEnum,
   usageEventStatusEnum,
   usageFeatureIdEnum,
+  organizationMembershipRoleEnum,
 } from "./enums";
 import { organizations, teams, users } from "./organizations";
 import { projects } from "./projects";
@@ -111,6 +117,20 @@ export const jobs = pgTable(
     afterJobId: text("after_job_id").references((): AnyPgColumn => jobs.id, {
       onDelete: "set null",
     }),
+    // How a task for people finds its owner. With `claim`, anyone eligible in its audience
+    // (`jobAudienceEntries`) takes it; see `task-audience.ts`.
+    assignmentMode: jobAssignmentModeEnum("assignment_mode").notNull().default("direct"),
+    // With `auto`: how the platform picks the owner when the task opens.
+    autoStrategy: jobAutoAssignStrategyEnum("auto_strategy"),
+    // A different reviewer: the owner of the task this one comes after may not own this one.
+    excludeAfterJobOwner: boolean("exclude_after_job_owner").notNull().default(false),
+    // People who may never own this task, for example the person who edited it before review.
+    excludedUserIds: uuid("excluded_user_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    // Tell the creator and project managers if nobody has claimed the task this long after it opened.
+    claimWithinHours: integer("claim_within_hours"),
   },
   (table) => [
     index("idx_jobs_org_created_at").on(table.organizationId, table.createdAt),
@@ -151,6 +171,57 @@ export const jobs = pgTable(
       .where(
         sql`${table.dueAt} IS NOT NULL AND ${table.ownerUserId} IS NOT NULL AND ${table.status} IN ('queued', 'running', 'waiting_for_review')`,
       ),
+    // Unclaimed tasks: what the Available list and the unclaimed reminder read.
+    index("idx_jobs_unclaimed")
+      .on(table.organizationId, table.status)
+      .where(sql`${table.assignmentMode} <> 'direct' AND ${table.ownerUserId} IS NULL`),
+  ],
+);
+
+/**
+ * Who may take a task for people (`jobs.assignment_mode` `claim`): any mix of people and teams,
+ * each optionally narrowed to some workspace roles. Team membership is read live, so someone who
+ * joins the team later can take the task. See `src/lib/projects/jobs/task-audience.ts` and
+ * docs/adr/2026-12-05-task-audiences-design.md.
+ */
+export const jobAudienceEntries = pgTable(
+  "job_audience_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    kind: jobAudienceEntryKindEnum("kind").notNull(),
+    // Set when kind is `user`.
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    // Set when kind is `team`.
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "cascade" }),
+    // Narrows the entry to people with one of these workspace roles. Null for any role.
+    roles: organizationMembershipRoleEnum("roles").array(),
+    // Where the entry is in the list, from 0. "First" auto-assignment follows it.
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("job_audience_entries_job_user_key")
+      .on(table.jobId, table.userId)
+      .where(sql`${table.userId} IS NOT NULL`),
+    uniqueIndex("job_audience_entries_job_team_key")
+      .on(table.jobId, table.teamId)
+      .where(sql`${table.teamId} IS NOT NULL`),
+    index("idx_job_audience_entries_user")
+      .on(table.userId)
+      .where(sql`${table.userId} IS NOT NULL`),
+    index("idx_job_audience_entries_team")
+      .on(table.teamId)
+      .where(sql`${table.teamId} IS NOT NULL`),
+    check(
+      "job_audience_entries_one_target",
+      sql`(${table.kind} = 'user' AND ${table.userId} IS NOT NULL AND ${table.teamId} IS NULL) OR (${table.kind} = 'team' AND ${table.teamId} IS NOT NULL AND ${table.userId} IS NULL)`,
+    ),
   ],
 );
 

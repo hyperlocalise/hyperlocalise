@@ -284,6 +284,27 @@ To set up a file's steps in one go, create the post-edit task, then the proofrea
 }
 ```
 
+To give a file task to several people and teams instead of one owner, send `assignees` in place of `ownerEmail`. Each entry is a person by `email` or a team by `teamId`, optionally narrowed to some workspace `roles` (`admin`, `localization_manager`, `developer`, `reviewer`, `translator`). By default the first of them to [claim](/platform/translation/jobs#tasks-anyone-in-a-group-can-claim) it owns it. With `assignment.mode` set to `auto`, Hyperlocalise gives it to one of them when it opens: the least busy (`least_busy`, the default), each in turn (`round_robin`) or the first who can take it (`first`). `assignment.claimWithinHours` tells whoever made the task when nobody has it after that many hours.
+
+```json
+{
+  "type": "file",
+  "projectId": "project_123",
+  "assignees": [
+    { "teamId": "8f14e45f-ceea-467a-9a36-dedd4bea2543", "roles": ["reviewer"] },
+    { "email": "ana@example.com" }
+  ],
+  "assignment": { "mode": "claim", "claimWithinHours": 24 },
+  "fileInput": {
+    "sourceFileId": "file_...",
+    "fileFormat": "docx",
+    "sourceLocale": "en-US",
+    "targetLocales": ["fr-FR"],
+    "step": "proofread"
+  }
+}
+```
+
 The `201` response has `"status": "waiting_for_review"`, or `"queued"` for a task that waits. Finish each task with [Complete a task for people](#complete-a-task-for-people). Tasks for people, on files or on chosen strings, do not count towards the workspace's limit of 50 open jobs, and that limit never refuses one. The limit of 120 jobs created an hour applies to them (`429 organization_job_budget_exceeded`).
 
 #### Title, deadline and owner
@@ -314,14 +335,16 @@ Every job type takes these optional top-level fields:
 }
 ```
 
-[Get a job](#get-a-job) and [latest job](#latest-job-for-a-source-path) return `title`, `description`, `dueAt` and `ownerEmail`, `null` when unset.
+[Get a job](#get-a-job) and [latest job](#latest-job-for-a-source-path) return `title`, `description`, `dueAt` and `ownerEmail`, `null` when unset. They also return `assignees` (empty for a task for one person), `assignment` (`null` for a task for one person) and `claimed`, `true` once someone has the task.
+
+Changing a task's owner with `PATCH /v1/jobs/{jobId}` keeps to its assignees: naming anyone else returns `400 assignee_not_in_task_audience`. Setting `ownerEmail` to `null` leaves the task for its assignees to claim.
 
 #### Retries with `Idempotency-Key`
 
 Send an `Idempotency-Key` header to make retries safe. The key is 1–255 printable ASCII characters with no spaces, unique within the workspace. Prefix it with your integration name, for example `orders:1042`.
 
 - A retry with the same key and the same request creates nothing. It returns `200` with the job the first request created, its current `status`, and the header `Idempotent-Replayed: true`.
-- Owner email is matched without regard to case. `dueAt` values that name the same instant, and metadata objects that differ only in key order, count as the same request.
+- Owner and assignee emails are matched without regard to case, and roles in any order count as the same. `dueAt` values that name the same instant, and metadata objects that differ only in key order, count as the same request.
 - If the first request created the job but could not enqueue it (`503 job_queue_unavailable`), a retry with the same key tries to enqueue that job again.
 - The same key with a different body returns `422` `idempotency_key_reused`.
 - Requests sent at the same time with one key create one job.
@@ -339,6 +362,8 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `invalid_job_payload` | Body does not match the schema, including a `dueAt` without an offset |
 | 400 | `owner_not_found` | `ownerEmail` is not a workspace member |
 | 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a post-edit or proofread task on a file |
+| 400 | `invalid_job_assignees` | `assignees` with `ownerEmail`, on a job that is not a file task with a step, or `assignment` without `assignees` |
+| 400 | `invalid_task_audience` | A `teamId` is not a team of the workspace |
 | 400 | `invalid_idempotency_key` | Empty, too long, or not printable ASCII |
 | 422 | `idempotency_key_reused` | Key already used with a different body |
 | 400 | `no_strings_matched` | A key job's selection matches no visible string |
@@ -364,6 +389,25 @@ Finishes an open task for people, such as a key job, a proofread task or a post-
 | 403 | `forbidden` | The task is assigned to someone else, or your role can't change jobs |
 | 404 | `job_not_found` | No such job in a project you can access |
 | 409 | `job_action_unavailable` | The job is not an open task for people, or it still waits for the task it comes after |
+
+### Claim or give back a task
+
+`POST /v1/jobs/{jobId}/claim` and `POST /v1/jobs/{jobId}/release`
+
+Permission: `jobs:write`
+
+Acts as the key's owner, the same way **Claim** and **Give back** do in the app. Claim takes a task given to several people and teams that nobody has yet, when you are one of them; a task that waits for another can be claimed before it opens. Release gives a task you hold back to its assignees. A task assigned automatically then goes to someone else among them, leaving you out.
+
+```json
+{ "job": { "id": "job_...", "claimed": true } }
+```
+
+| Status | `error` | When |
+|---|---|---|
+| 403 | `not_in_task_audience` | You are not one of the task's assignees |
+| 404 | `job_not_found` | No such job, or, on release, you don't hold it |
+| 409 | `task_already_claimed` | Someone else has the task |
+| 409 | `job_action_unavailable` | The job is not a task given to several people and teams |
 
 ### Analyse a task again
 

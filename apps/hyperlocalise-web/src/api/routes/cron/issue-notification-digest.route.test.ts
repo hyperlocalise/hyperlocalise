@@ -14,14 +14,17 @@ import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createIssueNotificationDigestRoutes } from "./issue-notification-digest.route";
 
-const { runDigestTickMock, runJobDueReminderSweepMock } = vi.hoisted(() => ({
-  runDigestTickMock: vi.fn(async () => ({
-    recipientsProcessed: 2,
-    emailsEnqueued: 1,
-    notificationsQueued: 3,
-  })),
-  runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
-}));
+const { runDigestTickMock, runJobDueReminderSweepMock, runUnclaimedTaskSweepMock } = vi.hoisted(
+  () => ({
+    runDigestTickMock: vi.fn(async () => ({
+      recipientsProcessed: 2,
+      emailsEnqueued: 1,
+      notificationsQueued: 3,
+    })),
+    runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
+    runUnclaimedTaskSweepMock: vi.fn(async () => ({ considered: 1, notified: 1 })),
+  }),
+);
 
 vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
   issueNotificationEmailService: {
@@ -31,6 +34,7 @@ vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
 
 vi.mock("@/lib/projects/jobs/job-notifications", () => ({
   runJobDueReminderSweep: runJobDueReminderSweepMock,
+  runUnclaimedTaskSweep: runUnclaimedTaskSweepMock,
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -47,6 +51,7 @@ describe("issue notification digest cron route", () => {
   afterEach(() => {
     runDigestTickMock.mockClear();
     runJobDueReminderSweepMock.mockClear();
+    runUnclaimedTaskSweepMock.mockClear();
   });
 
   it("runs due reminders and digest delivery when authorized", async () => {
@@ -67,9 +72,11 @@ describe("issue notification digest cron route", () => {
         emailsEnqueued: 1,
         notificationsQueued: 3,
         dueReminders: { considered: 5, notified: 2 },
+        unclaimedReminders: { considered: 1, notified: 1 },
       },
     });
     expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);
+    expect(runUnclaimedTaskSweepMock).toHaveBeenCalledTimes(1);
     expect(runDigestTickMock).toHaveBeenCalledTimes(1);
   });
 });

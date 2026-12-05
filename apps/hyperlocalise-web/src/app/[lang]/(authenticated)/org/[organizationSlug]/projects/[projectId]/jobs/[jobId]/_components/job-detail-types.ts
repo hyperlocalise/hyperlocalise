@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isMarkableProofreadTask } from "@/lib/projects/jobs/person-task";
+import { isMarkableTask } from "@/lib/projects/jobs/person-task";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 
 export type JobDetailRecord = {
@@ -58,6 +58,24 @@ export type JobDetailRecord = {
   linkedJobId: string | null;
   /** The job a task comes after; while that job is unfinished the task waits as queued. */
   afterJobId?: string | null;
+  /**
+   * `claim`: anyone eligible in `audience` takes the task; `auto`: the platform gives it to one of
+   * them when it opens (`task-audience.ts`).
+   */
+  assignmentMode?: "direct" | "claim" | "auto";
+  /** With `auto`: how the person is picked. */
+  autoStrategy?: "least_busy" | "round_robin" | "first" | null;
+  /** With an audience: hours after opening when its maker hears nobody has it yet. */
+  claimWithinHours?: number | null;
+  /** Who may claim the task. Empty for a vendor reader. */
+  audience?: Array<{
+    kind: "user" | "team";
+    id: string;
+    name: string;
+    roles: string[] | null;
+  }> | null;
+  /** On a task's own page: whether the reader may claim it now. */
+  claimableByMe?: boolean;
   /** On a job's own page: the file the job is on, as the editor names it, on its branch. */
   taskFile?: { sourcePath: string; branch: string } | null;
   providerSourceFiles?: Array<{
@@ -196,9 +214,9 @@ export function canMarkJobFailed(job: JobDetailRecord) {
   return isNativeActiveJob(job) && job.assigneeType === "agent";
 }
 
-/** An open proofread or post-edit task waiting on a person, not a translation or agent job. */
+/** An open translate, post-edit or proofread task waiting on a person, not an AI or agent job. */
 export function canMarkTaskDone(job: JobDetailRecord) {
-  return !isProviderBackedJob(job) && isMarkableProofreadTask(job);
+  return !isProviderBackedJob(job) && isMarkableTask(job);
 }
 
 export function canCancelJob(job: JobDetailRecord) {

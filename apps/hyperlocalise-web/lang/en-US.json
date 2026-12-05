@@ -135,6 +135,10 @@
     "defaultMessage": "Build it yourself",
     "description": "Heading above the choice between an agent and a workflow, without a prompt box"
   },
+  "+4GLyNJBqW": {
+    "defaultMessage": "The first to claim a task does it",
+    "description": "Short explanation next to the Available to claim heading on My jobs"
+  },
   "+4aC40FyTC": {
     "defaultMessage": "{count, number} of {max, number} files",
     "description": "Count of uploaded knowledge files versus the maximum"
@@ -1607,6 +1611,10 @@
     "defaultMessage": "Images, subtitles and dubbing",
     "description": "Transifex alternative page: comparison row 6 label"
   },
+  "/fcP4ts5sx": {
+    "defaultMessage": "Type",
+    "description": "Select on an Assign to row: a person or a team"
+  },
   "/fmhRd2i7v": {
     "defaultMessage": "Remove email notifications",
     "description": "Accessible label to remove email notifications"
@@ -1630,6 +1638,10 @@
   "/h0YnXent+": {
     "defaultMessage": "Apply",
     "description": "Document editor: applies an edit to MDX source"
+  },
+  "/hC4S3HwOU": {
+    "defaultMessage": "Available: you can claim it",
+    "description": "Vendor task update: a task given to the vendor's team is open and nobody has claimed it"
   },
   "/hT2cIKUSb": {
     "defaultMessage": "Add target locales in project settings before creating translation jobs.",
@@ -2283,6 +2295,10 @@
     "defaultMessage": "Could not save access.",
     "description": "Error saving a grant"
   },
+  "0OkNUyhdTU": {
+    "defaultMessage": "Developer",
+    "description": "Workspace role name in the task audience dialog"
+  },
   "0Om1h6JDho": {
     "defaultMessage": "Failed to load workspace resource usage",
     "description": "Error when the workspace resource usage request fails"
@@ -2923,6 +2939,10 @@
     "defaultMessage": "Connect a Slack workspace to let Hyperlocalise respond when tagged in channels or messaged in DMs.",
     "description": "Slack integration description before OAuth connection"
   },
+  "10TyBR58OA": {
+    "defaultMessage": "Leave out",
+    "description": "Label of the pick assignee input listing people who are never picked"
+  },
   "118lC+/u/6": {
     "defaultMessage": "Member added to team",
     "description": "Toast after a member is added to a team"
@@ -3071,6 +3091,10 @@
     "defaultMessage": "{count} selected",
     "description": "QA count of selected findings in the bulk action bar"
   },
+  "1E9pdq0w6M": {
+    "defaultMessage": "Team",
+    "description": "Assign to row type, and the label of its team picker"
+  },
   "1EFh6senwK": {
     "defaultMessage": "Reviewer",
     "description": "Reviewer role in the workspace access illustration"
@@ -3190,6 +3214,10 @@
   "1NKpna4SEO": {
     "defaultMessage": "Step",
     "description": "Label of the step filter"
+  },
+  "1Oigi78mTR": {
+    "defaultMessage": "Open: you can start now",
+    "description": "Vendor task update: the task before this one is done, so this task opened"
   },
   "1OvUY7tBML": {
     "defaultMessage": "Output tokens",
@@ -4110,6 +4138,10 @@
   "2HqIpYjQv7": {
     "defaultMessage": "uploaded a guideline document",
     "description": "Activity log action for guideline document uploaded"
+  },
+  "2I9GBBWcL5": {
+    "defaultMessage": "People and teams this task is for. A row can come from an earlier step, such as Pick assignee.",
+    "description": "Help text under Assign to on the assign task step"
   },
   "2IB+W+9a77": {
     "defaultMessage": "Use default",
@@ -5707,6 +5739,10 @@
     "defaultMessage": "Updated {date}",
     "description": "File metadata fragment showing the last updated date"
   },
+  "43q2zG1yY0": {
+    "defaultMessage": "Could not change who does this task",
+    "description": "Error when changing who a task is for fails"
+  },
   "44BRBm86tt": {
     "defaultMessage": "Nutzen Sie unsere innovative Plattform",
     "description": "Before copy sample in brand mock"
@@ -6243,6 +6279,10 @@
     "defaultMessage": "Edit",
     "description": "Button that starts editing a translation memory entry"
   },
+  "4f23FkgaXT": {
+    "defaultMessage": "Take turns",
+    "description": "Auto-assign option: each person in turn"
+  },
   "4f79gyGj6Q": {
     "defaultMessage": "Opened {subject}",
     "description": "Collapsed explore rollup for a single file read"
@@ -6479,6 +6519,10 @@
     "defaultMessage": "Edited · 2 sections",
     "description": "help-center-localisation use case page: guide › steps › #1 › visual › items › #1 › meta"
   },
+  "4uISQHTFH/": {
+    "defaultMessage": "Available to me",
+    "description": "Jobs list filter, and its chip: only tasks nobody has yet that the reader can claim"
+  },
   "4unE4dcLxy": {
     "defaultMessage": "How do I move my translation memory and glossaries from Crowdin?",
     "description": "Crowdin alternative page: FAQ question"
@@ -6678,6 +6722,10 @@
   "54jUSWa/T1": {
     "defaultMessage": "Day 1",
     "description": "Smartling alternative page: migration step 1 duration"
+  },
+  "55/wJoApWE": {
+    "defaultMessage": "You can claim this task. The first to claim it does it",
+    "description": "Inbox notification preview when a task given to a group the reader is in is open and nobody has claimed it"
   },
   "55UxBxUnw3": {
     "defaultMessage": "+{count} more",
@@ -7291,6 +7339,10 @@
     "defaultMessage": "The FR payment button still overflows the 32-character limit on mobile.",
     "description": "Inbox issue comment body in content ops mock"
   },
+  "5i74xWBPzd": {
+    "defaultMessage": "Reviewer",
+    "description": "Workspace role name in the assign task role picker"
+  },
   "5iWVkPCngl": {
     "defaultMessage": "No Search Console queries in this range.",
     "description": "Empty Search Console queries table"
@@ -7563,6 +7615,10 @@
     "defaultMessage": "Hyperlocalise finds changed strings in each PR, drafts translations with context from the diff, and reports status as a check. Missing or broken locales fail CI instead of reaching production.",
     "description": "github-release-localisation use case page: hero › body"
   },
+  "60txxorxvB": {
+    "defaultMessage": "Tell me if nobody has it after (hours)",
+    "description": "Number of hours after which the task's creator and localization managers are told nobody has the task"
+  },
   "60zsYx+OAc": {
     "defaultMessage": "Keep the docs you have. Put them to work.",
     "description": "Hero headline for the Guidelines product page"
@@ -7810,6 +7866,10 @@
   "6JT4j+EKwy": {
     "defaultMessage": "FR and DE routed for review",
     "description": "Campaign mock step 3"
+  },
+  "6KPZRIj5Mb": {
+    "defaultMessage": "Task claimed. It is yours now",
+    "description": "Toast after the reader claims a task"
   },
   "6L6wa37ZDx": {
     "defaultMessage": "You can select up to 16 markets.",
@@ -8671,6 +8731,10 @@
     "defaultMessage": "Search issues…",
     "description": "Placeholder for the issue search input in the relationship picker"
   },
+  "7HdMbJhYHy": {
+    "defaultMessage": "Translator",
+    "description": "Workspace role name in the assign task role picker"
+  },
   "7Hdjh6ytkj": {
     "defaultMessage": "Template name",
     "description": "Label for the name of the template saved from a project"
@@ -8682,6 +8746,10 @@
   "7HjGbb11tO": {
     "defaultMessage": "If you work in a regulated industry, this is the biggest gap Hyperlocalise fills.",
     "description": "Compare page takeaway for the regulation section on the Crowdin page"
+  },
+  "7HvgfxwU6I": {
+    "defaultMessage": "Any role",
+    "description": "Placeholder in the role picker on the assign task step when no role is chosen"
   },
   "7I6/WHswGm": {
     "defaultMessage": "Delete this guideline?",
@@ -8954,6 +9022,10 @@
   "7cvqogiF4e": {
     "defaultMessage": "{count, plural, one {# missing} other {# missing}}",
     "description": "Locale readiness summary segment for missing or stale locales"
+  },
+  "7d+FYZBrtO": {
+    "defaultMessage": "Only these roles",
+    "description": "Role picker that narrows who can claim a task on the assign task step"
   },
   "7deskdD33V": {
     "defaultMessage": "One member",
@@ -13027,6 +13099,10 @@
     "defaultMessage": "{actor} changed priority from {previousPriority} to {nextPriority}",
     "description": "Activity line when an issue priority changes"
   },
+  "BydAD9qkZj": {
+    "defaultMessage": "Choose a team",
+    "description": "Placeholder of the team select in a task audience row"
+  },
   "BydbarlJgJ": {
     "defaultMessage": "Generate translation",
     "description": "Title for the CAT file view AI generate dialog when no target exists"
@@ -13050,6 +13126,10 @@
   "C+9nUAd/Jd": {
     "defaultMessage": "{displayName} saved. Connect your Crowdin account to continue.",
     "description": "Toast after saving Crowdin OAuth app when user OAuth is still required"
+  },
+  "C+CHLWK1AO": {
+    "defaultMessage": "People this step never picks, usually an earlier step's assignee, so one person does not review their own work.",
+    "description": "Help text under the pick assignee input listing people who are never picked"
   },
   "C+YYgl17Y/": {
     "defaultMessage": "Your real guidelines are in Google Drive, Notion or SharePoint, and legal keeps its own policy documents. Copying them into a text box means they drift, and nothing checks drafts against them before they ship.",
@@ -13486,6 +13566,10 @@
   "CQU1/0C8er": {
     "defaultMessage": "Use as test data",
     "description": "Button on a past workflow run that copies its values into the steps' test data"
+  },
+  "CQYkjplCCM": {
+    "defaultMessage": "Job Released",
+    "description": "Activity log event type label for a person giving a task back to its group"
   },
   "CR4EdyZSZI": {
     "defaultMessage": "Who is eligible?",
@@ -14083,6 +14167,10 @@
     "defaultMessage": "Leave a reply…",
     "description": "Placeholder for the inline reply row on a root comment card"
   },
+  "D3KnlHLD7X": {
+    "defaultMessage": "First in the list",
+    "description": "Auto-assign option: the first person in the list who can take it"
+  },
   "D3kQXWPcCW": {
     "defaultMessage": "HubSpot push queued",
     "description": "Toast after a HubSpot push automation run is queued"
@@ -14642,6 +14730,10 @@
   "DjXHKF/eLm": {
     "defaultMessage": "No endpoints yet",
     "description": "Title shown when the workspace has no webhook endpoints"
+  },
+  "Djomzt48ax": {
+    "defaultMessage": "Choose a person",
+    "description": "Placeholder of the person select in a task audience row"
   },
   "DjyFDSQhTb": {
     "defaultMessage": "See the world in a different light.",
@@ -17255,6 +17347,10 @@
     "defaultMessage": "Keep your keys and CI. Add brand and legal checks, creative localisation and AI billed at model rates.",
     "description": "Lokalise alternative page: card summary on the alternatives index"
   },
+  "GTpdAocUMJ": {
+    "defaultMessage": "{name} ({roles})",
+    "description": "A person or team who can claim a task, narrowed to some workspace roles, for example 'French team (reviewer)'"
+  },
   "GTskRjLujU": {
     "defaultMessage": "Bring enterprise TMS structure into the same workspace where agents, reviewers, and launch owners coordinate work.",
     "description": "Phrase integration marketing overview paragraph"
@@ -17462,6 +17558,10 @@
   "Gif0fYZhZx": {
     "defaultMessage": "Finds approved and forbidden terms in your glossaries.",
     "description": "Description of the glossary tool for the AI agent step"
+  },
+  "GimbvwJAM2": {
+    "defaultMessage": "Remove row {index}",
+    "description": "Accessible label of the button that removes a row of the task audience"
   },
   "GjMMXsBcp5": {
     "defaultMessage": "Translation status",
@@ -17706,6 +17806,10 @@
   "Gy9Swg1os7": {
     "defaultMessage": "Access until {date}",
     "description": "Current plan access end date when cancellation is scheduled"
+  },
+  "Gyeilpy3lt": {
+    "defaultMessage": "Type of row {index}",
+    "description": "Accessible label of the person-or-team select in a row of the task audience"
   },
   "Gz+qUGue0p": {
     "defaultMessage": "Unable to save the GitLab connection.",
@@ -18067,6 +18171,10 @@
     "defaultMessage": "Internal note visible only to editors",
     "description": "Placeholder for a term-level editor note"
   },
+  "HKTZw91/aR": {
+    "defaultMessage": "Developer",
+    "description": "Workspace role name in the assign task role picker"
+  },
   "HKmpvVvZa9": {
     "defaultMessage": "Understand competitor content strategies in target markets before localizing.",
     "description": "Semrush capability description"
@@ -18190,6 +18298,10 @@
   "HUjnNVC1+f": {
     "defaultMessage": "QA Smartling output before launch",
     "description": "Smartling workflow example title"
+  },
+  "HV+ftufj0D": {
+    "defaultMessage": "Who does this task",
+    "description": "Title of the dialog where a manager changes who a task is for"
   },
   "HVLwZCD46Y": {
     "defaultMessage": "Guideline checks / week",
@@ -18955,6 +19067,10 @@
     "defaultMessage": "Draft writeback",
     "description": "Contentful product name"
   },
+  "INlwISRHsV": {
+    "defaultMessage": "Translator",
+    "description": "Workspace role name in the task audience dialog"
+  },
   "IO6fotfcDF": {
     "defaultMessage": "Connected Lokalise projects",
     "description": "Lokalise alternative page: migration step 1 visual title"
@@ -19002,6 +19118,10 @@
   "ISb4bfoGkh": {
     "defaultMessage": "Could not download this document.",
     "description": "Error when downloading a guideline document fails"
+  },
+  "ISsl4SNNMt": {
+    "defaultMessage": "Task to claim",
+    "description": "Inbox filter and badge label for notifications about tasks the reader can claim"
   },
   "IT9fuYzCqC": {
     "defaultMessage": "Source file ID (optional)",
@@ -19254,6 +19374,10 @@
   "ImtoSoLxJY": {
     "defaultMessage": "Project ID (optional)",
     "description": "Optional project filter for source upload trigger"
+  },
+  "Imveq8F0gR": {
+    "defaultMessage": "People and teams",
+    "description": "Label of the list of people and teams a task is for"
   },
   "In7j8i2QDa": {
     "defaultMessage": "Cleanup",
@@ -19518,6 +19642,10 @@
   "J0n8L9KLms": {
     "defaultMessage": "Glossary: {name}",
     "description": "Glossary name shown on import/export history pages"
+  },
+  "J0suO2YH4H": {
+    "defaultMessage": "Nobody has claimed this task yet",
+    "description": "Inbox notification preview for the task's creator when a task given to a group is still unclaimed"
   },
   "J0zJVMmJUF": {
     "defaultMessage": "Create a token in Crowdin under Account Settings → API, or in Crowdin Enterprise under your account or Organization Settings → User Access Tokens.",
@@ -20250,6 +20378,10 @@
   "JrJci92i6o": {
     "defaultMessage": "One brief",
     "description": "marketing-localisation use case page: scenario › events › #1 › title"
+  },
+  "JrO/WQ0S+1": {
+    "defaultMessage": "Admin",
+    "description": "Workspace role name in the assign task role picker"
   },
   "Js/YC1WiM0": {
     "defaultMessage": "Yes. A typical loop is: branch push or PR, strings exported to Crowdin, translations reviewed, locale files returned as a PR.",
@@ -21291,6 +21423,10 @@
     "defaultMessage": "The run failed before any locale was translated.",
     "description": "Run card summary when the run failed without finishing any locale"
   },
+  "L5TQ/p2/g1": {
+    "defaultMessage": "The task before this one is done. You can start now",
+    "description": "Inbox notification preview when a task that waited for an earlier task opens for the reader"
+  },
   "L5UoC4Vg1/": {
     "defaultMessage": "Layout checks in every language",
     "description": "Marketing homepage cultureDetailLayoutTitle"
@@ -22226,6 +22362,10 @@
   "M3EhRgGUMg": {
     "defaultMessage": "Score scans",
     "description": "Switch that turns MQM quality scoring on"
+  },
+  "M3EpwfrpO2": {
+    "defaultMessage": "Job Opened",
+    "description": "Activity log event type label for a task that opened when the task before it was finished"
   },
   "M3bbV5wmi2": {
     "defaultMessage": "Manage access on GitHub",
@@ -23239,6 +23379,10 @@
     "defaultMessage": "Checking technical, linguistic, contextual, and visual signals.",
     "description": "Detail text when a localisation audit is analyzing"
   },
+  "N8iQlVmO8z": {
+    "defaultMessage": "Who does it",
+    "description": "Label of the select for how a task is given out"
+  },
   "N8oWpgtVSh": {
     "defaultMessage": "All types",
     "description": "Inbox type filter that shows conversations and notifications"
@@ -23342,6 +23486,10 @@
   "NERy9XM6Cd": {
     "defaultMessage": "Zoom in",
     "description": "Accessible label for zooming in within the image lightbox"
+  },
+  "NETXaHpniR": {
+    "defaultMessage": "Could not claim this task",
+    "description": "Error when claiming a task fails"
   },
   "NEU7c1Ouub": {
     "defaultMessage": "Translate",
@@ -23803,6 +23951,10 @@
     "defaultMessage": "Reusing memory",
     "description": "Task run stage: filling strings from the translation memory"
   },
+  "NhExfsdhtA": {
+    "defaultMessage": "Give back",
+    "description": "Button on a task the reader claimed: give it back so someone else in the group can claim it"
+  },
   "NhGl4rmXJw": {
     "defaultMessage": "Failed to update tags",
     "description": "Fallback error when adding or removing tags on native strings fails"
@@ -23894,6 +24046,10 @@
   "No3bAWoA2O": {
     "defaultMessage": "Connected Smartling projects",
     "description": "Smartling alternative page: migration step 1 visual title"
+  },
+  "No8FGTr9r8": {
+    "defaultMessage": "Job Claimed",
+    "description": "Activity log event type label for a person taking a task given to a group"
   },
   "NoA3ZmMB1T": {
     "defaultMessage": "A local variant",
@@ -24411,6 +24567,10 @@
     "defaultMessage": "Bring requests, vendors, reviewers, AI models, and your TMS into one workflow. See what is in flight, what is blocked, and who owns it across every locale.",
     "description": "Meta description for the localisation-operations use case"
   },
+  "OPwBjdNM35": {
+    "defaultMessage": "Tasks I can claim",
+    "description": "Label of the setting that turns notices about claimable tasks on or off"
+  },
   "OPyNBfu01q": {
     "defaultMessage": "The site change itself: a new button, headline, or checkout.",
     "description": "Home card body for flags"
@@ -24558,6 +24718,10 @@
   "OYdZN+Q8q4": {
     "defaultMessage": "Brand or product term",
     "description": "QA preset reason for ignoring a brand or product name"
+  },
+  "OZ7sdoWgND": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the task audience dialog without saving"
   },
   "OZSid+C/dN": {
     "defaultMessage": "Studio, a paid add-on",
@@ -27923,6 +28087,10 @@
     "defaultMessage": "The translation is empty.",
     "description": "One-line help for the missing translation QA check"
   },
+  "SNKG08NJ+f": {
+    "defaultMessage": "opened a task after the one before it ended",
+    "description": "Action for a task that opened when the task it waited for was marked done or cancelled"
+  },
   "SNl5ipNJ6A": {
     "defaultMessage": "Unlimited",
     "description": "Matrix cell value for unlimited plan limits"
@@ -28687,6 +28855,10 @@
     "defaultMessage": "No supported files were selected.",
     "description": "Validation error when selected files are not supported for translation"
   },
+  "TDnJD6OhnM": {
+    "defaultMessage": "Available to claim",
+    "description": "Heading of the My jobs list of tasks given to a group the reader is in that nobody has claimed"
+  },
   "TDrzDV0j+Z": {
     "defaultMessage": "Project templates",
     "description": "Heading of the project templates settings page"
@@ -29018,6 +29190,10 @@
   "TWlwUYYnne": {
     "defaultMessage": "New assignee",
     "description": "Member picker on the update job step"
+  },
+  "TWqymQSya8": {
+    "defaultMessage": "Add person or team",
+    "description": "Button that adds a row to the task audience"
   },
   "TWs2x7bzrZ": {
     "defaultMessage": "Unable to export glossary",
@@ -29671,6 +29847,10 @@
     "defaultMessage": "The agent starts translation for German, French, Japanese, and Spanish from the same chat.",
     "description": "localisation-for-ai-coding-agents use case page: scenario › events › #3 › body"
   },
+  "UC10ffBLTG": {
+    "defaultMessage": "Who does it",
+    "description": "Select on the assign task step: one named person, the first of a group to claim it, or one of a group picked automatically"
+  },
   "UC1OAjERlk": {
     "defaultMessage": "Content",
     "description": "Label for the guideline content field"
@@ -30151,6 +30331,10 @@
     "defaultMessage": "Choose research markets",
     "description": "Markets heading"
   },
+  "UioqQJc/Qf": {
+    "defaultMessage": "First to claim it",
+    "description": "Assign task option: the task goes to a group of people and teams, and the first of them to claim it does it"
+  },
   "UirP0XHash": {
     "defaultMessage": "Status",
     "description": "Label for issue status field"
@@ -30250,6 +30434,10 @@
   "UpGnf003vw": {
     "defaultMessage": "Bidirectional sync",
     "description": "Crowdin capability title"
+  },
+  "UpOuesxi6u": {
+    "defaultMessage": "From an earlier step",
+    "description": "Assign to row option that takes the person or team from an earlier workflow step, and the label of its text field"
   },
   "UpOzRnLOTf": {
     "defaultMessage": "No matching blocks",
@@ -32739,6 +32927,10 @@
     "defaultMessage": "Workspace",
     "description": "Source label for workspace-native glossaries in the list"
   },
+  "XXnBYhp3yZ": {
+    "defaultMessage": "Assign to",
+    "description": "Label of the list of people and teams on the assign task step"
+  },
   "XYM25HOnOc": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the create dictionary dialog"
@@ -33011,6 +33203,10 @@
     "defaultMessage": "Parse JSON",
     "description": "Catalog title for the JSON parse node"
   },
+  "XprZH+db2x": {
+    "defaultMessage": "claimed a task",
+    "description": "Action for a person taking a task given to a group they are in"
+  },
   "Xq0jiOG2eY": {
     "defaultMessage": "Title",
     "description": "Label for the optional branch title field"
@@ -33122,6 +33318,10 @@
   "XwyHRK/RCH": {
     "defaultMessage": "Schedule an Automation to check live pages and product copy against the same Drive, Notion, or SharePoint files. Flags show up in the morning instead of after a launch.",
     "description": "Body for the Guidelines daily-audit section"
+  },
+  "XxIrJVeKG5": {
+    "defaultMessage": "Only these roles",
+    "description": "Legend of the role checkboxes in a task audience row"
   },
   "XxOzGSZfRZ": {
     "defaultMessage": "Choose a locale",
@@ -33563,6 +33763,10 @@
     "defaultMessage": "Retry",
     "description": "Button label to retry loading automation settings"
   },
+  "YPbGgb/Wdr": {
+    "defaultMessage": "One person",
+    "description": "Assign task option: the task goes to one named assignee"
+  },
   "YQ1BXljSLD": {
     "defaultMessage": "Erase",
     "description": "Gallery action that lets the user brush over something to remove it"
@@ -33999,6 +34203,10 @@
     "defaultMessage": "Run controlled experiments on copy, layout, or market-specific variants without bolting on a separate feature-flag stack.",
     "description": "Hyperlab integration marketing overview paragraph"
   },
+  "YuQnhSywJH": {
+    "defaultMessage": "Team",
+    "description": "Task audience row type: a team"
+  },
   "YvGh+XqY1O": {
     "defaultMessage": "Step",
     "description": "Printed quote column: translation or review"
@@ -34231,6 +34439,10 @@
     "defaultMessage": "Slator Language AI 50 Under 50",
     "description": "Slator recognition name on the startups page"
   },
+  "Z9HFVp+nlr": {
+    "defaultMessage": "Admin",
+    "description": "Workspace role name in the task audience dialog"
+  },
   "Z9vsGJ3XyF": {
     "defaultMessage": "Yes",
     "description": "Accessible label for a comparison cell where the product covers the feature"
@@ -34438,6 +34650,10 @@
   "ZOQ2tKE1Jn": {
     "defaultMessage": "The source file couldn't be downloaded.",
     "description": "Job failure reason when the source file could not be fetched"
+  },
+  "ZOgh3tFN+j": {
+    "defaultMessage": "Least busy",
+    "description": "Auto-assign option: the person with the fewest open jobs"
   },
   "ZOtHEDGurR": {
     "defaultMessage": "Give Japan a different headline, checkout, or feature. Hyperlab shows if people there like it. Then you can take that version everywhere.",
@@ -34855,6 +35071,10 @@
     "defaultMessage": "Acme · Web launch · Editor",
     "description": "Header breadcrumb in marketing app shell mock"
   },
+  "Zp11b8dPVq": {
+    "defaultMessage": "One person",
+    "description": "Value of the task's Who does it property when the task goes to one person"
+  },
   "ZpIy+48cVo": {
     "defaultMessage": "Acme Corp",
     "description": "Workspace name in the marketing app shell mock"
@@ -34906,6 +35126,10 @@
   "ZrgfPj1ehM": {
     "defaultMessage": "Edit",
     "description": "Button to edit a guideline document"
+  },
+  "Zrj9hczEa3": {
+    "defaultMessage": "Due {when}",
+    "description": "Due date of an unclaimed task in My jobs, for example 'Due in 2 days'"
   },
   "Zrl4duXBNI": {
     "defaultMessage": "Translation ({locale})",
@@ -35399,6 +35623,10 @@
     "defaultMessage": "Revoke",
     "description": "Confirm button in the revoke CDN distribution dialog"
   },
+  "aKSua5gbBy": {
+    "defaultMessage": "Remove row {index}",
+    "description": "Accessible label of the button that removes an Assign to row"
+  },
   "aKcI4nX5x6": {
     "defaultMessage": "SERP analysis",
     "description": "Keyword research screen: serp"
@@ -35562,6 +35790,10 @@
   "aYWPIguuDf": {
     "defaultMessage": "Due soon",
     "description": "Pick assignee rule condition: the work is due within some hours"
+  },
+  "aZJDJaX3Zs": {
+    "defaultMessage": "Give the task to one person, to whoever claims it first, or let Hyperlocalise pick someone when it opens. Whoever has it now keeps it.",
+    "description": "Description of the dialog where a manager changes who a task is for"
   },
   "aZJfFdGVsu": {
     "defaultMessage": "HTTP {status}",
@@ -36851,6 +37083,10 @@
     "defaultMessage": "Push policy",
     "description": "Label for the selected automation HubSpot overwrite rule"
   },
+  "btUydN/4wg": {
+    "defaultMessage": "{team} (first to claim)",
+    "description": "Choice in the reviewer picker of the create job dialog: give the review to a team, and the first of them to claim it does it"
+  },
   "buLiPCDEq1": {
     "defaultMessage": "Allow duplicate side effects on retry",
     "description": "Retry non-idempotent acknowledgement checkbox"
@@ -37166,6 +37402,10 @@
   "cF5KFpXkuE": {
     "defaultMessage": "Select a project",
     "description": "Project select placeholder"
+  },
+  "cFJ8cyupL5": {
+    "defaultMessage": "How to pick",
+    "description": "Label of the select for how Hyperlocalise picks the person it assigns"
   },
   "cFR/xF3v08": {
     "defaultMessage": "Rankings, keywords, and estimated traffic come from third-party search data captured on demand. Estimated traffic is an estimate, not measured visits. Connect Search Console when you want real clicks.",
@@ -37691,6 +37931,10 @@
     "defaultMessage": "What if my site blocks the audit?",
     "description": "FAQ question about crawler access on the localisation audit landing page"
   },
+  "cuYhlIMqZF": {
+    "defaultMessage": "Localization manager",
+    "description": "Workspace role name in the assign task role picker"
+  },
   "cv2g6Sf3ye": {
     "defaultMessage": "Projects unavailable",
     "description": "Project selector label when workspace projects failed to load"
@@ -37698,6 +37942,10 @@
   "cvGQTrTQTr": {
     "defaultMessage": "Meet the Hyperlocalise founders and our mission: an AI workforce that acts like your team of local experts in every market you launch.",
     "description": "Meta description for the marketing company page"
+  },
+  "cvowtPxJ+f": {
+    "defaultMessage": "Unclaimed task",
+    "description": "Inbox filter and badge label for notifications that a task is still unclaimed"
   },
   "cvuRKz2hMS": {
     "defaultMessage": "Scheduled run",
@@ -38459,6 +38707,10 @@
     "defaultMessage": "Leave blank to keep the current token.",
     "description": "Hint when rotating an existing Sanity API token"
   },
+  "dclejqU3aF": {
+    "defaultMessage": "You are also told when an unclaimed task is due within a day.",
+    "description": "Help text for the unclaimed reminder field on the assign task step"
+  },
   "dcomOTuPbB": {
     "defaultMessage": "Updating the workflow…",
     "description": "Line in the assistant's reply while its tool is changing the visual workflow"
@@ -38822,6 +39074,10 @@
   "dznTTN8Ymt": {
     "defaultMessage": "What can I create in Content Studio?",
     "description": "Content Studio FAQ question about supported formats"
+  },
+  "dzxThkmGoE": {
+    "defaultMessage": "Assign automatically",
+    "description": "Assign task option: the platform gives the task to one of a group of people and teams when it opens"
   },
   "e+CeFvSaNg": {
     "defaultMessage": "Files",
@@ -40107,6 +40363,10 @@
     "defaultMessage": "Market research in-house",
     "description": "Smartling alternative page: timeline event 2 title"
   },
+  "fI6Wom3aSc": {
+    "defaultMessage": "Choose the person with the Assignee field.",
+    "description": "Hint under the One person option in the task audience dialog"
+  },
   "fI6dtloNQI": {
     "defaultMessage": "Team",
     "description": "Label for the team new projects from a template belong to"
@@ -40911,6 +41171,10 @@
     "defaultMessage": "Share project",
     "description": "Button to add a project access grant"
   },
+  "g7J1Zelk5e": {
+    "defaultMessage": "Person",
+    "description": "Task audience row type: one person"
+  },
   "g7QVYg7sPN": {
     "defaultMessage": "Statsig localization experiments | Hyperlocalise",
     "description": "Statsig integration marketing page meta title"
@@ -41475,6 +41739,10 @@
     "defaultMessage": "Ship localized support content alongside product launches in new markets.",
     "description": "Intercom capability description"
   },
+  "gjU8EbS6KG": {
+    "defaultMessage": "Could not give this task back",
+    "description": "Error when giving a claimed task back fails"
+  },
   "gjlW7Fs1qx": {
     "defaultMessage": "Search files",
     "description": "Accessible label of the search box in the Source upload file picker"
@@ -41831,6 +42099,10 @@
     "defaultMessage": "Since Reports started",
     "description": "Ready-made date range: from the day Reports started for the workspace to today"
   },
+  "h6OECjZNC+": {
+    "defaultMessage": "Tell me in the Inbox when a task given to a team or group I am in is waiting for someone to claim it.",
+    "description": "Description of the setting that turns notices about claimable tasks on or off"
+  },
   "h6siz+8bqw": {
     "defaultMessage": "No native projects yet.",
     "description": "Workspace QA empty state"
@@ -41858,6 +42130,10 @@
   "h7r8uM5Rio": {
     "defaultMessage": "DNS changes can take a few minutes to propagate.",
     "description": "DNS help"
+  },
+  "h86SY1tHlA": {
+    "defaultMessage": "Task given back. Everyone who can claim it was told",
+    "description": "Toast after the reader gives a claimed task back to its group"
   },
   "h8XP6tYan4": {
     "defaultMessage": "Approved translations publish back to your help center. The freshness view flags any locale that falls behind.",
@@ -42279,6 +42555,10 @@
     "defaultMessage": "Not listed.",
     "description": "Compare table Phrase cell for market experiments"
   },
+  "hbt1rzAtdo": {
+    "defaultMessage": "Tell me if unclaimed after (hours)",
+    "description": "Number of hours after which the workflow's creator is told nobody claimed the task"
+  },
   "hcDs0fvB32": {
     "defaultMessage": "Changes apply to the next scan and to the editor.",
     "description": "Subtitle of the project QA settings dialog"
@@ -42639,6 +42919,10 @@
     "defaultMessage": "Help center · English",
     "description": "help-center-localisation use case page: guide › steps › #1 › visual › subtitle"
   },
+  "i0hKs5jT2+": {
+    "defaultMessage": "Reviewer",
+    "description": "Workspace role name in the task audience dialog"
+  },
   "i0qX7/ht0A": {
     "defaultMessage": "Invite teammates to assign localization ownership before work moves through the workspace.",
     "description": "Empty state description for the workspace members list"
@@ -42858,6 +43142,10 @@
   "iEwQSllTi8": {
     "defaultMessage": "Enter URL",
     "description": "Prompt shown when adding a hyperlink via the slash menu"
+  },
+  "iFJHP0YVD2": {
+    "defaultMessage": "Different reviewer: never give it to whoever has the task before",
+    "description": "Checkbox on the assign task step that keeps the owner of the earlier task from getting this one"
   },
   "iFmiFrAfXR": {
     "defaultMessage": "No repos",
@@ -43470,6 +43758,10 @@
   "ix289x9OKd": {
     "defaultMessage": "All source files",
     "description": "Card subtitle of a List source files step with no path filter"
+  },
+  "ixyryORAao": {
+    "defaultMessage": "Person",
+    "description": "Assign to row type, and the label of its person picker"
   },
   "ixzg3e0iqs": {
     "defaultMessage": "Bucket",
@@ -44146,6 +44438,10 @@
   "jhOfPn0iZ0": {
     "defaultMessage": "{name} cancelled the job",
     "description": "Job activity row when a user cancels the job"
+  },
+  "jhU2hC9G6o": {
+    "defaultMessage": "Saved who does this task",
+    "description": "Toast after a manager changes who a task is for"
   },
   "jhaXEyezy6": {
     "defaultMessage": "Line {line} is not a valid regular expression.",
@@ -45179,6 +45475,10 @@
     "defaultMessage": "Missing text",
     "description": "MQM design and markup subcategory"
   },
+  "kpVNA9lYXT": {
+    "defaultMessage": "Add person or team",
+    "description": "Button that adds a row to Assign to on the assign task step"
+  },
   "kpX0H8ITNs": {
     "defaultMessage": "The homepage must be publicly reachable for verification.",
     "description": "Meta verification help"
@@ -45494,6 +45794,10 @@
   "lAEa1BIzeL": {
     "defaultMessage": "Differs from reference",
     "description": "MQM style subcategory: inconsistent with an external reference"
+  },
+  "lANofo/cc1": {
+    "defaultMessage": "Someone else claimed this task first",
+    "description": "Error when the reader tries to claim a task another person just claimed"
   },
   "lAVCRyjVJ+": {
     "defaultMessage": "Connect Phrase with OAuth and browse projects and jobs from one place.",
@@ -45946,6 +46250,10 @@
   "lfPogGpRYm": {
     "defaultMessage": "AI Engine",
     "description": "App shell breadcrumb title for the AI Engine page"
+  },
+  "lfyjvd88jB": {
+    "defaultMessage": "Never the person who translated it",
+    "description": "Second line of a team choice in the reviewer picker: the translator of the job is never given its review"
   },
   "lg/OPVxZqL": {
     "defaultMessage": "HTML file",
@@ -47219,6 +47527,10 @@
     "defaultMessage": "All project languages",
     "description": "Row value: every target language of the project"
   },
+  "mwEHtisz4J": {
+    "defaultMessage": "People never given this task, for example whoever edited it before review.",
+    "description": "Help text for the leave-out field on the assign task step"
+  },
   "mwJucyLsn3": {
     "defaultMessage": "Is Hyperlocalise a machine translation engine like DeepL?",
     "description": "Compare page FAQ question for Hyperlocalise vs DeepL"
@@ -47438,6 +47750,10 @@
   "nB3IXQfE4i": {
     "defaultMessage": "Move object field {index} down",
     "description": "Move a Create Object field downward"
+  },
+  "nB9r8OZp9Q": {
+    "defaultMessage": "View and claim",
+    "description": "Link on an unclaimed task in My jobs to its page, where the reader can claim it"
   },
   "nBWhU6jbvc": {
     "defaultMessage": "Template",
@@ -49063,6 +49379,10 @@
     "defaultMessage": "Word counts, memory match bands, time and AI spend, with rate cards that can pay vendors by how much they edited.",
     "description": "Compare table Hyperlocalise cell for cost and vendor reports"
   },
+  "owU6knfFcV": {
+    "defaultMessage": "One person",
+    "description": "Option: the task goes to one person, chosen with the Assignee field"
+  },
   "owWio6fQLv": {
     "defaultMessage": "Review imports and changes across this glossary.",
     "description": "Glossary history page description"
@@ -49262,6 +49582,10 @@
   "p6KaHASBUr": {
     "defaultMessage": "Upload a supported file and add target locales in project settings to translate with agent.",
     "description": "Tooltip when Translate with agent is disabled for a project file"
+  },
+  "p6rest9Y3d": {
+    "defaultMessage": "gave a task back to its group",
+    "description": "Action for a person giving a task they claimed back to the group it was given to"
   },
   "p7RJtpKZ+J": {
     "defaultMessage": "Call tools from a connected remote MCP server during this automation.",
@@ -52099,6 +52423,10 @@
     "defaultMessage": "Remove",
     "description": "Accessible label for removing an attachment"
   },
+  "s3r0xIdTHw": {
+    "defaultMessage": "Change",
+    "description": "Button on a task's page that opens the dialog to change who does the task"
+  },
   "s3w5x5ZggY": {
     "defaultMessage": "{actor} · {date}",
     "description": "Glossary history event actor and timestamp"
@@ -52446,6 +52774,10 @@
   "sT0h9owCog": {
     "defaultMessage": "Content",
     "description": "Label for the export scope picker"
+  },
+  "sTKo4Obi5/": {
+    "defaultMessage": "Nobody yet",
+    "description": "Assignee shown on a task given to a group when nobody has claimed it"
   },
   "sTY0HjJCgH": {
     "defaultMessage": "Permission",
@@ -53379,6 +53711,10 @@
     "defaultMessage": "Previous file",
     "description": "Accessible label for previous-file navigation in CAT File view"
   },
+  "tUahkfMChW": {
+    "defaultMessage": "Assign automatically",
+    "description": "Option: Hyperlocalise gives the task to one of the chosen people when it opens"
+  },
   "tUrOmhZRpe": {
     "defaultMessage": "Team Member Removed",
     "description": "Activity log event type label for team member removed"
@@ -53746,6 +54082,10 @@
   "tw8Dxn5ajk": {
     "defaultMessage": "Competitors added to this lookup.",
     "description": "Toast after adding competitors"
+  },
+  "twTvvxBEK+": {
+    "defaultMessage": "Localization manager",
+    "description": "Workspace role name in the task audience dialog"
   },
   "twYkbdGYuC": {
     "defaultMessage": "Saving…",
@@ -54895,6 +55235,10 @@
     "defaultMessage": "Ranks",
     "description": "App shell breadcrumb title for domain rank tracking"
   },
+  "v8RjnVIsv6": {
+    "defaultMessage": "Task open",
+    "description": "Inbox filter and badge label for notifications that a waiting task opened"
+  },
   "v9Q6WEGO//": {
     "defaultMessage": "Kept for good",
     "description": "Smartling alternative page: migration step 2 visual subtitle"
@@ -55114,6 +55458,10 @@
   "vMsrvarQKp": {
     "defaultMessage": "Focus on specific languages",
     "description": "Button that reveals the optional focus languages field on the localisation audit landing page"
+  },
+  "vNP3a2dpzR": {
+    "defaultMessage": "Who does it",
+    "description": "Label for the people and teams a task is for: who can claim it or be given it"
   },
   "vNgoNM2Hav": {
     "defaultMessage": "Press Enter after each code. A language such as fr also matches fr-FR and fr-CA.",
@@ -55622,6 +55970,10 @@
   "vvT35LUoRE": {
     "defaultMessage": "No organization members available.",
     "description": "Empty state when organization members cannot be listed"
+  },
+  "vvXp8b0GKm": {
+    "defaultMessage": "First to claim it",
+    "description": "Option: anyone in the chosen people and teams can claim the task"
   },
   "vvty9tJfmx": {
     "defaultMessage": "Sort by",
@@ -56507,6 +56859,10 @@
     "defaultMessage": "Search part of speech...",
     "description": "Search placeholder for the part of speech picker"
   },
+  "wt1W7lOL90": {
+    "defaultMessage": "Save",
+    "description": "Button that saves who a task is for"
+  },
   "wtFH2KWfvN": {
     "defaultMessage": "Mature editor, TM, glossaries and branches",
     "description": "Crowdin alternative page: comparison cell for Crowdin, TMS basics"
@@ -56694,6 +57050,10 @@
   "x0aS1sST/D": {
     "defaultMessage": "Locale tasks added to sprint",
     "description": "Jira workflow step label"
+  },
+  "x19Jhe2BnQ": {
+    "defaultMessage": "Claim",
+    "description": "Button on a task given to a group: take the task, so the reader does it"
   },
   "x2Cfa/aUUM": {
     "defaultMessage": "More actions",
@@ -58355,6 +58715,10 @@
     "defaultMessage": "Remove MCP Server tool",
     "description": "Accessible label to remove the MCP Server tool"
   },
+  "ykfeyOPLsI": {
+    "defaultMessage": "Tick roles to narrow a row to people with those roles. Leave all unticked for any role.",
+    "description": "Hint under the task audience rows about the role checkboxes"
+  },
   "ykmACsU9kM": {
     "defaultMessage": "Create issue",
     "description": "Menu item and tool title for creating Queries issues"
@@ -58782,6 +59146,10 @@
   "zDKQV1vdb3": {
     "defaultMessage": "Keyword",
     "description": "Overview keyword column"
+  },
+  "zDbIamgTWH": {
+    "defaultMessage": "How to pick",
+    "description": "Select on the assign task step: how the platform picks the person it assigns"
   },
   "zDoKlB01Q1": {
     "defaultMessage": "Choose a project",

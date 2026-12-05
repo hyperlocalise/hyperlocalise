@@ -222,6 +222,8 @@ export async function createKeyJob(
     organizationId: input.organizationId,
     projectId: input.projectId,
     status,
+    // A key job for proofreading is a proofread task for people.
+    taskStep: isProofread ? "proofread" : null,
   });
 
   if (isProofread) {
