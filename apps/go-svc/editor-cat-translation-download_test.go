@@ -131,3 +131,28 @@ func TestEditorCatTranslationDownload(t *testing.T) {
 		requireEditorCatError(t, rec, http.StatusNotFound, "project_not_found")
 	})
 }
+
+func TestEditorCatTranslationDownloadGrantLocales(t *testing.T) {
+	html := []byte("<html><body><p>Hello</p></body></html>")
+	api, scope := editorCatTestAPI(t, "translator")
+	// The project belongs to a team the translator is not in; a grant shares French only.
+	theirs := scope.MustTeam(t, "theirs", "Theirs", "")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`, scope.ProjectID, theirs)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, 'translator', '{fr}')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+	require.NoError(t, err)
+	fileID := mustEditorCatHTMLSource(t, api, scope, "pages/home.html", html)
+	keyID := mustEditorCatKey(t, scope, fileID, "html.body.p", "Hello")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
+	mustEditorCatTranslation(t, scope, keyID, "de", "Hallo", "approved")
+
+	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "pages/home.html", "fr"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "Bonjour")
+
+	rec = editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "pages/home.html", "de"), "")
+	requireEditorCatError(t, rec, http.StatusForbidden, "forbidden")
+	require.NotContains(t, rec.Body.String(), "Hallo")
+}

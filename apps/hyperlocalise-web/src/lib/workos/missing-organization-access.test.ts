@@ -42,6 +42,7 @@ vi.mock("drizzle-orm", () => ({
   eq: vi.fn(),
   isNull: vi.fn(),
   or: vi.fn(),
+  sql: vi.fn(),
 }));
 vi.mock("@/lib/workos/constants", () => ({ isReplacingWorkosMembershipSql: vi.fn() }));
 vi.mock("@/api/auth/workos-membership-reconcile", () => ({

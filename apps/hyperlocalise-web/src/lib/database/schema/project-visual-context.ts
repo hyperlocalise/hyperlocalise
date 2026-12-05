@@ -213,8 +213,9 @@ export const projectVisualContextBindings = pgTable(
       table.projectId,
       table.translationKeyId,
     ),
-    index("idx_project_visual_context_bindings_screenshot").on(table.screenshotId),
     index("idx_project_visual_context_bindings_match_process").on(table.matchProcessId),
+    // Cascade when a key is deleted.
+    index("idx_project_visual_context_bindings_translation_key").on(table.translationKeyId),
     check(
       "project_visual_context_bindings_source_check",
       sql`${table.source} in ('manual', 'auto')`,

@@ -93,6 +93,14 @@ func (api *memberAPI) revokeOrganizationMembershipAccess(ctx context.Context, ac
 		member.localUserID, actor.organizationID); err != nil {
 		return false, err
 	}
+	// Personal project grants go too: the users row stays, so nothing cascades, and a later
+	// re-invite would otherwise bring the grant back.
+	if _, err := tx.Exec(ctx, `
+        delete from project_access_grants
+        where user_id=$1 and organization_id=$2`,
+		member.localUserID, actor.organizationID); err != nil {
+		return false, err
+	}
 	if _, err := tx.Exec(ctx, `
         delete from mcp_sessions
         where user_id=$1 and organization_id=$2`,

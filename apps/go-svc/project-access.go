@@ -213,6 +213,61 @@ func loadProjectGrantScope(ctx context.Context, db dictionaryDB, organizationID,
 	return buildProjectGrantScope(workspaceRole, grants), nil
 }
 
+// editorRequestLocales lists the languages an editor request names: targetLocale in the query,
+// and targetLocale or targetLocales in a JSON body.
+func editorRequestLocales(r *http.Request, rawBody []byte) []string {
+	var locales []string
+	if locale := trimEditorCat(r.URL.Query().Get("targetLocale")); locale != "" {
+		locales = append(locales, locale)
+	}
+	if len(rawBody) == 0 {
+		return locales
+	}
+	var body struct {
+		TargetLocale  *string  `json:"targetLocale"`
+		TargetLocales []string `json:"targetLocales"`
+	}
+	if json.Unmarshal(rawBody, &body) != nil {
+		return locales
+	}
+	if body.TargetLocale != nil {
+		if locale := trimEditorCat(*body.TargetLocale); locale != "" {
+			locales = append(locales, locale)
+		}
+	}
+	for _, locale := range body.TargetLocales {
+		if locale = trimEditorCat(locale); locale != "" {
+			locales = append(locales, locale)
+		}
+	}
+	return locales
+}
+
+// grantCoversEditorRequest reports whether grants alone allow an editor request: reading its
+// languages for a GET, and editing and approving them for a change. A change that names no
+// language needs those actions on every language, as canEdit and canReviewApprove do.
+func grantCoversEditorRequest(r *http.Request, rawBody []byte, scope *projectGrantScope) bool {
+	locales := editorRequestLocales(r, rawBody)
+	actions := []projectGrantAction{projectGrantRead}
+	if r.Method != http.MethodGet {
+		actions = []projectGrantAction{projectGrantEdit, projectGrantApprove}
+	}
+	for _, action := range actions {
+		if len(locales) == 0 {
+			if r.Method != http.MethodGet && !scope.allowsAllLocales(action) {
+				return false
+			}
+			continue
+		}
+		for _, locale := range locales {
+			if !scope.allowsLocale(action, locale) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // holdEditorRequestToGrantLocales refuses an editor request for a language outside the grants
 // of a person who may read only some languages: targetLocale in the query, and targetLocale or
 // targetLocales in a JSON body. The body is put back for the handler.

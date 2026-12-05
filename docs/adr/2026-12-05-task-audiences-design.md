@@ -147,7 +147,7 @@ Three pull requests:
 
 Built, in all three parts:
 
-- Migrations `0211_task_audiences` (table and columns), `0212` (`position`), `0213` (`available_tasks_enabled` on notification preferences) and `0214_vendor_team_audiences` (the vendor-team move).
+- Migrations `0214_task_audiences` (table, columns, `position` and `available_tasks_enabled` on notification preferences) and `0215_vendor_team_audiences` (the vendor-team move).
 - Eligibility, claim and release on the web app (`task-audience.ts`) and in Go (`internal/taskaudience`). Project access applies to translate tasks only, with project access grants counted.
 - Auto-assign (`auto-assign-task.ts`): at creation, when a waiting task opens, and on release, with `least_busy`, `round_robin` (a workflow step's turn, or whoever was given an `auto` task longest ago) and `first`. Everyone who has given the task back is left out, so it does not go back and forth. When nobody is left the task becomes a `claim` task, the audience is told it is available, and the creator and localization managers are told nobody could take it.
 - The task page: **Who does it** with **Change** (mode, strategy, people and teams with roles, claim window), **Claim** and **Give back**. The Create job dialog can send a review to a team, first to claim, with a different reviewer. The jobs list has **Available to me**. Notification settings can mute **Available** notices.

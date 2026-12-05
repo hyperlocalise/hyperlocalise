@@ -10,11 +10,31 @@ Project access answers which content a person can open. Their workspace role ans
 
 1. [Invite the person to the workspace](/platform/workspace/members) with the role and team appropriate for their work.
 2. Ask them to accept the invitation with the invited email address.
-3. For a team-scoped project, confirm they belong to the team that can access it. Add existing workspace members from the team's **Add team member** action.
-4. Share the project, source file, and target locale. Ask the teammate to confirm they can open the content.
-5. Confirm their role supports the requested task before handing off approval or administration work.
+3. For a team-scoped project, confirm they belong to the **owning team** that works on the whole project. Add existing workspace members from the team's **Add team member** action.
+4. When someone needs only some languages or comes from another team, [share the project](#share-a-project-beyond-the-owning-team) with a project access grant instead of moving them onto the owning team.
+5. Share the project, source file, and target locale. Ask the teammate to confirm they can open the content.
+6. Confirm their role supports the requested task before handing off approval or administration work.
 
 Organization-wide roles can have broader access than team-scoped members. Use the [role guide](/platform/workspace/roles) and **Members** → **Role permissions** to inspect available actions.
+
+## Share a project beyond the owning team
+
+Every native or connected project has one **owning team**. Everyone on that team works on every language with their normal workspace role.
+
+**People** on [project settings](/platform/projects/settings) lists the owning team and anyone else the project is **shared with**. Select **Share project** to grant access to another team or a single person:
+
+| Grant role | What it allows (within the grant's languages) |
+| --- | --- |
+| Viewer | Open and read project content. |
+| Translator | Read and edit translations. |
+| Reviewer | Read, edit, and approve translations. |
+| Manager | Same as reviewer, plus project-management actions the workspace role allows. |
+
+A grant never raises someone's workspace role. A localization manager with a **viewer** grant can still approve elsewhere, but only read this project through the grant. Pick **All languages** or a subset of the project's target locales (up to 200). Vendor teams and people in vendor teams cannot receive a grant.
+
+Admins and localization managers can change grants on any project. A **manager** of the owning team can change grants only on that team's projects. Grant changes appear in **Settings** → **Activity logs** as `project_access_granted`, `project_access_updated`, or `project_access_revoked`.
+
+Removing someone from a grant, or from a team that held a grant, removes that narrowed access. Their workspace role and other teams may still let them in through the owning team or organization-wide access.
 
 ## Check connected TMS access
 

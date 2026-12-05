@@ -45,10 +45,11 @@ export const projectContentEditorSegmentLocks = pgTable(
       table.targetLocale,
       table.externalStringId,
     ),
-    index("idx_project_cat_segment_locks_locale").on(
+    // A string's locks in any locale (a lock in any language refuses a source edit).
+    index("idx_project_cat_segment_locks_string").on(
       table.organizationId,
       table.projectId,
-      table.targetLocale,
+      table.externalStringId,
     ),
   ],
 );

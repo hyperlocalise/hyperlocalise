@@ -90,18 +90,30 @@ func (api *publicTranslationsAPI) load(ctx context.Context, principal publicAPIP
 	}
 
 	// Projects with no team_id belong to the workspace default team.
+	orgWide := authz.HasCapability(principal.Role, "teams:write")
 	var found string
 	err := pool.QueryRow(ctx, `select p.id from projects p
         where p.id=$1 and p.organization_id=$2
         and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id
             where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default')))
             or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`,
-		projectID, principal.OrganizationID, authz.HasCapability(principal.Role, "teams:write"), principal.UserID).Scan(&found)
+		projectID, principal.OrganizationID, orgWide, principal.UserID).Scan(&found)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", publicTranslationProjectNotFound()
 	}
 	if err != nil {
 		return nil, "", publicAPIInternalFailure(fmt.Errorf("find project: %w", err))
+	}
+
+	if !orgWide {
+		// Through grants only: the language must be one the grants share with them.
+		scope, err := loadProjectGrantScope(ctx, pool, principal.OrganizationID, principal.UserID, projectID, principal.Role)
+		if err != nil {
+			return nil, "", publicAPIInternalFailure(fmt.Errorf("load grant scope: %w", err))
+		}
+		if scope != nil && !scope.allowsLocale(projectGrantRead, locale) {
+			return nil, "", publicAPIFailure(http.StatusForbidden, "forbidden", "This language is not shared with you on this project")
+		}
 	}
 
 	var sourceFileID string

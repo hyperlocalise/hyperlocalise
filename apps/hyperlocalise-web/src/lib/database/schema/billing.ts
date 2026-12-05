@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations } from "./organizations";
 
@@ -43,6 +43,5 @@ export const workspaceResourceUsageSyncStates = pgTable(
       table.organizationId,
       table.featureId,
     ),
-    index("idx_workspace_resource_usage_sync_states_org").on(table.organizationId),
   ],
 );

@@ -55,12 +55,6 @@ export const projectFileStringRepositoryContexts = pgTable(
       table.stringKey,
       table.repositoryFullName,
     ),
-    index("idx_project_file_string_repository_contexts_file").on(
-      table.organizationId,
-      table.projectId,
-      table.branchName,
-      table.sourcePath,
-    ),
     index("idx_project_file_string_repository_contexts_run").on(table.visualWorkflowRunId),
     check(
       "project_file_string_repository_contexts_status_check",

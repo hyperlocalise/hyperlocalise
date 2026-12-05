@@ -49,7 +49,6 @@ export const connectors = pgTable(
   },
   (table) => [
     uniqueIndex("connectors_org_kind_key").on(table.organizationId, table.kind),
-    index("idx_connectors_org").on(table.organizationId),
     index("idx_connectors_slack_team_id")
       .on(sql`(config->>'teamId')`)
       .where(sql`${table.kind} = 'slack'`),
@@ -80,10 +79,7 @@ export const tmsLinks = pgTable(
       .defaultNow()
       .$onUpdateFn(() => new Date()),
   },
-  (table) => [
-    index("idx_tms_links_org").on(table.organizationId),
-    index("idx_tms_links_org_provider").on(table.organizationId, table.provider),
-  ],
+  (table) => [index("idx_tms_links_org_provider").on(table.organizationId, table.provider)],
 );
 
 /**
@@ -129,7 +125,6 @@ export const organizationApiKeys = pgTable(
   },
   (table) => [
     uniqueIndex("organization_api_keys_key_hash_key").on(table.keyHash),
-    index("idx_organization_api_keys_org").on(table.organizationId),
     index("idx_organization_api_keys_created_at").on(table.createdAt),
     // Backs owner-scoped listing and revocation predicates.
     index("idx_organization_api_keys_org_owner").on(table.organizationId, table.createdByUserId),

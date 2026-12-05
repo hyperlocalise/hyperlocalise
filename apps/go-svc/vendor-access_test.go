@@ -698,6 +698,49 @@ func TestTaskOwnerOutsideTheProjectTeam(t *testing.T) {
 	})
 }
 
+// mustGrant shares the fixture's project with its person through a project access grant.
+func (f taskFixture) mustGrant(t *testing.T, role string, locales []string) {
+	t.Helper()
+	if locales == nil {
+		locales = []string{}
+	}
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, $4::project_grant_role, $5)`,
+		f.scope.OrganizationID, f.scope.ProjectID, f.scope.UserID, role, locales)
+	require.NoError(t, err)
+}
+
+// A grant adds access: it never takes away the task a person already owns in the project.
+func TestTaskOwnerKeepsTheTaskWhenGrantedProjectAccess(t *testing.T) {
+	t.Run("a grant on another language", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		f.mustTask(t, taskSeed{step: "edit", locales: `["de"]`})
+		f.mustGrant(t, "translator", []string{"fr"})
+
+		require.Equal(t, http.StatusOK, f.queue(f.path, "de", "").Code)
+		rec := f.save(f.path, "de", f.keyID, false)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		// The grant still opens its own language on every file.
+		require.Equal(t, http.StatusOK, f.queue(f.otherPath, "fr", "").Code)
+		// Neither opens a language outside both.
+		require.Equal(t, http.StatusForbidden, f.queue(f.otherPath, "de", "").Code)
+		require.Equal(t, http.StatusForbidden, f.queue(f.path, "ja", "").Code)
+	})
+
+	t.Run("a viewer grant", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		f.mustTask(t, taskSeed{step: "edit", locales: `["de"]`})
+		f.mustGrant(t, "viewer", nil)
+
+		rec := f.save(f.path, "de", f.keyID, false)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		// Outside the task the viewer grant reads but does not edit.
+		require.Equal(t, http.StatusOK, f.queue(f.otherPath, "fr", "").Code)
+		require.Equal(t, http.StatusForbidden, f.save(f.otherPath, "fr", f.otherKey, false).Code)
+	})
+}
+
 func TestJobAssignableOwners(t *testing.T) {
 	emails := func(rec *httptest.ResponseRecorder) []string {
 		var body struct {

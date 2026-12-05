@@ -21,6 +21,7 @@ import { isInVendorTeam } from "@/api/auth/vendor-access";
 import {
   resolveTaskRouteProjectAccess,
   taskRouteAccessCovers,
+  taskRouteAccessIsTaskScoped,
   taskRouteAccessHasSourceText,
 } from "@/lib/projects/jobs/task-access";
 import { workosAuthMiddleware, type ApiAuthContext, type AuthVariables } from "@/api/auth/workos";
@@ -1988,7 +1989,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           ) {
             return projectNotFoundResponse(c);
           }
-          lookupOnly = access.kind === "task";
+          lookupOnly = taskRouteAccessIsTaskScoped(access, body.targetLocale);
         }
 
         try {

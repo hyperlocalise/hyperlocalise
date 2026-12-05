@@ -34,7 +34,6 @@ export const googleDriveFolders = pgTable(
   },
   (table) => [
     uniqueIndex("google_drive_folders_org_folder").on(table.organizationId, table.folderId),
-    index("idx_google_drive_folders_org").on(table.organizationId),
   ],
 );
 
@@ -88,7 +87,6 @@ export const googleDriveFileSyncStates = pgTable(
   },
   (table) => [
     uniqueIndex("google_drive_file_sync_automation_file").on(table.automationId, table.driveFileId),
-    index("idx_google_drive_file_sync_automation").on(table.automationId),
     index("idx_google_drive_file_sync_project").on(table.projectId),
   ],
 );

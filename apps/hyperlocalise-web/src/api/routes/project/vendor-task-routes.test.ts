@@ -27,6 +27,7 @@ import {
   findOwnedFileTask,
   resolveTaskRouteProjectAccess,
   taskRouteAccessCovers,
+  taskRouteAccessIsTaskScoped,
 } from "@/lib/projects/jobs/task-access";
 import { ensureTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -602,6 +603,41 @@ describe("creating a job with an owner", () => {
 });
 
 describe("access through a task", () => {
+  it("keeps a task owner's task when the project is also shared with them", async () => {
+    const s = await setUp("translator");
+    await s.addTask({ step: "edit", targetLocales: ["de-DE"] });
+    // A grant on another language only: it must add French, not take German away.
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId: s.organization.id,
+      projectId: s.project.id,
+      userId: s.personId,
+      role: "translator",
+      locales: ["fr-FR"],
+    });
+
+    const auth = globalThis.__testApiAuthContext!;
+    const access = await resolveTaskRouteProjectAccess(auth, s.project.id);
+    expect(access?.kind).toBe("team");
+    // The grant's language on every file.
+    expect(
+      taskRouteAccessCovers(access!, { sourcePath: s.otherFile.sourcePath, locale: "fr-FR" }),
+    ).toBe(true);
+    expect(taskRouteAccessIsTaskScoped(access!, "fr-FR")).toBe(false);
+    // The task's language on the task's file only.
+    expect(taskRouteAccessCovers(access!, { sourcePath: s.file.sourcePath, locale: "de-DE" })).toBe(
+      true,
+    );
+    expect(
+      taskRouteAccessCovers(access!, { sourcePath: s.otherFile.sourcePath, locale: "de-DE" }),
+    ).toBe(false);
+    expect(taskRouteAccessIsTaskScoped(access!, "de-DE")).toBe(true);
+    expect(taskRouteAccessCovers(access!, { locale: "ja-JP" })).toBe(false);
+
+    expect((await s.lookUp("de-DE", s.project.id, "Hello")).status).toBe(200);
+    expect((await s.lookUp("de-DE", s.project.id, s.otherFile.sourceText)).status).toBe(404);
+    expect((await s.lookUp("ja-JP", s.project.id, "Hello")).status).toBe(404);
+  });
+
   it("covers every upload of the task's file", async () => {
     const s = await setUp("vendor");
     await s.addTask();

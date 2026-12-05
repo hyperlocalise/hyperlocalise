@@ -34,6 +34,8 @@ On a **Source upload** trigger:
   - **Glob** (the default): `*` matches within a folder, `**` across folders, `?` one character, `{md,mdx}` either one, and `[ab]` one of a set. A pattern without a `/`, such as `*.json`, matches the file name in any folder.
   - **Regex**: a regular expression tested against the whole path, ignoring case, such as `^locales/en/.*\.json$`. A repeated group that repeats again, such as `(a+)+`, is refused because it can be very slow.
 
+With **Glob** patterns and a project selected on the trigger, use **Browse files** to pick files and folders from that project. Checked paths become glob patterns in **Only files matching**.
+
 A pattern that cannot be used matches no file, and the workflow cannot be published until it is fixed.
 
 Later steps can read the file's `sourcePath`, `fileName`, `fileExtension`, `branchName` and `isNewFile`, and the project's `sourceLocale` and `targetLocales`, for example to loop over the languages with **For each**.
@@ -41,7 +43,7 @@ Later steps can read the file's `sourcePath`, `fileName`, `fileExtension`, `bran
 ## Build and connect data
 
 1. Choose a manual, scheduled, GitHub, source-upload, **Webhook**, or [**Job changed**](/platform/developers/webhooks#start-automations-on-job-changes) trigger.
-2. Add HTTP, AI, Slack, email, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
+2. Add HTTP, **AI Agent**, Slack, email, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
 3. Connect execution order on the canvas.
 4. Select a node. Its settings open on the **Configuration** tab. A setting that can take its value from an earlier step shows a port mark beside its name: type a value, insert fields from earlier steps by typing `{{` or with the braces button beside the box, or wire the port on the canvas. An inserted field shows as a pill naming its step and field; a red pill names a step that does not run before this one. Backspace removes a pill whole. On the canvas, each pill draws a thin dashed line from the field it reads to the setting's port; it cannot be selected or moved. Data wires are thin solid lines, and the connections that decide the order steps run in are thicker. A wired setting shows which step feeds it.
 5. Review the **Outputs** tab for expected fields. Test results show actual redacted values.
@@ -215,6 +217,22 @@ Compared with **AI translate**, this step can start from arbitrary text (not onl
 **AI translate** uses the workspace's default model unless you pick one under **Model**. The list shows the models of each provider you have saved a key for on the AI engine page. Workflows saved before this setting existed keep using the default. If you remove the key of the provider a step names, the step's settings say so, and its runs fail with that reason until you add the key back or pick another model.
 
 When a run retries the step, the same workflow step key reuses the first job it created instead of enqueueing duplicates. The step is safe inside **Retry** when duplicate jobs are acceptable or the retry body is idempotent.
+
+## Run an AI agent step
+
+**AI Agent** runs a short agent loop on a **Prompt** you wire or type, then passes the result to later steps as `text` and optional structured `json.*` outputs you declare on the **Outputs** tab.
+
+| Setting | Use it to |
+| --- | --- |
+| **Prompt** | The task for this run. Wire upstream fields into the text with `{{ nodes.<step id>.<field> }}` templates. |
+| **Instructions** | Extra rules for this step only (up to 20,000 characters). They sit below built-in agent guidance and any selected skills. |
+| **Skills** | Attach workspace automation skills whose tools the step can run: **Research the web**, **Review translation changes**, and **Summarise localisation changes**. Each skill requires its tools to be enabled; publish validation blocks a skill without them. |
+| **Tools** | Optional capabilities: **Web search**, **Fetch URL**, **Search glossary**, **Search guidelines**, and **Read GitHub repository** (read-only checkout; no writes, commits, or shell). |
+| **GitHub repository** and **Ref** | Required when **Read GitHub repository** or a repository skill is selected. Pick an enabled repository and branch or tag. |
+
+A run makes at most 24 model steps while tools are enabled. The step uses your workspace default translation model and counts toward AI usage like other agent runs. On the **Test** tab, mock outputs the same way as other steps that call out.
+
+Compared with single-shot **Summarize** or **HTTP Request** steps, **AI Agent** is for multi-step research: searching the web or glossary, reading a repository, and returning a cited answer. Use **Create translation job** or **AI translate** when you need a durable translation job instead.
 
 ## Follow up edits on a schedule
 

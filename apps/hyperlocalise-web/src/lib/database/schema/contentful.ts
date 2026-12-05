@@ -92,7 +92,6 @@ export const contentfulConnections = pgTable(
       table.spaceId,
       table.environmentId,
     ),
-    index("idx_contentful_connections_org").on(table.organizationId),
     index("idx_contentful_connections_project").on(table.projectId),
   ],
 );

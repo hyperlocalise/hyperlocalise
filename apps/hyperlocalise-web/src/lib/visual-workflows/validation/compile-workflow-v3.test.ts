@@ -417,6 +417,48 @@ describe("compileVisualWorkflowV3Definition", () => {
     });
   });
 
+  it("requires a repository for an AI agent that uses the GitHub repository tool", () => {
+    const workflow = definition([]);
+    workflow.nodes.push(
+      {
+        id: "agent",
+        type: "ai.agent",
+        config: {
+          ...createDefaultConfig("ai.agent"),
+          kind: "ai.agent",
+          prompt: "Summarise the repository",
+          tools: ["github_repository"],
+        },
+      } as VisualWorkflowV3Definition["nodes"][number],
+      {
+        id: "agent-with-repo",
+        type: "ai.agent",
+        config: {
+          ...createDefaultConfig("ai.agent"),
+          kind: "ai.agent",
+          prompt: "Summarise the repository",
+          tools: ["github_repository"],
+          githubInstallationRepositoryId: "repo-1",
+        },
+      } as VisualWorkflowV3Definition["nodes"][number],
+    );
+
+    const result = compileVisualWorkflowV3Definition(workflow);
+
+    expect(result.issues).toContainEqual({
+      code: "missing_required_input",
+      field: "githubInstallationRepositoryId",
+      nodeId: "agent",
+      reason: "required",
+    });
+    expect(result.issues).not.toContainEqual(
+      expect.objectContaining({
+        nodeId: "agent-with-repo",
+        field: "githubInstallationRepositoryId",
+      }),
+    );
+  });
+
   it("does not include data edges in the execution graph", () => {
     const result = compileVisualWorkflowV3Definition(
       definition([

@@ -385,3 +385,28 @@ func TestPublicTranslationsDownloadWithoutDatabase(t *testing.T) {
 	requirePublicAPIError(t, rec, http.StatusServiceUnavailable, "public_api_unavailable", "Public API is unavailable")
 	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 }
+
+func TestPublicTranslationsDownloadGrantLocales(t *testing.T) {
+	f := newPublicTranslationsFixture(t, "translator", nil)
+	theirs := f.scope.MustTeam(t, "theirs", "Theirs", "")
+	projectID := "project_granted_" + f.scope.Slug
+	f.scope.MustProject(t, projectID, projectID)
+	_, err := f.scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`, projectID, theirs)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, 'translator', '{fr}')`, f.scope.OrganizationID, projectID, f.scope.UserID)
+	require.NoError(t, err)
+	fileID := mustSourceFile(t, f.scope, projectID, "lang/en.json")
+	keyID := mustTranslationKey(t, f.scope, projectID, fileID, "greeting", "Hello", false)
+	mustTranslation(t, f.scope, projectID, keyID, "fr", "Bonjour", "approved")
+	mustTranslation(t, f.scope, projectID, keyID, "de", "Hallo", "approved")
+
+	rec := f.download(t, projectID, "lang/en.json", "fr")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "Bonjour")
+
+	rec = f.download(t, projectID, "lang/en.json", "de")
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	require.NotContains(t, rec.Body.String(), "Hallo")
+}
