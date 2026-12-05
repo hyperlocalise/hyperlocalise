@@ -238,6 +238,8 @@ export async function loadProjectOfficeTargetEntries(input: {
   sourcePath: string;
   targetLocale: string;
   excelImportSettings?: ExcelImportSettings;
+  /** Native version branch; Excel column mapping is per file, so this must match the import. */
+  branchName?: string | null;
 }): Promise<Result<Record<string, string>, ProjectOfficeEntriesError>> {
   const file = await loadStoredOfficeFile(input);
   if (isErr(file)) {
@@ -256,6 +258,7 @@ export async function loadProjectOfficeTargetEntries(input: {
           organizationId: input.organizationId,
           projectId: input.projectId,
           sourcePath: input.sourcePath,
+          branchName: input.branchName,
         })
       )?.importSettings.excel;
     const entries = await readWorkbookEntries(
