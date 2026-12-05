@@ -84,6 +84,8 @@ export type TranslationQaFindingLike = {
   key: string;
   targetLocale: string;
   sourcePath?: string | null;
+  /** Review state of the finding. Absent on responses from before it was returned. */
+  status?: "open" | "ignored" | "resolved";
 };
 
 export function mapQaFindingToFormatCheck(
@@ -114,6 +116,11 @@ export function formatChecksFromScanFindings(
 ): ContentEditorFormatCheck[] {
   return findings.flatMap((finding) => {
     const matchesSegment = finding.translationKeyId === segment.id || finding.key === segment.key;
+    // A reviewer ignored it, or a later scan closed it: it is no longer a live issue and
+    // must not block a save.
+    if (finding.status !== undefined && finding.status !== "open") {
+      return [];
+    }
     if (
       !matchesSegment ||
       finding.targetLocale !== segment.targetLocale ||
