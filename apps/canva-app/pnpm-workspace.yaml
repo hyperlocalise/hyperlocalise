@@ -2,6 +2,8 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
 overrides:
+  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w
+  "minimatch@>=7.0.0": "11.0.10"
   "undici@^7.0.0": "7.30.2"
   "undici@^8.0.0": "8.14.0"
   "js-yaml@^4.0.0": "4.3.2"
