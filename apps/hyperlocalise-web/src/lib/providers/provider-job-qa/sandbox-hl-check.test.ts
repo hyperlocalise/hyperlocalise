@@ -26,14 +26,14 @@ vi.mock("@/lib/env", () => ({
 
 const createTranslationSandboxMock = vi.fn();
 const prepareSandboxMock = vi.fn();
-const stopTranslationSandboxMock = vi.fn();
+const disposeTranslationSandboxMock = vi.fn();
 const runSandboxCommandMock = vi.fn();
 const writeFilesToSandboxMock = vi.fn();
 
 vi.mock("@/lib/translation/sandbox", () => ({
   createTranslationSandbox: (...args: unknown[]) => createTranslationSandboxMock(...args),
   prepareSandbox: (...args: unknown[]) => prepareSandboxMock(...args),
-  stopTranslationSandbox: (...args: unknown[]) => stopTranslationSandboxMock(...args),
+  disposeTranslationSandbox: (...args: unknown[]) => disposeTranslationSandboxMock(...args),
   runSandboxCommand: (...args: unknown[]) => runSandboxCommandMock(...args),
   writeFilesToSandbox: (...args: unknown[]) => writeFilesToSandboxMock(...args),
 }));
@@ -45,7 +45,7 @@ describe("runHlCheckOnProviderContentInSandbox", () => {
     vi.clearAllMocks();
     createTranslationSandboxMock.mockResolvedValue({ sandboxId: "sandbox_qa_1" });
     prepareSandboxMock.mockResolvedValue(undefined);
-    stopTranslationSandboxMock.mockResolvedValue(undefined);
+    disposeTranslationSandboxMock.mockResolvedValue(undefined);
     writeFilesToSandboxMock.mockResolvedValue(undefined);
     runSandboxCommandMock.mockImplementation(async (_sandboxId, command, args) => {
       if (command === "bash") {
@@ -83,7 +83,7 @@ describe("runHlCheckOnProviderContentInSandbox", () => {
     expect(prepareSandboxMock).toHaveBeenCalledWith("sandbox_qa_1");
     expect(writeFilesToSandboxMock).toHaveBeenCalled();
     expect(runSandboxCommandMock).toHaveBeenCalled();
-    expect(stopTranslationSandboxMock).toHaveBeenCalledWith("sandbox_qa_1");
+    expect(disposeTranslationSandboxMock).toHaveBeenCalledWith("sandbox_qa_1");
   });
 
   it("stops the sandbox when hl check fails", async () => {
@@ -103,7 +103,7 @@ describe("runHlCheckOnProviderContentInSandbox", () => {
       }),
     ).rejects.toThrow("hl check failed");
 
-    expect(stopTranslationSandboxMock).toHaveBeenCalledWith("sandbox_qa_1");
+    expect(disposeTranslationSandboxMock).toHaveBeenCalledWith("sandbox_qa_1");
   });
 
   it("stops the sandbox when the hl check report is invalid JSON", async () => {
@@ -128,6 +128,6 @@ describe("runHlCheckOnProviderContentInSandbox", () => {
       }),
     ).rejects.toThrow("hl check report is not valid JSON");
 
-    expect(stopTranslationSandboxMock).toHaveBeenCalledWith("sandbox_qa_1");
+    expect(disposeTranslationSandboxMock).toHaveBeenCalledWith("sandbox_qa_1");
   });
 });

@@ -73,7 +73,7 @@ async function defaultListSandboxes(params: {
 
 async function defaultDeleteSandbox(name: string, signal?: AbortSignal): Promise<void> {
   const sandbox = await Sandbox.get({ name, resume: false, signal });
-  await sandbox.delete({ signal });
+  await sandbox.delete({ deleteOrphanSnapshots: true, signal });
 }
 
 function isExpired(createdAtMs: number, nowMs: number, maxAgeMs: number) {

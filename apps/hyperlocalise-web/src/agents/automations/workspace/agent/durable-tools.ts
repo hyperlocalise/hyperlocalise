@@ -15,15 +15,15 @@ import { asSchema } from "ai";
 import type { AgentTodoItem } from "@/lib/agent-contracts/tool-context";
 import { REPOSITORY_AGENT_SANDBOX_TIMEOUT_MS } from "@/lib/agent-runtime/subagents/constants";
 import { getGithubRepositoryAutomationJobById } from "@/lib/agents/github/github-repository-automation-jobs";
-import { stopGithubRepositoryAutomationSandbox } from "@/lib/agents/github/github-repository-automation-sandbox";
+import { disposeGithubRepositoryAutomationSandbox } from "@/lib/agents/github/github-repository-automation-sandbox";
 import { getWorkspaceAutomationRunById } from "@/lib/agents/workspace-automations";
 import {
   beginAgentRuntimeUsage,
   completeAgentRuntimeUsage,
   extractAiSdkTokenUsage,
 } from "@/lib/billing/agent-runtime-usage";
-import { stopBitbucketRepositorySandbox } from "@/lib/bitbucket/bitbucket-repository-sandbox";
-import { stopGitlabRepositorySandbox } from "@/lib/gitlab/gitlab-repository-sandbox";
+import { disposeBitbucketRepositorySandbox } from "@/lib/bitbucket/bitbucket-repository-sandbox";
+import { disposeGitlabRepositorySandbox } from "@/lib/gitlab/gitlab-repository-sandbox";
 import { createLogger } from "@/lib/log";
 
 import { WORKSPACE_AUTOMATION_RUN_CANCELLED } from "./durable-tool-budget";
@@ -95,15 +95,18 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-async function stopRepositoryAgentSandbox(toolName: RepositoryAgentToolName, sandboxId: string) {
+async function disposeRepositoryAgentSandbox(toolName: RepositoryAgentToolName, sandboxId: string) {
   const stop =
     toolName === "use_gitlab_repository"
-      ? stopGitlabRepositorySandbox
+      ? disposeGitlabRepositorySandbox
       : toolName === "use_bitbucket_repository"
-        ? stopBitbucketRepositorySandbox
-        : stopGithubRepositoryAutomationSandbox;
+        ? disposeBitbucketRepositorySandbox
+        : disposeGithubRepositoryAutomationSandbox;
   await stop(sandboxId).catch((error: unknown) => {
-    logger.warn({ sandboxId, message: errorMessage(error, "stop_failed") }, "sandbox stop failed");
+    logger.warn(
+      { sandboxId, message: errorMessage(error, "dispose_failed") },
+      "sandbox dispose failed",
+    );
   });
 }
 
@@ -162,7 +165,7 @@ export async function startDurableRepositoryAgent(
     return { ok: true, start, toolSpecs, state: readWorkspaceOrchestratorToolState(session) };
   } catch (error) {
     if (start) {
-      await stopRepositoryAgentSandbox(input.toolName, start.sandboxId);
+      await disposeRepositoryAgentSandbox(input.toolName, start.sandboxId);
     }
     const message = errorMessage(error, `${input.toolName}_failed`);
     recordRepositoryAgentFailure({ session, message });
@@ -228,7 +231,7 @@ export async function executeDurableRepositoryAgentTool(input: {
 export async function finishDurableRepositoryAgent(
   input: DurableToolInput & { start: RepositoryAgentStart; text: string; usage: unknown },
 ): Promise<WorkspaceOrchestratorToolOutcome> {
-  await stopRepositoryAgentSandbox(input.start.toolName, input.start.sandboxId);
+  await disposeRepositoryAgentSandbox(input.start.toolName, input.start.sandboxId);
 
   await completeAgentRuntimeUsage({
     organizationId: input.organizationId,
@@ -260,7 +263,7 @@ export async function failDurableRepositoryAgent(
     cancelled?: boolean;
   },
 ): Promise<ToolFailure> {
-  await stopRepositoryAgentSandbox(input.toolName, input.sandboxId);
+  await disposeRepositoryAgentSandbox(input.toolName, input.sandboxId);
 
   const loaded = await loadWorkspaceOrchestratorToolSession(input);
   if (!loaded.ok) {

@@ -19,7 +19,7 @@ import { resolveWorkspaceAutomationModel } from "@/lib/agents/workspace-automati
 import { db, schema } from "@/lib/database/client";
 import {
   createGithubRepositoryAutomationSandbox,
-  stopGithubRepositoryAutomationSandbox,
+  disposeGithubRepositoryAutomationSandbox,
 } from "@/lib/agents/github/github-repository-automation-sandbox";
 
 import type { WorkspaceOrchestratorSession } from "../context";
@@ -157,7 +157,7 @@ export async function startGithubRepositoryAgent(
       },
     };
   } catch (error) {
-    await stopGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
+    await disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
     throw error;
   }
 }
@@ -181,7 +181,7 @@ export function createUseGithubRepositoryTool(session: WorkspaceOrchestratorSess
         throw error;
       } finally {
         if (start) {
-          await stopGithubRepositoryAutomationSandbox(start.sandboxId).catch(() => undefined);
+          await disposeGithubRepositoryAutomationSandbox(start.sandboxId).catch(() => undefined);
         }
       }
     },

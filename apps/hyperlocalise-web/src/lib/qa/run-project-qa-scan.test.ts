@@ -17,16 +17,20 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { validatePage, resolveWorkspaceKnowledgeFlag, internalCheck, scoreRun } = vi.hoisted(() => ({
-  validatePage: vi.fn(),
-  resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
-  internalCheck: vi.fn(),
-  scoreRun: vi.fn(),
-}));
+const { validatePage, releaseScanSandbox, resolveWorkspaceKnowledgeFlag, internalCheck, scoreRun } =
+  vi.hoisted(() => ({
+    releaseScanSandbox: vi.fn(async () => undefined),
+    validatePage: vi.fn(),
+    resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
+    internalCheck: vi.fn(),
+    scoreRun: vi.fn(),
+  }));
 
 vi.mock("./validate-page-in-sandbox", () => ({
   validateQaPageInSandbox: validatePage,
   QaCliUnavailableError: class QaCliUnavailableError extends Error {},
+  qaScanSandboxName: (runId: string) => `qa-scan-${runId}`,
+  releaseQaScanSandbox: releaseScanSandbox,
 }));
 
 vi.mock("@/lib/flags/workspace-flags", () => ({
@@ -92,6 +96,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  releaseScanSandbox.mockClear();
   resolveWorkspaceKnowledgeFlag.mockReset();
   resolveWorkspaceKnowledgeFlag.mockResolvedValue(true);
   internalCheck.mockReset();
@@ -1136,6 +1141,11 @@ describe("scanTranslationQaPage", () => {
     if (firstPage.done) {
       throw new Error("expected another page");
     }
+    // Every page of the scan shares one sandbox, kept until the last page.
+    expect(validatePage).toHaveBeenCalledWith(
+      expect.objectContaining({ sandboxName: `qa-scan-${claimed.runId}` }),
+    );
+    expect(releaseScanSandbox).not.toHaveBeenCalled();
 
     const firstPageFindings = await db
       .select({
@@ -1160,6 +1170,8 @@ describe("scanTranslationQaPage", () => {
       afterKeyId: firstPage.afterKeyId,
     });
     expect(secondPage).toEqual({ done: true });
+    expect(releaseScanSandbox).toHaveBeenCalledTimes(1);
+    expect(releaseScanSandbox).toHaveBeenCalledWith(claimed.runId, expect.anything());
 
     const allFindings = await db
       .select({ id: schema.translationQaFindings.id })

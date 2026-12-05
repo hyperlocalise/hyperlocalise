@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
   loadGitLabProjectContext: vi.fn(),
   getGitLabConnection: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   createGitlabRepositorySandbox: vi.fn(),
-  stopGitlabRepositorySandbox: vi.fn(),
+  disposeGitlabRepositorySandbox: vi.fn(),
   toolLoopGenerate: vi.fn(),
   withAgentRuntimeUsageMetering: vi.fn(),
   composeGitlabRepoInstructions: vi.fn((..._args: unknown[]) => "instructions"),
@@ -47,7 +47,8 @@ vi.mock("@/lib/gitlab/repository-context", () => ({
 vi.mock("@/lib/gitlab/gitlab-repository-sandbox", () => ({
   createGitlabRepositorySandbox: (...args: unknown[]) =>
     mocks.createGitlabRepositorySandbox(...args),
-  stopGitlabRepositorySandbox: (...args: unknown[]) => mocks.stopGitlabRepositorySandbox(...args),
+  disposeGitlabRepositorySandbox: (...args: unknown[]) =>
+    mocks.disposeGitlabRepositorySandbox(...args),
 }));
 
 vi.mock("ai", async (importOriginal) => {
@@ -168,7 +169,7 @@ describe("createUseGitlabRepositoryTool", () => {
     vi.clearAllMocks();
     mocks.loadGitLabProjectContext.mockResolvedValue(ok(gitlabContext));
     mocks.createGitlabRepositorySandbox.mockResolvedValue("sbx-gitlab-1");
-    mocks.stopGitlabRepositorySandbox.mockResolvedValue(undefined);
+    mocks.disposeGitlabRepositorySandbox.mockResolvedValue(undefined);
     mocks.toolLoopGenerate.mockResolvedValue({ text: "GitLab digest ready" });
     mocks.withAgentRuntimeUsageMetering.mockImplementation(
       async (input: { run: () => Promise<unknown> }) => input.run(),
@@ -235,7 +236,7 @@ describe("createUseGitlabRepositoryTool", () => {
     });
     expect(current.terminalStatus).toBe("succeeded");
     expect(current.stepResults.use_gitlab_repository).toEqual(payload);
-    expect(mocks.stopGitlabRepositorySandbox).toHaveBeenCalledWith("sbx-gitlab-1");
+    expect(mocks.disposeGitlabRepositorySandbox).toHaveBeenCalledWith("sbx-gitlab-1");
   });
 
   it("asks to reconnect when a person's GitLab.com sign-in is refused", async () => {
@@ -295,6 +296,6 @@ describe("createUseGitlabRepositoryTool", () => {
 
     expect(current.terminalStatus).toBe("failed");
     expect(current.terminalError).toBe("agent_timeout");
-    expect(mocks.stopGitlabRepositorySandbox).toHaveBeenCalledWith("sbx-gitlab-1");
+    expect(mocks.disposeGitlabRepositorySandbox).toHaveBeenCalledWith("sbx-gitlab-1");
   });
 });

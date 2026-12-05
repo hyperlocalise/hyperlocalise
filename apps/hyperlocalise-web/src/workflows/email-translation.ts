@@ -38,12 +38,13 @@ async function createTranslationSandbox(): Promise<{ sandboxId: string }> {
   return { sandboxId: sandbox.name };
 }
 
+// Keeps its step name for workflows already running; it deletes the sandbox, which saves no
+// snapshot, where stopping a persistent sandbox would save one nothing restores.
 async function stopTranslationSandbox(sandboxId: string): Promise<void> {
   "use step";
 
-  const { Sandbox } = await import("@vercel/sandbox");
-  const sandbox = await Sandbox.get({ name: sandboxId });
-  await sandbox.stop();
+  const { disposeVercelSandbox } = await import("@/lib/vercel-sandbox-config");
+  await disposeVercelSandbox(sandboxId);
 }
 
 async function runSandboxCommand(

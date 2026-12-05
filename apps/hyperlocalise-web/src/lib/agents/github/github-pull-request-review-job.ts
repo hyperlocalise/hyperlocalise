@@ -21,7 +21,7 @@ import {
 import {
   createGithubRepositoryAutomationSandbox,
   runGitDiffInSandbox,
-  stopGithubRepositoryAutomationSandbox,
+  disposeGithubRepositoryAutomationSandbox,
 } from "@/lib/agents/github/github-repository-automation-sandbox";
 import { upsertWorkspaceAutomationPullRequestComment } from "@/lib/agents/github/upsert-workspace-automation-pull-request-comment";
 import { createLogger } from "@/lib/log";
@@ -107,7 +107,7 @@ export async function runGithubPullRequestReviewJob(
     return { ok: true, summary };
   } finally {
     try {
-      await stopGithubRepositoryAutomationSandbox(sandboxId);
+      await disposeGithubRepositoryAutomationSandbox(sandboxId);
     } catch {
       // Best-effort cleanup.
     }

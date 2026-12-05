@@ -28,7 +28,7 @@ vi.mock("@/lib/translation/sandbox", () => ({
 
 vi.mock("@/lib/agent-runtime/workspaces/vercel-sandbox-runtime", () => ({
   createVercelSandboxWorkspace: vi.fn(),
-  stopWorkspace: vi.fn(),
+  disposeWorkspace: vi.fn(),
 }));
 
 import {

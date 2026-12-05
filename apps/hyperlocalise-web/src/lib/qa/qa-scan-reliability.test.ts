@@ -17,18 +17,27 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { validatePage, validateSegment, scoreRun, internalCheck, resolveWorkspaceKnowledgeFlag } =
-  vi.hoisted(() => ({
-    validatePage: vi.fn(),
-    validateSegment: vi.fn(),
-    scoreRun: vi.fn(),
-    internalCheck: vi.fn(),
-    resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
-  }));
+const {
+  validatePage,
+  releaseScanSandbox,
+  validateSegment,
+  scoreRun,
+  internalCheck,
+  resolveWorkspaceKnowledgeFlag,
+} = vi.hoisted(() => ({
+  validatePage: vi.fn(),
+  releaseScanSandbox: vi.fn(async () => undefined),
+  validateSegment: vi.fn(),
+  scoreRun: vi.fn(),
+  internalCheck: vi.fn(),
+  resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
+}));
 
 vi.mock("./validate-page-in-sandbox", () => ({
   validateQaPageInSandbox: validatePage,
   QaCliUnavailableError: class QaCliUnavailableError extends Error {},
+  qaScanSandboxName: (runId: string) => `qa-scan-${runId}`,
+  releaseQaScanSandbox: releaseScanSandbox,
 }));
 
 vi.mock("@/lib/flags/workspace-flags", () => ({

@@ -285,9 +285,9 @@ function resolveSnapshotExpirationMs(value: number | undefined): number {
   return value != null && value > 0 ? value : sandboxSnapshotExpirationMs;
 }
 
-export async function createConfiguredVercelSandbox(
-  options: ConfiguredVercelSandboxCreateOptions = {},
-): Promise<Sandbox> {
+async function buildConfiguredCreateOptions(
+  options: ConfiguredVercelSandboxCreateOptions,
+): Promise<VercelSandboxCreateOptions> {
   const { imageScope = "default", ...sandboxCreateOptions } = options;
   const callerChoosesImageOrRuntime =
     "runtime" in sandboxCreateOptions ||
@@ -300,24 +300,37 @@ export async function createConfiguredVercelSandbox(
     vcrSandboxImage.length > 0 &&
     (await isHyperlocaliseSandboxVcrImageEnabledForScope(imageScope));
   const shouldUseDefaultImage = !callerChoosesImageOrRuntime && !shouldUseVcrImage;
+  const imageOptions = {
+    ...sandboxCreateOptions,
+    ...(shouldUseVcrImage ? { image: vcrSandboxImage } : {}),
+    ...(shouldUseDefaultImage ? { image: defaultVercelSandboxImage } : {}),
+  };
+  // A sandbox that does not keep its filesystem makes no snapshots to bound.
+  if (sandboxCreateOptions.persistent === false) {
+    const {
+      snapshotExpiration: _snapshotExpiration,
+      keepLastSnapshots: _keepLastSnapshots,
+      ...rest
+    } = imageOptions;
+    return rest as VercelSandboxCreateOptions;
+  }
   const snapshotExpiration = resolveSnapshotExpirationMs(sandboxCreateOptions.snapshotExpiration);
   const keepLastSnapshots = sandboxCreateOptions.keepLastSnapshots ?? {
     count: sandboxSnapshotRetentionCount,
     deleteEvicted: true,
   };
-  const createOptions = {
-    ...sandboxCreateOptions,
-    ...(shouldUseVcrImage ? { image: vcrSandboxImage } : {}),
-    ...(shouldUseDefaultImage ? { image: defaultVercelSandboxImage } : {}),
+  return {
+    ...imageOptions,
     snapshotExpiration,
     keepLastSnapshots: {
       ...keepLastSnapshots,
       expiration: resolveSnapshotExpirationMs(keepLastSnapshots.expiration ?? snapshotExpiration),
     },
   } as VercelSandboxCreateOptions;
+}
 
-  const sandbox = await Sandbox.create(createOptions);
-
+/** Installs the CLI tools every sandbox needs. Skips what the image already has. */
+export async function installRequiredSandboxTools(sandbox: Sandbox): Promise<void> {
   const installResult = await sandbox.runCommand({
     cmd: "sh",
     args: ["-c", installRequiredSandboxToolsCommand],
@@ -326,6 +339,55 @@ export async function createConfiguredVercelSandbox(
   if (installResult.exitCode !== 0) {
     throw new Error(`sandbox tool installation failed: ${await installResult.output("both")}`);
   }
+}
 
+export async function createConfiguredVercelSandbox(
+  options: ConfiguredVercelSandboxCreateOptions = {},
+): Promise<Sandbox> {
+  const sandbox = await Sandbox.create(await buildConfiguredCreateOptions(options));
+  await installRequiredSandboxTools(sandbox);
   return sandbox;
+}
+
+/**
+ * Returns the running sandbox with this name, starting one when there is none, so a job that
+ * spans many steps shares one sandbox instead of creating one per step. The sandbox does not
+ * keep its filesystem: a session that ended is started again from the image, tools reinstalled,
+ * and stopping it saves no snapshot. Each reuse pushes the session's timeout out by `timeout`.
+ */
+export async function getOrCreateEphemeralVercelSandbox(
+  options: ConfiguredVercelSandboxCreateOptions & { name: string; timeout: number },
+): Promise<{ sandbox: Sandbox; created: boolean }> {
+  let created = false;
+  const sandbox = await Sandbox.getOrCreate({
+    ...(await buildConfiguredCreateOptions({ ...options, persistent: false })),
+    onCreate: async (fresh) => {
+      created = true;
+      await installRequiredSandboxTools(fresh);
+    },
+  });
+  if (created) {
+    return { sandbox, created };
+  }
+  if (sandbox.status === "running") {
+    // Best effort: past the plan's maximum the session ends and the next call starts a new one.
+    await sandbox.extendTimeout(options.timeout).catch(() => undefined);
+    return { sandbox, created };
+  }
+  const resumed = await Sandbox.get({ name: options.name, resume: true });
+  await installRequiredSandboxTools(resumed);
+  return { sandbox: resumed, created };
+}
+
+/**
+ * Ends a sandbox for good: deletes it and the snapshots no other sandbox uses. Use this instead
+ * of `stop()` when a job is done with its sandbox, because stopping a persistent sandbox saves a
+ * snapshot that nothing will restore.
+ */
+export async function disposeVercelSandbox(
+  name: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<void> {
+  const sandbox = await Sandbox.get({ name, resume: false, signal: options.signal });
+  await sandbox.delete({ deleteOrphanSnapshots: true, signal: options.signal });
 }

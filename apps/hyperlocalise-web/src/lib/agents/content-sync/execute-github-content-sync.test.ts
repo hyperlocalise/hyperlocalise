@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   selectWhere: vi.fn(),
   resolveDefaultBranchHeadSha: vi.fn(),
   createGithubRepositoryAutomationSandbox: vi.fn(),
-  stopGithubRepositoryAutomationSandbox: vi.fn(),
+  disposeGithubRepositoryAutomationSandbox: vi.fn(),
   runSandboxCommand: vi.fn(),
   uploadRepositorySourceFilesFromSandbox: vi.fn(),
   canPushToGitHubRepository: vi.fn(),
@@ -67,8 +67,8 @@ vi.mock("@/lib/agents/github/github-repository-automation-sandbox", () => ({
   createGithubRepositoryAutomationSandbox: (...args: unknown[]) =>
     mocks.createGithubRepositoryAutomationSandbox(...args),
   resolveDefaultBranchHeadSha: (...args: unknown[]) => mocks.resolveDefaultBranchHeadSha(...args),
-  stopGithubRepositoryAutomationSandbox: (...args: unknown[]) =>
-    mocks.stopGithubRepositoryAutomationSandbox(...args),
+  disposeGithubRepositoryAutomationSandbox: (...args: unknown[]) =>
+    mocks.disposeGithubRepositoryAutomationSandbox(...args),
 }));
 
 vi.mock("@/lib/translation/sandbox", () => ({
@@ -202,7 +202,7 @@ describe("executeGithubContentSync", () => {
     mocks.selectWhere.mockReset();
     mocks.resolveDefaultBranchHeadSha.mockResolvedValue({ sha: "abc123", branch: "main" });
     mocks.createGithubRepositoryAutomationSandbox.mockResolvedValue("sbx-1");
-    mocks.stopGithubRepositoryAutomationSandbox.mockResolvedValue(undefined);
+    mocks.disposeGithubRepositoryAutomationSandbox.mockResolvedValue(undefined);
     mocks.canPushToGitHubRepository.mockResolvedValue({ canPush: false });
     mocks.selectWhere.mockResolvedValue([]);
     mocks.loadProjectHtmlTranslationDownload.mockResolvedValue({ ok: true, value: null });
@@ -221,7 +221,7 @@ describe("executeGithubContentSync", () => {
       });
     }
     expect(mocks.createGithubRepositoryAutomationSandbox).not.toHaveBeenCalled();
-    expect(mocks.stopGithubRepositoryAutomationSandbox).not.toHaveBeenCalled();
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).not.toHaveBeenCalled();
   });
 
   it("returns content_sync_connection_required when the repository is disabled", async () => {
@@ -279,7 +279,7 @@ describe("executeGithubContentSync", () => {
         message: expect.stringContaining("Could not list files"),
       });
     }
-    expect(mocks.stopGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
   });
 
   it("returns content_sync_folder_invalid when the provider folder is missing", async () => {
@@ -304,7 +304,7 @@ describe("executeGithubContentSync", () => {
       ["ls-files", "--error-unmatch", "--", "locales"],
       { output: "stdout" },
     );
-    expect(mocks.stopGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
   });
 
   it("returns content_sync_pull_failed when some source uploads fail", async () => {
@@ -327,7 +327,7 @@ describe("executeGithubContentSync", () => {
         message: expect.stringContaining("failed to import"),
       });
     }
-    expect(mocks.stopGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
   });
 
   it("stops the sandbox after a successful pull with push soft-skipped", async () => {
@@ -351,7 +351,7 @@ describe("executeGithubContentSync", () => {
       });
     }
     expect(mocks.canPushToGitHubRepository).toHaveBeenCalled();
-    expect(mocks.stopGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
   });
 
   it("soft-no-ops push when githubInstallationId is not a finite number", async () => {
@@ -366,7 +366,7 @@ describe("executeGithubContentSync", () => {
     expect(mocks.canPushToGitHubRepository).not.toHaveBeenCalled();
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
     expect(mocks.commitPushAndCreatePullTranslationsPullRequest).not.toHaveBeenCalled();
-    expect(mocks.stopGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
   });
 
   it("soft-no-ops push when the project has no target locales", async () => {
@@ -378,7 +378,7 @@ describe("executeGithubContentSync", () => {
     }
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
     expect(mocks.commitPushAndCreatePullTranslationsPullRequest).not.toHaveBeenCalled();
-    expect(mocks.stopGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
   });
 
   it("soft-no-ops push when no translation candidates are ready", async () => {
@@ -424,7 +424,7 @@ describe("executeGithubContentSync", () => {
         branchName: "content-sync/run-1",
       }),
     );
-    expect(mocks.stopGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
+    expect(mocks.disposeGithubRepositoryAutomationSandbox).toHaveBeenCalledWith("sbx-1");
   });
 
   it("reports nothing sent when the open pull request already had the files", async () => {

@@ -43,7 +43,7 @@ import { resolveGithubRepositoryAutomationProjectId } from "./github-repository-
 import { getGithubRepositoryAutomationSettings } from "./github-repository-automation-settings-store";
 import {
   createGithubRepositoryAutomationSandbox,
-  stopGithubRepositoryAutomationSandbox,
+  disposeGithubRepositoryAutomationSandbox,
 } from "./github-repository-automation-sandbox";
 
 import type { GithubRepositoryAutomationPullTranslationsSummary } from "./github-repository-automation-pull-translations.types";
@@ -332,7 +332,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
     );
   } finally {
     if (sandboxId) {
-      await stopGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
+      await disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
     }
   }
 }

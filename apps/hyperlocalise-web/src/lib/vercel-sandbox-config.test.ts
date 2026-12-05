@@ -17,6 +17,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const sandboxMocks = vi.hoisted(() => ({
   create: vi.fn(),
+  get: vi.fn(),
+  getOrCreate: vi.fn(),
   runCommand: vi.fn(),
 }));
 
@@ -30,6 +32,8 @@ const envMock = vi.hoisted(() => ({
 vi.mock("@vercel/sandbox", () => ({
   Sandbox: {
     create: sandboxMocks.create,
+    get: sandboxMocks.get,
+    getOrCreate: sandboxMocks.getOrCreate,
   },
 }));
 
@@ -51,6 +55,8 @@ import {
   sandboxPlaywrightVersion,
   sandboxRipgrepReleaseVersion,
   sandboxSnapshotExpirationMs,
+  disposeVercelSandbox,
+  getOrCreateEphemeralVercelSandbox,
   sandboxSnapshotRetentionCount,
 } from "@/lib/vercel-sandbox-config";
 import { sandboxHyperlocaliseReleaseVersion } from "@/lib/translation/sandbox-cli-version";
@@ -233,6 +239,93 @@ describe("createConfiguredVercelSandbox", () => {
         keepLastSnapshots: { count: 1, expiration: sandboxSnapshotExpirationMs },
       }),
     );
+  });
+
+  it("sends no snapshot settings for a sandbox that keeps no filesystem", async () => {
+    await createConfiguredVercelSandbox({ persistent: false });
+
+    const options = sandboxMocks.create.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(options).toMatchObject({ persistent: false });
+    expect(options).not.toHaveProperty("snapshotExpiration");
+    expect(options).not.toHaveProperty("keepLastSnapshots");
+  });
+
+  it("starts a named ephemeral sandbox once and installs its tools", async () => {
+    sandboxMocks.getOrCreate.mockImplementation(
+      async (params: { onCreate: (sandbox: unknown) => Promise<void> }) => {
+        const sandbox = {
+          name: "qa-scan-run_1",
+          status: "running",
+          runCommand: sandboxMocks.runCommand,
+        };
+        await params.onCreate(sandbox);
+        return sandbox;
+      },
+    );
+
+    const result = await getOrCreateEphemeralVercelSandbox({
+      name: "qa-scan-run_1",
+      timeout: 600_000,
+      imageScope: "qa",
+    });
+
+    expect(result.created).toBe(true);
+    const options = sandboxMocks.getOrCreate.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(options).toMatchObject({ name: "qa-scan-run_1", persistent: false, timeout: 600_000 });
+    expect(options).not.toHaveProperty("keepLastSnapshots");
+    expect(sandboxMocks.runCommand).toHaveBeenCalledOnce();
+  });
+
+  it("reuses a running ephemeral sandbox and extends its timeout", async () => {
+    const extendTimeout = vi.fn(async () => undefined);
+    sandboxMocks.getOrCreate.mockResolvedValue({
+      name: "qa-scan-run_1",
+      status: "running",
+      extendTimeout,
+    });
+
+    const result = await getOrCreateEphemeralVercelSandbox({
+      name: "qa-scan-run_1",
+      timeout: 600_000,
+    });
+
+    expect(result.created).toBe(false);
+    expect(extendTimeout).toHaveBeenCalledWith(600_000);
+    expect(sandboxMocks.get).not.toHaveBeenCalled();
+    expect(sandboxMocks.runCommand).not.toHaveBeenCalled();
+  });
+
+  it("starts a new session for an ephemeral sandbox whose session ended", async () => {
+    sandboxMocks.getOrCreate.mockResolvedValue({ name: "qa-scan-run_1", status: "stopped" });
+    const resumed = {
+      name: "qa-scan-run_1",
+      status: "running",
+      runCommand: sandboxMocks.runCommand,
+    };
+    sandboxMocks.get.mockResolvedValue(resumed);
+
+    const result = await getOrCreateEphemeralVercelSandbox({
+      name: "qa-scan-run_1",
+      timeout: 600_000,
+    });
+
+    expect(sandboxMocks.get).toHaveBeenCalledWith({ name: "qa-scan-run_1", resume: true });
+    expect(result.sandbox).toBe(resumed);
+    expect(sandboxMocks.runCommand).toHaveBeenCalledOnce();
+  });
+
+  it("disposes a sandbox by deleting it with its orphan snapshots", async () => {
+    const deleteSandbox = vi.fn(async () => undefined);
+    sandboxMocks.get.mockResolvedValue({ delete: deleteSandbox });
+
+    await disposeVercelSandbox("sandbox_123");
+
+    expect(sandboxMocks.get).toHaveBeenCalledWith({
+      name: "sandbox_123",
+      resume: false,
+      signal: undefined,
+    });
+    expect(deleteSandbox).toHaveBeenCalledWith({ deleteOrphanSnapshots: true, signal: undefined });
   });
 
   it("keeps a caller-supplied positive snapshot expiration", async () => {

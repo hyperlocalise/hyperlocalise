@@ -31,7 +31,7 @@ const reuseFileTranslationMemoryEntriesMock = vi.fn();
 
 const createTranslationSandboxMock = vi.fn();
 const prepareSandboxMock = vi.fn();
-const stopTranslationSandboxMock = vi.fn();
+const disposeTranslationSandboxMock = vi.fn();
 const downloadAttachmentMock = vi.fn();
 const downloadCrowdinSourceInSandboxMock = vi.fn();
 const downloadCrowdinTranslationsInSandboxMock = vi.fn();
@@ -119,7 +119,7 @@ vi.mock("@/lib/translation/sandbox", async () => {
   return {
     createTranslationSandbox: (...args: unknown[]) => createTranslationSandboxMock(...args),
     prepareSandbox: (...args: unknown[]) => prepareSandboxMock(...args),
-    stopTranslationSandbox: (...args: unknown[]) => stopTranslationSandboxMock(...args),
+    disposeTranslationSandbox: (...args: unknown[]) => disposeTranslationSandboxMock(...args),
     downloadAttachment: (...args: unknown[]) => downloadAttachmentMock(...args),
     downloadCrowdinSourceInSandbox: (...args: unknown[]) =>
       downloadCrowdinSourceInSandboxMock(...args),
@@ -352,7 +352,7 @@ describe("translateProviderJobFiles", () => {
     reuseFileTranslationMemoryEntriesMock.mockResolvedValue({ prefilled: {}, matchesByKey: {} });
     createTranslationSandboxMock.mockResolvedValue({ sandboxId: "sandbox_shared" });
     prepareSandboxMock.mockResolvedValue(undefined);
-    stopTranslationSandboxMock.mockResolvedValue(undefined);
+    disposeTranslationSandboxMock.mockResolvedValue(undefined);
     downloadAttachmentMock.mockResolvedValue(undefined);
     downloadCrowdinSourceInSandboxMock.mockResolvedValue({ ok: true });
     downloadCrowdinTranslationsInSandboxMock.mockResolvedValue({ ok: false });
@@ -443,7 +443,7 @@ describe("translateProviderJobFiles", () => {
       changedItems: [],
     });
     expect(createTranslationSandboxMock).not.toHaveBeenCalled();
-    expect(stopTranslationSandboxMock).not.toHaveBeenCalled();
+    expect(disposeTranslationSandboxMock).not.toHaveBeenCalled();
   });
 
   it("runs one multi-file hl config for multiple pending files", async () => {
@@ -488,7 +488,7 @@ describe("translateProviderJobFiles", () => {
 
     expect(createTranslationSandboxMock).toHaveBeenCalledTimes(1);
     expect(prepareSandboxMock).toHaveBeenCalledTimes(1);
-    expect(stopTranslationSandboxMock).toHaveBeenCalledTimes(1);
+    expect(disposeTranslationSandboxMock).toHaveBeenCalledTimes(1);
     expect(buildMultiFileMultiLocaleTempConfigMock).toHaveBeenCalledTimes(1);
     expect(buildMultiFileMultiLocaleTempConfigMock).toHaveBeenCalledWith(
       [
@@ -790,7 +790,7 @@ describe("translateProviderJobFiles", () => {
       changedItems: [],
     });
     expect(createTranslationSandboxMock).not.toHaveBeenCalled();
-    expect(stopTranslationSandboxMock).not.toHaveBeenCalled();
+    expect(disposeTranslationSandboxMock).not.toHaveBeenCalled();
   });
 
   it("stops the sandbox and proposes nothing when a failed batch flushes no outputs", async () => {
@@ -833,7 +833,7 @@ describe("translateProviderJobFiles", () => {
     });
 
     expect(createTranslationSandboxMock).toHaveBeenCalledTimes(1);
-    expect(stopTranslationSandboxMock).toHaveBeenCalledTimes(1);
+    expect(disposeTranslationSandboxMock).toHaveBeenCalledTimes(1);
     expect(result.changedItems).toEqual([]);
     expect(result.warnings).toEqual(
       expect.arrayContaining([
@@ -1160,7 +1160,7 @@ describe("translateProviderJobFiles", () => {
     });
 
     expect(createTranslationSandboxMock).toHaveBeenCalledTimes(1);
-    expect(stopTranslationSandboxMock).toHaveBeenCalledTimes(1);
+    expect(disposeTranslationSandboxMock).toHaveBeenCalledTimes(1);
     expect(buildMultiFileMultiLocaleTempConfigMock).toHaveBeenCalledWith(
       [
         {
