@@ -38,6 +38,8 @@ export async function extractOfficeTranslationImportEntriesStep(input: {
   storedFileId: string;
   sourcePath: string;
   targetLocale: string;
+  /** Native version branch; Excel import settings are looked up on this file. */
+  branchName?: string | null;
 }): Promise<Record<string, string>> {
   "use step";
   const { loadProjectOfficeTargetEntries } =

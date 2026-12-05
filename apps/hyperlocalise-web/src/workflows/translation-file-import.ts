@@ -118,6 +118,7 @@ async function extractAndImport(event: TranslationFileImportEventData) {
       storedFileId: event.storedFileId,
       sourcePath: event.sourcePath,
       targetLocale: event.targetLocale,
+      ...(event.branchName ? { branchName: event.branchName } : {}),
     });
     return importAndRecord(event, entries);
   }
