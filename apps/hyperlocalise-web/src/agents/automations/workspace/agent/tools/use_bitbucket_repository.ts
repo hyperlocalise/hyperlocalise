@@ -17,7 +17,7 @@ import { composeBitbucketRepoInstructions } from "@/agents/automations/workspace
 import { resolveWorkspaceAutomationModel } from "@/lib/agents/workspace-automation-types";
 import {
   createBitbucketRepositorySandbox,
-  stopBitbucketRepositorySandbox,
+  disposeBitbucketRepositorySandbox,
 } from "@/lib/bitbucket/bitbucket-repository-sandbox";
 import { loadBitbucketRepositoryContext } from "@/lib/bitbucket/repository-context";
 import { isErr } from "@/lib/primitives/result/results";
@@ -143,7 +143,7 @@ export async function startBitbucketRepositoryAgent(
       },
     };
   } catch (error) {
-    await stopBitbucketRepositorySandbox(sandboxId).catch(() => undefined);
+    await disposeBitbucketRepositorySandbox(sandboxId).catch(() => undefined);
     throw error;
   }
 }
@@ -167,7 +167,7 @@ export function createUseBitbucketRepositoryTool(session: WorkspaceOrchestratorS
         throw error;
       } finally {
         if (start) {
-          await stopBitbucketRepositorySandbox(start.sandboxId).catch(() => undefined);
+          await disposeBitbucketRepositorySandbox(start.sandboxId).catch(() => undefined);
         }
       }
     },

@@ -13,7 +13,7 @@
 import type { RepositoryAgentGitLabContext } from "@/lib/agent-contracts/gitlab-repository-task";
 import {
   createVercelSandboxWorkspace,
-  stopWorkspace,
+  disposeWorkspace,
 } from "@/lib/agent-runtime/workspaces/vercel-sandbox-runtime";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
@@ -81,6 +81,7 @@ export async function createGitlabRepositorySandbox(input: {
   }
 }
 
-export async function stopGitlabRepositorySandbox(sandboxId: string): Promise<void> {
-  await stopWorkspace(sandboxId);
+/** Deletes the sandbox and its snapshots once the job is done with it. */
+export async function disposeGitlabRepositorySandbox(sandboxId: string): Promise<void> {
+  await disposeWorkspace(sandboxId);
 }

@@ -17,7 +17,7 @@ import { composeGitlabRepoInstructions } from "@/agents/automations/workspace/ag
 import { resolveWorkspaceAutomationModel } from "@/lib/agents/workspace-automation-types";
 import {
   createGitlabRepositorySandbox,
-  stopGitlabRepositorySandbox,
+  disposeGitlabRepositorySandbox,
 } from "@/lib/gitlab/gitlab-repository-sandbox";
 import { getGitLabConnection } from "@/lib/gitlab/connections";
 import { loadGitLabProjectContext } from "@/lib/gitlab/repository-context";
@@ -141,7 +141,7 @@ export async function startGitlabRepositoryAgent(
       },
     };
   } catch (error) {
-    await stopGitlabRepositorySandbox(sandboxId).catch(() => undefined);
+    await disposeGitlabRepositorySandbox(sandboxId).catch(() => undefined);
     throw error;
   }
 }
@@ -165,7 +165,7 @@ export function createUseGitlabRepositoryTool(session: WorkspaceOrchestratorSess
         throw error;
       } finally {
         if (start) {
-          await stopGitlabRepositorySandbox(start.sandboxId).catch(() => undefined);
+          await disposeGitlabRepositorySandbox(start.sandboxId).catch(() => undefined);
         }
       }
     },

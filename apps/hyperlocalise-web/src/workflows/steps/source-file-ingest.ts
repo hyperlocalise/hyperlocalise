@@ -229,8 +229,8 @@ export async function getProjectSourceLocaleStep(input: {
 
 export async function stopSourceIngestSandboxStep(sandboxId: string) {
   "use step";
-  const { stopTranslationSandbox } = await import("@/lib/translation/sandbox");
-  return stopTranslationSandbox(sandboxId);
+  const { disposeTranslationSandbox } = await import("@/lib/translation/sandbox");
+  return disposeTranslationSandbox(sandboxId);
 }
 
 export async function reconcileSourceFileTranslationKeysStep(input: {

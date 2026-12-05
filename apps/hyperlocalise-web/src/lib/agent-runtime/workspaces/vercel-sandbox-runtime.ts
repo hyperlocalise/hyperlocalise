@@ -14,6 +14,8 @@ import { Sandbox } from "@vercel/sandbox";
 
 import {
   createConfiguredVercelSandbox,
+  disposeVercelSandbox,
+  getOrCreateEphemeralVercelSandbox,
   type VercelSandboxImageScope,
 } from "@/lib/vercel-sandbox-config";
 
@@ -391,25 +393,41 @@ export class VercelSandboxRuntime implements WorkspaceRuntime {
   }
 }
 
-type QaSandboxSnapshotOptions = {
-  keepLastSnapshots?: { count: number; deleteEvicted?: boolean };
-  snapshotExpiration?: number;
-};
-
 export async function createVercelSandboxWorkspace(input: {
   source?: GitWorkspaceSource;
   timeoutMs?: number;
-  sandboxOptions?: QaSandboxSnapshotOptions;
   imageScope?: VercelSandboxImageScope;
 }): Promise<WorkspaceRuntime> {
   const sandbox = await createConfiguredVercelSandbox({
     ...(input.source ? { source: input.source } : {}),
     timeout: input.timeoutMs ?? defaultSandboxTimeoutMs,
     imageScope: input.imageScope,
-    ...input.sandboxOptions,
   });
 
   return new VercelSandboxRuntime(sandbox.name);
+}
+
+/**
+ * The running workspace with this name, started when there is none. Steps of one job share it
+ * instead of creating a sandbox each. It keeps no filesystem between sessions and saves no
+ * snapshots; end it with {@link disposeWorkspace}.
+ */
+export async function getOrCreateEphemeralVercelSandboxWorkspace(input: {
+  name: string;
+  timeoutMs?: number;
+  imageScope?: VercelSandboxImageScope;
+}): Promise<WorkspaceRuntime> {
+  const { sandbox } = await getOrCreateEphemeralVercelSandbox({
+    name: input.name,
+    timeout: input.timeoutMs ?? defaultSandboxTimeoutMs,
+    imageScope: input.imageScope,
+  });
+  return new VercelSandboxRuntime(sandbox.name);
+}
+
+/** Deletes a workspace's sandbox and its snapshots. */
+export async function disposeWorkspace(workspaceId: string): Promise<void> {
+  await disposeVercelSandbox(workspaceId);
 }
 
 export function getVercelSandboxWorkspace(sandboxId: string): WorkspaceRuntime {

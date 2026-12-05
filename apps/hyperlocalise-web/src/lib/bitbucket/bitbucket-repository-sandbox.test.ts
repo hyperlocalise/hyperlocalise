@@ -19,7 +19,7 @@ const { createVercelSandboxWorkspaceMock, loadBitbucketAccessMock } = vi.hoisted
 
 vi.mock("@/lib/agent-runtime/workspaces/vercel-sandbox-runtime", () => ({
   createVercelSandboxWorkspace: createVercelSandboxWorkspaceMock,
-  stopWorkspace: vi.fn(),
+  disposeWorkspace: vi.fn(),
 }));
 
 vi.mock("./pipes", () => ({

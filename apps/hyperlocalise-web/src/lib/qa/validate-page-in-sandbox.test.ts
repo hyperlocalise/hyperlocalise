@@ -12,16 +12,21 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { createWorkspace } = vi.hoisted(() => ({ createWorkspace: vi.fn() }));
+const { createWorkspace, disposeWorkspace } = vi.hoisted(() => ({
+  createWorkspace: vi.fn(),
+  disposeWorkspace: vi.fn(),
+}));
 
 vi.mock("@/lib/agent-runtime/workspaces/vercel-sandbox-runtime", () => ({
-  createVercelSandboxWorkspace: createWorkspace,
+  getOrCreateEphemeralVercelSandboxWorkspace: createWorkspace,
+  disposeWorkspace,
 }));
 
 import { DEFAULT_QA_POLICY } from "./qa-policy";
 import {
   QaCliUnavailableError,
-  QaSandboxStopError,
+  qaScanSandboxName,
+  releaseQaScanSandbox,
   validateQaPageInSandbox,
 } from "./validate-page-in-sandbox";
 
@@ -34,6 +39,7 @@ describe("validateQaPageInSandbox", () => {
     policy: DEFAULT_QA_POLICY,
     glossaryTerms: [],
     acceptedWordsByLocale: {},
+    sandboxName: qaScanSandboxName("run_1"),
     segments: [
       {
         id: "0",
@@ -59,12 +65,12 @@ describe("validateQaPageInSandbox", () => {
     readFile.mockResolvedValue(JSON.stringify({ results: [{ id: "0", checks: [] }] }));
   });
 
-  it("writes the captured policy and segments, then stops the sandbox", async () => {
+  it("writes the captured policy and segments, then keeps the sandbox for the next page", async () => {
     await expect(validateQaPageInSandbox(input)).resolves.toEqual([{ id: "0", checks: [] }]);
     expect(createWorkspace).toHaveBeenCalledWith({
+      name: "qa-scan-run_1",
       timeoutMs: 10 * 60 * 1000,
       imageScope: "qa",
-      sandboxOptions: { snapshotExpiration: 0, keepLastSnapshots: { count: 1 } },
     });
     expect(runCommand).toHaveBeenCalledWith("bash", [
       "-lc",
@@ -79,7 +85,8 @@ describe("validateQaPageInSandbox", () => {
       expect.stringContaining('"sourceText":"Hello"'),
     );
     expect(runCommand).toHaveBeenCalledWith("bash", ["-lc", "rm -rf .hyperlocalise-qa"]);
-    expect(stop).toHaveBeenCalledOnce();
+    expect(stop).not.toHaveBeenCalled();
+    expect(disposeWorkspace).not.toHaveBeenCalled();
   });
 
   it("sends guideline severity as a warning so an older CLI accepts the policy", async () => {
@@ -137,10 +144,12 @@ describe("validateQaPageInSandbox", () => {
     expect(stop).toHaveBeenCalledOnce();
   });
 
-  it("rejects when stop fails after a successful validation", async () => {
-    stop.mockRejectedValueOnce(new Error("sandbox stop failed"));
-    await expect(validateQaPageInSandbox(input)).rejects.toBeInstanceOf(QaSandboxStopError);
-    expect(stop).toHaveBeenCalledOnce();
+  it("deletes the scan's sandbox on release, and tolerates one that is already gone", async () => {
+    await releaseQaScanSandbox("run_1");
+    expect(disposeWorkspace).toHaveBeenCalledWith("qa-scan-run_1");
+
+    disposeWorkspace.mockRejectedValueOnce(new Error("not found"));
+    await expect(releaseQaScanSandbox("run_1")).resolves.toBeUndefined();
   });
 
   it("keeps the validation error when stop also fails", async () => {

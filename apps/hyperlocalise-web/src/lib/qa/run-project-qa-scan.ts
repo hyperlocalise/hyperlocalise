@@ -66,7 +66,12 @@ import {
   type ScanGuidelineBatch,
   type ScanGuidelineSegment,
 } from "./scan-guideline-check";
-import { QaCliUnavailableError, validateQaPageInSandbox } from "./validate-page-in-sandbox";
+import {
+  QaCliUnavailableError,
+  qaScanSandboxName,
+  releaseQaScanSandbox,
+  validateQaPageInSandbox,
+} from "./validate-page-in-sandbox";
 import {
   driveTranslationQaScan,
   type TranslationQaEstimatePageResult,
@@ -482,6 +487,7 @@ async function checkPageSegments(input: {
         glossaryTerms: input.glossaryTerms,
         acceptedWordsByLocale: Object.fromEntries(input.acceptedWordsByLocale),
         segments: input.segments,
+        sandboxName: qaScanSandboxName(input.logContext.runId),
         logContext: input.logContext,
       });
     } catch (error) {
@@ -534,7 +540,24 @@ async function checkPageSegments(input: {
   return results;
 }
 
-export async function scanTranslationQaPage(input: {
+/**
+ * Checks one page of a scan. Every page shares the scan's sandbox; the page that ends the
+ * checking phase, or finds the run stopped, deletes it.
+ */
+export async function scanTranslationQaPage(
+  input: Parameters<typeof scanTranslationQaPageOnce>[0],
+): Promise<TranslationQaScanPageResult> {
+  const result = await scanTranslationQaPageOnce(input);
+  if (result.done) {
+    await releaseQaScanSandbox(
+      input.runId,
+      logger.child({ runId: input.runId, projectId: input.projectId }),
+    );
+  }
+  return result;
+}
+
+async function scanTranslationQaPageOnce(input: {
   runId: string;
   organizationId: string;
   projectId: string;
