@@ -66,12 +66,6 @@ export const jobCatPageContentMessages = defineMessages({
     id: "9c0o1d89j+",
     description: "Banner when GitHub repositories fail to load on the job CAT page",
   },
-  selectRepositoryForContext: {
-    defaultMessage:
-      "Choose a GitHub repository in the source file picker to look up string context.",
-    id: "f22yrNzzSr",
-    description: "Banner prompting the user to pick a repository for CAT context lookup",
-  },
   listTruncated: {
     defaultMessage:
       "This project has more than {fetchedCount, number} files, so this job's file couldn't be found here. Open the file from the project's Files page instead.",

@@ -205,7 +205,7 @@ export function ProjectFileContentEditorWorkspace({
   targetLocales,
   onOpenTranslationLocale,
   highlightLocale = null,
-  repositoryFullName = null,
+  repositoryScope = null,
   canLookupFreshContext = true,
   initialSegmentKey = null,
   initialQueueFilter = "all",
@@ -235,7 +235,8 @@ export function ProjectFileContentEditorWorkspace({
   targetLocales?: string[];
   onOpenTranslationLocale?: (locale: string, segmentKey: string) => void;
   highlightLocale?: string | null;
-  repositoryFullName?: string | null;
+  /** Repositories String Context searches; null searches the project's repositories. */
+  repositoryScope?: { provider: "github" | "gitlab" | "bitbucket"; fullName: string }[] | null;
   canLookupFreshContext?: boolean;
   initialSegmentKey?: string | null;
   initialQueueFilter?: ContentEditorQueueFilter;
@@ -1427,11 +1428,17 @@ export function ProjectFileContentEditorWorkspace({
       const contextFallback = intl.formatMessage(
         projectFileCatWorkspaceMessages.failedToLookUpContext,
       );
-      if (options?.cachedOnly && !options.forceRefresh && isNativeProject) {
+      // go-svc answers cached lookups for one repository; several repositories go to the app,
+      // which joins their answers.
+      const singleRepository = repositoryScope?.length === 1 ? repositoryScope[0] : null;
+      if (options?.cachedOnly && !options.forceRefresh && isNativeProject && singleRepository) {
         try {
           const body = await goSvcClient.cat.stringContext(organizationSlug, projectId, {
             sourcePath,
-            ...(repositoryFullName ? { repositoryFullName } : {}),
+            repositoryFullName:
+              singleRepository.provider === "github"
+                ? singleRepository.fullName
+                : `${singleRepository.provider}:${singleRepository.fullName}`,
             ...(branch ? { branchName: branch } : {}),
             key: segment.key,
             text: segment.sourceText,
@@ -1452,7 +1459,7 @@ export function ProjectFileContentEditorWorkspace({
         param: { organizationSlug, projectId },
         json: {
           sourcePath,
-          ...(repositoryFullName ? { repositoryFullName } : {}),
+          ...(repositoryScope?.length ? { repositories: repositoryScope } : {}),
           ...(branch ? { branchName: branch } : {}),
           key: segment.key,
           text: segment.sourceText,
@@ -1476,7 +1483,7 @@ export function ProjectFileContentEditorWorkspace({
       isNativeProject,
       organizationSlug,
       projectId,
-      repositoryFullName,
+      repositoryScope,
       sourcePath,
     ],
   );

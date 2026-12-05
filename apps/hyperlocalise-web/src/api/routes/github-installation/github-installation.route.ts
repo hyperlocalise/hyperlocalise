@@ -20,6 +20,7 @@ import { isIntegrationsReadAllowed } from "@/api/auth/capability-guards";
 import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
+import { projectRepositoryService } from "@/lib/projects/repositories/project-repository-service";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import {
@@ -235,8 +236,21 @@ export function createGithubInstallationRoutes() {
         .from(schema.githubInstallationRepositories)
         .where(and(...conditions))
         .orderBy(schema.githubInstallationRepositories.fullName);
+      const linkedProjects = await projectRepositoryService.listLinkedProjects({
+        organizationId,
+        provider: "github",
+        repositoryFullNames: repositories.map((repository) => repository.fullName),
+      });
 
-      return c.json({ repositories }, 200);
+      return c.json(
+        {
+          repositories: repositories.map((repository) => ({
+            ...repository,
+            linkedProjects: linkedProjects.get(repository.fullName) ?? [],
+          })),
+        },
+        200,
+      );
     })
     .get("/repositories/:githubRepositoryId/automation-settings", async (c) => {
       if (!isWorkspaceOperatorRole(c.var.auth.membership.role)) {

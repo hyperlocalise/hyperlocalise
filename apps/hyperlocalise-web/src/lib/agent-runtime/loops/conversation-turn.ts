@@ -10,6 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  additionalRepositoryPath,
+  buildAdditionalRepositoriesInstructions,
+  cloneAdditionalRepositories,
+  MAX_CONVERSATION_REPOSITORIES,
+} from "@/lib/agent-runtime/workspaces/additional-repositories";
+import { repositoryRefKey } from "@/lib/repositories/repository-ref";
 import type { ModelMessage } from "ai";
 
 import type {
@@ -772,6 +779,66 @@ export async function getOrCreateConversationBitbucketRepositorySandbox(input: {
   };
 }
 
+/**
+ * Clones the conversation's other selected repositories into its sandbox, once per sandbox, and
+ * returns instructions naming where each one is.
+ */
+export async function attachAdditionalConversationRepositories(input: {
+  sandboxId: string;
+  organizationId: string;
+  workosUserId: string | null;
+  repositorySession: ConversationRepositorySession;
+}): Promise<{ updatedSession: ConversationRepositorySession; instructions: string | null }> {
+  const sandboxSession = input.repositorySession.repositorySandboxSession;
+  const wanted = (input.repositorySession.additionalRepositories ?? []).slice(
+    0,
+    MAX_CONVERSATION_REPOSITORIES - 1,
+  );
+  if (!sandboxSession || sandboxSession.sandboxId !== input.sandboxId || wanted.length === 0) {
+    return { updatedSession: input.repositorySession, instructions: null };
+  }
+
+  const attempted = new Set(sandboxSession.additionalRepositoryKeys ?? []);
+  const failed = new Set(sandboxSession.failedAdditionalRepositoryKeys ?? []);
+  const missing = wanted.filter((repository) => !attempted.has(repositoryRefKey(repository)));
+  if (missing.length > 0) {
+    const results = await cloneAdditionalRepositories({
+      sandboxId: input.sandboxId,
+      organizationId: input.organizationId,
+      workosUserId: input.workosUserId,
+      repositories: missing,
+    });
+    for (const result of results) {
+      const key = repositoryRefKey(result.repository);
+      attempted.add(key);
+      if (result.status === "failed") {
+        failed.add(key);
+      } else {
+        failed.delete(key);
+      }
+    }
+  }
+
+  const cloned = wanted.flatMap((repository) => {
+    const path = additionalRepositoryPath(repository);
+    return path && !failed.has(repositoryRefKey(repository)) ? [{ repository, path }] : [];
+  });
+  return {
+    updatedSession: {
+      ...input.repositorySession,
+      repositorySandboxSession: {
+        ...sandboxSession,
+        additionalRepositoryKeys: [...attempted],
+        failedAdditionalRepositoryKeys: [...failed],
+      },
+    },
+    instructions: buildAdditionalRepositoriesInstructions(
+      cloned,
+      wanted.filter((repository) => failed.has(repositoryRefKey(repository))),
+    ),
+  };
+}
+
 export async function stopStaleRepositorySandbox(
   staleSandboxId: string | null | undefined,
   log = logger,
@@ -967,6 +1034,21 @@ export async function prepareConversationAgentTurn(
       sandboxId = sandboxResult.sandboxId;
       updatedRepositorySession = sandboxResult.updatedSession;
       staleSandboxId = sandboxResult.staleSandboxId;
+    }
+  }
+
+  if (sandboxId && updatedRepositorySession?.additionalRepositories?.length) {
+    const attached = await attachAdditionalConversationRepositories({
+      sandboxId,
+      organizationId: input.organizationId,
+      workosUserId: input.workosUserId ?? null,
+      repositorySession: updatedRepositorySession,
+    });
+    updatedRepositorySession = attached.updatedSession;
+    if (attached.instructions) {
+      repositoryInstructions = [repositoryInstructions, attached.instructions]
+        .filter(Boolean)
+        .join("\n\n");
     }
   }
 

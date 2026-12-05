@@ -65,6 +65,11 @@ export const projectSettingsNavMessages = defineMessages({
     id: "+zgK4PjtCI",
     description: "Project settings nav item for translation and content editor behavior",
   },
+  repositories: {
+    defaultMessage: "Code repositories",
+    id: "QFtkwPxW27",
+    description: "Project settings nav item for the code repositories String Context searches",
+  },
   sync: {
     defaultMessage: "Sync",
     id: "QG9yuQhA60",

@@ -189,7 +189,7 @@ describe("runFindStringContextAction", () => {
           });
           (status === "found" ? found : notFound).push(item.stringKey);
         }
-        return { ok: true, value: { repositoryFullName: REPOSITORY, found, notFound } };
+        return { ok: true, value: { repositoryFullNames: [REPOSITORY], found, notFound } };
       },
     );
   });

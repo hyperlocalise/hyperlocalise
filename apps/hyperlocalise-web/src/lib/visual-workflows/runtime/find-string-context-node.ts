@@ -12,7 +12,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
@@ -21,9 +21,11 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import {
   hashProjectFileStringSourceText,
   lookupProjectFileStringRepositoryContextBatch,
-  resolveProjectFileStringRepositoryFullName,
+  MAX_STRING_CONTEXT_AGENT_REPOSITORIES,
+  resolveProjectFileStringContextCandidates,
   type StringContextBatchItem,
 } from "@/lib/projects/string-context/project-string-context-service";
+import { parseRepositoryRefKey, repositoryCacheName } from "@/lib/repositories/repository-ref";
 
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { WORKFLOW_LIMITS } from "./limits";
@@ -141,7 +143,7 @@ async function loadSavedContexts(input: {
   projectId: string;
   branchName: string;
   sourcePath: string;
-  repositoryFullName: string;
+  repositoryFullNames: string[];
 }): Promise<Map<string, SavedContext>> {
   const contexts = schema.projectFileStringRepositoryContexts;
   const rows = await db
@@ -159,10 +161,23 @@ async function loadSavedContexts(input: {
         eq(contexts.projectId, input.projectId),
         eq(contexts.branchName, input.branchName),
         eq(contexts.sourcePath, input.sourcePath),
-        eq(contexts.repositoryFullName, input.repositoryFullName),
+        inArray(contexts.repositoryFullName, input.repositoryFullNames),
       ),
     );
-  return new Map(rows.map((row) => [row.stringKey, row] as const));
+  // With several repositories, a string found in any of them counts as found; otherwise the
+  // latest answer stands.
+  const saved = new Map<string, SavedContext>();
+  for (const row of rows) {
+    const current = saved.get(row.stringKey);
+    const better =
+      !current ||
+      (row.status === "found" && current.status !== "found") ||
+      (row.status === current.status && row.updatedAt > current.updatedAt);
+    if (better) {
+      saved.set(row.stringKey, row);
+    }
+  }
+  return saved;
 }
 
 /**
@@ -209,14 +224,28 @@ export async function runFindStringContextAction(input: {
     };
   }
 
-  const repository = await resolveProjectFileStringRepositoryFullName({
+  // The step's repository is a GitHub `owner/repo`, a `provider:fullName` key, or empty for the
+  // project's repositories.
+  const namedRepository = input.repositoryFullName
+    ? (parseRepositoryRefKey(input.repositoryFullName) ?? {
+        provider: "github" as const,
+        fullName: input.repositoryFullName,
+      })
+    : null;
+  const candidates = await resolveProjectFileStringContextCandidates({
     organizationId: input.organizationId,
-    repositoryFullName: input.repositoryFullName || null,
+    projectId: input.projectId,
+    sourcePath: input.sourcePath,
+    repositories: namedRepository ? [namedRepository] : null,
   });
-  if (isErr(repository)) {
-    return { ok: false, error: { ...repository.error } };
+  if (isErr(candidates)) {
+    return { ok: false, error: { ...candidates.error } };
   }
-  const repositoryFullName = repository.value;
+  const repositories = candidates.value
+    .slice(0, MAX_STRING_CONTEXT_AGENT_REPOSITORIES)
+    .map((candidate) => candidate.repository);
+  const repositoryFullNames = repositories.map(repositoryCacheName);
+  const repositoryFullName = repositoryFullNames.join(", ");
   const branchName = input.branchName || DEFAULT_PROJECT_BRANCH_NAME;
   const maxKeys = Math.min(Math.max(1, input.maxKeys), WORKFLOW_LIMITS.stringContextMaxKeys);
 
@@ -247,7 +276,7 @@ export async function runFindStringContextAction(input: {
         projectId: input.projectId,
         branchName,
         sourcePath: input.sourcePath,
-        repositoryFullName,
+        repositoryFullNames,
       }),
       refresh: input.refresh,
       visualWorkflowRunId,
@@ -269,7 +298,8 @@ export async function runFindStringContextAction(input: {
       projectId: input.projectId,
       branchName,
       sourcePath: input.sourcePath,
-      repositoryFullName,
+      repositoryFullName: null,
+      repositories,
       items: batch.map(({ sourceTextHash: _hash, ...item }) => item),
       visualWorkflowRunId,
       usageOperationKey: `visual-workflow-string-context:${input.idempotencyKey ?? visualWorkflowRunId}:${batchHash}:agent_runs`,

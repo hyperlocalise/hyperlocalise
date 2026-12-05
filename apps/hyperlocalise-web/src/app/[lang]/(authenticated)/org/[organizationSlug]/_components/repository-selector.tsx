@@ -21,9 +21,12 @@ import { PromptInputButton } from "@/components/ai-elements/prompt-input";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -89,24 +92,59 @@ function ProviderIcon({
   return <SimpleBrandIcon icon={PROVIDER_ICONS[provider]} colored className={className} />;
 }
 
+/** Most repositories one conversation can work with. Matches the server's limit. */
+export const MAX_SELECTED_CHAT_REPOSITORIES = 5;
+
+/**
+ * Toggles a repository in a selection, keeping the order repositories were picked in so the first
+ * one stays the main repository.
+ */
+export function toggleChatRepositorySelection(
+  selectedKeys: readonly string[],
+  key: string,
+): string[] {
+  if (selectedKeys.includes(key)) {
+    return selectedKeys.filter((selectedKey) => selectedKey !== key);
+  }
+  if (selectedKeys.length >= MAX_SELECTED_CHAT_REPOSITORIES) {
+    return [...selectedKeys];
+  }
+  return [...selectedKeys, key];
+}
+
 export function RepositorySelector({
-  onSelectRepository,
+  onSelectedRepositoryKeysChange,
+  projectRepositoryKeys = [],
   repositories,
   repositoriesIsError,
   repositoriesIsLoading,
-  selectedRepositoryKey,
+  selectedRepositoryKeys,
   triggerStyle,
 }: {
-  onSelectRepository: (repository: ChatRepository) => void;
+  onSelectedRepositoryKeysChange: (keys: string[]) => void;
+  /** The current project's repositories, offered as a one-click selection. */
+  projectRepositoryKeys?: readonly string[];
   repositories: ChatRepository[];
   repositoriesIsError: boolean;
   repositoriesIsLoading: boolean;
-  selectedRepositoryKey: string;
+  selectedRepositoryKeys: readonly string[];
   triggerStyle: RepositorySelectorTriggerStyle;
 }) {
   const intl = useIntl();
-  const selectedRepository =
-    repositories.find((repository) => repository.selectionKey === selectedRepositoryKey) ?? null;
+  const selectedRepositories = selectedRepositoryKeys.flatMap((key) => {
+    const repository = repositories.find((candidate) => candidate.selectionKey === key);
+    return repository ? [repository] : [];
+  });
+  const selectedRepository = selectedRepositories[0] ?? null;
+  const extraSelectedCount = selectedRepositories.length - 1;
+  const availableProjectKeys = projectRepositoryKeys
+    .filter((key) => repositories.some((repository) => repository.selectionKey === key))
+    .slice(0, MAX_SELECTED_CHAT_REPOSITORIES);
+  const projectSelectionActive =
+    availableProjectKeys.length > 0 &&
+    availableProjectKeys.length === selectedRepositoryKeys.length &&
+    availableProjectKeys.every((key) => selectedRepositoryKeys.includes(key));
+  const selectionFull = selectedRepositoryKeys.length >= MAX_SELECTED_CHAT_REPOSITORIES;
   const triggerProvider = selectedRepository?.provider ?? repositories[0]?.provider ?? "github";
   const disabledTriggerClassName =
     triggerStyle === "prompt-input"
@@ -180,27 +218,79 @@ export function RepositorySelector({
           <RepositorySelectorTrigger
             triggerStyle={triggerStyle}
             className={interactiveTriggerClassName}
+            aria-label={intl.formatMessage(messages.repoSelectorAria)}
           >
             <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
             <span className="max-w-44 truncate">
               {selectedRepository?.fullName || intl.formatMessage(messages.repoPlaceholder)}
             </span>
+            {extraSelectedCount > 0 ? (
+              <span className="shrink-0 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">
+                <FormattedMessage
+                  {...messages.moreRepositories}
+                  values={{ count: extraSelectedCount }}
+                />
+              </span>
+            ) : null}
             <CaretDownIcon className="size-3.5 shrink-0" />
           </RepositorySelectorTrigger>
         }
       />
-      <DropdownMenuContent className="min-w-64" align="end">
+      <DropdownMenuContent className="min-w-72" align="end">
         <DropdownMenuGroup>
-          {repositories.map((repository) => (
-            <DropdownMenuItem
-              key={repository.selectionKey}
-              onClick={() => onSelectRepository(repository)}
-            >
-              <ProviderIcon provider={repository.provider} className="size-4" />
-              <span className="min-w-0 flex-1 truncate">{repository.fullName}</span>
-            </DropdownMenuItem>
-          ))}
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            <FormattedMessage
+              {...messages.selectRepositoriesLabel}
+              values={{ max: MAX_SELECTED_CHAT_REPOSITORIES }}
+            />
+          </DropdownMenuLabel>
+          {repositories.map((repository) => {
+            const checked = selectedRepositoryKeys.includes(repository.selectionKey);
+            return (
+              <DropdownMenuCheckboxItem
+                key={repository.selectionKey}
+                checked={checked}
+                disabled={!checked && selectionFull}
+                closeOnClick={false}
+                onCheckedChange={() =>
+                  onSelectedRepositoryKeysChange(
+                    toggleChatRepositorySelection(selectedRepositoryKeys, repository.selectionKey),
+                  )
+                }
+              >
+                <ProviderIcon provider={repository.provider} className="size-4" />
+                <span className="min-w-0 flex-1 truncate">{repository.fullName}</span>
+                {checked && selectedRepositoryKeys[0] === repository.selectionKey ? (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    <FormattedMessage {...messages.mainRepository} />
+                  </span>
+                ) : null}
+              </DropdownMenuCheckboxItem>
+            );
+          })}
         </DropdownMenuGroup>
+        {availableProjectKeys.length > 0 || selectedRepositoryKeys.length > 0 ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {availableProjectKeys.length > 0 && !projectSelectionActive ? (
+                <DropdownMenuItem
+                  onClick={() => onSelectedRepositoryKeysChange([...availableProjectKeys])}
+                >
+                  <FormattedMessage
+                    {...messages.useProjectRepositories}
+                    values={{ count: availableProjectKeys.length }}
+                  />
+                </DropdownMenuItem>
+              ) : null}
+              {selectedRepositoryKeys.length > 0 ? (
+                <DropdownMenuItem onClick={() => onSelectedRepositoryKeysChange([])}>
+                  <FormattedMessage {...messages.clearRepositories} />
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuGroup>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

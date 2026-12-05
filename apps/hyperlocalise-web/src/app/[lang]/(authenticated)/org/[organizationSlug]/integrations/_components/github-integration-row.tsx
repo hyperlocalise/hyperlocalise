@@ -59,6 +59,8 @@ type GitHubRepository = {
   archived: boolean;
   defaultBranch: string | null;
   enabled: boolean;
+  /** Projects that link this repository for String Context. */
+  linkedProjects?: { id: string; name: string }[];
 };
 
 function useGitHubInstallation(organizationSlug: string) {
@@ -565,6 +567,30 @@ export function GitHubIntegrationRow({
                             </Badge>
                           ) : null}
                         </div>
+                        {repository.linkedProjects && repository.linkedProjects.length > 0 ? (
+                          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
+                            <FormattedMessage {...githubIntegrationRowMessages.usedByProjects} />
+                            {repository.linkedProjects.slice(0, 3).map((project, index) => (
+                              <span key={project.id} className="inline-flex min-w-0 items-center">
+                                <a
+                                  href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.id)}/settings?section=repositories`}
+                                  className="max-w-40 truncate underline-offset-2 hover:text-foreground hover:underline"
+                                >
+                                  {project.name}
+                                </a>
+                                {index < Math.min(repository.linkedProjects!.length, 3) - 1
+                                  ? ","
+                                  : null}
+                              </span>
+                            ))}
+                            {repository.linkedProjects.length > 3 ? (
+                              <FormattedMessage
+                                {...githubIntegrationRowMessages.usedByMoreProjects}
+                                values={{ count: repository.linkedProjects.length - 3 }}
+                              />
+                            ) : null}
+                          </p>
+                        ) : null}
                       </div>
                       <div className="flex min-w-0 items-center gap-2 px-4 text-muted-foreground">
                         <GitBranchIcon className="size-4" />
