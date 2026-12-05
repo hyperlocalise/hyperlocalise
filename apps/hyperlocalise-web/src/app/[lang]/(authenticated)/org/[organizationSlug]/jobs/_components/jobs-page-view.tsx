@@ -617,6 +617,7 @@ function JobsResourceSection({
 
 export const JobsPageView = observer(function JobsPageView({
   assignedNativeJobs = [],
+  availableNativeJobs = [],
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   canManageJobs = false,
   createdNativeJobs = [],
@@ -646,6 +647,8 @@ export const JobsPageView = observer(function JobsPageView({
   tmsJobs = [],
 }: {
   assignedNativeJobs?: JobRow[];
+  /** Unclaimed tasks the person may claim, shown above their own on My jobs. */
+  availableNativeJobs?: JobRow[];
   buildJobDetailHref?: typeof buildJobDetailHref;
   /**
    * Admins and localization managers tick jobs in the row list to assign, set a due date, cancel
@@ -831,6 +834,12 @@ export const JobsPageView = observer(function JobsPageView({
         showStatusFilter={
           pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
         }
+        {...(pageStore && !isPersonalWork
+          ? {
+              availableOnly: pageStore.availableOnly,
+              onAvailableOnlyChange: (value: boolean) => pageStore.setAvailableOnly(value),
+            }
+          : {})}
         trailing={
           projectId ? (
             <JobsViewModeToggle viewMode={viewMode} onViewModeChange={handleViewModeChange} />
@@ -845,6 +854,7 @@ export const JobsPageView = observer(function JobsPageView({
               ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
               : visibleAssignedNativeJobs
           }
+          availableJobs={availableNativeJobs}
           buildJobDetailHref={buildDetailHref}
           createdJobs={visibleCreatedNativeJobs}
           hasFilters={search.trim() !== "" || statusFilter !== "all"}

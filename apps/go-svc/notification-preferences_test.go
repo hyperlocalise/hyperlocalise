@@ -61,6 +61,35 @@ func TestNotificationPreferencesPutUpsertIdempotent(t *testing.T) {
 	require.Equal(t, "digest", resp.Preferences.EmailFormat, "the second PUT must win")
 }
 
+func TestNotificationPreferencesAvailableTasks(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+	type preferences struct {
+		Preferences struct {
+			AvailableTasks bool `json:"availableTasks"`
+		} `json:"preferences"`
+	}
+	read := func() bool {
+		rec := notificationsServe(api, scope.WorkOSUserID,
+			issueSheetAuthedRequest(http.MethodGet, scope.OrgPath("/notification-preferences"), ""))
+		require.Equal(t, http.StatusOK, rec.Code)
+		var resp preferences
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+		return resp.Preferences.AvailableTasks
+	}
+	require.True(t, read(), "on until turned off")
+
+	rec := notificationsServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodPut,
+		scope.OrgPath("/notification-preferences"), `{"emailEnabled":true,"emailFormat":"digest","availableTasks":false}`))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.False(t, read())
+
+	// Left out, it stays as it was.
+	rec = notificationsServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodPut,
+		scope.OrgPath("/notification-preferences"), `{"emailEnabled":false,"emailFormat":"digest"}`))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.False(t, read())
+}
+
 func TestNotificationPreferencesPutInvalid(t *testing.T) {
 	api, scope := notificationsTestAPI(t, "admin")
 	cases := []string{

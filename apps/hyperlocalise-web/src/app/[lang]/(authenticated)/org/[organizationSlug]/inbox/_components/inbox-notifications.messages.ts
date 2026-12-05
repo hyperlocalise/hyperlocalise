@@ -165,6 +165,12 @@ export const inboxNotificationsMessages = defineMessages({
     id: "tA00xzUToj",
     description: "Inbox notification preview when a task assigned to the reader reaches review",
   },
+  jobOpened: {
+    defaultMessage: "The task before this one is done. You can start now",
+    id: "L5TQ/p2/g1",
+    description:
+      "Inbox notification preview when a task that waited for an earlier task opens for the reader",
+  },
   jobDueSoon: {
     defaultMessage: "Due {dueAt}",
     id: "4vNhxoe99b",
@@ -186,6 +192,33 @@ export const inboxNotificationsMessages = defineMessages({
     defaultMessage: "Ready for review",
     id: "IB4nNOF0H9",
     description: "Inbox filter and badge label for task ready-for-review notifications",
+  },
+  jobAvailable: {
+    defaultMessage: "You can claim this task. The first to claim it does it",
+    id: "55/wJoApWE",
+    description:
+      "Inbox notification preview when a task given to a group the reader is in is open and nobody has claimed it",
+  },
+  jobUnclaimed: {
+    defaultMessage: "Nobody has claimed this task yet",
+    id: "J0suO2YH4H",
+    description:
+      "Inbox notification preview for the task's creator when a task given to a group is still unclaimed",
+  },
+  jobAvailableType: {
+    defaultMessage: "Task to claim",
+    id: "ISsl4SNNMt",
+    description: "Inbox filter and badge label for notifications about tasks the reader can claim",
+  },
+  jobUnclaimedType: {
+    defaultMessage: "Unclaimed task",
+    id: "cvowtPxJ+f",
+    description: "Inbox filter and badge label for notifications that a task is still unclaimed",
+  },
+  jobOpenedType: {
+    defaultMessage: "Task open",
+    id: "v8RjnVIsv6",
+    description: "Inbox filter and badge label for notifications that a waiting task opened",
   },
   jobDueSoonType: {
     defaultMessage: "Due soon",

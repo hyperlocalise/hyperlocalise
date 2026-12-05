@@ -79,6 +79,14 @@ export class JobsPageStore {
     this.state = { ...this.state, status };
   }
 
+  get availableOnly() {
+    return this.state.availableOnly === true;
+  }
+
+  setAvailableOnly(availableOnly: boolean) {
+    this.state = { ...this.state, availableOnly };
+  }
+
   setMyJobsTab(tab: MyJobsTab) {
     this.state = { ...this.state, tab };
   }

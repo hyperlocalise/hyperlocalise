@@ -21,6 +21,7 @@ import {
   type WebhookSender,
 } from "@/lib/outbound-webhooks/webhook-deliveries";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { reassignReleasedTask } from "@/lib/projects/jobs/auto-assign-task";
 import { notifyForJobChangeEvent } from "@/lib/projects/jobs/job-notifications";
 import { openWaitingTasks } from "@/lib/projects/jobs/waiting-task";
 import {
@@ -101,6 +102,19 @@ async function markDispatched(eventId: string, now: Date, abandoned = false) {
     .where(eq(schema.jobChangeEvents.id, eventId));
 }
 
+/** A change after which an `auto` task may be open with nobody on it. */
+function mayLeaveAutoTaskOpen(event: JobChangeEventRecord): boolean {
+  switch (event.type) {
+    case "job.created":
+    case "job.assignee_changed":
+      return event.toStatus === "waiting_for_review" && event.assigneeType === null;
+    case "job.status_changed":
+      return event.toStatus === "waiting_for_review";
+    default:
+      return false;
+  }
+}
+
 export type DispatchJobChangeEventsResult = {
   claimed: number;
   dispatched: number;
@@ -152,6 +166,23 @@ export async function dispatchJobChangeEvents(input?: {
         now,
       });
       result.workflowRuns += runs.filter((run) => run.outcome === "enqueued").length;
+      // A task the public API service made or had given back, which has no auto-assign of its
+      // own, is given out here, leaving out whoever gave it back. The app gives its own tasks out
+      // at once, so this is then a no-op.
+      if (mayLeaveAutoTaskOpen(event)) {
+        try {
+          await reassignReleasedTask({ organizationId: event.organizationId, jobId: event.jobId });
+        } catch (error) {
+          logger.warn(
+            {
+              jobChangeEventId: event.id,
+              jobId: event.jobId,
+              error: error instanceof Error ? error.name : "unknown",
+            },
+            "auto-assign from job change failed",
+          );
+        }
+      }
       // Best effort: telling people must never hold back the webhooks and workflows above.
       try {
         const ids = await (input?.notifyPeople ?? notifyForJobChangeEvent)(event);

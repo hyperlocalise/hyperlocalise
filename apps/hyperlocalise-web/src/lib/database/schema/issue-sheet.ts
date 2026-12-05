@@ -384,6 +384,9 @@ export type IssueNotificationType =
   | "qa_scan_failed"
   | "job_assigned"
   | "job_ready_for_review"
+  | "job_opened"
+  | "job_available"
+  | "job_unclaimed"
   | "job_due_soon"
   | "job_overdue";
 
@@ -528,6 +531,9 @@ export const userNotificationPreferences = pgTable("user_notification_preference
     .$type<UserNotificationEmailFormat>()
     .notNull()
     .default("digest"),
+  // Whether to hear about tasks the person can claim (`job_available`). Not only email: off
+  // means no Inbox notice either.
+  availableTasksEnabled: boolean("available_tasks_enabled").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()

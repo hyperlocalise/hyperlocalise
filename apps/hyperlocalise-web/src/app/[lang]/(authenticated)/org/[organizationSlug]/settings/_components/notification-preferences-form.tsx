@@ -36,6 +36,8 @@ import { SettingsSectionHeader } from "./settings-page-chrome";
 export type NotificationPreferencesFormValues = {
   emailEnabled: boolean;
   emailFormat: UserNotificationEmailFormat;
+  /** Whether to hear about tasks the person can claim. */
+  availableTasks?: boolean;
 };
 
 export type NotificationPreferencesFormProps = {
@@ -44,6 +46,7 @@ export type NotificationPreferencesFormProps = {
   disabled?: boolean;
   onEmailEnabledChange: (emailEnabled: boolean) => void;
   onEmailFormatChange: (emailFormat: UserNotificationEmailFormat) => void;
+  onAvailableTasksChange?: (availableTasks: boolean) => void;
 };
 
 export function NotificationPreferencesForm({
@@ -52,6 +55,7 @@ export function NotificationPreferencesForm({
   disabled = false,
   onEmailEnabledChange,
   onEmailFormatChange,
+  onAvailableTasksChange,
 }: NotificationPreferencesFormProps) {
   const intl = useIntl();
   const controlsDisabled = disabled || isSaving;
@@ -122,6 +126,32 @@ export function NotificationPreferencesForm({
             </SelectContent>
           </Select>
         </Field>
+      ) : null}
+
+      {onAvailableTasksChange ? (
+        <Box paddingX="2u" paddingY="1.5u" border="standard" borderRadius="large">
+          <Columns spacing="2u" align="spaceBetween" alignY="center">
+            <Column width="fluid">
+              <Rows spacing="0.5u">
+                <FieldLabel htmlFor="notification-available-tasks" className="text-sm font-medium">
+                  <FormattedMessage {...messages.availableTasksLabel} />
+                </FieldLabel>
+                <TypographyP className="leading-tight" size="small" tone="subtle">
+                  <FormattedMessage {...messages.availableTasksDescription} />
+                </TypographyP>
+              </Rows>
+            </Column>
+            <Column width="content">
+              <Switch
+                id="notification-available-tasks"
+                checked={values.availableTasks !== false}
+                disabled={controlsDisabled}
+                onCheckedChange={onAvailableTasksChange}
+                aria-label={intl.formatMessage(messages.availableTasksLabel)}
+              />
+            </Column>
+          </Columns>
+        </Box>
       ) : null}
 
       {isSaving ? (

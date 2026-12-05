@@ -60,14 +60,24 @@ import {
 } from "@/lib/file-storage/records";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
+import { autoAssignTask, releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
 import { refuseVendorOwnerUnlessFileTask } from "@/lib/projects/jobs/job-owner";
+import {
+  claimTask,
+  replaceTaskAudience,
+  type TaskAudienceEntryInput,
+  validateTaskAudience,
+} from "@/lib/projects/jobs/task-audience";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
+import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
 import { restartTaskAnalysis } from "@/lib/reporting/task-analysis-restart";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
+  enqueueTaskClaimActivity,
+  taskAssignmentSummary,
 } from "@/lib/activity-log/job-automation-events";
 import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
@@ -86,6 +96,7 @@ import {
   jobIdParamsSchema,
   publicJobIdempotencyKeySchema,
   type CreatePublicJobBody,
+  type PublicTaskAssignee,
   type PublicTaskStep,
 } from "./public-jobs.schema";
 import {
@@ -261,6 +272,29 @@ function projectLocaleSpelling(projectLocales: string[], locale: string) {
   return (
     projectLocales.find((entry) => entry.toLowerCase() === canonical.toLowerCase()) ?? canonical
   );
+}
+
+/**
+ * The audience entries a client names, people by email. Null when an email is not a workspace
+ * member, answered as an unknown owner is.
+ */
+async function resolvePublicTaskAssignees(
+  organizationId: string,
+  assignees: PublicTaskAssignee[],
+): Promise<TaskAudienceEntryInput[] | null> {
+  const entries: TaskAudienceEntryInput[] = [];
+  for (const assignee of assignees) {
+    if ("teamId" in assignee) {
+      entries.push({ kind: "team", teamId: assignee.teamId, roles: assignee.roles ?? null });
+      continue;
+    }
+    const member = await findPublicJobOwner(organizationId, assignee.email);
+    if (!member) {
+      return null;
+    }
+    entries.push({ kind: "user", userId: member.id, roles: assignee.roles ?? null });
+  }
+  return entries;
 }
 
 /** Finds the workspace member a client names as the job's owner, matching email without case. */
@@ -463,6 +497,41 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
           return aiFeaturesDenied;
         }
 
+        if (payload.assignment && !payload.assignees) {
+          return badRequestResponse(
+            c,
+            "invalid_job_assignees",
+            "Name the assignees to give the task to",
+          );
+        }
+        let audience: TaskAudienceEntryInput[] | null = null;
+        if (payload.assignees) {
+          if (payload.ownerEmail) {
+            return badRequestResponse(
+              c,
+              "invalid_job_assignees",
+              "Give the task an owner or assignees, not both",
+            );
+          }
+          if (!(payload.type === "file" && taskStep !== undefined)) {
+            return badRequestResponse(
+              c,
+              "invalid_job_assignees",
+              "Only a file task with a step can be given to several people",
+            );
+          }
+          const resolved = await resolvePublicTaskAssignees(organizationId, payload.assignees);
+          if (!resolved) {
+            return ownerNotFoundResponse(c);
+          }
+          const validated = await validateTaskAudience({ organizationId, entries: resolved });
+          if (isErr(validated)) {
+            return badRequestResponse(c, validated.error.code, validated.error.message);
+          }
+          audience = validated.value;
+        }
+        const assignmentMode = payload.assignment?.mode ?? "claim";
+
         let ownerUserId: string | null = null;
         if (payload.ownerEmail) {
           const owner = await findPublicJobOwner(organizationId, payload.ownerEmail);
@@ -569,9 +638,22 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                 assigneeType: ownerUserId ? "user" : null,
                 dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
                 afterJobId: afterJobId ?? null,
+                ...(audience
+                  ? {
+                      assignmentMode,
+                      autoStrategy:
+                        assignmentMode === "auto"
+                          ? (payload.assignment?.strategy ?? "least_busy")
+                          : null,
+                      claimWithinHours: payload.assignment?.claimWithinHours ?? null,
+                    }
+                  : {}),
               },
               returning: "all",
             });
+            if (audience) {
+              await replaceTaskAudience(tx, { organizationId, jobId, entries: audience });
+            }
 
             if (idempotency) {
               // A concurrent request with the same key waits here until the first commits, then
@@ -673,7 +755,16 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
           organizationId,
           projectId: job.projectId,
           status: job.status,
+          taskStep: taskStepOfJob(job),
+          assignment: audience
+            ? taskAssignmentSummary({ mode: assignmentMode, entries: audience })
+            : null,
         });
+
+        // An `auto` task made open is given out now; a waiting one when it opens.
+        if (audience && assignmentMode === "auto" && job.status === "waiting_for_review") {
+          await autoAssignTask({ organizationId, jobId: job.id });
+        }
 
         if (payload.type === "keys") {
           // A task for people runs no agent, so Reports records its strings now, as in the app.
@@ -776,6 +867,99 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
           }
         }
         return c.json({ job: { id: done.value.id, status: "succeeded" } }, 200);
+      },
+    )
+    .post(
+      "/:jobId/claim",
+      requireApiKeyPermission("jobs:write"),
+      validator("param", (value, c) => {
+        const parsed = jobIdParamsSchema.safeParse(value);
+        return parsed.success ? parsed.data : notFoundResponse(c, "job_not_found", "Job not found");
+      }),
+      async (c) => {
+        // The key's owner claims the task, with the same rules as Claim in the app.
+        const teamAccess = c.var.auth.teamAccess;
+        if (!isJobMutationAllowed(teamAccess.organization.membership.role)) {
+          return forbiddenResponse(c);
+        }
+        const organizationId = c.var.auth.organization.localOrganizationId;
+        const result = await claimTask({
+          organizationId,
+          jobId: c.req.valid("param").jobId,
+          userId: teamAccess.user.localUserId,
+        });
+        if (isErr(result)) {
+          switch (result.error.code) {
+            case "job_not_found":
+              return notFoundResponse(c, "job_not_found", "Job not found");
+            case "job_action_unavailable":
+              return conflictResponse(c, "job_action_unavailable", "This task cannot be claimed");
+            case "task_already_claimed":
+              return conflictResponse(c, "task_already_claimed", "Someone else claimed this task");
+            case "not_in_task_audience":
+              return forbiddenResponse(
+                c,
+                "not_in_task_audience",
+                "You are not one of the people this task was given to",
+              );
+            default:
+              return assertNever(result.error);
+          }
+        }
+        await enqueueTaskClaimActivity({
+          ...publicApiActivityActor(c.var.auth),
+          action: "claimed",
+          jobId: result.value.id,
+          kind: result.value.kind,
+          organizationId,
+          projectId: result.value.projectId,
+          taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+        });
+        return c.json({ job: { id: result.value.id, claimed: true } }, 200);
+      },
+    )
+    .post(
+      "/:jobId/release",
+      requireApiKeyPermission("jobs:write"),
+      validator("param", (value, c) => {
+        const parsed = jobIdParamsSchema.safeParse(value);
+        return parsed.success ? parsed.data : notFoundResponse(c, "job_not_found", "Job not found");
+      }),
+      async (c) => {
+        // The key's owner gives back a task they hold, as Give back does in the app.
+        const teamAccess = c.var.auth.teamAccess;
+        if (!isJobMutationAllowed(teamAccess.organization.membership.role)) {
+          return forbiddenResponse(c);
+        }
+        const organizationId = c.var.auth.organization.localOrganizationId;
+        const result = await releaseTaskAndReassign({
+          organizationId,
+          jobId: c.req.valid("param").jobId,
+          userId: teamAccess.user.localUserId,
+        });
+        if (isErr(result)) {
+          switch (result.error.code) {
+            case "job_not_found":
+              return notFoundResponse(c, "job_not_found", "Job not found");
+            case "job_action_unavailable":
+              return conflictResponse(c, "job_action_unavailable", "This task cannot be released");
+            default:
+              return assertNever(result.error);
+          }
+        }
+        await enqueueTaskClaimActivity({
+          ...publicApiActivityActor(c.var.auth),
+          action: "released",
+          jobId: result.value.id,
+          kind: result.value.kind,
+          organizationId,
+          projectId: result.value.projectId,
+          taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+        });
+        return c.json(
+          { job: { id: result.value.id, claimed: result.value.nextOwnerUserId !== null } },
+          200,
+        );
       },
     )
     .post(

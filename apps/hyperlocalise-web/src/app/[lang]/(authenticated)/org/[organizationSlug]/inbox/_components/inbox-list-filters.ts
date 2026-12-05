@@ -39,6 +39,9 @@ export const INBOX_TYPE_FILTERS = [
   "qa_scan_failed",
   "job_assigned",
   "job_ready_for_review",
+  "job_opened",
+  "job_available",
+  "job_unclaimed",
   "job_due_soon",
   "job_overdue",
 ] as const;
@@ -65,6 +68,9 @@ export const INBOX_NOTIFICATION_TYPE_FILTERS = [
   "qa_scan_failed",
   "job_assigned",
   "job_ready_for_review",
+  "job_opened",
+  "job_available",
+  "job_unclaimed",
   "job_due_soon",
   "job_overdue",
 ] as const satisfies readonly InboxTypeFilter[];

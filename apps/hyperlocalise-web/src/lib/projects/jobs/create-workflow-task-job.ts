@@ -12,10 +12,13 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { canUseUnscopedStoredFileAsJobSource } from "@/api/auth/team-access";
-import { enqueueJobCreatedActivity } from "@/lib/activity-log/job-automation-events";
+import {
+  enqueueJobCreatedActivity,
+  taskAssignmentSummary,
+} from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import {
@@ -32,8 +35,15 @@ import {
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 import type { VisualTaskStep } from "@/lib/visual-workflows/schema/types";
 
+import { autoAssignTask, type TaskAutoStrategy } from "./auto-assign-task";
 import { mergeNativeFileTranslationJobMetadata } from "./enqueue-file-translation-job";
 import { refuseVendorOwnerUnlessFileTask } from "./job-owner";
+import {
+  replaceTaskAudience,
+  validateTaskAudience,
+  type TaskAudienceEntryInput,
+  type TaskAudienceRole,
+} from "./task-audience";
 import { statusForTaskAfter } from "./waiting-task";
 
 export type CreateWorkflowTaskJobInput = {
@@ -50,7 +60,32 @@ export type CreateWorkflowTaskJobInput = {
   afterJobId?: string;
   metadata?: Record<string, string>;
   branchName?: string | null;
+  /**
+   * Instead of one assignee, people and teams the task is for (`task-audience.ts`). With `claim`
+   * the first of them to claim it owns it; with `auto` the platform gives it to one of them when
+   * it opens (`auto-assign-task.ts`). For a translate task only people who can work in the
+   * project qualify.
+   */
+  audience?: {
+    mode: "claim" | "auto";
+    /** With `auto`; least busy when left out. */
+    strategy?: TaskAutoStrategy;
+    /** People by WorkOS user id and teams, each narrowed to some workspace roles if given. */
+    entries: WorkflowTaskAudienceEntry[];
+    /** People never given the task, by WorkOS user id. */
+    excludeWorkosUserIds: string[];
+    claimWithinHours?: number;
+  };
+  /**
+   * Never give the task to whoever owns the task it comes after, checked whenever someone is
+   * given it or claims it. A named assignee who owns that task is refused.
+   */
+  differentReviewer?: boolean;
 };
+
+export type WorkflowTaskAudienceEntry =
+  | { kind: "user"; workosUserId: string; roles?: TaskAudienceRole[] }
+  | { kind: "team"; teamId: string; roles?: TaskAudienceRole[] };
 
 export type CreateWorkflowTaskJobError = {
   code:
@@ -58,9 +93,11 @@ export type CreateWorkflowTaskJobError = {
     | "source_file_not_found"
     | "unsupported_source_file_format"
     | "assignee_not_found"
+    | "invalid_task_audience"
     | "job_source_locale_not_in_project"
     | "job_target_locale_not_in_project"
     | "translate_task_cannot_wait"
+    | "assignee_same_as_previous_review"
     | "after_job_not_found"
     | "task_job_create_failed"
     | (string & {});
@@ -145,8 +182,20 @@ export async function createWorkflowTaskJob(
     });
   }
 
+  let audience: { entries: TaskAudienceEntryInput[]; excludedUserIds: string[] } | null = null;
+  if (input.audience) {
+    const resolved = await resolveWorkflowTaskAudience({
+      organizationId: input.organizationId,
+      audience: input.audience,
+    });
+    if (isErr(resolved)) {
+      return err(resolved.error);
+    }
+    audience = resolved.value;
+  }
+
   let ownerUserId: string | null = null;
-  if (input.assigneeWorkosUserId) {
+  if (input.assigneeWorkosUserId && !audience) {
     const [owner] = await db
       .select({ id: schema.users.id })
       .from(schema.users)
@@ -177,6 +226,25 @@ export async function createWorkflowTaskJob(
       return err(vendorAllowed.error);
     }
     ownerUserId = owner.id;
+  }
+
+  if (input.differentReviewer && input.afterJobId && ownerUserId) {
+    const [earlier] = await db
+      .select({ ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(
+        and(
+          eq(schema.jobs.id, input.afterJobId),
+          eq(schema.jobs.organizationId, input.organizationId),
+        ),
+      )
+      .limit(1);
+    if (earlier?.ownerUserId === ownerUserId) {
+      return err({
+        code: "assignee_same_as_previous_review",
+        message: "The assignee owns the task this one comes after. Choose someone else.",
+      });
+    }
   }
 
   const sourcePath =
@@ -238,6 +306,16 @@ export async function createWorkflowTaskJob(
           assigneeType: ownerUserId ? "user" : null,
           dueAt: input.dueAt ?? null,
           afterJobId: input.afterJobId ?? null,
+          ...(audience && input.audience
+            ? {
+                assignmentMode: input.audience.mode,
+                autoStrategy:
+                  input.audience.mode === "auto" ? (input.audience.strategy ?? "least_busy") : null,
+                excludedUserIds: audience.excludedUserIds,
+                claimWithinHours: input.audience.claimWithinHours ?? null,
+              }
+            : {}),
+          excludeAfterJobOwner: Boolean(input.differentReviewer && input.afterJobId),
           kind: input.step === "translate" ? "translation" : "proofread",
           status,
           inputPayload: {
@@ -255,6 +333,13 @@ export async function createWorkflowTaskJob(
         type: "file",
         sourceFileVersionId: sourceFileVersion?.id ?? null,
       });
+      if (audience) {
+        await replaceTaskAudience(tx, {
+          organizationId: input.organizationId,
+          jobId,
+          entries: audience.entries,
+        });
+      }
     });
   } catch (error) {
     if (error instanceof OrganizationJobBudgetExceededError) {
@@ -278,7 +363,20 @@ export async function createWorkflowTaskJob(
     organizationId: input.organizationId,
     projectId: input.projectId,
     status,
+    taskStep: input.step,
+    assignment:
+      audience && input.audience
+        ? taskAssignmentSummary({ mode: input.audience.mode, entries: audience.entries })
+        : null,
   });
+
+  // An `auto` task made open is given out now; a waiting one when it opens (`openWaitingTasks`).
+  if (input.audience?.mode === "auto" && status === "waiting_for_review") {
+    const outcome = await autoAssignTask({ organizationId: input.organizationId, jobId });
+    if (outcome.kind === "assigned") {
+      ownerUserId = outcome.ownerUserId;
+    }
+  }
 
   // The task runs no agent, so Reports records its strings now, in the background.
   if (repositorySourceFileId) {
@@ -296,4 +394,71 @@ export async function createWorkflowTaskJob(
   }
 
   return ok({ jobId, ownerUserId, status });
+}
+
+/** Local user ids of workspace members, by WorkOS user id. Unknown ids are left out. */
+async function localUserIdsByWorkosId(input: {
+  organizationId: string;
+  workosUserIds: string[];
+}): Promise<Map<string, string>> {
+  if (input.workosUserIds.length === 0) {
+    return new Map();
+  }
+  const rows = await db
+    .select({ id: schema.users.id, workosUserId: schema.users.workosUserId })
+    .from(schema.users)
+    .innerJoin(
+      schema.organizationMemberships,
+      eq(schema.organizationMemberships.userId, schema.users.id),
+    )
+    .where(
+      and(
+        inArray(schema.users.workosUserId, input.workosUserIds),
+        eq(schema.organizationMemberships.organizationId, input.organizationId),
+      ),
+    );
+  return new Map(rows.map((row) => [row.workosUserId, row.id]));
+}
+
+/** The workflow step's people (WorkOS ids) and teams, each with its roles, as audience entries. */
+async function resolveWorkflowTaskAudience(input: {
+  organizationId: string;
+  audience: NonNullable<CreateWorkflowTaskJobInput["audience"]>;
+}): Promise<
+  Result<
+    { entries: TaskAudienceEntryInput[]; excludedUserIds: string[] },
+    CreateWorkflowTaskJobError
+  >
+> {
+  const workosUserIds = input.audience.entries.flatMap((entry) =>
+    entry.kind === "user" ? [entry.workosUserId] : [],
+  );
+  const people = await localUserIdsByWorkosId({
+    organizationId: input.organizationId,
+    workosUserIds,
+  });
+  const missing = workosUserIds.filter((id) => !people.has(id));
+  if (missing.length > 0) {
+    return err({
+      code: "assignee_not_found",
+      message: "Every person to assign must be a member of this organization.",
+    });
+  }
+  const validated = await validateTaskAudience({
+    organizationId: input.organizationId,
+    entries: input.audience.entries.map((entry) => {
+      const roles = entry.roles && entry.roles.length > 0 ? entry.roles : null;
+      return entry.kind === "user"
+        ? { kind: "user" as const, userId: people.get(entry.workosUserId)!, roles }
+        : { kind: "team" as const, teamId: entry.teamId, roles };
+    }),
+  });
+  if (isErr(validated)) {
+    return err(validated.error);
+  }
+  const excluded = await localUserIdsByWorkosId({
+    organizationId: input.organizationId,
+    workosUserIds: input.audience.excludeWorkosUserIds,
+  });
+  return ok({ entries: validated.value, excludedUserIds: [...new Set(excluded.values())] });
 }

@@ -154,6 +154,18 @@ export type VisualAssignmentStrategy = "first" | "round_robin" | "least_busy";
 
 export type VisualAssigneeSource = "workspace" | "crowdin";
 
+/**
+ * One row of **Assign to** on **Assign task**: a person (a WorkOS user id) or a team, fixed or
+ * from a template, narrowed to some workspace roles when `roles` is not empty. A template may give
+ * several ids, such as a list from **Pick assignee** or a trigger.
+ */
+export type VisualTaskAudienceRow = {
+  id: string;
+  kind: "user" | "team";
+  value: string;
+  roles?: string[];
+};
+
 /** One row of Pick assignee's rule table. An empty condition matches any value. */
 export type VisualAssignmentRule = {
   id: string;
@@ -355,6 +367,22 @@ export type VisualNodeConfig =
       afterJobId?: string;
       /** Due this many hours after the step runs, when `dueAt` is empty. */
       dueInHours?: number;
+      /**
+       * `claim` gives the task to the people and teams in `assignTo` instead of
+       * `assigneeWorkosUserId`: the first of them to claim it does it. `auto` gives it to one of
+       * them when it opens, picked with `autoStrategy`. Empty or `direct` keeps one assignee.
+       */
+      assignmentMode?: "direct" | "claim" | "auto";
+      /** With `claim` or `auto`: the people and teams the task is for, in order. */
+      assignTo?: VisualTaskAudienceRow[];
+      /** With `auto`: how the person is picked; least busy when empty. */
+      autoStrategy?: VisualAssignmentStrategy;
+      /** Never give the task to whoever owns the task it comes after (`afterJobId`). */
+      differentReviewer?: boolean;
+      /** Comma-separated WorkOS user ids or templates of people never given the task. */
+      excludeAssigneeIds?: string;
+      /** With `claim`: tell the workflow's owner if nobody claimed the task this long after it opened. */
+      claimWithinHours?: number;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -474,6 +502,11 @@ export type VisualNodeConfig =
       rules: VisualAssignmentRule[];
       /** The people when no rule matches; empty fails the step. */
       fallbackAssigneeIds: string[];
+      /**
+       * People never picked: comma-separated ids or a template, such as an earlier Pick assignee
+       * step's `assigneeId`, so a proofreader is not the person who edited.
+       */
+      excludeAssigneeIds?: string;
       strategy: VisualAssignmentStrategy;
       /** Whose ids the rules list: workspace members (the default) or Crowdin project members. */
       peopleSource?: VisualAssigneeSource;

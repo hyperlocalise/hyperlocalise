@@ -200,6 +200,8 @@ describe("MCP project manager tools", () => {
     expect(names.has("list_open_jobs")).toBe(true);
     expect(names.has("update_job")).toBe(true);
     expect(names.has("cancel_job")).toBe(true);
+    expect(names.has("claim_task")).toBe(true);
+    expect(names.has("release_task")).toBe(true);
     expect(names.has("get_report")).toBe(true);
     expect(names.has("list_project_members")).toBe(true);
   });

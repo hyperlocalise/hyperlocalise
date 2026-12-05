@@ -1,0 +1,676 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import "dotenv/config";
+
+import { randomUUID } from "node:crypto";
+
+import { and, eq } from "drizzle-orm";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import { db, schema } from "@/lib/database/client";
+import { isErr, isOk } from "@/lib/primitives/result/results";
+
+const activity = vi.hoisted(() => ({
+  events: [] as Array<{ eventType: string; payload: Record<string, unknown> }>,
+}));
+vi.mock("@/lib/activity-log/activity-log-writer", () => ({
+  enqueueActivityLogEvent: vi.fn(async (event: (typeof activity.events)[number]) => {
+    activity.events.push(event);
+    return { ok: true, value: {} };
+  }),
+  enqueueActivityLogEvents: vi.fn(async (events: typeof activity.events) => {
+    activity.events.push(...events);
+    return { ok: true, value: [] };
+  }),
+}));
+
+import { dispatchJobChangeEvents } from "@/lib/job-change-events/job-change-event-pump";
+
+import { autoAssignTask, releaseTaskAndReassign } from "./auto-assign-task";
+import { notifyForJobChangeEvent, runUnclaimedTaskSweep } from "./job-notifications";
+import { updateNativeJob } from "./update-native-job";
+import { openWaitingTasks } from "./waiting-task";
+
+import {
+  availableTaskWhere,
+  claimTask,
+  findAvailableTask,
+  listEligibleTaskOwnerIds,
+  releaseTask,
+  replaceTaskAudience,
+  setTaskAudience,
+  validateTaskAudience,
+  type TaskAudienceEntryInput,
+} from "./task-audience";
+
+const fixture = createProjectTestFixture();
+
+beforeAll(async () => {
+  await db.$client.query("select 1");
+});
+
+afterEach(async () => {
+  activity.events.length = 0;
+  await fixture.cleanup();
+});
+
+type Role = "admin" | "localization_manager" | "reviewer" | "translator" | "member";
+
+async function setup() {
+  const { identity, organization, project, user } = await fixture.createStoredProjectFixture();
+  const workosIds = new Map<string, string>();
+  async function member(role: Role) {
+    const created = await fixture.createLocalWorkosIdentity(
+      fixture.createWorkosIdentityForOrganization(identity.organization, role),
+    );
+    workosIds.set(created.user.id, created.user.workosUserId);
+    return created.user.id;
+  }
+  async function team(memberIds: string[]) {
+    const [created] = await db
+      .insert(schema.teams)
+      .values({ organizationId: organization.id, slug: `team-${randomUUID()}`, name: "French" })
+      .returning({ id: schema.teams.id });
+    for (const userId of memberIds) {
+      await db.insert(schema.teamMemberships).values({ teamId: created!.id, userId });
+    }
+    return created!.id;
+  }
+  async function task(
+    entries: TaskAudienceEntryInput[],
+    values: Partial<typeof schema.jobs.$inferInsert> = {},
+  ) {
+    const [created] = await db
+      .insert(schema.jobs)
+      .values({
+        id: `job_${randomUUID()}`,
+        organizationId: organization.id,
+        projectId: project.id,
+        createdByUserId: user.id,
+        kind: "proofread",
+        status: "waiting_for_review",
+        assignmentMode: "claim",
+        inputPayload: { sourceFileId: "file_1", metadata: { workflowTaskStep: "proofread" } },
+        ...values,
+      })
+      .returning({ id: schema.jobs.id });
+    await replaceTaskAudience(db, { organizationId: organization.id, jobId: created!.id, entries });
+    return created!.id;
+  }
+  async function ownerOf(jobId: string) {
+    const [row] = await db
+      .select({ ownerUserId: schema.jobs.ownerUserId, assigneeType: schema.jobs.assigneeType })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, jobId));
+    return row;
+  }
+  async function changeEvents(jobId: string) {
+    return db
+      .select({
+        type: schema.jobChangeEvents.type,
+        actorUserId: schema.jobChangeEvents.actorUserId,
+      })
+      .from(schema.jobChangeEvents)
+      .where(
+        and(
+          eq(schema.jobChangeEvents.jobId, jobId),
+          eq(schema.jobChangeEvents.type, "job.assignee_changed"),
+        ),
+      );
+  }
+  async function noticesFor(jobId: string) {
+    return db
+      .select({
+        type: schema.issueNotifications.type,
+        recipientUserId: schema.issueNotifications.recipientUserId,
+      })
+      .from(schema.issueNotifications)
+      .where(eq(schema.issueNotifications.jobId, jobId))
+      .orderBy(schema.issueNotifications.recipientUserId);
+  }
+  return {
+    organizationId: organization.id,
+    projectId: project.id,
+    creatorId: user.id,
+    member,
+    workosIdOf: (userId: string) => workosIds.get(userId)!,
+    team,
+    task,
+    ownerOf,
+    changeEvents,
+    noticesFor,
+  };
+}
+
+describe("task audiences", () => {
+  it("lets anyone in a team in the audience claim the task, and only the first wins", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben]) }]);
+
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual(
+      [ana, ben].toSorted(),
+    );
+
+    const [first, second] = await Promise.all([
+      claimTask({ organizationId: t.organizationId, jobId, userId: ana }),
+      claimTask({ organizationId: t.organizationId, jobId, userId: ben }),
+    ]);
+    const winners = [first, second].filter(isOk);
+    expect(winners).toHaveLength(1);
+    const loser = [first, second].find(isErr);
+    expect(loser && isErr(loser) && loser.error).toEqual({ code: "task_already_claimed" });
+
+    const owner = await t.ownerOf(jobId);
+    expect([ana, ben]).toContain(owner?.ownerUserId);
+    expect(owner?.assigneeType).toBe("user");
+    // The owner change is recorded, so Job changed workflows and notices see it.
+    expect(await t.changeEvents(jobId)).toEqual([
+      { type: "job.assignee_changed", actorUserId: owner?.ownerUserId },
+    ]);
+  });
+
+  it("narrows an entry to the roles it names", async () => {
+    const t = await setup();
+    const reviewer = await t.member("reviewer");
+    const translator = await t.member("translator");
+    const jobId = await t.task([
+      { kind: "team", teamId: await t.team([reviewer, translator]), roles: ["reviewer"] },
+    ]);
+
+    const refused = await claimTask({
+      organizationId: t.organizationId,
+      jobId,
+      userId: translator,
+    });
+    expect(isErr(refused) && refused.error).toEqual({ code: "not_in_task_audience" });
+    expect(
+      isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: reviewer })),
+    ).toBe(true);
+  });
+
+  it("never gives the task to someone left out, someone who only reads, or an outsider", async () => {
+    const t = await setup();
+    const left = await t.member("reviewer");
+    const reader = await t.member("member");
+    const outsider = await t.member("reviewer");
+    const jobId = await t.task(
+      [
+        { kind: "user", userId: left },
+        { kind: "user", userId: reader },
+      ],
+      { excludedUserIds: [left] },
+    );
+
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual([]);
+    for (const userId of [left, reader]) {
+      const result = await claimTask({ organizationId: t.organizationId, jobId, userId });
+      expect(isErr(result) && result.error).toEqual({ code: "not_in_task_audience" });
+    }
+    const result = await claimTask({ organizationId: t.organizationId, jobId, userId: outsider });
+    expect(isErr(result) && result.error).toEqual({ code: "not_in_task_audience" });
+  });
+
+  it("lets a waiting task be claimed, but not a finished one or one with a named owner", async () => {
+    const t = await setup();
+    const ana = await t.member("translator");
+    const waiting = await t.task([{ kind: "user", userId: ana }], {
+      status: "queued",
+      afterJobId: await t.task([], { assignmentMode: "direct" }),
+    });
+    expect(
+      isOk(await claimTask({ organizationId: t.organizationId, jobId: waiting, userId: ana })),
+    ).toBe(true);
+
+    const finished = await t.task([{ kind: "user", userId: ana }], { status: "succeeded" });
+    const direct = await t.task([{ kind: "user", userId: ana }], { assignmentMode: "direct" });
+    for (const jobId of [finished, direct]) {
+      const result = await claimTask({ organizationId: t.organizationId, jobId, userId: ana });
+      expect(isErr(result) && result.error).toEqual({ code: "job_action_unavailable" });
+    }
+  });
+
+  it("lists available tasks and gives a claimed task back to the audience", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben]) }]);
+
+    const available = await db
+      .select({ id: schema.jobs.id })
+      .from(schema.jobs)
+      .where(availableTaskWhere({ organizationId: t.organizationId, userId: ben }));
+    expect(available.map((row) => row.id)).toEqual([jobId]);
+
+    await claimTask({ organizationId: t.organizationId, jobId, userId: ana });
+    expect(await findAvailableTask({ organizationId: t.organizationId, userId: ben, jobId })).toBe(
+      null,
+    );
+
+    // Only the owner gives it back.
+    const notOwner = await releaseTask({ organizationId: t.organizationId, jobId, userId: ben });
+    expect(isErr(notOwner) && notOwner.error).toEqual({ code: "job_not_found" });
+    expect(isOk(await releaseTask({ organizationId: t.organizationId, jobId, userId: ana }))).toBe(
+      true,
+    );
+    expect(await t.ownerOf(jobId)).toEqual({ ownerUserId: null, assigneeType: null });
+    expect(
+      await findAvailableTask({ organizationId: t.organizationId, userId: ben, jobId }),
+    ).toEqual({
+      jobId,
+      projectId: expect.any(String),
+    });
+  });
+
+  it("checks an audience against the workspace", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ok = await validateTaskAudience({
+      organizationId: t.organizationId,
+      entries: [
+        { kind: "user", userId: ana, roles: [] },
+        { kind: "user", userId: ana },
+      ],
+    });
+    expect(isOk(ok) && ok.value).toEqual([{ kind: "user", userId: ana, roles: null }]);
+
+    const stranger = await validateTaskAudience({
+      organizationId: t.organizationId,
+      entries: [{ kind: "team", teamId: randomUUID() }],
+    });
+    expect(isErr(stranger) && stranger.error.code).toBe("invalid_task_audience");
+    const empty = await validateTaskAudience({ organizationId: t.organizationId, entries: [] });
+    expect(isErr(empty)).toBe(true);
+  });
+
+  it("tells everyone who may claim an open task, but not who gave it back", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben]) }]);
+    const event = {
+      id: randomUUID(),
+      organizationId: t.organizationId,
+      jobId,
+      projectId: t.projectId,
+      kind: "proofread" as const,
+      type: "job.assignee_changed" as const,
+      fromStatus: "waiting_for_review" as const,
+      toStatus: "waiting_for_review" as const,
+      assigneeType: null,
+      actorUserId: ana,
+      occurredAt: new Date(),
+    };
+
+    expect(await notifyForJobChangeEvent(event)).toHaveLength(1);
+    expect(await t.noticesFor(jobId)).toEqual([{ type: "job_available", recipientUserId: ben }]);
+  });
+
+  it("lets only people who can work in the project claim a translate task", async () => {
+    const t = await setup();
+    const inTeam = await t.member("translator");
+    const granted = await t.member("translator");
+    const viewer = await t.member("translator");
+    const outside = await t.member("translator");
+    const vendor = await t.member("translator");
+    const manager = await t.member("localization_manager");
+    const projectTeam = await t.team([inTeam]);
+    await db
+      .update(schema.projects)
+      .set({ teamId: projectTeam })
+      .where(eq(schema.projects.id, t.projectId));
+    await db.insert(schema.projectAccessGrants).values([
+      { organizationId: t.organizationId, projectId: t.projectId, userId: granted },
+      { organizationId: t.organizationId, projectId: t.projectId, userId: viewer, role: "viewer" },
+    ]);
+    const vendorTeam = await t.team([vendor]);
+    await db.update(schema.teams).set({ isVendor: true }).where(eq(schema.teams.id, vendorTeam));
+    const everyone = [inTeam, granted, viewer, outside, vendor, manager];
+    const jobId = await t.task(
+      everyone.map((userId) => ({ kind: "user" as const, userId })),
+      {
+        kind: "translation",
+        assigneeType: "user",
+        inputPayload: { metadata: { workflowTaskStep: "translate" } },
+      },
+    );
+
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual(
+      [inTeam, granted, manager].toSorted(),
+    );
+    for (const userId of [viewer, outside, vendor]) {
+      const result = await claimTask({ organizationId: t.organizationId, jobId, userId });
+      expect(isErr(result) && result.error).toEqual({ code: "not_in_task_audience" });
+    }
+    expect(
+      isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: granted })),
+    ).toBe(true);
+  });
+
+  it("tells the creator and the localization managers when nobody claims a task in time", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const manager = await t.member("localization_manager");
+    const jobId = await t.task([{ kind: "user", userId: ana }], {
+      claimWithinHours: 2,
+      createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
+    });
+
+    await runUnclaimedTaskSweep();
+    const notices = await t.noticesFor(jobId);
+    expect(notices.map((notice) => notice.recipientUserId).toSorted()).toEqual(
+      [...new Set([t.creatorId, manager])].toSorted(),
+    );
+    expect(notices.every((notice) => notice.type === "job_unclaimed")).toBe(true);
+    // Once is enough.
+    await runUnclaimedTaskSweep();
+    expect(await t.noticesFor(jobId)).toHaveLength(notices.length);
+  });
+});
+
+describe("assigning automatically", () => {
+  const auto = (strategy: "least_busy" | "round_robin" | "first") => ({
+    assignmentMode: "auto" as const,
+    autoStrategy: strategy,
+  });
+
+  it("gives the task to whoever has the fewest open jobs, and logs it as the system", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    await t.task([], { assignmentMode: "direct", ownerUserId: ana, assigneeType: "user" });
+    const jobId = await t.task(
+      [{ kind: "team", teamId: await t.team([ana, ben]) }],
+      auto("least_busy"),
+    );
+
+    expect(await autoAssignTask({ organizationId: t.organizationId, jobId })).toEqual({
+      kind: "assigned",
+      ownerUserId: ben,
+    });
+    expect((await t.ownerOf(jobId))?.ownerUserId).toBe(ben);
+    expect(activity.events).toContainEqual(
+      expect.objectContaining({
+        eventType: "job_updated",
+        actorKind: "system",
+        payload: expect.objectContaining({ changedFields: ["owner"], strategy: "least_busy" }),
+      }),
+    );
+    // Once given, a second run changes nothing.
+    expect(await autoAssignTask({ organizationId: t.organizationId, jobId })).toEqual({
+      kind: "skipped",
+    });
+  });
+
+  it("takes the first in the audience's order, or takes turns", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const first = await t.task(
+      [
+        { kind: "user", userId: ben },
+        { kind: "user", userId: ana },
+      ],
+      auto("first"),
+    );
+    expect(await autoAssignTask({ organizationId: t.organizationId, jobId: first })).toEqual({
+      kind: "assigned",
+      ownerUserId: ben,
+    });
+
+    const team = await t.team([ana, ben]);
+    const owners: string[] = [];
+    for (let turn = 0; turn < 2; turn += 1) {
+      const jobId = await t.task([{ kind: "team", teamId: team }], auto("round_robin"));
+      const outcome = await autoAssignTask({ organizationId: t.organizationId, jobId });
+      if (outcome.kind === "assigned") owners.push(outcome.ownerUserId);
+    }
+    // Ben was just given a task, so Ana goes first, then Ben.
+    expect(owners).toEqual([ana, ben]);
+  });
+
+  it("gives a released task to someone else, and opens it to claim when nobody is left", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task(
+      [
+        { kind: "user", userId: ana },
+        { kind: "user", userId: ben },
+      ],
+      auto("first"),
+    );
+    await autoAssignTask({ organizationId: t.organizationId, jobId });
+    expect((await t.ownerOf(jobId))?.ownerUserId).toBe(ana);
+
+    const handedOn = await releaseTaskAndReassign({
+      organizationId: t.organizationId,
+      jobId,
+      userId: ana,
+    });
+    expect(isOk(handedOn) && handedOn.value.nextOwnerUserId).toBe(ben);
+
+    // Ben gives it back too: both have given it back, so it is open to claim.
+    const back = await releaseTaskAndReassign({
+      organizationId: t.organizationId,
+      jobId,
+      userId: ben,
+    });
+    expect(isOk(back) && back.value.nextOwnerUserId).toBe(null);
+    const [row] = await db
+      .select({ mode: schema.jobs.assignmentMode, owner: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, jobId));
+    expect(row).toEqual({ mode: "claim", owner: null });
+    expect(await t.noticesFor(jobId)).toContainEqual({
+      type: "job_unclaimed",
+      recipientUserId: t.creatorId,
+    });
+    // Either can still take it back.
+    expect(isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: ana }))).toBe(
+      true,
+    );
+  });
+
+  it("gives out a task the public API service made or had given back, from the change pump", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const jobId = await t.task(
+      [
+        { kind: "user", userId: ana },
+        { kind: "user", userId: ben },
+      ],
+      auto("first"),
+    );
+    // As apps/public-api records a new task: the job row and its job.created event, nothing else.
+    await db.insert(schema.jobChangeEvents).values({
+      organizationId: t.organizationId,
+      jobId,
+      projectId: t.projectId,
+      kind: "proofread",
+      type: "job.created",
+      toStatus: "waiting_for_review",
+    });
+    await dispatchJobChangeEvents({
+      organizationId: t.organizationId,
+      notifyPeople: async () => [],
+    });
+    expect((await t.ownerOf(jobId))?.ownerUserId).toBe(ana);
+
+    // Ana gives it back through the public API service, which records who did.
+    await db
+      .update(schema.jobs)
+      .set({ ownerUserId: null, assigneeType: null })
+      .where(eq(schema.jobs.id, jobId));
+    await db.insert(schema.jobChangeEvents).values({
+      organizationId: t.organizationId,
+      jobId,
+      projectId: t.projectId,
+      kind: "proofread",
+      type: "job.assignee_changed",
+      fromStatus: "waiting_for_review",
+      toStatus: "waiting_for_review",
+      actorUserId: ana,
+    });
+    await dispatchJobChangeEvents({
+      organizationId: t.organizationId,
+      notifyPeople: async () => [],
+    });
+    expect((await t.ownerOf(jobId))?.ownerUserId).toBe(ben);
+  });
+
+  it("assigns a waiting task when it opens, not before", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const earlier = await t.task([], { assignmentMode: "direct" });
+    const jobId = await t.task([{ kind: "user", userId: ana }], {
+      ...auto("least_busy"),
+      status: "queued",
+      afterJobId: earlier,
+    });
+    expect(await autoAssignTask({ organizationId: t.organizationId, jobId })).toEqual({
+      kind: "skipped",
+    });
+
+    await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, earlier));
+    expect(await openWaitingTasks(db, { organizationId: t.organizationId })).toBe(1);
+    expect(await t.ownerOf(jobId)).toEqual({ ownerUserId: ana, assigneeType: "user" });
+  });
+});
+
+describe("different reviewer", () => {
+  it("never lets whoever owns the task before claim this one", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const earlier = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben]) }], {
+      status: "queued",
+      afterJobId: earlier,
+      excludeAfterJobOwner: true,
+    });
+
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual([
+      ben,
+    ]);
+    const refused = await claimTask({ organizationId: t.organizationId, jobId, userId: ana });
+    expect(isErr(refused) && refused.error).toEqual({ code: "not_in_task_audience" });
+    expect(isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: ben }))).toBe(
+      true,
+    );
+  });
+});
+
+describe("managers", () => {
+  it("change who a task is for, and give it only to someone in its audience", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const outsider = await t.member("reviewer");
+    const jobId = await t.task([], { assignmentMode: "direct" });
+    const accessWhere = eq(schema.jobs.organizationId, t.organizationId);
+
+    const set = await setTaskAudience({
+      organizationId: t.organizationId,
+      jobId,
+      accessWhere,
+      mode: "claim",
+      entries: [{ kind: "team", teamId: await t.team([ana, ben]), roles: ["reviewer"] }],
+      claimWithinHours: 4,
+      actorUserId: t.creatorId,
+    });
+    expect(isOk(set) && set.value.entries).toHaveLength(1);
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual(
+      [ana, ben].toSorted(),
+    );
+
+    const refused = await updateNativeJob({
+      organizationId: t.organizationId,
+      jobId,
+      accessWhere,
+      body: { ownerWorkosUserId: t.workosIdOf(outsider) },
+    });
+    expect(isErr(refused) && refused.error.code).toBe("assignee_not_in_task_audience");
+    const given = await updateNativeJob({
+      organizationId: t.organizationId,
+      jobId,
+      accessWhere,
+      body: { ownerWorkosUserId: t.workosIdOf(ana) },
+    });
+    expect(isOk(given)).toBe(true);
+    expect((await t.ownerOf(jobId))?.ownerUserId).toBe(ana);
+
+    // Back to one person: the audience goes, the owner stays.
+    await setTaskAudience({
+      organizationId: t.organizationId,
+      jobId,
+      accessWhere,
+      mode: "direct",
+      entries: [],
+      actorUserId: t.creatorId,
+    });
+    expect(await t.ownerOf(jobId)).toEqual({ ownerUserId: ana, assigneeType: "user" });
+    expect(
+      await db
+        .select({ id: schema.jobAudienceEntries.id })
+        .from(schema.jobAudienceEntries)
+        .where(eq(schema.jobAudienceEntries.jobId, jobId)),
+    ).toEqual([]);
+  });
+
+  it("refuses an audience for a job that is not a task for people", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = await t.task([], { assignmentMode: "direct", status: "succeeded" });
+
+    const result = await setTaskAudience({
+      organizationId: t.organizationId,
+      jobId,
+      accessWhere: eq(schema.jobs.organizationId, t.organizationId),
+      mode: "claim",
+      entries: [{ kind: "user", userId: ana }],
+      actorUserId: t.creatorId,
+    });
+    expect(isErr(result) && result.error.code).toBe("job_action_unavailable");
+  });
+
+  it("make an automatic task open to claim when they take it off its owner", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "user", userId: ana }], {
+      assignmentMode: "auto",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+
+    const result = await updateNativeJob({
+      organizationId: t.organizationId,
+      jobId,
+      accessWhere: eq(schema.jobs.organizationId, t.organizationId),
+      body: { ownerWorkosUserId: null },
+    });
+    expect(isOk(result)).toBe(true);
+    const [row] = await db
+      .select({ mode: schema.jobs.assignmentMode, owner: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, jobId));
+    expect(row).toEqual({ mode: "claim", owner: null });
+  });
+});

@@ -10,7 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+
+import { and, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
@@ -19,7 +21,10 @@ import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
 
+import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
+
 import { readJobTargetLocales } from "./job-target-locales";
+import { listEligibleTaskOwnerIds, unclaimedTaskWhere } from "./task-audience";
 
 const logger = createLogger("job-notifications");
 
@@ -41,10 +46,14 @@ export type JobNotificationSnapshot = {
   assigneeType: "user" | "agent" | null;
   dueAt: Date | null;
   inputPayload: unknown;
+  /** The job this task waits for; set on a task that opens when an earlier one ends. */
+  afterJobId?: string | null;
+  /** `claim` for a task anyone in its audience can take (`task-audience.ts`). */
+  assignmentMode?: "direct" | "claim" | "auto";
 };
 
 export type JobNotificationDecision = {
-  type: "job_assigned" | "job_ready_for_review";
+  type: "job_assigned" | "job_ready_for_review" | "job_opened";
   recipientUserId: string;
   actorUserId: string | null;
   dedupeKey: string;
@@ -56,7 +65,8 @@ function isOpenStatus(status: string): boolean {
 
 /**
  * Who a job change should tell, if anyone. Assignment tells the new owner unless they created
- * the job for themselves. A job reaching review tells its owner. Agent jobs, finished jobs and
+ * the job for themselves. A job reaching review tells its owner; a task that waited for an earlier
+ * one tells its owner it is open, so they can start. Agent jobs, finished jobs and
  * workspace-level jobs tell nobody. The event id is in the dedupe key, so a replayed event is a
  * no-op while assigning someone again later notifies them again.
  */
@@ -88,6 +98,16 @@ export function decideJobChangeNotification(
     event.fromStatus !== "waiting_for_review" &&
     job.status === "waiting_for_review"
   ) {
+    // A waiting task opens from queued (`waiting-task.ts`): nothing is waiting for review yet,
+    // the earlier task just ended.
+    if (event.fromStatus === "queued" && job.afterJobId) {
+      return {
+        type: "job_opened",
+        recipientUserId: job.ownerUserId,
+        actorUserId: null,
+        dedupeKey: `job_opened:${job.id}:${event.id}`,
+      };
+    }
     return {
       type: "job_ready_for_review",
       recipientUserId: job.ownerUserId,
@@ -97,6 +117,28 @@ export function decideJobChangeNotification(
   }
 
   return null;
+}
+
+/**
+ * Whether a change makes an unclaimed task available to its audience: it was made open, it
+ * opened after the task before it, or its owner gave it back. A waiting task is not announced
+ * until it opens, though it can be claimed before.
+ */
+export function isTaskNewlyAvailable(
+  event: Pick<JobChangeEventRecord, "type" | "fromStatus" | "toStatus">,
+  job: Pick<JobNotificationSnapshot, "projectId" | "ownerUserId" | "status" | "assignmentMode">,
+): boolean {
+  if (!job.projectId || job.ownerUserId || job.assignmentMode !== "claim") return false;
+  if (job.status !== "waiting_for_review") return false;
+  switch (event.type) {
+    case "job.created":
+    case "job.assignee_changed":
+      return true;
+    case "job.status_changed":
+      return event.toStatus === "waiting_for_review" && event.fromStatus !== "waiting_for_review";
+    default:
+      return false;
+  }
 }
 
 function readRecord(value: unknown): Record<string, unknown> | null {
@@ -138,6 +180,8 @@ const jobSnapshotColumns = {
   assigneeType: schema.jobs.assigneeType,
   dueAt: schema.jobs.dueAt,
   inputPayload: schema.jobs.inputPayload,
+  afterJobId: schema.jobs.afterJobId,
+  assignmentMode: schema.jobs.assignmentMode,
 };
 
 /** Events that can never tell anyone, decided from the event alone so the job is not read. */
@@ -177,6 +221,34 @@ export async function notifyForJobChangeEvent(
     .limit(1);
   if (!job) {
     return [];
+  }
+
+  if (isTaskNewlyAvailable(event, job)) {
+    const recipients = await withAvailableTaskNotices(
+      (
+        await listEligibleTaskOwnerIds({
+          organizationId: job.organizationId,
+          jobId: job.id,
+          database,
+        })
+      ).filter((userId) => userId !== event.actorUserId),
+      database,
+    );
+    if (recipients.length === 0) {
+      return [];
+    }
+    return issueNotificationService.notifyJob({
+      organizationId: job.organizationId,
+      projectId: job.projectId!,
+      jobId: job.id,
+      actorUserId: event.actorUserId ?? null,
+      recipientUserIds: recipients,
+      type: "job_available",
+      dedupeKeyFor: (userId) => `job_available:${job.id}:${userId}:${event.id}`,
+      payload: jobPayload(job),
+      deferEmail: true,
+      database,
+    });
   }
 
   const decision = decideJobChangeNotification(event, job);
@@ -260,6 +332,256 @@ export async function runJobDueReminderSweep(input?: {
       logger.warn(
         { jobId: job.id, error: error instanceof Error ? error.name : "unknown" },
         "job due reminder failed",
+      );
+    }
+  }
+
+  await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
+  return { considered: jobs.length, notified: notificationIds.length };
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+/** A workspace with more localization managers tells the first this many. */
+const MAX_UNCLAIMED_MANAGER_RECIPIENTS = 50;
+
+/**
+ * Why an unclaimed task needs someone to step in, if it does: nobody claimed it within the hours
+ * its creator set, or it is due within a day. Once per task for the first, once per due date for
+ * the second.
+ */
+export function decideUnclaimedTaskReminder(
+  job: { id: string; dueAt: Date | null; claimWithinHours: number | null; openedAt: Date | null },
+  now: Date,
+): { reason: "claim_window" | "due_soon"; dedupeKey: string } | null {
+  if (job.dueAt) {
+    const dueMs = job.dueAt.getTime();
+    if (
+      dueMs <= now.getTime() + JOB_DUE_SOON_WINDOW_MS &&
+      dueMs >= now.getTime() - JOB_OVERDUE_LOOKBACK_MS
+    ) {
+      return { reason: "due_soon", dedupeKey: `job_unclaimed:due:${job.id}:${dueMs}` };
+    }
+  }
+  if (job.claimWithinHours && job.openedAt) {
+    if (job.openedAt.getTime() + job.claimWithinHours * HOUR_MS <= now.getTime()) {
+      return { reason: "claim_window", dedupeKey: `job_unclaimed:window:${job.id}` };
+    }
+  }
+  return null;
+}
+
+/**
+ * Who made a task (the outer `jobs` row): its creator, or the author of the workflow that made
+ * it. Columns of the outer query are named with their table: Drizzle leaves it out in a query on
+ * one table.
+ */
+const taskMakerUserIdSql = sql<string | null>`coalesce("jobs"."created_by_user_id", (
+  select vw.author_user_id from visual_workflows vw
+  where vw.organization_id = "jobs"."organization_id"
+    and vw.id::text = "jobs"."input_payload" -> 'metadata' ->> 'visualWorkflowId'
+))`;
+
+/** The people among `userIds` who have not turned off notices about tasks they can claim. */
+async function withAvailableTaskNotices(
+  userIds: readonly string[],
+  database: DatabaseClient,
+): Promise<string[]> {
+  if (userIds.length === 0) {
+    return [];
+  }
+  const muted = await database
+    .select({ userId: schema.userNotificationPreferences.userId })
+    .from(schema.userNotificationPreferences)
+    .where(
+      and(
+        inArray(schema.userNotificationPreferences.userId, [...userIds]),
+        eq(schema.userNotificationPreferences.availableTasksEnabled, false),
+      ),
+    );
+  const mutedIds = new Set(muted.map((row) => row.userId));
+  return userIds.filter((userId) => !mutedIds.has(userId));
+}
+
+/** The workspace's active localization managers, not in a vendor team; the first 50. */
+async function listLocalizationManagerIds(organizationId: string, database: DatabaseClient) {
+  const rows = await database
+    .select({ userId: schema.organizationMemberships.userId })
+    .from(schema.organizationMemberships)
+    .where(
+      and(
+        eq(schema.organizationMemberships.organizationId, organizationId),
+        eq(schema.organizationMemberships.role, "localization_manager"),
+        sql`coalesce(${schema.organizationMemberships.workosMembershipId}, '') <> ''`,
+        sql`not ${vendorTeamMemberSql(schema.organizationMemberships.userId, schema.organizationMemberships.organizationId)}`,
+      ),
+    )
+    .limit(MAX_UNCLAIMED_MANAGER_RECIPIENTS);
+  return rows.map((row) => row.userId);
+}
+
+/**
+ * An `auto` task nobody could be given became a `claim` task (`autoAssignTask`): everyone
+ * eligible (but `leaveOut`) hears it is available, and its maker and the localization managers
+ * that nobody could be given it. Returns the new notification ids, whose email goes out with the
+ * next digest.
+ */
+export async function notifyTaskNobodyCouldTake(input: {
+  organizationId: string;
+  jobId: string;
+  leaveOut?: readonly string[];
+  database?: DatabaseClient;
+}): Promise<string[]> {
+  const database = input.database ?? db;
+  const [job] = await database
+    .select({ ...jobSnapshotColumns, makerUserId: taskMakerUserIdSql })
+    .from(schema.jobs)
+    .where(
+      and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
+    )
+    .limit(1);
+  if (!job?.projectId) {
+    return [];
+  }
+  const occurrence = randomUUID();
+  const leaveOut = new Set(input.leaveOut ?? []);
+  const available = await withAvailableTaskNotices(
+    (
+      await listEligibleTaskOwnerIds({
+        organizationId: job.organizationId,
+        jobId: job.id,
+        database,
+      })
+    ).filter((userId) => !leaveOut.has(userId)),
+    database,
+  );
+  const ids: string[] = [];
+  if (available.length > 0) {
+    ids.push(
+      ...(await issueNotificationService.notifyJob({
+        organizationId: job.organizationId,
+        projectId: job.projectId,
+        jobId: job.id,
+        actorUserId: null,
+        recipientUserIds: available,
+        type: "job_available",
+        dedupeKeyFor: (userId) => `job_available:${job.id}:${userId}:${occurrence}`,
+        payload: jobPayload(job),
+        deferEmail: true,
+        database,
+      })),
+    );
+  }
+  const unclaimedRecipients = [
+    ...new Set([
+      ...(job.makerUserId ? [job.makerUserId] : []),
+      ...(await listLocalizationManagerIds(job.organizationId, database)),
+    ]),
+  ];
+  if (unclaimedRecipients.length > 0) {
+    ids.push(
+      ...(await issueNotificationService.notifyJob({
+        organizationId: job.organizationId,
+        projectId: job.projectId,
+        jobId: job.id,
+        actorUserId: null,
+        recipientUserIds: unclaimedRecipients,
+        type: "job_unclaimed",
+        dedupeKeyFor: (userId) => `job_unclaimed:nobody:${job.id}:${userId}:${occurrence}`,
+        payload: jobPayload(job),
+        deferEmail: true,
+        database,
+      })),
+    );
+  }
+  return ids;
+}
+
+/**
+ * Tells a task's creator (or the author of the workflow that made it) and the workspace's
+ * localization managers when an open task with an audience is still unclaimed: after its
+ * `claim_within_hours`, or when it is due within a day (`job_due_soon` needs an owner). Safe to
+ * run often: each reason tells once.
+ */
+export async function runUnclaimedTaskSweep(input?: {
+  now?: Date;
+  database?: DatabaseClient;
+}): Promise<{ considered: number; notified: number }> {
+  const now = input?.now ?? new Date();
+  const database = input?.database ?? db;
+
+  // When the task opened: its last move to waiting_for_review, or its creation if it was made open.
+  const openedAt = sql<Date | null>`coalesce((
+    select max(e.occurred_at) from job_change_events e
+    where e.job_id = "jobs"."id" and e.to_status = 'waiting_for_review'
+  ), "jobs"."created_at")`.mapWith((value: string | Date | null) =>
+    value ? new Date(value) : null,
+  );
+  const jobs = await database
+    .select({
+      ...jobSnapshotColumns,
+      claimWithinHours: schema.jobs.claimWithinHours,
+      openedAt,
+      recipientUserId: taskMakerUserIdSql,
+    })
+    .from(schema.jobs)
+    .where(
+      and(
+        sql`${schema.jobs.assignmentMode} = 'claim' and ${schema.jobs.ownerUserId} is null`,
+        eq(schema.jobs.status, "waiting_for_review"),
+        isNotNull(schema.jobs.projectId),
+        or(
+          isNotNull(schema.jobs.claimWithinHours),
+          lte(schema.jobs.dueAt, new Date(now.getTime() + JOB_DUE_SOON_WINDOW_MS)),
+        ),
+      ),
+    )
+    .orderBy(schema.jobs.createdAt)
+    .limit(DUE_SWEEP_LIMIT);
+
+  const managersByOrganization = new Map<string, string[]>();
+  async function localizationManagers(organizationId: string) {
+    const cached = managersByOrganization.get(organizationId);
+    if (cached) return cached;
+    const ids = await listLocalizationManagerIds(organizationId, database);
+    managersByOrganization.set(organizationId, ids);
+    return ids;
+  }
+
+  const notificationIds: string[] = [];
+  for (const job of jobs) {
+    const reminder = decideUnclaimedTaskReminder(job, now);
+    if (!reminder) continue;
+    const recipients = [
+      ...new Set([
+        ...(job.recipientUserId ? [job.recipientUserId] : []),
+        ...(await localizationManagers(job.organizationId)),
+      ]),
+    ];
+    if (recipients.length === 0) continue;
+    try {
+      const [stillUnclaimed] = await database
+        .select({ id: schema.jobs.id })
+        .from(schema.jobs)
+        .where(and(eq(schema.jobs.id, job.id), unclaimedTaskWhere(job)))
+        .limit(1);
+      if (!stillUnclaimed) continue;
+      const ids = await issueNotificationService.notifyJob({
+        organizationId: job.organizationId,
+        projectId: job.projectId!,
+        jobId: job.id,
+        actorUserId: null,
+        recipientUserIds: recipients,
+        type: "job_unclaimed",
+        dedupeKeyFor: () => reminder.dedupeKey,
+        payload: jobPayload(job),
+        deferEmail: true,
+        database,
+      });
+      notificationIds.push(...ids);
+    } catch (error) {
+      logger.warn(
+        { jobId: job.id, error: error instanceof Error ? error.name : "unknown" },
+        "unclaimed task reminder failed",
       );
     }
   }

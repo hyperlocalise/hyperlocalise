@@ -195,11 +195,13 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       field("title", "string", false),
       field("dueAt", "string", false),
       field("afterJobId", "string", false),
+      field("excludeAssigneeIds", "unknown", false),
     ],
     outputs: [
       output("jobId"),
       output("step"),
       output("assigned", "boolean"),
+      output("claimable", "boolean", true),
       output("targetLocales", "array"),
       output("dueAt", "string", true),
     ],
@@ -504,6 +506,7 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       field("jobType", "string", false),
       field("size", "unknown", false),
       field("dueAt", "string", false),
+      field("excludeAssigneeIds", "unknown", false),
     ],
     outputs: [
       output("assigneeId"),

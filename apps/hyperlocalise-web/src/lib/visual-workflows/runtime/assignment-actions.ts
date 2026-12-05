@@ -273,6 +273,17 @@ export async function takeRoundRobinTurn(input: {
   });
 }
 
+/** The ids in a list or in comma-separated text; anything else leaves nobody out. */
+export function readExcludedAssigneeIds(value: unknown): Set<string> {
+  const items = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
+  return new Set(
+    items
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
+}
+
 export async function runPickAssigneeAction(input: {
   organizationId: string;
   visualWorkflowId?: string;
@@ -284,6 +295,8 @@ export async function runPickAssigneeAction(input: {
   dueAt: string;
   rules: readonly VisualAssignmentRule[];
   fallbackAssigneeIds: readonly string[];
+  /** People never picked: a list, or comma-separated text from a template. */
+  excludeAssigneeIds?: unknown;
   strategy: VisualAssignmentStrategy;
   peopleSource?: VisualAssigneeSource;
   crowdinProjectId?: string;
@@ -330,7 +343,15 @@ export async function runPickAssigneeAction(input: {
   } else {
     roster = await loadWorkspaceRoster(input.organizationId, listed);
   }
-  const pool = listed.filter((id) => roster.has(id));
+  const excluded = readExcludedAssigneeIds(input.excludeAssigneeIds);
+  const members = listed.filter((id) => roster.has(id));
+  const pool = members.filter((id) => !excluded.has(id));
+  if (members.length > 0 && pool.length === 0) {
+    return failure(
+      "only_excluded_assignees",
+      "Everyone listed for this work is left out by this step. Add another person.",
+    );
+  }
   if (pool.length === 0) {
     return failure(
       "no_available_assignee",

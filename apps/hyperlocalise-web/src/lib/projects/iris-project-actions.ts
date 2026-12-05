@@ -55,17 +55,24 @@ import {
   enqueueJobFailedActivity,
   enqueueJobRetriedActivity,
   enqueueJobUpdatedActivity,
+  enqueueTaskClaimActivity,
   jobUpdatedFields,
 } from "@/lib/activity-log/job-automation-events";
 import { cancelNativeJob } from "@/lib/projects/jobs/cancel-native-job";
 import { createKeyJob } from "@/lib/projects/jobs/create-key-job";
-import { createWorkflowTaskJob } from "@/lib/projects/jobs/create-workflow-task-job";
+import {
+  createWorkflowTaskJob,
+  type WorkflowTaskAudienceEntry,
+} from "@/lib/projects/jobs/create-workflow-task-job";
+import { releaseTaskAndReassign } from "@/lib/projects/jobs/auto-assign-task";
+import { claimTask } from "@/lib/projects/jobs/task-audience";
+import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
-import { isErr } from "@/lib/primitives/result/results";
+import { isErr, type Result } from "@/lib/primitives/result/results";
 import { startTranslationQaScan } from "@/lib/qa/run-project-qa-scan";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type {
@@ -664,6 +671,22 @@ async function createJob(
   const metadata: Record<string, string> = { title };
   if (description) metadata.description = description;
 
+  const audience = await taskAudienceOf(payload);
+  if (audience && "error" in audience) {
+    return fail(400, "invalid_job_assignees", audience.error);
+  }
+  // The assignees are for the task for people: a proofread task, or the review after AI work.
+  if (audience && (scope !== "all" || (kind !== "proofread" && !reviewStep))) {
+    return fail(
+      400,
+      "invalid_job_assignees",
+      "Only a proofread task on a file, or its review step, can be given to several people",
+    );
+  }
+  if (audience && (assigneeIds.length > 0 || reviewerUserId)) {
+    return fail(400, "invalid_job_assignees", "Give the task an owner or assignees, not both");
+  }
+
   const fileIds: string[] = [];
   for (const sourcePath of files) {
     const fileId =
@@ -735,6 +758,7 @@ async function createJob(
         step: "proofread",
         title,
         ...(assigneeWorkosUserId ? { assigneeWorkosUserId } : {}),
+        ...(audience ? { audience } : {}),
         ...(dueAt ? { dueAt } : {}),
         metadata,
         branchName,
@@ -770,6 +794,8 @@ async function createJob(
         step: "proofread",
         title,
         ...(reviewerWorkosUserId ? { assigneeWorkosUserId: reviewerWorkosUserId } : {}),
+        // A review given to several people never goes to whoever did the work before it.
+        ...(audience ? { audience, differentReviewer: true } : {}),
         ...(dueAt ? { dueAt } : {}),
         afterJobId: created.jobId,
         metadata,
@@ -780,6 +806,79 @@ async function createJob(
     }
   }
   return ok({ jobs }, 201);
+}
+
+/**
+ * The people and teams a task is for, from `assignees` ({ userId } or { teamId }, each with
+ * optional `roles`) and `assignment` ({ mode, strategy, claimWithinHours }). Null when there are
+ * none.
+ */
+async function taskAudienceOf(
+  payload: Record<string, unknown>,
+): Promise<
+  NonNullable<Parameters<typeof createWorkflowTaskJob>[0]["audience"]> | { error: string } | null
+> {
+  const assignment = readObject(payload.assignment);
+  if (!Array.isArray(payload.assignees) || payload.assignees.length === 0) {
+    return assignment ? { error: "Name the assignees to give the task to" } : null;
+  }
+  if (payload.assignees.length > 50) {
+    return { error: "A task can be given to at most 50 people and teams" };
+  }
+  const entries: WorkflowTaskAudienceEntry[] = [];
+  for (const value of payload.assignees) {
+    const assignee = readObject(value);
+    const roles = Array.isArray(assignee?.roles)
+      ? assignee.roles.filter((role): role is OrganizationMembershipRole =>
+          TASK_AUDIENCE_ROLES.includes(role as OrganizationMembershipRole),
+        )
+      : undefined;
+    const userId = asString(assignee?.userId).trim();
+    const teamId = asString(assignee?.teamId).trim();
+    if (userId && !teamId) {
+      const workos = await workosUserId(userId);
+      if (!workos) return { error: "Every person must be a member of the workspace" };
+      entries.push({ kind: "user", workosUserId: workos, ...(roles?.length ? { roles } : {}) });
+    } else if (teamId && !userId) {
+      entries.push({ kind: "team", teamId, ...(roles?.length ? { roles } : {}) });
+    } else {
+      return { error: "Each assignee is a userId or a teamId" };
+    }
+  }
+  const mode = assignment?.mode === "auto" ? "auto" : "claim";
+  const strategy =
+    assignment?.strategy === "round_robin" || assignment?.strategy === "first"
+      ? assignment.strategy
+      : "least_busy";
+  const claimWithinHours =
+    typeof assignment?.claimWithinHours === "number" &&
+    Number.isInteger(assignment.claimWithinHours) &&
+    assignment.claimWithinHours >= 1 &&
+    assignment.claimWithinHours <= MAX_CLAIM_WITHIN_HOURS
+      ? assignment.claimWithinHours
+      : undefined;
+  return {
+    mode,
+    ...(mode === "auto" ? { strategy } : {}),
+    entries,
+    excludeWorkosUserIds: [],
+    ...(claimWithinHours ? { claimWithinHours } : {}),
+  };
+}
+
+const TASK_AUDIENCE_ROLES: readonly OrganizationMembershipRole[] = [
+  "admin",
+  "localization_manager",
+  "developer",
+  "reviewer",
+  "translator",
+];
+const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
+
+function readObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
 async function workosUserId(userId: string): Promise<string | null> {
@@ -854,6 +953,42 @@ async function jobAction(
         projectId: updated.value.projectId,
       });
     }
+    return ok({ id: jobId, action });
+  }
+  if (action === "claim" || action === "release") {
+    // The signed-in member claims a task given to people and teams, or gives one they hold back.
+    const result: Result<
+      { id: string; projectId: string | null; kind: string; inputPayload: unknown },
+      { code: string }
+    > =
+      action === "claim"
+        ? await claimTask({ organizationId, jobId, userId })
+        : await releaseTaskAndReassign({ organizationId, jobId, userId });
+    if (isErr(result)) {
+      switch (result.error.code) {
+        case "job_not_found":
+          return fail(404, "job_not_found", "Job not found");
+        case "task_already_claimed":
+          return fail(409, "task_already_claimed", "Someone else claimed this task");
+        case "not_in_task_audience":
+          return fail(
+            403,
+            "not_in_task_audience",
+            "You are not one of the people this task was given to",
+          );
+        default:
+          return fail(409, "job_action_unavailable", "Job action is not available");
+      }
+    }
+    await enqueueTaskClaimActivity({
+      ...activityActor,
+      action: action === "claim" ? "claimed" : "released",
+      jobId: result.value.id,
+      kind: result.value.kind,
+      organizationId,
+      projectId: result.value.projectId,
+      taskStep: taskStepOfJob({ ...result.value, assigneeType: "user" }),
+    });
     return ok({ id: jobId, action });
   }
   if (action === "mark_done") {

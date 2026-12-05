@@ -23,6 +23,12 @@ import {
 } from "@/api/routes/project/job.schema";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { supportedFileTranslationFileFormats } from "@/lib/translation/file-formats";
+import {
+  MAX_CLAIM_WITHIN_HOURS,
+  MAX_TASK_AUDIENCE_ENTRIES,
+  taskAssignmentSchema,
+  taskAudienceRoleSchema,
+} from "@/api/routes/project/job.schema";
 
 const publicJobMetadataSchema = z
   .record(z.string().max(100), z.string().max(1000))
@@ -40,12 +46,34 @@ export const maxPublicJobIdempotencyKeyLength = 255;
 export const PUBLIC_TASK_STEPS = ["post_edit", "proofread"] as const;
 export type PublicTaskStep = (typeof PUBLIC_TASK_STEPS)[number];
 
+function publicTaskAssigneeSchema() {
+  const roles = z.array(taskAudienceRoleSchema).min(1).max(5).optional();
+  return z.union([
+    z.object({ email: z.string().trim().email().max(320), roles }).strict(),
+    z.object({ teamId: z.string().uuid(), roles }).strict(),
+  ]);
+}
+
+export type PublicTaskAssignee = z.infer<ReturnType<typeof publicTaskAssigneeSchema>>;
+
 /** Fields every public job takes, whatever its input. Stored as the in-app job editor stores them. */
 const createPublicJobSharedFields = {
   title: z.string().trim().min(1).max(256).optional(),
   description: z.string().trim().max(2_048).optional(),
   dueAt: z.string().datetime({ offset: true }).optional(),
   ownerEmail: z.string().trim().email().max(320).optional(),
+  /**
+   * People (by email) and teams who may take the task, each optionally narrowed to some roles.
+   * For a file task with a step, and not with `ownerEmail`.
+   */
+  assignees: z.array(publicTaskAssigneeSchema()).min(1).max(MAX_TASK_AUDIENCE_ENTRIES).optional(),
+  /** With assignees: the first to claim it (the default), or one of them picked when it opens. */
+  assignment: taskAssignmentSchema
+    .extend({
+      claimWithinHours: z.number().int().min(1).max(MAX_CLAIM_WITHIN_HOURS).optional(),
+    })
+    .strict()
+    .optional(),
   // `step` and `after` belong in `fileInput`. Left here they would be dropped and the file sent to
   // the AI, so they are refused, as the Go public API refuses any unknown field.
   step: z.never().optional(),
@@ -155,7 +183,20 @@ export function hashPublicJobRequest(payload: CreatePublicJobBody) {
   const description = payload.description || undefined;
   const dueAt = payload.dueAt ? new Date(payload.dueAt).toISOString() : undefined;
   const ownerEmail = payload.ownerEmail?.toLowerCase() || undefined;
-  const shared = { title, description, dueAt, ownerEmail };
+  const assignees = payload.assignees?.map((entry) => {
+    const roles = entry.roles ? [...new Set(entry.roles)].sort() : undefined;
+    return "email" in entry
+      ? { email: entry.email.toLowerCase(), roles }
+      : { teamId: entry.teamId.toLowerCase(), roles };
+  });
+  const shared = {
+    title,
+    description,
+    dueAt,
+    ownerEmail,
+    assignees,
+    assignment: payload.assignment,
+  };
 
   const sorted = (values: string[] | undefined) =>
     values ? [...new Set(values)].sort() : undefined;

@@ -16,7 +16,9 @@ import {
   JOB_DUE_SOON_WINDOW_MS,
   decideJobChangeNotification,
   decideJobDueReminder,
+  decideUnclaimedTaskReminder,
   isJobChangeEventSilent,
+  isTaskNewlyAvailable,
   jobNotificationTitle,
   type JobNotificationSnapshot,
 } from "./job-notifications";
@@ -91,6 +93,23 @@ describe("decideJobChangeNotification", () => {
       recipientUserId: "owner",
       actorUserId: null,
       dedupeKey: "job_ready_for_review:job_1:event_2",
+    });
+    // A task that waited for an earlier one opens from queued: its owner can start.
+    expect(
+      decideJobChangeNotification(
+        {
+          id: "event_3",
+          type: "job.status_changed",
+          fromStatus: "queued",
+          toStatus: "waiting_for_review",
+        },
+        { ...reviewing, afterJobId: "job_0" },
+      ),
+    ).toEqual({
+      type: "job_opened",
+      recipientUserId: "owner",
+      actorUserId: null,
+      dedupeKey: "job_opened:job_1:event_3",
     });
     // A change already overtaken (the task moved on) tells nobody.
     expect(
@@ -188,5 +207,87 @@ describe("isJobChangeEventSilent", () => {
         assigneeType: null,
       }),
     ).toBe(false);
+  });
+});
+
+describe("isTaskNewlyAvailable", () => {
+  const unclaimed = {
+    projectId: "project_1",
+    ownerUserId: null,
+    status: "waiting_for_review",
+    assignmentMode: "claim" as const,
+  };
+
+  it("announces an unclaimed task when it is made open, opens, or is given back", () => {
+    expect(
+      isTaskNewlyAvailable(
+        { type: "job.created", fromStatus: null, toStatus: "waiting_for_review" },
+        unclaimed,
+      ),
+    ).toBe(true);
+    expect(
+      isTaskNewlyAvailable(
+        { type: "job.status_changed", fromStatus: "queued", toStatus: "waiting_for_review" },
+        unclaimed,
+      ),
+    ).toBe(true);
+    expect(
+      isTaskNewlyAvailable(
+        {
+          type: "job.assignee_changed",
+          fromStatus: "waiting_for_review",
+          toStatus: "waiting_for_review",
+        },
+        unclaimed,
+      ),
+    ).toBe(true);
+  });
+
+  it("stays quiet for a waiting, claimed or ordinary task", () => {
+    const created = { type: "job.created" as const, fromStatus: null, toStatus: "queued" as const };
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, status: "queued" })).toBe(false);
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, ownerUserId: "ana" })).toBe(false);
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, assignmentMode: "direct" })).toBe(false);
+    expect(isTaskNewlyAvailable(created, { ...unclaimed, projectId: null })).toBe(false);
+  });
+});
+
+describe("decideUnclaimedTaskReminder", () => {
+  const now = new Date("2026-12-05T12:00:00Z");
+  const hours = (count: number) => count * 60 * 60 * 1000;
+
+  it("tells once the claim window passes, and once per due date when it is due soon", () => {
+    expect(
+      decideUnclaimedTaskReminder(
+        {
+          id: "job_1",
+          dueAt: null,
+          claimWithinHours: 4,
+          openedAt: new Date(now.getTime() - hours(5)),
+        },
+        now,
+      ),
+    ).toEqual({ reason: "claim_window", dedupeKey: "job_unclaimed:window:job_1" });
+    const dueAt = new Date(now.getTime() + hours(6));
+    expect(
+      decideUnclaimedTaskReminder(
+        { id: "job_1", dueAt, claimWithinHours: null, openedAt: now },
+        now,
+      ),
+    ).toEqual({ reason: "due_soon", dedupeKey: `job_unclaimed:due:job_1:${dueAt.getTime()}` });
+  });
+
+  it("waits while the window is open and the due date is far", () => {
+    expect(
+      decideUnclaimedTaskReminder(
+        {
+          id: "job_1",
+          dueAt: new Date(now.getTime() + JOB_DUE_SOON_WINDOW_MS + hours(1)),
+          claimWithinHours: 4,
+          openedAt: new Date(now.getTime() - hours(1)),
+        },
+        now,
+      ),
+    ).toBeNull();
   });
 });

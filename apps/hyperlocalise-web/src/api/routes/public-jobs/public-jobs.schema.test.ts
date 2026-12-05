@@ -176,3 +176,57 @@ describe("hashPublicJobRequest key jobs", () => {
     );
   });
 });
+
+describe("hashPublicJobRequest assignees", () => {
+  const fileTask = {
+    type: "file" as const,
+    projectId: "proj_1",
+    fileInput: {
+      sourceFileId: "file_1",
+      fileFormat: "json" as const,
+      sourceLocale: "en",
+      targetLocales: ["fr", "de"],
+      branch: "release/1",
+      step: "proofread" as const,
+    },
+  };
+
+  function parsedTask(overrides: Record<string, unknown>) {
+    const result = createPublicJobBodySchema.safeParse({ ...fileTask, ...overrides });
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      throw new Error("expected a valid public job body");
+    }
+    return result.data;
+  }
+
+  it("treats email case and role order as the same request, and matches the public API", () => {
+    const left = parsedTask({
+      assignees: [
+        { email: "Ana@Example.com", roles: ["translator", "reviewer"] },
+        { teamId: "8F14E45F-CEEA-467A-9A36-DEDD4BEA2543" },
+      ],
+      assignment: { mode: "auto", strategy: "first", claimWithinHours: 24 },
+    });
+    const right = parsedTask({
+      assignees: [
+        { email: "ana@example.com", roles: ["reviewer", "translator"] },
+        { teamId: "8f14e45f-ceea-467a-9a36-dedd4bea2543" },
+      ],
+      assignment: { mode: "auto", strategy: "first", claimWithinHours: 24 },
+    });
+    expect(hashPublicJobRequest(left)).toBe(hashPublicJobRequest(right));
+    // apps/public-api TestJobCreateRequestHashMatchesPlatform holds the same digest.
+    expect(hashPublicJobRequest(left)).toBe(
+      "c70d373f476dafb5002ed9edf09b49fc9b69cf8a6d13a1caf2588fa812059da2",
+    );
+  });
+
+  it("refuses an assignee that names both a person and a team", () => {
+    const result = createPublicJobBodySchema.safeParse({
+      ...fileTask,
+      assignees: [{ email: "ana@example.com", teamId: "8f14e45f-ceea-467a-9a36-dedd4bea2543" }],
+    });
+    expect(result.success).toBe(false);
+  });
+});

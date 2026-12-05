@@ -23,6 +23,7 @@ import {
   readJobSourceFileId,
   refuseVendorOwnerUnlessFileTask,
 } from "./job-owner";
+import { listEligibleTaskOwnerIds, replaceTaskAudience } from "./task-audience";
 import { isAssignableVendorTeam } from "./team-task";
 
 export type UpdateNativeJobInput = {
@@ -45,6 +46,7 @@ export type UpdateNativeJobError =
   | { code: "assignee_not_assignable"; message: string }
   | { code: "vendor_owner_not_allowed"; message: string }
   | { code: "team_not_assignable"; message: string }
+  | { code: "assignee_not_in_task_audience"; message: string }
   | { code: "project_required"; message: string };
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -116,6 +118,7 @@ export async function updateNativeJob(input: {
         afterJobId: schema.jobs.afterJobId,
         inputPayload: schema.jobs.inputPayload,
         ownerUserId: schema.jobs.ownerUserId,
+        assignmentMode: schema.jobs.assignmentMode,
         externalProviderKind: schema.externalJobDetails.providerKind,
       })
       .from(schema.jobs)
@@ -145,7 +148,8 @@ export async function updateNativeJob(input: {
     const updates: {
       assigneeType?: "user" | "agent" | null;
       ownerUserId?: string | null;
-      ownerTeamId?: string | null;
+      assignmentMode?: "claim";
+      autoStrategy?: null;
       inputPayload?: Record<string, unknown>;
       dueAt?: Date | null;
       updatedAt: Date;
@@ -153,6 +157,7 @@ export async function updateNativeJob(input: {
       updatedAt: new Date(),
     };
 
+    let teamAudience: string | null = null;
     if (input.body.dueAt !== undefined) {
       updates.dueAt = input.body.dueAt === null ? null : new Date(input.body.dueAt);
     }
@@ -179,17 +184,22 @@ export async function updateNativeJob(input: {
             "Only an open or waiting post-edit or proofread task on a file can be given to a vendor team, and only to one with a manager who works on jobs",
         });
       }
-      // With the team and no one on it yet, for its managers to hand out, even when it was with
-      // the team already: that takes it back from the person it was handed to.
-      updates.ownerTeamId = input.body.ownerTeamId;
+      // The team becomes the task's audience, first to claim it, with no one on it yet, even
+      // when it was with the team already: that takes it back from the person it was handed to.
+      // Its managers can also hand it out (`team-task.ts`).
+      teamAudience = input.body.ownerTeamId;
       updates.ownerUserId = null;
       updates.assigneeType = null;
+      updates.assignmentMode = "claim";
+      updates.autoStrategy = null;
     } else if (ownerChanging) {
-      // Choosing anyone but the task's current owner takes it from the team it was given to.
-      updates.ownerTeamId = null;
       if (input.body.ownerWorkosUserId == null) {
         updates.ownerUserId = null;
         updates.assigneeType = null;
+        // Taken off its owner, a task given out automatically waits for its audience to claim it.
+        if (existing.assignmentMode === "auto") {
+          updates.assignmentMode = "claim";
+        }
       } else {
         const resolvedOwnerId = await resolveOwnerUserId({
           organizationId: input.organizationId,
@@ -215,6 +225,20 @@ export async function updateNativeJob(input: {
         if (isErr(vendorAllowed)) {
           return err(vendorAllowed.error);
         }
+        // A task with an audience goes only to someone in it (`task-audience.ts`).
+        if (existing.assignmentMode !== "direct" && resolvedOwnerId !== existing.ownerUserId) {
+          const eligible = await listEligibleTaskOwnerIds({
+            organizationId: input.organizationId,
+            jobId: existing.id,
+            database: tx,
+          });
+          if (!eligible.includes(resolvedOwnerId)) {
+            return err({
+              code: "assignee_not_in_task_audience" as const,
+              message: "This task can only be given to someone in its audience",
+            });
+          }
+        }
         const assignable =
           (fileTask &&
             (await canOwnFileTaskOutsideTeam({
@@ -238,9 +262,6 @@ export async function updateNativeJob(input: {
         }
         updates.ownerUserId = resolvedOwnerId;
         updates.assigneeType = "user";
-        if (resolvedOwnerId === existing.ownerUserId) {
-          delete updates.ownerTeamId;
-        }
       }
     }
 
@@ -278,6 +299,13 @@ export async function updateNativeJob(input: {
 
     if (!updated) {
       return err({ code: "job_not_found" as const });
+    }
+    if (teamAudience) {
+      await replaceTaskAudience(tx, {
+        organizationId: input.organizationId,
+        jobId: updated.id,
+        entries: [{ kind: "team", teamId: teamAudience, roles: null }],
+      });
     }
 
     // Callers log job_updated after the transaction commits, so they need the job's kind.

@@ -59,7 +59,7 @@ Not built here:
 - **A separate Task step setting on the trigger** (built first, then replaced, 2026-11-17). It could also leave out AI jobs and mirrored tasks, but it was a second group for what people see as one choice, and every workflow already set to Proofread would have started on finished post-edit tasks until someone set it.
 - **Keep the later task open and only refuse Mark done until the earlier one is finished.** No status change, but the two tasks look the same in every list, nothing announces that the later one can start, and Reports would give the post-editor's work to the reviser.
 - **A new "waiting" status.** Clearer to read, but every list, filter, count and API client that knows the six statuses would have to learn a seventh.
-- **Let translate tasks be finished and wait too.** Not asked for, and the waiting state is not safe for them without changing **Retry**.
+- **Let translate tasks be finished and wait too.** Not asked for, and the waiting state is not safe for them without changing **Retry**. *Superseded in part on 2026-12-05:* translate tasks can now be finished (see Update below). They still cannot wait.
 
 ## Risks
 
@@ -76,3 +76,13 @@ Not built here:
 - Every place that starts AI work on a job takes only jobs of the translation kind (the AI run's claim, **Retry**, and handing an existing job to the AI), and no scheduled job looks for queued jobs. A test holds a queued task for a person against those paths.
 - A test showed that today a waiting proofread task would take the post-editor's saves in Reports, which is why a later task takes saves only from when the earlier one ended.
 - A test showed that marking a post-edit task done charges its fixed fee once, also when it is marked done twice.
+
+## Update 2026-12-05: translate tasks finish, opened tasks notify
+
+The TEP template (translate, then edit, then proofread) made the edit task wait for a translate task for a person, which nothing could finish. The edit and proofread tasks therefore never opened unless someone cancelled the translate task. Crowdin's pending proofreading task and Phrase TMS's workflow steps both open the next step when the translation step is completed, and both tell the next person.
+
+- **Mark done finishes a translate task for a person**, in the app and through the API's complete call, with the same rules for who may do it, the same QA must-fix and open-query checks, and the same Reports handling. It matches a translation job only while it waits for review with `workflowTaskStep = translate` in its metadata, the rule `personTaskWhere` already uses: no AI translation job is ever in that status. A translate task still cannot wait, so **Retry** is unaffected.
+- **An opened task tells its owner.** When a waiting task opens, its owner gets a `job_opened` notification ("Task open") in the Inbox, by email and in a vendor's task menu, instead of "ready for your review". Job notifications ([#3567](https://github.com/hyperlocalise/hyperlocalise/pull/3567)) came after this record; the "No notice of its own" consequence above no longer holds.
+- **Pick assignee can leave people out** (`excludeAssigneeIds`), and TEP's proofread pick leaves out the editor.
+- **The activity log follows the chain.** A new `job_opened` event (actor: system, with `afterJobId`) records each task `openWaitingTasks` opens. `job_created`, `job_completed`, `job_cancelled` and `job_opened` carry `taskStep` (`translate`, `edit` or `proofread`) for tasks for people, since `kind` cannot tell post-edit from proofread or a translate task from AI work. The Go public API sets the same field and, like the web app, lets its complete call finish a translate task.
+

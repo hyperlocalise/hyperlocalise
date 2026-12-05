@@ -1,0 +1,1 @@
+ALTER TABLE "user_notification_preferences" ADD COLUMN "available_tasks_enabled" boolean DEFAULT true NOT NULL;

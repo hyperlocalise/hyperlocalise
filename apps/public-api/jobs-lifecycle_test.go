@@ -26,8 +26,18 @@ func (s *fakeJobLifecycleStore) cancelJob(_ context.Context, _ principal, jobID 
 	return job{ID: jobID, Kind: "translation", Status: "cancelled"}, s.lifecycleErr
 }
 
+func (s *fakeJobLifecycleStore) claimJob(_ context.Context, _ principal, jobID string) (job, error) {
+	s.lifecycleAction, s.lifecycleJobID = "claim", jobID
+	return job{ID: jobID, Kind: "proofread", Status: "waiting_for_review", Claimed: true}, s.lifecycleErr
+}
+
+func (s *fakeJobLifecycleStore) releaseJob(_ context.Context, _ principal, jobID string) (job, error) {
+	s.lifecycleAction, s.lifecycleJobID = "release", jobID
+	return job{ID: jobID, Kind: "proofread", Status: "waiting_for_review"}, s.lifecycleErr
+}
+
 func TestJobLifecycleRoutes(t *testing.T) {
-	for _, action := range []string{"complete", "cancel"} {
+	for _, action := range []string{"complete", "cancel", "claim", "release"} {
 		t.Run(action+" returns the job", func(t *testing.T) {
 			store := &fakeResourceStore{}
 			w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs/job_1/"+action, "")
@@ -64,6 +74,8 @@ func TestJobLifecycleRoutes(t *testing.T) {
 		{errJobNotFound, http.StatusNotFound, "job_not_found"},
 		{errJobActionUnavailable, http.StatusConflict, "job_action_unavailable"},
 		{errNotTaskAssignee, http.StatusForbidden, "not_task_assignee"},
+		{errTaskAlreadyClaimed, http.StatusConflict, "task_already_claimed"},
+		{errNotInTaskAudience, http.StatusForbidden, "not_in_task_audience"},
 	} {
 		t.Run("maps "+tc.code, func(t *testing.T) {
 			store := &fakeResourceStore{}
@@ -153,9 +165,25 @@ func TestJobLifecycleDatabase(t *testing.T) {
 		require.Equal(t, [][2]string{{"waiting_for_review", "succeeded"}}, changeEvents(t, jobID))
 	})
 
+	t.Run("complete finishes an open translate task and names its step", func(t *testing.T) {
+		jobID := insertJob(t, "translation", "waiting_for_review", `{"workflowTaskStep":"translate"}`, &f.actor.UserID)
+		done, err := f.store.completeJob(ctx, f.actor, jobID)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", done.Status)
+		var payload map[string]any
+		for _, event := range f.activities(t, "job_completed") {
+			if event.TargetID == jobID {
+				payload = event.Payload
+			}
+		}
+		require.Equal(t, "translate", payload["taskStep"])
+		require.Equal(t, "translation", payload["kind"])
+	})
+
 	t.Run("complete refuses other tasks", func(t *testing.T) {
 		for _, jobID := range []string{
 			insertJob(t, "translation", "waiting_for_review", `{}`, nil),
+			insertJob(t, "translation", "running", `{"workflowTaskStep":"translate"}`, nil),
 			insertJob(t, "proofread", "queued", `{}`, nil),
 		} {
 			_, err := f.store.completeJob(ctx, f.actor, jobID)

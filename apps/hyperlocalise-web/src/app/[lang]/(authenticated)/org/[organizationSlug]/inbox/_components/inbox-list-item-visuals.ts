@@ -20,6 +20,7 @@ import {
   EyeIcon,
   ChatTextIcon,
   FlagIcon,
+  PlayIcon,
   EnvelopeIcon,
   SlackLogoIcon,
   CodeIcon,
@@ -157,6 +158,24 @@ export function getNotificationListItemVisual(
         typeIcon: EyeIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType),
         badgeClassName: inboxBadgeIconGreen,
+      };
+    case "job_opened":
+      return {
+        typeIcon: PlayIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOpenedType),
+        badgeClassName: inboxBadgeIconBlue,
+      };
+    case "job_available":
+      return {
+        typeIcon: UsersIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobAvailableType),
+        badgeClassName: inboxBadgeIconPurple,
+      };
+    case "job_unclaimed":
+      return {
+        typeIcon: WarningIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType),
+        badgeClassName: inboxBadgeIconAmber,
       };
     case "job_due_soon":
       return {
