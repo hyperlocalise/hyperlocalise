@@ -557,6 +557,7 @@ export async function removeWorkosMembership(
 export type RevokeOrganizationMembershipAccessResult = {
   organizationMembershipsDeleted: number;
   teamMembershipsDeleted: number;
+  projectAccessGrantsDeleted: number;
   mcpSessionsDeleted: number;
   apiKeysRevoked: number;
   figmaOauthTokensRevoked: number;
@@ -722,7 +723,10 @@ async function deleteTeamMembershipsAndMcpSessions(
   database: DatabaseClient,
   target: RevocationTarget,
 ): Promise<
-  Pick<RevokeOrganizationMembershipAccessResult, "teamMembershipsDeleted" | "mcpSessionsDeleted">
+  Pick<
+    RevokeOrganizationMembershipAccessResult,
+    "teamMembershipsDeleted" | "projectAccessGrantsDeleted" | "mcpSessionsDeleted"
+  >
 > {
   const teamIds = database
     .select({ id: schema.teams.id })
@@ -738,6 +742,17 @@ async function deleteTeamMembershipsAndMcpSessions(
       ),
     );
 
+  // Personal project grants go too: the users row stays, so nothing cascades, and a later
+  // re-invite would otherwise bring the grant back. Matches go-svc member-revoke.go.
+  const projectAccessGrantsDeleted = await database
+    .delete(schema.projectAccessGrants)
+    .where(
+      and(
+        eq(schema.projectAccessGrants.userId, target.userId),
+        eq(schema.projectAccessGrants.organizationId, target.organizationId),
+      ),
+    );
+
   const mcpSessionsDeleted = await database
     .delete(schema.mcpSessions)
     .where(
@@ -749,6 +764,7 @@ async function deleteTeamMembershipsAndMcpSessions(
 
   return {
     teamMembershipsDeleted: Number(teamMembershipsDeleted.rowCount ?? 0),
+    projectAccessGrantsDeleted: Number(projectAccessGrantsDeleted.rowCount ?? 0),
     mcpSessionsDeleted: Number(mcpSessionsDeleted.rowCount ?? 0),
   };
 }
@@ -826,6 +842,7 @@ export async function revokeOrganizationMembershipAccess(
     return {
       organizationMembershipsDeleted: 0,
       teamMembershipsDeleted: 0,
+      projectAccessGrantsDeleted: 0,
       mcpSessionsDeleted: 0,
       apiKeysRevoked: 0,
       figmaOauthTokensRevoked: 0,
