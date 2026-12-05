@@ -92,9 +92,9 @@ func TestScanWords(t *testing.T) {
 			want: []string{"well\u2010known", "really"},
 		},
 		{
-			name: "soft hyphen is excluded from the hyphen class and splits the word",
-			in:   "wor\u00ADd",
-			want: []string{"wor", "d"},
+			name: "soft hyphen is dropped and does not split the word",
+			in:   "wor\u00ADd \u00ADlead trail\u00AD",
+			want: []string{"word", "lead", "trail"},
 		},
 		{
 			name: "basic printf specifiers",
@@ -137,9 +137,9 @@ func TestScanWords(t *testing.T) {
 			want: []string{"id", "done"},
 		},
 		{
-			name: "letters immediately before a UUID are extracted as their own word",
+			name: "letters glued to a UUID are skipped with it",
 			in:   "abc550e8400-e29b-41d4-a716-446655440000",
-			want: []string{"abc"},
+			want: nil,
 		},
 		{
 			name: "bare https URL",
@@ -197,9 +197,9 @@ func TestScanWords(t *testing.T) {
 			want: []string{"Order", "costs"},
 		},
 		{
-			name: "digit-adjacent product names keep their letter prefix",
-			in:   "Web3 and GPT4 are popular, iPhone15 too",
-			want: []string{"Web", "and", "GPT", "are", "popular", "iPhone", "too"},
+			name: "letters glued to digits are codes, not words",
+			in:   "Web3 and GPT4 are popular, iPhone15 too, 3rd and 21st place, 2fa",
+			want: []string{"and", "are", "popular", "too", "and", "place"},
 		},
 		{
 			name: "hyphenated disease/SKU-style identifiers keep their letter prefix",
@@ -212,9 +212,9 @@ func TestScanWords(t *testing.T) {
 			want: []string{"the", "SKU", "is", "out", "of", "stock"},
 		},
 		{
-			name: "underscore is never word-forming",
-			in:   "user_id2 and user_id",
-			want: []string{"user", "id", "and", "user", "id"},
+			name: "underscore identifiers are skipped whole",
+			in:   "user_id2 and user_id or _private",
+			want: []string{"and", "or"},
 		},
 	}
 

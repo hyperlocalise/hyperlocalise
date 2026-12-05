@@ -78,6 +78,28 @@ func TestHunspellSpellCheckerCheckSupportedLocale(t *testing.T) {
 	}
 }
 
+func TestHunspellSpellCheckerCheckStopsAfterDisplayedIssueLimit(t *testing.T) {
+	checker := newTestHunspellChecker(t, validDictDir, map[string]spellcheck.DictionaryFiles{
+		"xx-YY": {AffFile: "test.aff", DicFile: "test.dic"},
+	})
+
+	words := []string{"hello"}
+	for i := 0; i < maxSpellingIssues+3; i++ {
+		words = append(words, "zzq"+strings.Repeat("x", i+1))
+	}
+
+	got, err := checker.Check(context.Background(), "xx-YY", words)
+	if err != nil {
+		t.Fatalf("Check() error = %v, want nil", err)
+	}
+	if len(got) != maxSpellingIssues {
+		t.Fatalf("len(Check()) = %d, want %d", len(got), maxSpellingIssues)
+	}
+	if got[0].Word != "zzqx" {
+		t.Errorf("first issue = %q, want first misspelling in source order", got[0].Word)
+	}
+}
+
 func TestHunspellSpellCheckerCheckDeduplicatesRepeatedWords(t *testing.T) {
 	checker := newTestHunspellChecker(t, validDictDir, map[string]spellcheck.DictionaryFiles{
 		"xx-YY": {AffFile: "test.aff", DicFile: "test.dic"},

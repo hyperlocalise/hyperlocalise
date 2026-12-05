@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
@@ -87,6 +88,31 @@ func TestCheckSpellingSkipsAcceptedWordsBeforeProvider(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, fake.issues, issues)
 	require.Equal(t, []string{"Please"}, fake.receivedWords)
+}
+
+func TestCheckSpellingNeverSendsPlaceholderNames(t *testing.T) {
+	fake := &fakeSpellChecker{}
+	h := &handler{spellChecker: fake}
+
+	_, err := h.checkSpelling(
+		context.Background(),
+		"en-US",
+		"You have {{ count }} new {{count, number}} messages, {{userName}}. {total, plural, one {# file} other {# files}} in {folder_id}",
+		nil,
+	)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"You", "have", "new", "messages", "file", "files", "in"}, fake.receivedWords)
+}
+
+func TestCheckSpellingSkipsOverlongTokens(t *testing.T) {
+	fake := &fakeSpellChecker{}
+	h := &handler{spellChecker: fake}
+
+	_, err := h.checkSpelling(context.Background(), "en-US", "ok "+strings.Repeat("a", spellcheck.MaxWordLength+1), nil)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"ok"}, fake.receivedWords)
 }
 
 func TestUniqueWords(t *testing.T) {
