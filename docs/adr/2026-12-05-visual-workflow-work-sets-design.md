@@ -200,6 +200,113 @@ The five upload templates are rebuilt. "MTPE: AI translation, then post-edit" go
 
 Workflows already made from the old templates are not changed. The editor offers **Send one message per sync** on a Slack step that sent more than five messages inside five minutes in its last runs.
 
+## Architecture
+
+Mock: https://claude.ai/artifact/LhiWaZJL1HT3212GEjhhd1 (editor, trigger, Slack step, architecture, templates).
+
+Flexibility comes from every work step sharing one scope shape, not from more node types. Four parts.
+
+### The scope, stored on the step
+
+`config.scope` on `action.machine_translate`, `action.create_task`, `action.create_translation_job`, `action.run_qa` and `action.check_progress`, in `schema/types.ts` and `schema/definition-schema.ts`:
+
+```ts
+type VisualWorkScope = {
+    files:
+        | { mode: "trigger" }
+        | { mode: "step"; nodeId: string }
+        | { mode: "patterns"; syntax: "glob" | "regex"; patterns: string[] }
+        | { mode: "picked"; sourceFileIds: string[] }
+        | { mode: "project" }
+        | { mode: "value"; template: string };
+    languages:
+        | { mode: "project" }
+        | { mode: "only"; locales: string[] }
+        | { mode: "except"; locales: string[] }
+        | { mode: "group"; groupId: string }
+        | { mode: "value"; template: string };
+    strings:
+        | { mode: "all" }
+        | { mode: "untranslated" }
+        | { mode: "unapproved" }
+        | { mode: "changedInBatch" }
+        | { mode: "tags"; tags: string[] }
+        | { mode: "keys"; keys: string[] };
+    /** Further narrowing of the same kinds, each joined by "and". */
+    filters?: VisualWorkScopeFilter[];
+};
+```
+
+A config without `scope` is read as `{ files: picked [sourceFileId], languages: only [targetLocales] or project, strings: all }`, so no stored workflow changes. The definition's `schemaVersion` goes to 4 for workflows that use it.
+
+### The resolver
+
+One function, `resolveWorkScope(scope, run)`, in `runtime/`, used by the editor's count (a new read route), the test run and the real run:
+
+```ts
+type ResolvedWork = {
+    projectId: string;
+    branch: string;
+    files: { id: string; path: string; isNew: boolean }[];
+    languages: string[];
+    strings: { needing?: "translation" | "approval"; tags?: string[]; keys?: string[]; versionIds?: string[] };
+    counts: { files: number; languages: number; strings: number; words: number };
+};
+```
+
+It only reads. `step(nodeId)` returns that step's stored `work` output, so later steps see exactly what the earlier one acted on, not a second evaluation of its rules.
+
+### The planner
+
+Each work step turns resolved work into units, and units into jobs:
+
+```ts
+type WorkSplit = "language" | "file" | "fileAndLanguage" | "all";
+type WorkUnit = { key: string; files: string[]; languages: string[]; strings: ResolvedWork["strings"] };
+```
+
+- A unit of one whole file becomes a file job (`enqueueFileTranslationJob`, `createWorkflowTaskJob`), as today.
+- A unit of several files, or of narrowed strings, becomes a job on chosen strings (`createKeyJob`).
+- A unit above 100 files or 5,000 strings becomes several jobs reported as one unit.
+- The idempotency key is the step's key plus the unit's key, so a retry makes nothing twice.
+
+Every work step gives `{ work, jobs | tasks, count }`.
+
+### The trigger payload
+
+```ts
+type VisualTriggerBatch = {
+    batch: { id: string; source: "sync" | "upload" | "api" | "push"; commit?: string; branch: string };
+    files: { id: string; path: string; name: string; isNew: boolean }[];
+    count: number;
+    failedFiles: { path: string; reason: string }[];
+};
+```
+
+Every trigger that knows files gives this shape, so any work step follows any trigger. A per-file run is a batch of one and keeps today's fields.
+
+### The node set
+
+| Group | Nodes | Carries |
+| --- | --- | --- |
+| Start | Source upload, Repository push, Schedule, Job changed, Manual, Webhook | `files[]` in one shape |
+| Work | AI translate, Assign task, Run QA, Check progress, Export translations | `scope`; Assign task also `split` and who |
+| Route | Divide by language, If, Wait for jobs, Approval, For each | A branch narrows languages for the steps after it |
+| Tell | Send Slack message, Send email, Call a URL | `send: each | gather | hourly | daily`, thread, list blocks |
+
+### Templates as recipes
+
+A template is a graph plus the scope parts it leaves open (`VisualWorkflowTemplate.asks`: project, patterns, languages, strings, who, channel). Setting one up is a form of those questions with the count and a "with your last sync this would have" line; **Create and turn on** never opens the canvas. The set:
+
+1. AI translate every sync
+2. MTPE: AI translation, then post-edit
+3. Tiered: people for Tier 1, AI for the rest
+4. TEP: translate, edit, proofread
+5. Only what changed
+6. Morning review round-up
+7. Release gate on a branch
+8. Legal strings to counsel
+
 ## Order of work
 
 Each part ships alone and is useful alone.
