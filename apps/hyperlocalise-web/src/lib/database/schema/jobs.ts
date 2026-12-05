@@ -212,6 +212,8 @@ export const jobAudienceEntries = pgTable(
     uniqueIndex("job_audience_entries_job_team_key")
       .on(table.jobId, table.teamId)
       .where(sql`${table.teamId} IS NOT NULL`),
+    // Audience reads, replacement and the cascade from jobs filter on job_id alone.
+    index("idx_job_audience_entries_job").on(table.jobId, table.position),
     index("idx_job_audience_entries_user")
       .on(table.userId)
       .where(sql`${table.userId} IS NOT NULL`),

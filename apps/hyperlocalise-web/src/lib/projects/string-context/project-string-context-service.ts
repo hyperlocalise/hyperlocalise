@@ -117,6 +117,9 @@ export type StringContextLookupValue = {
 
 /** Most repositories one fresh lookup runs the repository agent on. */
 export const MAX_STRING_CONTEXT_AGENT_REPOSITORIES = 3;
+/** Most GitHub repositories one lookup ranks with code search, which allows ~10 requests a minute. */
+export const MAX_CODE_SEARCH_RANKING_REPOSITORIES = 6;
+const CODE_SEARCH_RANKING_CONCURRENCY = 2;
 
 /** Longest a lookup waits on GitHub code search to rank repositories before running agents. */
 const CODE_SEARCH_RANKING_TIMEOUT_MS = 4_000;
@@ -730,9 +733,10 @@ export class ProjectStringContextService extends ProjectServiceBase {
     stringKey: string;
     log: Logger;
   }): Promise<StringContextCandidate[]> {
-    const github = input.candidates.filter(
-      (candidate) => candidate.repository.provider === "github",
-    );
+    // Cap the searches: a project with no linked repositories falls back to every workspace repo.
+    const github = input.candidates
+      .filter((candidate) => candidate.repository.provider === "github")
+      .slice(0, MAX_CODE_SEARCH_RANKING_REPOSITORIES);
     if (github.length === 0 || !/^[\w.\-/:@]{2,200}$/.test(input.stringKey)) {
       return input.candidates;
     }
@@ -750,7 +754,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       const hits = new Set<string>();
       // Code search allows few requests a minute and only ranks: one deadline for all of it.
       const signal = AbortSignal.timeout(CODE_SEARCH_RANKING_TIMEOUT_MS);
-      await mapWithConcurrency(github, github.length, async (candidate) => {
+      await mapWithConcurrency(github, CODE_SEARCH_RANKING_CONCURRENCY, async (candidate) => {
         if (signal.aborted) {
           return;
         }

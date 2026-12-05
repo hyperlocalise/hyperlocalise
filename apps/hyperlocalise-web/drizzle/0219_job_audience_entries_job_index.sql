@@ -1,0 +1,1 @@
+CREATE INDEX "idx_job_audience_entries_job" ON "job_audience_entries" USING btree ("job_id","position");
