@@ -88,4 +88,10 @@ describe("countNonBreakingSpaces", () => {
     expect(countNonBreakingSpaces("2.000 $ KI Guthaben !")).toBe(2);
     expect(countNonBreakingSpaces("$2,000 per month")).toBe(0);
   });
+
+  it("counts &nbsp; entities like the Go whitespace check", () => {
+    expect(countNonBreakingSpaces("Hello&nbsp;world")).toBe(1);
+    expect(countNonBreakingSpaces("A&NBSP;B&Nbsp;C\u00a0D")).toBe(3);
+    expect(countNonBreakingSpaces("Hello world")).toBe(0);
+  });
 });

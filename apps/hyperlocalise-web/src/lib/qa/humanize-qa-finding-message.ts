@@ -56,7 +56,13 @@ export function parseWhitespaceMismatch(message: string): WhitespaceMismatch | n
   return mismatch.leading || mismatch.trailing || mismatch.nbsp ? mismatch : null;
 }
 
-/** Non-breaking spaces (U+00A0) in a text, counted as the whitespace check counts them. */
+/** The `&nbsp;` spellings the Go whitespace check turns into U+00A0 before counting. */
+const NBSP_ENTITY = /&(?:nbsp|NBSP|Nbsp);/g;
+
+/**
+ * Non-breaking spaces (U+00A0) in a text, counted as the whitespace check counts them:
+ * `&nbsp;` entities count too (see normalizeProfileText in internal/i18n/segmentvalidate/profile.go).
+ */
 export function countNonBreakingSpaces(text: string): number {
-  return text.split(" ").length - 1;
+  return text.replace(NBSP_ENTITY, "\u00a0").split("\u00a0").length - 1;
 }

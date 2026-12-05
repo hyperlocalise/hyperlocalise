@@ -133,8 +133,17 @@ export type OwnedTaskFile = {
  * languages. Null when neither holds. A vendor is never given the team rule.
  */
 export type TaskRouteProjectAccess =
-  /** `grantScope` is set when they reach the project only through grants: their languages. */
-  { kind: "team"; grantScope?: ProjectGrantScope } | { kind: "task"; files: OwnedTaskFile[] };
+  | {
+      kind: "team";
+      /** Set when they reach the project only through grants: their languages. */
+      grantScope?: ProjectGrantScope;
+      /**
+       * With `grantScope`: the open tasks they own in the project. A grant adds access and
+       * never takes a task away, so what the grants do not reach, their tasks still do.
+       */
+      taskFiles?: OwnedTaskFile[];
+    }
+  | { kind: "task"; files: OwnedTaskFile[] };
 
 /** Whether team-kind access reaches the language: all of them, unless held to grants. */
 function teamAccessCoversLocale(
@@ -177,13 +186,30 @@ export async function resolveTaskRouteProjectAccess(
       return { kind: "team" };
     }
     // Every route here reads (the editor's lookups and downloads), so project access grants
-    // count, held to the grants' languages.
+    // count, held to the grants' languages, and to the person's own open tasks beyond them.
     if (await canAccessProject(auth, projectId, { includeGrants: true })) {
       const level = await resolveCallerProjectAccessLevel(auth, projectId);
-      return level.kind === "grant" ? { kind: "team", grantScope: level.scope } : { kind: "team" };
+      if (level.kind !== "grant") {
+        return { kind: "team" };
+      }
+      const taskFiles = await loadOwnedTaskFiles(auth, projectId);
+      return {
+        kind: "team",
+        grantScope: level.scope,
+        ...(taskFiles.length > 0 ? { taskFiles } : {}),
+      };
     }
   }
 
+  const files = await loadOwnedTaskFiles(auth, projectId);
+  return files.length > 0 ? { kind: "task", files } : null;
+}
+
+/** The files, and their languages, of the open tasks the person owns in the project. */
+async function loadOwnedTaskFiles(
+  auth: ApiAuthContext,
+  projectId: string,
+): Promise<OwnedTaskFile[]> {
   // The upload a task was made for names its file and branch. The stored file alone does not:
   // creating or merging a branch copies an upload, so one stored file can sit on several
   // branches. Keep in step with `taskFileJoinSQL` in apps/go-svc/vendor-access.go.
@@ -219,7 +245,7 @@ export async function resolveTaskRouteProjectAccess(
       ),
     );
   if (tasks.length === 0) {
-    return null;
+    return [];
   }
 
   const fileIds = [...new Set(tasks.map((task) => task.repositorySourceFileId))];
@@ -247,7 +273,7 @@ export async function resolveTaskRouteProjectAccess(
     ];
     files.set(task.repositorySourceFileId, file);
   }
-  return { kind: "task", files: [...files.values()] };
+  return [...files.values()];
 }
 
 /**
@@ -260,9 +286,28 @@ export function taskRouteAccessCovers(
   target: { sourcePath?: string; sourceFileId?: string; locale?: string },
 ): boolean {
   if (access.kind === "team") {
-    return teamAccessCoversLocale(access, target.locale);
+    if (teamAccessCoversLocale(access, target.locale)) return true;
+    return access.taskFiles !== undefined && taskFilesCover(access.taskFiles, target);
   }
-  return access.files.some(
+  return taskFilesCover(access.files, target);
+}
+
+/**
+ * Whether the person reaches the language only through their own tasks: they are here through
+ * a task, or their grants do not reach it. Such a person gets what a task gives and no more.
+ */
+export function taskRouteAccessIsTaskScoped(
+  access: TaskRouteProjectAccess,
+  locale: string | undefined,
+): boolean {
+  return access.kind === "task" || !teamAccessCoversLocale(access, locale);
+}
+
+function taskFilesCover(
+  files: OwnedTaskFile[],
+  target: { sourcePath?: string; sourceFileId?: string; locale?: string },
+): boolean {
+  return files.some(
     (file) =>
       (target.sourcePath === undefined ||
         (file.sourcePath === target.sourcePath &&
@@ -281,10 +326,14 @@ export async function taskRouteAccessHasSourceText(
   access: TaskRouteProjectAccess,
   input: { organizationId: string; projectId: string; sourceText: string; locale: string },
 ): Promise<boolean> {
+  let taskFiles: OwnedTaskFile[];
   if (access.kind === "team") {
-    return teamAccessCoversLocale(access, input.locale);
+    if (teamAccessCoversLocale(access, input.locale)) return true;
+    taskFiles = access.taskFiles ?? [];
+  } else {
+    taskFiles = access.files;
   }
-  const fileIds = access.files
+  const fileIds = taskFiles
     .filter((file) => file.targetLocales.includes(input.locale))
     .map((file) => file.repositorySourceFileId);
   if (fileIds.length === 0) {
