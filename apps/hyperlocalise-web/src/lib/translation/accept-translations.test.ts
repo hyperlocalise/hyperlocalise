@@ -19,6 +19,7 @@ import {
   isUntranslatedCopy,
   withRetryFeedback,
   type ValidateSegment,
+  jobRevisionQaCheck,
 } from "./accept-translations";
 
 const workspaceTerm = {
@@ -138,6 +139,8 @@ describe("checkTranslation", () => {
       ],
       copy: true,
       blocking: true,
+      failed: [],
+      formatUnavailable: false,
     });
     expect(validate).not.toHaveBeenCalled();
   });
@@ -147,7 +150,7 @@ describe("checkTranslation", () => {
       { ...base, sourceText: "Lumora", translatedText: "Lumora", glossaryTerms: [] },
       validatorReturning([]),
     );
-    expect(check).toEqual({ ok: true });
+    expect(check).toEqual({ ok: true, failed: [], formatUnavailable: false });
   });
 
   it("collects glossary problems for its own language and format errors, for a retry", async () => {
@@ -163,6 +166,11 @@ describe("checkTranslation", () => {
       ],
       copy: false,
       blocking: true,
+      failed: [
+        { id: "format-missing-token", status: "fail" },
+        { id: "glossary-compliance", status: "warn", category: "glossary" },
+      ],
+      formatUnavailable: false,
     });
   });
 
@@ -176,6 +184,8 @@ describe("checkTranslation", () => {
       problems: ['Use "Arbeitsbereich" for "Workspace".'],
       copy: false,
       blocking: false,
+      failed: [{ id: "glossary-compliance", status: "warn", category: "glossary" }],
+      formatUnavailable: false,
     });
   });
 
@@ -184,7 +194,29 @@ describe("checkTranslation", () => {
       { ...base, translatedText: "Den Arbeitsbereich {name} öffnen" },
       validatorReturning([]),
     );
-    expect(check).toEqual({ ok: true });
+    expect(check).toEqual({ ok: true, failed: [], formatUnavailable: false });
+  });
+
+  it("records the job's checks for the revision, or none when go-svc is down", async () => {
+    const check = await checkTranslation(
+      { ...base, translatedText: "Den Bereich {name} öffnen" },
+      validatorReturning([]),
+    );
+    expect(jobRevisionQaCheck(check)).toEqual({
+      version: 1,
+      checkedBy: "job",
+      trigger: "translation_job",
+      modes: [],
+      failed: [{ id: "glossary-compliance", status: "warn", category: "glossary" }],
+      overridden: false,
+    });
+
+    const unchecked = await checkTranslation(
+      { ...base, translatedText: "Den Arbeitsbereich {name} öffnen" },
+      vi.fn().mockRejectedValue(new Error("unreachable")),
+    );
+    expect(unchecked.ok).toBe(true);
+    expect(jobRevisionQaCheck(unchecked)).toBeNull();
   });
 });
 

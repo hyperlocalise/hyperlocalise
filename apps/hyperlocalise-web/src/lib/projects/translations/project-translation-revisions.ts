@@ -15,6 +15,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { ActivityActorKind } from "@/lib/activity-log/activity-log-contract";
 import { schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
+import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 
 import type { TranslationOrigin } from "./translation-origin-rule";
 
@@ -166,6 +167,8 @@ export async function recordProjectTranslationRevisions(
     saved: ProjectTranslationRevisionSource[];
     actor?: TranslationRevisionActor;
     operationId?: string | null;
+    /** QA checks run on each saved translation's text, keyed by translation id. */
+    qaChecks?: ReadonlyMap<string, TranslationRevisionQaCheck>;
   },
 ): Promise<Map<string, string>> {
   const revisionIds = new Map<string, string>();
@@ -208,6 +211,7 @@ export async function recordProjectTranslationRevisions(
         changed.map((row) => ({
           ...revisionValues(row, input.actor ?? revisionActorForProvenance(row.provenance)),
           operationId: input.operationId ?? defaultOperationId(row),
+          qaCheck: input.qaChecks?.get(row.id) ?? null,
           createdAt: sql`clock_timestamp()`,
         })),
       )
