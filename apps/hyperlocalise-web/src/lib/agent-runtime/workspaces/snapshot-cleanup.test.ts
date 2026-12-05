@@ -17,10 +17,10 @@ import { runSnapshotCleanup, SNAPSHOT_CLEANUP_MAX_AGE_MS } from "./snapshot-clea
 describe("runSnapshotCleanup", () => {
   const now = new Date("2026-07-18T12:00:00.000Z");
 
-  it("deletes snapshots older than three days and stops at the first young snapshot", async () => {
+  it("deletes snapshots older than one day and stops at the first young snapshot", async () => {
     const fourDaysAgo = now.getTime() - 4 * 24 * 60 * 60 * 1000;
     const fiveDaysAgo = now.getTime() - 5 * 24 * 60 * 60 * 1000;
-    const oneDayAgo = now.getTime() - 1 * 24 * 60 * 60 * 1000;
+    const oneDayAgo = now.getTime() - 12 * 60 * 60 * 1000;
 
     const deleteSnapshot = vi.fn(async () => undefined);
     const listed = [

@@ -208,21 +208,44 @@ describe("createConfiguredVercelSandbox", () => {
       expect.objectContaining({
         image: defaultVercelSandboxImage,
         snapshotExpiration: sandboxSnapshotExpirationMs,
-        keepLastSnapshots: { count: sandboxSnapshotRetentionCount, deleteEvicted: true },
+        keepLastSnapshots: {
+          count: sandboxSnapshotRetentionCount,
+          deleteEvicted: true,
+          expiration: sandboxSnapshotExpirationMs,
+        },
       }),
     );
   });
 
-  it("keeps caller-supplied snapshot settings", async () => {
+  it("expires snapshots after one day", () => {
+    expect(sandboxSnapshotExpirationMs).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it("keeps caller-supplied retention but never lets snapshots live forever", async () => {
     await createConfiguredVercelSandbox({
       snapshotExpiration: 0,
-      keepLastSnapshots: { count: 1 },
+      keepLastSnapshots: { count: 1, expiration: 0 },
     });
 
     expect(sandboxMocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        snapshotExpiration: 0,
-        keepLastSnapshots: { count: 1 },
+        snapshotExpiration: sandboxSnapshotExpirationMs,
+        keepLastSnapshots: { count: 1, expiration: sandboxSnapshotExpirationMs },
+      }),
+    );
+  });
+
+  it("keeps a caller-supplied positive snapshot expiration", async () => {
+    await createConfiguredVercelSandbox({ snapshotExpiration: 60 * 60 * 1000 });
+
+    expect(sandboxMocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        snapshotExpiration: 60 * 60 * 1000,
+        keepLastSnapshots: {
+          count: sandboxSnapshotRetentionCount,
+          deleteEvicted: true,
+          expiration: 60 * 60 * 1000,
+        },
       }),
     );
   });

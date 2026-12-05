@@ -64,7 +64,7 @@ describe("validateQaPageInSandbox", () => {
     expect(createWorkspace).toHaveBeenCalledWith({
       timeoutMs: 10 * 60 * 1000,
       imageScope: "qa",
-      sandboxOptions: { snapshotExpiration: 0, keepLastSnapshots: { count: 1 } },
+      sandboxOptions: { keepLastSnapshots: { count: 1, deleteEvicted: true } },
     });
     expect(runCommand).toHaveBeenCalledWith("bash", [
       "-lc",

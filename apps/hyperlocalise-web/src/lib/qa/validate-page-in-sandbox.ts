@@ -204,8 +204,7 @@ export async function validateQaPageInSandbox(input: {
       timeoutMs: SANDBOX_TIMEOUT_MS,
       imageScope: "qa",
       sandboxOptions: {
-        snapshotExpiration: 0,
-        keepLastSnapshots: { count: 1 },
+        keepLastSnapshots: { count: 1, deleteEvicted: true },
       },
     });
     sandboxId = workspace.id;

@@ -393,7 +393,6 @@ export class VercelSandboxRuntime implements WorkspaceRuntime {
 
 type QaSandboxSnapshotOptions = {
   keepLastSnapshots?: { count: number; deleteEvicted?: boolean };
-  snapshotExpiration?: number;
 };
 
 export async function createVercelSandboxWorkspace(input: {

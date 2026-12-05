@@ -81,9 +81,10 @@ export const defaultVercelSandboxRuntime = "node26";
  * Sandboxes are persistent by default, so every `stop()` (including the
  * stop/resume recovery path) can mint a snapshot. Expire them on the same
  * horizon the snapshot cleanup cron sweeps so storage stays bounded even if the
- * cron is paused.
+ * cron is paused. Vercel treats `0` as "never expire", so callers cannot turn
+ * the expiration off: a missing or non-positive value falls back to this one.
  */
-export const sandboxSnapshotExpirationMs = 3 * 24 * 60 * 60 * 1000;
+export const sandboxSnapshotExpirationMs = 24 * 60 * 60 * 1000;
 
 /** Snapshots retained per sandbox; older ones are evicted as new ones are created. Vercel allows 1-10. */
 export const sandboxSnapshotRetentionCount = 3;
@@ -280,6 +281,10 @@ export const installQaSpellingSandboxCommand = [
   'hunspell_manifest_dictionaries_ready "$MANIFEST"',
 ].join("\n");
 
+function resolveSnapshotExpirationMs(value: number | undefined): number {
+  return value != null && value > 0 ? value : sandboxSnapshotExpirationMs;
+}
+
 export async function createConfiguredVercelSandbox(
   options: ConfiguredVercelSandboxCreateOptions = {},
 ): Promise<Sandbox> {
@@ -295,21 +300,20 @@ export async function createConfiguredVercelSandbox(
     vcrSandboxImage.length > 0 &&
     (await isHyperlocaliseSandboxVcrImageEnabledForScope(imageScope));
   const shouldUseDefaultImage = !callerChoosesImageOrRuntime && !shouldUseVcrImage;
+  const snapshotExpiration = resolveSnapshotExpirationMs(sandboxCreateOptions.snapshotExpiration);
+  const keepLastSnapshots = sandboxCreateOptions.keepLastSnapshots ?? {
+    count: sandboxSnapshotRetentionCount,
+    deleteEvicted: true,
+  };
   const createOptions = {
     ...sandboxCreateOptions,
     ...(shouldUseVcrImage ? { image: vcrSandboxImage } : {}),
     ...(shouldUseDefaultImage ? { image: defaultVercelSandboxImage } : {}),
-    ...("snapshotExpiration" in sandboxCreateOptions
-      ? {}
-      : { snapshotExpiration: sandboxSnapshotExpirationMs }),
-    ...("keepLastSnapshots" in sandboxCreateOptions
-      ? {}
-      : {
-          keepLastSnapshots: {
-            count: sandboxSnapshotRetentionCount,
-            deleteEvicted: true,
-          },
-        }),
+    snapshotExpiration,
+    keepLastSnapshots: {
+      ...keepLastSnapshots,
+      expiration: resolveSnapshotExpirationMs(keepLastSnapshots.expiration ?? snapshotExpiration),
+    },
   } as VercelSandboxCreateOptions;
 
   const sandbox = await Sandbox.create(createOptions);
