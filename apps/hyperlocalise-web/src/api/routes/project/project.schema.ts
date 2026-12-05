@@ -12,6 +12,11 @@
  */
 import { z } from "zod";
 
+import {
+  repositoryProviderSchema,
+  repositoryRefListSchema,
+} from "@/lib/repositories/repository-ref";
+
 import { successEnvelopeSchema } from "@/api/response.schema";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 import { optionalProjectIdSchema, projectIdSchema } from "@/lib/projects/identity/project-id";
@@ -589,7 +594,10 @@ export const projectFileContentSchema = z.object({
 });
 
 export const projectFileStringContextBodySchema = z.object({
+  /** One GitHub repository, as before multi-repository lookups. */
   repositoryFullName: z.string().trim().min(1).max(256).optional(),
+  /** Repositories to search; omitted means the project's repositories. */
+  repositories: repositoryRefListSchema.optional(),
   branchName: z.string().trim().min(1).max(256).optional(),
   sourcePath: z.string().trim().min(1).max(2048),
   key: z.string().trim().min(1).max(2048),
@@ -603,6 +611,18 @@ export const projectFileStringContextResponseSchema = z.object({
   stringContext: z.object({
     summary: z.string().nullable(),
     cached: z.boolean(),
+    results: z
+      .array(
+        z.object({
+          provider: repositoryProviderSchema,
+          fullName: z.string(),
+          label: z.string().nullable(),
+          status: z.enum(["found", "not_found", "failed"]),
+          summary: z.string().nullable(),
+          cached: z.boolean(),
+        }),
+      )
+      .optional(),
   }),
 });
 

@@ -234,6 +234,16 @@ export const githubIntegrationRowMessages = defineMessages({
     id: "SBi1hajIEG",
     description: "GitHub connect error when OAuth code is returned instead of installation ID",
   },
+  usedByProjects: {
+    defaultMessage: "Used by",
+    id: "rrnNzFWeaq",
+    description: "Label before the projects that link a GitHub repository for String Context",
+  },
+  usedByMoreProjects: {
+    defaultMessage: "+{count} more",
+    id: "JUd9Wc4aKV",
+    description: "Count of further projects that link a GitHub repository, after the first three",
+  },
 });
 
 const GITHUB_CONNECT_ERROR_MESSAGES: Record<string, MessageDescriptor> = {

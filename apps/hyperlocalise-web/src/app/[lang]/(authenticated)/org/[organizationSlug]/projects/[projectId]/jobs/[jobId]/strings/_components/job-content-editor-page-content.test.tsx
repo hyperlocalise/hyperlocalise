@@ -42,17 +42,17 @@ const {
   repositoriesGetMock: vi.fn(),
   ProjectFileContentEditorWorkspaceMock: vi.fn(
     ({
-      repositoryFullName,
+      repositoryScope,
       sourcePath,
       initialQueueFilter,
     }: {
-      repositoryFullName?: string | null;
+      repositoryScope?: { provider: string; fullName: string }[] | null;
       sourcePath: string;
       initialQueueFilter?: string;
     }) => (
       <div
         data-testid="content-editor-workspace"
-        data-repo={repositoryFullName ?? ""}
+        data-repo={(repositoryScope ?? []).map((repository) => repository.fullName).join(",")}
         data-source-path={sourcePath}
         data-initial-queue-filter={initialQueueFilter ?? ""}
       />
@@ -96,9 +96,11 @@ vi.mock("@/lib/api-client-instance", () => ({
     api: {
       orgs: {
         ":organizationSlug": {
-          "github-installation": {
-            repositories: {
-              $get: (...args: unknown[]) => repositoriesGetMock(...args),
+          projects: {
+            ":projectId": {
+              repositories: {
+                $get: (...args: unknown[]) => repositoriesGetMock(...args),
+              },
             },
           },
         },
@@ -109,7 +111,7 @@ vi.mock("@/lib/api-client-instance", () => ({
 
 vi.mock("@/components/content-editor/project-file/project-file-content-editor-workspace", () => ({
   ProjectFileContentEditorWorkspace: (props: {
-    repositoryFullName?: string | null;
+    repositoryScope?: { provider: string; fullName: string }[] | null;
     sourcePath: string;
     branch?: string | null;
     initialQueueFilter?: string;
@@ -174,7 +176,22 @@ function mockRepositories(
 ) {
   repositoriesGetMock.mockResolvedValue({
     ok: true,
-    json: async () => ({ repositories }),
+    status: 200,
+    json: async () => ({
+      projectRepositories: {
+        source: "workspace",
+        editable: true,
+        repositories: repositories
+          .filter((repository) => repository.enabled && !repository.archived)
+          .map((repository, position) => ({
+            provider: "github",
+            fullName: repository.fullName,
+            label: null,
+            pathHint: null,
+            position,
+          })),
+      },
+    }),
   });
 }
 
@@ -362,10 +379,12 @@ describe("JobContentEditorPageContent CAT shell", () => {
         "untranslated",
       );
     });
-    expect(screen.getByLabelText("GitHub repository")).toBeInTheDocument();
+    expect(screen.getByLabelText("Code repositories for string context")).toBeInTheDocument();
 
     await user.click(screen.getByLabelText("Source file"));
-    expect(screen.getAllByLabelText("GitHub repository").length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText("Code repositories for string context").length).toBeGreaterThan(
+      0,
+    );
   });
 
   it("routes All Files selection from a single-file workspace", async () => {
@@ -474,7 +493,9 @@ describe("JobContentEditorPageContent CAT shell", () => {
         "en-US.json",
       );
     });
-    expect(screen.getByLabelText("GitHub repository")).toHaveTextContent("acme/web");
+    expect(screen.getByLabelText("Code repositories for string context")).toHaveTextContent(
+      "acme/web",
+    );
   });
 
   it("never shows a storage id when the missing file has no name", async () => {
@@ -569,7 +590,7 @@ describe("JobContentEditorPageContent CAT shell", () => {
     );
   });
 
-  it("prompts for a repository on native task CAT when multiple repos are enabled", async () => {
+  it("searches every repository on native task CAT when several are linked", async () => {
     loadJobContentEditorTargetFileMock.mockResolvedValue({ status: "found", file: nativeFile });
 
     render(
@@ -586,15 +607,13 @@ describe("JobContentEditorPageContent CAT shell", () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByText(
-          "Choose a GitHub repository in the source file picker to look up string context.",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Code repositories for string context")).toHaveTextContent(
+        "All repositories (2)",
+      );
     });
   });
 
-  it("shows the saved GitHub repository when viewing All Files", async () => {
+  it("shows the saved repository when viewing All Files", async () => {
     localStorage.setItem("job-content-editor-repository:acme:proj_1:*", "acme/docs");
     loadJobContentEditorJobSourceFilesMock.mockResolvedValue([providerFile]);
     loadJobContentEditorProviderJobFilesMock.mockResolvedValue([providerFile]);
@@ -625,6 +644,8 @@ describe("JobContentEditorPageContent CAT shell", () => {
       );
     });
     expect(screen.getByLabelText("Source file")).toHaveTextContent("All Files");
-    expect(screen.getByLabelText("GitHub repository")).toHaveTextContent("acme/docs");
+    expect(screen.getByLabelText("Code repositories for string context")).toHaveTextContent(
+      "acme/docs",
+    );
   });
 });

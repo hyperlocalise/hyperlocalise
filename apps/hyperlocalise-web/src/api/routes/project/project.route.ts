@@ -39,6 +39,7 @@ import { createProjectKnowledgeMemoryRoutes } from "@/api/routes/knowledge-memor
 import { createOtaDistributionRoutes } from "@/api/routes/ota-distribution/ota-distribution.route";
 import { createProjectQaReportScanRoutes } from "@/api/routes/project/qa-report-scan.route";
 import { createProjectContentSyncRoutes } from "@/api/routes/project/project-content-sync.route";
+import { createProjectRepositoryRoutes } from "@/api/routes/project/project-repositories.route";
 import { translationsNotFoundResponse } from "@/api/routes/public-translations/public-translations.shared";
 import {
   enqueueFileUploadedActivity,
@@ -1348,6 +1349,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       "/:projectId/content-sync",
       createProjectContentSyncRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),
     )
+    .route("/:projectId/repositories", createProjectRepositoryRoutes())
     .route(
       "/:projectId/assets",
       createProjectAssetRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
@@ -4113,6 +4115,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             organizationId: c.var.auth.organization.localOrganizationId,
             projectId: params.projectId,
             repositoryFullName: body.repositoryFullName ?? null,
+            repositories: body.repositories ?? null,
             branchName: body.branchName ?? null,
             sourcePath: body.sourcePath,
             key: body.key,
@@ -4150,12 +4153,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           organizationId: c.var.auth.organization.localOrganizationId,
           projectId: params.projectId,
           repositoryFullName: body.repositoryFullName ?? null,
+          repositories: body.repositories ?? null,
           branchName: body.branchName ?? null,
           sourcePath: body.sourcePath,
           key: body.key,
           text: body.text,
           context: body.context ?? null,
           localUserId: c.var.auth.user.localUserId,
+          workosUserId: c.var.auth.user.workosUserId,
           membershipRole: c.var.auth.membership.role,
           displayName: null,
           email: c.var.auth.user.email,

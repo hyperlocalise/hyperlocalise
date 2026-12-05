@@ -301,15 +301,15 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   findStringContextRepositoryHint: {
     defaultMessage:
-      "Only enabled repository works when the workspace has one GitHub repository turned on.",
-    id: "NwpD5HVupn",
+      "All project repositories searches the project's code repositories (up to three), or the workspace's enabled GitHub repositories when the project links none.",
+    id: "bSO/Rw0xv6",
     description: "Help text under the repository setting of the find string context step",
   },
   findStringContextOnlyEnabledRepository: {
-    defaultMessage: "Only enabled repository",
-    id: "DGOZoSSMRz",
+    defaultMessage: "All project repositories",
+    id: "yri6TDrIhH",
     description:
-      "Repository option on the find string context step that uses the workspace's one enabled GitHub repository",
+      "Repository option on the find string context step that searches every code repository of the project",
   },
   findStringContextRefresh: {
     defaultMessage: "Look up strings that already have context",

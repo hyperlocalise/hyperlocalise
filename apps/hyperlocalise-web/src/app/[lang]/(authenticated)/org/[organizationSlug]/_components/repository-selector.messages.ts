@@ -30,4 +30,34 @@ export const repositorySelectorMessages = defineMessages({
     id: "3nJQ/U/1eb",
     description: "Repository selector placeholder when no repository is selected yet",
   },
+  repoSelectorAria: {
+    defaultMessage: "Repositories for this conversation",
+    id: "e0yAQ/ZG5V",
+    description: "Accessible label for the chat composer button that picks code repositories",
+  },
+  moreRepositories: {
+    defaultMessage: "+{count}",
+    id: "SZ3HF6gNMG",
+    description: "Badge after the main repository name counting the other selected repositories",
+  },
+  selectRepositoriesLabel: {
+    defaultMessage: "Select up to {max} repositories",
+    id: "QA2K/o/5LQ",
+    description: "Heading of the chat composer repository menu",
+  },
+  mainRepository: {
+    defaultMessage: "Main",
+    id: "EamZ9kXP5L",
+    description: "Tag on the first selected repository, which the agent opens as its main checkout",
+  },
+  useProjectRepositories: {
+    defaultMessage: "Use this project's repositories ({count})",
+    id: "4RkgEG18eS",
+    description: "Menu action that selects every repository linked to the current project",
+  },
+  clearRepositories: {
+    defaultMessage: "Clear selection",
+    id: "/cziZ9LK+W",
+    description: "Menu action that removes every selected repository",
+  },
 });

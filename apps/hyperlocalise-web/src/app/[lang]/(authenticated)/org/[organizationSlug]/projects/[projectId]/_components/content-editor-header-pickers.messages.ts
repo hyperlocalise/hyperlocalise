@@ -77,18 +77,23 @@ export const contentEditorHeaderPickersMessages = defineMessages({
   },
 
   githubRepositoryAriaLabel: {
-    defaultMessage: "GitHub repository",
-    id: "nRa4VGuM7T",
-    description: "Accessible label for the CAT header GitHub repository select",
+    defaultMessage: "Code repositories for string context",
+    id: "iKFifz58Ma",
+    description: "Accessible label for the CAT repository select that scopes String Context",
   },
   githubRepoPlaceholder: {
-    defaultMessage: "GitHub repo",
-    id: "dVKtjZIVrj",
-    description: "Placeholder for the CAT header GitHub repository select when empty",
+    defaultMessage: "Repository",
+    id: "LJBz734c1i",
+    description: "Placeholder for the CAT repository select when empty",
   },
-  githubRepositoryDialogLabel: {
-    defaultMessage: "GitHub repository",
-    id: "0Ec7pW0RQ5",
-    description: "Visible label for the GitHub repository select in the CAT source file dialog",
+  allRepositories: {
+    defaultMessage: "All repositories ({count})",
+    id: "+ee5qiIGot",
+    description: "CAT repository select option that searches every repository of the project",
+  },
+  repositoryDialogLabel: {
+    defaultMessage: "Code repository",
+    id: "8KyIN20F1O",
+    description: "Visible label for the code repository select in the CAT source file dialog",
   },
 });

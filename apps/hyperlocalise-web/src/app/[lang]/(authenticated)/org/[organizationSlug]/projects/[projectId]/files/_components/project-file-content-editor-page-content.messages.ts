@@ -62,12 +62,6 @@ export const projectFileCatPageContentMessages = defineMessages({
     id: "vVZw2DPBm7",
     description: "Banner when GitHub repositories fail to load on the project file CAT page",
   },
-  selectRepositoryForContext: {
-    defaultMessage:
-      "Choose a GitHub repository in the source file picker to look up string context.",
-    id: "f22yrNzzSr",
-    description: "Banner prompting the user to pick a repository for CAT context lookup",
-  },
   localeFallback: {
     defaultMessage:
       "{requestedLocale} is not a target locale for this file. Showing {targetLocale} instead.",

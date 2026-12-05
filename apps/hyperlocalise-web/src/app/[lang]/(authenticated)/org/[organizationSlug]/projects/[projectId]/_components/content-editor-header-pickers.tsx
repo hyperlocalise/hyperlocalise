@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { CaretUpDownIcon, FolderOpenIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, FolderOpenIcon, StackIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -55,6 +55,8 @@ import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
 import { ProjectFilesTree } from "../files/_components/project-files-tree";
+import { RepositoryProviderIcon } from "../../../_components/repository-provider-icon";
+import { ALL_CONTENT_EDITOR_REPOSITORIES } from "../jobs/[jobId]/strings/_components/select-job-content-editor-repository";
 import { contentEditorHeaderPickersMessages } from "./content-editor-header-pickers.messages";
 
 function FilePickerIcon({ className }: { className?: string }) {
@@ -73,14 +75,6 @@ function FilePickerIcon({ className }: { className?: string }) {
       <path d="M14 2v6h6" />
       <path d="M8 13h8" />
       <path d="M8 17h5" />
-    </svg>
-  );
-}
-
-function GitHubMark({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.62-3.37-1.21-3.37-1.21-.45-1.19-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.35 9.35 0 0 1 12 7.01c.85 0 1.71.12 2.51.34 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.18 10.18 0 0 0 22 12.26C22 6.58 17.52 2 12 2z" />
     </svg>
   );
 }
@@ -234,9 +228,7 @@ export function ContentEditorFileTreePicker({
           {showRepositorySelect && repositoryFullNames ? (
             <div className="flex shrink-0 flex-col gap-1.5">
               <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                <FormattedMessage
-                  {...contentEditorHeaderPickersMessages.githubRepositoryDialogLabel}
-                />
+                <FormattedMessage {...contentEditorHeaderPickersMessages.repositoryDialogLabel} />
               </p>
               <ContentEditorRepositorySelect
                 repositoryFullNames={repositoryFullNames}
@@ -369,6 +361,45 @@ function LocaleOptionFlag({ flag }: { flag: string | null }) {
   );
 }
 
+function parseRepositorySelectValue(value: string) {
+  const separator = value.indexOf(":");
+  const provider = separator > 0 ? value.slice(0, separator) : "github";
+  return {
+    provider: (provider === "gitlab" || provider === "bitbucket" ? provider : "github") as
+      | "github"
+      | "gitlab"
+      | "bitbucket",
+    fullName: separator > 0 ? value.slice(separator + 1) : value,
+  };
+}
+
+function RepositorySelectValueLabel({ value, count }: { value: string; count: number }) {
+  if (value === ALL_CONTENT_EDITOR_REPOSITORIES) {
+    return (
+      <>
+        <StackIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="truncate">
+          <FormattedMessage
+            {...contentEditorHeaderPickersMessages.allRepositories}
+            values={{ count }}
+          />
+        </span>
+      </>
+    );
+  }
+  const { provider, fullName } = parseRepositorySelectValue(value);
+  return (
+    <>
+      <RepositoryProviderIcon provider={provider} className="size-4 shrink-0" />
+      <span className="truncate">{fullName}</span>
+    </>
+  );
+}
+
+/**
+ * Picks the repositories String Context searches for the open file. Values are
+ * `provider:fullName` keys, or "all" to search every repository of the project.
+ */
 export function ContentEditorRepositorySelect({
   repositoryFullNames,
   selectedRepositoryFullName,
@@ -379,10 +410,13 @@ export function ContentEditorRepositorySelect({
   onRepositoryChange: (repositoryFullName: string) => void;
 }) {
   const intl = useIntl();
+  const repositoryCount = repositoryFullNames.filter(
+    (value) => value !== ALL_CONTENT_EDITOR_REPOSITORIES,
+  ).length;
 
-  const handleValueChange = (repositoryFullName: string | null) => {
-    if (repositoryFullName) {
-      onRepositoryChange(repositoryFullName);
+  const handleValueChange = (value: string | null) => {
+    if (value) {
+      onRepositoryChange(value);
     }
   };
 
@@ -398,20 +432,35 @@ export function ContentEditorRepositorySelect({
           contentEditorHeaderPickersMessages.githubRepositoryAriaLabel,
         )}
       >
-        <GitHubMark className="size-4 text-muted-foreground" />
-        <SelectValue
-          placeholder={intl.formatMessage(contentEditorHeaderPickersMessages.githubRepoPlaceholder)}
-        />
+        {selectedRepositoryFullName ? (
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <RepositorySelectValueLabel
+              value={selectedRepositoryFullName}
+              count={repositoryCount}
+            />
+          </span>
+        ) : (
+          <SelectValue
+            placeholder={intl.formatMessage(
+              contentEditorHeaderPickersMessages.githubRepoPlaceholder,
+            )}
+          />
+        )}
       </SelectTrigger>
       <SelectContent>
-        {repositoryFullNames.map((repositoryFullName) => (
+        {repositoryFullNames.map((value) => (
           <SelectItem
-            key={repositoryFullName}
-            value={repositoryFullName}
-            label={repositoryFullName}
+            key={value}
+            value={value}
+            label={
+              value === ALL_CONTENT_EDITOR_REPOSITORIES
+                ? intl.formatMessage(contentEditorHeaderPickersMessages.allRepositories, {
+                    count: repositoryCount,
+                  })
+                : parseRepositorySelectValue(value).fullName
+            }
           >
-            <GitHubMark className="size-4 text-muted-foreground" />
-            {repositoryFullName}
+            <RepositorySelectValueLabel value={value} count={repositoryCount} />
           </SelectItem>
         ))}
       </SelectContent>

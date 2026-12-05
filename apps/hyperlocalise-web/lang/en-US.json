@@ -655,6 +655,10 @@
     "defaultMessage": "Resolved by {name}",
     "description": "Badge on a resolved string comment thread naming who resolved it"
   },
+  "+ee5qiIGot": {
+    "defaultMessage": "All repositories ({count})",
+    "description": "CAT repository select option that searches every repository of the project"
+  },
   "+ek/FknpQJ": {
     "defaultMessage": "Campaign",
     "description": "Flow template pill for campaign"
@@ -902,6 +906,10 @@
   "+ufsbqnrz9": {
     "defaultMessage": "Agent Activity",
     "description": "Heading for the agent run history list"
+  },
+  "+v0qWp+3IF": {
+    "defaultMessage": "Files searched here first, e.g. ios/**, *.strings",
+    "description": "Placeholder of the path pattern field of a linked repository"
   },
   "+vOb5y92d4": {
     "defaultMessage": "This space has no translation languages yet. Add them in Storyblok under Settings → Internationalization.",
@@ -1303,6 +1311,10 @@
     "defaultMessage": "A full TMS like Lokalise, plus repo-aware AI, market research, compliance checks and native creative localisation.",
     "description": "Compare index card summary for Hyperlocalise vs Lokalise"
   },
+  "/LDSK/IFaK": {
+    "defaultMessage": "Code repositories couldn't be saved.",
+    "description": "Error toast when saving the project's code repositories failed"
+  },
   "/LUmtjuJsT": {
     "defaultMessage": "Yes. Schedule a daily Automation to check product copy and live pages against the connected guideline files. Reviewers see the flags in the morning.",
     "description": "Guidelines FAQ answer about daily Automations audits"
@@ -1566,6 +1578,10 @@
   "/cgIKQ7r8o": {
     "defaultMessage": "Enable all",
     "description": "Button label to enable all GitHub repositories"
+  },
+  "/cziZ9LK+W": {
+    "defaultMessage": "Clear selection",
+    "description": "Menu action that removes every selected repository"
   },
   "/d+wPdnt+s": {
     "defaultMessage": "Translation quality",
@@ -2122,10 +2138,6 @@
   "0EY2asSqhT": {
     "defaultMessage": "Your release scripts",
     "description": "Smartling alternative page: keep list item"
-  },
-  "0Ec7pW0RQ5": {
-    "defaultMessage": "GitHub repository",
-    "description": "Visible label for the GitHub repository select in the CAT source file dialog"
   },
   "0EcPa1ikHA": {
     "defaultMessage": "Show details panel",
@@ -5459,6 +5471,10 @@
     "defaultMessage": "Keep Braze copies that teammates edited after the last push.",
     "description": "Explains the selected automation keeps newer Braze copies"
   },
+  "3pLB1R1klv": {
+    "defaultMessage": "Repositories where this project's strings are used. String Context and chat search them in this order.",
+    "description": "Description of the code repositories settings section"
+  },
   "3paNHiKLtX": {
     "defaultMessage": "Languages",
     "description": "Column heading: the target languages the person worked on"
@@ -6106,6 +6122,10 @@
   "4RalXO39D+": {
     "defaultMessage": "QA scan stopped",
     "description": "QA scan heading when a member stopped the scan"
+  },
+  "4RkgEG18eS": {
+    "defaultMessage": "Use this project's repositories ({count})",
+    "description": "Menu action that selects every repository linked to the current project"
   },
   "4T/AtweOC2": {
     "defaultMessage": "Filters",
@@ -9683,6 +9703,10 @@
     "defaultMessage": "Built-in",
     "description": "Dropdown section label for built-in automation tools"
   },
+  "8KyIN20F1O": {
+    "defaultMessage": "Code repository",
+    "description": "Visible label for the code repository select in the CAT source file dialog"
+  },
   "8L0EFFuXJa": {
     "defaultMessage": "{count} jobs created",
     "description": "Toast when multiple jobs are created successfully"
@@ -10930,6 +10954,10 @@
   "9eTZCMtxjg": {
     "defaultMessage": "Whole folder",
     "description": "Shown beside a checked folder: every file in it, now and later, is included"
+  },
+  "9ecsIPjr69": {
+    "defaultMessage": "Save repositories",
+    "description": "Button that saves the project's code repositories"
   },
   "9ewv+9iYs3": {
     "defaultMessage": "The translation model returned an error. Retrying usually works.",
@@ -14319,10 +14347,6 @@
     "defaultMessage": "{actor} replied on string {key}",
     "description": "Inbox notification preview for a reply in a string comment thread the reader is in"
   },
-  "DGOZoSSMRz": {
-    "defaultMessage": "Only enabled repository",
-    "description": "Repository option on the find string context step that uses the workspace's one enabled GitHub repository"
-  },
   "DGiD4orSjR": {
     "defaultMessage": "Connect to",
     "description": "Label for the choice between GitLab.com and a company's own GitLab server"
@@ -14398,6 +14422,10 @@
   "DK4GxTemCY": {
     "defaultMessage": "Choose a row to narrow the tab to it.",
     "description": "Subtitle of the AI usage table"
+  },
+  "DK6hsvFzB3": {
+    "defaultMessage": "Move {repository} down",
+    "description": "Accessible label of the button that moves a repository later in the search order"
   },
   "DKDir1VZcA": {
     "defaultMessage": "Bring requests, vendors, reviewers, AI models, and your TMS into one workflow. See what is in flight, what is blocked, and who owns it, without replacing the tools your team relies on.",
@@ -15367,6 +15395,10 @@
     "defaultMessage": "Loading issue",
     "description": "Aria label while issue detail loads in the inbox panel"
   },
+  "EPAz92zH9i": {
+    "defaultMessage": "Search repositories",
+    "description": "Placeholder of the search box in the repository picker"
+  },
   "EPsHeWEBk/": {
     "defaultMessage": "Phrase Strings connected",
     "description": "Phrase alternative page: timeline event 1 title"
@@ -15578,6 +15610,10 @@
   "Eakafmv8Gv": {
     "defaultMessage": "Connect Crowdin, Lokalise, Phrase, or Smartling.",
     "description": "Dashboard integration description when no TMS provider is connected"
+  },
+  "EamZ9kXP5L": {
+    "defaultMessage": "Main",
+    "description": "Tag on the first selected repository, which the agent opens as its main checkout"
   },
   "EaqWpTaaGg": {
     "defaultMessage": "This score uses an earlier scoring method. Run the audit again to compare it with current reports.",
@@ -19079,6 +19115,10 @@
     "defaultMessage": "Retry",
     "description": "Button to retry loading one glossary source"
   },
+  "IPjG9EWFvQ": {
+    "defaultMessage": "No repositories linked yet",
+    "description": "Title of the empty state of the code repositories section"
+  },
   "IQixzKZ9+D": {
     "defaultMessage": "Could not send the invitation.",
     "description": "Error inviting someone to the vendor team"
@@ -20083,6 +20123,10 @@
     "defaultMessage": "Enable this repository to configure translation automation.",
     "description": "Hint shown when repository automation cannot be configured because repo is disabled"
   },
+  "JUd9Wc4aKV": {
+    "defaultMessage": "+{count} more",
+    "description": "Count of further projects that link a GitHub repository, after the first three"
+  },
   "JUfajjODRg": {
     "defaultMessage": "Selected",
     "description": "Shortcut hint for the currently selected project"
@@ -20447,6 +20491,10 @@
     "defaultMessage": "Ready",
     "description": "Status badge for a guideline document that is ready to use"
   },
+  "JxOTRn1rJN": {
+    "defaultMessage": "No other connected repositories",
+    "description": "Repository picker message when every connected repository is already linked"
+  },
   "JxY8wqGfw1": {
     "defaultMessage": "API key",
     "description": "HTTP node api key auth option"
@@ -20606,6 +20654,10 @@
   "K4rbhysR0U": {
     "defaultMessage": "Additional prompt",
     "description": "Label for the shared Auto-review additional prompt"
+  },
+  "K4uHyf08n7": {
+    "defaultMessage": "File patterns for {repository}",
+    "description": "Accessible label of the path pattern field of a linked repository"
   },
   "K4wccALyDT": {
     "defaultMessage": "Spring campaign",
@@ -21647,6 +21699,10 @@
     "defaultMessage": "Load more files",
     "description": "Button to load the next page of source files in the automation picker"
   },
+  "LJBz734c1i": {
+    "defaultMessage": "Repository",
+    "description": "Placeholder for the CAT repository select when empty"
+  },
   "LJMSAlSEpI": {
     "defaultMessage": "Use a test flag when you want to try versions. Use an always-on setting for a value the site should always read.",
     "description": "Hint explaining flag kinds"
@@ -21794,6 +21850,10 @@
   "LSOvRPa3l7": {
     "defaultMessage": "Extracting segments…",
     "description": "Empty CAT queue while source-file ingest is still extracting keys"
+  },
+  "LSQbs4v00E": {
+    "defaultMessage": "Add the repositories that use this project's strings so translators get context on where each string appears.",
+    "description": "Empty state text when the project links no repositories and the workspace has none enabled"
   },
   "LSlfg5k13a": {
     "defaultMessage": "Checks ICU arguments, plurals, and selects only. Double braces and nesting such as $t(key) are treated as plain text.",
@@ -24167,10 +24227,6 @@
     "defaultMessage": "updated a job",
     "description": "Action for job detail changes"
   },
-  "NwpD5HVupn": {
-    "defaultMessage": "Only enabled repository works when the workspace has one GitHub repository turned on.",
-    "description": "Help text under the repository setting of the find string context step"
-  },
   "Nx+ZrjUtj2": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the remove member dialog"
@@ -26163,6 +26219,10 @@
     "defaultMessage": "Every hour",
     "description": "Card subtitle of a scheduled trigger that runs hourly"
   },
+  "QA2K/o/5LQ": {
+    "defaultMessage": "Select up to {max} repositories",
+    "description": "Heading of the chat composer repository menu"
+  },
   "QAXECTgcA+": {
     "defaultMessage": "Close tab",
     "description": "Button that closes the Figma sign-in result tab"
@@ -26234,6 +26294,10 @@
   "QFkKzM5E7a": {
     "defaultMessage": "Manage projects and technical jobs (sync, repositories); read integrations. No review approval or org admin.",
     "description": "Description of the developer role"
+  },
+  "QFtkwPxW27": {
+    "defaultMessage": "Code repositories",
+    "description": "Project settings nav item for the code repositories String Context searches"
   },
   "QFuRk2UQbi": {
     "defaultMessage": "Show {count, plural, one {# step} other {# steps}}",
@@ -26910,6 +26974,10 @@
   "R1l6Bs+7Ss": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in members dialogs"
+  },
+  "R1p2hUOFJQ": {
+    "defaultMessage": "Until you add one, String Context searches the workspace's {count, plural, one {enabled GitHub repository} other {# enabled GitHub repositories}}: {repositories}.",
+    "description": "Empty state text naming the workspace GitHub repositories used when the project links none"
   },
   "R2E1/A87hi": {
     "defaultMessage": "An image is almost right but needs a cut-out or more detail.",
@@ -27711,6 +27779,10 @@
     "defaultMessage": "Queries",
     "description": "App shell breadcrumb title for the project Queries page"
   },
+  "Run0L9Gk24": {
+    "defaultMessage": "Each lookup searches up to three repositories: those whose file patterns match the string's file first, then the rest in this order.",
+    "description": "Help text under the list of linked repositories explaining search order"
+  },
   "RuyvQfr0dN": {
     "defaultMessage": "Loading import and export history",
     "description": "Accessible text while import and export history loads"
@@ -28246,6 +28318,10 @@
   "SYif6eHng+": {
     "defaultMessage": "Search a phrase",
     "description": "Document editor: concordance search input placeholder"
+  },
+  "SZ3HF6gNMG": {
+    "defaultMessage": "+{count}",
+    "description": "Badge after the main repository name counting the other selected repositories"
   },
   "SZRKj9gYdJ": {
     "defaultMessage": "You were given this task",
@@ -30166,6 +30242,10 @@
   "UWtBPjqoSn": {
     "defaultMessage": "Done",
     "description": "Button to close the Issue Sheet import dialog after success"
+  },
+  "UX7eNcsoui": {
+    "defaultMessage": "Discard",
+    "description": "Button that discards unsaved repository changes"
   },
   "UXqIGtslvw": {
     "defaultMessage": "Load linked source files when you are ready to review or open them.",
@@ -34927,6 +35007,10 @@
     "defaultMessage": "Glossary term needs review",
     "description": "github-release-localisation use case page: hero › visual › primary › rows › #3 › label"
   },
+  "Zih4JSsZQU": {
+    "defaultMessage": "Code repositories couldn't be loaded.",
+    "description": "Error shown when the project's code repositories failed to load"
+  },
   "Zitgadw6n2": {
     "defaultMessage": "Remove {label}",
     "description": "Accessible label for removing a text entry"
@@ -35458,6 +35542,10 @@
   "a9LRHeifdU": {
     "defaultMessage": "Close",
     "description": "Label and tooltip for the sheet close control"
+  },
+  "a9e5v/ly+w": {
+    "defaultMessage": "Remove {repository}",
+    "description": "Accessible label of the button that unlinks a repository from the project"
   },
   "a9xpifQQ4Q": {
     "defaultMessage": "Checked missing translations and placeholders",
@@ -36651,6 +36739,10 @@
     "defaultMessage": "DNS TXT",
     "description": "Verification method"
   },
+  "bSO/Rw0xv6": {
+    "defaultMessage": "All project repositories searches the project's code repositories (up to three), or the workspace's enabled GitHub repositories when the project links none.",
+    "description": "Help text under the repository setting of the find string context step"
+  },
   "bSZGRrVpZH": {
     "defaultMessage": "Bring source files in from a repository and send finished translations back as a pull request or merge request.",
     "description": "Description of the project Sync panel"
@@ -37707,6 +37799,10 @@
     "defaultMessage": "From policy libraries to pre-publish checks",
     "description": "Supporting link line for the SharePoint source panel"
   },
+  "chX0jXZR01": {
+    "defaultMessage": "Label, e.g. iOS",
+    "description": "Placeholder of the short name field of a linked repository"
+  },
   "chmu4smG5i": {
     "defaultMessage": "Glossary terms",
     "description": "Smartling alternative page: hero animation asset label"
@@ -38567,10 +38663,6 @@
     "defaultMessage": "Locales",
     "description": "Smartling alternative page: migration step 2 visual metric label"
   },
-  "dVKtjZIVrj": {
-    "defaultMessage": "GitHub repo",
-    "description": "Placeholder for the CAT header GitHub repository select when empty"
-  },
   "dVR1znH0/p": {
     "defaultMessage": "Their latest scans failed. Findings below are from earlier completed scans, when available.",
     "description": "Workspace QA stale finding explanation"
@@ -39122,6 +39214,10 @@
   "e0taRiVgjL": {
     "defaultMessage": "created a glossary",
     "description": "Action for a glossary creation activity"
+  },
+  "e0yAQ/ZG5V": {
+    "defaultMessage": "Repositories for this conversation",
+    "description": "Accessible label for the chat composer button that picks code repositories"
   },
   "e18M4A0kqC": {
     "defaultMessage": "Pricing",
@@ -40107,10 +40203,6 @@
     "defaultMessage": "14:20",
     "description": "localisation-for-ai-coding-agents use case page: scenario › events › #2 › time"
   },
-  "f22yrNzzSr": {
-    "defaultMessage": "Choose a GitHub repository in the source file picker to look up string context.",
-    "description": "Banner prompting the user to pick a repository for CAT context lookup"
-  },
   "f24Kokxqli": {
     "defaultMessage": "Not handed out",
     "description": "A vendor team manager's option that gives a team task back to the team, with no person"
@@ -40630,6 +40722,10 @@
   "fbQxDPYe82": {
     "defaultMessage": "Looks up each string of the file in your code and saves what it is, where it shows and how to translate it. Strings that already have context for their current text are skipped. Put this step before Create translation job so the job uses the context.",
     "description": "Help text at the top of the find string context step settings"
+  },
+  "fbUmmA4qqW": {
+    "defaultMessage": "Add repository",
+    "description": "Button that opens the picker to link a code repository to the project"
   },
   "fbw3y8puRl": {
     "defaultMessage": "Unknown",
@@ -43199,6 +43295,10 @@
     "defaultMessage": "Instructions for the model",
     "description": "Label for the optional AI prompt textarea in CAT file view generate dialog"
   },
+  "iKFifz58Ma": {
+    "defaultMessage": "Code repositories for string context",
+    "description": "Accessible label for the CAT repository select that scopes String Context"
+  },
   "iL0uh6nGuj": {
     "defaultMessage": "Branch patterns",
     "description": "Dropdown label for branch pattern management"
@@ -44114,6 +44214,10 @@
   "jPLbJdtewx": {
     "defaultMessage": "Import",
     "description": "Starts the bilingual file import"
+  },
+  "jPVRXcJx1z": {
+    "defaultMessage": "Move {repository} up",
+    "description": "Accessible label of the button that moves a repository earlier in the search order"
   },
   "jPddLz1mvi": {
     "defaultMessage": "No source files linked to this job.",
@@ -47815,6 +47919,10 @@
     "defaultMessage": "e.g. Keep the logo visible and match the original pacing and tone.",
     "description": "Placeholder for AI prompt when generating a translated video in CAT file view"
   },
+  "nHrUiStp91": {
+    "defaultMessage": "Searched first",
+    "description": "Badge on the repository String Context searches first"
+  },
   "nIU9FaUviZ": {
     "defaultMessage": "Domains",
     "description": "Domains mock UI eyebrow label"
@@ -47950,10 +48058,6 @@
   "nRQFI6PW+w": {
     "defaultMessage": "Edit comment…",
     "description": "Placeholder while editing an existing issue comment"
-  },
-  "nRa4VGuM7T": {
-    "defaultMessage": "GitHub repository",
-    "description": "Accessible label for the CAT header GitHub repository select"
   },
   "nS7Aou3HTb": {
     "defaultMessage": "Translation could not be loaded.",
@@ -48350,6 +48454,10 @@
   "nqWsz/vBZ6": {
     "defaultMessage": "Who should own the connected files?",
     "description": "Guidelines FAQ question about ownership"
+  },
+  "nqfLsE5dAN": {
+    "defaultMessage": "Repositories couldn't be loaded. Check your GitHub, GitLab or Bitbucket connection.",
+    "description": "Repository picker message when connected repositories failed to load"
   },
   "nqfqbc0zeN": {
     "defaultMessage": "Failed to approve image",
@@ -49586,6 +49694,10 @@
   "p8Xes8vaYS": {
     "defaultMessage": "Source & context",
     "description": "Issue list view preset for source and context issues"
+  },
+  "p8kpoQg2mL": {
+    "defaultMessage": "Code repositories saved",
+    "description": "Toast after the project's code repositories were saved"
   },
   "p97Cor56nd": {
     "defaultMessage": "Members",
@@ -52183,6 +52295,10 @@
     "defaultMessage": "Instructions cleared",
     "description": "Listed change of the assistant: the instructions were emptied"
   },
+  "rrnNzFWeaq": {
+    "defaultMessage": "Used by",
+    "description": "Label before the projects that link a GitHub repository for String Context"
+  },
   "rsOakqlpIU": {
     "defaultMessage": "Good to know about Hyperlocalise",
     "description": "Heading for notes on Hyperlocalise design choices and what's coming next, on a compare page"
@@ -54567,6 +54683,10 @@
     "defaultMessage": "Show secondary task properties",
     "description": "Accessible label when secondary job properties are collapsed"
   },
+  "uRjXIQO0hY": {
+    "defaultMessage": "Code repositories",
+    "description": "Heading of the project settings section that links code repositories"
+  },
   "uST5+aAtqk": {
     "defaultMessage": "Pattern {number}",
     "description": "Accessible label of one path pattern box; number counts from 1"
@@ -56186,6 +56306,10 @@
   "wA5BTp/Pxl": {
     "defaultMessage": "Everyone",
     "description": "Option for showing activity from every actor"
+  },
+  "wAJ6LJLl98": {
+    "defaultMessage": "Label for {repository}",
+    "description": "Accessible label of the short name field of a linked repository"
   },
   "wAMANV4AVN": {
     "defaultMessage": "All sources",
@@ -58786,6 +58910,10 @@
   "yrX0Xtyl2E": {
     "defaultMessage": "{count, plural, one {# input} other {# inputs}}",
     "description": "Card subtitle of a Merge step"
+  },
+  "yri6TDrIhH": {
+    "defaultMessage": "All project repositories",
+    "description": "Repository option on the find string context step that searches every code repository of the project"
   },
   "yruH9NStXi": {
     "defaultMessage": "{label} {count}",
