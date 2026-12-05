@@ -37,8 +37,8 @@ packageExtensions:
     dependencies:
       fzstd: "0.1.1"
 overrides:
-  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w
-  "minimatch@>=7.0.0": "11.0.10"
+  # GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w (stay on the 11.x major).
+  "minimatch@^11.0.0": "11.0.10"
   # Pin each undici major independently (transitive deps use 6/7/8).
   "undici@^6.0.0": "6.29.1"
   "undici@^7.0.0": "7.30.2"
