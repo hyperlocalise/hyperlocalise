@@ -30,6 +30,7 @@ go_test(
     name = "segmentvalidate_test",
     srcs = [
         "custom_placeholders_test.go",
+        "first_validation_error_test.go",
         "message_format_test.go",
         "plural_test.go",
         "profile_test.go",
