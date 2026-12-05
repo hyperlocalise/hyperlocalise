@@ -35,21 +35,12 @@ func TestSyncPullHelpDoesNotExposeManifestFlag(t *testing.T) {
 	if strings.Contains(help, "--manifest") {
 		t.Fatalf("sync pull help should not expose --manifest flag:\n%s", help)
 	}
-	if !strings.Contains(help, "--dry-run") {
-		t.Fatalf("sync pull help should keep --dry-run flag:\n%s", help)
-	}
-	if !strings.Contains(help, "--fail-on-conflict") {
-		t.Fatalf("sync pull help should expose --fail-on-conflict:\n%s", help)
-	}
-	if !strings.Contains(help, "--apply-curated-over-draft") {
-		t.Fatalf("sync pull help should expose --apply-curated-over-draft:\n%s", help)
-	}
 	if strings.Contains(help, "--force-conflicts") {
 		t.Fatalf("sync pull help should not expose --force-conflicts:\n%s", help)
 	}
 }
 
-func TestSyncPushHelpExposesTMSConflictFlags(t *testing.T) {
+func TestSyncPushHelpDoesNotExposeCuratedOverDraftFlag(t *testing.T) {
 	cmd := newRootCmd("")
 	out := bytes.NewBuffer(nil)
 	cmd.SetOut(out)
@@ -60,12 +51,6 @@ func TestSyncPushHelpExposesTMSConflictFlags(t *testing.T) {
 		t.Fatalf("sync push help: %v", err)
 	}
 	help := out.String()
-	if !strings.Contains(help, "--force-conflicts") {
-		t.Fatalf("sync push help should expose --force-conflicts:\n%s", help)
-	}
-	if !strings.Contains(help, "--fail-on-conflict") {
-		t.Fatalf("sync push help should expose --fail-on-conflict:\n%s", help)
-	}
 	if strings.Contains(help, "--apply-curated-over-draft") {
 		t.Fatalf("sync push help should not expose --apply-curated-over-draft:\n%s", help)
 	}

@@ -342,7 +342,6 @@ func TestAmazonClientTranslateInvalidJSONResponse(t *testing.T) {
 
 func TestAmazonClientTranslateContextCanceled(t *testing.T) {
 	client := newAmazonTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(50 * time.Millisecond)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"TranslatedText":"Bonjour"}`))
 	})

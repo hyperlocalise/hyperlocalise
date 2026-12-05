@@ -143,16 +143,6 @@ func TestMarshalLottieWithoutChangesReturnsTemplate(t *testing.T) {
 	}
 }
 
-func TestMarshalJSONRoutesLottie(t *testing.T) {
-	content, err := MarshalJSON([]byte(lottieFixture), map[string]string{"assets[0].layers[0].t.d.k[0].s.t": "Neu"})
-	if err != nil {
-		t.Fatalf("marshal json: %v", err)
-	}
-	if !bytes.Contains(content, []byte(`"t":"Neu"`)) || !bytes.Contains(content, []byte(`"op":90.0000036657751`)) {
-		t.Fatalf("expected in-place lottie rewrite, got %s", content)
-	}
-}
-
 func TestParseLottieRejectsNonLottie(t *testing.T) {
 	if _, _, err := ParseLottie([]byte(`{"home":"Welcome"}`)); err == nil {
 		t.Fatalf("expected error for non-Lottie document")

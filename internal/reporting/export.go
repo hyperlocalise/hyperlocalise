@@ -86,10 +86,6 @@ func AiChannelSQL(source, viaApiKey string) string {
 	return reportingAiChannelSQL(source, viaApiKey)
 }
 
-func AttributedUsageSQL(organizationParam, where string) string {
-	return reportingAttributedUsageSQL(organizationParam, where)
-}
-
 func ListRateCards(ctx context.Context, db DB, organizationID string) ([]RateCard, error) {
 	return listReportingRateCards(ctx, db, organizationID)
 }

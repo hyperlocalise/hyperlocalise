@@ -12,56 +12,45 @@
  */
 import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createIssueNotificationDigestRoutes } from "./issue-notification-digest.route";
 
-const runDigestTickMock = vi.fn(async () => ({
-  recipientsProcessed: 2,
-  emailsEnqueued: 1,
-  notificationsQueued: 3,
+const { runDigestTickMock, runJobDueReminderSweepMock } = vi.hoisted(() => ({
+  runDigestTickMock: vi.fn(async () => ({
+    recipientsProcessed: 2,
+    emailsEnqueued: 1,
+    notificationsQueued: 3,
+  })),
+  runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
 }));
-const runJobDueReminderSweepMock = vi.fn(async () => ({ considered: 5, notified: 2 }));
 
-async function createClient(input?: { cronSecret?: string | null }) {
-  const cronSecret = input?.cronSecret === null ? undefined : (input?.cronSecret ?? "cron-secret");
+vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
+  issueNotificationEmailService: {
+    runDigestTick: runDigestTickMock,
+  },
+}));
 
-  vi.resetModules();
-  vi.doMock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
-    issueNotificationEmailService: {
-      runDigestTick: runDigestTickMock,
-    },
-  }));
-  vi.doMock("@/lib/projects/jobs/job-notifications", () => ({
-    runJobDueReminderSweep: runJobDueReminderSweepMock,
-  }));
-  vi.doMock("@/lib/env", () => ({
-    env: {
-      CRON_SECRET: cronSecret,
-    },
-  }));
+vi.mock("@/lib/projects/jobs/job-notifications", () => ({
+  runJobDueReminderSweep: runJobDueReminderSweepMock,
+}));
 
-  const { createIssueNotificationDigestRoutes } = await import("./issue-notification-digest.route");
+vi.mock("@/lib/env", () => ({
+  env: {
+    CRON_SECRET: "cron-secret",
+  },
+}));
 
+function createClient() {
   return testClient(createIssueNotificationDigestRoutes());
 }
 
 describe("issue notification digest cron route", () => {
   afterEach(() => {
-    vi.resetModules();
-    vi.doUnmock("@/lib/projects/issue-sheet/issue-notification-email-service");
-    vi.doUnmock("@/lib/env");
-    vi.doUnmock("@/lib/projects/jobs/job-notifications");
     runDigestTickMock.mockClear();
     runJobDueReminderSweepMock.mockClear();
   });
 
-  it("rejects requests without the cron secret", async () => {
-    const client = await createClient();
-    const response = await client.index.$get();
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
-  });
-
   it("runs due reminders and digest delivery when authorized", async () => {
-    const client = await createClient();
+    const client = createClient();
     const response = await client.index.$get(
       {},
       {

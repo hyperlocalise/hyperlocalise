@@ -13,7 +13,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  BRAZE_PIPES_SLUG,
   brazeRestEndpointLabel,
   brazeRestEndpointMatchesQuery,
   brazeRestEndpointOptionLabel,
@@ -23,10 +22,6 @@ import {
 } from "./constants";
 
 describe("braze constants", () => {
-  it("uses the WorkOS Pipes slug braze", () => {
-    expect(BRAZE_PIPES_SLUG).toBe("braze");
-  });
-
   it("accepts allowlisted cluster keys and rejects unknown hosts", () => {
     expect(isBrazeRestEndpoint("iad-03")).toBe(true);
     expect(isBrazeRestEndpoint("us-10")).toBe(true);

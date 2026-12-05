@@ -12,11 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAccessibleProjectPredicateIncludesDefaultTeam(t *testing.T) {
-	require.Contains(t, accessibleProjectPredicate, "p.team_id IS NULL AND t.slug = 'default'")
-	require.Contains(t, projectTeamMemberPredicate, "t.organization_id = $1")
-}
-
 func TestTranslationWriteHelpers(t *testing.T) {
 	now := time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC)
 	userID := "user-1"

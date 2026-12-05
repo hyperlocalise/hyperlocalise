@@ -19,20 +19,26 @@ import type { UseCaseFaqSlug } from "./use-case-faq-types";
 import { getUseCaseFaqItems, getUseCaseFaqSectionCopy } from "./use-case-faq-content";
 
 describe("getUseCaseFaqItems", () => {
-  it("returns eight FAQs per use case slug with FAQPage-ready strings", () => {
+  it("returns FAQs per use case slug whose FAQPage data matches the visible items", () => {
     for (const slug of useCaseSlugs) {
       const faqSlug = slug as UseCaseFaqSlug;
       const items = getUseCaseFaqItems(faqSlug, "en");
       const copy = getUseCaseFaqSectionCopy(faqSlug, "en");
 
-      expect(items).toHaveLength(8);
+      expect(items.length).toBeGreaterThan(0);
+      expect(new Set(items.map((item) => item.question)).size).toBe(items.length);
       expect(copy.heading.length).toBeGreaterThan(0);
       expect(copy.subheading.length).toBeGreaterThan(0);
 
       const jsonLd = buildHomepageFaqJsonLd("en", items);
       expect(jsonLd["@type"]).toBe("FAQPage");
-      const mainEntity = jsonLd.mainEntity;
-      expect(Array.isArray(mainEntity) ? mainEntity.length : 0).toBe(8);
+      expect(jsonLd.mainEntity).toEqual(
+        items.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: { "@type": "Answer", text: item.answer },
+        })),
+      );
     }
   });
 

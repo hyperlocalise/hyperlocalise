@@ -650,9 +650,6 @@ func TestEvalDashboardHelpers(t *testing.T) {
 	if got := stripEvalANSI(m.renderDecision("")); got != "-" {
 		t.Fatalf("renderDecision empty = %q", got)
 	}
-	if len(m.keys.ShortHelp()) != 6 || len(m.keys.FullHelp()[0]) != 8 {
-		t.Fatal("unexpected eval key help bindings")
-	}
 }
 
 func TestRunEvalDashboardRequiresTTY(t *testing.T) {

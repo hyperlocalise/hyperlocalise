@@ -51,216 +51,96 @@ describe("organization external TMS provider credentials", () => {
     await fixture.cleanup();
   });
 
-  describe("mapCrowdinOAuthTokenResponse", () => {
-    it("maps Crowdin OAuth token responses into persisted token bundles", () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+  describe("OAuth token response mappers", () => {
+    const oauthClient = { clientId: "client-id", clientSecret: "client-secret" };
+    const mappers = [
+      {
+        provider: "Crowdin",
+        map: mapCrowdinOAuthTokenResponse,
+        tokenTypeInput: undefined,
+        expectedTokenType: "bearer",
+        errorCode: "crowdin_oauth_token_response_invalid",
+      },
+      {
+        provider: "Phrase",
+        map: mapPhraseOAuthTokenResponse,
+        tokenTypeInput: "Bearer",
+        expectedTokenType: "Bearer",
+        errorCode: "phrase_oauth_token_response_invalid",
+      },
+      {
+        provider: "Lokalise",
+        map: mapLokaliseOAuthTokenResponse,
+        tokenTypeInput: "Bearer",
+        expectedTokenType: "Bearer",
+        errorCode: "lokalise_oauth_token_response_invalid",
+      },
+    ];
 
-      const tokenBundle = mapCrowdinOAuthTokenResponse(
-        {
-          access_token: "access-token",
-          refresh_token: "refresh-token",
-          expires_in: 3600,
-        },
-        {
-          clientId: "client-id",
-          clientSecret: "client-secret",
-        },
-      );
+    it.each(mappers)(
+      "maps $provider OAuth token responses into persisted token bundles",
+      ({ map, tokenTypeInput, expectedTokenType }) => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
 
-      expect(tokenBundle).toEqual({
-        clientId: "client-id",
-        clientSecret: "client-secret",
-        accessToken: "access-token",
-        refreshToken: "refresh-token",
-        tokenType: "bearer",
-        expiresAt: "2026-01-01T01:00:00.000Z",
-      });
-    });
-
-    it("rejects malformed Crowdin OAuth token responses", () => {
-      expect(() =>
-        mapCrowdinOAuthTokenResponse(
-          {
-            refresh_token: "refresh-token",
-            expires_in: 3600,
-          },
-          {
-            clientId: "client-id",
-            clientSecret: "client-secret",
-          },
-        ),
-      ).toThrow("crowdin_oauth_token_response_invalid");
-
-      expect(() =>
-        mapCrowdinOAuthTokenResponse(
+        const tokenBundle = map(
           {
             access_token: "access-token",
             refresh_token: "refresh-token",
-            expires_in: 0,
-          },
-          {
-            clientId: "client-id",
-            clientSecret: "client-secret",
-          },
-        ),
-      ).toThrow("crowdin_oauth_token_response_invalid");
-    });
-  });
-
-  describe("mapPhraseOAuthTokenResponse", () => {
-    it("maps Phrase OAuth token responses into persisted token bundles", () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
-
-      const tokenBundle = mapPhraseOAuthTokenResponse(
-        {
-          access_token: "access-token",
-          refresh_token: "refresh-token",
-          token_type: "Bearer",
-          expires_in: 3600,
-        },
-        {
-          clientId: "client-id",
-          clientSecret: "client-secret",
-        },
-      );
-
-      expect(tokenBundle).toEqual({
-        clientId: "client-id",
-        clientSecret: "client-secret",
-        accessToken: "access-token",
-        refreshToken: "refresh-token",
-        tokenType: "Bearer",
-        expiresAt: "2026-01-01T01:00:00.000Z",
-      });
-    });
-
-    it("keeps the previous Phrase refresh token when refresh responses omit one", () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
-
-      const tokenBundle = mapPhraseOAuthTokenResponse(
-        {
-          access_token: "access-token",
-          token_type: "Bearer",
-          expires_in: 3600,
-        },
-        {
-          clientId: "client-id",
-          clientSecret: "client-secret",
-          refreshToken: "old-refresh-token",
-        },
-      );
-
-      expect(tokenBundle.refreshToken).toBe("old-refresh-token");
-    });
-
-    it("rejects malformed Phrase OAuth token responses", () => {
-      expect(() =>
-        mapPhraseOAuthTokenResponse(
-          {
-            refresh_token: "refresh-token",
+            ...(tokenTypeInput ? { token_type: tokenTypeInput } : {}),
             expires_in: 3600,
           },
-          {
-            clientId: "client-id",
-            clientSecret: "client-secret",
-          },
-        ),
-      ).toThrow("phrase_oauth_token_response_invalid");
+          oauthClient,
+        );
 
-      expect(() =>
-        mapPhraseOAuthTokenResponse(
+        expect(tokenBundle).toEqual({
+          clientId: "client-id",
+          clientSecret: "client-secret",
+          accessToken: "access-token",
+          refreshToken: "refresh-token",
+          tokenType: expectedTokenType,
+          expiresAt: "2026-01-01T01:00:00.000Z",
+        });
+      },
+    );
+
+    it.each(mappers.filter((mapper) => mapper.provider !== "Crowdin"))(
+      "keeps the previous $provider refresh token when refresh responses omit one",
+      ({ map }) => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+
+        const tokenBundle = map(
           {
             access_token: "access-token",
-            expires_in: 0,
-          },
-          {
-            clientId: "client-id",
-            clientSecret: "client-secret",
-            refreshToken: "old-refresh-token",
-          },
-        ),
-      ).toThrow("phrase_oauth_token_response_invalid");
-    });
-  });
-
-  describe("mapLokaliseOAuthTokenResponse", () => {
-    it("maps Lokalise OAuth token responses into persisted token bundles", () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
-
-      const tokenBundle = mapLokaliseOAuthTokenResponse(
-        {
-          access_token: "access-token",
-          refresh_token: "refresh-token",
-          token_type: "Bearer",
-          expires_in: 3600,
-        },
-        {
-          clientId: "client-id",
-          clientSecret: "client-secret",
-        },
-      );
-
-      expect(tokenBundle).toEqual({
-        clientId: "client-id",
-        clientSecret: "client-secret",
-        accessToken: "access-token",
-        refreshToken: "refresh-token",
-        tokenType: "Bearer",
-        expiresAt: "2026-01-01T01:00:00.000Z",
-      });
-    });
-
-    it("keeps the previous Lokalise refresh token when refresh responses omit one", () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
-
-      const tokenBundle = mapLokaliseOAuthTokenResponse(
-        {
-          access_token: "access-token",
-          token_type: "Bearer",
-          expires_in: 3600,
-        },
-        {
-          clientId: "client-id",
-          clientSecret: "client-secret",
-          refreshToken: "old-refresh-token",
-        },
-      );
-
-      expect(tokenBundle.refreshToken).toBe("old-refresh-token");
-    });
-
-    it("rejects malformed Lokalise OAuth token responses", () => {
-      expect(() =>
-        mapLokaliseOAuthTokenResponse(
-          {
-            refresh_token: "refresh-token",
+            token_type: "Bearer",
             expires_in: 3600,
           },
-          {
-            clientId: "client-id",
-            clientSecret: "client-secret",
-          },
-        ),
-      ).toThrow("lokalise_oauth_token_response_invalid");
+          { ...oauthClient, refreshToken: "old-refresh-token" },
+        );
+
+        expect(tokenBundle.refreshToken).toBe("old-refresh-token");
+      },
+    );
+
+    it.each(mappers)("rejects malformed $provider OAuth token responses", ({ map, errorCode }) => {
+      expect(() => map({ refresh_token: "refresh-token", expires_in: 3600 }, oauthClient)).toThrow(
+        errorCode,
+      );
 
       expect(() =>
-        mapLokaliseOAuthTokenResponse(
-          {
-            access_token: "access-token",
-            expires_in: 0,
-          },
-          {
-            clientId: "client-id",
-            clientSecret: "client-secret",
-            refreshToken: "old-refresh-token",
-          },
+        map(
+          { access_token: "access-token", refresh_token: "refresh-token", expires_in: 0 },
+          oauthClient,
         ),
-      ).toThrow("lokalise_oauth_token_response_invalid");
+      ).toThrow(errorCode);
+
+      expect(() =>
+        map(
+          { access_token: "access-token", expires_in: 0 },
+          { ...oauthClient, refreshToken: "old-refresh-token" },
+        ),
+      ).toThrow(errorCode);
     });
   });
 
@@ -523,49 +403,41 @@ describe("organization external TMS provider credentials", () => {
       expect(updatedCredential!.oauthExpiresAt).toBeNull();
     });
 
-    it("requires a user connection for Phrase OAuth access tokens", async () => {
-      const identity = fixture.createWorkosIdentityWithRole("admin");
-      await fixture.authHeadersFor(identity);
-      const authContext = globalThis.__testApiAuthContext!;
-      const credential = await upsertPhraseOAuthProviderCredential({
-        organizationId: authContext.organization.localOrganizationId,
-        userId: authContext.user.localUserId,
-        role: "admin",
-        displayName: "Phrase",
-        oauthClient: {
-          clientId: "client-id",
-          clientSecret: "client-secret",
-        },
-      });
-      const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    it.each([
+      {
+        provider: "Phrase",
+        upsert: upsertPhraseOAuthProviderCredential,
+        errorCode: "phrase_user_connection_required",
+      },
+      {
+        provider: "Lokalise",
+        upsert: upsertLokaliseOAuthProviderCredential,
+        errorCode: "lokalise_user_connection_required",
+      },
+    ])(
+      "requires a user connection for $provider OAuth access tokens",
+      async ({ provider, upsert, errorCode }) => {
+        const identity = fixture.createWorkosIdentityWithRole("admin");
+        await fixture.authHeadersFor(identity);
+        const authContext = globalThis.__testApiAuthContext!;
+        const credential = await upsert({
+          organizationId: authContext.organization.localOrganizationId,
+          userId: authContext.user.localUserId,
+          role: "admin",
+          displayName: provider,
+          oauthClient: {
+            clientId: "client-id",
+            clientSecret: "client-secret",
+          },
+        });
+        const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
 
-      await expect(
-        resolveExternalTmsSecretMaterial({ credential, fetchFn: fetchMock }),
-      ).rejects.toThrow("phrase_user_connection_required");
-      expect(fetchMock).not.toHaveBeenCalled();
-    });
-
-    it("requires a user connection for Lokalise OAuth access tokens", async () => {
-      const identity = fixture.createWorkosIdentityWithRole("admin");
-      await fixture.authHeadersFor(identity);
-      const authContext = globalThis.__testApiAuthContext!;
-      const credential = await upsertLokaliseOAuthProviderCredential({
-        organizationId: authContext.organization.localOrganizationId,
-        userId: authContext.user.localUserId,
-        role: "admin",
-        displayName: "Lokalise",
-        oauthClient: {
-          clientId: "client-id",
-          clientSecret: "client-secret",
-        },
-      });
-      const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
-
-      await expect(
-        resolveExternalTmsSecretMaterial({ credential, fetchFn: fetchMock }),
-      ).rejects.toThrow("lokalise_user_connection_required");
-      expect(fetchMock).not.toHaveBeenCalled();
-    });
+        await expect(
+          resolveExternalTmsSecretMaterial({ credential, fetchFn: fetchMock }),
+        ).rejects.toThrow(errorCode);
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
 
     it("rejects legacy Crowdin api_token credentials", async () => {
       const identity = fixture.createWorkosIdentityWithRole("admin");

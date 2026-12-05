@@ -16,14 +16,13 @@ import { getNotFoundCopy, NOT_FOUND_STATUS_CODE } from "@/components/not-found/n
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
 describe("getNotFoundCopy", () => {
-  it("returns English 404 copy for the default locale", () => {
+  it("returns complete 404 copy for the default locale", () => {
     const copy = getNotFoundCopy(getIntlShape("en"));
 
     expect(copy.statusCode).toBe(NOT_FOUND_STATUS_CODE);
-    expect(copy.title).toBe("Page not found");
-    expect(copy.documentTitle).toBe("Page not found | Hyperlocalise");
-    expect(copy.homeLabel).toBe("Back to homepage");
-    expect(copy.dashboardLabel).toBe("Go to dashboard");
-    expect(copy.supportLabel).toBe("Contact support");
+    expect(copy.documentTitle).toContain(copy.title);
+    for (const label of [copy.title, copy.homeLabel, copy.dashboardLabel, copy.supportLabel]) {
+      expect(label.length).toBeGreaterThan(0);
+    }
   });
 });

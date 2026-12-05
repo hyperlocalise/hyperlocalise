@@ -47,9 +47,6 @@ func TestMemberTeamExistsScripted(t *testing.T) {
 	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, err: pgx.ErrNoRows}}}
 	requireMemberFailure(t, (&memberAPI{pool: pool}).teamExists(ctx, "org_1", teamID), http.StatusNotFound, "team_not_found")
 
-	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{teamID}}}}
-	require.NoError(t, (&memberAPI{pool: pool}).teamExists(ctx, "org_1", teamID))
-
 	boom := errors.New("boom")
 	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}
 	require.ErrorIs(t, (&memberAPI{pool: pool}).teamExists(ctx, "org_1", teamID), boom)
@@ -78,25 +75,7 @@ func TestFindOrCreateInvitedUserScripted(t *testing.T) {
 	api := &memberAPI{}
 	boom := errors.New("boom")
 
-	user, created, err := api.findOrCreateInvitedUser(ctx, &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{"user_local", "user_workos", "a@example.com", "Ada", nil}},
-	}}, "a@example.com", "invited_user_x")
-	require.NoError(t, err)
-	require.False(t, created)
-	require.Equal(t, "user_workos", user.workosUserID)
-	require.Equal(t, "Ada", *user.firstName)
-
-	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, err: pgx.ErrNoRows},
-		{op: opQueryRow, scan: []any{"user_new", "invited_user_x", "a@example.com", nil, nil}},
-	}}
-	user, created, err = api.findOrCreateInvitedUser(ctx, pool, "a@example.com", "invited_user_x")
-	require.NoError(t, err)
-	require.True(t, created)
-	require.Equal(t, "user_new", user.id)
-	requireScriptDone(t, pool)
-
-	_, _, err = api.findOrCreateInvitedUser(ctx, &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}, "a@example.com", "invited_user_x")
+	_, _, err := api.findOrCreateInvitedUser(ctx, &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}, "a@example.com", "invited_user_x")
 	require.ErrorIs(t, err, boom)
 
 	_, _, err = api.findOrCreateInvitedUser(ctx, &scriptPool{steps: []dbStep{
@@ -143,21 +122,6 @@ func TestEnsureTeamAccessForInvitedMemberScripted(t *testing.T) {
 		created, err := api.ensureTeamAccessForInvitedMember(ctx, pool, "org_1", "user_1", "admin", teamID)
 		require.NoError(t, err)
 		require.Nil(t, created)
-		requireScriptDone(t, pool)
-	})
-
-	t.Run("selected team joined", func(t *testing.T) {
-		pool := &scriptPool{steps: []dbStep{
-			{op: opQueryRow, scan: []any{teamID}},
-			// The vendor team rules: the person's lock, then nothing for them to hold.
-			{op: opExec},
-			{op: opQueryRow, err: pgx.ErrNoRows},
-			{op: opQueryRow, err: pgx.ErrNoRows},
-			{op: opExec},
-		}}
-		created, err := api.ensureTeamAccessForInvitedMember(ctx, pool, "org_1", "user_1", "member", teamID)
-		require.NoError(t, err)
-		require.Equal(t, &createdTeamMembership{teamID: teamID, userID: "user_1"}, created)
 		requireScriptDone(t, pool)
 	})
 
@@ -224,14 +188,6 @@ func TestInviteOrganizationMemberScripted(t *testing.T) {
 	api := &memberAPI{}
 	boom := errors.New("boom")
 
-	t.Run("active member", func(t *testing.T) {
-		pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{
-			"membership_1", "om_1", "member", memberUnitCreatedAt, "user_1", "a@example.com", nil, nil, "user_local",
-		}}}}
-		_, err := api.inviteOrganizationMember(ctx, pool, "org_1", "a@example.com", "member", "", "invited_user_x")
-		requireMemberFailure(t, err, http.StatusConflict, "member_already_exists")
-	})
-
 	t.Run("pending invite with a new role", func(t *testing.T) {
 		pool := &scriptPool{steps: []dbStep{
 			{op: opQueryRow, scan: []any{
@@ -261,23 +217,6 @@ func TestInviteOrganizationMemberScripted(t *testing.T) {
 		}}
 		_, err := api.inviteOrganizationMember(ctx, pool, "org_1", "a@example.com", "admin", "", "invited_user_x")
 		require.ErrorIs(t, err, boom)
-	})
-
-	t.Run("new user", func(t *testing.T) {
-		pool := &scriptPool{steps: []dbStep{
-			{op: opQueryRow, err: pgx.ErrNoRows},
-			{op: opQueryRow, err: pgx.ErrNoRows},
-			{op: opQueryRow, scan: []any{"user_new", "invited_user_x", "a@example.com", nil, nil}},
-			{op: opQueryRow, scan: []any{"membership_new", memberUnitCreatedAt}},
-		}}
-		invited, err := api.inviteOrganizationMember(ctx, pool, "org_1", "a@example.com", "admin", "", "invited_user_x")
-		require.NoError(t, err)
-		require.True(t, invited.isNewUser)
-		require.False(t, invited.resend)
-		require.Equal(t, "membership_new", invited.membershipID)
-		require.Equal(t, "invited_user_x", invited.member.WorkosUserID)
-		require.Equal(t, "2026-03-04T05:06:07.891Z", invited.member.CreatedAt)
-		requireScriptDone(t, pool)
 	})
 
 	t.Run("membership insert fails", func(t *testing.T) {

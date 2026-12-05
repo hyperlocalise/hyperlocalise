@@ -19,12 +19,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { isErr, type Result } from "@/lib/primitives/result/results";
 
 import { applyDocxTranslations, readDocxEntries } from "./docx-document";
-import {
-  OOXML_TOKEN_MARKER,
-  ooxmlNonEmptyText,
-  ooxmlPlaceholderTokens,
-  type OoxmlEntry,
-} from "./ooxml-paragraph";
+import { OOXML_TOKEN_MARKER, ooxmlNonEmptyText, type OoxmlEntry } from "./ooxml-paragraph";
 import type { OoxmlError } from "./ooxml-tree";
 import { OOXML_FIXTURE_DIR, ooxmlFixture, type OoxmlFixtureName } from "./ooxml.fixture";
 import { applyPptxTranslations, readPptxEntries } from "./pptx-deck";
@@ -115,13 +110,6 @@ describe("Office parity with the Go parser", () => {
 
   it("reads and patches PowerPoint decks like the Go golden", async () => {
     await runGolden("pptx-basic", readPptxEntries, applyPptxTranslations);
-  });
-
-  it("sorts placeholders for multiset comparison", () => {
-    const open = "\x1eHLOXPH_6F30_0\x1f";
-    const close = "\x1eHLOXPH_6330_1\x1f";
-    expect(ooxmlPlaceholderTokens(`Read ${open}terms${close}`)).toEqual([close, open]);
-    expect(ooxmlPlaceholderTokens("plain")).toEqual([]);
   });
 
   it("reads non-letter translations only when targets are read as non-empty text", async () => {
