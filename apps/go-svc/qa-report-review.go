@@ -130,6 +130,13 @@ func (api *qaReportAPI) applyQaFindingReview(ctx context.Context, actor qaReport
 	if err := rescoreQaRunsForFindings(ctx, tx, actor.organizationID, ids); err != nil {
 		return err
 	}
+	eventType := qaActivityFindingReopened
+	if body.Status == "ignored" {
+		eventType = qaActivityFindingIgnored
+	}
+	if err := insertQaSegmentActivity(ctx, tx, actor, eventType, qaSegmentActivitiesFromFindings(findings), nil); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 

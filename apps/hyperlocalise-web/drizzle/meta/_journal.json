@@ -1555,6 +1555,13 @@
       "when": 1796506259432,
       "tag": "0221_remarkable_cerebro",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1796507259341,
+      "tag": "0222_past_earthquake",
+      "breakpoints": true
     }
   ]
 }

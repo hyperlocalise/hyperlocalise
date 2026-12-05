@@ -42,6 +42,16 @@ const EVENT_GROUPS = {
     types: ["string_segment_approved", "string_segment_status_changed"],
   },
   comment: { label: messages.eventComment, types: ["string_segment_commented"] },
+  qa: {
+    label: messages.eventQa,
+    types: [
+      "string_segment_qa_finding_ignored",
+      "string_segment_qa_finding_reopened",
+      "string_segment_qa_error_marked",
+      "string_segment_qa_error_removed",
+      "string_segment_qa_finding_reclassified",
+    ],
+  },
   lockHide: {
     label: messages.eventLockHide,
     types: [

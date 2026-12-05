@@ -421,6 +421,31 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "o2Y08elyIM",
     description: "Activity log event type label for string comments",
   },
+  stringSegmentQaFindingIgnoredEventType: {
+    defaultMessage: "QA Issue Ignored",
+    id: "GILUuurR/X",
+    description: "Activity log event type label for ignoring a QA issue on a string",
+  },
+  stringSegmentQaFindingReopenedEventType: {
+    defaultMessage: "QA Issue Reopened",
+    id: "txxyAMPLMK",
+    description: "Activity log event type label for reopening an ignored QA issue",
+  },
+  stringSegmentQaErrorMarkedEventType: {
+    defaultMessage: "QA Error Marked",
+    id: "6WivSePJSg",
+    description: "Activity log event type label for a reviewer marking an error on a string",
+  },
+  stringSegmentQaErrorRemovedEventType: {
+    defaultMessage: "QA Error Removed",
+    id: "QxBFRydDQa",
+    description: "Activity log event type label for removing an error a reviewer marked",
+  },
+  stringSegmentQaFindingReclassifiedEventType: {
+    defaultMessage: "QA Issue Reclassified",
+    id: "nK3xiP1Ksx",
+    description: "Activity log event type label for changing a QA issue's category or severity",
+  },
   membershipEventGroup: {
     defaultMessage: "Membership",
     id: "3Di0YY2oCY",
@@ -1097,6 +1122,31 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "commented on a string",
     id: "UKiNYTCKL8",
     description: "Action for a string comment activity",
+  },
+  stringSegmentQaFindingIgnoredAction: {
+    defaultMessage: "ignored a QA issue on a string",
+    id: "hbSX2yIO8N",
+    description: "Action for an activity of ignoring a QA issue on a string",
+  },
+  stringSegmentQaFindingReopenedAction: {
+    defaultMessage: "reopened a QA issue on a string",
+    id: "wEqR0mJ5/Y",
+    description: "Action for an activity of reopening an ignored QA issue",
+  },
+  stringSegmentQaErrorMarkedAction: {
+    defaultMessage: "marked an error on a string",
+    id: "hvggN7KtwY",
+    description: "Action for an activity of a reviewer marking an error on a string",
+  },
+  stringSegmentQaErrorRemovedAction: {
+    defaultMessage: "removed a marked error from a string",
+    id: "pL0SEIlNPa",
+    description: "Action for an activity of removing an error a reviewer marked",
+  },
+  stringSegmentQaFindingReclassifiedAction: {
+    defaultMessage: "reclassified a QA issue on a string",
+    id: "IRMd8QiDhD",
+    description: "Action for an activity of changing a QA issue's category or severity",
   },
   dictionaryCreatedAction: {
     defaultMessage: "created a dictionary",

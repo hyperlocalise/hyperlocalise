@@ -157,6 +157,36 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           id: "drd4ZLYQ5x",
           description: "Activity action",
         });
+      case "string_segment_qa_finding_ignored":
+        return intl.formatMessage({
+          defaultMessage: "Ignored a QA issue",
+          id: "w5bYY/1Eqo",
+          description: "Activity action",
+        });
+      case "string_segment_qa_finding_reopened":
+        return intl.formatMessage({
+          defaultMessage: "Reopened a QA issue",
+          id: "Gfs5V3M5Qe",
+          description: "Activity action",
+        });
+      case "string_segment_qa_error_marked":
+        return intl.formatMessage({
+          defaultMessage: "Marked a QA error",
+          id: "LkRbVZfzF+",
+          description: "Activity action",
+        });
+      case "string_segment_qa_error_removed":
+        return intl.formatMessage({
+          defaultMessage: "Removed a marked QA error",
+          id: "GPeqfxfqIH",
+          description: "Activity action",
+        });
+      case "string_segment_qa_finding_reclassified":
+        return intl.formatMessage({
+          defaultMessage: "Reclassified a QA issue",
+          id: "iL/3xTby4e",
+          description: "Activity action",
+        });
       case "string_segment_commented":
         return intl.formatMessage({
           defaultMessage: "Added a comment",
@@ -283,6 +313,15 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 event.payload.operationId.startsWith("undo:") ? (
                 <p className="text-xs text-muted-foreground">
                   <FormattedMessage {...revisionMessages.undoneLabel} />
+                </p>
+              ) : null}
+              {event.payload.qaOverridden === true ? (
+                <p className="text-xs text-warning">
+                  <FormattedMessage
+                    defaultMessage="Saved past QA warnings"
+                    id="mqP6p6j5+K"
+                    description="Activity note on a translation someone saved despite QA warnings"
+                  />
                 </p>
               ) : null}
               <p className="text-xs text-muted-foreground">
