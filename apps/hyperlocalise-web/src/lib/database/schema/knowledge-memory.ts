@@ -185,7 +185,6 @@ export const workspaceGuidelineProjects = pgTable(
       table.organizationId,
       table.projectId,
     ),
-    index("idx_workspace_guideline_projects_org").on(table.organizationId),
     index("idx_workspace_guideline_projects_project").on(table.projectId),
   ],
 );

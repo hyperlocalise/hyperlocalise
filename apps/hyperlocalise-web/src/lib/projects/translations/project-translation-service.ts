@@ -132,6 +132,16 @@ function translationKeysSourcePathFilter(sourcePaths: readonly string[] | null |
   return inArray(schema.repositorySourceFiles.sourcePath, [...sourcePaths]);
 }
 
+const TRIGRAM_SEARCH_MIN_CHARACTERS = 3;
+const SEARCH_TEXT_SEPARATOR = String.fromCharCode(31);
+/**
+ * A key's key, source text and context joined by a unit separator, as the trigram index
+ * `idx_project_translation_keys_search_trgm` stores it (alias `s`). The query must match the index
+ * expression exactly for the index to be used; go-svc's CAT queue uses the same text.
+ */
+const TRANSLATION_KEY_SEARCH_TEXT_SQL =
+  "normalize(s.key || chr(31) || s.source_text || chr(31) || coalesce(s.context, ''), NFC)";
+
 function escapeIlikePattern(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
@@ -149,6 +159,31 @@ function translationKeysSearchCondition(input: {
   }
 
   const pattern = `%${escapeIlikePattern(query)}%`;
+
+  // Three characters or more can use the trigram indexes: match ids from the keys' search text and,
+  // for the active CAT locale, the translations, then filter the outer query by those ids. Shorter
+  // queries have no trigrams, so they keep the direct filter, which is faster for them.
+  if (Array.from(query).length >= TRIGRAM_SEARCH_MIN_CHARACTERS) {
+    const searchPattern = `%${escapeIlikePattern(query.replaceAll(SEARCH_TEXT_SEPARATOR, ""))}%`;
+    const translationMatch = input.targetLocale
+      ? sql`
+        union all
+        select t.translation_key_id
+        from ${schema.projectTranslations} t
+        where t.project_id = ${input.projectId}
+          and t.organization_id = ${input.organizationId}
+          and t.target_locale = ${input.targetLocale}
+          and normalize(t.text, NFC) ilike ${searchPattern}`
+      : sql``;
+    return sql`${schema.projectTranslationKeys.id} in (
+      select s.id
+      from ${schema.projectTranslationKeys} s
+      where s.project_id = ${input.projectId}
+        and s.organization_id = ${input.organizationId}
+        and ${sql.raw(TRANSLATION_KEY_SEARCH_TEXT_SQL)} ilike ${searchPattern}
+      ${translationMatch}
+    )`;
+  }
 
   const keySourceOrContext = or(
     sql`normalize(${schema.projectTranslationKeys.key}, NFC) ilike ${pattern}`,
@@ -800,6 +835,70 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }) {
     const limit = input.limit ?? 2_000;
     const offset = input.offset ?? 0;
+    const conditions = and(
+      translationKeysProjectConditions(input),
+      translationKeysSourcePathFilter(input.sourcePaths),
+      translationKeysSearchCondition(input),
+      translationKeysQueueFilterCondition({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        targetLocale: input.targetLocale,
+        queueFilter: input.queueFilter,
+        queueFilterQualifier: input.queueFilterQualifier,
+        advancedFilter: input.advancedFilter,
+      }),
+    );
+    const orderBy = translationKeysQueueOrderBy({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      targetLocale: input.targetLocale,
+      queueSort: input.queueSort,
+      includeSourcePath: true,
+    });
+
+    if (input.queueSort !== "untranslated_first" || !input.targetLocale) {
+      // Files come first in path order (the offset 0 keeps that subquery apart) and each file's keys
+      // are read in key order through its index, so a page stops once it has its rows instead of
+      // sorting every key on the branch. The subqueries take the tables' names, so the shared
+      // conditions and order, which name those tables, apply unchanged.
+      const result = await this.database.execute<{
+        id: string;
+        key: string;
+        sourceText: string;
+        context: string | null;
+        type: string | null;
+        maxLength: number | null;
+        metadata: (typeof schema.projectTranslationKeys.$inferSelect)["metadata"];
+        isHidden: boolean;
+        sourcePath: string;
+      }>(sql`
+        select ${schema.projectTranslationKeys}.id, ${schema.projectTranslationKeys}.key,
+          ${schema.projectTranslationKeys}.source_text as "sourceText",
+          ${schema.projectTranslationKeys}.context, ${schema.projectTranslationKeys}.type,
+          ${schema.projectTranslationKeys}.max_length as "maxLength",
+          ${schema.projectTranslationKeys}.metadata,
+          ${schema.projectTranslationKeys}.is_hidden as "isHidden",
+          ${schema.repositorySourceFiles}.source_path as "sourcePath"
+        from (
+          select f.id, f.source_path
+          from ${schema.repositorySourceFiles} f
+          where f.organization_id = ${input.organizationId} and f.project_id = ${input.projectId}
+          order by f.source_path
+          offset 0
+        ) as ${schema.repositorySourceFiles}
+        cross join lateral (
+          select *
+          from ${schema.projectTranslationKeys}
+          where ${schema.projectTranslationKeys.repositorySourceFileId} = ${schema.repositorySourceFiles}.id
+            and ${conditions}
+          order by ${schema.projectTranslationKeys.key}, ${schema.projectTranslationKeys.id}
+        ) as ${schema.projectTranslationKeys}
+        order by ${sql.join(orderBy, sql`, `)}
+        limit ${limit}
+        offset ${offset}
+      `);
+      return result.rows;
+    }
 
     return this.database
       .select({

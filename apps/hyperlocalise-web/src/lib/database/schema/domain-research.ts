@@ -79,7 +79,6 @@ export const domainResearchKeywords = pgTable(
       table.keyword,
     ),
     index("idx_domain_research_keywords_org").on(table.organizationId),
-    index("idx_domain_research_keywords_domain").on(table.linkedDomainId),
   ],
 );
 
@@ -121,7 +120,6 @@ export const domainResearchTrackedKeywords = pgTable(
       table.device,
     ),
     index("idx_domain_research_tracked_org").on(table.organizationId),
-    index("idx_domain_research_tracked_domain").on(table.linkedDomainId),
   ],
 );
 
@@ -170,6 +168,5 @@ export const domainResearchSerpSnapshots = pgTable(
       table.keyword,
       table.device,
     ),
-    index("idx_domain_research_serp_domain").on(table.linkedDomainId),
   ],
 );

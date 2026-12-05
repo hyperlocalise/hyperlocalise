@@ -71,5 +71,8 @@ export const projectVideoVariants = pgTable(
     index("idx_project_video_variants_repo_file").on(table.repositorySourceFileId),
     index("idx_project_video_variants_external_file").on(table.externalTmsFileId),
     index("idx_project_video_variants_status").on(table.projectId, table.status),
+    index("idx_project_video_variants_source_job")
+      .on(table.sourceJobId)
+      .where(sql`${table.sourceJobId} is not null`),
   ],
 );

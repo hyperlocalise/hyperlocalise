@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { OrganizationMembership } from "@workos-inc/node";
 
 import {
@@ -166,7 +166,7 @@ async function findLocalOrganizationMembership(input: {
     )
     .where(
       and(
-        eq(schema.users.email, normalizedEmail),
+        sql`lower(${schema.users.email}) = ${normalizedEmail}`,
         eq(schema.organizations.workosOrganizationId, input.workosOrganizationId),
       ),
     )

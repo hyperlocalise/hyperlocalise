@@ -279,7 +279,10 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
                         and f.project_id = k.project_id
                     where k.organization_id = e.organization_id
                         and k.project_id = $3
-                        and k.id::text = coalesce(nullif(e.payload->>'segmentId', ''), e.target_id)
+                        -- Cast the event's id, not the key's, so the lookup uses the key index;
+                        -- the case keeps a non-uuid id from failing the cast.
+                        and k.id = case when coalesce(nullif(e.payload->>'segmentId', ''), e.target_id) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                            then coalesce(nullif(e.payload->>'segmentId', ''), e.target_id)::uuid end
                         and encode(sha256(convert_to(`+editorCatGroupIdentitySQL("k")+`, 'UTF8')), 'hex') = $`+groupArg+`
                 )
             )

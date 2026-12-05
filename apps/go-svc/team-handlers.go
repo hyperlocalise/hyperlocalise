@@ -548,7 +548,7 @@ func (api *teamAPI) addTeamMember(ctx context.Context, actor teamActor, teamID s
             select u.id, u.workos_user_id, u.email
             from users u
             inner join organization_memberships m on m.user_id=u.id
-            where u.email=$1 and m.organization_id=$2`, *body.Email, actor.organizationID).
+            where lower(u.email)=lower($1) and m.organization_id=$2`, *body.Email, actor.organizationID).
 			Scan(&userID, &workosUserID, &email)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -69,7 +69,6 @@ export const storyblokConnections = pgTable(
       table.spaceId,
       table.pipesWorkosUserId,
     ),
-    index("idx_storyblok_connections_org").on(table.organizationId),
   ],
 );
 

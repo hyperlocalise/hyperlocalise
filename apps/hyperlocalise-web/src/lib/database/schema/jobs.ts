@@ -116,6 +116,20 @@ export const jobs = pgTable(
     index("idx_jobs_org_created_at").on(table.organizationId, table.createdAt),
     index("idx_jobs_org_due_at").on(table.organizationId, table.dueAt),
     index("idx_jobs_project_created_at").on(table.projectId, table.createdAt),
+    // Job lists and the overview read newest-updated first.
+    index("idx_jobs_project_updated_at").on(
+      table.projectId,
+      table.updatedAt.desc(),
+      table.id.desc(),
+    ),
+    index("idx_jobs_org_updated_at").on(
+      table.organizationId,
+      table.updatedAt.desc(),
+      table.id.desc(),
+    ),
+    // Open and failed job counts per project and per workspace.
+    index("idx_jobs_project_status").on(table.projectId, table.status),
+    index("idx_jobs_org_status").on(table.organizationId, table.status),
     index("idx_jobs_created_by_user_id").on(table.createdByUserId),
     index("idx_jobs_owner_user_id").on(table.ownerUserId),
     index("idx_jobs_owner_team_id")

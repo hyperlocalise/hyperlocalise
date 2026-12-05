@@ -40,7 +40,6 @@ type overviewProjectSource struct {
 	externalProviderKind *string
 	sourceLocale         *string
 	targetLocales        []byte
-	openJobCount         int
 }
 
 func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewActor, requestedIDs []string) ([]overviewProjectItem, error) {
@@ -50,25 +49,17 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 	rows, err := api.pool.Query(ctx, `
         with candidates as (
             select p.id, p.name, p.source, p.external_provider_kind, p.source_locale, p.target_locales,
-                   coalesce(open_jobs.count, 0) as open_job_count,
                    row_number() over (
                        partition by case when p.source = 'external_tms' then 0 else 1 end
                        order by p.updated_at desc
                    ) as source_rank
             from projects p
-            left join (
-                select j.project_id, count(*)::int
-                from jobs j
-                where j.organization_id = $1
-                  and j.status in (`+overviewOpenJobStatusesSQL+`)
-                group by j.project_id
-            ) open_jobs on open_jobs.project_id = p.id
             where p.organization_id = $1
               and p.source in ('native', 'external_tms')
               and p.is_active is distinct from false
               and `+formatProjectReadAccessSQL(2, 3, 1)+`
         )
-        select id, name, source, external_provider_kind, source_locale, target_locales, open_job_count
+        select id, name, source, external_provider_kind, source_locale, target_locales
         from candidates
         where id = any($5)
            or (cardinality($5::text[]) = 0 and source = 'external_tms' and source_rank <= $4)
@@ -86,7 +77,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 		var source overviewProjectSource
 		if err := rows.Scan(
 			&source.id, &source.name, &source.source, &source.externalProviderKind,
-			&source.sourceLocale, &source.targetLocales, &source.openJobCount,
+			&source.sourceLocale, &source.targetLocales,
 		); err != nil {
 			return nil, err
 		}
@@ -113,12 +104,9 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 			Source:       source.source,
 			ProviderKind: source.externalProviderKind,
 			LocaleRoute:  formatOverviewLocaleRoute(source.sourceLocale, decodeOverviewStringSlice(source.targetLocales)),
-			OpenCount:    source.openJobCount,
+			OpenCount:    extras.openCounts[source.id],
 			FailedCount:  extras.failedCounts[source.id],
 			Href:         overviewProjectHref(actor.organizationSlug, source.id),
-		}
-		if openCount, ok := extras.openCounts[source.id]; ok {
-			item.OpenCount = openCount
 		}
 		if domain, ok := extras.domains[source.id]; ok {
 			item.Domain = &domain
@@ -156,17 +144,22 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 		return empty, nil
 	}
 
+	// One index probe per project for its newest job, then the detail rows for that job only,
+	// instead of sorting every job of these projects.
 	latestRows, err := api.pool.Query(ctx, `
-        select distinct on (j.project_id)
-            j.project_id, j.id, j.kind, j.input_payload, j.updated_at, e.title, r.criteria, s.connector_kind, s.direction
-        from jobs j
-        left join translation_job_details t on t.job_id = j.id
-        left join review_job_details r on r.job_id = j.id
-        left join sync_job_details s on s.job_id = j.id
-        left join external_job_details e on e.job_id = j.id
-        where `+overviewJobsVisibleSQL()+`
-          and j.project_id = any($4)
-        order by j.project_id, j.updated_at desc`,
+        select l.project_id, l.id, l.kind, l.input_payload, l.updated_at, e.title, r.criteria, s.connector_kind, s.direction
+        from (select distinct project_id from unnest($4::text[]) as requested(project_id)) requested
+        cross join lateral (
+            select j.project_id, j.id, j.kind, j.input_payload, j.updated_at
+            from jobs j
+            where `+overviewJobsVisibleSQL()+`
+              and j.project_id = requested.project_id
+            order by j.updated_at desc
+            limit 1
+        ) l
+        left join review_job_details r on r.job_id = l.id
+        left join sync_job_details s on s.job_id = l.id
+        left join external_job_details e on e.job_id = l.id`,
 		actor.organizationID, actor.canReadAllTeams(), actor.userID, projectIDs)
 	if err != nil {
 		return empty, err
@@ -205,10 +198,7 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 		return empty, err
 	}
 
-	if err := api.scanProjectCounts(ctx, actor, projectIDs, `j.status = 'failed'`, empty.failedCounts); err != nil {
-		return empty, err
-	}
-	if err := api.scanProjectCounts(ctx, actor, projectIDs, `j.status in (`+overviewOpenJobStatusesSQL+`)`, empty.openCounts); err != nil {
+	if err := api.scanProjectJobCounts(ctx, actor, projectIDs, empty.failedCounts, empty.openCounts); err != nil {
 		return empty, err
 	}
 
@@ -235,13 +225,17 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 	return empty, domainRows.Err()
 }
 
-func (api *overviewAPI) scanProjectCounts(ctx context.Context, actor overviewActor, projectIDs []string, statusSQL string, dest map[string]int) error {
+// scanProjectJobCounts counts failed and open jobs per project in one pass over the jobs
+// in those statuses.
+func (api *overviewAPI) scanProjectJobCounts(ctx context.Context, actor overviewActor, projectIDs []string, failed, open map[string]int) error {
 	rows, err := api.pool.Query(ctx, `
-        select j.project_id, count(*)::int
+        select j.project_id,
+            count(*) filter (where j.status = 'failed')::int,
+            count(*) filter (where j.status in (`+overviewOpenJobStatusesSQL+`))::int
         from jobs j
         where `+overviewJobsVisibleSQL()+`
           and j.project_id = any($4)
-          and `+statusSQL+`
+          and j.status in ('failed', `+overviewOpenJobStatusesSQL+`)
         group by j.project_id`,
 		actor.organizationID, actor.canReadAllTeams(), actor.userID, projectIDs)
 	if err != nil {
@@ -250,12 +244,13 @@ func (api *overviewAPI) scanProjectCounts(ctx context.Context, actor overviewAct
 	defer rows.Close()
 	for rows.Next() {
 		var projectID *string
-		var count int
-		if err := rows.Scan(&projectID, &count); err != nil {
+		var failedCount, openCount int
+		if err := rows.Scan(&projectID, &failedCount, &openCount); err != nil {
 			return err
 		}
 		if projectID != nil {
-			dest[*projectID] = count
+			failed[*projectID] = failedCount
+			open[*projectID] = openCount
 		}
 	}
 	return rows.Err()

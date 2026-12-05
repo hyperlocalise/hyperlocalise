@@ -1478,6 +1478,27 @@
       "when": 1796371301452,
       "tag": "0210_project_access_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1796426362565,
+      "tag": "0211_enable_search_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1796426364456,
+      "tag": "0212_needy_nick_fury",
+      "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1796426366336,
+      "tag": "0213_clear_source_word_count_on_edit",
+      "breakpoints": true
     }
   ]
 }
