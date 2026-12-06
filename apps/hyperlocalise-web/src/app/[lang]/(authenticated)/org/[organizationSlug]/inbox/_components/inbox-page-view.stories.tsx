@@ -12,7 +12,7 @@
  */
 import { useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import {
   conversationsFixture,
@@ -20,6 +20,7 @@ import {
   createStreamedAssistantMessage,
   currentUserFixture,
   issueNotificationsFixture,
+  taskNotificationsFixture,
   linkedJobsFixture,
   longTranscriptFixture,
   messagesFixture,
@@ -285,6 +286,31 @@ export const IssueNotificationSelected: Story = {
     await expect(
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
+  },
+};
+
+export const TaskNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: taskNotificationsFixture,
+    unreadNotificationCount: 3,
+    selection: { kind: "notification", id: "notification_task_de_overdue" },
+    selectedConversation: undefined,
+    selectedNotification: taskNotificationsFixture[0],
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const panel = canvas.getByRole("region", { name: "Task notification" });
+    await expect(
+      within(panel).getByRole("heading", { name: "Post-edit page-1-0-1.json" }),
+    ).toBeInTheDocument();
+    await expect(within(panel).getByText("Overdue by 6h")).toBeInTheDocument();
+    await expect(within(panel).getByText("🇩🇪 German (Germany)")).toBeInTheDocument();
+    await expect(within(panel).getByText("Otto Klein")).toBeInTheDocument();
+    await expect(within(panel).getByRole("button", { name: "Open task" })).toBeInTheDocument();
+    await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
+    await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
   },
 };
 

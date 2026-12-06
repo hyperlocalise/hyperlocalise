@@ -136,4 +136,45 @@ export const inboxListMessages = defineMessages({
     id: "s5bizftpco",
     description: "Button that resets inbox read and type filters",
   },
+  sectionAttention: {
+    defaultMessage: "Needs attention",
+    id: "ve0MhKW7TQ",
+    description: "Inbox list section heading for unread overdue tasks, pinned to the top",
+  },
+  sectionToday: {
+    defaultMessage: "Today",
+    id: "bbC0Sv5Y7R",
+    description: "Inbox list section heading for items from today",
+  },
+  sectionYesterday: {
+    defaultMessage: "Yesterday",
+    id: "2fIP5kqf0x",
+    description: "Inbox list section heading for items from yesterday",
+  },
+  sectionEarlier: {
+    defaultMessage: "Earlier",
+    id: "PbFiblHJiS",
+    description: "Inbox list section heading for items older than yesterday",
+  },
+  earlierUpdates: {
+    defaultMessage: "{count, plural, one {# earlier update} other {# earlier updates}}",
+    id: "SiiThc31f0",
+    description:
+      "Inbox row note counting older notifications about the same task, collapsed under the newest",
+  },
+  dueIn: {
+    defaultMessage: "Due in {duration}",
+    id: "/n8/QC+poR",
+    description: "Inbox row chip with a task's due date, for example Due in 3h",
+  },
+  overdueBy: {
+    defaultMessage: "Overdue by {duration}",
+    id: "xOzGBLfdJ3",
+    description: "Inbox row chip for a task past its due date, for example Overdue by 6h",
+  },
+  unreadLabel: {
+    defaultMessage: "Unread",
+    id: "Dos0TfZsKL",
+    description: "Screen reader label for the unread dot on an inbox row",
+  },
 });

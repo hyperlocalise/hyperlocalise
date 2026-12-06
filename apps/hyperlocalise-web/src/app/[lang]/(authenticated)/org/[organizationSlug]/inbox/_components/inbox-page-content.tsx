@@ -44,6 +44,7 @@ import {
   notificationsUnreadCountQueryKey,
   type InboxNotificationsApi,
 } from "./inbox-notifications-api";
+import { relatedJobNotifications } from "./inbox-list-grouping";
 import { InboxPageView } from "./inbox-page-view";
 import type { InboxCurrentUser, StreamedAssistantMessage } from "./inbox-types";
 
@@ -281,8 +282,13 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   });
 
   const markReadMutation = useMutation({
-    mutationFn: (notificationId: string) =>
-      injectedNotificationsApi.markRead(organizationSlug, notificationId),
+    // A task's notifications show as one row, so opening it marks every unread one read.
+    mutationFn: (notificationIds: string[]) =>
+      Promise.all(
+        notificationIds.map((notificationId) =>
+          injectedNotificationsApi.markRead(organizationSlug, notificationId),
+        ),
+      ),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: notificationsQueryKey(organizationSlug) }),
@@ -427,16 +433,25 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
 
   useEffect(() => {
     if (
-      urlNotificationId &&
-      selectedNotification &&
-      !selectedNotification.readAt &&
-      !markReadMutation.isPending &&
-      markReadAttemptedNotificationIdRef.current !== urlNotificationId
+      !urlNotificationId ||
+      !selectedNotification ||
+      markReadMutation.isPending ||
+      markReadAttemptedNotificationIdRef.current === urlNotificationId
     ) {
-      markReadAttemptedNotificationIdRef.current = urlNotificationId;
-      markReadMutation.mutate(urlNotificationId);
+      return;
     }
-  }, [urlNotificationId, selectedNotification, markReadMutation]);
+    const unreadIds = relatedJobNotifications(notifications, selectedNotification)
+      .filter((notification) => !notification.readAt)
+      .map((notification) => notification.id);
+    if (!selectedNotification.readAt && !unreadIds.includes(selectedNotification.id)) {
+      unreadIds.push(selectedNotification.id);
+    }
+    if (unreadIds.length === 0) {
+      return;
+    }
+    markReadAttemptedNotificationIdRef.current = urlNotificationId;
+    markReadMutation.mutate(unreadIds);
+  }, [urlNotificationId, selectedNotification, notifications, markReadMutation]);
 
   return (
     <InboxPageView
