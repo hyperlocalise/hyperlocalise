@@ -1,7 +1,7 @@
 # @hyperlocalise/ota
 
 Over-the-air translations for JavaScript apps. It loads the approved strings
-from a Hyperlocalise [CDN distribution](https://docs.hyperlocalise.com/platform/developers/cdn-distributions),
+from a Hyperlocalise [CDN distribution](https://hyperlocalise.dev/platform/developers/cdn-distributions),
 so copy changes reach users without shipping a new build.
 
 - Works with any i18n library: react-intl, next-intl, i18next, vue-i18n, svelte-i18n, or your own.
@@ -55,7 +55,7 @@ unflattenMessages({ "checkout.title": "Paiement" }); // { checkout: { title: "Pa
 | i18next                          | `messages` with `keySeparator: false`, or `unflattenMessages(messages)` |
 | next-intl, vue-i18n, svelte-i18n | `unflattenMessages(messages)`                                           |
 
-The [JavaScript OTA SDK guide](https://docs.hyperlocalise.com/platform/developers/ota-javascript-sdk)
+The [JavaScript OTA SDK guide](https://hyperlocalise.dev/platform/developers/ota-javascript-sdk)
 has a full recipe for each library.
 
 ### React Native
