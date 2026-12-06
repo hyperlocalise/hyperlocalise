@@ -27,7 +27,9 @@ export async function runWorkspaceAutomationSlackNotificationTool(input: {
   organizationId: string;
   channelId: string;
   message: string;
-}): Promise<Result<void, WorkspaceAutomationNotificationError>> {
+  /** Post as a reply in the thread this message `ts` started. */
+  threadTs?: string;
+}): Promise<Result<{ ts: string | null }, WorkspaceAutomationNotificationError>> {
   if (!env.SLACK_CLIENT_ID || !env.SLACK_CLIENT_SECRET || !env.SLACK_SIGNING_SECRET) {
     return err({
       code: "slack_send_failed",
@@ -37,12 +39,14 @@ export async function runWorkspaceAutomationSlackNotificationTool(input: {
 
   try {
     const { postSlackChannelMessage } = await import("@/lib/agents/slack/post-channel-message");
-    await postSlackChannelMessage({
+    const posted = await postSlackChannelMessage({
       organizationId: input.organizationId,
       channelId: input.channelId,
       text: input.message,
+      ...(input.threadTs ? { threadTs: input.threadTs } : {}),
     });
-    return ok(undefined);
+    // The `ts` of the posted message, when Slack reported one.
+    return ok({ ts: posted?.ts ?? null });
   } catch (error) {
     return err({
       code: "slack_send_failed",

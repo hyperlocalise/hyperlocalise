@@ -14,7 +14,13 @@ import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createJobChangeEventsCronRoutes } from "./job-change-events.route";
 
-const { runJobChangeEventPumpMock } = vi.hoisted(() => ({
+const { runJobChangeEventPumpMock, sweepPendingWorkflowMessagesMock } = vi.hoisted(() => ({
+  sweepPendingWorkflowMessagesMock: vi.fn(async () => ({
+    sent: 0,
+    messages: 0,
+    retried: 0,
+    abandoned: 0,
+  })),
   runJobChangeEventPumpMock: vi.fn(async () => ({
     events: { claimed: 2, dispatched: 2, failed: 0 },
     webhooks: { claimed: 1, delivered: 1, retried: 0, failed: 0 },
@@ -24,6 +30,10 @@ const { runJobChangeEventPumpMock } = vi.hoisted(() => ({
 
 vi.mock("@/lib/job-change-events/job-change-event-pump", () => ({
   runJobChangeEventPump: runJobChangeEventPumpMock,
+}));
+
+vi.mock("@/lib/visual-workflows/pending-messages", () => ({
+  sweepPendingWorkflowMessages: sweepPendingWorkflowMessagesMock,
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -39,6 +49,7 @@ function createClient() {
 describe("job change events cron route", () => {
   afterEach(() => {
     runJobChangeEventPumpMock.mockClear();
+    sweepPendingWorkflowMessagesMock.mockClear();
   });
 
   it("runs the pump when authorized", async () => {
@@ -56,6 +67,28 @@ describe("job change events cron route", () => {
         pruned: { events: 4, deliveries: 3 },
       },
     });
+    expect(runJobChangeEventPumpMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the gathered workflow messages that are due, after the pump", async () => {
+    const client = createClient();
+    await client.index.$get({}, { headers: { authorization: "Bearer cron-secret" } });
+
+    expect(sweepPendingWorkflowMessagesMock).toHaveBeenCalledTimes(1);
+    expect(runJobChangeEventPumpMock.mock.invocationCallOrder[0]!).toBeLessThan(
+      sweepPendingWorkflowMessagesMock.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("answers with the pump's results when the gathered message sweep fails", async () => {
+    sweepPendingWorkflowMessagesMock.mockRejectedValueOnce(new Error("sweep failed"));
+    const client = createClient();
+    const response = await client.index.$get(
+      {},
+      { headers: { authorization: "Bearer cron-secret" } },
+    );
+
+    expect(response.status).toBe(200);
     expect(runJobChangeEventPumpMock).toHaveBeenCalledTimes(1);
   });
 });

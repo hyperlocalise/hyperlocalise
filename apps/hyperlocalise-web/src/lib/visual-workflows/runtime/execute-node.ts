@@ -15,10 +15,6 @@ import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-cont
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
-import {
-  runWorkspaceAutomationEmailNotificationTool,
-  runWorkspaceAutomationSlackNotificationTool,
-} from "@/lib/agents/workspace-automation/notification-tools";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
 import type { CanonicalVisualWorkflowNode } from "../schema/types";
@@ -49,6 +45,7 @@ import {
   runQaChecksAction,
   runUpdateJobAction,
 } from "./localization-actions";
+import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
 
 export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
@@ -485,124 +482,33 @@ export async function executeVisualWorkflowNode(input: {
 
       return { ok: true, output: result.value };
     }
-    case "action.notify_slack": {
-      const channelId = text(node.config.channelId).trim();
-      const message = text(node.config.message).trim();
-      if (!channelId) {
-        return {
-          ok: false,
-          error: { code: "missing_channel", message: "Slack channel ID is required." },
-        };
-      }
-      if (!message) {
-        return {
-          ok: false,
-          error: { code: "missing_message", message: "Slack message is required." },
-        };
-      }
-
-      const result = await runWorkspaceAutomationSlackNotificationTool({
+    case "action.notify_slack":
+      return runNotifySlackAction({
         organizationId: input.organizationId,
-        channelId,
-        message,
+        visualWorkflowId: input.visualWorkflowId,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        nodeId: node.id,
+        idempotencyKey: input.idempotencyKey,
+        channelId: text(node.config.channelId).trim(),
+        message: text(node.config.message).trim(),
+        send: node.config.send,
+        replyInThread: node.config.replyInThread,
       });
-
-      if (!result.ok) {
-        return {
-          ok: false,
-          error: {
-            code: result.error.code,
-            message: result.error.message,
-          },
-        };
-      }
-
-      return {
-        ok: true,
-        output: {
-          sent: true,
-          channelId,
-        },
-      };
-    }
-    case "action.notify_email": {
-      const from = text(node.config.from).trim();
-      const recipientsRaw = text(node.config.recipients).trim();
-      const subject = text(node.config.subject).trim();
-      const message = text(node.config.message).trim();
-      const workosUserId = node.config.workosUserId?.trim();
-
-      if (!workosUserId) {
-        return {
-          ok: false,
-          error: {
-            code: "email_provider_not_connected",
-            message:
-              "Reconnect the email provider in Integrations and save the workflow before sending email.",
-          },
-        };
-      }
-      if (!z.email().safeParse(from).success) {
-        return {
-          ok: false,
-          error: { code: "missing_from", message: "Sender email address is required." },
-        };
-      }
-      const recipients = recipientsRaw
-        .split(/[\n,;]+/)
-        .map((entry) => entry.trim())
-        .filter(Boolean);
-      if (
-        recipients.length === 0 ||
-        recipients.some((recipient) => !z.email().safeParse(recipient).success)
-      ) {
-        return {
-          ok: false,
-          error: { code: "missing_recipients", message: "At least one recipient is required." },
-        };
-      }
-      if (!subject) {
-        return {
-          ok: false,
-          error: { code: "missing_subject", message: "Email subject is required." },
-        };
-      }
-      if (!message) {
-        return {
-          ok: false,
-          error: { code: "missing_message", message: "Email message is required." },
-        };
-      }
-
-      const result = await runWorkspaceAutomationEmailNotificationTool({
+    case "action.notify_email":
+      return runNotifyEmailAction({
         organizationId: input.organizationId,
+        visualWorkflowId: input.visualWorkflowId,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        nodeId: node.id,
+        idempotencyKey: input.idempotencyKey,
         provider: node.config.provider,
-        workosUserId,
-        from,
-        recipients,
-        subject,
-        message,
+        workosUserId: node.config.workosUserId,
+        from: text(node.config.from).trim(),
+        recipients: text(node.config.recipients).trim(),
+        subject: text(node.config.subject).trim(),
+        message: text(node.config.message).trim(),
+        send: node.config.send,
       });
-
-      if (!result.ok) {
-        return {
-          ok: false,
-          error: {
-            code: result.error.code,
-            message: result.error.message,
-          },
-        };
-      }
-
-      return {
-        ok: true,
-        output: {
-          sent: true,
-          provider: node.config.provider,
-          recipientCount: recipients.length,
-        },
-      };
-    }
     case "ai.agent": {
       const prompt = text(node.config.prompt).trim();
       if (!prompt) {

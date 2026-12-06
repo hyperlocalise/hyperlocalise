@@ -14,7 +14,9 @@ import { Hono } from "hono";
 
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { runJobChangeEventPump } from "@/lib/job-change-events/job-change-event-pump";
-import { createLogger } from "@/lib/log";
+import { createLogger, serializeErrorForLog } from "@/lib/log";
+import { fromThrowableAsync, isErr } from "@/lib/primitives/result/results";
+import { sweepPendingWorkflowMessages } from "@/lib/visual-workflows/pending-messages";
 
 const logger = createLogger("cron-job-change-events");
 
@@ -40,6 +42,18 @@ export function createJobChangeEventsCronRoutes() {
     }
 
     const results = await runJobChangeEventPump();
+
+    // --- Gathered workflow notifications (begin) ---
+    // Its own step of the tick: a failure here is logged and never fails the pump.
+    const pendingMessages = await fromThrowableAsync(sweepPendingWorkflowMessages());
+    if (isErr(pendingMessages)) {
+      logger.error(
+        { err: serializeErrorForLog(pendingMessages.error) },
+        "gathered workflow message sweep failed",
+      );
+    }
+    // --- Gathered workflow notifications (end) ---
+
     return c.json({ results }, 200);
   });
 }

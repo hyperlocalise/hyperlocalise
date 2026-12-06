@@ -150,12 +150,26 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
   },
   "action.notify_slack": {
     inputs: [field("channelId"), field("message")],
-    outputs: [output("sent", "boolean"), output("channelId")],
+    outputs: [
+      output("sent", "boolean"),
+      output("channelId"),
+      // Set when the step holds its message to send with other runs (`send`).
+      output("queued", "boolean", true),
+      output("dueAt", "string", true),
+      // Set when the message went out as a reply in the run's thread.
+      output("threadTs", "string", true),
+    ],
     mock: { sent: true, channelId: "mock-channel" },
   },
   "action.notify_email": {
     inputs: [field("from"), field("recipients"), field("subject"), field("message")],
-    outputs: [output("sent", "boolean"), output("recipientCount", "number")],
+    outputs: [
+      output("sent", "boolean"),
+      output("recipientCount", "number"),
+      // Set when the step holds its message to send with other runs (`send`).
+      output("queued", "boolean", true),
+      output("dueAt", "string", true),
+    ],
     mock: { sent: true, recipientCount: 1 },
   },
   "action.machine_translate": {
