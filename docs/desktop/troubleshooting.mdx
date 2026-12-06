@@ -1,0 +1,60 @@
+---
+title: "Troubleshooting"
+description: "Fix common problems with signing in, chat agents, MCP, the iris CLI, creatives, and exports in Iris."
+---
+
+## Sign-in doesn't finish
+
+Iris signs you in through your browser. If you closed the page or it didn't open, select **Open the page again** on the sign-in screen. Finish signing in, then return to Iris.
+
+If Iris says your workspace was created but couldn't be opened, select **Try again**.
+
+## "No chat agent on this machine yet"
+
+Iris needs a chat agent to use the agent panel.
+
+1. Open **Settings** → **MCP & CLI**.
+2. Under **Chat inside Iris**, select **Install** next to an agent and run the command in a terminal.
+3. Sign in to that agent from the terminal.
+4. Select **Check again**.
+
+On a paid plan, choose **Hyperlocalise AI Iris** in the model picker instead. See [Connect coding agents](/desktop/agent/connect-agents#chat-inside-iris).
+
+## An agent "isn't responding" or needs sign-in
+
+Open the model picker in the prompt box. Follow the steps shown for that agent, such as signing in again from a terminal, then select **Check again**.
+
+## Usage limit reached
+
+If your chat agent's plan runs out, select **Resume at reset** to continue automatically, or switch to another agent or model. If your workspace's AI usage runs out, top it up in **Settings** → **AI usage**. See [AI usage and billing](/desktop/workspace/settings#ai-usage-and-billing).
+
+## My coding agent can't see Iris
+
+- Make sure Iris is running. The MCP server is only available while the app is open.
+- In **Settings** → **MCP & CLI**, check that the agent shows as connected. Select **Connect** if it doesn't.
+- Restart the agent after connecting it.
+- For other clients, use `http://127.0.0.1:4747/mcp` as a Streamable HTTP server.
+
+## `iris: command not found`
+
+Open **Settings** → **MCP & CLI** and select **Install** under **CLI**. Then open a new terminal window. If Iris says it found another file at the install path that isn't a link, it leaves that file alone; remove it and install again.
+
+## "Creatives on disk are only available in the desktop app"
+
+You opened Iris in a browser. Creatives live in folders on your computer, so open them in the desktop app. See [Install and sign in](/desktop/getting-started/install).
+
+## Files go missing or a creative won't save
+
+Move the creative out of iCloud, Dropbox, OneDrive, or Google Drive. Sync services can lock or replace files while Iris works on them. Change where new creatives go in **Settings** → **General** → **Creatives folder**.
+
+## An export fails or stops
+
+Check the notification for the reason, then export again. A stopped export can't be resumed. To check a piece without a full render, ask Iris for a preview first.
+
+## The Language view says there's no translatable copy
+
+The creative's text isn't in messages yet. Ask Iris: "Move the on-screen copy into messages so it can be translated."
+
+## Contact support
+
+Open **Settings** → **Help**, copy your **User id**, and select **Email support**. Describe what you tried and include the user id.

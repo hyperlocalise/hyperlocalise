@@ -1,0 +1,92 @@
+---
+title: "Chat with Iris"
+description: "Use the agent panel to make and edit creatives, localise them, and work with projects, QA, and glossaries."
+---
+
+Iris is the app's agent. It can make and edit creatives, translate and dub them, report on projects, triage QA, and update glossaries. It works on any screen, and it keeps working while you do something else.
+
+## Open the agent panel
+
+The agent panel sits on the right of every screen. Select **Ask Iris** to open it, or select **Iris** in the editor header. Drag its edge to resize it, and select **Hide Iris** to close it.
+
+Type what you want and press <kbd>Enter</kbd>. Select **Add files** to attach images, video, audio, or documents.
+
+## Choose an agent and model
+
+Select the model picker in the prompt box to choose which chat agent and model to use, and how much reasoning effort it spends. Star the models you use most to pin them.
+
+Iris chats through an agent installed on your computer, such as Claude Code, Codex, Cursor Agent, or OpenCode. On a paid plan you can choose **Hyperlocalise AI Iris** instead. If an agent shows **Set up** or **Sign in**, follow the steps in the picker, then select **Check again**. See [Connect coding agents](/desktop/agent/connect-agents#chat-inside-iris).
+
+## Point at what you mean
+
+Iris doesn't automatically know which screen you're looking at. Add context from the prompt box:
+
+- **Add _screen_** sends what's on screen with your message, such as a project's QA tab or the creative in the editor.
+- **Add at _time_** sends the current point in the video.
+
+Then "this", "here", and "these" refer to what you added.
+
+## Choose how much Iris can do on its own
+
+Select the permissions control in the prompt box:
+
+| Mode | What it does |
+| --- | --- |
+| **Supervised** | Asks before commands and edits. |
+| **Auto-accept edits** | Edits freely, asks before commands. |
+| **Auto** | Asks only about what looks risky. |
+| **Full access** | Never asks. |
+
+When Iris asks, an approval card appears in the thread. Select **Allow**, **Allow for this chat**, or **Deny**.
+
+<Note>
+  Projects, jobs, glossaries, and other workspace data are shared with your team. Iris asks before changing anything you didn't ask for.
+</Note>
+
+## Steer a running turn
+
+- Select **Stop** to end the current turn.
+- Send a follow-up while Iris is working to **Queue** it for after this turn. Press <kbd>⌘</kbd> <kbd>Enter</kbd> (<kbd>Ctrl</kbd> <kbd>Enter</kbd> on Windows) to stop the turn and send now.
+- Type <kbd>/</kbd> to see the commands the agent offers.
+- Press <kbd>Tab</kbd> to use a suggested next prompt, when **Suggest next prompt** is on.
+
+## Follow results
+
+When Iris has something to show you, it links to it in the reply, such as a creative, a project, or its QA tab. Select the link to go there.
+
+If you're following the thread, Iris can move the screen for you. Turn this on or off in the panel menu: **Follow: Iris can move the screen** or **Not following: Iris leaves Show links**.
+
+Generation jobs, such as images, clips, and voice-overs, appear in the thread and keep running after the turn ends.
+
+## Manage threads
+
+Each conversation is a thread. Select **New thread** to start one, or **All threads** to see them grouped:
+
+- **Needs you**: threads waiting for your answer or approval.
+- **Working**: threads that are running.
+- **Pinned**, **Recent**, **Snoozed**, and **Settled**.
+- **Outside agents**: sessions from coding agents connected over MCP.
+
+Open a thread's menu to **Pin**, **Snooze**, **Settle**, **Rename**, **Mark as unread**, **Copy conversation**, or **Delete** it. A thread that asks you a question comes back to the top.
+
+A thread works on one creative at a time. Several threads can run side by side.
+
+## Panel options
+
+Open the panel menu to change:
+
+- **Tool calls in chat**: **Show all**, **Hide successful**, **Hide all**, or **Zen** (only your prompt and the final reply).
+- **Name threads with AI**.
+- **Suggest next prompt**.
+
+## Usage limits
+
+The usage ring in the prompt box shows your agent's plan usage and your workspace's AI usage. If the selected agent reaches its limit, choose **Resume at reset** to continue automatically when it refills, or **Snooze until reset**. See [AI usage and billing](/desktop/workspace/settings#ai-usage-and-billing).
+
+## Example prompts
+
+- "Make a 15-second vertical ad for our spring sale from these photos."
+- "Localise this for France, Germany, and Japan, then check the layout in every locale."
+- "How is the Spring launch project going? What's blocked?"
+- "Triage the QA issues on this project."
+- "Add 'Hyperlocalise' to the glossary and keep it untranslated."

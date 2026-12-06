@@ -1,0 +1,78 @@
+---
+title: "Connect coding agents"
+description: "Chat inside Iris with an agent on your computer, or connect Claude Code, Codex, Cursor, and other agents to Iris over MCP or the iris CLI."
+---
+
+Open **Settings** → **MCP & CLI** to set up agents. There are three ways to work with an agent:
+
+| Option | Use it when |
+| --- | --- |
+| [Chat inside Iris](#chat-inside-iris) | You want to chat in the Iris agent panel. |
+| [Connect agents over MCP](#connect-agents-over-mcp) | You want to work from your agent's own app, such as Claude Code or Cursor, and have it drive Iris. |
+| [Install the iris CLI](#install-the-iris-cli) | You want an agent or script to call Iris from a terminal. |
+
+## Chat inside Iris
+
+Iris detects the chat agents installed on your computer and uses them for the agent panel. You only need one. Each agent shows **Ready**, **Not installed**, or a sign-in prompt.
+
+To set up an agent:
+
+1. Select **Install _agent_** to see its install command. Run it in a terminal.
+2. Sign in with your account for that agent, from the terminal.
+3. Come back to Iris and select **Check again**.
+
+On a paid plan you can use **Hyperlocalise AI Iris** with nothing else to install.
+
+Turn on **Suggest next prompt** to show a predicted next message after each Claude or Codex turn. Each prediction is an extra request on your agent's plan.
+
+## Connect agents over MCP
+
+Iris runs a local MCP server named `hyperlocalise-iris`. Connected agents can make and edit creatives, use media tools, and work with projects and glossaries, from their own app.
+
+1. In **Connect agents (MCP)**, select **Connect** next to each agent you use, or select **Enable all**. Iris adds itself to that agent's MCP settings.
+2. Restart the agent if it was already running.
+3. Try one of the prompts under **Try it from your agent**.
+
+Supported agents include Claude Code, Claude Desktop, Codex, Cursor, VS Code (Copilot), GitHub Copilot CLI, Gemini CLI, Cline, Roo Code, Windsurf, Kiro, Amp, Factory Droid, OpenCode, and others.
+
+For any other MCP client that supports Streamable HTTP, copy the server URL:
+
+```text
+http://127.0.0.1:4747/mcp
+```
+
+<Note>
+  The MCP server is only available while Iris is running on your computer. Keep Iris open while your agent works.
+</Note>
+
+### Watch an outside agent
+
+Sessions from connected agents appear in the agent panel under **Outside agents**. Open one to see its activity and the jobs it started. Select **Take over with Iris** to continue the work in the agent panel, or **Continue in _agent_** to hand it back.
+
+## Install the iris CLI
+
+The `iris` command gives agents and scripts the same tools from a terminal.
+
+1. In **CLI**, select **Install**. On macOS, Iris links the command into `/usr/local/bin`.
+2. Open a new terminal and run:
+
+```sh
+iris --help
+```
+
+Common commands:
+
+```sh
+iris open ./my-creative              # open a creative folder in Iris
+iris probe clip.mp4                  # container and codec metadata
+iris grab clip.mp4 -t 0 12 45        # decode frames to PNGs
+iris onscreen clip.mp4               # copy burned into the picture
+iris cuts clip.mp4                   # shot list with exact cut frames
+iris transcribe interview.wav        # timed, word-level transcript
+```
+
+Each command prints one JSON object. Errors go to stderr with exit code `1`. Select **Uninstall** to remove the command.
+
+## Hyperlocalise Platform MCP
+
+Iris's MCP server runs on your computer and drives the desktop app. To connect an agent to your workspace without the desktop app, use the hosted [Hyperlocalise MCP server](/platform/mcp) instead.
