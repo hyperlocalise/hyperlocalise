@@ -39,6 +39,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
@@ -253,17 +254,16 @@ export function ContentEditorKeyTaskDialog({
   }
 
   async function addToTask() {
-    const response = await apiClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs[
-      ":jobId"
-    ].keys.$post({
-      param: { organizationSlug, projectId, jobId },
-      json: { stringIds: stringIds },
-    });
-    if (response.status !== 200) {
-      throw new Error(await readApiError(response, intl.formatMessage(messages.failed)));
+    try {
+      const body = await goSvcClient.job.addKeys(organizationSlug, projectId, jobId, {
+        stringIds,
+      });
+      return { id: jobId, count: body.added };
+    } catch (error) {
+      throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.failed)), {
+        cause: error,
+      });
     }
-    const body = (await response.json()) as { added: number };
-    return { id: jobId, count: body.added };
   }
 
   return (

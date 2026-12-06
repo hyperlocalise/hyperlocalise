@@ -45,8 +45,6 @@ import {
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { apiClient } from "@/lib/api-client-instance";
-import { readApiError } from "@/lib/api-error";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -56,8 +54,6 @@ type BulkAction =
   | { action: "update"; changes: { ownerWorkosUserId?: string | null; dueAt?: string | null } }
   | { action: "cancel" }
   | { action: "delete" };
-
-type BulkJobResult = { id: string; outcome: "updated" | "cancelled" | "deleted" | "failed" };
 
 type ConfirmKind = "cancel" | "delete";
 
@@ -113,15 +109,17 @@ export function JobsBulkActionBar({
 
   const runBulkAction = useMutation({
     mutationFn: async (input: BulkAction) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs.bulk.$post({
-        param: { organizationSlug },
-        json: { ...input, jobIds: [...selectedJobIds] },
-      });
-      if (response.status !== 200) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.actionFailed)));
+      try {
+        const body = await goSvcClient.job.bulk(organizationSlug, {
+          ...input,
+          jobIds: [...selectedJobIds],
+        });
+        return { action: input.action, jobs: body.jobs };
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)), {
+          cause: error,
+        });
       }
-      const body = (await response.json()) as { jobs: BulkJobResult[] };
-      return { action: input.action, jobs: body.jobs };
     },
     onSuccess: async ({ action, jobs }) => {
       const changed = jobs.filter((job) => job.outcome !== "failed").map((job) => job.id);

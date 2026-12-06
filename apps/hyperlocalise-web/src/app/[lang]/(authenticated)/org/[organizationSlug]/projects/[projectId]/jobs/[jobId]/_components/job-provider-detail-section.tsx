@@ -16,7 +16,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import {
   resolveDefaultJobContentEditorQueueFilter,
@@ -38,17 +39,12 @@ export type {
   ProviderSourceFile,
 } from "./job-detail-types";
 
-async function parseActionError(response: Response, fallback: string) {
-  let error: string | undefined;
-
-  try {
-    const body = (await response.json()) as { error?: string; message?: string };
-    error = body.message ?? body.error;
-  } catch {
-    error = undefined;
+function actionErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof GoSvcClientError && error.status !== null) {
+    const detail = error.message || error.code;
+    return detail ? `${fallback}: ${detail}` : `${fallback} (${error.status})`;
   }
-
-  return error ? `${fallback}: ${error}` : `${fallback} (${response.status})`;
+  return fallback;
 }
 
 export function JobProviderDetailSection({
@@ -68,26 +64,24 @@ export function JobProviderDetailSection({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const jobQueryKey = ["job", organizationSlug, projectId ?? "workspace", jobId] as const;
   const agentRunsQueryKey = ["job-agent-runs", organizationSlug, jobId] as const;
 
   const agentRunsQuery = useQuery({
     queryKey: agentRunsQueryKey,
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-        "agent-runs"
-      ].$get({
-        param: { organizationSlug, jobId },
-      });
-
-      if (!response.ok) {
+      try {
+        const body = await goSvcClient.job.listAgentRuns<AgentRunRecord>(organizationSlug, jobId);
+        return body.agentRuns;
+      } catch (error) {
         throw new Error(
-          intl.formatMessage(messages.failedToLoadAgentRuns, { status: response.status }),
+          intl.formatMessage(messages.failedToLoadAgentRuns, {
+            status: error instanceof GoSvcClientError ? (error.status ?? 0) : 0,
+          }),
+          { cause: error },
         );
       }
-
-      const body = (await response.json()) as { agentRuns: AgentRunRecord[] };
-      return body.agentRuns;
     },
     refetchInterval: (query) => {
       const runs = query.state.data;
@@ -102,21 +96,17 @@ export function JobProviderDetailSection({
 
   const startAgentRun = useMutation({
     mutationFn: async (action: JobProviderActionId) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-        "agent-runs"
-      ].$post({
-        param: { organizationSlug, jobId },
-        json: { action },
-      });
-
-      if (!response.ok) {
+      try {
+        const body = await goSvcClient.job.createAgentRun<AgentRunRecord>(organizationSlug, jobId, {
+          action,
+        });
+        return body.agentRun;
+      } catch (error) {
         throw new Error(
-          await parseActionError(response, intl.formatMessage(messages.failedToStartAgentRun)),
+          actionErrorMessage(error, intl.formatMessage(messages.failedToStartAgentRun)),
+          { cause: error },
         );
       }
-
-      const body = (await response.json()) as { agentRun: AgentRunRecord };
-      return body.agentRun;
     },
     onSuccess: async (_data, action) => {
       await Promise.all([

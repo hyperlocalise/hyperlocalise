@@ -129,6 +129,13 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         jobQueue: options.jobQueue ?? createApiTranslationJobQueue(),
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
+        providerAgentTranslationQueue:
+          options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue(),
+        providerAgentQaQueue: options.providerAgentQaQueue ?? createProviderAgentQaQueue(),
+        providerAgentCommentQueue:
+          options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
+        providerAgentWritebackQueue:
+          options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())

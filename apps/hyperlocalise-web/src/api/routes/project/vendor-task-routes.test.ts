@@ -749,26 +749,6 @@ describe("a task given to a vendor team", () => {
     return { ownerUserId: job?.ownerUserId ?? null, ownerTeamId: entry?.teamId ?? null };
   }
 
-  async function giveToTeam(jobId: string, teamId: string) {
-    await db
-      .update(schema.jobs)
-      .set({ ownerUserId: null, assigneeType: null, assignmentMode: "claim" })
-      .where(eq(schema.jobs.id, jobId));
-    await db.delete(schema.jobAudienceEntries).where(eq(schema.jobAudienceEntries.jobId, jobId));
-    await db.insert(schema.jobAudienceEntries).values({
-      organizationId: (
-        await db
-          .select({ id: schema.jobs.organizationId })
-          .from(schema.jobs)
-          .where(eq(schema.jobs.id, jobId))
-      )[0]!.id,
-      jobId,
-      position: 0,
-      kind: "team",
-      teamId,
-    });
-  }
-
   /** A vendor team, with the given person as its manager if any. */
   async function addVendorTeam(organizationId: string, managerUserId?: string) {
     const [team] = await db
@@ -783,97 +763,7 @@ describe("a task given to a vendor team", () => {
     return team!.id;
   }
 
-  /** The vendor is their vendor team's manager, with a translator beside them in the team. */
-  async function setUpManager(teamRole: "manager" | "member" = "manager") {
-    const s = await setUp("vendor");
-    const [membership] = await db
-      .update(schema.teamMemberships)
-      .set({ role: teamRole })
-      .where(eq(schema.teamMemberships.userId, s.personId))
-      .returning({ teamId: schema.teamMemberships.teamId });
-    const teammateIdentity = fixture.createWorkosIdentityForOrganization(
-      s.admin.organization,
-      "translator",
-    );
-    await fixture.authHeadersFor(teammateIdentity);
-    const teammateId = await fixture.getLocalUserId(teammateIdentity.user.workosUserId);
-    await db
-      .insert(schema.teamMemberships)
-      .values({ teamId: membership!.teamId, userId: teammateId, role: "member" });
-    const task = await s.addTask({ ownerUserId: s.adminId });
-    await giveToTeam(task, membership!.teamId);
-    const handOut = (jobId: string, ownerUserId: string | null) =>
-      s.request("POST", `/jobs/${jobId}/hand-out`, { ownerUserId });
-    return { ...s, teamId: membership!.teamId, teammateId, task, handOut };
-  }
-
-  it("is handed by the team's manager to a person in the team, and back to the team", async () => {
-    const s = await setUpManager();
-
-    expect((await s.handOut(s.task, s.teammateId)).status).toBe(200);
-    expect(await ownerOf(s.task)).toEqual({ ownerUserId: s.teammateId, ownerTeamId: s.teamId });
-
-    expect((await s.handOut(s.task, s.personId)).status).toBe(200);
-    expect(await ownerOf(s.task)).toEqual({ ownerUserId: s.personId, ownerTeamId: s.teamId });
-
-    expect((await s.handOut(s.task, null)).status).toBe(200);
-    expect(await ownerOf(s.task)).toEqual({ ownerUserId: null, ownerTeamId: s.teamId });
-  });
-
-  it("changes nothing when handed to where it already is", async () => {
-    const s = await setUpManager();
-    const updatedAt = async () => {
-      const [row] = await db
-        .select({ updatedAt: schema.jobs.updatedAt })
-        .from(schema.jobs)
-        .where(eq(schema.jobs.id, s.task));
-      return row!.updatedAt.getTime();
-    };
-    expect((await s.handOut(s.task, s.teammateId)).status).toBe(200);
-    const handedAt = await updatedAt();
-
-    const again = await s.handOut(s.task, s.teammateId);
-    expect(again.status).toBe(200);
-    expect(await again.json()).toEqual({ job: { id: s.task, ownerUserId: s.teammateId } });
-    expect(await updatedAt()).toBe(handedAt);
-  });
-
-  it("is not handed to anyone outside the team, and seeing it does not finish it", async () => {
-    const s = await setUpManager();
-    const response = await s.handOut(s.task, s.adminId);
-    expect(response.status).toBe(400);
-    expect(await s.errorCode(response)).toBe("assignee_not_assignable");
-    // Nor to someone in the team whose role only reads.
-    await db
-      .update(schema.organizationMemberships)
-      .set({ role: "member" })
-      .where(eq(schema.organizationMemberships.userId, s.teammateId));
-    expect(await s.errorCode(await s.handOut(s.task, s.teammateId))).toBe(
-      "assignee_not_assignable",
-    );
-    expect((await s.markDone(s.task)).status).toBe(404);
-    expect(await ownerOf(s.task)).toEqual({ ownerUserId: null, ownerTeamId: s.teamId });
-  });
-
-  it("is handed out by no one but the team's manager, and only while open or waiting", async () => {
-    const member = await setUpManager("member");
-    expect((await member.handOut(member.task, member.personId)).status).toBe(404);
-    expect(await ownerOf(member.task)).toEqual({ ownerUserId: null, ownerTeamId: member.teamId });
-
-    const s = await setUpManager();
-    const otherTeamsTask = await s.addTask({ ownerUserId: s.adminId });
-    await giveToTeam(otherTeamsTask, await addVendorTeam(s.organization.id));
-    const finished = await s.addTask({ ownerUserId: s.adminId, status: "succeeded" });
-    await giveToTeam(finished, s.teamId);
-    const notTheTeams = await s.addTask({ ownerUserId: s.teammateId });
-    for (const [name, jobId] of [
-      ["another team's task", otherTeamsTask],
-      ["a finished task", finished],
-      ["a task given to a person in the team", notTheTeams],
-    ] as const) {
-      expect((await s.handOut(jobId, s.personId)).status, name).toBe(404);
-    }
-  });
+  // Handing a team's task out is served by go-svc (project-org-job-tasks.go) and tested there.
 
   it("is given to a vendor team from the owner picker, and taken back by choosing a person", async () => {
     const s = await setUp("admin");

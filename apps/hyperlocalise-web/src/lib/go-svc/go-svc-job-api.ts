@@ -25,6 +25,55 @@ export type GoSvcJobListQuery = {
   limit?: number;
 };
 
+export type GoSvcBulkJobActionBody =
+  | {
+      action: "update";
+      jobIds: string[];
+      changes: {
+        ownerWorkosUserId?: string | null;
+        ownerTeamId?: string;
+        dueAt?: string | null;
+      };
+    }
+  | { action: "cancel"; jobIds: string[] }
+  | { action: "delete"; jobIds: string[] };
+
+export type GoSvcBulkJobActionResult = {
+  id: string;
+  outcome: "updated" | "cancelled" | "deleted" | "failed";
+  error?: string;
+};
+
+/** A task after it was claimed, given back, handed out or given to an audience. */
+export type GoSvcTaskOwner = { id: string; ownerUserId: string | null };
+
+export type GoSvcTaskAudienceRole =
+  | "admin"
+  | "localization_manager"
+  | "developer"
+  | "reviewer"
+  | "translator";
+
+export type GoSvcTaskAudienceBody = {
+  mode: "direct" | "claim" | "auto";
+  strategy?: "least_busy" | "round_robin" | "first";
+  assignees: Array<
+    | { kind: "user"; userId: string; roles?: GoSvcTaskAudienceRole[] | null }
+    | { kind: "team"; teamId: string; roles?: GoSvcTaskAudienceRole[] | null }
+  >;
+  claimWithinHours?: number | null;
+};
+
+export type GoSvcAgentRunReviewBody = {
+  updates?: Array<{ itemId: string; reviewState: "accepted" | "rejected" }>;
+  bulk?: {
+    reviewState: "accepted" | "rejected";
+    itemIds?: string[];
+    scope?: "pending" | "all" | "filtered";
+    itemIdsFilter?: string[];
+  };
+};
+
 export class GoSvcJobApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -91,6 +140,100 @@ export class GoSvcJobApi {
     return this.request.json<{ job: T }>(
       orgPath(organizationSlug, "projects", projectId, "jobs", jobId, "status"),
       options,
+    );
+  }
+
+  /** One action on many jobs from the jobs list; each job succeeds or fails on its own. */
+  bulk(organizationSlug: string, body: GoSvcBulkJobActionBody, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ jobs: GoSvcBulkJobActionResult[] }>(
+      orgPath(organizationSlug, "jobs", "bulk"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Changes who a task is for (`task-audience.ts`). */
+  setAudience(
+    organizationSlug: string,
+    jobId: string,
+    body: GoSvcTaskAudienceBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "audience"),
+      { method: "PUT", body, ...options },
+    );
+  }
+
+  /** A vendor team's manager hands a task of the team to a person in it, or back to the team. */
+  handOut(
+    organizationSlug: string,
+    jobId: string,
+    body: { ownerUserId: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "hand-out"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  claim(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "claim"),
+      { method: "POST", ...options },
+    );
+  }
+
+  release(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "release"),
+      { method: "POST", ...options },
+    );
+  }
+
+  listAgentRuns<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ agentRuns: T[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
+      options,
+    );
+  }
+
+  createAgentRun<T>(
+    organizationSlug: string,
+    jobId: string,
+    body: { action: string; selectedFindings?: unknown[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ agentRun: T }>(
+      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  reviewAgentRun<T>(
+    organizationSlug: string,
+    jobId: string,
+    agentRunId: string,
+    body: GoSvcAgentRunReviewBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ agentRun: T }>(
+      orgPath(organizationSlug, "jobs", jobId, "agent-runs", agentRunId, "review"),
+      { method: "PATCH", body, ...options },
+    );
+  }
+
+  /** Adds chosen strings to an open key job. */
+  addKeys(
+    organizationSlug: string,
+    projectId: string,
+    jobId: string,
+    body: { stringIds: string[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ added: number }>(
+      orgPath(organizationSlug, "projects", projectId, "jobs", jobId, "keys"),
+      { method: "POST", body, ...options },
     );
   }
 }

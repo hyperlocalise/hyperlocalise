@@ -37,8 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { apiClient } from "@/lib/api-client-instance";
-import { readApiError } from "@/lib/api-error";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { taskAudienceDialogMessages as messages } from "./task-audience-dialog.messages";
@@ -135,9 +134,8 @@ export function TaskAudienceDialog({
   const save = useMutation({
     mutationFn: async () => {
       const hours = Number.parseInt(claimWithin, 10);
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].audience.$put({
-        param: { organizationSlug, jobId },
-        json: {
+      try {
+        await goSvcClient.job.setAudience(organizationSlug, jobId, {
           mode,
           ...(mode === "auto" ? { strategy } : {}),
           assignees:
@@ -151,10 +149,11 @@ export function TaskAudienceDialog({
                       : { kind: "team" as const, teamId: row.id, roles: row.roles },
                   ),
           claimWithinHours: mode !== "direct" && Number.isFinite(hours) && hours > 0 ? hours : null,
-        },
-      });
-      if (response.status !== 200) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
+        });
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
+          cause: error,
+        });
       }
     },
     onSuccess: async () => {
