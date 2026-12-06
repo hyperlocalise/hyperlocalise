@@ -11,8 +11,8 @@ allowBuilds:
   protobufjs: false
   sharp: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vite-plus: 1.8.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
   vitest: 5.1.2
   '@vitest/browser-playwright': 5.1.2
 ignoredBuiltDependencies:
@@ -41,11 +41,11 @@ overrides:
   "minimatch@^11.0.0": "11.0.10"
   # Pin each undici major independently (transitive deps use 6/7/8).
   "undici@^6.0.0": "6.29.1"
-  "undici@^7.0.0": "7.30.2"
+  "undici@^7.0.0": "7.30.3"
   "undici@^8.0.0": "8.14.0"
   devalue: "6.0.4"
   qs: "6.17.1"
-  "@anthropic-ai/sdk": "1.14.0"
+  "@anthropic-ai/sdk": "1.16.0"
   postcss: "8.5.34"
   postcss-selector-parser: "7.2.1"
   esbuild: "0.28.2"
@@ -55,7 +55,7 @@ overrides:
   # GHSA-mrhx-c7xc-m3w5: zod < 4.6.6 can exhaust memory on oversized constrained collections.
   zod: "4.6.7"
   form-data: "4.0.6"
-  "axios@^1.0.0": "1.21.1"
+  "axios@^1.0.0": "1.22.0"
   "cross-spawn@^7.0.0": "7.1.2"
   fast-uri: "3.1.9"
   # mammoth is built for the 0.8 line; 0.9 rejects parseFromString without a mimeType.
@@ -65,14 +65,14 @@ overrides:
   # exceljs uses CommonJS require('uuid'); keep v11 only on that path.
   "@zwight/exceljs>uuid": "11.1.1"
   "mermaid>uuid": "14.0.3"
-  dompurify: "3.5.0"
+  dompurify: "3.5.1"
   "js-yaml@^3.0.0": "3.15.2"
   "js-yaml@^4.0.0": "4.3.2"
   "nanoid@^3.0.0": "6.0.2"
   "nanoid@^5.0.0": "6.0.2"
   "brace-expansion@^2.0.0": "2.1.8"
   "brace-expansion@^5.0.0": "5.1.2"
-  mermaid: "12.4.0"
+  mermaid: "12.4.1"
   valibot: "1.5.0"
   # eslint-plugin-formatjs imports Binary_Property/*/regex.js; @unicode 2.0.5+ ships .mjs only.
   "@unicode/unicode-17.0.0": "2.0.4"

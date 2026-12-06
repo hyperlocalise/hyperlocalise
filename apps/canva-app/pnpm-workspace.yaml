@@ -2,7 +2,7 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
 overrides:
-  "undici@^7.0.0": "7.30.2"
+  "undici@^7.0.0": "7.30.3"
   "undici@^8.0.0": "8.14.0"
   "js-yaml@^4.0.0": "4.3.2"
   "nanoid@^3.0.0": "6.0.2"
@@ -19,5 +19,5 @@ overrides:
   browserslist: "4.29.6"
   vite@*: "catalog:"
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vite-plus: 1.8.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
