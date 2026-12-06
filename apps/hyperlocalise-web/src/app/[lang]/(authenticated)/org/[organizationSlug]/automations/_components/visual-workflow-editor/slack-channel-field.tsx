@@ -99,7 +99,11 @@ export function SlackChannelField({
           id={id}
           label={label}
           value={value}
-          onChange={onChange}
+          onChange={(next) => {
+            // Once the person types here, clearing the box to retype keeps it a box.
+            if (mode === "auto") setMode("typed");
+            onChange(next);
+          }}
           invalid={invalid}
           port={port}
         />
@@ -120,7 +124,8 @@ export function SlackChannelField({
 
   const needle = search.trim().toLowerCase().replace(/^#/, "");
   const matching = channels.filter(
-    (channel) => !needle || channel.name.toLowerCase().includes(needle) || channel.id === needle,
+    (channel) =>
+      !needle || channel.name.toLowerCase().includes(needle) || channel.id.toLowerCase() === needle,
   );
 
   return (

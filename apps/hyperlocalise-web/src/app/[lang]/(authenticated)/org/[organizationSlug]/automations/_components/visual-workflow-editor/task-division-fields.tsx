@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { cn } from "@/lib/primitives/cn";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -109,7 +110,13 @@ export function TaskSplitField({
         <FormattedMessage {...SPLIT_HINTS[split]} />
       </p>
       {count?.status === "ready" ? (
-        <p data-testid="vw-create-task-makes" className="text-xs font-medium text-foreground">
+        <p
+          data-testid="vw-create-task-makes"
+          className={cn(
+            "text-xs font-medium text-foreground",
+            count.stale && "text-muted-foreground",
+          )}
+        >
           {intl.formatMessage(
             // A file or language with none of the chosen strings gets no task, so the count is a ceiling.
             narrowsStrings(config.scope.strings) ? messages.makesTasksAtMost : messages.makesTasks,

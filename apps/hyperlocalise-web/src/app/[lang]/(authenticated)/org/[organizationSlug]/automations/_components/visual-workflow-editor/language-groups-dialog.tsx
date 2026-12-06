@@ -216,6 +216,8 @@ function GroupsBody({
       sources.updateGroup(organizationSlug, input.groupId, input.body),
     onSuccess: (group) => {
       setGroups((groups) => groups.map((entry) => (entry.id === group.id ? group : entry)));
+      // A count that reads the group counted its old languages.
+      void queryClient.invalidateQueries({ queryKey: ["work-what-preview", organizationSlug] });
       setEditingId(null);
     },
   });
@@ -223,6 +225,7 @@ function GroupsBody({
     mutationFn: (groupId: string) => sources.deleteGroup(organizationSlug, groupId),
     onSuccess: (_result, groupId) => {
       setGroups((groups) => groups.filter((entry) => entry.id !== groupId));
+      void queryClient.invalidateQueries({ queryKey: ["work-what-preview", organizationSlug] });
       setDeletingId(null);
     },
   });

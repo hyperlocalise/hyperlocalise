@@ -194,6 +194,25 @@ describe("findMissingTestValues", () => {
     ]);
   });
 
+  it("reads the list a list block prints, and nothing from its items", () => {
+    const manual = node("t", "trigger.manual");
+    const slack = node("slack", "action.notify_slack", {
+      config: {
+        kind: "action.notify_slack",
+        channelId: "C1",
+        message: "{{#each trigger.files limit=10}}\n• {{ item.name }}\n{{/each}}",
+      },
+    });
+    const missing = findMissingTestValues({
+      nodes: [manual, slack],
+      edges: [],
+      setup: setup({ data: { t: {}, slack: { ok: true } } }),
+    });
+    expect(missing.filter((entry) => entry.nodeId === "t")).toEqual([
+      { nodeId: "t", path: "files", reason: "read" },
+    ]);
+  });
+
   it("asks nothing of steps that compute their own result", () => {
     const set = node("set", "logic.set");
     expect(findMissingTestValues({ nodes: [set], edges: [], setup: setup() })).toEqual([]);

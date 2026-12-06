@@ -248,7 +248,15 @@ export function useWorkStepCount({
     enabled: Boolean(organizationSlug && settled),
     staleTime: 30_000,
     retry: false,
-    placeholderData: (previous) => previous,
+    // Keep the last count on screen while the same project's count is asked again, not another's.
+    placeholderData: (previous, previousQuery) => {
+      const previousRequest = previousQuery?.queryKey[2];
+      if (typeof previousRequest !== "string" || !settled) return undefined;
+      const sameProject =
+        (JSON.parse(previousRequest) as { projectId: string }).projectId ===
+        (JSON.parse(settled) as { projectId: string }).projectId;
+      return sameProject ? previous : undefined;
+    },
   });
 
   if (!scope) return null;
