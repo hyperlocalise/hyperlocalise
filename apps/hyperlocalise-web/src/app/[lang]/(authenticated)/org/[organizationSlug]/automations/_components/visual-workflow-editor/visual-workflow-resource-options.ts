@@ -20,6 +20,11 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { ContentSyncProvider } from "@/lib/agents/content-sync/content-sync-types";
 import type { LlmProvider } from "@/lib/database/types";
 import { createVisualWorkflowsApi } from "../visual-workflows-api";
+import {
+  LANGUAGE_GROUPS_STALE_MS,
+  languageGroupsQueryKey,
+  listLanguageGroups,
+} from "./work-what-sources";
 
 const api = createApiClient();
 const visualWorkflowsApi = createVisualWorkflowsApi();
@@ -110,9 +115,21 @@ function useVisualWorkflowPeopleAndProjects(organizationSlug?: string) {
   return { projectsQuery, membersQuery };
 }
 
-/** Project and member names by id, which a step's card shows in place of ids. */
+/** Project, member and language group names by id, which a step's card shows in place of ids. */
 export function useVisualWorkflowResourceNames(organizationSlug?: string) {
   const { projectsQuery, membersQuery } = useVisualWorkflowPeopleAndProjects(organizationSlug);
+  // Shares its key with the What line and the language groups dialog, so a group made or
+  // renamed there is named on the cards at once.
+  const languageGroupsQuery = useQuery({
+    queryKey: languageGroupsQueryKey(organizationSlug),
+    queryFn: ({ signal }) => listLanguageGroups(organizationSlug!, signal),
+    enabled: Boolean(organizationSlug),
+    staleTime: LANGUAGE_GROUPS_STALE_MS,
+  });
+  const languageGroupNames = useMemo(
+    () => new Map((languageGroupsQuery.data ?? []).map((group) => [group.id, group.name])),
+    [languageGroupsQuery.data],
+  );
   const projectNames = useMemo(
     () => new Map((projectsQuery.data ?? []).map((project) => [project.id, project.name])),
     [projectsQuery.data],
@@ -121,7 +138,7 @@ export function useVisualWorkflowResourceNames(organizationSlug?: string) {
     () => new Map((membersQuery.data ?? []).map((member) => [member.workosUserId, member.label])),
     [membersQuery.data],
   );
-  return { projectNames, memberNames };
+  return { projectNames, memberNames, languageGroupNames };
 }
 
 export function useVisualWorkflowResourceOptions(organizationSlug?: string) {

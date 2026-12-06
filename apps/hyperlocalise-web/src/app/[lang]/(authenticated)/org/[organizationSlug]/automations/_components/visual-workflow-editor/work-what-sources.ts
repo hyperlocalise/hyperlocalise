@@ -36,6 +36,12 @@ export type LanguageGroup = { id: string; name: string; locales: string[] };
 /** A project file a step can be told to work on, by the id steps know it by. */
 export type WorkFileOption = { sourceFileId: string; path: string };
 
+/**
+ * The project's files the picker read. `complete` is false when the project may have more files
+ * than one read returns, so a picked id missing from `files` may still be a real file.
+ */
+export type WorkFileList = { files: WorkFileOption[]; complete: boolean };
+
 /** Where the What line reads counts, language groups and files; tests pass their own. */
 export type WorkWhatSources = {
   preview: (
@@ -57,15 +63,28 @@ export type WorkWhatSources = {
     organizationSlug: string,
     projectId: string,
     signal?: AbortSignal,
-  ) => Promise<WorkFileOption[]>;
+  ) => Promise<WorkFileList>;
 };
 
 /** The picker reads at most this many of a project's files. */
-const FILE_LIMIT = 1_000;
+export const WORK_FILE_LIMIT = 1_000;
 /** How long the count waits after the last change before it asks again. */
 export const WORK_PREVIEW_DEBOUNCE_MS = 400;
 
 const org = apiClient.api.orgs[":organizationSlug"];
+
+/** The workspace's language groups from the group route; step cards and the What line share it. */
+export async function listLanguageGroups(
+  organizationSlug: string,
+  signal?: AbortSignal,
+): Promise<LanguageGroup[]> {
+  const response = await org["language-groups"].$get(
+    { param: { organizationSlug } },
+    { init: { signal } },
+  );
+  if (!response.ok) throw await readApiResponseError(response, "Unable to load language groups");
+  return (await response.json()).languageGroups;
+}
 
 const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
   preview: async ({ organizationSlug, projectId, scope }, signal) => {
@@ -76,14 +95,7 @@ const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
     if (!response.ok) throw await readApiResponseError(response, "Unable to count the work");
     return (await response.json()).preview;
   },
-  listGroups: async (organizationSlug, signal) => {
-    const response = await org["language-groups"].$get(
-      { param: { organizationSlug } },
-      { init: { signal } },
-    );
-    if (!response.ok) throw await readApiResponseError(response, "Unable to load language groups");
-    return (await response.json()).languageGroups;
-  },
+  listGroups: listLanguageGroups,
   createGroup: async (organizationSlug, body) => {
     const response = await org["language-groups"].$post({
       param: { organizationSlug },
@@ -119,15 +131,17 @@ export function useWorkWhatSources(override?: WorkWhatSources): WorkWhatSources 
           const body = await client.project.files(
             organizationSlug,
             projectId,
-            { limit: FILE_LIMIT },
+            { limit: WORK_FILE_LIMIT },
             { signal },
           );
           const seen = new Set<string>();
-          return body.files.flatMap((file) => {
+          const files = body.files.flatMap((file) => {
             if (!file.storedFileId || seen.has(file.storedFileId)) return [];
             seen.add(file.storedFileId);
             return [{ sourceFileId: file.storedFileId, path: file.sourcePath }];
           });
+          // The route gives no total, so a full page may have more files behind it.
+          return { files, complete: body.files.length < WORK_FILE_LIMIT };
         },
       },
     [override, client],
@@ -138,13 +152,16 @@ export function languageGroupsQueryKey(organizationSlug: string | undefined) {
   return ["language-groups", organizationSlug] as const;
 }
 
+/** How long a read of the workspace's language groups stays fresh. */
+export const LANGUAGE_GROUPS_STALE_MS = 60_000;
+
 /** The workspace's language groups, shared by every step's card and settings. */
 export function useLanguageGroups(organizationSlug: string | undefined, sources: WorkWhatSources) {
   return useQuery({
     queryKey: languageGroupsQueryKey(organizationSlug),
     queryFn: ({ signal }) => sources.listGroups(organizationSlug!, signal),
     enabled: Boolean(organizationSlug),
-    staleTime: 60_000,
+    staleTime: LANGUAGE_GROUPS_STALE_MS,
   });
 }
 

@@ -366,6 +366,19 @@ export const workWhatMessages = defineMessages({
     id: "eLpEgQ30rA",
     description: "Button that drops picked files that no longer exist",
   },
+  filesPickedUnlisted: {
+    defaultMessage:
+      "{count, plural, one {# picked file is not in the files listed here. It stays picked.} other {# picked files are not in the files listed here. They stay picked.}}",
+    id: "oez3iejOSi",
+    description:
+      "Note under the file list when picked files are outside the part of a large project the list loaded",
+  },
+  filesPickedTruncated: {
+    defaultMessage:
+      "Only the first {limit, number} of this project's files are listed and searched.",
+    id: "imoQcHSTJn",
+    description: "Note over the file list when the project has more files than the list loads",
+  },
   filesProjectOption: {
     defaultMessage: "Every file in the project",
     id: "EuBEfajh9X",

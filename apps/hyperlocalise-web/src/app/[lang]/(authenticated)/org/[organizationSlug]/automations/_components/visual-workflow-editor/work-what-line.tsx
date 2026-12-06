@@ -65,6 +65,7 @@ import {
   useWorkFileOptions,
   useWorkStepCount,
   useWorkWhatSources,
+  WORK_FILE_LIMIT,
   type LanguageGroup,
   type WorkStepCount,
   type WorkWhatSources,
@@ -336,11 +337,16 @@ function FileChecklist({
       </p>
     );
   }
-  const files = filesQuery.data ?? [];
+  const files = filesQuery.data?.files ?? [];
+  const complete = filesQuery.data?.complete ?? false;
   const query = search.trim().toLowerCase();
   const matching = query ? files.filter((file) => file.path.toLowerCase().includes(query)) : files;
   const known = new Set(files.map((file) => file.sourceFileId));
-  const unknown = filesQuery.data ? picked.filter((id) => !known.has(id)) : [];
+  const unlisted = filesQuery.data ? picked.filter((id) => !known.has(id)) : [];
+  // Only a list that holds every file can say a picked file is gone. A cut-off list may simply
+  // not reach it, and removing it then would drop a real file from the step.
+  const unknown = complete ? unlisted : [];
+  const pickedBeyondList = complete ? [] : unlisted;
 
   return (
     <div className="grid gap-2 border-t border-border pt-3">
@@ -350,6 +356,14 @@ function FileChecklist({
         placeholder={intl.formatMessage(messages.filesPickedSearch)}
         onChange={(event) => setSearch(event.target.value)}
       />
+      {filesQuery.data && !complete ? (
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage
+            {...messages.filesPickedTruncated}
+            values={{ limit: WORK_FILE_LIMIT }}
+          />
+        </p>
+      ) : null}
       {filesQuery.isPending ? (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Spinner className="size-3" />
@@ -389,6 +403,37 @@ function FileChecklist({
       <p className="text-xs text-muted-foreground" aria-live="polite">
         <FormattedMessage {...messages.filesPickedCount} values={{ count: picked.length }} />
       </p>
+      {pickedBeyondList.length > 0 ? (
+        <div className="grid gap-1">
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage
+              {...messages.filesPickedUnlisted}
+              values={{ count: pickedBeyondList.length }}
+            />
+          </p>
+          <ul className="grid max-h-24 gap-1 overflow-y-auto">
+            {pickedBeyondList.map((sourceFileId) => {
+              const id = `vw-what-file-${sourceFileId}`;
+              return (
+                <li key={sourceFileId} className="flex items-center gap-2">
+                  <Checkbox
+                    id={id}
+                    checked
+                    onCheckedChange={(value) => {
+                      if (value !== true) {
+                        onChange(picked.filter((entry) => entry !== sourceFileId));
+                      }
+                    }}
+                  />
+                  <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                    {sourceFileId}
+                  </Label>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
       {unknown.length > 0 ? (
         <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <FormattedMessage {...messages.filesPickedUnknown} values={{ count: unknown.length }} />
@@ -1003,7 +1048,7 @@ export function WorkWhatLine({
     },
     groupName: (groupId) => groups.find((group) => group.id === groupId)?.name,
     fileName: (sourceFileId) =>
-      filesQuery.data?.find((file) => file.sourceFileId === sourceFileId)?.path,
+      filesQuery.data?.files.find((file) => file.sourceFileId === sourceFileId)?.path,
   };
   const setScope = (next: VisualWorkScope) => onChangeConfig({ ...config, scope: next });
   const wholeFiles = config.kind === "action.run_qa";

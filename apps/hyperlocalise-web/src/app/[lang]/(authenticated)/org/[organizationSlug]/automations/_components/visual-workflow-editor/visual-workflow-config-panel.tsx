@@ -2601,6 +2601,8 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.notify_slack" ? (
           <>
             <SlackChannelField
+              // Typed or list is one step's choice; another Slack step starts from its own value.
+              key={node.id}
               id="vw-slack-channel"
               label={intl.formatMessage(messages.slackChannelId)}
               value={config.channelId}
