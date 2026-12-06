@@ -164,7 +164,7 @@ Checked in the code, since the first version of this record left it open.
 
 #### Routing and loops
 
-Switch gains **Divide by language**: each branch takes a language group and a last branch takes the rest, each giving its languages to the What line of the steps after it. "Tier 1 to post-editors, the rest AI with a quality check" is one Switch.
+There is no step that divides by language. Languages can be **a group** or **all except a group**, so "Tier 1 to post-editors, the rest to AI" is two work steps, one after the other, each with its own Languages. An earlier draft added a **Divide by language** branch; it was dropped because it put a branch in every tiered workflow for something two steps already say.
 
 For each accepts the trigger's `files` directly. Nesting stays unsupported.
 
@@ -176,7 +176,7 @@ For each accepts the trigger's `files` directly. Nesting stays unsupported.
 - **One message for runs close together**: messages from this step within a chosen time (5 minutes by default) become one
 - **A summary every hour**, **every day at** a chosen time
 
-This works whether or not the trigger batches, so it fixes workflows that keep "for each file". Gathered sends are held in the outbox that exists and sent by its sweep.
+This works whether or not the trigger batches, so it fixes workflows that keep "for each file". Gathered sends are held in their own table (`visual_workflow_pending_messages`) and sent by a sweep on the cron that already runs every minute. The existing outbox holds run starts, not messages, so it could not be used. A message is marked sent only after Slack or the mail service accepts it: the sweep takes a five-minute hold on the rows it sends, and a sweep that dies leaves them for the next one. A message may therefore arrive twice after a crash, never not at all. A gathered Slack message that is too long is shortened to one line for each message and, past that, continued in further messages; nothing is cut.
 
 The message editor gains a **list block**: pick a list from an earlier step (files, tasks), write one line for an item, and set how many to show before "and 14 more". The default message of the upload templates becomes:
 
@@ -208,7 +208,7 @@ Flexibility comes from every work step sharing one scope shape, not from more no
 
 ### The scope, stored on the step
 
-`config.scope` on `action.machine_translate`, `action.create_task`, `action.create_translation_job`, `action.run_qa` and `action.check_progress`, in `schema/types.ts` and `schema/definition-schema.ts`:
+`config.scope` on `action.machine_translate`, `action.create_task`, `action.run_qa` and `action.check_progress`, in `schema/types.ts` and `schema/definition-schema.ts`:
 
 ```ts
 type VisualWorkScope = {
@@ -224,20 +224,19 @@ type VisualWorkScope = {
         | { mode: "only"; locales: string[] }
         | { mode: "except"; locales: string[] }
         | { mode: "group"; groupId: string }
+        | { mode: "except_group"; groupId: string }
         | { mode: "value"; template: string };
-    strings:
-        | { mode: "all" }
-        | { mode: "untranslated" }
-        | { mode: "unapproved" }
-        | { mode: "changedInBatch" }
-        | { mode: "tags"; tags: string[] }
-        | { mode: "keys"; keys: string[] };
-    /** Further narrowing of the same kinds, each joined by "and". */
-    filters?: VisualWorkScopeFilter[];
+    /** Joined by "and". */
+    strings: {
+        state: "all" | "untranslated" | "unapproved";
+        changedInBatch?: boolean;
+        tags?: string[];
+        keys?: string[];
+    };
 };
 ```
 
-A config without `scope` is read as `{ files: picked [sourceFileId], languages: only [targetLocales] or project, strings: all }`, so no stored workflow changes. The definition's `schemaVersion` goes to 4 for workflows that use it.
+A config without `scope` is read as `{ files: picked [sourceFileId], languages: only [targetLocales] or project, strings: all }`, so no stored workflow changes.
 
 ### The resolver
 
@@ -291,7 +290,7 @@ Every trigger that knows files gives this shape, so any work step follows any tr
 | --- | --- | --- |
 | Start | Source upload, Repository push, Schedule, Job changed, Manual, Webhook | `files[]` in one shape |
 | Work | AI translate, Assign task, Run QA, Check progress, Export translations | `scope`; Assign task also `split` and who |
-| Route | Divide by language, If, Wait for jobs, Approval, For each | A branch narrows languages for the steps after it |
+| Route | If, Wait for jobs, Approval, For each | Unchanged |
 | Tell | Send Slack message, Send email, Call a URL | `send: each | gather | hourly | daily`, thread, list blocks |
 
 ### Templates as recipes
@@ -307,17 +306,14 @@ A template is a graph plus the scope parts it leaves open (`VisualWorkflowTempla
 7. Release gate on a branch
 8. Legal strings to counsel
 
-## Order of work
+## How it was built
 
-Each part ships alone and is useful alone.
+In one change, not in parts. The pieces and where they live:
 
-1. **Stop the noise.** Gathering on Send Slack message and Send email, the channel picker, GitHub sync skipping unchanged content, the offer on noisy steps. No change to how runs start.
-2. **The batch.** The run id read at dispatch, the run started at the end of a sync, an id per drop on the Files page, "for each sync or upload" on the trigger, the list block, the rebuilt templates.
-3. **The What line.** Files and Languages on the five steps, the count, the card sentence, "the same as an earlier step", **One task for** and **Choose who by rules** on Assign task (per file and language underneath for post-edit), language groups.
-4. **Strings.** The Strings part with state and tags, AI translate and proofread across files through jobs on chosen strings.
-5. **One task across files.** A step name, an audience and the vendor rule on tasks for chosen strings, so **Each language** is truly one task.
-6. **Changed in this sync**, with the stored list of keys a version added or changed.
-7. **Routing and proof.** Divide by language on Switch, try with a past sync, replies in thread.
+- **Schema.** `scope`, `split`, rules, `startRun`, `skipUnchanged` and `send` in `schema/types.ts` and `schema/definition-schema.ts`; tables for held messages, Slack threads and language groups; `automation_batch_dispatched_at` on file versions and `source_changed_version_id` on keys.
+- **The batch.** `dispatch/source-batch.ts` starts one run for the versions of a sync or upload when they have all been read. The versions are locked, the runs started and only then the versions marked, so a crash or a failed start leaves the batch for the sweep. A workflow keeps per-file runs until its trigger says otherwise.
+- **The scope.** `runtime/work-scope.ts` resolves a scope to files, languages and strings; the work steps and the preview route use the same resolver, so the count in the editor is the count the step acts on.
+- **Messages.** `pending-messages.ts` and `runtime/notify-actions.ts`; list blocks in `runtime/expressions.ts`.
 
 ## To settle before building
 
