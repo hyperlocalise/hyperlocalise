@@ -437,6 +437,42 @@ describe("unclaimed task reminders", () => {
       recipientUserId: t.creatorId,
     });
   });
+
+  it("does not let tasks nobody can hear about crowd out newer ones", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    // No maker, and the workspace has no localization manager: no reminder can be written.
+    const unheard = [];
+    for (const daysAgo of [400, 399]) {
+      unheard.push(
+        await t.task([{ kind: "user", userId: ana }], {
+          createdByUserId: null,
+          claimWithinHours: 1,
+          createdAt: new Date(Date.now() - daysAgo * DAY_MS),
+        }),
+      );
+    }
+    const waiting = await t.task([{ kind: "user", userId: ana }], {
+      claimWithinHours: 1,
+      createdAt: new Date(Date.now() - 398 * DAY_MS),
+    });
+
+    // Two slots: the unheard tasks would take both if they still matched.
+    await runUnclaimedTaskSweep({ limit: 2 });
+    expect(await t.noticesFor(waiting)).toContainEqual({
+      type: "job_unclaimed",
+      recipientUserId: t.creatorId,
+    });
+
+    // Once the workspace has a manager, they hear about the tasks that had nobody.
+    const manager = await t.member("localization_manager");
+    await runUnclaimedTaskSweep({ limit: 2 });
+    for (const jobId of unheard) {
+      expect(await t.noticesFor(jobId)).toEqual([
+        { type: "job_unclaimed", recipientUserId: manager },
+      ]);
+    }
+  });
 });
 
 describe("assigning automatically", () => {
