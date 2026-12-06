@@ -170,7 +170,7 @@ export async function upsertWorkspaceAutomationPullRequestComment(input: {
       return ok({
         status: "updated",
         pullRequestNumber,
-        commentId: updated.data.id,
+        commentId: Number(updated.data.id),
         url: updated.data.html_url,
       });
     }
@@ -184,7 +184,7 @@ export async function upsertWorkspaceAutomationPullRequestComment(input: {
     return ok({
       status: "created",
       pullRequestNumber,
-      commentId: created.data.id,
+      commentId: Number(created.data.id),
       url: created.data.html_url,
     });
   } catch (error) {

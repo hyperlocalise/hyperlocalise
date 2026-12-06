@@ -27,7 +27,7 @@ export type GitHubRepositorySyncRecord = {
 };
 
 type GitHubRepositoryLike = {
-  id: number;
+  id: number | bigint;
   name: string;
   full_name: string;
   private?: boolean;
