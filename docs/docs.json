@@ -24,6 +24,10 @@
         "href": "/"
       },
       {
+        "label": "Desktop app",
+        "href": "/desktop"
+      },
+      {
         "label": "API",
         "href": "/api"
       },
@@ -55,6 +59,10 @@
           {
             "label": "Pricing",
             "href": "https://www.hyperlocalise.com/en/pricing"
+          },
+          {
+            "label": "Desktop app",
+            "href": "/desktop"
           },
           {
             "label": "API",
@@ -105,7 +113,7 @@
     }
   },
   "search": {
-    "prompt": "Search Platform, CLI, and API docs"
+    "prompt": "Search Platform, Desktop app, CLI, and API docs"
   },
   "api": {
     "playground": {
@@ -331,6 +339,52 @@
                     ],
                     "expanded": false
                   }
+                ]
+              }
+            ]
+          },
+          {
+            "product": "Desktop app",
+            "description": "Make, localise, and export creatives with Iris on macOS and Windows.",
+            "icon": "desktop",
+            "groups": [
+              {
+                "group": "Desktop app guide",
+                "pages": [
+                  {
+                    "group": "Getting started",
+                    "pages": [
+                      "desktop/index",
+                      "desktop/getting-started/install",
+                      "desktop/getting-started/tour"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Creatives",
+                    "pages": [
+                      "desktop/creatives/create",
+                      "desktop/creatives/editor",
+                      "desktop/creatives/localise",
+                      "desktop/creatives/export"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Agents",
+                    "pages": ["desktop/agent/chat", "desktop/agent/connect-agents"],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Workspace",
+                    "pages": [
+                      "desktop/workspace/localisation",
+                      "desktop/workspace/knowledge",
+                      "desktop/workspace/settings"
+                    ],
+                    "expanded": true
+                  },
+                  "desktop/troubleshooting"
                 ]
               }
             ]
