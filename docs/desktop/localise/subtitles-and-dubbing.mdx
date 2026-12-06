@@ -1,0 +1,75 @@
+---
+title: "Subtitles and dubbing"
+description: "Add subtitles to a video for each market, dub speech in the speakers' own voices, and make new voice-overs, including in your brand's voice."
+---
+
+Speech is localised separately from on-screen copy. Iris can transcribe it, write timed subtitles for every market, dub it into another language, or generate a fresh voice-over from a translated script.
+
+| You want | Use |
+| --- | --- |
+| Captions in the video's own language | **Generate captions** |
+| Subtitles in each market's language | Ask the agent for subtitles |
+| The same people speaking another language | **Dub** |
+| A new narration in each market | A voice-over from a translated script |
+
+## Captions in the original language
+
+1. Open the video creative.
+2. Press <kbd>⌘</kbd> <kbd>K</kbd> and run **Generate captions**.
+
+Iris transcribes the speech and adds a caption track to the timeline.
+
+## Subtitles for each market
+
+Ask the agent, for example: "Add French and German subtitles."
+
+The agent:
+
+1. Transcribes the speech, with each word timed.
+2. Translates the transcript for each market against your glossary and translation memory, timed like the original.
+3. Splits cues by meaning and natural pauses, keeping names, numbers with their units, and phrases together.
+4. Regroups lines that are too wide for a market's caption style into more cues, rather than shrinking the text.
+5. Saves a subtitle file per market next to the video, and shows each market's subtitles when you play the video in that market.
+
+Check them by playing the video in each market from the market menu in the transport bar. See [Check each market's layout](/desktop/localise/videos#4-check-each-markets-layout).
+
+If you wrote the voice-over yourself, the agent can time the subtitles to your script word for word, so there are no transcription errors to fix.
+
+## Dub speech
+
+Dubbing replaces the speech with another language, in the speakers' own voices.
+
+1. Select the video or audio clip on the timeline.
+2. Press <kbd>⌘</kbd> <kbd>K</kbd> and run **Dub**.
+3. Pick the language. The creative's markets are listed first.
+4. Confirm.
+
+The dubbed audio is added as a new clip named after the original and the locale, for example `Interview (fr-FR)`. Dubbing uses AI credit.
+
+Where a face speaks on camera, ask the agent to lip-sync the picture to the dub: "Dub the presenter into Spanish and sync the lips."
+
+## New voice-overs
+
+For a narration written from a translated script:
+
+1. Ask the agent: "Write a French voice-over from the English script, in a warm, unhurried voice."
+2. The agent translates the script, picks or designs a voice that suits the market, generates the read, and checks its length against the cut.
+
+To generate a voice-over yourself, run **Generate voice** from the command palette and write the line in the prompt box.
+
+### Use your brand's voice
+
+If you've cloned a voice in [Brand kit](/desktop/workspace/knowledge#brand-kit), choose it in the voice menu, or ask the agent for a voice-over in that voice. A cloned voice can speak other languages in the same voice.
+
+### Get names pronounced right
+
+When a brand or product name comes out wrong, tell the agent how it should sound. It adds the pronunciation to the glossary, so every later read says it correctly.
+
+## Other sound tools
+
+Run these from the command palette with a clip selected:
+
+- **Isolate voice** removes music and background noise from speech.
+- **Change voice** re-voices a clip in a different voice.
+- **Remove silence** cuts pauses from a talking clip.
+- **Normalize loudness** and **Duck under dialogue** even out levels.

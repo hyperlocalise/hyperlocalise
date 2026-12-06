@@ -1,64 +1,149 @@
 ---
 title: "Projects and jobs"
-description: "Follow localisation projects, your jobs, notifications, QA, queries, reports, and automations from Iris."
+description: "Create and run localisation projects in Iris: jobs, My jobs, Inbox, QA, Queries, Reports, and Automations."
 ---
 
-The **Localisation** section of the sidebar shows the same projects and jobs as [Hyperlocalise Platform](/index). Use it to see what needs you, then open the work in Iris or in Platform.
+Iris shows the same projects, jobs, and QA as [Hyperlocalise Platform](/index), and you can run most of that work from the app. Open **Localisation** in the sidebar rail. Its panel lists your **Projects**, then a **Workspace** group: **My jobs**, **Inbox**, **QA**, **Queries**, **Reports**, and **Automations**.
+
+<Note>Projects in Iris are in beta.</Note>
 
 ## Projects
 
-Open **Projects** to see the apps, sites, and campaigns your workspace localises. Select a project to open its tabs:
+**Projects** lists the apps, sites, and campaigns your workspace localises, with each project's open jobs.
 
-| Tab | What it shows |
+### Create a project
+
+1. Open **Projects** and select **Create project**.
+2. Under **Start from**, choose **Blank project** or a template. A template also applies its translation memories, glossaries, team, and editor settings.
+3. Enter a name, the source and target locales, and a description.
+4. Create the project.
+
+A project's menu has **Edit**, **Delete**, and **Save as template**.
+
+### Inside a project
+
+Selecting a project changes the sidebar to that project. Select **All projects** to go back.
+
+| Section | Pages |
 | --- | --- |
-| **Overview** | Progress per locale and what needs attention. |
-| **Files** | Source files and their translations. |
-| **Content Editor** | Strings to translate and review. |
-| **Branches** | Source branches, for repository projects. |
-| **Jobs** | Translation and review jobs, filtered by **Open**, **Review**, **Failed**, or **Done**. |
-| **QA** | Findings from the project's quality checks. |
-| **Queries** | Questions about the project's strings. |
-| **Reports** | Word counts, progress, and costs. |
-| **Automations** | The project's automations. |
-| **Guideline** and **Settings** | The project's brief, target locales, and options. |
+| **Project** | **Overview** |
+| **Content** | **Files**, **Content Editor** |
+| **Work** | **Branches**, **Jobs**, **QA**, **Queries**, **Automations**, **Reports** |
+| | **Settings**, **Guideline** |
 
-To create a project or a job, see [Create a project](/platform/projects/create-project) and [Start a translation](/platform/translation/start). You can also ask Iris: "Set up a project for our help center in French and German."
+**Overview** shows progress per locale, recent jobs, and what needs attention. From here you can:
+
+- **Create job**, **Edit project**, or **Open Editor**.
+- **Translate with agent** for a locale. The agent translates that locale's empty and rejected strings across the project. Existing translations stay.
+
+**Settings** has **General**, **Style guide** (the project's translation brief), **Locales**, **Issue templates**, **Issue columns**, **Content editor**, and **CLI & CI**.
+
+**Guideline** assigns your workspace's [guideline documents](/desktop/workspace/knowledge#guidelines) to the project. Select **Assign guideline**, or **Add guideline** to upload one.
+
+## Jobs
+
+### Create a job
+
+Select **Create job** on a project's **Overview**, or **New job** on its **Jobs** tab.
+
+1. Enter a **Title** and choose the task type: **Translation** or **Proofread**.
+2. Choose the target locales.
+3. Choose the files. Iris warns you about files already in an open job; select **Leave them out** to skip them.
+4. Choose which strings: **All strings**, **Untranslated only**, or **Not approved yet**.
+5. Choose assignees. With several people, Iris splits the files between them by string count.
+6. Set a due date.
+7. Optionally add a **Then proofread** step and choose a proofreader.
+
+### Follow a project's jobs
+
+The **Jobs** tab filters by **Open**, **Review**, **Failed**, **Done**, or **All**, and you can search. Select a job for its properties, strings, and activity. Actions include **Retry**, **Cancel job**, **Mark failed**, and **Mark done**. **Open in Hyperlocalise** opens the job in your browser.
+
+The list shows recent jobs. For older ones, select **See all in Hyperlocalise**.
 
 ## My jobs
 
-**My jobs** lists localisation jobs assigned to you or started by you, across every project. Jobs that need you come first: not started, waiting for review, or failed.
+**My jobs** lists jobs assigned to you or started by you, across every project. Switch between **Assigned to me** and **Created by me**.
 
-Under **Available to claim**, you see tasks given to a group you're in that nobody has claimed yet. The first person to claim a task does it. Select **View and claim** to open it.
+| Section | What's in it |
+| --- | --- |
+| **Needs your attention** | Not started, waiting for review, or failed. |
+| **In progress** | Jobs being worked on. |
+| **No recent activity** | Open, but not updated for more than 30 days. |
+| **Completed** | Finished jobs. |
+
+Row actions are **Review**, **Open editor**, **View error**, and **Details**.
+
+**Available to claim** lists tasks given to a group you're in that nobody has claimed. The first person to claim a task does it. Select **View and claim** to open it in your browser and claim it.
 
 ## Inbox
 
-**Inbox** collects your notifications: assignments, mentions, comments, and status changes on issues, queries, and QA. Select **Mark all as read** when you're caught up.
+**Inbox** collects your notifications:
 
-To get these by email, see [Account](/desktop/workspace/settings#account).
+- **Tasks**: assigned to you, ready for review, the task before yours is done, due soon, overdue, or waiting to be claimed.
+- **Strings**: mentions and replies.
+- **Issues**: assignments, mentions, comments, and status changes.
+- **QA**: new errors since the previous scan, or a scan that failed.
+
+Filter by **All** or **Unread**, and select **Mark all as read** when you're caught up. To get these by email, see [Account](/desktop/workspace/settings#account).
 
 ## QA
 
-**QA** shows translation quality findings across projects, from each project's last completed scan.
+QA scans a project's translations with checks grouped as **Completeness**, **Format and code**, **Language and terminology**, and **AI review**. QA runs on native Hyperlocalise projects, not provider jobs from a connected TMS.
 
-- Select a bar in **Errors and warnings by project** to filter the findings.
-- Open a project's **QA** tab to filter by language, check, severity, and review status, and mark findings **Ignored** or **Fixed**.
-- Select **Run QA check** to scan again after you fix translations.
-- Open **Check settings** to choose which checks run, set each one to warning or error, and turn on a **Daily scan**.
+### Across the workspace
 
-Ask Iris to help: "Triage the QA issues on this project and fix the glossary errors."
+**QA** (**Translation QA**) shows findings from each project's latest completed scan: projects scanned, errors, and warnings. Select a bar in **Errors and warnings by project** to filter. In the project table, select **Open QA**, **View findings**, or **Run first scan**.
+
+### In a project
+
+Open a project's **QA** tab.
+
+1. Select **Run QA check** to scan. Pick an earlier scan from the history to compare.
+2. Filter findings by **Language**, **Check**, **Severity**, and **Review status**.
+3. For each finding, select **Fix in editor**, **Explain**, or **Ignore**. Ignoring asks for a reason: **Not a real issue**, **Intentional for this market**, **Brand or product term**, or another reason. Select **Reopen finding** to undo.
+4. Select several findings with **Select all open**, then **Ignore** or **Create issues**.
+5. Run the scan again after you fix translations. Findings you fixed are marked **Fixed** by the scan.
+
+Select **Export scorecard** to share the results.
+
+### QA settings
+
+Select **Check settings** to open **QA settings**. Changes apply to the next scan and to the editor.
+
+- **Checks**: set each check to **Off**, **Warning** (shows the issue; saving is allowed), or **Blocking** (the translator confirms before saving or approving). Turn off **Translators can dismiss** to make a check **Must fix**. You can set levels per language.
+- **Quality score**: set points per finding and weights by error type.
+- **Schedule**: turn on **Daily scan**.
+
+Only admins, localization managers, and developers can change QA settings.
 
 ## Queries
 
-**Queries** collects questions about source strings and translations from translators, reviewers, and your team. Open a query to answer it or change its status.
+**Queries** collects questions about source strings and translations. Select **New query** and choose a type: **General question**, **Translation mistake**, **Context request**, **Source mistake**, **Glossary violation**, or **QA failure**.
+
+Each query has a status (**Open**, **In progress**, **Resolved**, **Won't fix**), a priority, and an assignee. Use the views **All open**, **My work**, **QA triage**, and **Source & context**. Comment with @mentions, update several queries at once, or **Import CSV**.
 
 ## Reports
 
-**Reports** shows how localisation is going across the workspace: source words, words to translate, words finished and reviewed, progress, contributors, AI usage, budgets, and cost estimates.
+**Reports** shows how localisation is going:
+
+| Group | Tabs |
+| --- | --- |
+| **Overview** | **Activity** |
+| **Output** | **Word counts** |
+| **People** | **Contributors**, **Time** |
+| **Money** | **AI usage**, **Costs**, **Cost estimate**, **Budgets** |
+
+Counts update about every 15 minutes. Days and weeks are in UTC. Members who aren't admins or localization managers see only their own time and work.
 
 ## Automations
 
-**Automations** run work for you, such as translating new source content when it arrives. See [Automations](/platform/automations) for how to create one.
+**Automations** run localisation work for you, such as translating new source content when it arrives. Select **New automation**, or **Browse templates** by category: Popular, Source Content, Marketing, Translation Delivery, Quality, and Release Readiness. An automation is an **Agent** or a **Workflow**, and is **Draft**, **Active**, or **Paused**.
 
-<Tip>
-  Ask Iris for a summary: "How is the Spring launch project going? What's blocked and what's waiting for review?"
-</Tip>
+For more on automations, see [Automations](/platform/automations).
+
+## Ask the agent
+
+- "How is the Spring launch project going? What's blocked and what's waiting for review?"
+- "Create a translation job for the help center files into French and German, due Friday."
+- "Triage the open QA findings on this project and fix the glossary errors."
+- "Retry the failed jobs on this project."

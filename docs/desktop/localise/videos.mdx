@@ -1,0 +1,77 @@
+---
+title: "Localise a video"
+description: "Translate a video's on-screen copy for each market against your glossaries and translation memory, then replay the video in every market to check the layout."
+---
+
+A video creative keeps every word on screen as a **message**, with one catalog of translations per market. You translate the messages in the **Language** view, and the video plays in any market with that market's copy. For speech, see [Subtitles and dubbing](/desktop/localise/subtitles-and-dubbing).
+
+## Before you start
+
+- **Sign in** to use your workspace's glossaries, translation memory, and guidelines.
+- **Get the copy into messages.** On-screen text can only be translated once it's a message. Videos the agent builds already work this way. If the **Language** view says **This video has no translatable copy yet.**, ask the agent: "Move the on-screen copy into messages so it can be translated."
+- **Starting from a finished video?** If you have a rendered video, such as an agency master or a social cut, rather than an Iris creative, ask the agent to recreate it first: "Recreate this video so every word can be localised." The agent reads the cuts and the copy burned into the picture, and rebuilds the video with every word as a message.
+
+## 1. Open the Language view
+
+Open the video creative and select **Language** in the editor header. The Language view replaces the timeline. Select **Edit** to go back.
+
+The tabs along the top are **Original**, one tab per market, and **Add market**.
+
+## 2. Add markets
+
+1. Select **Add market**.
+2. Search for markets, or type a locale such as `fr-CA` and choose **Add _locale_**. Tick every market you need.
+3. Confirm. Each market appears as a tab.
+
+## 3. Translate
+
+Select a market's tab. The table lists every message:
+
+| Column | What it shows |
+| --- | --- |
+| **Message** | The message's ID and description. The description tells translators and the AI where the line appears and how long it may be. |
+| **Original · _language_** | The source copy, with glossary terms highlighted. |
+| _Market_ | The translation. Click it to edit. Your change is saved when you click away. |
+| **Match** | **TM · approved** or **TM match** when the translation came from translation memory. |
+
+Click a message's ID to jump to where it appears on the timeline.
+
+The column on the right has:
+
+- **Progress** for this market.
+- **Glossary**, with the terms in this video and which are **Forbidden** or must **Keep** their original form.
+- **Guidelines** that apply.
+- **Notes for this market**, such as tone or terms to keep. Iris uses them when it translates.
+- **Translate**, which fills every empty translation for this market. Existing translations are kept, so you can run it again after you add copy.
+- **Save to memory**, which saves the approved copy to translation memory.
+
+## 4. Check each market's layout
+
+Translations run longer or shorter than the original. German, Finnish, and French are often 20–35% longer; Chinese and Japanese are often shorter.
+
+1. Select **Edit** to go back to the timeline.
+2. In the transport bar under the canvas, open the market menu. It shows **Original** or the current market's flag and code.
+3. Pick a market and play the video. Look for text that overflows its box, lines that wrap badly, missing characters, right-to-left text in the wrong direction, and copy that no longer fits its moment.
+4. Fix a line in the Language view, or ask the agent to fix it.
+
+<Warning>
+  While you view a market, editing text on the canvas changes the **original** copy, not the market's. Edit a market's translation in the Language view.
+</Warning>
+
+The agent can check every market for you: "Check the layout in every locale and fix any text that overflows." It replays the video in each market and captures the busiest moments.
+
+## 5. Localise pictures in the video
+
+Pictures with copy baked in need their own version per market. Select the picture and run **Localise image** from the command palette. See [A picture inside a video](/desktop/localise/images#a-picture-inside-a-video).
+
+## 6. Export every market
+
+With nothing selected, the Inspector's **Creative** section has **Export all _N_ versions…**. It renders a Full HD MP4 for every market into the creative's `exports/` folder, named `<name>.<locale>.mp4`.
+
+For other formats and sizes, see [Export](/desktop/creatives/export).
+
+## Ask the agent instead
+
+- "Localise this video for France, Germany, and Japan, then check the layout in every locale."
+- "The German headline is too long in the second scene. Shorten it without losing the offer."
+- "Use 'vous', not 'tu', in the French copy."

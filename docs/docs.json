@@ -345,7 +345,7 @@
           },
           {
             "product": "Desktop app",
-            "description": "Make, localise, and export creatives with Iris on macOS and Windows.",
+            "description": "Localise images, video, voice, and audio for every market with Iris for Mac.",
             "icon": "desktop",
             "groups": [
               {
@@ -361,11 +361,20 @@
                     "expanded": true
                   },
                   {
+                    "group": "Localise",
+                    "pages": [
+                      "desktop/localise/images",
+                      "desktop/localise/videos",
+                      "desktop/localise/subtitles-and-dubbing",
+                      "desktop/localise/menu-bar"
+                    ],
+                    "expanded": true
+                  },
+                  {
                     "group": "Creatives",
                     "pages": [
-                      "desktop/creatives/create",
+                      "desktop/creatives/manage",
                       "desktop/creatives/editor",
-                      "desktop/creatives/localise",
                       "desktop/creatives/export"
                     ],
                     "expanded": true

@@ -1,57 +1,73 @@
 ---
-title: "Edit in the editor"
-description: "Edit video and image creatives on the canvas and timeline, generate media, and use built-in media tools."
+title: "Edit and generate"
+description: "Edit image and video creatives in Iris, generate images, video, voice, and audio, and use the built-in media tools."
 ---
 
-The editor opens when you open a creative. Changes on the canvas update the creative's code, and changes in the code redraw the canvas. The agent sees the same files, so you can switch between editing by hand and asking Iris at any time.
+Most localisation work happens on an image's market pages or in a video's **Language** view. This page covers the rest of the editor: changing the original, generating media, and the media tools. Changes on the canvas update the creative's files, and changes the agent makes to the files redraw the canvas, so you can switch between editing by hand and asking the agent at any time.
 
-## Editor layout
+## The editor at a glance
 
 | Area | What it does |
 | --- | --- |
-| **Header** | Switch between **Edit** and **Language** views, toggle panels, and **Export**. |
-| **Sidebar** | Your assets and library. Drag media onto the canvas or timeline. |
-| **Canvas** | The current frame. Select, move, resize, and edit layers. |
-| **Timeline** | Video, audio, and caption tracks. Trim, split, and arrange clips. |
-| **Inspector** | Properties of the selected layer or clip. |
-| **Iris** | The agent panel. See [Chat with Iris](/desktop/agent/chat). |
+| **Header** | The creative's name and **Draft** badge, the **Image** / **Video** menu, **Edit** / **Language** (video only), panel toggles, and **Export**. |
+| **Sidebar** | **Assets** and **Library**. Toggle it from the header. |
+| **Canvas** | The design or the current frame. For images, the original and every market's page. |
+| **Timeline** | Video, audio, and caption tracks (video only). |
+| **Inspector** | Settings for the selection. With nothing selected, settings for the whole creative, including size and **Export all _N_ versions…**. |
+| **Iris** | The agent panel. Toggle it with <kbd>⌘</kbd> <kbd>L</kbd>. |
 
-Use the header toggles to show or hide the **Sidebar**, **Inspector**, and **Iris** panels.
+The editor's menus, at the top left, are **File**, **Edit**, **View**, **Timeline**, **Tool**, **AI usage**, **Help**, and **Account**. Press <kbd>⌘</kbd> <kbd>K</kbd> to search every command.
 
-## Edit on the timeline
+## Assets and Library
 
-The timeline supports common editing moves. Open the command palette with <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows) to find each one and its shortcut:
+**Assets** holds the creative's media. Filter by **All**, **Video**, **Image**, **Audio**, or **Captions**, switch between grid and list, add folders, and select **Import media** to bring in files. Drag an asset onto the canvas or timeline, or use **Insert at playhead**. Select **Generate with AI** to make a new asset.
 
-- **Playback**: play or pause, step frame by frame, skip a second, and jump to the start, end, or next edit.
-- **Cutting**: **Split at playhead**, **Trim start to playhead**, **Trim end to playhead**, and **Close gap at playhead**.
-- **Ranges**: **Mark in**, **Mark out**, **Lift range**, and **Ripple delete range**.
-- **Clip moves**: slip, slide, and roll edits, and J-cuts and L-cuts for sound.
-- **Tracks**: add video, audio, and caption tracks, detach audio, and link or unlink clips.
-- **Layers**: group, ungroup, use a layer as a mask, bring to front, and send to back.
+**Library** has **Transitions**, **Animations**, and **Effects** to drag onto clips.
 
 ## Generate media
 
-Generate images, video clips, voice-overs, and music or sound effects from a prompt. Run **Generate** from the command palette, or ask the agent. Generation jobs appear in the agent panel and keep running while you work.
+Run one of these from the command palette, or select **AI generate** in the toolbar:
 
-To use your own brand voice for voice-overs, clone it in **Knowledge** → **Brand kit**. See [Knowledge and brand kit](/desktop/workspace/knowledge#brand-kit).
+- **Generate image**
+- **Generate video**
+- **Generate voice**
+- **Generate audio** (music and sound effects)
 
-<Note>Generation uses your workspace's AI usage. See [AI usage and billing](/desktop/workspace/settings#ai-usage-and-billing).</Note>
+Image creatives offer **Generate image** only.
 
-## Built-in media tools
+The prompt box opens in that mode. Depending on the model, you can set the aspect ratio, resolution, duration, number of variants, start and end frames, and reference images. Search for a model by name. Select **Improve prompt** to have the agent rewrite your prompt for the model, and type <kbd>/</kbd> to reuse an earlier prompt. For voice, choose a voice from the menu, including your workspace's brand voices.
 
-Run these from the command palette or ask the agent:
+Results land on the canvas, or in **Assets** when they can't be placed. Generation uses your workspace's AI credit. To repeat a generation, select it and run **Rerun generation** or **Reuse generation settings**.
 
-- **Remove background** cuts out the subject of an image.
-- **Upscale** increases an image's resolution.
-- **Remove silence** cuts pauses from a talking clip.
-- **Generate captions** transcribes speech into a caption track.
-- Loudness and sound tools even out audio levels.
+## Edit pictures with AI
+
+Select a picture, or an image market's version, to open the edit bar:
+
+| Tool | What it does |
+| --- | --- |
+| **Markup** | Draw where to change, then describe the change. |
+| **Comment** | Click to pin notes, optionally with reference images, then apply them all. |
+| **Remove BG** | Removes the background. |
+| **Erase** | Brush over something to remove it. |
+| **Resize** | Extends the picture to Square, Portrait 4:5, Tall 2:3, Story 9:16, Landscape 3:2, or Wide 16:9. |
+
+Other picture commands in the palette: **Edit with prompt**, **Make video** (turns a picture into a clip), **Upscale** (pictures or video), **Fit design to image**, **Blur background**, and **Blur object**.
+
+## Edit on the timeline
+
+Video creatives have a timeline with video, audio, and caption tracks. Find each command and its shortcut in the palette:
+
+- **Playback**: play or pause, step frame by frame, skip a second, and go to the start, end, or next edit.
+- **Cutting**: **Split at playhead**, **Trim start to playhead**, **Trim end to playhead**, **Close gap at playhead**.
+- **Ranges**: **Mark in**, **Mark out**, **Lift range**, **Ripple delete range**.
+- **Clip moves**: slip, slide, and roll edits, and J-cuts and L-cuts for sound.
+- **Tracks**: **Add video track**, **Add audio track**, **Add caption track**, **Detach audio**, **Link clips**, **Unlink clips**.
+- **Layers**: **Group**, **Ungroup**, **Use as mask**, **Bring to front**, **Send to back**.
+
+## Sound tools
+
+With a clip selected, run **Isolate voice**, **Change voice**, **Dub**, **Remove silence**, **Normalize loudness**, or **Duck under dialogue**. See [Subtitles and dubbing](/desktop/localise/subtitles-and-dubbing).
 
 ## Ask the agent to edit
 
-You don't need to edit by hand. Open the **Iris** panel and describe the change, for example "Make the headline bigger and hold the logo for one more second". To point at a moment in a video, add the playhead to your message. See [Chat with Iris](/desktop/agent/chat#point-at-what-you-mean).
-
-## Next steps
-
-- [Localise a creative](/desktop/creatives/localise)
-- [Export](/desktop/creatives/export)
+Open the agent panel and describe the change, for example "Make the headline bigger and hold the end card for one more second". To point at a moment, add the playhead to your message. See [Chat with Iris](/desktop/agent/chat#point-at-what-you-mean).

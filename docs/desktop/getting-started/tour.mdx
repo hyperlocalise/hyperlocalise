@@ -1,49 +1,76 @@
 ---
 title: "Find your way around"
-description: "Learn the sidebar, the home screen, the editor, and the agent panel in Iris."
+description: "Learn the Iris sidebar, the Home screen, the editor for images and videos, the agent panel, and the menu bar icon."
 ---
 
 ## The sidebar
 
-The sidebar on the left groups everything in your workspace:
+The sidebar has two parts: an icon rail on the far left, and a panel beside it that changes with the icon you pick.
 
-| Section | What you find there |
+| Rail icon | What the panel shows |
 | --- | --- |
-| **Home** | The prompt box, recent creatives, and the getting started checklist. |
+| **Iris** | Opens or closes the agent panel on the right. |
+| **Home** | **All creatives** and your recent creatives, shortcuts to **Projects**, **My jobs**, **QA**, **Glossaries**, and **Translation memories**, and any agents that are running. |
 | **Creatives** | **All** creatives, **Drafts**, and folders you add. |
-| **Localisation** | **Projects**, **Inbox**, **My jobs**, **QA**, **Queries**, **Reports**, and **Automations**. |
+| **Localisation** | Your **Projects** (with each project's open jobs), then **My jobs**, **Inbox**, **QA**, **Queries**, **Reports**, and **Automations**. |
 | **Knowledge** | **Glossaries**, **Translation memories**, **Dictionaries**, **Guidelines**, and **Brand kit**. |
-| **Settings** | **Account**, **Preferences**, **General**, **Members**, **Integrations**, **MCP & CLI**, **AI usage**, **Billing**, and **Help**. |
 
-Drag the sidebar's edge to resize it.
+At the bottom of the rail you'll find the update button (when an update is ready), **What's new** (when there's news), **Settings**, and your account. The workspace menu sits at the top of the sidebar. Drag the panel's edge to resize it.
 
-## The home screen
+## The Home screen
 
-Home starts with the question **What should we localise?** Describe the creative or the market, add files, and send. Use the menu next to the prompt box to choose where the prompt goes:
+Home asks **What should we localise?**
 
-- **Anything (Iris decides)** sends it to a new agent thread, which picks what to open.
-- **New creative** starts an image or video creative from your prompt.
-- A recent creative sends the prompt to that creative.
+1. Describe the asset or the market, for example "Make this banner work for the Japanese market".
+2. Select **Add files** to attach images or videos, or drop them anywhere on Home.
+3. Choose where the prompt goes from the menu in the prompt box:
+   - **Anything (Iris decides)** sends it to a new agent thread, which picks what to open.
+   - **New creative** starts a new creative. Choose **Image** or **Video** in the toggle beside **Add files**.
+   - A recent creative sends the prompt to that creative.
+4. Press <kbd>Return</kbd>.
 
-You can also drop files anywhere on the home screen to start a new creative with them.
+Below the prompt box:
+
+- **Or start blank: Video · Image** opens an empty creative without a prompt.
+- Suggestions offer prompts to try. Press <kbd>Tab</kbd> to use the highlighted one.
+- **Continue with your creatives** shows recent work. Select **See all** for the full list.
 
 ## The editor
 
-Opening a creative brings up the editor. The header switches between two views:
+Opening a creative brings up the editor. It looks different for images and videos.
 
-- **Edit** shows the canvas and the timeline.
-- **Language** shows each market's catalog and translations.
+**Image creatives** show the original design on the canvas, with one page beside it for each market and an **Add market** page at the end. See [Localise an image](/desktop/localise/images).
 
-Use the header toggles to show or hide the **Sidebar** (assets and library), the **Inspector**, and the **Iris** agent panel. **Export** is on the right. See [Edit in the editor](/desktop/creatives/editor).
+**Video creatives** have a timeline under the canvas. The header switches between two views:
+
+- **Edit** shows the timeline.
+- **Language** replaces the timeline with each market's copy. See [Localise a video](/desktop/localise/videos).
+
+In both, the header has toggles for the **Sidebar** (assets and library), the **Inspector**, and the **Iris** agent panel (<kbd>⌘</kbd> <kbd>L</kbd>), plus **Export**. See [Edit and generate](/desktop/creatives/editor).
 
 ## The agent panel
 
-The agent panel stays on the right of every screen: the dashboard, a project, QA, and the editor. Each conversation is a thread, and a thread can keep working while you move around the app. See [Chat with Iris](/desktop/agent/chat).
+The agent panel opens on the right of every screen: Home, a project, QA, or the editor. Each conversation is a thread, and a thread keeps working while you move around the app. See [Chat with Iris](/desktop/agent/chat).
 
 ## The command palette
 
-Press <kbd>⌘</kbd> <kbd>K</kbd> on macOS or <kbd>Ctrl</kbd> <kbd>K</kbd> on Windows to open the command palette. Search for any command, such as **Export video**, **Generate captions**, or **Remove background**, and see its keyboard shortcut.
+Press <kbd>⌘</kbd> <kbd>K</kbd> to open the command palette. Search for any command and see its shortcut. Commands you used recently appear under **Recents**. Editor commands, such as **Export video** or **Remove background**, appear when a creative is open.
 
-## The tray or menu bar icon
+Useful shortcuts anywhere in the app:
 
-Iris adds an icon to the macOS menu bar or the Windows tray. Use it to show or hide Iris, see what the app is working on, open a recent creative, or **Localise pictures** without opening the editor. See [Localise pictures from the tray](/desktop/creatives/localise#localise-pictures-from-the-tray).
+| Shortcut | Command |
+| --- | --- |
+| <kbd>⌘</kbd> <kbd>N</kbd> | New creative |
+| <kbd>⌘</kbd> <kbd>O</kbd> | Open creative... |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>D</kbd> | Go to dashboard |
+| <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
+
+## The menu bar icon
+
+Iris adds an icon to the macOS menu bar. Its menu shows:
+
+- **Open Hyperlocalise** or **Hide Hyperlocalise**.
+- What Iris is doing, such as **Ready for agents**, **An agent is working…**, or the picture it's localising.
+- The creative open in the editor.
+- **Localise pictures…**, which localises images without opening the editor. See [Localise pictures from the menu bar](/desktop/localise/menu-bar).
+- **Quit Hyperlocalise**.

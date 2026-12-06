@@ -1,40 +1,67 @@
 ---
 title: "Export"
-description: "Export an image or video from Iris, for one market or every market at once."
+description: "Export finished images and videos from Iris, for one market or every market at once."
 ---
 
-## Export a video
+## Export every market at once
 
-1. Open the creative and select **Export** in the editor header. The export settings open in the inspector.
-2. Choose the locale to export, or all locales.
-3. Check the format, size, and duration, then select **Export**. With several locales selected, the button reads **Export _N_ locales**.
+The quickest way to deliver a localised piece:
 
-When you export one locale, Iris asks where to save the file. When you export several, Iris writes one file per locale into the creative's `exports/` folder. Select the button on the finished notification to show the files in Finder or Explorer.
+1. Open the creative and click an empty part of the canvas, so nothing is selected.
+2. In the Inspector, select **Export all _N_ versions…**.
 
-Select **Add export** to set up more than one output, for example a 16:9 version and a vertical one.
+| Creative | What you get |
+| --- | --- |
+| **Image** | One PNG per market at the design's size, or larger. A market's version that was made smaller is upscaled to fit. |
+| **Video** | One Full HD MP4 per market. |
 
-### Quick export with a preset
+The files go in the creative's `exports/` folder, named `<name>.<locale>.<extension>`. Select **Reveal in Finder** on the notification to see them.
 
-Press <kbd>⌘</kbd> <kbd>E</kbd> (<kbd>Ctrl</kbd> <kbd>E</kbd> on Windows) to run **Export video** from the command palette. Pick a preset:
+For an image, you can also select **Export** on a single market's page.
 
-- **Standard**: HD, Full HD, 2k Quad HD, or 4K Ultra HD.
-- **Social Media**: YouTube Shorts, YouTube 4k, Instagram Reels, or TikTok.
-- **Web embedding**: smaller files for a web page.
+## Export a video with a preset
 
-Quick export renders the version on screen. To export a market, show that market first.
+1. Pick the market to export from the market menu in the transport bar. **Original** exports the source copy.
+2. Select **Export** in the editor header, or press <kbd>⌘</kbd> <kbd>E</kbd>.
+3. Pick a preset. The export starts straight away and Iris asks where to save the file.
+
+| Group | Presets |
+| --- | --- |
+| **Standard** | HD, Full HD, 2k Quad HD, 4K Ultra HD |
+| **Social Media** | YouTube Shorts, YouTube 4k, Instagram Reels, TikTok |
+| **Web embedding** | HD WebM |
+
+A preset's resolution is the length of the shorter side, so it keeps your video's shape. When a scene has saved export settings, **Scene settings** appears at the top of the list.
+
+## Choose exact export settings
+
+To control format and quality, or export several markets with your own settings:
+
+1. Select the scene in the timeline.
+2. In the Inspector's **Export** section, select **Add export** if there are no settings yet, then click the settings row.
+3. Set:
+   - **Locale**: one market, or all locales, one file each.
+   - **Resolution**, **Bitrate**, **Codec**, and **Format** (MP4, WebM, OGG, or MOV).
+   - **Frame rate** and **Audio sample rate**.
+   - **Iris tag**: writes "Made with Iris" into the file. Turn it off for a clean delivery.
+4. Check the estimated duration and file size, then select **Export** (or **Export _N_ locales**).
+
+The settings are saved with the creative. Select **Remove export** to clear them.
 
 ## Export an image
 
-On an image creative, select **Export** in the editor header, or run **Export image** from the command palette. To save one frame of a video as an image, run **Export current frame**.
+On an image creative, select **Export** in the header or press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>E</kbd>, then choose **Full HD**, **2k Quad HD**, or **4K Ultra HD**. Images export as PNG. You can also select **Export image…** in the Inspector.
+
+To save one frame of a video as a picture, press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>E</kbd> in a video creative (**Export current frame**).
 
 ## Preview before you export
 
-Rendering a full video takes time. To check a piece first, ask the agent for a preview, for example "Show me a frame every five seconds". Iris sends contact sheets in the thread.
+Rendering a full video takes time. To check a piece first, ask the agent: "Show me a frame every five seconds in each market." It sends contact sheets in the thread.
 
 ## Cancel an export
 
-Select **Cancel Export** while the progress bar is running. You'll need to start over if you stop.
+Select **Cancel Export** while it runs, then **Stop export**. You'll need to start over.
 
-## Export the creative itself
+## Get notified
 
-To hand the editable creative to someone else, export it as a package instead. See [Share a creative as a package](/desktop/creatives/create#share-a-creative-as-a-package).
+Turn on **Exports and renders** in **Settings** → **General** → **Notifications** to get a notification when an export succeeds or fails, even when Iris is in the background.

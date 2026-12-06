@@ -1,56 +1,77 @@
 ---
 title: "Install and sign in"
-description: "Download Iris for macOS or Windows, sign in with your Hyperlocalise account, and open your workspace."
+description: "Download Iris for Mac, sign in with your Hyperlocalise account, and open your workspace."
 ---
 
-## Download Iris
+## Requirements
 
-Iris is available for macOS on Apple silicon and for Windows.
+- A Mac with Apple silicon (M1 or later) or an Intel processor.
+- A Hyperlocalise account. You can create one when you sign in.
 
-| Platform | Download |
-| --- | --- |
-| macOS (Apple silicon) | [Iris-arm64.dmg](https://github.com/hyperlocalise/iris/releases/latest/download/Iris-arm64.dmg) |
-| Windows (x64) | [Iris-x64-Setup.exe](https://github.com/hyperlocalise/iris/releases/latest/download/Iris-x64-Setup.exe) |
+Iris is Mac only for now. There's no Windows or Linux version yet.
+
+## Download and install
 
 <Steps>
-  <Step title="Install the app">
-    On macOS, open the `.dmg` and drag **Iris** into **Applications**. On Windows, run the setup file. Iris opens when installation finishes.
+  <Step title="Download Iris">
+    Go to [hyperlocalise.com/iris](https://www.hyperlocalise.com/iris) and select **Download for Mac**. That's the Apple silicon build. For an Intel Mac, open the menu beside the button and choose **Intel Mac**.
   </Step>
-  <Step title="Sign in">
-    Select **Sign in**. Iris opens the Hyperlocalise sign-in page in your browser. Finish signing in there, and Iris picks up where you left off. If the page didn't open, select **Open the page again**.
+  <Step title="Install it">
+    Open the downloaded file from your **Downloads** folder, then drag the app into **Applications**.
   </Step>
-  <Step title="Choose a workspace">
-    If a teammate invited you, select **Join** next to their workspace. Otherwise, enter your name and a workspace name, then select **Create workspace**. Your workspace holds creatives, projects, team access, and settings.
+  <Step title="Open the app">
+    Open **Hyperlocalise** from **Applications** or Spotlight.
   </Step>
 </Steps>
 
-New to Hyperlocalise? You can create an account on the sign-in page.
+<Note>
+  The app is named **Hyperlocalise** in Applications, the Dock, and the menu bar. Versions up to 0.2.0 were named **Iris**. Your settings and sign-in carry over when it updates.
+</Note>
+
+## Sign in
+
+1. Select **Sign in**. Iris opens the Hyperlocalise sign-in page in your browser.
+2. Sign in, or create an account. Iris picks up where you left off.
+3. If the page didn't open or you closed it, select **Open the page again**. Select **Back** to start over.
+
+## Choose a workspace
+
+Your workspace holds creatives, projects, team access, and settings.
+
+- **You were invited.** Under **You have been invited to**, select **Join** next to the workspace.
+- **You're starting fresh.** Enter your first name, last name, and a workspace name, then select **Create workspace**. If you were invited but want your own, select **Create my own workspace instead**.
+
+To switch workspaces later, open the workspace menu at the top of the sidebar.
 
 ## Follow the getting started checklist
 
-The home screen shows a **Get started** checklist:
+The Home screen shows a **Get started** checklist. Each step has a button that takes you there:
 
-1. Create your first creative.
-2. Translate it into another language.
-3. Check the layout in each locale.
-4. Add brand terms to a glossary.
-5. Upload your brand guideline.
-6. Invite a reviewer.
-7. Connect MCP or the Iris CLI.
+| Step | Button |
+| --- | --- |
+| Create your first creative | **Try a sample** |
+| Translate it into another language | **Translate my creative** |
+| Check the layout in each locale | **Open my creative** |
+| Add brand terms to a glossary | **Open glossaries** |
+| Upload your brand guideline | **Open guideline** |
+| Invite a reviewer | **Invite a teammate** |
+| Connect MCP or the Iris CLI | **Open MCP & CLI** |
 
-Select **Skip** on any step you don't need. If you hid the checklist, open **Settings** → **Help** and select **Show getting started**.
+Steps tick themselves when Iris sees you do them. The next step also appears as a suggestion under the Home prompt box. Select **Skip** on a step you don't need, or **Undo skip** to bring it back. If you hide the checklist, bring it back from **Settings** → **Help** → **Show getting started**.
 
-## Set up a chat agent
+## Set up the agent
 
-Iris chats through an agent installed on your computer, such as Claude Code, Codex, Cursor Agent, or OpenCode. It detects the ones you have. On a paid plan you can use **Hyperlocalise AI Iris** instead, with nothing else to install.
+The Iris agent chats through an AI agent installed on your Mac, such as Claude Code, Codex, Cursor Agent, or OpenCode. Iris detects the ones you have. On a paid plan you can use **Hyperlocalise AI Iris** instead, with nothing to install. See [Connect coding agents](/desktop/agent/connect-agents#chat-inside-iris).
 
-If no agent is ready, see [Connect coding agents](/desktop/agent/connect-agents#chat-inside-iris).
+You don't need the agent to localise by hand.
 
-## Keep Iris up to date
+## Updates
 
-Iris downloads updates in the background and installs them when you restart the app. Select **What's new** in the sidebar rail to read about the latest update.
+Iris updates itself. When an update has downloaded, a button appears at the bottom of the sidebar rail: **Update to _version_ will apply on quit. Click to restart now.** Select it to restart now, or keep working and the update applies when you quit.
+
+When there's news about a release, a **What's new** button appears in the rail too.
 
 ## Next steps
 
 - [Find your way around](/desktop/getting-started/tour)
-- [Create a creative](/desktop/creatives/create)
+- [Localise an image](/desktop/localise/images)
