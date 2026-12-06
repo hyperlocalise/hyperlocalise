@@ -178,7 +178,7 @@ For each accepts the trigger's `files` directly. Nesting stays unsupported.
 
 This works whether or not the trigger batches, so it fixes workflows that keep "for each file". Gathered sends are held in their own table (`visual_workflow_pending_messages`) and sent by a sweep on the cron that already runs every minute. The existing outbox holds run starts, not messages, so it could not be used. A message is marked sent only after Slack or the mail service accepts it: the sweep takes a five-minute hold on the rows it sends, and a sweep that dies leaves them for the next one. A message may therefore arrive twice after a crash, never not at all. A gathered Slack message that is too long is shortened to one line for each message and, past that, continued in further messages; nothing is cut.
 
-The message editor gains a **list block**: pick a list from an earlier step (files, tasks), write one line for an item, and set how many to show before "and 14 more". The default message of the upload templates becomes:
+The message editor gains a **list block**: pick a list from an earlier step (files, tasks), write one line for an item, and set how many to show before "and 14 more". A list printed straight into a message or email subject reads "fr-FR, de-DE"; everywhere else (values, conditions, requests) it keeps its JSON form, as published workflows expect. The default message of the upload templates becomes:
 
 > **20 files are being translated with AI into French, German and Japanese**
 > 3 post-edit tasks open when it is done: Camille (fr), Jonas (de), Yuki (ja). Due Tuesday.
@@ -310,8 +310,8 @@ A template is a graph plus the scope parts it leaves open (`VisualWorkflowTempla
 
 In one change, not in parts. The pieces and where they live:
 
-- **Schema.** `scope`, `split`, rules, `startRun`, `skipUnchanged` and `send` in `schema/types.ts` and `schema/definition-schema.ts`; tables for held messages, Slack threads and language groups; `automation_batch_dispatched_at` on file versions and `source_changed_version_id` on keys.
-- **The batch.** `dispatch/source-batch.ts` starts one run for the versions of a sync or upload when they have all been read. The versions are locked, the runs started and only then the versions marked, so a crash or a failed start leaves the batch for the sweep. A workflow keeps per-file runs until its trigger says otherwise.
+- **Schema.** `scope`, `split`, rules, `startRun`, `skipUnchanged` and `send` in `schema/types.ts` and `schema/definition-schema.ts`; tables for held messages, Slack threads and language groups; `automation_batch_dispatched_at`, `automation_batch_claim_id` and `automation_batch_claimed_at` on file versions and `source_changed_version_id` on keys.
+- **The batch.** `dispatch/source-batch.ts` starts one run for the versions of a sync or upload when they have all been read. The read versions are claimed in a short transaction (a claim id and a five-minute lease), the runs are started outside it, each keyed on workflow, batch and claim, and only then are the claim's versions marked. A crash or a failed start leaves the claim until its lease runs out; the next caller takes the same claim again, so a run that started is not started twice, and files that joined meanwhile go into a new claim. The lease is also the backoff that keeps a failing batch from holding the sweep. A workflow keeps per-file runs until its trigger says otherwise.
 - **The scope.** `runtime/work-scope.ts` resolves a scope to files, languages and strings; the work steps and the preview route use the same resolver, so the count in the editor is the count the step acts on.
 - **Messages.** `pending-messages.ts` and `runtime/notify-actions.ts`; list blocks in `runtime/expressions.ts`.
 

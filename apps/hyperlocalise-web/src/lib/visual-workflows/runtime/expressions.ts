@@ -61,10 +61,10 @@ export const EACH_BLOCK_MAX_LIMIT = 100;
 
 export type VisualWorkflowTemplateOptions = {
   /**
-   * How a list of plain values prints: joined by ", " for a person to read (the default), or as
-   * JSON for a setting that is read back as JSON.
+   * How a list of plain values prints: as JSON (the default, which settings, conditions and
+   * requests read back), or joined by ", " for text a person reads, such as a message.
    */
-  arrays?: "joined" | "json";
+  arrays?: "json" | "joined";
 };
 
 function isPrimitive(value: unknown): value is string | number | boolean {
@@ -82,7 +82,7 @@ function stringifyResolvedValue(value: unknown, options?: VisualWorkflowTemplate
     return String(value);
   }
   if (
-    options?.arrays !== "json" &&
+    options?.arrays === "joined" &&
     Array.isArray(value) &&
     value.length > 0 &&
     value.every(isPrimitive)
