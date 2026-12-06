@@ -54,7 +54,6 @@ import { createIntercomConnectionRoutes } from "./routes/intercom-connection/int
 import { createGlossaryRoutes } from "./routes/glossary/glossary.route";
 import { createSampleWorkspaceRoutes } from "./routes/sample-workspace/sample-workspace.route";
 import { createEngineSetupRoutes } from "./routes/engine-setup/engine-setup.route";
-import { createKnowledgeMemoryRoutes } from "./routes/knowledge-memory/knowledge-memory.route";
 import { createMemoryRoutes } from "./routes/memory/memory.route";
 import { createGithubInstallationRoutes } from "./routes/github-installation/github-installation.route";
 import { createBitbucketRoutes } from "./routes/bitbucket/bitbucket.route";
@@ -157,7 +156,6 @@ export function createOrgKnowledgeRoutes(
       }),
     )
     .route("/glossaries", createGlossaryRoutes())
-    .route("/knowledge-memory", createKnowledgeMemoryRoutes())
     .route("/translation-memories", createMemoryRoutes());
 }
 

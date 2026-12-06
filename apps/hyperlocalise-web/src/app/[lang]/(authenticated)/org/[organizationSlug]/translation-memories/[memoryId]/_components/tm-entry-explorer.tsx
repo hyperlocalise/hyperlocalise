@@ -183,6 +183,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     queryKey: tmEntryReviewSummaryQueryKey(organizationSlug, memoryId),
     queryFn: ({ signal }) =>
       fetchTmEntryReviewSummary({
+        client: goSvcClient,
         organizationSlug,
         memoryId,
         signal,
@@ -271,6 +272,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const bulkReview = useMutation({
     mutationFn: (reviewStatus: "approved" | "rejected") =>
       bulkReviewTmEntries({
+        client: goSvcClient,
         organizationSlug,
         memoryId,
         entries: selectedVisibleEntries.map((entry) => ({
@@ -297,6 +299,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const bulkDelete = useMutation({
     mutationFn: () =>
       bulkDeleteTmEntries({
+        client: goSvcClient,
         organizationSlug,
         memoryId,
         entryIds: selectedVisibleIds,

@@ -1364,10 +1364,20 @@ All paths below are relative to `/v1/orgs/{organizationSlug}`:
 | GET | `/translation-memories/{memoryId}/entries/export` | Export CSV or TMX |
 | POST | `/translation-memories/{memoryId}/entries/import` | Import CSV/TMX inline (always applies) |
 | POST | `/translation-memories/{memoryId}/entries/promote-from-project` | Promote approved project translations |
+| GET | `/translation-memories/{memoryId}/entries/review-summary` | Pending, rejected and same-as-source counts |
+| POST | `/translation-memories/{memoryId}/entries/bulk-review` | Approve or reject up to 100 entries (`entries[].version` must match, else `409 stale_memory_entry`) |
+| POST | `/translation-memories/{memoryId}/entries/bulk-delete` | Delete up to 100 entries |
 | GET | `/translation-memories/{memoryId}/import-attempts` | List import attempts |
 | GET | `/translation-memories/{memoryId}/import-attempts/{attemptId}` | Attempt + diagnostics |
 | GET | `.../import-attempts/{attemptId}/report` | JSON report download |
 | GET, PATCH, DELETE | `/translation-memories/{memoryId}/entries/{entryId}` | Entry CRUD (PATCH requires `expectedVersion`) |
+
+Bulk review needs the memory's `review` capability and bulk delete needs
+`bulk_mutation`. A denied capability answers `403 memory_action_<reason>`
+(`unauthorized`, `archived`, `read_only`) with `details.action`, and records a
+`translation_memory_action_rejected` activity event. Live provider memories
+(non-UUID ids) are not resolvable here; the web app still serves
+`GET /translation-memories/{memoryId}` for them.
 
 ## Org inbox: issues, bulk actions, notifications, and mentions
 
