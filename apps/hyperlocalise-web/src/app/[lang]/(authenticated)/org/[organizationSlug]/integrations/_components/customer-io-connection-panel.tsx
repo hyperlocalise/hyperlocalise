@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   CUSTOMER_IO_PIPES_SLUG,
   CUSTOMER_IO_REGIONS,
@@ -50,6 +51,7 @@ export function CustomerIoConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const apiKeyFieldId = useId();
   const regionFieldId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -100,10 +102,9 @@ export function CustomerIoConnectionPanel({
 
   const disconnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$delete({
-        param: { organizationSlug, provider: CUSTOMER_IO_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        await goSvcClient.pipes.disconnect(organizationSlug, CUSTOMER_IO_PIPES_SLUG);
+      } catch {
         throw new Error(intl.formatMessage(customerIoConnectionPanelMessages.disconnectFailed));
       }
     },

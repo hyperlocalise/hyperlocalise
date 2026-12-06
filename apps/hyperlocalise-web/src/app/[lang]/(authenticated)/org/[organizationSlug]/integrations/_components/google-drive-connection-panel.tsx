@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import { GOOGLE_DRIVE_PIPES_SLUG } from "@/lib/google-drive/constants";
 
@@ -32,8 +32,6 @@ import { googleDriveConnectionPanelMessages } from "./google-drive-connection-pa
 import { GoogleDriveFolderManagement } from "./google-drive-folder-management";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
-
-const api = createApiClient();
 
 const GOOGLE_DRIVE_OAUTH_WINDOW_NAME = "hyperlocalise-google-drive-oauth";
 const GOOGLE_DRIVE_OAUTH_WINDOW_FEATURES = "width=520,height=720,scrollbars=yes,resizable=yes";
@@ -61,6 +59,7 @@ export function GoogleDriveConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const authWindowRef = useRef<Window | null>(null);
   const statusQuery = usePipesStatus(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG, expanded);
@@ -75,23 +74,20 @@ export function GoogleDriveConnectionPanel({
 
   const connect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"][
-        "authorize-url"
-      ].$get({
-        param: { organizationSlug, provider: GOOGLE_DRIVE_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      let url = "";
+      try {
+        ({ url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG));
+      } catch {
         throw new Error(
           intl.formatMessage(googleDriveConnectionPanelMessages.authorizeUrlFailedToast),
         );
       }
-      const body = await response.json();
-      if (!("url" in body) || typeof body.url !== "string" || body.url.length === 0) {
+      if (!url) {
         throw new Error(
           intl.formatMessage(googleDriveConnectionPanelMessages.authorizeUrlFailedToast),
         );
       }
-      return body.url;
+      return url;
     },
     onSuccess: (url) => {
       const popup = authWindowRef.current;
@@ -123,10 +119,9 @@ export function GoogleDriveConnectionPanel({
 
   const disconnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$delete({
-        param: { organizationSlug, provider: GOOGLE_DRIVE_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        await goSvcClient.pipes.disconnect(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG);
+      } catch {
         throw new Error(intl.formatMessage(googleDriveConnectionPanelMessages.disconnectFailed));
       }
     },

@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -22,9 +23,11 @@ const (
 	pipesRequestTimeout = 30 * time.Second
 )
 
+// pipesProviderSlugs mirrors PIPES_PROVIDER_SLUGS in apps/hyperlocalise-web/src/lib/pipes/providers.ts.
 var pipesProviderSlugs = []string{
 	"ahrefs",
 	"atlassian",
+	"bitbucket",
 	"braze",
 	"customer-io",
 	"gitlab",
@@ -33,6 +36,7 @@ var pipesProviderSlugs = []string{
 	"hubspot",
 	"intercom",
 	"iterable",
+	"linear",
 	"loops",
 	"mailchimp",
 	"notion",
@@ -329,10 +333,10 @@ func (api *pipesAPI) getAuthorizeURL(r *http.Request, actor pipesActor) (any, in
 		return nil, 0, err
 	}
 	if !pipesSupportsOAuth(availability) {
-		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_oauth_unavailable", "This integration only supports API key authentication in WorkOS Pipes.")
+		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_oauth_unavailable", "This integration connects with an API key, not by signing in.")
 	}
 	if api.accounts == nil {
-		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	orgID := actor.workosOrganizationID
 	returnTo := pipesReturnTo(r, actor, provider)
@@ -345,14 +349,14 @@ func (api *pipesAPI) getAuthorizeURL(r *http.Request, actor pipesActor) (any, in
 	}
 	result, err := api.accounts.AuthorizeDataIntegration(r.Context(), provider, params)
 	if err != nil {
-		return nil, 0, mapPipesWorkosError(err, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return nil, 0, mapPipesWorkosError(err, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	url := ""
 	if result != nil {
 		url = strings.TrimSpace(result.URL)
 	}
 	if url == "" {
-		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	return map[string]any{"url": url}, http.StatusOK, nil
 }
@@ -382,14 +386,14 @@ func (api *pipesAPI) deletePipe(r *http.Request, actor pipesActor) (any, int, er
 		return nil, 0, pipesFailure(http.StatusNotFound, "unknown_pipes_provider", "Unknown Pipes provider")
 	}
 	if api.accounts == nil {
-		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	orgID := actor.workosOrganizationID
 	err := api.accounts.DeleteUserConnectedAccount(r.Context(), actor.workosUserID, provider, &workos.PipesDeleteUserConnectedAccountParams{
 		OrganizationID: &orgID,
 	})
 	if err != nil {
-		return nil, 0, mapPipesWorkosError(err, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return nil, 0, mapPipesWorkosError(err, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	if err := api.clearProviderSettings(r.Context(), actor, provider); err != nil {
 		return nil, 0, err
@@ -401,7 +405,7 @@ func (api *pipesAPI) deletePipe(r *http.Request, actor pipesActor) (any, int, er
 func (api *pipesAPI) connectionStatus(ctx context.Context, actor pipesActor, provider string) (pipesStatus, error) {
 	status := pipesStatus{Provider: provider, APIKeyLast4: nil}
 	if api.accounts == nil {
-		return status, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return status, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	orgID := actor.workosOrganizationID
 	account, err := api.accounts.GetUserConnectedAccount(ctx, actor.workosUserID, provider, &workos.PipesGetUserConnectedAccountParams{
@@ -412,7 +416,7 @@ func (api *pipesAPI) connectionStatus(ctx context.Context, actor pipesActor, pro
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 			return status, nil
 		}
-		return status, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return status, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	if account == nil {
 		return status, nil
@@ -474,7 +478,7 @@ func (api *pipesAPI) upsertAPIKey(ctx context.Context, actor pipesActor, provide
 		return pipesStatus{}, pipesFailure(http.StatusBadRequest, "pipes_not_connected", "Paste an API key to connect.")
 	}
 	if api.accounts == nil {
-		return pipesStatus{}, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return pipesStatus{}, pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	orgID := actor.workosOrganizationID
 	account, err := api.accounts.UpdateDataIntegrationAPIKey(ctx, provider, &workos.PipesUpdateDataIntegrationAPIKeyParams{
@@ -483,7 +487,7 @@ func (api *pipesAPI) upsertAPIKey(ctx context.Context, actor pipesActor, provide
 		Secret:         secret,
 	})
 	if err != nil {
-		return pipesStatus{}, mapPipesWorkosError(err, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return pipesStatus{}, mapPipesWorkosError(err, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	status := pipesStatus{Provider: provider}
 	if account != nil {
@@ -508,7 +512,7 @@ func (api *pipesAPI) upsertAPIKey(ctx context.Context, actor pipesActor, provide
 
 func (api *pipesAPI) pipeAccessToken(ctx context.Context, actor pipesActor, provider string) (string, error) {
 	if api.accounts == nil {
-		return "", pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return "", pipesFailure(http.StatusServiceUnavailable, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	orgID := actor.workosOrganizationID
 	result, err := api.accounts.GetAccessToken(ctx, provider, &workos.PipesGetAccessTokenParams{
@@ -516,7 +520,7 @@ func (api *pipesAPI) pipeAccessToken(ctx context.Context, actor pipesActor, prov
 		OrganizationID: &orgID,
 	})
 	if err != nil {
-		return "", mapPipesWorkosError(err, "pipes_unavailable", "WorkOS is not configured, so this provider cannot connect through Pipes.")
+		return "", mapPipesWorkosError(err, "pipes_unavailable", pipesUnavailableMessage)
 	}
 	if result == nil || result.Active == nil || !*result.Active || result.AccessToken == nil || strings.TrimSpace(result.AccessToken.AccessToken) == "" {
 		if result != nil && result.Error != nil && *result.Error == workos.DataIntegrationAccessTokenResponseErrorNeedsReauthorization {
@@ -556,18 +560,32 @@ func pipesSupportsOAuth(availability pipesAvailability) bool {
 	return false
 }
 
+// pipesReturnTo is where the provider's sign-in page sends the person back to. Like the web
+// app did, it prefers the page they started from (an allowed browser origin, so previews and
+// local dev return to themselves), then falls back to HYPERLOCALISE_PUBLIC_APP_URL.
 func pipesReturnTo(r *http.Request, actor pipesActor, provider string) string {
-	base := strings.TrimRight(strings.TrimSpace(os.Getenv("HYPERLOCALISE_PUBLIC_APP_URL")), "/")
-	if base == "" {
-		return ""
-	}
+	_ = actor
 	slug := r.PathValue("organizationSlug")
 	if slug == "" {
 		return ""
 	}
-	_ = actor
-	return base + "/org/" + slug + "/integrations?pipesCallback=" + provider
+	base := pipesReturnOrigin(r)
+	if base == "" {
+		return ""
+	}
+	return base + "/org/" + url.PathEscape(slug) + "/integrations?pipesCallback=" + url.QueryEscape(provider)
 }
+
+func pipesReturnOrigin(r *http.Request) string {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if parsed, ok := parseBrowserOrigin(origin); ok && !strings.EqualFold(parsed.Host, r.Host) && allowedBrowserOrigin(origin, r.Host) {
+		return canonicalOrigin(parsed)
+	}
+	return strings.TrimRight(strings.TrimSpace(os.Getenv("HYPERLOCALISE_PUBLIC_APP_URL")), "/")
+}
+
+// pipesUnavailableMessage is shown to people, so it does not name the vendor behind connections.
+const pipesUnavailableMessage = "Connections to this provider are not available right now."
 
 func mapPipesWorkosError(err error, fallbackCode, fallbackMessage string) error {
 	var apiErr *workos.APIError

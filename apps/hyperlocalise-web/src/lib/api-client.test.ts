@@ -44,9 +44,7 @@ describe("createApiClient", () => {
     expect("linked-domains" in org).toBe(false);
     expect(typeof org["semrush-connections"].$get).toBe("function");
     expect(typeof org["ahrefs-connections"].$get).toBe("function");
-    expect(typeof org.pipes[":provider"].$get).toBe("function");
-    expect(typeof org.pipes[":provider"].$delete).toBe("function");
-    expect(typeof org.pipes[":provider"]["authorize-url"].$get).toBe("function");
+    expect("pipes" in org).toBe(false);
     expect(typeof org["intercom-connections"].$get).toBe("function");
     expect(typeof org["canva-connections"].$get).toBe("function");
     expect(typeof org["figma-connections"].$get).toBe("function");

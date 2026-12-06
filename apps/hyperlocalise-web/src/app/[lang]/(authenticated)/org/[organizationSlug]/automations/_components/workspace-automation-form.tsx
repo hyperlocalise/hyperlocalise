@@ -4384,36 +4384,24 @@ export function WorkspaceAutomationEditor({
   const resendPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, "resend"],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: "resend" },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, "resend");
+        return pipe;
+      } catch {
         throw new Error("Failed to load Resend connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-        apiKeyLast4: string | null;
-      };
     },
   });
 
   const sendgridPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, "sendgrid"],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: "sendgrid" },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, "sendgrid");
+        return pipe;
+      } catch {
         throw new Error("Failed to load SendGrid connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-        apiKeyLast4: string | null;
-      };
     },
   });
 
@@ -4504,191 +4492,132 @@ export function WorkspaceAutomationEditor({
   const brazePipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, BRAZE_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: BRAZE_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, BRAZE_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Braze connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-      };
     },
   });
 
   const customerIoPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, CUSTOMER_IO_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: CUSTOMER_IO_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, CUSTOMER_IO_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Customer.io connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-      };
     },
   });
 
   const iterablePipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, ITERABLE_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: ITERABLE_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, ITERABLE_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Iterable connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-      };
     },
   });
 
   const loopsPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, LOOPS_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: LOOPS_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, LOOPS_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Loops connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-      };
     },
   });
 
   const hubspotPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, HUBSPOT_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: HUBSPOT_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, HUBSPOT_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load HubSpot connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-      };
     },
   });
 
   const mailchimpPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, MAILCHIMP_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: MAILCHIMP_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, MAILCHIMP_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Mailchimp connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-      };
     },
   });
 
   const intercomPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, INTERCOM_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: INTERCOM_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, INTERCOM_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Intercom connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-        apiKeyLast4: string | null;
-      };
     },
   });
 
   const sanityPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, SANITY_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: SANITY_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, SANITY_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Sanity connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-        apiKeyLast4: string | null;
-      };
     },
   });
 
   const googleDrivePipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, GOOGLE_DRIVE_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: GOOGLE_DRIVE_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Google Drive connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-      };
     },
   });
 
   const ahrefsPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, AHREFS_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: AHREFS_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, AHREFS_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load Ahrefs connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-        apiKeyLast4: string | null;
-      };
     },
   });
 
   const gitlabPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, GITLAB_PIPES_SLUG],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider: GITLAB_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, GITLAB_PIPES_SLUG);
+        return pipe;
+      } catch {
         throw new Error("Failed to load GitLab connection");
       }
-      const body = await response.json();
-      return body.pipe as {
-        connected: boolean;
-        needsReauthorization: boolean;
-        apiKeyLast4: string | null;
-      };
     },
   });
 
