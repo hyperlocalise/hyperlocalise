@@ -27,10 +27,6 @@ export const memoryEntryIdParamsSchema = memoryIdParamsSchema.extend({
   entryId: z.string().trim().min(1).max(128),
 });
 
-export const memoryImportAttemptParamsSchema = memoryIdParamsSchema.extend({
-  attemptId: z.string().uuid(),
-});
-
 export const memoryProjectParamsSchema = memoryIdParamsSchema.extend({
   projectId: projectIdSchema,
 });
@@ -141,23 +137,6 @@ export const promoteMemoryFromProjectBodySchema = z.object({
   sourceLocale: z.string().trim().min(1).max(50),
   targetLocale: z.string().trim().max(50).optional(),
   sourcePath: z.string().trim().min(1).max(2048).optional(),
-});
-
-export const bulkReviewMemoryEntriesBodySchema = z.object({
-  entries: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        version: z.number().int().min(1),
-      }),
-    )
-    .min(1)
-    .max(100),
-  reviewStatus: z.enum(["approved", "rejected"]),
-});
-
-export const bulkDeleteMemoryEntriesBodySchema = z.object({
-  entryIds: z.array(z.string().uuid()).min(1).max(100),
 });
 
 export const memoryEntryReviewSummarySchema = z.object({
@@ -435,7 +414,6 @@ export const memoryImportAttemptResponseSchema = z.object({
 
 export type MemoryIdParams = z.infer<typeof memoryIdParamsSchema>;
 export type MemoryEntryIdParams = z.infer<typeof memoryEntryIdParamsSchema>;
-export type MemoryImportAttemptParams = z.infer<typeof memoryImportAttemptParamsSchema>;
 export type MemoryProjectParams = z.infer<typeof memoryProjectParamsSchema>;
 export type ListMemoryQuery = z.infer<typeof listMemoryQuerySchema>;
 export type ListMemoryEntriesQuery = z.infer<typeof listMemoryEntriesQuerySchema>;
@@ -444,8 +422,6 @@ export type UpdateMemoryBody = z.infer<typeof updateMemoryBodySchema>;
 export type CreateMemoryEntryBody = z.infer<typeof createMemoryEntryBodySchema>;
 export type UpdateMemoryEntryBody = z.infer<typeof updateMemoryEntryBodySchema>;
 export type PromoteMemoryFromProjectBody = z.infer<typeof promoteMemoryFromProjectBodySchema>;
-export type BulkReviewMemoryEntriesBody = z.infer<typeof bulkReviewMemoryEntriesBodySchema>;
-export type BulkDeleteMemoryEntriesBody = z.infer<typeof bulkDeleteMemoryEntriesBodySchema>;
 export type MemoryEntryReviewSummary = z.infer<typeof memoryEntryReviewSummarySchema>;
 export type MemoryEntryReviewSummaryResponse = z.infer<
   typeof memoryEntryReviewSummaryResponseSchema

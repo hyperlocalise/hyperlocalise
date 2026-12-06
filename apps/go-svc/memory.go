@@ -141,6 +141,9 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/tms/translation-memories", bindActor(api, (*memoryAPI).listTMSMemoriesHandler))
 	route("POST "+m+"/{memoryId}/entries/import", owned((*memoryAPI).importMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/promote-from-project", owned((*memoryAPI).promoteMemoryFromProjectHandler))
+	route("GET "+m+"/{memoryId}/entries/review-summary", owned((*memoryAPI).memoryEntryReviewSummaryHandler))
+	route("POST "+m+"/{memoryId}/entries/bulk-review", owned((*memoryAPI).bulkReviewMemoryEntriesHandler))
+	route("POST "+m+"/{memoryId}/entries/bulk-delete", owned((*memoryAPI).bulkDeleteMemoryEntriesHandler))
 	route("GET "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).getMemoryEntryHandler))
 	route("PATCH "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).patchMemoryEntryHandler))
 	route("DELETE "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).deleteMemoryEntryHandler))
@@ -315,30 +318,45 @@ func scanMemory(row pgx.Row, actor memoryActor) (memoryRecord, error) {
 	m.LastSyncErrorAt = formatMemoryTimePtr(lastSyncErr)
 	m.CreatedAt = formatMemoryTime(created)
 	m.UpdatedAt = formatMemoryTime(updated)
-	if m.Source == "native" {
-		m.ResourceKind = "native"
-		m.Capabilities = nativeMemoryCapabilities(actor, m.Status)
-	} else if m.CapabilityMode != nil && *m.CapabilityMode == "reference_only" {
-		m.ResourceKind = "reference_only"
-		m.Capabilities = nativeMemoryCapabilities(actor, m.Status)
-		for key := range m.Capabilities {
+	m.ResourceKind = memoryResourceKind(m)
+	m.Capabilities = memoryCapabilitiesFor(actor, m)
+	return m, nil
+}
+
+// memoryResourceKind classifies a memory as native, reference-only or synced.
+func memoryResourceKind(m memoryRecord) string {
+	switch {
+	case m.Source == "native":
+		return "native"
+	case m.CapabilityMode != nil && *m.CapabilityMode == "reference_only":
+		return "reference_only"
+	default:
+		return "synced"
+	}
+}
+
+// memoryCapabilitiesFor resolves what the actor may do with the memory.
+// External memories are read-only; reference-only memories cannot be searched either.
+func memoryCapabilitiesFor(actor memoryActor, m memoryRecord) memoryCapabilities {
+	capabilities := nativeMemoryCapabilities(actor, m.Status)
+	switch memoryResourceKind(m) {
+	case "reference_only":
+		for key := range capabilities {
 			if key == "read" || key == "export" {
 				continue
 			}
 			if key == "search" {
-				m.Capabilities[key] = decision(false, "unsupported")
+				capabilities[key] = decision(false, "unsupported")
 				continue
 			}
-			m.Capabilities[key] = decision(false, "read_only")
+			capabilities[key] = decision(false, "read_only")
 		}
-	} else {
-		m.ResourceKind = "synced"
-		m.Capabilities = nativeMemoryCapabilities(actor, m.Status)
+	case "synced":
 		for _, key := range []string{"edit", "review", "import", "bulk_mutation", "archive", "restore", "delete"} {
-			m.Capabilities[key] = decision(false, "read_only")
+			capabilities[key] = decision(false, "read_only")
 		}
 	}
-	return m, nil
+	return capabilities
 }
 
 func memoryAccessPredicate(alias string, org, user, manager int) string {

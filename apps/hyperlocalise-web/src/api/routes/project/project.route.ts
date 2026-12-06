@@ -35,7 +35,6 @@ import {
   notFoundResponse,
   serviceUnavailableResponse,
 } from "@/api/response.schema";
-import { createProjectKnowledgeMemoryRoutes } from "@/api/routes/knowledge-memory/project-knowledge-memory.route";
 import { createOtaDistributionRoutes } from "@/api/routes/ota-distribution/ota-distribution.route";
 import { createProjectQaReportScanRoutes } from "@/api/routes/project/qa-report-scan.route";
 import { createProjectContentSyncRoutes } from "@/api/routes/project/project-content-sync.route";
@@ -1343,7 +1342,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
     })
     .route("/:projectId/jobs", createJobRoutes({ jobQueue }))
     .route("/:projectId/issue-sheet", createIssueSheetRoutes())
-    .route("/:projectId/knowledge-memory", createProjectKnowledgeMemoryRoutes())
     .route("/:projectId/qa-reports", createProjectQaReportScanRoutes({ translationQaScanQueue }))
     .route(
       "/:projectId/content-sync",

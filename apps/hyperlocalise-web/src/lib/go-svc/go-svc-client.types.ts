@@ -347,6 +347,12 @@ export type MemoryEntryPage = {
   pagination: { limit: number; returned: number; hasMore: boolean };
 };
 
+export type MemoryEntryReviewSummary = {
+  pending: number;
+  rejected: number;
+  sameAsSource: number;
+};
+
 export type MemoryProject = {
   projectId: string;
   projectName: string;

@@ -27,7 +27,6 @@ describe("createApiClient", () => {
     expect("mentions" in org).toBe(false);
     expect(typeof org.conversations.$post).toBe("function");
     expect(typeof org.glossaries.$post).toBe("function");
-    expect(typeof org["knowledge-memory"].$get).toBe("function");
     expect(typeof org["translation-memories"][":memoryId"].$get).toBe("function");
     expect(typeof org.projects.$get).toBe("function");
     expect("$get" in org.jobs).toBe(false);
