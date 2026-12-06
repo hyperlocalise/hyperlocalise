@@ -214,7 +214,7 @@ func (api *qaReportAPI) segmentQaHistory(ctx context.Context, actor qaReportActo
 	}
 	revisions := []qaSegmentHistoryRevision{}
 	if translationID != nil {
-		revisions, err = api.segmentHistoryRevisions(ctx, actor.organizationID, *translationID, query, runs, nextCursor != nil)
+		revisions, err = api.segmentHistoryRevisions(ctx, actor.organizationID, *translationID, query, nextCursor)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -357,19 +357,20 @@ func (api *qaReportAPI) attachSegmentHistoryFindings(ctx context.Context, organi
 }
 
 // segmentHistoryRevisions returns the revisions written during the page's runs, plus the one
-// current when its oldest run started. On the last page it returns the older ones too, so the
+// current when its oldest run was created. On the last page it returns the older ones too, so the
 // first versions show even before any scan.
-func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizationID, translationID string, query qaSegmentHistoryQuery, runs []qaSegmentHistoryRun, hasMore bool) ([]qaSegmentHistoryRevision, error) {
+//
+// A page's lower bound is the next page's cursor, its oldest run's created_at, which is also the
+// next page's upper bound. A bound at the run's started_at instead would lose the revisions written
+// while that run waited to start: newer than the next page's cursor, older than this page's bound.
+func (api *qaReportAPI) segmentHistoryRevisions(ctx context.Context, organizationID, translationID string, query qaSegmentHistoryQuery, nextCursor *qaSegmentHistoryCursor) ([]qaSegmentHistoryRevision, error) {
 	var upper *time.Time
 	if query.cursor != nil {
 		upper = &query.cursor.CreatedAt
 	}
 	var lower *time.Time
-	if hasMore && len(runs) > 0 {
-		oldest, err := time.Parse(time.RFC3339Nano, runs[len(runs)-1].StartedAt)
-		if err == nil {
-			lower = &oldest
-		}
+	if nextCursor != nil {
+		lower = &nextCursor.CreatedAt
 	}
 	rows, err := api.pool.Query(ctx, `
         (select r.id::text, r.text, r.status::text, r.provenance::text, r.origin::text, r.actor_kind,

@@ -184,3 +184,65 @@ func TestQaSegmentHistoryPostgres(t *testing.T) {
 		scope.OrgPath("/projects/"+scope.ProjectID+"/qa-reports/segments/nope/history?locale=fr"), "")
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 }
+
+// A scan that waited to start must not hide the revisions written while it waited: they belong to
+// its page, whose lower bound is the cursor the next page starts from.
+func TestQaSegmentHistoryRevisionsWhileScanWaited(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "admin")
+	ctx := t.Context()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := scope.Pool.Exec(ctx, sql, args...)
+		require.NoError(t, err)
+	}
+	file := mustEditorCatSourceFile(t, scope, "en.json")
+	key := mustEditorCatKey(t, scope, file, "greeting", "Hello")
+	exec(`update project_translation_keys set created_at = now() - interval '10 days' where id = $1`, key)
+
+	var translationID string
+	require.NoError(t, scope.Pool.QueryRow(ctx, `
+        insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin)
+        values ($1, $2, $3, 'fr', 'v3', 'draft', 'manual', 'human') returning id`,
+		scope.OrganizationID, scope.ProjectID, key).Scan(&translationID))
+	revision := func(text, ago string) {
+		exec(`insert into project_translation_revisions (organization_id, project_id, translation_id, translation_key_id, target_locale,
+                text, status, provenance, origin, actor_kind, actor_user_id, created_at)
+            values ($1, $2, $3, $4, 'fr', $5, 'draft', 'manual', 'human', 'user', $6, now() - $7::interval)`,
+			scope.OrganizationID, scope.ProjectID, translationID, key, text, scope.UserID, ago)
+	}
+	run := func(createdAgo, startedAgo string) {
+		exec(`insert into translation_qa_runs (organization_id, project_id, trigger, source, status, summary,
+                started_at, completed_at, created_at)
+            values ($1, $2, 'manual', 'manual', 'succeeded', '{"byCheckType":{},"bySeverity":{},"byLocale":{}}'::jsonb,
+                now() - $4::interval, now() - $4::interval, now() - $3::interval)`,
+			scope.OrganizationID, scope.ProjectID, createdAgo, startedAgo)
+	}
+	revision("v1", "9 days")
+	run("8 days", "8 days")
+	// Scan B is created at -5h but only starts at -1h; v2 and v3 are saved while it waits.
+	run("5 hours", "1 hour")
+	revision("v2", "4 hours")
+	revision("v3", "3 hours")
+
+	get := func(query string) qaSegmentHistoryBody {
+		t.Helper()
+		rec := qaReportRequest(api, scope, http.MethodGet,
+			scope.OrgPath("/projects/"+scope.ProjectID+"/qa-reports/segments/"+key+"/history?"+query), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body qaSegmentHistoryBody
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body
+	}
+	seen := map[string]bool{}
+	body := get("locale=fr&limit=1")
+	for {
+		for _, r := range body.History.Revisions {
+			seen[r.Text] = true
+		}
+		if body.History.NextCursor == nil {
+			break
+		}
+		body = get("locale=fr&limit=1&cursor=" + *body.History.NextCursor)
+	}
+	require.Equal(t, map[string]bool{"v1": true, "v2": true, "v3": true}, seen)
+}
