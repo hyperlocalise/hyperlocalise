@@ -276,6 +276,47 @@ describe("runScopedMachineTranslateAction", () => {
     });
   });
 
+  it("on a retry, makes jobs only for the strings earlier jobs do not hold, whatever their order", async () => {
+    const { project, base, keys, home, checkout, triggerOf } = await setUp();
+    const scope: VisualWorkScope = { ...TRIGGER_FILES, strings: { state: "untranslated" } };
+    const input = {
+      ...base,
+      scope,
+      useTranslationMemory: true,
+      idempotencyKey: "run-4/translate/0",
+    };
+
+    // The first attempt sees home.json alone and makes job 0 for its strings.
+    const first = outputOf(
+      await runScopedMachineTranslateAction({ ...input, trigger: triggerOf(home) }),
+    );
+    expect(await jobKeyIds(first.jobId)).toEqual([keys.homeTitle, keys.homeBody].toSorted());
+
+    // Before the retry job 0 translated a string, and checkout.json joined the scope. Matched
+    // by position the new plan's job 0 would be taken as made, and checkout.json left out.
+    for (const locale of ["fr-FR", "de-DE"]) {
+      await insertWorkTranslation(project, keys.homeTitle, locale, "draft");
+    }
+    const retried = outputOf(
+      await runScopedMachineTranslateAction({ ...input, trigger: triggerOf(home, checkout) }),
+    );
+    const jobs = await jobsOfProject(project.id);
+    expect(jobs).toHaveLength(2);
+    expect(retried.jobIds).toEqual([first.jobId, jobs[1]!.id]);
+    expect(await jobKeyIds(jobs[1]!.id)).toEqual([keys.checkoutPay]);
+    expect(jobs[1]!.inputPayload).toMatchObject({
+      metadata: { workflowStepKey: "run-4/translate/0::all::1" },
+    });
+    expect(retried.status).toBe("queued");
+
+    // Every string of the scope is in a job now: another retry makes none.
+    const again = outputOf(
+      await runScopedMachineTranslateAction({ ...input, trigger: triggerOf(home, checkout) }),
+    );
+    expect(again.jobIds).toEqual(retried.jobIds);
+    expect(await jobsOfProject(project.id)).toHaveLength(2);
+  });
+
   it("fails when a job of an earlier attempt failed", async () => {
     const { base } = await setUp();
     const input = { ...base, useTranslationMemory: true, idempotencyKey: "run-3/translate/0" };
@@ -432,6 +473,44 @@ describe("runScopedCreateTaskAction", () => {
     });
     expect(await jobKeyIds(output.jobId)).toEqual([keys.homeTitle]);
     expect(output.assigned).toBe(false);
+  });
+
+  it("on a retry, gives a task only the strings the unit's earlier tasks do not hold", async () => {
+    const { project, base, keys, home, checkout, triggerOf } = await setUp();
+    const input = {
+      ...base,
+      scope: { ...TRIGGER_FILES, strings: { state: "untranslated" } } satisfies VisualWorkScope,
+      step: "proofread" as const,
+      split: "language" as const,
+      assigneeWorkosUserId: "",
+      title: "",
+      idempotencyKey: "run-13/assign/0",
+    };
+
+    const first = outputOf(await runScopedCreateTaskAction({ ...input, trigger: triggerOf(home) }));
+    expect(first.tasks.map((task: { language: string }) => task.language)).toEqual([
+      "fr-FR",
+      "de-DE",
+    ]);
+
+    // French translated a string of home.json meanwhile, and checkout.json joined the scope.
+    await insertWorkTranslation(project, keys.homeTitle, "fr-FR", "draft");
+    const retried = outputOf(
+      await runScopedCreateTaskAction({ ...input, trigger: triggerOf(home, checkout) }),
+    );
+    expect(await jobsOfProject(project.id)).toHaveLength(4);
+    for (const [index, task] of (retried.tasks as Array<{ jobIds: string[] }>).entries()) {
+      // The task of the first attempt stays first; the new one holds checkout.json alone.
+      expect(task.jobIds[0]).toBe(first.tasks[index].jobId);
+      expect(task.jobIds).toHaveLength(2);
+      expect(await jobKeyIds(task.jobIds[1]!)).toEqual([keys.checkoutPay]);
+    }
+
+    const again = outputOf(
+      await runScopedCreateTaskAction({ ...input, trigger: triggerOf(home, checkout) }),
+    );
+    expect(again.tasks).toEqual(retried.tasks);
+    expect(await jobsOfProject(project.id)).toHaveLength(4);
   });
 
   it("makes a named owner who cannot work in the project a task per file", async () => {

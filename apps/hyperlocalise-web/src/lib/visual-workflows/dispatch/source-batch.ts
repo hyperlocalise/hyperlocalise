@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import {
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
@@ -323,7 +323,10 @@ export async function dispatchVisualWorkflowsForSourceBatch(input: {
   return results;
 }
 
-/** Some workflows of a batch could not be started; the batch stays waiting for the sweep. */
+/**
+ * Some workflows of a batch could not be started; the claim stays waiting for the sweep, which
+ * retakes it once its lease runs out (`sweepSourceUploadBatches`).
+ */
 export class SourceBatchDispatchIncompleteError extends Error {
   constructor(readonly failedWorkflows: number) {
     super("source_batch_dispatch_incomplete");
@@ -456,7 +459,8 @@ export type SourceUploadBatchSweepResult = { batches: number; runs: number; fail
  * Starts the runs of batches nothing else will: uploads that carry a caller's id (there is no
  * signal that such an upload is over, so it is taken as over once it has been quiet for a
  * minute), and syncs that died before they could start theirs. A batch waits while any of its
- * versions is still being read.
+ * versions is still being read. It also retakes the claims of single uploads and late retries
+ * whose runs did not all start, once their lease has run out.
  */
 export async function sweepSourceUploadBatches(input?: {
   now?: Date;
@@ -517,12 +521,15 @@ export async function sweepSourceUploadBatches(input?: {
     .limit(input?.limit ?? SWEEP_BATCH_LIMIT);
 
   const result: SourceUploadBatchSweepResult = { batches: 0, runs: 0, failed: 0 };
-  for (const batch of batches) {
+  const dispatchOne = async (batch: {
+    organizationId: string;
+    projectId: string;
+    batchId: string;
+    onlyVersionId?: string;
+  }) => {
     try {
       const runs = await dispatchVisualWorkflowsForSourceBatch({
-        organizationId: batch.organizationId,
-        projectId: batch.projectId,
-        batchId: batch.batchId,
+        ...batch,
         queue: input?.queue,
         now,
       });
@@ -535,6 +542,45 @@ export async function sweepSourceUploadBatches(input?: {
         "source upload batch sweep could not start a batch",
       );
     }
+  };
+  for (const batch of batches) {
+    await dispatchOne(batch);
+  }
+
+  // Claims the batches above never read: a version stored on its own (its batch is itself, with
+  // no `workflow_run_id`), and a late retry of one file of a batch older than the lookback. Such
+  // a claim is taken by the ingest step; if some of its runs did not start, nothing else comes
+  // back to it once its lease runs out. Each is retried alone, under its claim's keys.
+  const stranded = await db
+    .select({
+      organizationId: versions.organizationId,
+      projectId: versions.projectId,
+      versionId: sql<string>`(array_agg(${versions.id} order by ${versions.createdAt}))[1]`,
+      workflowRunId: sql<
+        string | null
+      >`(array_agg(${versions.workflowRunId} order by ${versions.createdAt}))[1]`,
+    })
+    .from(versions)
+    .where(
+      and(
+        isNull(versions.automationBatchDispatchedAt),
+        isNotNull(versions.automationBatchClaimId),
+        lt(versions.automationBatchClaimedAt, leaseExpiredBefore),
+        inArray(versions.ingestState, ["ingested", "skipped"]),
+        or(isNull(versions.workflowRunId), lte(versions.createdAt, lookbackAfter)),
+        input?.organizationId ? eq(versions.organizationId, input.organizationId) : undefined,
+      ),
+    )
+    .groupBy(versions.organizationId, versions.projectId, versions.automationBatchClaimId)
+    .orderBy(sql`min(${versions.automationBatchClaimedAt})`)
+    .limit(input?.limit ?? SWEEP_BATCH_LIMIT);
+  for (const claim of stranded) {
+    await dispatchOne({
+      organizationId: claim.organizationId,
+      projectId: claim.projectId,
+      batchId: claim.workflowRunId ?? claim.versionId,
+      onlyVersionId: claim.versionId,
+    });
   }
   return result;
 }

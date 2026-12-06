@@ -19,7 +19,7 @@ import { db, schema } from "@/lib/database/client";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
 import type { VisualWorkScope } from "../schema/types";
-import { planWorkUnits } from "./work-plan";
+import { planWorkUnits, uncoveredUnitParts } from "./work-plan";
 import { resolveWorkScope, type ResolvedWork } from "./work-scope";
 import {
   insertWorkFile,
@@ -530,5 +530,47 @@ describe("planWorkUnits", () => {
     expect(
       chosen[0]!.parts.map((part) => (part.kind === "strings" ? part.stringIds?.length : 0)),
     ).toEqual([5000, 5000, 2000]);
+  });
+
+  it("plans a retry from what earlier jobs do not cover, not from positions", () => {
+    const file = (index: number) => ({
+      sourceFileId: `file_${index}`,
+      repositorySourceFileId: `repo_${index}`,
+      path: `f/${index}.json`,
+      name: `${index}.json`,
+    });
+    const work = (ids: string[]) => ({
+      projectId: "p",
+      branch: "main",
+      sourceLocale: "en",
+      files: [file(1)],
+      languages: ["fr-FR"],
+      counts: { files: 1, languages: 1, strings: ids.length, words: 0 },
+      stringIds: ids,
+      byFile: { repo_1: { strings: ids.length, words: 0, stringIds: ids } },
+    });
+    const ids = Array.from({ length: 12_000 }, (_, index) => `s${index}`);
+    const [first] = planWorkUnits(work(ids), "all");
+    // The first attempt made jobs 0 and 1; job 0 then translated 3,000 of its strings.
+    const covered = first!.parts
+      .slice(0, 2)
+      .flatMap((part) => (part.kind === "strings" ? (part.stringIds ?? []) : []));
+    const left = ids.slice(3_000);
+    const retry = work(left);
+    const [unit] = planWorkUnits(retry, "all");
+    // By position both new parts match an earlier job, and the last 2,000 strings get none.
+    expect(unit!.parts).toHaveLength(2);
+
+    const parts = uncoveredUnitParts(retry, unit!, {
+      fileIds: new Set(),
+      stringIds: new Set(covered),
+    });
+    expect(parts).toHaveLength(1);
+    expect(parts[0]!.kind === "strings" ? parts[0]!.stringIds : null).toEqual(ids.slice(10_000));
+
+    // A whole file an earlier job covers is left out.
+    expect(
+      uncoveredUnitParts(retry, unit!, { fileIds: new Set(["repo_1"]), stringIds: new Set() }),
+    ).toEqual([]);
   });
 });

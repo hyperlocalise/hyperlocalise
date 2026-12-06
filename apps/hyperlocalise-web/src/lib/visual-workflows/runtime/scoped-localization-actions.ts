@@ -38,7 +38,13 @@ import {
   runQaChecksAction,
   workflowIdList,
 } from "./localization-actions";
-import { planWorkUnits, type WorkUnit, type WorkUnitPart } from "./work-plan";
+import {
+  planWorkUnits,
+  uncoveredUnitParts,
+  type WorkCoverage,
+  type WorkUnit,
+  type WorkUnitPart,
+} from "./work-plan";
 import {
   resolveWorkScope,
   resolveWorkStrings,
@@ -179,6 +185,8 @@ type EarlierJob = {
   languages: string[];
   /** The project files (`repository_source_files`) the job covers; empty when not known. */
   fileIds: ReadonlySet<string>;
+  /** A job on chosen strings: it covers its strings, not every string of `fileIds`. */
+  onChosenStrings: boolean;
   ownerWorkosUserId: string | null;
 };
 
@@ -275,6 +283,7 @@ async function loadEarlierJobs(organizationId: string, jobIds: string[]): Promis
           ? payload.targetLocales.filter((locale): locale is string => typeof locale === "string")
           : [],
         fileIds: filesOf.get(id) ?? new Set<string>(),
+        onChosenStrings: row.detailType === "keys",
         ownerWorkosUserId: row.ownerWorkosUserId ?? null,
       },
     ];
@@ -379,6 +388,111 @@ function tooMuchWork(jobCount: number): VisualWorkflowNodeExecutionResult {
   );
 }
 
+/** The jobs earlier attempts made, as `loadEarlierJobs` reads them, and the strings of each. */
+type StepJobCoverage = Map<string, { job: EarlierJob; stringIds: ReadonlySet<string> }>;
+
+/**
+ * What the jobs of earlier attempts cover, for planning a retry: the files and languages of
+ * each, and the strings of each job on chosen strings when the step works on chosen strings.
+ */
+async function loadStepJobCoverage(
+  organizationId: string,
+  existing: ReadonlyMap<string, StepJob>,
+  work: ResolvedWork,
+): Promise<StepJobCoverage> {
+  const coverage: StepJobCoverage = new Map();
+  if (existing.size === 0) return coverage;
+  const jobs = await loadEarlierJobs(
+    organizationId,
+    [...existing.values()].map((job) => job.id),
+  );
+  const keyJobIds = jobs.filter((job) => job.onChosenStrings).map((job) => job.id);
+  const stringsOf = new Map<string, Set<string>>();
+  // On whole files a job on chosen strings was made from whole files: its files are covered.
+  if (work.stringIds !== null && keyJobIds.length > 0) {
+    const rows = await db
+      .select({
+        jobId: schema.translationJobKeys.jobId,
+        stringId: schema.translationJobKeys.translationKeyId,
+      })
+      .from(schema.translationJobKeys)
+      .where(inArray(schema.translationJobKeys.jobId, keyJobIds));
+    for (const row of rows) {
+      const strings = stringsOf.get(row.jobId) ?? new Set<string>();
+      strings.add(row.stringId);
+      stringsOf.set(row.jobId, strings);
+    }
+  }
+  for (const job of jobs) {
+    coverage.set(job.id, { job, stringIds: stringsOf.get(job.id) ?? new Set<string>() });
+  }
+  return coverage;
+}
+
+/** The highest job number among a unit's part keys (`<unit>::<n>` or `<unit>::<n>/<file>`). */
+function lastPartIndex(unitKey: string, partKeys: readonly string[]): number {
+  const prefix = `${unitKey}::`;
+  let last = -1;
+  for (const key of partKeys) {
+    const match = /^(\d+)(?:\/|$)/.exec(key.slice(prefix.length));
+    if (key.startsWith(prefix) && match) last = Math.max(last, Number(match[1]));
+  }
+  return last;
+}
+
+type UnitRetryPlan = {
+  /** The unit's jobs from earlier attempts, by part key, in the order they were made. */
+  earlier: Array<[string, StepJob]>;
+  /** The parts still to make: the work the earlier jobs do not cover. */
+  parts: WorkUnitPart[];
+  /** The job number of the first new part, after every number an earlier attempt used. */
+  firstIndex: number;
+};
+
+/**
+ * A unit's plan on this attempt. The jobs earlier attempts made are kept, and only the work they
+ * do not cover is planned again. Parts are not matched by position: the scope can change between
+ * attempts ("untranslated" strings get translated, new files arrive), which shifts positions.
+ */
+function planUnitRetry(
+  work: ResolvedWork,
+  unit: WorkUnit,
+  existing: ReadonlyMap<string, StepJob>,
+  coverage: StepJobCoverage,
+): UnitRetryPlan {
+  const prefix = `${unit.key}::`;
+  const earlier = [...existing].filter(([partKey]) => partKey.startsWith(prefix));
+  if (earlier.length === 0) return { earlier, parts: unit.parts, firstIndex: 0 };
+  const fileIds = new Set<string>();
+  const stringIds = new Set<string>();
+  for (const [, stepJob] of earlier) {
+    const covered = coverage.get(stepJob.id);
+    if (!covered) continue;
+    const { job } = covered;
+    // A job covers the unit's strings only in every language of the unit.
+    if (
+      job.languages.length > 0 &&
+      !unit.languages.every((locale) => job.languages.includes(locale))
+    )
+      continue;
+    if (job.onChosenStrings && work.stringIds !== null) {
+      for (const id of covered.stringIds) stringIds.add(id);
+    } else {
+      for (const id of job.fileIds) fileIds.add(id);
+    }
+  }
+  const covered: WorkCoverage = { fileIds, stringIds };
+  return {
+    earlier,
+    parts: uncoveredUnitParts(work, unit, covered),
+    firstIndex:
+      lastPartIndex(
+        unit.key,
+        earlier.map(([partKey]) => partKey),
+      ) + 1,
+  };
+}
+
 function jobStepKey(input: { idempotencyKey?: string }, partKey: string): string | undefined {
   return input.idempotencyKey ? `${input.idempotencyKey}::${partKey}` : undefined;
 }
@@ -437,10 +551,23 @@ export async function runScopedMachineTranslateAction(
 
   // AI translation is always one unit: every file and language of the scope.
   const [unit] = planWorkUnits(work, "all");
-  if (unit && unit.parts.length > MAX_WORK_STEP_JOBS) return tooMuchWork(unit.parts.length);
+  const coverage = await loadStepJobCoverage(input.organizationId, existing, work);
+  const plan = unit ? planUnitRetry(work, unit, existing, coverage) : null;
   const jobs: Array<{ jobId: string; languages: string[]; fileCount: number }> = [];
   const used = new Set<string>();
-  if (unit) {
+  if (unit && plan) {
+    const plannedJobs = plan.earlier.length + plan.parts.length;
+    if (plannedJobs > MAX_WORK_STEP_JOBS) return tooMuchWork(plannedJobs);
+    for (const [partKey, job] of plan.earlier) {
+      used.add(partKey);
+      jobs.push({
+        jobId: job.id,
+        languages: unit.languages,
+        fileCount: coverage.get(job.id)?.job.fileIds.size ?? 0,
+      });
+    }
+  }
+  if (unit && plan && plan.parts.length > 0) {
     const [{ enqueueFileTranslationJob }, { createKeyJob }, { createTranslationJobEventQueue }] =
       await Promise.all([
         import("@/lib/projects/jobs/enqueue-file-translation-job"),
@@ -448,15 +575,10 @@ export async function runScopedMachineTranslateAction(
         import("@/lib/workflow/queues"),
       ]);
     const jobQueue = createTranslationJobEventQueue();
-    for (const [index, part] of unit.parts.entries()) {
-      const partKey = `${unit.key}::${index}`;
+    for (const [index, part] of plan.parts.entries()) {
+      const partKey = `${unit.key}::${plan.firstIndex + index}`;
       const fileCount = part.kind === "file" ? 1 : part.files.length;
       used.add(partKey);
-      const found = existing.get(partKey);
-      if (found) {
-        jobs.push({ jobId: found.id, languages: unit.languages, fileCount });
-        continue;
-      }
       const stepKey = jobStepKey(input, partKey);
       const metadata: Record<string, string> = {
         ...(stepKey ? { workflowStepKey: stepKey } : {}),
@@ -677,8 +799,20 @@ export async function runScopedCreateTaskAction(
     return failure("after_job_not_found", "The task this one comes after was not found.");
   }
   const excluded = workflowIdList(input.excludeAssigneeIds);
-  const plans = units.map((unit) => ({ unit, parts: partsAfterEarlier(unit, earlier, work) }));
-  const plannedJobs = plans.reduce((total, plan) => total + plan.parts.length, 0);
+  const coverage = await loadStepJobCoverage(input.organizationId, existing, work);
+  const plans = units.map((unit) => {
+    const retry = planUnitRetry(work, unit, existing, coverage);
+    return {
+      unit,
+      before: retry.earlier,
+      firstIndex: retry.firstIndex,
+      parts: partsAfterEarlier({ ...unit, parts: retry.parts }, earlier, work),
+    };
+  });
+  const plannedJobs = plans.reduce(
+    (total, plan) => total + plan.before.length + plan.parts.length,
+    0,
+  );
   if (plannedJobs > MAX_WORK_STEP_JOBS) return tooMuchWork(plannedJobs);
 
   const [{ createWorkflowTaskJob }, { createKeyJob }, { createTranslationJobEventQueue }] =
@@ -705,7 +839,7 @@ export async function runScopedCreateTaskAction(
     : false;
   const used = new Set<string>();
   const tasks: Array<{ unit: WorkUnit; made: MadeTask[] }> = [];
-  for (const { unit, parts } of plans) {
+  for (const { unit, before, firstIndex, parts } of plans) {
     // The person for this unit: the named one, or the one its rule picks for its languages.
     let assigneeWorkosUserId = mode === "direct" ? input.assigneeWorkosUserId.trim() : "";
     // A retry keeps the person an earlier attempt gave this unit, so one unit has one owner.
@@ -749,18 +883,17 @@ export async function runScopedCreateTaskAction(
       assigneeWorkosUserId = typeof pickedId === "string" ? pickedId : "";
     }
 
-    const made: MadeTask[] = [];
+    // The unit's tasks from earlier attempts stay its tasks; only what they leave is made now.
+    const made: MadeTask[] = before.map(([partKey, job]) => {
+      used.add(partKey);
+      return { jobId: job.id, ownerUserId: job.ownerUserId, dueAt: job.dueAt };
+    });
     const fileTask = async (
       file: ResolvedWorkFile,
       partKey: string,
       after: EarlierJob | undefined,
     ): Promise<VisualWorkflowNodeExecutionResult | null> => {
       used.add(partKey);
-      const found = existing.get(partKey);
-      if (found) {
-        made.push({ jobId: found.id, ownerUserId: found.ownerUserId, dueAt: found.dueAt });
-        return null;
-      }
       const stepKey = jobStepKey(input, partKey);
       const result = await createWorkflowTaskJob({
         organizationId: input.organizationId,
@@ -795,7 +928,7 @@ export async function runScopedCreateTaskAction(
     };
 
     for (const [index, { part, after }] of parts.entries()) {
-      const partKey = `${unit.key}::${index}`;
+      const partKey = `${unit.key}::${firstIndex + index}`;
       if (part.kind === "file") {
         const failed = await fileTask(part.file, partKey, after);
         if (failed) return failed;
@@ -804,16 +937,10 @@ export async function runScopedCreateTaskAction(
       // One task on chosen strings, across its files. Whoever does it works through the
       // project, which a vendor, or a person without access to the project, cannot
       // (`job-owner.ts`, `task-audience.ts`): such a task is made per file instead, as is one
-      // for people and teams with a vendor among them, and one an earlier attempt made per file.
-      let perFile =
-        vendorAudience || [...existing.keys()].some((key) => key.startsWith(`${partKey}/`));
+      // for people and teams with a vendor among them.
+      let perFile = vendorAudience;
       if (!perFile) {
         used.add(partKey);
-        const found = existing.get(partKey);
-        if (found) {
-          made.push({ jobId: found.id, ownerUserId: found.ownerUserId, dueAt: found.dueAt });
-          continue;
-        }
         const owner = assigneeWorkosUserId ? await personByWorkosId(assigneeWorkosUserId) : null;
         if (assigneeWorkosUserId && !owner) {
           return failure(

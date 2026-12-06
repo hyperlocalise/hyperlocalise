@@ -246,6 +246,13 @@ export const repositorySourceFileVersions = pgTable(
       .where(
         sql`${table.automationBatchDispatchedAt} is null and ${table.workflowRunId} is not null`,
       ),
+    // The sweep for claims whose runs did not all start, outside the batches above: versions
+    // stored on their own and late retries of old batches.
+    index("idx_repository_source_file_versions_batch_claim_waiting")
+      .on(table.automationBatchClaimedAt)
+      .where(
+        sql`${table.automationBatchDispatchedAt} is null and ${table.automationBatchClaimId} is not null`,
+      ),
     index("idx_repository_source_file_versions_api_key").on(table.uploadedByApiKeyId),
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,
