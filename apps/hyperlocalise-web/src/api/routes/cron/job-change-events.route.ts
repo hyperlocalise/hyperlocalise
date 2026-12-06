@@ -17,10 +17,14 @@ import { runJobChangeEventPump } from "@/lib/job-change-events/job-change-event-
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { fromThrowableAsync, isErr } from "@/lib/primitives/result/results";
 import { sweepPendingWorkflowMessages } from "@/lib/visual-workflows/pending-messages";
+import { sweepSourceUploadBatches } from "@/lib/visual-workflows/dispatch/source-batch";
 
 const logger = createLogger("cron-job-change-events");
 
-/** Every minute: fan job changes out to workflows and webhooks, and send due webhook retries. */
+/**
+ * Every minute: fan job changes out to workflows and webhooks, send due webhook retries, and
+ * start the workflow runs of uploads that have gone quiet.
+ */
 export function createJobChangeEventsCronRoutes() {
   return new Hono().get("/", async (c) => {
     const auth = verifyCronRequest(c.req.raw);
@@ -54,6 +58,11 @@ export function createJobChangeEventsCronRoutes() {
     }
     // --- Gathered workflow notifications (end) ---
 
+    // Rides on this tick because it is the per-minute one. A failure is logged and left for the
+    // next tick, so it never fails the pump.
+    await sweepSourceUploadBatches().catch((error: unknown) => {
+      logger.error({ err: error }, "source upload batch sweep failed");
+    });
     return c.json({ results }, 200);
   });
 }

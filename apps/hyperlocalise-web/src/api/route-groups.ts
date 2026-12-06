@@ -76,6 +76,7 @@ import { createAutomationAssistantRoutes } from "./routes/workspace-automation/a
 import { createWorkspaceAutomationRoutes } from "./routes/workspace-automation/workspace-automation.route";
 import { createVisualWorkflowRoutes } from "./routes/visual-workflow/visual-workflow.route";
 import { createVisualWorkflowSlackChannelsRoutes } from "./routes/visual-workflow-slack-channels/visual-workflow-slack-channels.route";
+import { createVisualWorkflowBatchRoutes } from "./routes/visual-workflow-batches/visual-workflow-batches.route";
 import { createExternalTmsProviderCredentialRoutes } from "./routes/external-tms-provider-credential/external-tms-provider-credential.route";
 import { createTmsProviderRoutes } from "./routes/tms-provider/tms-provider.route";
 import { createTmsAgentAutomationRoutes } from "./routes/tms-agent-automation/tms-agent-automation.route";
@@ -179,7 +180,8 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
       createWorkspaceAutomationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
     )
     .route("/visual-workflows", createVisualWorkflowRoutes())
-    .route("/visual-workflow-slack-channels", createVisualWorkflowSlackChannelsRoutes());
+    .route("/visual-workflow-slack-channels", createVisualWorkflowSlackChannelsRoutes())
+    .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes());
 }
 
 export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {
