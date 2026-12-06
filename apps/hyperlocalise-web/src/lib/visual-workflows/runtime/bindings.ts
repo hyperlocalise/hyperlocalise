@@ -61,6 +61,23 @@ export function resolveWorkflowBinding(
   if (value === undefined && !binding.optional) throw new Error("missing_workflow_input");
   return value;
 }
+/**
+ * Settings whose text is read back as JSON or written out as a file, so a list they reference
+ * keeps its JSON form instead of the ", " joined form a message prints.
+ */
+const JSON_READ_SETTINGS: ReadonlySet<string> = new Set([
+  "logic.json_parse:text",
+  "action.file_write:content",
+  "action.create_translation_job:contextOverrides",
+]);
+
+/**
+ * Settings that are themselves a list a step reads (`parseWorkflowList`), on any step. A list
+ * they reference stays written as it was before lists printed joined, so each entry is kept
+ * whole.
+ */
+const LIST_SETTINGS: ReadonlySet<string> = new Set(["targetLocales", "languageIds"]);
+
 export function resolveWorkflowNodeInputs(
   node: CanonicalVisualWorkflowNode,
   context: VisualWorkflowExecutionContext,
@@ -98,7 +115,13 @@ export function resolveWorkflowNodeInputs(
       // HTTP bodies are expanded in resolveUnboundHttpActionTemplates so JSON
       // string leaves are templated before stringify (avoids quote-breaking).
       else if (typeof value === "string" && field.name !== "body")
-        value = resolveVisualWorkflowTemplate(value, context);
+        value = resolveVisualWorkflowTemplate(
+          value,
+          context,
+          JSON_READ_SETTINGS.has(`${node.type}:${field.name}`) || LIST_SETTINGS.has(field.name)
+            ? { arrays: "json" }
+            : undefined,
+        );
     }
     if (
       (node.type === "action.create_translation_job" || node.type === "action.run_qa") &&

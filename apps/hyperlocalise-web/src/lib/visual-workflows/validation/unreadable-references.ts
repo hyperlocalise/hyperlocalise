@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { getWorkflowInputFields } from "../catalog/node-contracts";
+import { VISUAL_WORKFLOW_EACH_BLOCK_PATTERN } from "../runtime/expressions";
 import type {
   CanonicalVisualWorkflowNode,
   VisualWorkflowDefinition,
@@ -32,7 +33,8 @@ export type UnreadableWorkflowReference = {
  * Every `{{ }}` reference in a step's settings that starts with neither `trigger.` nor `nodes.`,
  * in the settings a run fills in. A run reads no other reference (`resolveExpressionPath` in
  * `runtime/expressions.ts`), so the step stops there: a Loop's current item is
- * `{{ nodes.<loop id>.item.<field> }}`, never `{{ item.<field> }}`.
+ * `{{ nodes.<loop id>.item.<field> }}`, never `{{ item.<field> }}`. The one exception is a list
+ * block, `{{#each <path>}} … {{/each}}`, whose inner text reads its current item as `{{ item }}`.
  *
  * Only the settings a run fills in are looked at, since `{{ }}` elsewhere is kept as written or
  * means something else, as a Text template's own placeholders do. Keep in step with
@@ -47,14 +49,28 @@ export function listUnreadableWorkflowReferences(
   const config = node.config as unknown as Record<string, unknown>;
   const fed = new Set([...Object.keys(node.inputs ?? {}), ...wired]);
   const found: UnreadableWorkflowReference[] = [];
+  const check = (field: string, reference: string, path: string) => {
+    if (path.startsWith("trigger.") || path.startsWith("nodes.")) return;
+    if (!found.some((entry) => entry.field === field && entry.reference === reference)) {
+      found.push({ field, reference });
+    }
+  };
   const scan = (field: string, text: unknown) => {
     if (typeof text !== "string") return;
-    for (const match of text.matchAll(TEMPLATE_PATTERN)) {
-      const path = (match[1] ?? "").trim();
-      if (path.startsWith("trigger.") || path.startsWith("nodes.")) continue;
-      if (!found.some((entry) => entry.field === field && entry.reference === match[0])) {
-        found.push({ field, reference: match[0] });
-      }
+    // Inside a list block `{{ item }}` and `{{ item.<field> }}` read the block's current item.
+    const outside = text.replace(
+      VISUAL_WORKFLOW_EACH_BLOCK_PATTERN,
+      (block: string, listPath: string, _limit: string | undefined, body: string) => {
+        check(field, block.slice(0, block.indexOf("}}") + 2), listPath.trim());
+        for (const match of body.matchAll(TEMPLATE_PATTERN)) {
+          const path = (match[1] ?? "").trim();
+          if (path !== "item" && !path.startsWith("item.")) check(field, match[0], path);
+        }
+        return "";
+      },
+    );
+    for (const match of outside.matchAll(TEMPLATE_PATTERN)) {
+      check(field, match[0], (match[1] ?? "").trim());
     }
   };
   const scanJson = (field: string, value: unknown) => {

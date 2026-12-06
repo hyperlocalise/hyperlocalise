@@ -102,7 +102,10 @@ export function resolveHttpRequestBody(input: {
     return JSON.stringify(input.resolved ? value : resolve(value));
   }
   if (typeof input.body !== "string") throw new Error("text_body_requires_string");
-  return input.resolved ? input.body : resolveVisualWorkflowTemplate(input.body, input.context);
+  // A text body is often JSON written by hand, so a list keeps its JSON form.
+  return input.resolved
+    ? input.body
+    : resolveVisualWorkflowTemplate(input.body, input.context, { arrays: "json" });
 }
 
 export function parseHttpResponseBody(bodyText: string, parseJsonBody: boolean): unknown {

@@ -47,7 +47,31 @@ function resolveExpressionPath(path: string, context: VisualWorkflowExecutionCon
   return undefined;
 }
 
-function stringifyResolvedValue(value: unknown): string {
+/**
+ * A list block: `{{#each <path> limit=N}} … {{/each}}`. The text between the tags is repeated for
+ * each item of the list, one per line. Blocks do not nest: a block ends at the first `{{/each}}`.
+ */
+export const VISUAL_WORKFLOW_EACH_BLOCK_PATTERN =
+  /\{\{\s*#each\s+([^\s}]+)(?:\s+limit\s*=\s*(\d+))?\s*\}\}([\s\S]*?)\{\{\s*\/each\s*\}\}/g;
+
+/** Items a list block prints when it names no `limit`. */
+export const EACH_BLOCK_DEFAULT_LIMIT = 10;
+/** The most items a list block prints, whatever `limit` it names. */
+export const EACH_BLOCK_MAX_LIMIT = 100;
+
+export type VisualWorkflowTemplateOptions = {
+  /**
+   * How a list of plain values prints: joined by ", " for a person to read (the default), or as
+   * JSON for a setting that is read back as JSON.
+   */
+  arrays?: "joined" | "json";
+};
+
+function isPrimitive(value: unknown): value is string | number | boolean {
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+}
+
+function stringifyResolvedValue(value: unknown, options?: VisualWorkflowTemplateOptions): string {
   if (value === null || value === undefined) {
     return "";
   }
@@ -57,18 +81,76 @@ function stringifyResolvedValue(value: unknown): string {
   if (typeof value === "number" || typeof value === "boolean") {
     return String(value);
   }
+  if (
+    options?.arrays !== "json" &&
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(isPrimitive)
+  ) {
+    return value.map(String).join(", ");
+  }
   return JSON.stringify(value);
+}
+
+function isEachItemPath(path: string): boolean {
+  return path === "item" || path.startsWith("item.");
+}
+
+function renderEachBlock(
+  block: { path: string; limit: string | undefined; body: string },
+  context: VisualWorkflowExecutionContext,
+  options?: VisualWorkflowTemplateOptions,
+): string {
+  const value = resolveExpressionPath(block.path, context);
+  if (value === undefined) throw new Error("missing_workflow_input");
+  if (value === null) return "";
+  const items: unknown[] = Array.isArray(value) ? value : [value];
+  const requested = block.limit === undefined ? EACH_BLOCK_DEFAULT_LIMIT : Number(block.limit);
+  const limit = Math.min(Math.max(requested, 1), EACH_BLOCK_MAX_LIMIT);
+  // The line breaks that only set the tags on their own lines are not part of each line.
+  const body = block.body.replace(/^[ \t]*\r?\n/, "").replace(/\r?\n[ \t]*$/, "");
+  const lines = items.slice(0, limit).map((item) =>
+    body.replace(TEMPLATE_PATTERN, (_match, expression: string) => {
+      const path = expression.trim();
+      if (!isEachItemPath(path)) {
+        const outer = resolveExpressionPath(path, context);
+        if (outer === undefined) throw new Error("missing_workflow_input");
+        return stringifyResolvedValue(outer, options);
+      }
+      // A field one item lacks prints as nothing, so one sparse item does not stop the message.
+      const field = path === "item" ? item : readPath({ item }, path);
+      return stringifyResolvedValue(field, options);
+    }),
+  );
+  if (items.length > limit) lines.push(`and ${items.length - limit} more`);
+  return lines.join("\n");
 }
 
 export function resolveVisualWorkflowTemplate(
   template: string,
   context: VisualWorkflowExecutionContext,
+  options?: VisualWorkflowTemplateOptions,
 ): string {
-  return template.replace(TEMPLATE_PATTERN, (_match, expression: string) => {
-    const value = resolveExpressionPath(expression, context);
-    if (value === undefined) throw new Error("missing_workflow_input");
-    return stringifyResolvedValue(value);
-  });
+  // Each part is rendered once: text a value prints is never read again as a template.
+  let rendered = "";
+  let last = 0;
+  const plain = (text: string) =>
+    text.replace(TEMPLATE_PATTERN, (_match, expression: string) => {
+      const value = resolveExpressionPath(expression, context);
+      if (value === undefined) throw new Error("missing_workflow_input");
+      return stringifyResolvedValue(value, options);
+    });
+  for (const match of template.matchAll(VISUAL_WORKFLOW_EACH_BLOCK_PATTERN)) {
+    const start = match.index ?? 0;
+    rendered += plain(template.slice(last, start));
+    rendered += renderEachBlock(
+      { path: match[1]!, limit: match[2], body: match[3] ?? "" },
+      context,
+      options,
+    );
+    last = start + match[0].length;
+  }
+  return rendered + plain(template.slice(last));
 }
 
 export function resolveVisualWorkflowCollection(
