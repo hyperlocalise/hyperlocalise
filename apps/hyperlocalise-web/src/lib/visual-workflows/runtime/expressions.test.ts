@@ -46,6 +46,8 @@ const context: VisualWorkflowExecutionContext = {
 };
 
 const render = (template: string) => resolveVisualWorkflowTemplate(template, context);
+const renderJoined = (template: string) =>
+  resolveVisualWorkflowTemplate(template, context, { arrays: "joined" });
 
 describe("resolveVisualWorkflowTemplate", () => {
   it("prints text, numbers and booleans as before, and null as nothing", () => {
@@ -60,17 +62,22 @@ describe("resolveVisualWorkflowTemplate", () => {
     expect(render("{{ trigger.empty }}")).toBe("[]");
   });
 
-  it("prints a list of plain values joined by a comma", () => {
-    expect(render("Languages: {{ trigger.targetLocales }}")).toBe("Languages: fr-FR, de-DE");
-    expect(render("{{ trigger.numbers }}")).toBe("1, 2, 3");
+  it("prints a list of plain values as JSON by default, as before", () => {
+    expect(render('{"locales": {{ trigger.targetLocales }}}')).toBe(
+      '{"locales": ["fr-FR","de-DE"]}',
+    );
+    expect(render("{{ trigger.numbers }}")).toBe("[1,2,3]");
+    // A comparison written against the JSON form keeps matching.
+    expect(
+      evaluateVisualWorkflowCondition('{{ trigger.targetLocales }} == ["fr-FR","de-DE"]', context),
+    ).toBe(true);
   });
 
-  it("keeps the JSON form of a list for a setting that is read back as JSON", () => {
-    expect(
-      resolveVisualWorkflowTemplate('{"locales": {{ trigger.targetLocales }}}', context, {
-        arrays: "json",
-      }),
-    ).toBe('{"locales": ["fr-FR","de-DE"]}');
+  it("joins a list of plain values by a comma for text a person reads", () => {
+    expect(renderJoined("Languages: {{ trigger.targetLocales }}")).toBe("Languages: fr-FR, de-DE");
+    expect(renderJoined("{{ trigger.numbers }}")).toBe("1, 2, 3");
+    expect(renderJoined("{{ trigger.empty }}")).toBe("[]");
+    expect(renderJoined("{{ trigger.batch }}")).toBe('{"id":"batch_1","branch":"main"}');
   });
 
   it("still stops on a reference no run can read", () => {
@@ -117,12 +124,16 @@ describe("resolveVisualWorkflowTemplate", () => {
       );
     });
 
-    it("prints a field an item lacks as nothing, and a list field joined", () => {
+    it("prints a field an item lacks as nothing, and a list field joined in a message", () => {
       expect(
-        render(
+        renderJoined(
           "{{#each nodes.tasks.tasks}}{{ item.language }} → {{ item.assigneeName }}{{ item.gone }} [{{ item.languages }}]{{/each}}",
         ),
       ).toBe("fr-FR → Ana [fr-FR, fr-CA]\nde-DE →  []");
+      // Outside a message the list field keeps its JSON form.
+      expect(render("{{#each nodes.tasks.tasks limit=1}}{{ item.languages }}{{/each}}")).toBe(
+        '["fr-FR","fr-CA"]\nand 1 more',
+      );
     });
 
     it("reads the trigger and earlier steps inside a block", () => {

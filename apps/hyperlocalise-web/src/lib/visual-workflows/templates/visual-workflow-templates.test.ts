@@ -263,7 +263,7 @@ describe("visual workflow templates", () => {
       step: "edit",
       split: "language",
       assignmentMode: "rules",
-      afterJobId: "job_mt, job_mt_2",
+      afterJobId: JSON.stringify(["job_mt", "job_mt_2"]),
       scope: { files: { mode: "trigger" }, languages: { mode: "project" } },
       dueInHours: 48,
     });
@@ -293,12 +293,12 @@ describe("visual workflow templates", () => {
     expect(executed[1]?.config).toMatchObject({ step: "translate", afterJobId: "" });
     expect(executed[2]?.config).toMatchObject({
       step: "edit",
-      afterJobId: "job_t1, job_t2",
+      afterJobId: JSON.stringify(["job_t1", "job_t2"]),
       differentReviewer: true,
     });
     expect(executed[3]?.config).toMatchObject({
       step: "proofread",
-      afterJobId: "job_e1, job_e2",
+      afterJobId: JSON.stringify(["job_e1", "job_e2"]),
       dueInHours: 72,
       assignmentMode: "claim",
       differentReviewer: true,

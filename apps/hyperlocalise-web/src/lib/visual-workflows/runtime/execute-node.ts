@@ -74,6 +74,11 @@ export async function executeVisualWorkflowNode(input: {
   const { node, context } = input;
   const text = (value: string) =>
     input.inputsResolved ? value : resolveVisualWorkflowTemplate(value, context);
+  // Text a person reads: a list prints joined by ", " (see `workflowSettingTemplateOptions`).
+  const humanText = (value: string) =>
+    input.inputsResolved
+      ? value
+      : resolveVisualWorkflowTemplate(value, context, { arrays: "joined" });
   // A wired list setting holds the earlier step's array, not text.
   const list = (value: unknown) => (typeof value === "string" ? text(value) : value);
   const logicResult = executeLogicVisualWorkflowNode({
@@ -559,7 +564,7 @@ export async function executeVisualWorkflowNode(input: {
         nodeId: node.id,
         idempotencyKey: input.idempotencyKey,
         channelId: text(node.config.channelId).trim(),
-        message: text(node.config.message).trim(),
+        message: humanText(node.config.message).trim(),
         send: node.config.send,
         replyInThread: node.config.replyInThread,
       });
@@ -574,8 +579,8 @@ export async function executeVisualWorkflowNode(input: {
         workosUserId: node.config.workosUserId,
         from: text(node.config.from).trim(),
         recipients: text(node.config.recipients).trim(),
-        subject: text(node.config.subject).trim(),
-        message: text(node.config.message).trim(),
+        subject: humanText(node.config.subject).trim(),
+        message: humanText(node.config.message).trim(),
         send: node.config.send,
       });
     case "ai.agent": {

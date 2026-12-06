@@ -12,8 +12,9 @@
  */
 import { createHash } from "node:crypto";
 
-import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
+import { fromCanonicalSlackChannelId } from "@/lib/agents/slack/channel-query";
 import {
   runWorkspaceAutomationEmailNotificationTool,
   runWorkspaceAutomationSlackNotificationTool,
@@ -63,7 +64,8 @@ export function buildPendingMessageGatherKey(input: {
 }): string {
   const target =
     input.target.kind === "slack"
-      ? ["slack", input.target.channelId]
+      ? // The id the step wrote, with or without its `slack:` prefix, is one channel.
+        ["slack", fromCanonicalSlackChannelId(input.target.channelId)]
       : [
           "email",
           input.target.provider,
@@ -132,10 +134,12 @@ export async function queuePendingWorkflowMessage(input: {
 
     let openWindowDueAt: Date | null = null;
     if (input.send.mode === "gather") {
+      // Only a window still to come is open: one already due (or failing and retried) is not
+      // joined, so a new message keeps its own wait and its own retries.
       const [open] = await tx
         .select({ dueAt: table.dueAt })
         .from(table)
-        .where(and(eq(table.gatherKey, gatherKey), isNull(table.sentAt)))
+        .where(and(eq(table.gatherKey, gatherKey), isNull(table.sentAt), gt(table.dueAt, now)))
         .orderBy(asc(table.dueAt))
         .limit(1);
       openWindowDueAt = open?.dueAt ?? null;
@@ -307,11 +311,20 @@ export type SweepPendingWorkflowMessagesResult = {
 /** How long a sweep may hold messages it took before another sweep may take them again. */
 export const PENDING_MESSAGE_CLAIM_MS = 5 * MINUTE_MS;
 
-function unclaimed(now: Date) {
+/**
+ * Reads the time a claim is taken or checked at: the clock when it happens, not when the sweep
+ * began. A sweep that runs long would otherwise stamp leases that have already run out, and the
+ * next sweep would take its messages while it is still sending them.
+ */
+export type PendingMessageClock = () => Date;
+
+const wallClock: PendingMessageClock = () => new Date();
+
+function unclaimed(claimAt: Date) {
   const table = schema.visualWorkflowPendingMessages;
   return or(
     isNull(table.claimedAt),
-    lte(table.claimedAt, new Date(now.getTime() - PENDING_MESSAGE_CLAIM_MS)),
+    lte(table.claimedAt, new Date(claimAt.getTime() - PENDING_MESSAGE_CLAIM_MS)),
   );
 }
 
@@ -321,17 +334,23 @@ function unclaimed(now: Date) {
  * marks them sent the claim lapses and a later sweep sends them. A message can therefore go twice
  * (the sweep died after Slack took it), but is never lost.
  */
-async function claimDuePendingMessages(gatherKey: string, now: Date): Promise<PendingMessageRow[]> {
+async function claimDuePendingMessages(
+  gatherKey: string,
+  now: Date,
+  clock: PendingMessageClock,
+): Promise<PendingMessageRow[]> {
   const table = schema.visualWorkflowPendingMessages;
+  const claimAt = clock();
   const rows = await db
     .update(table)
-    .set({ claimedAt: now })
+    .set({ claimedAt: claimAt })
     .where(
       and(
         eq(table.gatherKey, gatherKey),
         isNull(table.sentAt),
+        // Due-ness is the sweep's: what was due when it began.
         lte(table.dueAt, now),
-        unclaimed(now),
+        unclaimed(claimAt),
       ),
     )
     .returning();
@@ -423,10 +442,17 @@ async function sendClaimedMessages(
  * still sends; one that was deleted took its held messages with it.
  */
 export async function sweepPendingWorkflowMessages(
-  options: { now?: Date; senders?: Partial<PendingMessageSenders>; organizationId?: string } = {},
+  options: {
+    now?: Date;
+    senders?: Partial<PendingMessageSenders>;
+    organizationId?: string;
+    /** The clock claims are stamped and checked with; the wall clock unless a test sets one. */
+    clock?: PendingMessageClock;
+  } = {},
 ): Promise<SweepPendingWorkflowMessagesResult> {
   const now = options.now ?? new Date();
   const senders = { ...defaultSenders, ...options.senders };
+  const clock = options.clock ?? wallClock;
   const table = schema.visualWorkflowPendingMessages;
   const result: SweepPendingWorkflowMessagesResult = {
     sent: 0,
@@ -443,7 +469,7 @@ export async function sweepPendingWorkflowMessages(
       and(
         isNull(table.sentAt),
         lte(table.dueAt, now),
-        unclaimed(now),
+        unclaimed(clock()),
         options.organizationId ? eq(table.organizationId, options.organizationId) : undefined,
       ),
     )
@@ -458,7 +484,7 @@ export async function sweepPendingWorkflowMessages(
     .limit(SWEEP_GATHER_KEY_LIMIT);
 
   for (const { gatherKey } of due) {
-    const rows = await claimDuePendingMessages(gatherKey, now);
+    const rows = await claimDuePendingMessages(gatherKey, now, clock);
     if (rows.length === 0) continue;
 
     const outcome = await sendClaimedMessages(rows, senders, now);
@@ -473,8 +499,12 @@ export async function sweepPendingWorkflowMessages(
       result.messages += rows.length - outcome.unsent.length;
     }
 
+    // Measured from the message itself: when it was queued, or when it was due if that was
+    // later (a daily digest). A message is never dropped for a window older than it.
     const expired = outcome.unsent.filter(
-      (row) => now.getTime() - row.dueAt.getTime() > PENDING_MESSAGE_RETRY_LIMIT_MS,
+      (row) =>
+        now.getTime() - Math.max(row.createdAt.getTime(), row.dueAt.getTime()) >
+        PENDING_MESSAGE_RETRY_LIMIT_MS,
     );
     const retry = outcome.unsent.filter((row) => !expired.includes(row));
     if (retry.length > 0) {

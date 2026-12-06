@@ -217,6 +217,16 @@ describe("buildPendingMessageGatherKey", () => {
       buildPendingMessageGatherKey({ ...base, target: { kind: "slack", channelId: "C0OTHER" } }),
     );
   });
+
+  it("is one key for a Slack channel written with or without its slack: prefix", () => {
+    const base = { workflowId: "wf", nodeId: "notify" };
+    expect(
+      buildPendingMessageGatherKey({
+        ...base,
+        target: { kind: "slack", channelId: "slack:C0GATHER" },
+      }),
+    ).toBe(buildPendingMessageGatherKey({ ...base, target: SLACK }));
+  });
 });
 
 describe("queuePendingWorkflowMessage", () => {
@@ -277,6 +287,39 @@ describe("queuePendingWorkflowMessage", () => {
     const next = await queue({ stepKey: "run-2", now: minutes(6) });
 
     expect(next.dueAt).toEqual(minutes(11));
+  });
+
+  it("does not join a window that is already due and failing, and expires each message on its own", async () => {
+    const seed = await seedWorkflow();
+    const queue = queueWith(seed);
+    await queue({ stepKey: "run-1" });
+    const senders = recordingSenders(() => ({ ok: false, error: { code: "slack_send_failed" } }));
+    await sweepPendingWorkflowMessages({
+      now: minutes(5),
+      organizationId: seed.organizationId,
+      senders,
+    });
+    expect(senders.slack).toHaveBeenCalledTimes(1);
+
+    // The first window is overdue: a new message opens its own instead of inheriting its time.
+    const fresh = await queue({ stepKey: "run-2", now: minutes(30) });
+    expect(fresh.dueAt).toEqual(minutes(35));
+
+    // A day after the first message was due, it is dropped; the newer one is retried.
+    const late = new Date(
+      Math.ceil((minutes(5).getTime() + PENDING_MESSAGE_RETRY_LIMIT_MS + 1) / 900_000) * 900_000,
+    );
+    const result = await sweepPendingWorkflowMessages({
+      now: late,
+      organizationId: seed.organizationId,
+      senders,
+    });
+    expect(result).toEqual({ sent: 0, messages: 0, retried: 1, abandoned: 1 });
+    const rows = await rowsOf(seed.workflowId);
+    expect(rows.map((row) => [row.stepKey, row.sentAt])).toEqual([
+      ["run-1", late],
+      ["run-2", null],
+    ]);
   });
 
   it("gives every run of the hour the same hourly time", async () => {
@@ -446,6 +489,7 @@ describe("sweepPendingWorkflowMessages", () => {
 
     const held = await sweepPendingWorkflowMessages({
       now: minutes(6),
+      clock: () => minutes(6),
       organizationId: seed.organizationId,
       senders,
     });
@@ -455,6 +499,7 @@ describe("sweepPendingWorkflowMessages", () => {
     const later = new Date(minutes(5).getTime() + PENDING_MESSAGE_CLAIM_MS);
     const recovered = await sweepPendingWorkflowMessages({
       now: later,
+      clock: () => later,
       organizationId: seed.organizationId,
       senders,
     });
@@ -463,6 +508,39 @@ describe("sweepPendingWorkflowMessages", () => {
       expect.objectContaining({ message: "2 updates\n\nfirst\n\nsecond" }),
     );
     expect((await rowsOf(seed.workflowId)).map((row) => row.sentAt)).toEqual([later, later]);
+  });
+
+  it("stamps a claim with the time it was taken, so a long sweep's sends are not taken again", async () => {
+    const seed = await seedWorkflow();
+    await queueWith(seed)({ stepKey: "run-1" });
+    // The sweep began at 10:25:30 but reaches this target seven minutes later.
+    const claimedAt = minutes(12);
+    let secondSweep: Awaited<ReturnType<typeof sweepPendingWorkflowMessages>> | undefined;
+    let stamped: Date | null | undefined;
+    const senders = recordingSenders(() => ({ ok: true }));
+    senders.slack.mockImplementationOnce(async () => {
+      stamped = (await rowsOf(seed.workflowId))[0]!.claimedAt;
+      // The next cron tick, a minute later, while this send is still going.
+      secondSweep = await sweepPendingWorkflowMessages({
+        now: minutes(13),
+        clock: () => minutes(13),
+        organizationId: seed.organizationId,
+        senders,
+      });
+      return { ok: true };
+    });
+
+    const first = await sweepPendingWorkflowMessages({
+      now: minutes(5),
+      clock: () => claimedAt,
+      organizationId: seed.organizationId,
+      senders,
+    });
+
+    expect(stamped).toEqual(claimedAt);
+    expect(secondSweep).toEqual({ sent: 0, messages: 0, retried: 0, abandoned: 0 });
+    expect(first).toEqual({ sent: 1, messages: 1, retried: 0, abandoned: 0 });
+    expect(senders.slack).toHaveBeenCalledTimes(1);
   });
 
   it("marks nothing sent until the send has succeeded", async () => {

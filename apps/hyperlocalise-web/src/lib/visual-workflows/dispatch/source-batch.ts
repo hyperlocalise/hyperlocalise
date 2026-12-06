@@ -10,7 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 import {
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
@@ -111,10 +113,92 @@ async function listBatchWorkflows(input: {
 }
 
 /**
+ * How long a claim holds its versions. A claim whose runs did not all start (or whose caller died)
+ * is taken again once this has passed, with the same key per workflow, so this is also the backoff
+ * between tries of a batch that keeps failing.
+ */
+export const SOURCE_BATCH_CLAIM_LEASE_MS = 5 * 60_000;
+
+/** The time before which a claim's lease has run out, as the database clock sees it. */
+const claimLeaseCutoff = () =>
+  sql`now() - make_interval(secs => ${SOURCE_BATCH_CLAIM_LEASE_MS / 1000})`;
+
+/**
+ * Takes the versions of a batch that have been read and that no run was started for yet, in a
+ * short transaction. A claim whose lease ran out is taken again whole (the oldest such claim
+ * first), so a retry starts its runs under the same keys. Otherwise the versions no claim holds
+ * get a new claim. Versions under a live claim are left to it. Returns the claim id, or null when
+ * there is nothing to take.
+ */
+async function claimSourceBatchVersions(input: {
+  organizationId: string;
+  projectId: string;
+  batchId: string;
+  onlyVersionId?: string;
+}): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    const candidates = await tx
+      .select({
+        id: versions.id,
+        claimId: versions.automationBatchClaimId,
+        claimedAt: versions.automationBatchClaimedAt,
+        leaseExpired: sql<boolean>`coalesce(${versions.automationBatchClaimedAt} < ${claimLeaseCutoff()}, false)`,
+      })
+      .from(versions)
+      .where(
+        and(
+          batchVersionsCondition(input),
+          input.onlyVersionId ? eq(versions.id, input.onlyVersionId) : undefined,
+          isNull(versions.automationBatchDispatchedAt),
+          inArray(versions.ingestState, ["ingested", "skipped"]),
+        ),
+      )
+      .for("update", { skipLocked: true });
+
+    const expired = candidates
+      .filter((row) => row.claimId && row.leaseExpired)
+      .sort((left, right) => (left.claimedAt?.getTime() ?? 0) - (right.claimedAt?.getTime() ?? 0));
+    const expiredClaimId = expired[0]?.claimId;
+    if (expiredClaimId) {
+      // Every version of the claim, not only the ones locked here: the claim is retried whole.
+      const retaken = await tx
+        .update(versions)
+        .set({ automationBatchClaimedAt: sql`now()` })
+        .where(
+          and(
+            eq(versions.organizationId, input.organizationId),
+            eq(versions.automationBatchClaimId, expiredClaimId),
+            isNull(versions.automationBatchDispatchedAt),
+            lt(versions.automationBatchClaimedAt, claimLeaseCutoff()),
+          ),
+        )
+        .returning({ id: versions.id });
+      return retaken.length > 0 ? expiredClaimId : null;
+    }
+
+    const unclaimed = candidates.filter((row) => !row.claimId).map((row) => row.id);
+    if (unclaimed.length === 0) {
+      return null;
+    }
+    const claimId = randomUUID();
+    await tx
+      .update(versions)
+      .set({ automationBatchClaimId: claimId, automationBatchClaimedAt: sql`now()` })
+      .where(inArray(versions.id, unclaimed));
+    return claimId;
+  });
+}
+
+/**
  * Starts one run per workflow for the files of a batch that have been read and that no run was
- * started for yet. The versions are locked while their runs start, so callers running at the same
- * time (the sync that finished, the sweep) each get their own versions and no file starts two runs.
- * Files that arrive under the same id later start another run, holding only those.
+ * started for yet. The files are claimed first, in a short transaction, and the runs are started
+ * after it, holding no row lock: callers running at the same time (the sync that finished, the
+ * sweep) each get their own claim and no file starts two runs. Files that arrive under the same
+ * id later go into a new claim and start another run, holding only those.
+ *
+ * Each run is keyed on the workflow, the batch and the claim. When some runs could not start, or
+ * the caller died, the claim stays unmarked until its lease runs out; the next caller then takes
+ * the same claim again, and the runs that did start are not started twice.
  *
  * A version whose read failed is not claimed: it is named in `failedFiles`, and starts a run
  * of its own once a retry reads it.
@@ -129,116 +213,114 @@ export async function dispatchVisualWorkflowsForSourceBatch(input: {
   queue?: VisualWorkflowExecutionQueue;
   now?: Date;
 }): Promise<VisualWorkflowDispatchResult[]> {
-  // The versions are locked, the runs started, and only then are the versions marked: a process
-  // that dies in between leaves them unmarked and the sweep starts their runs. Starting a run is
-  // keyed on the batch and its first version, so doing it again for the same files starts nothing
-  // twice. Other callers skip the locked rows, so no file is taken by two of them.
-  return db.transaction(async (tx) => {
-    const claimed = await tx
-      .select({
-        id: versions.id,
-        ingestState: versions.ingestState,
-        workflowRunId: versions.workflowRunId,
-      })
-      .from(versions)
+  // The claim is committed before any run starts, and its versions are marked only once every
+  // run has started: a process that dies in between leaves the claim to run out, and the next
+  // caller takes it again under the same keys.
+  const claimId = await claimSourceBatchVersions(input);
+  if (!claimId) {
+    return [];
+  }
+  const claimed = await db
+    .select({
+      id: versions.id,
+      ingestState: versions.ingestState,
+      workflowRunId: versions.workflowRunId,
+    })
+    .from(versions)
+    .where(
+      and(
+        eq(versions.organizationId, input.organizationId),
+        eq(versions.automationBatchClaimId, claimId),
+      ),
+    );
+  const markDispatched = () =>
+    db
+      .update(versions)
+      .set({ automationBatchDispatchedAt: input.now ?? new Date() })
       .where(
         and(
-          batchVersionsCondition(input),
-          input.onlyVersionId ? eq(versions.id, input.onlyVersionId) : undefined,
+          eq(versions.organizationId, input.organizationId),
+          eq(versions.automationBatchClaimId, claimId),
           isNull(versions.automationBatchDispatchedAt),
-          inArray(versions.ingestState, ["ingested", "skipped"]),
         ),
-      )
-      .for("update", { skipLocked: true });
-    if (claimed.length === 0) {
-      return [];
-    }
-    const markDispatched = () =>
-      tx
-        .update(versions)
-        .set({ automationBatchDispatchedAt: input.now ?? new Date() })
-        .where(
-          inArray(
-            versions.id,
-            claimed.map((row) => row.id),
-          ),
-        );
+      );
 
-    // A skipped version was replaced by a newer one of its file before it was read; it is marked
-    // so it stops counting as waiting, and the newer one stands for the file.
-    const readIds = claimed.filter((row) => row.ingestState === "ingested").map((row) => row.id);
-    if (readIds.length === 0) {
-      await markDispatched();
-      return [];
-    }
-
-    const workflows = await listBatchWorkflows(input);
-    if (workflows.length === 0) {
-      await markDispatched();
-      return [];
-    }
-    const failed = await db
-      .select({ id: versions.id })
-      .from(versions)
-      .where(and(batchVersionsCondition(input), eq(versions.ingestState, "failed")))
-      .limit(FAILED_FILES_LIMIT);
-    const batchVersions = await loadSourceBatchVersions({
-      organizationId: input.organizationId,
-      versionIds: [...readIds, ...failed.map((row) => row.id)],
-      batchRunId: claimed[0]?.workflowRunId ?? null,
-    });
-    const project = await readSourceUploadProjectFields(input);
-
-    const firstVersionId = claimed.map((row) => row.id).sort()[0]!;
-    const results: VisualWorkflowDispatchResult[] = [];
-    let failedWorkflows = 0;
-    for (const { workflow, trigger } of workflows) {
-      const payload = buildSourceBatchTriggerPayload({
-        projectId: input.projectId,
-        batchId: input.batchId,
-        versions: batchVersions,
-        project,
-        trigger,
-      });
-      if (payload.count === 0) {
-        continue;
-      }
-      try {
-        results.push(
-          await dispatchVisualWorkflowRun({
-            workflow,
-            triggerSource: "source_upload",
-            idempotencyKey: buildVisualWorkflowSourceBatchIdempotencyKey({
-              visualWorkflowId: workflow.id,
-              definitionVersion: workflow.definitionVersion,
-              batchId: input.batchId,
-              firstVersionId,
-            }),
-            inputSnapshot: payload,
-            queue: input.queue,
-          }),
-        );
-      } catch {
-        failedWorkflows += 1;
-        logger.error(
-          {
-            visualWorkflowId: workflow.id,
-            projectId: input.projectId,
-            firstVersionId,
-            error: "workflow_dispatch_failed",
-          },
-          "visual workflow source batch dispatch failed",
-        );
-      }
-    }
-    if (failedWorkflows > 0) {
-      // Leaves the versions unmarked, so the sweep tries again; the workflows whose run did
-      // start are not started twice (same key).
-      throw new SourceBatchDispatchIncompleteError(failedWorkflows);
-    }
+  // A skipped version was replaced by a newer one of its file before it was read; it is marked
+  // so it stops counting as waiting, and the newer one stands for the file.
+  const readIds = claimed.filter((row) => row.ingestState === "ingested").map((row) => row.id);
+  if (readIds.length === 0) {
     await markDispatched();
-    return results;
+    return [];
+  }
+
+  const workflows = await listBatchWorkflows(input);
+  if (workflows.length === 0) {
+    await markDispatched();
+    return [];
+  }
+  // A late retry of one file is about that file alone: the batch's other failures were named in
+  // the batch's own run.
+  const failed = input.onlyVersionId
+    ? []
+    : await db
+        .select({ id: versions.id })
+        .from(versions)
+        .where(and(batchVersionsCondition(input), eq(versions.ingestState, "failed")))
+        .limit(FAILED_FILES_LIMIT);
+  const batchVersions = await loadSourceBatchVersions({
+    organizationId: input.organizationId,
+    versionIds: [...readIds, ...failed.map((row) => row.id)],
+    batchRunId: claimed[0]?.workflowRunId ?? null,
   });
+  const project = await readSourceUploadProjectFields(input);
+
+  const results: VisualWorkflowDispatchResult[] = [];
+  let failedWorkflows = 0;
+  for (const { workflow, trigger } of workflows) {
+    const payload = buildSourceBatchTriggerPayload({
+      projectId: input.projectId,
+      batchId: input.batchId,
+      versions: batchVersions,
+      project,
+      trigger,
+    });
+    if (payload.count === 0) {
+      continue;
+    }
+    try {
+      results.push(
+        await dispatchVisualWorkflowRun({
+          workflow,
+          triggerSource: "source_upload",
+          idempotencyKey: buildVisualWorkflowSourceBatchIdempotencyKey({
+            visualWorkflowId: workflow.id,
+            batchId: input.batchId,
+            claimId,
+          }),
+          inputSnapshot: payload,
+          queue: input.queue,
+        }),
+      );
+    } catch {
+      failedWorkflows += 1;
+      logger.error(
+        {
+          visualWorkflowId: workflow.id,
+          projectId: input.projectId,
+          claimId,
+          error: "workflow_dispatch_failed",
+        },
+        "visual workflow source batch dispatch failed",
+      );
+    }
+  }
+  if (failedWorkflows > 0) {
+    // Leaves the claim unmarked: once its lease runs out the claim is taken again, and the
+    // workflows whose run did start are not started twice (same key).
+    throw new SourceBatchDispatchIncompleteError(failedWorkflows);
+  }
+  await markDispatched();
+  return results;
 }
 
 /** Some workflows of a batch could not be started; the batch stays waiting for the sweep. */
@@ -392,6 +474,27 @@ export async function sweepSourceUploadBatches(input?: {
     sql`, `,
   );
 
+  const lookbackAfter = new Date(now.getTime() - SWEEP_LOOKBACK_MS);
+  // A claim in its lease is being dispatched, or is backing off after a failure: its batch is
+  // not waiting until the lease runs out, so a batch that keeps failing does not hold the others
+  // back.
+  const leaseExpiredBefore = new Date(now.getTime() - SOURCE_BATCH_CLAIM_LEASE_MS);
+  const waiting = sql`(${versions.automationBatchDispatchedAt} is null
+    and ${versions.ingestState} in ('ingested', 'skipped')
+    and (${versions.automationBatchClaimId} is null
+      or ${versions.automationBatchClaimedAt} < ${leaseExpiredBefore}::timestamptz))`;
+  const scope = and(
+    isNotNull(versions.workflowRunId),
+    gt(versions.createdAt, lookbackAfter),
+    input?.organizationId ? eq(versions.organizationId, input.organizationId) : undefined,
+  );
+  // Only batches with a waiting version are read whole; the partial index on undispatched batch
+  // versions serves this, so a tick does not read every batch of the last day.
+  const waitingBatchIds = db
+    .selectDistinct({ id: versions.workflowRunId })
+    .from(versions)
+    .where(and(scope, isNull(versions.automationBatchDispatchedAt), waiting));
+
   const batches = await db
     .select({
       organizationId: versions.organizationId,
@@ -399,16 +502,10 @@ export async function sweepSourceUploadBatches(input?: {
       batchId: sql<string>`${versions.workflowRunId}`,
     })
     .from(versions)
-    .where(
-      and(
-        isNotNull(versions.workflowRunId),
-        gt(versions.createdAt, new Date(now.getTime() - SWEEP_LOOKBACK_MS)),
-        input?.organizationId ? eq(versions.organizationId, input.organizationId) : undefined,
-      ),
-    )
+    .where(and(scope, inArray(versions.workflowRunId, waitingBatchIds)))
     .groupBy(versions.organizationId, versions.projectId, versions.workflowRunId)
     .having(
-      sql`bool_or(${versions.automationBatchDispatchedAt} is null and ${versions.ingestState} in ('ingested', 'skipped'))
+      sql`bool_or(${waiting})
         and not bool_or(${versions.ingestState} in ('pending', 'ingesting') and ${versions.createdAt} > ${stalledBefore})
         and max(${versions.createdAt}) < (
           case when bool_or(${versions.uploadSurface} in (${surfaces}))
@@ -452,6 +549,8 @@ export type SourceUploadBatchSummary = {
 };
 
 const RECENT_BATCH_LIMIT = 20;
+// Batches older than this are not offered, so the list does not read every version ever stored.
+const RECENT_BATCH_LOOKBACK_MS = 90 * 24 * 60 * 60_000;
 
 /** The project's most recent syncs and uploads, newest first. */
 export async function listRecentSourceUploadBatches(input: {
@@ -482,6 +581,7 @@ export async function listRecentSourceUploadBatches(input: {
       and(
         eq(versions.organizationId, input.organizationId),
         eq(versions.projectId, input.projectId),
+        gt(versions.createdAt, new Date(Date.now() - RECENT_BATCH_LOOKBACK_MS)),
       ),
     )
     .groupBy(batchId)

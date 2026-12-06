@@ -216,6 +216,13 @@ export const repositorySourceFileVersions = pgTable(
     automationBatchDispatchedAt: timestamp("automation_batch_dispatched_at", {
       withTimezone: true,
     }),
+    /**
+     * The claim that took this version to start its batch's runs. A claim's versions start their
+     * runs together, under one key per workflow, so a retry of the claim starts nothing twice.
+     */
+    automationBatchClaimId: uuid("automation_batch_claim_id"),
+    /** When the claim was taken; a claim older than its lease is retried by the next caller. */
+    automationBatchClaimedAt: timestamp("automation_batch_claimed_at", { withTimezone: true }),
     /** What a repository sync's ingest could not settle on its own: see `SourceFileSyncReport`. */
     syncReport: jsonb("sync_report").$type<SourceFileSyncReport>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -233,10 +240,12 @@ export const repositorySourceFileVersions = pgTable(
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
     // The sweep for batches still waiting to start their workflow runs reads recent versions
-    // that belong to a batch.
-    index("idx_repository_source_file_versions_batch_created")
+    // of a batch that no run was started for yet.
+    index("idx_repository_source_file_versions_batch_waiting_created")
       .on(table.createdAt)
-      .where(sql`${table.workflowRunId} is not null`),
+      .where(
+        sql`${table.automationBatchDispatchedAt} is null and ${table.workflowRunId} is not null`,
+      ),
     index("idx_repository_source_file_versions_api_key").on(table.uploadedByApiKeyId),
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,

@@ -18,7 +18,11 @@ import type {
 } from "../schema/types";
 import { getWorkflowInputFields, matchesWorkflowType } from "../catalog/node-contracts";
 import type { VisualWorkflowExecutionContext } from "./context";
-import { resolveVisualWorkflowCollection, resolveVisualWorkflowTemplate } from "./expressions";
+import {
+  resolveVisualWorkflowCollection,
+  resolveVisualWorkflowTemplate,
+  type VisualWorkflowTemplateOptions,
+} from "./expressions";
 import { resolveHttpRequestBody } from "./http-request";
 import { parseWorkflowList } from "./parse-workflow-list";
 
@@ -39,6 +43,7 @@ export function readWorkflowPath(root: unknown, path: readonly (string | number)
 export function resolveWorkflowBinding(
   binding: WorkflowBinding,
   context: VisualWorkflowExecutionContext,
+  templateOptions?: VisualWorkflowTemplateOptions,
 ): unknown {
   let value: unknown;
   switch (binding.kind) {
@@ -52,7 +57,7 @@ export function resolveWorkflowBinding(
       );
       break;
     case "template":
-      value = resolveVisualWorkflowTemplate(binding.template, context);
+      value = resolveVisualWorkflowTemplate(binding.template, context, templateOptions);
       break;
     case "secret":
       throw new Error("secret_requires_server_resolution");
@@ -62,21 +67,22 @@ export function resolveWorkflowBinding(
   return value;
 }
 /**
- * Settings whose text is read back as JSON or written out as a file, so a list they reference
- * keeps its JSON form instead of the ", " joined form a message prints.
+ * Settings that are text a person reads: a list they reference prints joined by ", ". Every other
+ * setting keeps a list's JSON form, which conditions, values and requests read back.
  */
-const JSON_READ_SETTINGS: ReadonlySet<string> = new Set([
-  "logic.json_parse:text",
-  "action.file_write:content",
-  "action.create_translation_job:contextOverrides",
+const HUMAN_TEXT_SETTINGS: ReadonlySet<string> = new Set([
+  "action.notify_slack:message",
+  "action.notify_email:subject",
+  "action.notify_email:message",
 ]);
 
-/**
- * Settings that are themselves a list a step reads (`parseWorkflowList`), on any step. A list
- * they reference stays written as it was before lists printed joined, so each entry is kept
- * whole.
- */
-const LIST_SETTINGS: ReadonlySet<string> = new Set(["targetLocales", "languageIds"]);
+/** How a step's setting prints the lists it references. */
+export function workflowSettingTemplateOptions(
+  nodeType: string,
+  fieldName: string,
+): VisualWorkflowTemplateOptions | undefined {
+  return HUMAN_TEXT_SETTINGS.has(`${nodeType}:${fieldName}`) ? { arrays: "joined" } : undefined;
+}
 
 export function resolveWorkflowNodeInputs(
   node: CanonicalVisualWorkflowNode,
@@ -89,7 +95,7 @@ export function resolveWorkflowNodeInputs(
     const value =
       binding.kind === "secret"
         ? "[credential reference]"
-        : resolveWorkflowBinding(binding, context);
+        : resolveWorkflowBinding(binding, context, workflowSettingTemplateOptions(node.type, name));
     const field = inputFields.find((field) => field.name === name);
     if (
       !field &&
@@ -118,9 +124,7 @@ export function resolveWorkflowNodeInputs(
         value = resolveVisualWorkflowTemplate(
           value,
           context,
-          JSON_READ_SETTINGS.has(`${node.type}:${field.name}`) || LIST_SETTINGS.has(field.name)
-            ? { arrays: "json" }
-            : undefined,
+          workflowSettingTemplateOptions(node.type, field.name),
         );
     }
     if (

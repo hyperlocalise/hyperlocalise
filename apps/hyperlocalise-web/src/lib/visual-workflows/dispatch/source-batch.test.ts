@@ -25,6 +25,7 @@ import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { syncWorkosIdentity } from "@/api/auth/workos-sync";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
+import type { VisualWorkflowExecutionQueue } from "@/lib/workflow/types";
 
 import type {
   VisualWorkflowDefinition,
@@ -40,6 +41,7 @@ import {
   dispatchVisualWorkflowsForSourceBatch,
   listRecentSourceUploadBatches,
   readSourceBatchTriggerData,
+  SOURCE_BATCH_CLAIM_LEASE_MS,
   sweepSourceUploadBatches,
 } from "./source-batch";
 import { insertSourceVersion, seedSourceBatchProject } from "./source-batch.fixture";
@@ -138,6 +140,45 @@ async function runPayloads(scope: Scope, visualWorkflowId: string) {
   });
 }
 
+const versionsTable = schema.repositorySourceFileVersions;
+
+function claimsOf(versionIds: string[]) {
+  return db
+    .select({
+      id: versionsTable.id,
+      claimId: versionsTable.automationBatchClaimId,
+      claimedAt: versionsTable.automationBatchClaimedAt,
+      dispatchedAt: versionsTable.automationBatchDispatchedAt,
+    })
+    .from(versionsTable)
+    .where(inArray(versionsTable.id, versionIds));
+}
+
+/** Moves the claims of a batch back past their lease, as if that much time had passed. */
+async function expireClaims(runId: string) {
+  await db
+    .update(versionsTable)
+    .set({
+      automationBatchClaimedAt: new Date(Date.now() - SOURCE_BATCH_CLAIM_LEASE_MS - 60_000),
+    })
+    .where(eq(versionsTable.workflowRunId, runId));
+}
+
+/** A queue that fails for the given workflows and records the runs it took for the others. */
+function queueFailingFor(failing: Set<string>) {
+  const enqueued: string[] = [];
+  return {
+    enqueued,
+    queue: {
+      async enqueue(event: { visualWorkflowRunId: string; visualWorkflowId: string }) {
+        if (failing.has(event.visualWorkflowId)) throw new Error("queue went away");
+        enqueued.push(event.visualWorkflowRunId);
+        return { ids: [`visual-${enqueued.length}`] };
+      },
+    },
+  };
+}
+
 function versionFor(scope: Scope, runId: string | null) {
   return (path: string, extra: Partial<Parameters<typeof insertSourceVersion>[0]> = {}) =>
     insertSourceVersion({
@@ -180,12 +221,14 @@ describe("source batch dispatch", () => {
 
     const runs = await runPayloads(scope, batch.id);
     expect(runs).toHaveLength(1);
+    const claims = await claimsOf([app.versionId, checkout.versionId]);
+    expect(new Set(claims.map((row) => row.claimId)).size).toBe(1);
+    expect(claims.every((row) => row.dispatchedAt instanceof Date)).toBe(true);
     expect(runs[0]?.idempotencyKey).toBe(
       buildVisualWorkflowSourceBatchIdempotencyKey({
         visualWorkflowId: batch.id,
-        definitionVersion: batch.definitionVersion,
         batchId: runId,
-        firstVersionId: [app.versionId, checkout.versionId].sort()[0]!,
+        claimId: claims[0]!.claimId!,
       }),
     );
     expect(runs[0]?.payload).toEqual({
@@ -284,6 +327,11 @@ describe("source batch dispatch", () => {
     ).rejects.toThrow("source_batch_dispatch_incomplete");
     expect(enqueued).toHaveLength(0);
 
+    // The claim holds the files until its lease runs out: that is the wait before a retry.
+    expect(await dispatchVisualWorkflowsForSourceBatch({ ...input, queue })).toEqual([]);
+    expect(enqueued).toHaveLength(0);
+
+    await expireClaims(runId);
     const retried = await dispatchVisualWorkflowsForSourceBatch({ ...input, queue });
     expect(retried).toHaveLength(1);
     expect(enqueued).toHaveLength(1);
@@ -292,6 +340,107 @@ describe("source batch dispatch", () => {
     expect((runs[0]?.payload as { count: number }).count).toBe(2);
 
     expect(await dispatchVisualWorkflowsForSourceBatch({ ...input, queue })).toEqual([]);
+  });
+
+  it("starts no workflow twice when a claim is retried after files joined and a workflow was republished", async () => {
+    const scope = await seedScope();
+    const started = await createUploadWorkflow(scope, "Starts", { startRun: "batch" });
+    const failing = await createUploadWorkflow(scope, "Fails", { startRun: "batch" });
+    const runId = `run-${randomUUID()}`;
+    const store = versionFor(scope, runId);
+    await store("locales/en/app.json");
+    await store("locales/en/checkout.json");
+    const input = {
+      organizationId: scope.organizationId,
+      projectId: scope.projectId,
+      batchId: runId,
+    };
+
+    const broken = queueFailingFor(new Set([failing.id]));
+    await expect(
+      dispatchVisualWorkflowsForSourceBatch({ ...input, queue: broken.queue }),
+    ).rejects.toThrow("source_batch_dispatch_incomplete");
+    expect(broken.enqueued).toHaveLength(1);
+    expect(await runPayloads(scope, started.id)).toHaveLength(1);
+
+    // A file joins the batch, and the workflow that started is published again.
+    const joined = await store("locales/en/late.json");
+    const republished = await publishVisualWorkflow({
+      organizationId: scope.organizationId,
+      visualWorkflowId: started.id,
+      expectedRevision: started.revision,
+    });
+    if (isErr(republished)) throw new Error(republished.error.code);
+
+    await expireClaims(runId);
+    const { queue, enqueued } = trackingQueue();
+    const retried = await dispatchVisualWorkflowsForSourceBatch({ ...input, queue });
+    expect(retried).toHaveLength(2);
+    // Both runs exist from the first try (the second only failed to be queued): none is added.
+    expect(retried.some((result) => result.inserted)).toBe(false);
+
+    const pathsOf = async (visualWorkflowId: string) =>
+      (await runPayloads(scope, visualWorkflowId))
+        .map((run) => run.payload.files.map((file) => file.path).join(", "))
+        .sort();
+    // The claim is retried as it was: the late file is not in it.
+    expect(await pathsOf(started.id)).toEqual(["locales/en/app.json, locales/en/checkout.json"]);
+    expect(await pathsOf(failing.id)).toEqual(["locales/en/app.json, locales/en/checkout.json"]);
+    expect((await claimsOf([joined.versionId]))[0]).toMatchObject({
+      claimId: null,
+      dispatchedAt: null,
+    });
+
+    // The late file starts its own runs, in a claim of its own.
+    const late = await dispatchVisualWorkflowsForSourceBatch({ ...input, queue });
+    expect(late).toHaveLength(2);
+    expect(late.every((result) => result.inserted)).toBe(true);
+    expect(await pathsOf(started.id)).toEqual([
+      "locales/en/app.json, locales/en/checkout.json",
+      "locales/en/late.json",
+    ]);
+    expect(await pathsOf(failing.id)).toEqual([
+      "locales/en/app.json, locales/en/checkout.json",
+      "locales/en/late.json",
+    ]);
+    expect(enqueued.length).toBeGreaterThanOrEqual(3);
+    expect(await dispatchVisualWorkflowsForSourceBatch({ ...input, queue })).toEqual([]);
+  });
+
+  it("holds no row lock on the batch's files while it starts their runs", async () => {
+    const scope = await seedScope();
+    const batch = await createUploadWorkflow(scope, "Per sync", { startRun: "batch" });
+    const runId = `run-${randomUUID()}`;
+    const version = await versionFor(scope, runId)("locales/en/app.json");
+    let lockedDuringEnqueue: unknown;
+    const queue = {
+      async enqueue() {
+        // NOWAIT fails at once if a transaction still holds the row.
+        lockedDuringEnqueue = await db
+          .transaction((tx) =>
+            tx
+              .select({ id: versionsTable.id })
+              .from(versionsTable)
+              .where(eq(versionsTable.id, version.versionId))
+              .for("update", { noWait: true }),
+          )
+          .then(
+            () => false,
+            () => true,
+          );
+        return { ids: ["visual-1"] };
+      },
+    };
+
+    const results = await dispatchVisualWorkflowsForSourceBatch({
+      organizationId: scope.organizationId,
+      projectId: scope.projectId,
+      batchId: runId,
+      queue,
+    });
+    expect(results).toHaveLength(1);
+    expect(lockedDuringEnqueue).toBe(false);
+    expect(await runPayloads(scope, batch.id)).toHaveLength(1);
   });
 
   it("gives each file to one caller when several dispatch the same batch at once", async () => {
@@ -535,6 +684,8 @@ describe("source batch dispatch", () => {
     const store = versionFor(scope, runId);
     // Stored before anything claimed batches; it must not ride along with the retry.
     await store("old-neighbour.json", { createdAt: old });
+    // A file of the batch that failed long ago was named in the batch's own run.
+    await store("old-broken.json", { createdAt: old, ingestState: "failed", ingestError: "bad" });
     const retried = await store("retried.json", { createdAt: old });
 
     const { queue } = trackingQueue();
@@ -548,6 +699,7 @@ describe("source batch dispatch", () => {
     const runs = await runPayloads(scope, batch.id);
     expect(runs).toHaveLength(1);
     expect(runs[0]?.payload.files.map((file) => file.path)).toEqual(["retried.json"]);
+    expect(runs[0]?.payload.failedFiles).toEqual([]);
   });
 });
 
@@ -633,6 +785,32 @@ describe("source upload batch sweep", () => {
     expect(laterRuns.map((run) => run.payload.batch.id).sort()).toEqual(
       [deadSync, quietUpload, freshUpload, runningSync].sort(),
     );
+  });
+
+  it("backs off a batch that failed, so it does not hold newer batches back", async () => {
+    const scope = await seedScope();
+    const batch = await createUploadWorkflow(scope, "Per sync", { startRun: "batch" });
+    const ago = (ms: number) => new Date(Date.now() - ms);
+    const older = `older-${randomUUID()}`;
+    await versionFor(scope, older)("older/a.json", { createdAt: ago(10 * 60_000) });
+    const newer = `newer-${randomUUID()}`;
+    await versionFor(scope, newer)("newer/a.json", { createdAt: ago(5 * 60_000) });
+    const sweep = (queue: VisualWorkflowExecutionQueue) =>
+      sweepSourceUploadBatches({ organizationId: scope.organizationId, limit: 1, queue });
+
+    const broken = queueFailingFor(new Set([batch.id]));
+    expect(await sweep(broken.queue)).toEqual({ batches: 0, runs: 0, failed: 1 });
+
+    // The oldest batch is in its backoff, so the next tick takes the newer one.
+    const { queue } = trackingQueue();
+    expect(await sweep(queue)).toEqual({ batches: 1, runs: 1, failed: 0 });
+    expect(await sweep(queue)).toEqual({ batches: 0, runs: 0, failed: 0 });
+
+    // Once the backoff is over the older batch is retried, under the key it first had.
+    await expireClaims(older);
+    expect(await sweep(queue)).toEqual({ batches: 1, runs: 1, failed: 0 });
+    const runs = await runPayloads(scope, batch.id);
+    expect(runs.map((run) => run.payload.batch.id).sort()).toEqual([newer, older].sort());
   });
 
   it("claims batches even when no workflow runs per batch, so they never start one later", async () => {

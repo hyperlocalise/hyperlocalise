@@ -1,0 +1,5 @@
+DROP INDEX "idx_repository_source_file_versions_batch_created";--> statement-breakpoint
+ALTER TABLE "repository_source_file_versions" ADD COLUMN "automation_batch_claim_id" uuid;--> statement-breakpoint
+ALTER TABLE "repository_source_file_versions" ADD COLUMN "automation_batch_claimed_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "idx_jobs_project_workflow_step_key" ON "jobs" USING btree ("project_id",("input_payload" -> 'metadata' ->> 'workflowStepKey') text_pattern_ops) WHERE ("jobs"."input_payload" -> 'metadata' ->> 'workflowStepKey') IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "idx_repository_source_file_versions_batch_waiting_created" ON "repository_source_file_versions" USING btree ("created_at") WHERE "repository_source_file_versions"."automation_batch_dispatched_at" is null and "repository_source_file_versions"."workflow_run_id" is not null;
