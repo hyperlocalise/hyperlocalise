@@ -130,6 +130,88 @@ async function findJobsForStep(input: {
   return new Map(rows.map((row) => [row.stepKey.slice(prefix.length), row]));
 }
 
+type EarlierJob = {
+  id: string;
+  languages: string[];
+  sourceFileId: string | null;
+  ownerWorkosUserId: string | null;
+};
+
+/** Job ids as a setting gives them: one id, several joined by commas, or a list. */
+function readJobIds(value: string | undefined): string[] {
+  const text = value?.trim() ?? "";
+  if (!text) return [];
+  return [
+    ...new Set(
+      text
+        .replace(/[[\]"']/g, "")
+        .split(/[\s,]+/)
+        .filter(Boolean),
+    ),
+  ];
+}
+
+async function loadEarlierJobs(organizationId: string, jobIds: string[]): Promise<EarlierJob[]> {
+  if (jobIds.length === 0) return [];
+  const rows = await db
+    .select({
+      id: schema.jobs.id,
+      inputPayload: schema.jobs.inputPayload,
+      ownerWorkosUserId: schema.users.workosUserId,
+    })
+    .from(schema.jobs)
+    .leftJoin(schema.users, eq(schema.users.id, schema.jobs.ownerUserId))
+    .where(and(eq(schema.jobs.organizationId, organizationId), inArray(schema.jobs.id, jobIds)));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return jobIds.flatMap((id) => {
+    const row = byId.get(id);
+    if (!row) return [];
+    const payload = (row.inputPayload ?? {}) as { targetLocales?: unknown; sourceFileId?: unknown };
+    return [
+      {
+        id,
+        languages: Array.isArray(payload.targetLocales)
+          ? payload.targetLocales.filter((locale): locale is string => typeof locale === "string")
+          : [],
+        sourceFileId: typeof payload.sourceFileId === "string" ? payload.sourceFileId : null,
+        ownerWorkosUserId: row.ownerWorkosUserId ?? null,
+      },
+    ];
+  });
+}
+
+function sharesLanguage(job: EarlierJob, languages: readonly string[]): boolean {
+  return job.languages.length === 0 || job.languages.some((locale) => languages.includes(locale));
+}
+
+/**
+ * The earlier job a new task waits for: the one for its file and language, else one for its
+ * language, else the only one there is. A job waits for one job, so a task that covers several
+ * earlier jobs waits for the last of them.
+ */
+function earlierJobFor(
+  earlier: readonly EarlierJob[],
+  languages: readonly string[],
+  sourceFileId: string | null,
+): EarlierJob | undefined {
+  if (earlier.length <= 1) return earlier[0];
+  const sameLanguage = earlier.filter((job) => sharesLanguage(job, languages));
+  const sameFile = sourceFileId
+    ? sameLanguage.filter((job) => job.sourceFileId === sourceFileId)
+    : [];
+  return sameFile.at(-1) ?? sameLanguage.at(-1) ?? earlier.at(-1);
+}
+
+function earlierOwners(earlier: readonly EarlierJob[], languages: readonly string[]): string[] {
+  return [
+    ...new Set(
+      earlier
+        .filter((job) => sharesLanguage(job, languages))
+        .flatMap((job) => job.ownerWorkosUserId ?? []),
+    ),
+  ];
+}
+
 function jobStepKey(input: { idempotencyKey?: string }, partKey: string): string | undefined {
   return input.idempotencyKey ? `${input.idempotencyKey}::${partKey}` : undefined;
 }
@@ -394,8 +476,8 @@ export async function runScopedCreateTaskAction(
       "The due date is not a date, such as 2026-05-01T17:00Z, or a period, such as +3d.",
     );
   }
-  const afterJobId = input.afterJobId?.trim() || undefined;
-  if (afterJobId && input.step === "translate") {
+  const afterJobIds = readJobIds(input.afterJobId);
+  if (afterJobIds.length > 0 && input.step === "translate") {
     return failure(
       "translate_task_cannot_wait",
       "Only a post-edit or proofread task can come after another task.",
@@ -424,18 +506,11 @@ export async function runScopedCreateTaskAction(
     }
   }
 
-  // Whoever owns the task this one comes after must not be given it.
-  let afterOwnerWorkosUserId: string | null = null;
-  if (afterJobId && input.differentReviewer) {
-    const [earlier] = await db
-      .select({ workosUserId: schema.users.workosUserId })
-      .from(schema.jobs)
-      .innerJoin(schema.users, eq(schema.users.id, schema.jobs.ownerUserId))
-      .where(
-        and(eq(schema.jobs.id, afterJobId), eq(schema.jobs.organizationId, input.organizationId)),
-      )
-      .limit(1);
-    afterOwnerWorkosUserId = earlier?.workosUserId ?? null;
+  // A step that follows another gives each of its tasks the earlier task for the same file and
+  // language to wait for, so a chain of steps runs side by side for every file and language.
+  const earlier = await loadEarlierJobs(input.organizationId, afterJobIds);
+  if (afterJobIds.length > 0 && earlier.length === 0) {
+    return failure("after_job_not_found", "The task this one comes after was not found.");
   }
   const excluded = workflowIdList(input.excludeAssigneeIds);
 
@@ -478,7 +553,8 @@ export async function runScopedCreateTaskAction(
         fallbackAssigneeIds,
         excludeAssigneeIds: [
           ...excluded,
-          ...(afterOwnerWorkosUserId ? [afterOwnerWorkosUserId] : []),
+          // Whoever owns the task this one comes after must not be given it.
+          ...(input.differentReviewer ? earlierOwners(earlier, unit.languages) : []),
         ],
         strategy: input.rulesStrategy ?? "least_busy",
         signal: input.signal,
@@ -511,7 +587,7 @@ export async function runScopedCreateTaskAction(
         assigneeWorkosUserId: assigneeWorkosUserId || undefined,
         title: input.title,
         dueAt: dueAt ?? undefined,
-        afterJobId,
+        afterJobId: earlierJobFor(earlier, unit.languages, file.sourceFileId)?.id,
         branchName: branchOf(work),
         metadata:
           stepKey || input.visualWorkflowId
@@ -558,7 +634,12 @@ export async function runScopedCreateTaskAction(
             "The assignee must be a member of this organization.",
           );
         }
-        if (owner && afterOwnerWorkosUserId === owner.workosUserId) {
+        const after = earlierJobFor(earlier, unit.languages, null);
+        if (
+          owner &&
+          input.differentReviewer &&
+          earlierOwners(earlier, unit.languages).includes(owner.workosUserId)
+        ) {
           return failure(
             "assignee_same_as_previous_review",
             "The assignee owns the task this one comes after. Choose someone else.",
@@ -579,7 +660,7 @@ export async function runScopedCreateTaskAction(
           taskStep: input.step === "edit" ? "edit" : "proofread",
           ownerUserId: owner?.userId ?? null,
           dueAt,
-          afterJobId,
+          afterJobId: after?.id,
           keysInput: {
             sourceLocale: work.sourceLocale,
             targetLocales: unit.languages,

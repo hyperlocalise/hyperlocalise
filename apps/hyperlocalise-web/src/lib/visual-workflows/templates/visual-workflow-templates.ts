@@ -15,6 +15,7 @@ import type {
   CanonicalVisualWorkflowNode,
   VisualCatalogType,
   VisualNodeConfig,
+  VisualWorkScope,
   VisualWorkflowV3Definition,
   VisualWorkflowV3Edge,
 } from "../schema/types";
@@ -52,6 +53,7 @@ const COLUMN_WIDTH = 320;
 const ROW_HEIGHT = 180;
 const WAIT_POLL_INTERVAL_MS = 60_000;
 const WAIT_TIMEOUT_MS = 90 * 60_000;
+const GATHER_MINUTES = 5;
 
 type TemplateNode = {
   id: string;
@@ -116,7 +118,13 @@ function sourceUploadTrigger(options: VisualWorkflowTemplateOptions): TemplateNo
 
 function notifySlack(id: string, message: string, at: TemplateNode["at"]): TemplateNode {
   // The channel is the person's to pick; publish lists it until they do.
-  return { id, type: "action.notify_slack", config: { channelId: "", message }, at };
+  // Runs close together (a sync of many files in a per-file workflow) post one message.
+  return {
+    id,
+    type: "action.notify_slack",
+    config: { channelId: "", message, send: { mode: "gather", minutes: GATHER_MINUTES } },
+    at,
+  };
 }
 
 /** Run QA on the file and languages of one job, the work this run produced or reviewed. */
@@ -203,124 +211,137 @@ function aiTranslateOnUpload(options: VisualWorkflowTemplateOptions) {
   );
 }
 
-/** Translate each new file with AI, then give each language to a post-editor. */
+/** A trigger that starts one run for everything a sync or upload brought, not one for each file. */
+function sourceBatchTrigger(options: VisualWorkflowTemplateOptions): TemplateNode {
+  return {
+    id: "trigger",
+    type: "trigger.source_upload",
+    config: {
+      ...(options.projectId ? { projectId: options.projectId } : {}),
+      startRun: "batch",
+      skipUnchanged: true,
+    },
+    at: [0, 0],
+  };
+}
+
+/** Every file of the run, in every language of the project. */
+const ARRIVED_FILES: VisualWorkScope = {
+  files: { mode: "trigger" },
+  languages: { mode: "project" },
+  strings: { state: "all" },
+};
+
+/** One line for each task: its language and how many files it covers. */
+const TASK_LINES =
+  "{{#each nodes.create_task.tasks limit=10}}• {{ item.language }}: {{ item.fileCount }} files{{/each}}";
+
+/**
+ * Translate what a sync or upload brought with AI, then give each language to a post-editor. Four
+ * steps in a line: the files, languages and people are settings of the steps, not branches.
+ */
 function mtpeOnUpload(options: VisualWorkflowTemplateOptions) {
   return buildDefinition(
     "MTPE: AI translation, then post-edit",
     [
-      sourceUploadTrigger(options),
+      sourceBatchTrigger(options),
       {
         id: "machine_translate",
         type: "action.machine_translate",
         config: {
           projectId: "{{ trigger.projectId }}",
-          sourceFileId: "{{ trigger.sourceFileId }}",
+          sourceFileId: "",
           targetLocales: "",
           useTranslationMemory: true,
+          scope: ARRIVED_FILES,
         },
         at: [1, 0],
-      },
-      {
-        id: "for_each",
-        type: "logic.for_each",
-        config: { collection: "{{ nodes.machine_translate.targetLocales }}" },
-        bodyNodeIds: ["pick_assignee", "create_task"],
-        at: [2, 0],
-      },
-      {
-        id: "pick_assignee",
-        type: "action.pick_assignee",
-        config: {
-          locale: "{{ nodes.for_each.item }}",
-          jobType: "edit",
-        },
-        at: [3, 1],
       },
       {
         id: "create_task",
         type: "action.create_task",
         config: {
           projectId: "{{ trigger.projectId }}",
-          sourceFileId: "{{ trigger.sourceFileId }}",
-          targetLocales: "{{ nodes.for_each.item }}",
+          sourceFileId: "",
+          targetLocales: "",
+          scope: ARRIVED_FILES,
+          split: "language",
           step: "edit",
-          assigneeWorkosUserId: "{{ nodes.pick_assignee.assigneeId }}",
-          title: "Post-edit {{ trigger.fileName }} ({{ nodes.for_each.item }})",
-          afterJobId: "{{ nodes.machine_translate.jobId }}",
+          assigneeWorkosUserId: "",
+          // The person says who post-edits which languages before publishing.
+          assignmentMode: "rules",
+          rules: [],
+          fallbackAssigneeIds: [],
+          title: "",
+          afterJobId: "{{ nodes.machine_translate.jobIds }}",
           dueInHours: POST_EDIT_DUE_IN_HOURS,
         },
-        at: [4, 1],
+        at: [2, 0],
       },
       notifySlack(
         "notify_slack",
-        "{{ trigger.sourcePath }} is being translated with AI. {{ nodes.for_each.count }} post-edit tasks are assigned and open when it is done.",
+        `{{ trigger.count }} files are being translated with AI. {{ nodes.create_task.count }} post-edit tasks open when it is done:\n${TASK_LINES}`,
         [3, 0],
       ),
     ],
     [
       ["trigger", "machine_translate"],
-      ["machine_translate", "for_each"],
-      ["for_each", "pick_assignee", "each"],
-      ["pick_assignee", "create_task"],
-      ["for_each", "notify_slack", "done"],
+      ["machine_translate", "create_task"],
+      ["create_task", "notify_slack"],
     ],
   );
 }
 
 /**
- * For each language of each new file, translate, edit and proofread it with people. Each task goes
- * to a team, and the first of them to claim it does it; the editor and the proofreader are never
- * whoever had the task before.
+ * Translate, edit and proofread what a sync or upload brought, with people. Five steps in a line.
+ * Each task goes to a team, and the first of them to claim it does it; the editor and the
+ * proofreader are never whoever had the task before. Each step's tasks open when the task before
+ * them, for the same file and language, is done.
  */
 function tepOnUpload(options: VisualWorkflowTemplateOptions) {
   const steps = [
-    { suffix: "", step: "translate", label: "Translate" },
-    { suffix: "_2", step: "edit", label: "Edit" },
-    { suffix: "_3", step: "proofread", label: "Proofread" },
+    { suffix: "", step: "translate" },
+    { suffix: "_2", step: "edit" },
+    { suffix: "_3", step: "proofread" },
   ] as const;
 
   return buildDefinition(
     "TEP: translate, edit, proofread",
     [
-      sourceUploadTrigger(options),
-      {
-        id: "for_each",
-        type: "logic.for_each",
-        config: { collection: "{{ trigger.targetLocales }}" },
-        bodyNodeIds: steps.map(({ suffix }) => `create_task${suffix}`),
-        at: [1, 0],
-      },
-      ...steps.map(({ suffix, step, label }, index): TemplateNode => ({
+      sourceBatchTrigger(options),
+      ...steps.map(({ suffix, step }, index): TemplateNode => ({
         id: `create_task${suffix}`,
         type: "action.create_task",
         config: {
           projectId: "{{ trigger.projectId }}",
-          sourceFileId: "{{ trigger.sourceFileId }}",
-          targetLocales: "{{ nodes.for_each.item }}",
+          sourceFileId: "",
+          targetLocales: "",
+          scope: ARRIVED_FILES,
+          split: "language",
           step,
           assigneeWorkosUserId: "",
           assignmentMode: "claim",
           // The person picks the team before publishing.
           assignTo: [{ id: "team", kind: "team", value: "" }],
           ...(index === 0 ? {} : { differentReviewer: true }),
-          title: `${label} {{ trigger.fileName }} ({{ nodes.for_each.item }})`,
-          afterJobId: index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobId }}`,
+          title: "",
+          afterJobId:
+            index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobIds }}`,
           dueInHours: TEP_STEP_DUE_IN_HOURS,
         },
-        at: [2 + index, 1],
+        at: [1 + index, 0],
       })),
       notifySlack(
         "notify_slack",
-        "{{ trigger.sourcePath }} is ready for translation. Translate, edit and proofread tasks are open to claim for {{ nodes.for_each.count }} languages.",
-        [2, 0],
+        `{{ trigger.count }} files are ready for translation. Translate, edit and proofread tasks are open to claim:\n${TASK_LINES}`,
+        [4, 0],
       ),
     ],
     [
-      ["trigger", "for_each"],
-      ["for_each", "create_task", "each"],
+      ["trigger", "create_task"],
       ["create_task", "create_task_2"],
       ["create_task_2", "create_task_3"],
-      ["for_each", "notify_slack", "done"],
+      ["create_task_3", "notify_slack"],
     ],
   );
 }

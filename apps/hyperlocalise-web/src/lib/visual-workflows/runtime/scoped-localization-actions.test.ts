@@ -456,6 +456,63 @@ describe("runScopedCreateTaskAction", () => {
     expect(await jobsOfProject(project.id)).toHaveLength(4);
   });
 
+  it("makes each task of a later step wait for the earlier task of its file and language", async () => {
+    const { project, base, member } = await setUp();
+    const translator = await member("translator");
+    const reviewer = await member("reviewer");
+    const claimBy = (workosUserId: string) => ({
+      ...base,
+      assigneeWorkosUserId: "",
+      title: "",
+      assignmentMode: "claim" as const,
+      assignTo: [{ id: "audience-1", kind: "user" as const, value: workosUserId }],
+    });
+
+    const translate = outputOf(
+      await runScopedCreateTaskAction({
+        ...claimBy(translator.workosUserId),
+        step: "translate",
+        idempotencyKey: "run-9/translate/0",
+      }),
+    );
+    expect(translate.jobIds).toHaveLength(4);
+
+    const edit = outputOf(
+      await runScopedCreateTaskAction({
+        ...claimBy(reviewer.workosUserId),
+        step: "edit",
+        // As a setting gives a list of ids.
+        afterJobId: translate.jobIds.join(", "),
+        idempotencyKey: "run-9/edit/0",
+      }),
+    );
+    expect(edit.jobIds).toHaveLength(4);
+
+    const jobs = await jobsOfProject(project.id);
+    const byId = new Map(jobs.map((job) => [job.id, job]));
+    const workOf = (jobId: string) => {
+      const payload = byId.get(jobId)!.inputPayload as {
+        sourceFileId: string;
+        targetLocales: string[];
+      };
+      return `${payload.sourceFileId} ${payload.targetLocales.join(",")}`;
+    };
+    const waitsFor = edit.jobIds.map((jobId: string) => byId.get(jobId)!.afterJobId as string);
+    expect(new Set(waitsFor).size).toBe(4);
+    expect(waitsFor.toSorted()).toEqual(translate.jobIds.toSorted());
+    for (const jobId of edit.jobIds as string[]) {
+      expect(workOf(byId.get(jobId)!.afterJobId!)).toBe(workOf(jobId));
+    }
+
+    const missing = await runScopedCreateTaskAction({
+      ...claimBy(reviewer.workosUserId),
+      step: "proofread",
+      afterJobId: "job_that_is_not_there",
+      idempotencyKey: "run-9/proofread/0",
+    });
+    expect(missing).toMatchObject({ ok: false, error: { code: "after_job_not_found" } });
+  });
+
   it("makes a task per file for a translate step and for a vendor", async () => {
     const { base, member } = await setUp();
     const vendor = await member("vendor");
