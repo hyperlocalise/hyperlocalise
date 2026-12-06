@@ -48,7 +48,6 @@ import { createHubspotRoutes } from "./routes/hubspot/hubspot.route";
 import { createLinearRoutes } from "./routes/linear/linear.route";
 import { createMailchimpRoutes } from "./routes/mailchimp/mailchimp.route";
 import { createIterableRoutes } from "./routes/iterable/iterable.route";
-import { createPipesRoutes } from "./routes/pipes/pipes.route";
 import { createSemrushConnectionRoutes } from "./routes/semrush-connection/semrush-connection.route";
 import { createZernioConnectionRoutes } from "./routes/zernio-connection/zernio-connection.route";
 import { createIntercomConnectionRoutes } from "./routes/intercom-connection/intercom-connection.route";
@@ -211,7 +210,6 @@ export function createOrgIntegrationsRoutes() {
     .route("/semrush-connections", createSemrushConnectionRoutes())
     .route("/zernio-connections", createZernioConnectionRoutes())
     .route("/ahrefs-connections", createAhrefsConnectionRoutes())
-    .route("/pipes", createPipesRoutes())
     .route("/braze", createBrazeRoutes())
     .route("/loops", createLoopsRoutes())
     .route("/customer-io", createCustomerIoRoutes())

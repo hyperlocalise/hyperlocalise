@@ -25,6 +25,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { IntercomHelpCenterSummary } from "@/lib/intercom/articles-api";
 import {
@@ -52,6 +53,7 @@ export function IntercomConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const statusQuery = usePipesStatus(organizationSlug, INTERCOM_PIPES_SLUG, expanded);
   const summary = useMemo(
@@ -91,23 +93,20 @@ export function IntercomConnectionPanel({
 
   const connect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"][
-        "authorize-url"
-      ].$get({
-        param: { organizationSlug, provider: INTERCOM_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      let url = "";
+      try {
+        ({ url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, INTERCOM_PIPES_SLUG));
+      } catch {
         throw new Error(
           intl.formatMessage(intercomConnectionPanelMessages.authorizeUrlFailedToast),
         );
       }
-      const body = await response.json();
-      if (!("url" in body) || typeof body.url !== "string" || body.url.length === 0) {
+      if (!url) {
         throw new Error(
           intl.formatMessage(intercomConnectionPanelMessages.authorizeUrlFailedToast),
         );
       }
-      return body.url;
+      return url;
     },
     onSuccess: (url) => {
       window.location.href = url;
@@ -123,10 +122,9 @@ export function IntercomConnectionPanel({
 
   const disconnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$delete({
-        param: { organizationSlug, provider: INTERCOM_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        await goSvcClient.pipes.disconnect(organizationSlug, INTERCOM_PIPES_SLUG);
+      } catch {
         throw new Error(intl.formatMessage(intercomConnectionPanelMessages.disconnectFailed));
       }
     },

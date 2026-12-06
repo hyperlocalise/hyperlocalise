@@ -51,19 +51,23 @@ vi.mock("./pipes-connection-panel", () => ({
   }),
 }));
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      pipes: {
+        authorizeUrl: (...args: unknown[]) => mocks.authorizeGet(...args),
+        disconnect: (...args: unknown[]) => mocks.disconnectDelete(...args),
+      },
+    },
+    loading: false,
+  }),
+}));
+
 vi.mock("@/lib/api-client", () => ({
   createApiClient: () => ({
     api: {
       orgs: {
         ":organizationSlug": {
-          pipes: {
-            ":provider": {
-              $delete: (...args: unknown[]) => mocks.disconnectDelete(...args),
-              "authorize-url": {
-                $get: (...args: unknown[]) => mocks.authorizeGet(...args),
-              },
-            },
-          },
           intercom: {
             "help-centers": {
               $get: (...args: unknown[]) => mocks.helpCentersGet(...args),
@@ -131,10 +135,7 @@ describe("IntercomConnectionPanel", () => {
 
   it("starts the WorkOS authorize flow from Connect", async () => {
     mocks.authorizeGet.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        url: "https://api.workos.com/data-integrations/intercom/authorize-redirect",
-      }),
+      url: "https://api.workos.com/data-integrations/intercom/authorize-redirect",
     });
 
     renderPanel();
@@ -145,9 +146,7 @@ describe("IntercomConnectionPanel", () => {
         "https://api.workos.com/data-integrations/intercom/authorize-redirect",
       );
     });
-    expect(mocks.authorizeGet).toHaveBeenCalledWith({
-      param: { organizationSlug: "acme", provider: "intercom" },
-    });
+    expect(mocks.authorizeGet).toHaveBeenCalledWith("acme", "intercom");
   });
 
   it("lets an admin expand Manage and disconnect", async () => {
@@ -156,7 +155,7 @@ describe("IntercomConnectionPanel", () => {
       needsReauthorization: false,
       apiKeyLast4: "abcd",
     };
-    mocks.disconnectDelete.mockResolvedValue({ ok: true });
+    mocks.disconnectDelete.mockResolvedValue(undefined);
 
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
@@ -182,9 +181,7 @@ describe("IntercomConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
 
     await waitFor(() => {
-      expect(mocks.disconnectDelete).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme", provider: "intercom" },
-      });
+      expect(mocks.disconnectDelete).toHaveBeenCalledWith("acme", "intercom");
     });
     await waitFor(() => {
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Intercom disconnected.");

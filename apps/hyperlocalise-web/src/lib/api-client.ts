@@ -81,7 +81,6 @@ function createOrgSlugClient(origin: string) {
       "semrush-connections",
       "zernio-connections",
       "ahrefs-connections",
-      "pipes",
       "braze",
       "loops",
       "customer-io",

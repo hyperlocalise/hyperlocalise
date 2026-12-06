@@ -144,7 +144,7 @@ export const automationEditorMswHandlers = [
       ],
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
     HttpResponse.json({
       pipe: {
         provider: params.provider,
@@ -219,7 +219,7 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("/api/orgs/:organizationSlug/bitbucket/repositories", () =>
     HttpResponse.json({ connected: false, repositories: [] }),
   ),
-  http.get("/api/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
     HttpResponse.json({
       pipe: {
         provider: params.provider,

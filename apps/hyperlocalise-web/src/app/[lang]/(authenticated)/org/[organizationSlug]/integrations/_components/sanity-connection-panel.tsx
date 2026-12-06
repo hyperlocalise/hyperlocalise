@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createApiClient } from "@/lib/api-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import {
   isPipesProviderConnectable,
@@ -68,6 +70,7 @@ export function SanityConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const authMethodFieldId = useId();
   const apiTokenFieldId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -161,27 +164,17 @@ export function SanityConnectionPanel({
 
   const oauthConnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"][
-        "authorize-url"
-      ].$get({
-        param: { organizationSlug, provider: SANITY_PIPES_SLUG },
-      });
-      const body = (await response.json().catch(() => null)) as {
-        url?: unknown;
-        message?: unknown;
-      } | null;
-      if (!response.ok) {
-        const serverMessage =
-          typeof body?.message === "string" && body.message.trim().length > 0 ? body.message : null;
-        throw new Error(
-          serverMessage ??
-            intl.formatMessage(sanityConnectionPanelMessages.authorizeUrlFailedToast),
-        );
+      const fallback = intl.formatMessage(sanityConnectionPanelMessages.authorizeUrlFailedToast);
+      let url = "";
+      try {
+        ({ url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, SANITY_PIPES_SLUG));
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, fallback));
       }
-      if (typeof body?.url !== "string" || body.url.trim().length === 0) {
-        throw new Error(intl.formatMessage(sanityConnectionPanelMessages.authorizeUrlFailedToast));
+      if (url.trim().length === 0) {
+        throw new Error(fallback);
       }
-      return body.url;
+      return url;
     },
     onSuccess: (url) => {
       window.location.href = url;
@@ -234,10 +227,9 @@ export function SanityConnectionPanel({
 
   const disconnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$delete({
-        param: { organizationSlug, provider: SANITY_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        await goSvcClient.pipes.disconnect(organizationSlug, SANITY_PIPES_SLUG);
+      } catch {
         throw new Error(intl.formatMessage(sanityConnectionPanelMessages.disconnectFailed));
       }
     },
