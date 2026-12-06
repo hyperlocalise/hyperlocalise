@@ -36,6 +36,12 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "Q9KVI8DjeA",
     description: "Card subtitle of a scheduled trigger that runs hourly",
   },
+  startsOncePerSync: {
+    defaultMessage: "Once for each sync or upload",
+    id: "Hh7TqgTQPo",
+    description:
+      "Subtitle of a source upload trigger card that starts one run for all the files of a sync or upload",
+  },
   startsWorkflow: {
     defaultMessage: "Starts the workflow",
     id: "jsPz/46GLH",

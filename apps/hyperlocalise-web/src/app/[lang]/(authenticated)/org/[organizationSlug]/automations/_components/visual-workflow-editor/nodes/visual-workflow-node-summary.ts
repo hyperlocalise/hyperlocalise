@@ -214,7 +214,9 @@ export function describeVisualWorkflowNode(
     case "trigger.source_upload": {
       const patterns = (config.pathPatterns ?? []).filter((pattern) => pattern.trim());
       return {
-        subtitle: t(messages.startsWorkflow),
+        subtitle: t(
+          config.startRun === "batch" ? messages.startsOncePerSync : messages.startsWorkflow,
+        ),
         rows: [
           projectRow(config.projectId, true),
           {

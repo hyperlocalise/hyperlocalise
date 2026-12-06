@@ -13,7 +13,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { toVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/serializers";
+import {
+  fromVisualWorkflowV3Definition,
+  toVisualWorkflowV3Definition,
+} from "@/lib/visual-workflows/schema/serializers";
+import { buildVisualWorkflowTemplate } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 import type {
   VisualWorkflowRfEdge,
   VisualWorkflowRfNode,
@@ -154,6 +158,37 @@ export const Playground: Story = {
     initialName: visualWorkflowPlaygroundDraft.name,
     initialNodes: visualWorkflowPlaygroundDraft.nodes,
     initialEdges: visualWorkflowPlaygroundDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+};
+
+const mtpeTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("mtpe-on-upload"),
+);
+const tepTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("tep-on-upload"),
+);
+
+/** The MTPE template as it opens: four steps in a line, one run for a whole sync. */
+export const MtpeTemplate: Story = {
+  name: "Template: MTPE",
+  args: {
+    initialName: "MTPE: AI translation, then post-edit",
+    initialNodes: mtpeTemplateDraft.nodes,
+    initialEdges: mtpeTemplateDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+};
+
+/** The TEP template as it opens: five steps in a line, each task after the one before it. */
+export const TepTemplate: Story = {
+  name: "Template: TEP",
+  args: {
+    initialName: "TEP: translate, edit, proofread",
+    initialNodes: tepTemplateDraft.nodes,
+    initialEdges: tepTemplateDraft.edges,
     previewMode: true,
     playgroundMode: true,
   },
