@@ -130,6 +130,7 @@ export function createVisualWorkflowScopeRoutes() {
         const readsBatch =
           body.scope.files.mode === "trigger" || body.scope.strings.changedInBatch === true;
         const resolved = await resolveWorkScope({
+          countOnly: true,
           organizationId,
           projectId: project.id,
           scope: body.scope,

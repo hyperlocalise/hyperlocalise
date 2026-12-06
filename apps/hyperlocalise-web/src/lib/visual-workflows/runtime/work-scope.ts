@@ -79,6 +79,11 @@ export type ResolveWorkScopeInput = {
   trigger?: Record<string, unknown>;
   /** The outputs of the steps that ran before this one, by node id. */
   nodes?: Record<string, Record<string, unknown>>;
+  /**
+   * Count the chosen strings without listing them, for the editor's count: the result's
+   * `stringIds` and each file's `stringIds` are then empty lists.
+   */
+  countOnly?: boolean;
 };
 
 /** Ids are sent as one array parameter, so a long list never reaches the parameter limit. */
@@ -381,7 +386,11 @@ export function workScopeNarrowsStrings(strings: VisualWorkScope["strings"]): bo
   );
 }
 
-async function resolveStrings(
+/**
+ * The strings of the files a scope chooses, in exactly these languages. A step that gives each
+ * language its own task asks once per language with the files it already resolved.
+ */
+export async function resolveWorkStrings(
   input: ResolveWorkScopeInput,
   files: readonly ResolvedWorkFile[],
   languages: string[],
@@ -436,6 +445,38 @@ async function resolveStrings(
   }
   // Loaded here so a run that resolves no scope does not load the job modules.
   const { stringNeedsWorkIn } = await import("@/lib/projects/jobs/key-job");
+  const chosen = and(
+    inFiles,
+    strings.state === "untranslated" ? stringNeedsWorkIn(languages, "translation") : undefined,
+    strings.state === "unapproved" ? stringNeedsWorkIn(languages, "approval") : undefined,
+    strings.changedInBatch ? inUuidArray(keys.sourceChangedVersionId, versionIds) : undefined,
+    tags.length > 0 ? arrayContains(keys.tags, tags) : undefined,
+    keyNames.length > 0 ? inArray(keys.key, keyNames) : undefined,
+  );
+
+  if (input.countOnly) {
+    // The editor's count needs how many, not which: counted by the database, per file.
+    const counted = await db
+      .select({
+        repositorySourceFileId: keys.repositorySourceFileId,
+        strings: sql<number>`count(*)::int`,
+        words: sql<number>`coalesce(sum(${keyWordsSql()}), 0)::int`,
+      })
+      .from(keys)
+      .where(chosen)
+      .groupBy(keys.repositorySourceFileId);
+    const byFile: ResolvedWork["byFile"] = {};
+    for (const row of counted) {
+      if (!row.repositorySourceFileId) continue;
+      byFile[row.repositorySourceFileId] = {
+        strings: row.strings,
+        words: row.words,
+        stringIds: [],
+      };
+    }
+    return { stringIds: [], byFile };
+  }
+
   const rows = await db
     .select({
       id: keys.id,
@@ -443,16 +484,7 @@ async function resolveStrings(
       words: sql<number>`(${keyWordsSql()})::int`,
     })
     .from(keys)
-    .where(
-      and(
-        inFiles,
-        strings.state === "untranslated" ? stringNeedsWorkIn(languages, "translation") : undefined,
-        strings.state === "unapproved" ? stringNeedsWorkIn(languages, "approval") : undefined,
-        strings.changedInBatch ? inUuidArray(keys.sourceChangedVersionId, versionIds) : undefined,
-        tags.length > 0 ? arrayContains(keys.tags, tags) : undefined,
-        keyNames.length > 0 ? inArray(keys.key, keyNames) : undefined,
-      ),
-    )
+    .where(chosen)
     .orderBy(keys.repositorySourceFileId, keys.key);
 
   const byFile: ResolvedWork["byFile"] = {};
@@ -502,7 +534,7 @@ export async function resolveWorkScope(
   const languages = await resolveLanguages(input, project.targetLocales);
   if (!languages.ok) return languages;
   const { branch, files } = resolvedFiles.value;
-  const { stringIds, byFile } = await resolveStrings(input, files, languages.value);
+  const { stringIds, byFile } = await resolveWorkStrings(input, files, languages.value);
 
   const perFile = Object.values(byFile);
   return ok({

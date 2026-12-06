@@ -43,7 +43,7 @@ import {
   type CreateWorkflowTaskJobInput,
 } from "./create-workflow-task-job";
 import { refuseVendorOwnerUnlessFileTask } from "./job-owner";
-import { replaceTaskAudience } from "./task-audience";
+import { canWorkInProject, replaceTaskAudience } from "./task-audience";
 import {
   insertKeyJobKeys,
   KeyJobSelectionFailure,
@@ -187,6 +187,20 @@ export async function createKeyJob(
       fileTask: false,
     });
     if (isErr(vendorAllowed)) return err(vendorAllowed.error);
+    // A task on chosen strings names no file, so its owner works on it through the project.
+    if (
+      isPersonTask &&
+      !(await canWorkInProject({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        userId: ownerUserId,
+      }))
+    ) {
+      return err({
+        code: "owner_cannot_work_in_project",
+        message: "The owner of a task on chosen strings must be able to work in the project.",
+      });
+    }
   }
 
   if (input.differentReviewer && input.afterJobId && ownerUserId) {

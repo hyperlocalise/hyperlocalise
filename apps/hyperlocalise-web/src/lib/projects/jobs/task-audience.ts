@@ -115,17 +115,47 @@ function eligibilitySql(input: { job: SQL; user: SQL }): SQL {
         select 1 from team_memberships tvm join teams tvt on tvt.id = tvm.team_id
         where tvm.user_id = ${user} and tvt.organization_id = ${job}.organization_id and tvt.is_vendor
       )
-      and (tam.role = any(${roleArray(ALL_PROJECT_ROLES)}) or exists (
-        select 1 from projects tap join team_memberships tapm on tapm.team_id = tap.team_id
-        where tap.id = ${job}.project_id and tapm.user_id = ${user}
-      ) or exists (
-        select 1 from project_access_grants tag
-        where tag.project_id = ${job}.project_id and tag.role <> 'viewer'
-          and (tag.user_id = ${user} or exists (
-            select 1 from team_memberships tagm where tagm.team_id = tag.team_id and tagm.user_id = ${user}
-          ))
-      ))
+      and ${worksInProjectSql({ project: sql`${job}.project_id`, user, role: sql`tam.role` })}
     ))`;
+}
+
+/**
+ * Whether the person (with workspace role `role`) can work in the project: a role that sees every
+ * project, the project's team, or a project access grant that lets them edit.
+ */
+function worksInProjectSql(input: { project: SQL; user: SQL; role: SQL }): SQL {
+  const { project, user, role } = input;
+  return sql`(${role} = any(${roleArray(ALL_PROJECT_ROLES)}) or exists (
+    select 1 from projects tap join team_memberships tapm on tapm.team_id = tap.team_id
+    where tap.id = ${project} and tapm.user_id = ${user}
+  ) or exists (
+    select 1 from project_access_grants tag
+    where tag.project_id = ${project} and tag.role <> 'viewer'
+      and (tag.user_id = ${user} or exists (
+        select 1 from team_memberships tagm where tagm.team_id = tag.team_id and tagm.user_id = ${user}
+      ))
+  ))`;
+}
+
+/**
+ * Whether a workspace member can work in the project, as the owner of a task worked on through
+ * the project (a translate task, a task on chosen strings) must.
+ */
+export async function canWorkInProject(input: {
+  organizationId: string;
+  projectId: string;
+  userId: string;
+}): Promise<boolean> {
+  const rows = await db.execute<{ ok: boolean }>(sql`
+    select ${worksInProjectSql({
+      project: sql`${input.projectId}`,
+      user: sql`m.user_id`,
+      role: sql`m.role`,
+    })} as ok
+    from organization_memberships m
+    where m.organization_id = ${input.organizationId} and m.user_id = ${input.userId}
+    limit 1`);
+  return Boolean(rows.rows[0]?.ok);
 }
 
 /** Whether the person may own the task (the outer `jobs` row). See `eligibilitySql`. */

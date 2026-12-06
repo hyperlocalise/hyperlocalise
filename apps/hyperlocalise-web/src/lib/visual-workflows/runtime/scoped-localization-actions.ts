@@ -41,10 +41,12 @@ import {
 import { planWorkUnits, type WorkUnit, type WorkUnitPart } from "./work-plan";
 import {
   resolveWorkScope,
+  resolveWorkStrings,
   workOutput,
   workScopeNarrowsStrings,
   type ResolvedWork,
   type ResolvedWorkFile,
+  type ResolveWorkScopeInput,
 } from "./work-scope";
 
 /**
@@ -72,19 +74,26 @@ function failure(code: string, message: string): VisualWorkflowNodeExecutionResu
   return { ok: false, error: { code, message } };
 }
 
+function scopeInputOf(
+  input: ScopedActionInput,
+  scope: VisualWorkScope = input.scope,
+): ResolveWorkScopeInput {
+  return {
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    scope,
+    trigger: input.trigger,
+    nodes: input.nodes,
+  };
+}
+
 async function resolveStepWork(
   input: ScopedActionInput,
   scope: VisualWorkScope = input.scope,
 ): Promise<
   { ok: true; work: ResolvedWork } | { ok: false; result: VisualWorkflowNodeExecutionResult }
 > {
-  const resolved = await resolveWorkScope({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    scope,
-    trigger: input.trigger,
-    nodes: input.nodes,
-  });
+  const resolved = await resolveWorkScope(scopeInputOf(input, scope));
   if (isErr(resolved)) {
     return { ok: false, result: failure(resolved.error.code, resolved.error.message) };
   }
@@ -123,7 +132,8 @@ async function findJobsForStep(input: {
       and(
         eq(schema.jobs.organizationId, input.organizationId),
         eq(schema.jobs.projectId, input.projectId),
-        sql`starts_with(${stepKey}, ${prefix})`,
+        // A prefix match the step-key index serves (`idx_jobs_project_workflow_step_key`).
+        sql`${stepKey} like ${`${escapeLike(prefix)}%`}`,
       ),
     )
     .orderBy(schema.jobs.createdAt, schema.jobs.id);
@@ -167,7 +177,8 @@ async function audienceHasVendor(
 type EarlierJob = {
   id: string;
   languages: string[];
-  sourceFileId: string | null;
+  /** The project files (`repository_source_files`) the job covers; empty when not known. */
+  fileIds: ReadonlySet<string>;
   ownerWorkosUserId: string | null;
 };
 
@@ -192,22 +203,78 @@ async function loadEarlierJobs(organizationId: string, jobIds: string[]): Promis
       id: schema.jobs.id,
       inputPayload: schema.jobs.inputPayload,
       ownerWorkosUserId: schema.users.workosUserId,
+      detailType: schema.translationJobDetails.type,
+      fileId: schema.repositorySourceFileVersions.repositorySourceFileId,
     })
     .from(schema.jobs)
     .leftJoin(schema.users, eq(schema.users.id, schema.jobs.ownerUserId))
+    .leftJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .leftJoin(
+      schema.repositorySourceFileVersions,
+      eq(schema.repositorySourceFileVersions.id, schema.translationJobDetails.sourceFileVersionId),
+    )
     .where(and(eq(schema.jobs.organizationId, organizationId), inArray(schema.jobs.id, jobIds)));
+  // A job on chosen strings covers the files its strings are in.
+  const keyJobIds = rows.filter((row) => row.detailType === "keys").map((row) => row.id);
+  const keyFiles =
+    keyJobIds.length === 0
+      ? []
+      : await db
+          .selectDistinct({
+            jobId: schema.translationJobKeys.jobId,
+            fileId: schema.projectTranslationKeys.repositorySourceFileId,
+          })
+          .from(schema.translationJobKeys)
+          .innerJoin(
+            schema.projectTranslationKeys,
+            eq(schema.projectTranslationKeys.id, schema.translationJobKeys.translationKeyId),
+          )
+          .where(inArray(schema.translationJobKeys.jobId, keyJobIds));
+  // A task on a file that records no file version names its stored file in its payload.
+  const storedFileOf = (row: (typeof rows)[number]) => {
+    const payload = (row.inputPayload ?? {}) as { sourceFileId?: unknown };
+    return typeof payload.sourceFileId === "string" && payload.sourceFileId
+      ? payload.sourceFileId
+      : null;
+  };
+  const storedFileIds = [
+    ...new Set(rows.flatMap((row) => (row.fileId ? [] : (storedFileOf(row) ?? [])))),
+  ];
+  const storedFiles =
+    storedFileIds.length === 0
+      ? []
+      : await db
+          .selectDistinct({
+            storedFileId: schema.repositorySourceFileVersions.storedFileId,
+            fileId: schema.repositorySourceFileVersions.repositorySourceFileId,
+          })
+          .from(schema.repositorySourceFileVersions)
+          .where(inArray(schema.repositorySourceFileVersions.storedFileId, storedFileIds));
+  const fileOfStored = new Map(storedFiles.map((row) => [row.storedFileId, row.fileId]));
+  const filesOf = new Map<string, Set<string>>();
+  const addFile = (jobId: string, fileId: string | null | undefined) => {
+    if (!fileId) return;
+    const files = filesOf.get(jobId) ?? new Set<string>();
+    files.add(fileId);
+    filesOf.set(jobId, files);
+  };
+  for (const row of rows) {
+    const stored = storedFileOf(row);
+    addFile(row.id, row.fileId ?? (stored ? fileOfStored.get(stored) : null));
+  }
+  for (const row of keyFiles) addFile(row.jobId, row.fileId);
   const byId = new Map(rows.map((row) => [row.id, row]));
   return jobIds.flatMap((id) => {
     const row = byId.get(id);
     if (!row) return [];
-    const payload = (row.inputPayload ?? {}) as { targetLocales?: unknown; sourceFileId?: unknown };
+    const payload = (row.inputPayload ?? {}) as { targetLocales?: unknown };
     return [
       {
         id,
         languages: Array.isArray(payload.targetLocales)
           ? payload.targetLocales.filter((locale): locale is string => typeof locale === "string")
           : [],
-        sourceFileId: typeof payload.sourceFileId === "string" ? payload.sourceFileId : null,
+        fileIds: filesOf.get(id) ?? new Set<string>(),
         ownerWorkosUserId: row.ownerWorkosUserId ?? null,
       },
     ];
@@ -219,21 +286,72 @@ function sharesLanguage(job: EarlierJob, languages: readonly string[]): boolean 
 }
 
 /**
- * The earlier job a new task waits for: the one for its file and language, else one for its
- * language, else the only one there is. A job waits for one job, so a task that covers several
- * earlier jobs waits for the last of them.
+ * The earlier job a task on this file waits for: the one of its language that covers the file,
+ * else one of its language whose files are not known, else the last of its language, else the
+ * last there is.
  */
-function earlierJobFor(
+function earlierJobForFile(
   earlier: readonly EarlierJob[],
   languages: readonly string[],
-  sourceFileId: string | null,
+  fileId: string | null,
 ): EarlierJob | undefined {
   if (earlier.length <= 1) return earlier[0];
   const sameLanguage = earlier.filter((job) => sharesLanguage(job, languages));
-  const sameFile = sourceFileId
-    ? sameLanguage.filter((job) => job.sourceFileId === sourceFileId)
-    : [];
-  return sameFile.at(-1) ?? sameLanguage.at(-1) ?? earlier.at(-1);
+  return (
+    (fileId ? sameLanguage.filter((job) => job.fileIds.has(fileId)).at(-1) : undefined) ??
+    sameLanguage.filter((job) => job.fileIds.size === 0).at(-1) ??
+    sameLanguage.at(-1) ??
+    earlier.at(-1)
+  );
+}
+
+type PartAfter = { part: WorkUnitPart; after: EarlierJob | undefined };
+
+/**
+ * A unit's parts, each with the earlier job it waits for. A job waits for one job, so a part
+ * whose files sit in different earlier jobs (the earlier step divided its work) becomes one part
+ * for each of those jobs: no task opens before the work it follows on is done.
+ */
+function partsAfterEarlier(
+  unit: WorkUnit,
+  earlier: readonly EarlierJob[],
+  work: ResolvedWork,
+): PartAfter[] {
+  return unit.parts.flatMap((part): PartAfter[] => {
+    if (part.kind === "file") {
+      return [
+        {
+          part,
+          after: earlierJobForFile(earlier, unit.languages, part.file.repositorySourceFileId),
+        },
+      ];
+    }
+    const groups = new Map<string, { after: EarlierJob | undefined; files: ResolvedWorkFile[] }>();
+    for (const file of part.files) {
+      const after = earlierJobForFile(earlier, unit.languages, file.repositorySourceFileId);
+      const group = groups.get(after?.id ?? "") ?? { after, files: [] };
+      group.files.push(file);
+      groups.set(after?.id ?? "", group);
+    }
+    if (groups.size <= 1) {
+      return [{ part, after: [...groups.values()][0]?.after }];
+    }
+    return [...groups.values()].map(({ after, files }) => {
+      if (!part.stringIds)
+        return { part: { kind: "strings" as const, files, stringIds: null }, after };
+      const ofFiles = new Set(
+        files.flatMap((file) => work.byFile[file.repositorySourceFileId]?.stringIds ?? []),
+      );
+      return {
+        part: {
+          kind: "strings" as const,
+          files,
+          stringIds: part.stringIds.filter((id) => ofFiles.has(id)),
+        },
+        after,
+      };
+    });
+  });
 }
 
 function earlierOwners(earlier: readonly EarlierJob[], languages: readonly string[]): string[] {
@@ -244,6 +362,21 @@ function earlierOwners(earlier: readonly EarlierJob[], languages: readonly strin
         .flatMap((job) => job.ownerWorkosUserId ?? []),
     ),
   ];
+}
+
+/** The text with LIKE's wildcards and its escape character taken literally. */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
+/** The most jobs one step opens; more means the step should cover less. */
+export const MAX_WORK_STEP_JOBS = 200;
+
+function tooMuchWork(jobCount: number): VisualWorkflowNodeExecutionResult {
+  return failure(
+    "too_much_work",
+    `This step would open ${jobCount} jobs; one step opens at most ${MAX_WORK_STEP_JOBS}. Choose fewer files, languages or strings.`,
+  );
 }
 
 function jobStepKey(input: { idempotencyKey?: string }, partKey: string): string | undefined {
@@ -304,6 +437,7 @@ export async function runScopedMachineTranslateAction(
 
   // AI translation is always one unit: every file and language of the scope.
   const [unit] = planWorkUnits(work, "all");
+  if (unit && unit.parts.length > MAX_WORK_STEP_JOBS) return tooMuchWork(unit.parts.length);
   const jobs: Array<{ jobId: string; languages: string[]; fileCount: number }> = [];
   const used = new Set<string>();
   if (unit) {
@@ -425,6 +559,9 @@ async function loadPeople(
   }));
 }
 
+/** Refusals of an owner for a task on chosen strings that the same tasks per file do not have. */
+const PER_FILE_OWNER_CODES = new Set(["vendor_owner_not_allowed", "owner_cannot_work_in_project"]);
+
 type MadeTask = { jobId: string; ownerUserId: string | null; dueAt: Date | null };
 
 /**
@@ -436,25 +573,19 @@ async function planTaskUnits(
   input: ScopedActionInput,
   work: ResolvedWork,
   split: VisualWorkSplit,
-): Promise<
-  { ok: true; units: WorkUnit[] } | { ok: false; result: VisualWorkflowNodeExecutionResult }
-> {
+): Promise<WorkUnit[]> {
   const perLanguage =
     (split === "language" || split === "file_and_language") &&
     input.scope.strings.state !== "all" &&
     work.languages.length > 1;
-  if (!perLanguage) return { ok: true, units: planWorkUnits(work, split) };
+  if (!perLanguage) return planWorkUnits(work, split);
   const units: WorkUnit[] = [];
   for (const language of work.languages) {
-    const resolved = await resolveStepWork(input, {
-      ...input.scope,
-      languages: { mode: "only", locales: [language] },
-    });
-    if (!resolved.ok) return resolved;
-    // `only` takes a language's regions too; this unit is for the one language.
-    units.push(...planWorkUnits({ ...resolved.work, languages: [language] }, split));
+    // The files are already resolved: only the strings differ from one language to the next.
+    const strings = await resolveWorkStrings(scopeInputOf(input), work.files, [language]);
+    units.push(...planWorkUnits({ ...work, languages: [language], ...strings }, split));
   }
-  return { ok: true, units };
+  return units;
 }
 
 export async function runScopedCreateTaskAction(
@@ -527,8 +658,7 @@ export async function runScopedCreateTaskAction(
       "Set the project's source and target locales before assigning a task.",
     );
   }
-  const planned = await planTaskUnits(input, work, input.split ?? "language");
-  if (!planned.ok) return planned.result;
+  const units = await planTaskUnits(input, work, input.split ?? "language");
 
   const existing = await findJobsForStep(input);
   for (const job of existing.values()) {
@@ -547,6 +677,9 @@ export async function runScopedCreateTaskAction(
     return failure("after_job_not_found", "The task this one comes after was not found.");
   }
   const excluded = workflowIdList(input.excludeAssigneeIds);
+  const plans = units.map((unit) => ({ unit, parts: partsAfterEarlier(unit, earlier, work) }));
+  const plannedJobs = plans.reduce((total, plan) => total + plan.parts.length, 0);
+  if (plannedJobs > MAX_WORK_STEP_JOBS) return tooMuchWork(plannedJobs);
 
   const [{ createWorkflowTaskJob }, { createKeyJob }, { createTranslationJobEventQueue }] =
     await Promise.all([
@@ -572,10 +705,24 @@ export async function runScopedCreateTaskAction(
     : false;
   const used = new Set<string>();
   const tasks: Array<{ unit: WorkUnit; made: MadeTask[] }> = [];
-  for (const unit of planned.units) {
+  for (const { unit, parts } of plans) {
     // The person for this unit: the named one, or the one its rule picks for its languages.
     let assigneeWorkosUserId = mode === "direct" ? input.assigneeWorkosUserId.trim() : "";
-    if (mode === "rules") {
+    // A retry keeps the person an earlier attempt gave this unit, so one unit has one owner.
+    const ownedBefore =
+      mode === "rules"
+        ? [...existing].find(
+            ([partKey, job]) => partKey.startsWith(`${unit.key}::`) && job.ownerUserId,
+          )?.[1].ownerUserId
+        : null;
+    if (ownedBefore) {
+      const [person] = await loadPeople(input.organizationId, { userIds: [ownedBefore] });
+      if (person) {
+        peopleByWorkosId.set(person.workosUserId, person);
+        assigneeWorkosUserId = person.workosUserId;
+      }
+    }
+    if (mode === "rules" && !assigneeWorkosUserId) {
       const picked = await runPickAssigneeAction({
         organizationId: input.organizationId,
         visualWorkflowId: input.visualWorkflowId,
@@ -606,6 +753,7 @@ export async function runScopedCreateTaskAction(
     const fileTask = async (
       file: ResolvedWorkFile,
       partKey: string,
+      after: EarlierJob | undefined,
     ): Promise<VisualWorkflowNodeExecutionResult | null> => {
       used.add(partKey);
       const found = existing.get(partKey);
@@ -624,7 +772,7 @@ export async function runScopedCreateTaskAction(
         assigneeWorkosUserId: assigneeWorkosUserId || undefined,
         title: input.title,
         dueAt: dueAt ?? undefined,
-        afterJobId: earlierJobFor(earlier, unit.languages, file.sourceFileId)?.id,
+        afterJobId: after?.id,
         branchName: branchOf(work),
         metadata:
           stepKey || input.visualWorkflowId
@@ -646,17 +794,19 @@ export async function runScopedCreateTaskAction(
       return null;
     };
 
-    for (const [index, part] of unit.parts.entries()) {
+    for (const [index, { part, after }] of parts.entries()) {
       const partKey = `${unit.key}::${index}`;
       if (part.kind === "file") {
-        const failed = await fileTask(part.file, partKey);
+        const failed = await fileTask(part.file, partKey, after);
         if (failed) return failed;
         continue;
       }
       // One task on chosen strings, across its files. Whoever does it works through the
-      // project, which a vendor cannot (`job-owner.ts`, `task-audience.ts`): a task for a
-      // vendor, or for people and teams with a vendor among them, is made per file instead.
-      let perFile = vendorAudience;
+      // project, which a vendor, or a person without access to the project, cannot
+      // (`job-owner.ts`, `task-audience.ts`): such a task is made per file instead, as is one
+      // for people and teams with a vendor among them, and one an earlier attempt made per file.
+      let perFile =
+        vendorAudience || [...existing.keys()].some((key) => key.startsWith(`${partKey}/`));
       if (!perFile) {
         used.add(partKey);
         const found = existing.get(partKey);
@@ -671,12 +821,7 @@ export async function runScopedCreateTaskAction(
             "The assignee must be a member of this organization.",
           );
         }
-        const after = earlierJobFor(earlier, unit.languages, null);
-        if (
-          owner &&
-          input.differentReviewer &&
-          earlierOwners(earlier, unit.languages).includes(owner.workosUserId)
-        ) {
+        if (owner && input.differentReviewer && after?.ownerWorkosUserId === owner.workosUserId) {
           return failure(
             "assignee_same_as_previous_review",
             "The assignee owns the task this one comes after. Choose someone else.",
@@ -723,7 +868,7 @@ export async function runScopedCreateTaskAction(
           jobQueue: createTranslationJobEventQueue(),
         });
         if (isErr(result)) {
-          if (result.error.code !== "vendor_owner_not_allowed") {
+          if (!PER_FILE_OWNER_CODES.has(result.error.code)) {
             return failure(result.error.code, result.error.message);
           }
           used.delete(partKey);
@@ -734,7 +879,7 @@ export async function runScopedCreateTaskAction(
       }
       if (perFile) {
         for (const file of part.files) {
-          const failed = await fileTask(file, `${partKey}/${file.repositorySourceFileId}`);
+          const failed = await fileTask(file, `${partKey}/${file.repositorySourceFileId}`, after);
           if (failed) return failed;
         }
       }
@@ -793,7 +938,12 @@ export async function runScopedCheckProgressAction(
   if (!input.projectId) {
     return failure("missing_progress_config", "Choose a project to check.");
   }
-  const resolved = await resolveStepWork(input);
+  // Progress is of the strings the scope chose, whatever their state now: "untranslated" names
+  // the strings to follow, and once they are done they still count, as done.
+  const resolved = await resolveStepWork(input, {
+    ...input.scope,
+    strings: { ...input.scope.strings, state: "all" },
+  });
   if (!resolved.ok) return resolved.result;
   const { work } = resolved;
 
