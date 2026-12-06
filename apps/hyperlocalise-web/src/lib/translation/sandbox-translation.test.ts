@@ -96,8 +96,8 @@ describe("sandbox command runner", () => {
     expect(sandboxMocks.create).toHaveBeenCalledWith({
       image: "vercel/sandbox/node:26",
       timeout: 600_000,
-      snapshotExpiration: 3 * 24 * 60 * 60 * 1000,
-      keepLastSnapshots: { count: 3, deleteEvicted: true },
+      snapshotExpiration: 24 * 60 * 60 * 1000,
+      keepLastSnapshots: { count: 3, deleteEvicted: true, expiration: 24 * 60 * 60 * 1000 },
     });
     expect(sandboxMocks.runCommand).toHaveBeenCalledWith({
       cmd: "sh",

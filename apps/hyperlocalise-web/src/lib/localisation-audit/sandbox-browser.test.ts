@@ -196,6 +196,7 @@ describe("createAuditBrowserSession", () => {
     expect(assertResolvablePublicHttpUrlMock).not.toHaveBeenCalledWith("http://127.0.0.1/secret");
     expect(sandboxMocks.create).toHaveBeenCalledWith({
       timeout: 10 * 60 * 1000,
+      persistent: false,
     });
     expect(sandboxMocks.runCommand.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({

@@ -558,7 +558,7 @@ export async function translateProviderJobFiles(input: {
       hlEntriesPayloadToStringMap,
       prepareSandbox,
       readTranslatedFile,
-      stopTranslationSandbox,
+      disposeTranslationSandbox,
       writeFileToSandbox,
     } = await import("@/lib/translation/sandbox");
 
@@ -937,7 +937,7 @@ export async function translateProviderJobFiles(input: {
         }
       }
     } finally {
-      await stopTranslationSandbox(sandboxId);
+      await disposeTranslationSandbox(sandboxId);
     }
   }
 

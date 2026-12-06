@@ -17,10 +17,10 @@ import { runSandboxCleanup, SANDBOX_CLEANUP_MAX_AGE_MS } from "./sandbox-cleanup
 describe("runSandboxCleanup", () => {
   const now = new Date("2026-07-18T12:00:00.000Z");
 
-  it("deletes sandboxes older than three days and stops at the first young sandbox", async () => {
+  it("deletes sandboxes older than one day and stops at the first young sandbox", async () => {
     const fourDaysAgo = now.getTime() - 4 * 24 * 60 * 60 * 1000;
     const fiveDaysAgo = now.getTime() - 5 * 24 * 60 * 60 * 1000;
-    const oneDayAgo = now.getTime() - 1 * 24 * 60 * 60 * 1000;
+    const oneDayAgo = now.getTime() - 12 * 60 * 60 * 1000;
 
     const deleteSandbox = vi.fn(async () => undefined);
     const listed = [

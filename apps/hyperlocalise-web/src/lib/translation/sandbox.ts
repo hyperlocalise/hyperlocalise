@@ -20,7 +20,7 @@ import {
   resolveSandboxTranslationEnv,
   type SandboxByokCredential,
 } from "@/lib/translation/sandbox-llm";
-import { createConfiguredVercelSandbox } from "@/lib/vercel-sandbox-config";
+import { createConfiguredVercelSandbox, disposeVercelSandbox } from "@/lib/vercel-sandbox-config";
 import {
   inferSupportedFileTranslationFileFormat,
   isSupportedFileTranslationFileFormat,
@@ -263,9 +263,12 @@ export class SandboxLifecycle {
     await sandbox.update({ timeout: timeoutMs });
   }
 
-  async stop(sandboxId: string): Promise<void> {
-    const sandbox = await Sandbox.get({ name: sandboxId });
-    await sandbox.stop();
+  /**
+   * Ends a translation sandbox for good once its job is done. Deleting rather than stopping keeps
+   * the persistent sandbox from saving a snapshot that nothing will restore.
+   */
+  async dispose(sandboxId: string): Promise<void> {
+    await disposeVercelSandbox(sandboxId);
   }
 
   /**
@@ -986,8 +989,8 @@ export async function updateTranslationSandboxTimeout(sandboxId: string, timeout
   return defaultLifecycle.updateTimeout(sandboxId, timeoutMs);
 }
 
-export async function stopTranslationSandbox(sandboxId: string) {
-  return defaultLifecycle.stop(sandboxId);
+export async function disposeTranslationSandbox(sandboxId: string) {
+  return defaultLifecycle.dispose(sandboxId);
 }
 
 export async function recoverTranslationSandboxSession(sandboxId: string) {

@@ -13,7 +13,7 @@
 import type { RepositoryAgentBitbucketContext } from "@/lib/agent-contracts/bitbucket-repository-task";
 import {
   createVercelSandboxWorkspace,
-  stopWorkspace,
+  disposeWorkspace,
 } from "@/lib/agent-runtime/workspaces/vercel-sandbox-runtime";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
@@ -73,6 +73,7 @@ export async function createBitbucketRepositorySandbox(input: {
   }
 }
 
-export async function stopBitbucketRepositorySandbox(sandboxId: string): Promise<void> {
-  await stopWorkspace(sandboxId);
+/** Deletes the sandbox and its snapshots once the job is done with it. */
+export async function disposeBitbucketRepositorySandbox(sandboxId: string): Promise<void> {
+  await disposeWorkspace(sandboxId);
 }

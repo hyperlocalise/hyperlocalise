@@ -32,7 +32,7 @@ vi.mock("@/lib/translation/sandbox", () => ({
   createTranslationSandbox: vi.fn(),
   extractSandboxEntries: vi.fn(),
   prepareSandbox: vi.fn(),
-  stopTranslationSandbox: vi.fn(),
+  disposeTranslationSandbox: vi.fn(),
   writeFilesToSandbox: vi.fn(),
 }));
 

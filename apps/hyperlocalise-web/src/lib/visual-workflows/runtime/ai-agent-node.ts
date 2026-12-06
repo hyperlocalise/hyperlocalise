@@ -316,7 +316,7 @@ async function startGithubWorkspace(input: {
     timeoutMs: GITHUB_SANDBOX_TIMEOUT_MS,
   });
   const stop = () =>
-    sandbox.stopGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
+    sandbox.disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
   try {
     const allTools = repositoryAgent.buildRepositoryAgentTools(
       repositoryAgent.buildRepositoryAgentToolContext({

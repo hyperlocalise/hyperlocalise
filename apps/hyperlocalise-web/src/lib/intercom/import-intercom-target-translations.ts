@@ -22,7 +22,7 @@ import {
   createTranslationSandbox,
   extractSandboxEntries,
   prepareSandbox,
-  stopTranslationSandbox,
+  disposeTranslationSandbox,
   writeFilesToSandbox,
 } from "@/lib/translation/sandbox";
 
@@ -85,7 +85,7 @@ export async function extractIntercomTargetEntriesWithSandbox(
       entriesByLocale.set(locale.projectLocale, hlEntriesPayloadToStringMap(extracted.entries));
     }
   } finally {
-    await stopTranslationSandbox(sandboxId).catch(() => undefined);
+    await disposeTranslationSandbox(sandboxId).catch(() => undefined);
   }
 
   return entriesByLocale;

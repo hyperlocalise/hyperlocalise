@@ -14,7 +14,7 @@ import {
   createTranslationSandbox,
   prepareSandbox,
   runSandboxCommand,
-  stopTranslationSandbox,
+  disposeTranslationSandbox,
   writeFilesToSandbox,
 } from "@/lib/translation/sandbox";
 import { isErr } from "@/lib/primitives/result/results";
@@ -98,6 +98,6 @@ export async function runHlCheckOnProviderContentInSandbox(input: {
     const report = await runHlCheckCommandInSandbox(sandboxId, bundle);
     return { report, bundle };
   } finally {
-    await stopTranslationSandbox(sandboxId);
+    await disposeTranslationSandbox(sandboxId);
   }
 }

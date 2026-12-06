@@ -34,7 +34,7 @@ import { createLogger } from "@/lib/log";
 import {
   createGithubRepositoryAutomationSandbox,
   resolveDefaultBranchHeadSha,
-  stopGithubRepositoryAutomationSandbox,
+  disposeGithubRepositoryAutomationSandbox,
 } from "@/lib/agents/github/github-repository-automation-sandbox";
 import {
   commitPushAndCreatePullTranslationsPullRequest,
@@ -229,7 +229,7 @@ export async function executeGithubContentSync(input: {
     });
   } finally {
     if (sandboxId) {
-      await stopGithubRepositoryAutomationSandbox(sandboxId);
+      await disposeGithubRepositoryAutomationSandbox(sandboxId);
     }
   }
 }

@@ -51,7 +51,7 @@ vi.mock("@/lib/translation/sandbox", async (importOriginal) => {
     ...actual,
     createTranslationSandbox: vi.fn(async () => ({ sandboxId: "sandbox_qa_1" })),
     prepareSandbox: vi.fn(async () => undefined),
-    stopTranslationSandbox: vi.fn(async () => undefined),
+    disposeTranslationSandbox: vi.fn(async () => undefined),
     runSandboxCommand: vi.fn(async (_sandboxId: string, command: string, args: string[]) => {
       if (command === "bash" && args[0] === "-lc" && args[1]?.includes("hl check")) {
         return { exitCode: 0, output: "" };
@@ -119,7 +119,7 @@ describe("hl check sandbox integration", () => {
     });
 
     expect(findings.some((finding) => finding.checkType === "placeholder_mismatch")).toBe(true);
-    const { stopTranslationSandbox } = await import("@/lib/translation/sandbox");
-    expect(stopTranslationSandbox).toHaveBeenCalledWith("sandbox_qa_1");
+    const { disposeTranslationSandbox } = await import("@/lib/translation/sandbox");
+    expect(disposeTranslationSandbox).toHaveBeenCalledWith("sandbox_qa_1");
   });
 });

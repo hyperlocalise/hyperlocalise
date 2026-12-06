@@ -47,7 +47,7 @@ import {
   createGithubRepositoryAutomationSandbox,
   runGitDiffInSandbox,
   runGitLogInSandbox,
-  stopGithubRepositoryAutomationSandbox,
+  disposeGithubRepositoryAutomationSandbox,
 } from "./github-repository-automation-sandbox";
 
 const logger = createLogger("github-repo-automation-validation");
@@ -401,7 +401,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
     throw error;
   } finally {
     if (sandboxId) {
-      await stopGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
+      await disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
     }
   }
 }
