@@ -55,6 +55,8 @@ type SlackConversationsInfoResponse = {
   ok?: boolean;
   error?: string;
   channel?: SlackChannel;
+  channels?: SlackChannel[];
+  response_metadata?: { next_cursor?: string };
 };
 
 type SlackRequestOptions = {
@@ -189,4 +191,50 @@ export async function verifySlackChannel(input: {
   }
 
   return ok(toChannelListItem(bodyResult.value.channel ?? {}));
+}
+
+/** Channels one listing returns at most, so a very large workspace cannot hold the request. */
+export const SLACK_CHANNEL_LIST_LIMIT = 1_000;
+const SLACK_CHANNEL_LIST_PAGE_SIZE = 200;
+
+/**
+ * The workspace's public channels and the private channels the bot is a member of, archived ones
+ * left out, sorted by name. Reads `conversations.list` with the bot's `channels:read` and
+ * `groups:read` scopes. Stops at `SLACK_CHANNEL_LIST_LIMIT` channels.
+ */
+export async function listSlackChannels(input: {
+  botToken: string;
+  signal?: AbortSignal;
+  sleep?: (ms: number) => Promise<void>;
+}): Promise<Result<SlackChannelListItem[], SlackChannelSearchError>> {
+  const channels: SlackChannelListItem[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const url = new URL("https://slack.com/api/conversations.list");
+    url.searchParams.set("types", "public_channel,private_channel");
+    url.searchParams.set("exclude_archived", "true");
+    url.searchParams.set("limit", String(SLACK_CHANNEL_LIST_PAGE_SIZE));
+    if (cursor) url.searchParams.set("cursor", cursor);
+
+    const bodyResult = await fetchSlackJson(url, input.botToken, {
+      signal: input.signal,
+      sleep: input.sleep ?? defaultSleep,
+    });
+    if (isErr(bodyResult)) {
+      return bodyResult;
+    }
+
+    for (const channel of bodyResult.value.channels ?? []) {
+      const item = toChannelListItem(channel);
+      if (item) channels.push(item);
+    }
+    cursor = bodyResult.value.response_metadata?.next_cursor?.trim() || undefined;
+  } while (cursor && channels.length < SLACK_CHANNEL_LIST_LIMIT);
+
+  return ok(
+    channels
+      .slice(0, SLACK_CHANNEL_LIST_LIMIT)
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
+  );
 }
