@@ -39,6 +39,7 @@ import { cn } from "@/lib/primitives/cn";
 import {
   FIELD_REFERENCE_NODE,
   documentToTemplate,
+  templateLineContent,
   templateToDocument,
 } from "@/lib/visual-workflows/editor/visual-workflow-template-document";
 import {
@@ -62,6 +63,8 @@ export type FieldReferenceDescription = {
 export type WorkflowTemplateEditorHandle = {
   /** Puts a field at the caret, or at the end when the editor has not had focus. */
   insert: (field: UpstreamField) => void;
+  /** Puts text that reads fields, such as a list block, at the caret; its lines stay lines. */
+  insertTemplate: (template: string) => void;
   focus: () => void;
 };
 
@@ -492,9 +495,20 @@ export function WorkflowTemplateEditor({
           .insertContent(node)
           .run();
       },
+      insertTemplate: (template) => {
+        if (!editor) return;
+        const content = multiline
+          ? templateToDocument(template, { multiline }).content
+          : templateLineContent(template.replaceAll("\n", " "));
+        editor
+          .chain()
+          .focus(focusedRef.current ? undefined : "end")
+          .insertContent(content)
+          .run();
+      },
       focus: () => editor?.commands.focus("end"),
     }),
-    [editor],
+    [editor, multiline],
   );
 
   const groups = menu

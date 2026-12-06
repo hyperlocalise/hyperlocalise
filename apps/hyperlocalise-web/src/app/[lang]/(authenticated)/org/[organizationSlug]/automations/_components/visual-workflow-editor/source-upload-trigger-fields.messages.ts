@@ -30,6 +30,39 @@ export const sourceUploadTriggerFieldsMessages = defineMessages({
     id: "4eJBjHNeVu",
     description: "Source upload trigger option: only files uploaded for the first time",
   },
+  startRunLabel: {
+    defaultMessage: "Start a run",
+    id: "xRLV6ykUsD",
+    description: "Label of the choice of how many runs a sync or upload of several files starts",
+  },
+  startRunFile: {
+    defaultMessage: "For each file",
+    id: "ojjpjWEP3U",
+    description: "Source upload trigger option: every file starts its own run",
+  },
+  startRunBatch: {
+    defaultMessage: "Once for each sync or upload",
+    id: "GF4fi0yywp",
+    description:
+      "Source upload trigger option: files that arrive together in one sync or upload start one run",
+  },
+  startRunFileHelp: {
+    defaultMessage: "Every file starts its own run, so a sync of 20 files starts 20 runs.",
+    id: "tG2J5cDayO",
+    description: "Help under the Start a run choice while For each file is chosen",
+  },
+  startRunBatchHelp: {
+    defaultMessage:
+      "You get one run with all the files that arrived together, so one message or one set of tasks can cover them all.",
+    id: "WsvQq2mqav",
+    description: "Help under the Start a run choice while Once for each sync or upload is chosen",
+  },
+  skipUnchanged: {
+    defaultMessage: "Skip files whose content did not change",
+    id: "oJV3zqm05v",
+    description:
+      "Checkbox of the Source upload trigger: files uploaded again with the same content are left out of the run",
+  },
   filterLabel: {
     defaultMessage: "Only files matching",
     id: "E9wwHtcU9r",

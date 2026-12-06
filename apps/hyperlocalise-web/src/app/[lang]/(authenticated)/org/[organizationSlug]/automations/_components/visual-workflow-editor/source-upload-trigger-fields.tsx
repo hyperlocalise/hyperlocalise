@@ -23,6 +23,7 @@ import {
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -89,6 +90,7 @@ export function SourceUploadTriggerFields({
   const [testPath, setTestPath] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const syntax = config.pathSyntax ?? "glob";
+  const startRun = config.startRun ?? "file";
   const patterns = config.pathPatterns ?? [];
   const usablePatterns = patterns.filter((pattern) => !sourcePathPatternError(pattern, syntax));
   const canAddPattern = patterns.length < MAX_SOURCE_PATH_PATTERNS;
@@ -138,6 +140,51 @@ export function SourceUploadTriggerFields({
             </TabsTrigger>
           </TabsList>
         </Tabs>
+      </div>
+
+      <div className="grid gap-1.5">
+        <Label id="vw-source-start-run-label">
+          <FormattedMessage {...messages.startRunLabel} />
+        </Label>
+        <Tabs
+          value={startRun}
+          onValueChange={(value) =>
+            // "For each file" is stored as no setting, as workflows made before this choice have.
+            onChangeConfig({
+              ...config,
+              startRun: value === "batch" ? "batch" : undefined,
+              skipUnchanged: value === "batch" ? config.skipUnchanged : undefined,
+            })
+          }
+        >
+          <TabsList aria-labelledby="vw-source-start-run-label" className="w-full">
+            <TabsTrigger value="file" className="flex-1">
+              <FormattedMessage {...messages.startRunFile} />
+            </TabsTrigger>
+            <TabsTrigger value="batch" className="flex-1">
+              <FormattedMessage {...messages.startRunBatch} />
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage
+            {...(startRun === "batch" ? messages.startRunBatchHelp : messages.startRunFileHelp)}
+          />
+        </p>
+        {startRun === "batch" ? (
+          <div className="flex items-center gap-2 pt-1">
+            <Checkbox
+              id="vw-source-skip-unchanged"
+              checked={config.skipUnchanged === true}
+              onCheckedChange={(checked) =>
+                onChangeConfig({ ...config, skipUnchanged: checked === true ? true : undefined })
+              }
+            />
+            <Label htmlFor="vw-source-skip-unchanged">
+              <FormattedMessage {...messages.skipUnchanged} />
+            </Label>
+          </div>
+        ) : null}
       </div>
 
       <fieldset className="grid gap-3">
