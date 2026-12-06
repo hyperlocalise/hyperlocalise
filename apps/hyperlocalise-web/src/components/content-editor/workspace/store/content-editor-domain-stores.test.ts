@@ -37,7 +37,7 @@ it("does not invalidate another segment's intelligence when checks arrive", () =
   store.setSegment("first", { glossaryTerms: [] });
   let runs = 0;
   const dispose = autorun(() => {
-    void store.bySegment.first;
+    store.bySegment.first;
     runs += 1;
   });
   store.setSegment("second", { glossaryTerms: [], aiSuggestion: "Bonjour" });
@@ -263,9 +263,9 @@ describe("ContentEditorSegmentDraft", () => {
     const draft = new ContentEditorSegmentDraft("seg-01", "Saved", "reviewed");
     let notifications = 0;
     const dispose = autorun(() => {
-      void draft.targetText;
-      void draft.savedTargetText;
-      void draft.status;
+      draft.targetText;
+      draft.savedTargetText;
+      draft.status;
       notifications += 1;
     });
 

@@ -17,12 +17,30 @@ import (
 
 const (
 	projectWorkflowPath    = "/api/internal/iris/project-action"
+	jobWorkflowPath        = "/api/internal/iris/job-action"
 	projectWorkflowTimeout = 2 * time.Minute
 )
 
 // callProjectWorkflow asks the web app to run a file, job, QA, or query action
 // with the signed-in member. The web app keeps the workflow and storage code.
 func callProjectWorkflow(ctx context.Context, action string, payload map[string]any) (any, int, error) {
+	return callWebWorkflow(ctx, projectWorkflowPath, action, payload)
+}
+
+// callJobWorkflow asks the web app to run the part of a job action that needs its queues or
+// workflow code (src/lib/projects/jobs/go-svc-job-actions.ts). go-svc has already checked the member may act on the
+// job; the web app keeps the job to the organization.
+func callJobWorkflow(ctx context.Context, actor projectActor, action string, extra map[string]any) (any, int, error) {
+	payload := map[string]any{}
+	for key, value := range extra {
+		payload[key] = value
+	}
+	payload["organizationId"] = actor.organizationID
+	payload["userId"] = actor.userID
+	return callWebWorkflow(ctx, jobWorkflowPath, action, payload)
+}
+
+func callWebWorkflow(ctx context.Context, path, action string, payload map[string]any) (any, int, error) {
 	baseURL := strings.TrimRight(tmsauth.BaseURLFromEnv(), "/")
 	if baseURL == "" || strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) == "" {
 		return nil, 0, projectFailure(http.StatusServiceUnavailable, "project_workflow_unconfigured", "This action needs the web app workflow service.")
@@ -33,7 +51,7 @@ func callProjectWorkflow(ctx context.Context, action string, payload map[string]
 	}
 	ctx, cancel := context.WithTimeout(ctx, projectWorkflowTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+projectWorkflowPath, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, 0, err
 	}

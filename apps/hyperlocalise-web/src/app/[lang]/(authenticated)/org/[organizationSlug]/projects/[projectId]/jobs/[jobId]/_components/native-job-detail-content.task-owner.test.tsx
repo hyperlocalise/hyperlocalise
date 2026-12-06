@@ -31,7 +31,13 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
-    client: { job: { get: mocks.getJob, assignableOwners: mocks.assignableOwners } },
+    client: {
+      job: {
+        get: mocks.getJob,
+        assignableOwners: mocks.assignableOwners,
+        handOut: mocks.handOut,
+      },
+    },
     loading: false,
   }),
 }));
@@ -43,7 +49,6 @@ vi.mock("@/lib/api-client-instance", () => ({
           jobs: {
             ":jobId": {
               "mark-done": { $post: mocks.markDone },
-              "hand-out": { $post: mocks.handOut },
             },
           },
         },
@@ -126,7 +131,7 @@ describe("the task page for a vendor team's manager", () => {
       job: { ...task, ownerUserId: "user_2", ownerTeamId: "team_1" },
     });
     mocks.assignableOwners.mockResolvedValue({ members: [teammate] });
-    mocks.handOut.mockResolvedValue({ status: 200, json: async () => ({ job: {} }) });
+    mocks.handOut.mockResolvedValue({ job: { id: "job_1", ownerUserId: null } });
 
     renderPage({ taskOwnerOnly: true, canHandOutTask: true, canMarkOwnTaskDone: true });
 
@@ -138,10 +143,7 @@ describe("the task page for a vendor team's manager", () => {
     fireEvent.click(picker);
     fireEvent.click(await screen.findByText("Not handed out"));
     await waitFor(() =>
-      expect(mocks.handOut).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme", jobId: "job_1" },
-        json: { ownerUserId: null },
-      }),
+      expect(mocks.handOut).toHaveBeenCalledWith("acme", "job_1", { ownerUserId: null }),
     );
   });
 

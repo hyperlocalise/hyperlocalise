@@ -208,14 +208,12 @@ export function TeamTaskHandOutField({
 
   const handOut = useMutation({
     mutationFn: async (nextOwnerUserId: string | null) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"][
-        "hand-out"
-      ].$post({
-        param: { organizationSlug, jobId },
-        json: { ownerUserId: nextOwnerUserId },
-      });
-      if (response.status !== 200) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
+      try {
+        await goSvcClient.job.handOut(organizationSlug, jobId, { ownerUserId: nextOwnerUserId });
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
+          cause: error,
+        });
       }
     },
     onSuccess: async () => {

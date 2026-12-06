@@ -381,29 +381,31 @@ export function NativeJobDetailContent({
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {
-      const route = apiClient.api.orgs[":organizationSlug"].jobs[":jobId"];
-      const response =
-        action === "claim"
-          ? await route.claim.$post({ param: { organizationSlug, jobId } })
-          : await route.release.$post({ param: { organizationSlug, jobId } });
-      if (response.status === 409) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(
-          intl.formatMessage(
-            body?.error === "task_already_claimed"
-              ? messages.taskAlreadyClaimed
-              : messages.taskAlreadyClosed,
-          ),
-        );
-      }
-      if (!response.ok) {
-        throw new Error(
-          await parseActionError(
-            response,
+      try {
+        if (action === "claim") {
+          await goSvcClient.job.claim(organizationSlug, jobId);
+        } else {
+          await goSvcClient.job.release(organizationSlug, jobId);
+        }
+      } catch (error) {
+        if (error instanceof GoSvcClientError && error.status === 409) {
+          throw new Error(
             intl.formatMessage(
-              action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
+              error.code === "task_already_claimed"
+                ? messages.taskAlreadyClaimed
+                : messages.taskAlreadyClosed,
             ),
-          ),
+            { cause: error },
+          );
+        }
+        const fallback = intl.formatMessage(
+          action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
+        );
+        throw new Error(
+          error instanceof GoSvcClientError && error.status !== null
+            ? `${fallback}: ${error.code}`
+            : fallback,
+          { cause: error },
         );
       }
       return action;

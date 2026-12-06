@@ -44,7 +44,7 @@ describe("editor subscription boundaries", () => {
     });
     const row = store.getQueuePanelSegments("all", false)[0]!;
     const stopRow = autorun(() => {
-      void row.targetText;
+      row.targetText;
       rowReads += 1;
     });
     const before = listReads;
@@ -61,13 +61,13 @@ describe("editor subscription boundaries", () => {
     let selectionReads = 0;
     let textReads = 0;
     const stopSelection = autorun(() => {
-      void store.selectedSegmentView?.id;
-      void store.intelligenceSegmentView?.key;
+      store.selectedSegmentView?.id;
+      store.intelligenceSegmentView?.key;
       selectionReads += 1;
     });
     const selected = store.selectedSegmentView!;
     const stopText = autorun(() => {
-      void selected.targetText;
+      selected.targetText;
       textReads += 1;
     });
 
@@ -506,7 +506,7 @@ describe("ContentEditorWorkspaceOrchestrator hydration", () => {
     const metaBefore = store.segmentMeta.get("seg-01");
     let notifications = 0;
     const dispose = autorun(() => {
-      void store.getSegmentView("seg-01")?.targetText;
+      store.getSegmentView("seg-01")?.targetText;
       void store.segmentMeta.get("seg-01");
       notifications += 1;
     });

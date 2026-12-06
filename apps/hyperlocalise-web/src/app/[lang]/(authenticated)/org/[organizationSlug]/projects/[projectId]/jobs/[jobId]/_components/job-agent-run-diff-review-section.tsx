@@ -29,7 +29,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyH2 } from "@/components/ui/typography";
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
   AgentRunProposalItem,
   AgentRunProposalReviewState,
@@ -70,12 +71,12 @@ function reviewStateTone(state: AgentRunProposalReviewState): Tone {
   }
 }
 
-function parseActionError(response: Response, fallback: string) {
-  return response
-    .json()
-    .then((body: { error?: string; message?: string }) => body.message ?? body.error)
-    .catch(() => null)
-    .then((error) => (error ? `${fallback}: ${error}` : `${fallback} (${response.status})`));
+function actionErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof GoSvcClientError && error.status !== null) {
+    const detail = error.message || error.code;
+    return detail ? `${fallback}: ${detail}` : `${fallback} (${error.status})`;
+  }
+  return fallback;
 }
 
 function WarningBadges({ item }: { item: AgentRunProposalItem }) {
@@ -217,6 +218,7 @@ export function JobAgentRunDiffReviewSection({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const agentRunsQueryKey = ["job-agent-runs", organizationSlug, jobId] as const;
 
   const reviewableRuns = useMemo(() => listReviewableAgentRuns(agentRuns), [agentRuns]);
@@ -276,27 +278,19 @@ export function JobAgentRunDiffReviewSection({
         throw new Error(intl.formatMessage(messages.noAgentRunSelected));
       }
 
-      const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"]["agent-runs"][
-        ":agentRunId"
-      ].review.$patch({
-        param: {
+      try {
+        return await goSvcClient.job.reviewAgentRun<AgentRunRecord>(
           organizationSlug,
           jobId,
-          agentRunId: selectedRun.id,
-        },
-        json: body,
-      });
-
-      if (!response.ok) {
+          selectedRun.id,
+          body,
+        );
+      } catch (error) {
         throw new Error(
-          await parseActionError(
-            response,
-            intl.formatMessage(messages.failedToUpdateProposalReview),
-          ),
+          actionErrorMessage(error, intl.formatMessage(messages.failedToUpdateProposalReview)),
+          { cause: error },
         );
       }
-
-      return (await response.json()) as { agentRun: AgentRunRecord };
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: agentRunsQueryKey });
