@@ -130,6 +130,7 @@ import {
   type VisualWorkflowContextPickerState,
 } from "./visual-workflow-context-picker";
 import { VisualWorkflowNodePicker } from "./visual-workflow-node-picker";
+import { withDefaultWorkScope } from "./work-what";
 import {
   useVisualWorkflowUndoNotice,
   VisualWorkflowUndoRedoButtons,
@@ -174,6 +175,7 @@ export function VisualWorkflowEditor({
   projectName = null,
   projectNames,
   memberNames,
+  languageGroupNames,
 }: {
   initialNodes?: VisualWorkflowRfNode[];
   initialEdges?: VisualWorkflowRfEdge[];
@@ -215,6 +217,8 @@ export function VisualWorkflowEditor({
   projectNames?: ReadonlyMap<string, string>;
   /** Member names by WorkOS user id, so step cards name their people. */
   memberNames?: ReadonlyMap<string, string>;
+  /** Language group names by id, so step cards name their language group. */
+  languageGroupNames?: ReadonlyMap<string, string>;
 }) {
   // Each step's test data and test run choices; kept out of the steps, so editing them is no undo
   // step. They are saved with the draft.
@@ -738,7 +742,9 @@ export function VisualWorkflowEditor({
       const source = resolved?.from
         ? currentNodes.find((node) => node.id === resolved.from?.nodeId)
         : undefined;
-      const config = createDefaultConfig(type);
+      // A work step added here starts with a What line; the catalog's default keeps the single
+      // file and language boxes that workflows made elsewhere rely on.
+      const config = withDefaultWorkScope(createDefaultConfig(type));
       const size = getVisualNodeDimensions(type, config);
       const position = placeNewVisualWorkflowNode({
         nodes: currentNodes,
@@ -1401,6 +1407,7 @@ export function VisualWorkflowEditor({
               realNodeIds={realNodeIds}
               projectNames={projectNames}
               memberNames={memberNames}
+              languageGroupNames={languageGroupNames}
             >
               <VisualWorkflowCanvas
                 nodes={nodes}

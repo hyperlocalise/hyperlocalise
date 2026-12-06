@@ -14,7 +14,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { createDefaultConfig } from "../catalog/node-catalog";
 import { resolveWorkflowDueAt } from "../runtime/localization-actions";
-import type { VisualNodeConfig, VisualWorkflowV3Definition } from "../schema/types";
+import type {
+  VisualNodeConfig,
+  VisualWorkflowV3Definition,
+  VisualWorkScope,
+} from "../schema/types";
 import { validateVisualWorkflowV3Definition } from "./validate-workflow-v3";
 
 function workflowWith(
@@ -87,6 +91,120 @@ describe("publish checks for localisation steps", () => {
     expect(issuesOf(workflowWith({ kind: "trigger.manual" }, slack))).toEqual([
       ["invalid_node_config", "step", "channelId", "required"],
     ]);
+  });
+});
+
+describe("publish checks for steps with a scope", () => {
+  const scope = (files: VisualWorkScope["files"]): VisualWorkScope => ({
+    files,
+    languages: { mode: "project" },
+    strings: { state: "all" },
+  });
+  const translate = (files: VisualWorkScope["files"] | null): VisualNodeConfig =>
+    ({
+      ...createDefaultConfig("action.machine_translate"),
+      projectId: "project_1",
+      ...(files ? { scope: scope(files) } : { sourceFileId: "file_1" }),
+    }) as VisualNodeConfig;
+  const task = (overrides: Record<string, unknown>): VisualNodeConfig =>
+    ({
+      ...createDefaultConfig("action.create_task"),
+      projectId: "project_1",
+      ...overrides,
+    }) as VisualNodeConfig;
+
+  /** trigger → first → second, with `detached` reachable only from the trigger. */
+  function chain(first: VisualNodeConfig, second: VisualNodeConfig, detached?: VisualNodeConfig) {
+    const edge = (id: string, source: string, target: string) => ({
+      id,
+      kind: "execution",
+      source,
+      target,
+      sourcePortId: "success",
+      targetPortId: "input",
+    });
+    return {
+      schemaVersion: 3,
+      name: "Scopes",
+      nodes: [
+        { id: "trigger", type: "trigger.manual", config: { kind: "trigger.manual" } },
+        { id: "first", type: first.kind, config: first },
+        { id: "second", type: second.kind, config: second },
+        ...(detached ? [{ id: "detached", type: detached.kind, config: detached }] : []),
+      ],
+      edges: [
+        edge("a", "trigger", "first"),
+        edge("b", "first", "second"),
+        ...(detached ? [edge("c", "trigger", "detached")] : []),
+      ],
+      editor: { positions: {} },
+    } as VisualWorkflowV3Definition;
+  }
+
+  it("lets a step with a scope leave its single file empty", () => {
+    expect(
+      issuesOf(workflowWith({ kind: "trigger.manual" }, translate({ mode: "trigger" }))),
+    ).toEqual([]);
+  });
+
+  it("takes files only from an earlier step that reports its work", () => {
+    const sameAsFirst = task({ scope: scope({ mode: "step", nodeId: "first" }) });
+    expect(issuesOf(chain(translate({ mode: "trigger" }), sameAsFirst))).toEqual([]);
+
+    const invalid = ["invalid_node_config", "second", "scope", "invalid"];
+    // The earlier step works on one file the old way and reports no work.
+    expect(issuesOf(chain(translate(null), sameAsFirst))).toContainEqual(invalid);
+    // A step that is not there, a step that runs later, and a step on another branch.
+    expect(
+      issuesOf(
+        chain(
+          translate({ mode: "trigger" }),
+          task({ scope: scope({ mode: "step", nodeId: "gone" }) }),
+        ),
+      ),
+    ).toContainEqual(invalid);
+    expect(
+      issuesOf(
+        chain(
+          translate({ mode: "step", nodeId: "second" }),
+          task({ scope: scope({ mode: "trigger" }) }),
+        ),
+      ),
+    ).toContainEqual(["invalid_node_config", "first", "scope", "invalid"]);
+    expect(
+      issuesOf(
+        chain(
+          translate({ mode: "trigger" }),
+          task({ scope: scope({ mode: "step", nodeId: "detached" }) }),
+          translate({ mode: "trigger" }),
+        ),
+      ),
+    ).toContainEqual(invalid);
+  });
+
+  it("reports a file pattern of a scope that cannot be used", () => {
+    const patterns = (list: string[]) =>
+      translate({ mode: "patterns", syntax: "regex", patterns: list });
+    expect(issuesOf(workflowWith({ kind: "trigger.manual" }, patterns(["^locales/"])))).toEqual([]);
+    expect(issuesOf(workflowWith({ kind: "trigger.manual" }, patterns(["(unclosed"])))).toEqual([
+      ["invalid_node_config", "step", "scope", "invalid"],
+    ]);
+  });
+
+  it("asks for a rule with people, or a fallback, when choosing who by rules", () => {
+    const byRules = (overrides: Record<string, unknown>) =>
+      workflowWith(
+        { kind: "trigger.manual" },
+        task({ scope: scope({ mode: "trigger" }), assignmentMode: "rules", ...overrides }),
+      );
+    const emptyRule = { id: "r", name: "", locales: "fr", jobTypes: [], assigneeIds: [] };
+
+    expect(issuesOf(byRules({}))).toEqual([["invalid_node_config", "step", "rules", "required"]]);
+    expect(issuesOf(byRules({ rules: [emptyRule] }))).toEqual([
+      ["invalid_node_config", "step", "rules", "required"],
+    ]);
+    expect(issuesOf(byRules({ rules: [{ ...emptyRule, assigneeIds: ["user_1"] }] }))).toEqual([]);
+    expect(issuesOf(byRules({ fallbackAssigneeIds: ["user_1"] }))).toEqual([]);
   });
 });
 

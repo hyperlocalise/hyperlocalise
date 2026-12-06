@@ -1,0 +1,1 @@
+ALTER TABLE "visual_workflow_pending_messages" ADD COLUMN "claimed_at" timestamp with time zone;

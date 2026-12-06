@@ -88,6 +88,26 @@ describe("listUnreadableWorkflowReferences", () => {
     expect(runStops(ASSIGN_TASK_FULL)).toBe(false);
   });
 
+  it("passes a list block and its item, and names an item read outside one", () => {
+    const listed = step("action.notify_slack", {
+      channelId: "C1",
+      message:
+        "{{#each trigger.files limit=5}}- {{ item.name }} on {{ trigger.ref }} {{ item }}{{/each}}",
+    });
+    expect(listUnreadableWorkflowReferences(listed)).toEqual([]);
+
+    const wrong = step("action.notify_slack", {
+      channelId: "C1",
+      message: "{{#each files}}{{ item.name }} {{ other.name }}{{/each}} {{ item.name }}",
+    });
+    expect(listUnreadableWorkflowReferences(wrong)).toEqual([
+      { field: "message", reference: "{{#each files}}" },
+      { field: "message", reference: "{{ other.name }}" },
+      { field: "message", reference: "{{ item.name }}" },
+    ]);
+    expect(runStops(wrong)).toBe(true);
+  });
+
   it("names a root on its own and an empty reference", () => {
     const node = step("action.notify_slack", {
       channelId: "C1",

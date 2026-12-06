@@ -1562,6 +1562,34 @@
       "when": 1796507259341,
       "tag": "0222_past_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1796514051635,
+      "tag": "0223_stiff_quasar",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796515462011,
+      "tag": "0224_brave_night_thrasher",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1796515864698,
+      "tag": "0225_vengeful_ultimatum",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796549654364,
+      "tag": "0226_cheerful_boom_boom",
+      "breakpoints": true
     }
   ]
 }

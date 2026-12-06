@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -43,6 +44,7 @@ import type {
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { WorkflowJsonField } from "./workflow-data-panel";
+import { WorkflowPastSyncPicker } from "./workflow-past-sync-picker";
 
 const BOOLEAN_ITEMS = [
   { value: "true", label: "true" },
@@ -274,6 +276,8 @@ export function WorkflowTestDataPanel({
   onRunsForRealChange,
   failure,
   onFailureChange,
+  organizationSlug,
+  visualWorkflowId,
 }: {
   node: VisualWorkflowRfNode;
   value: Record<string, unknown> | undefined;
@@ -288,9 +292,21 @@ export function WorkflowTestDataPanel({
   failure?: VisualWorkflowTestFailure;
   /** Offers the outcome choice; called with undefined when the step is set to succeed. */
   onFailureChange?: (failure: VisualWorkflowTestFailure | undefined) => void;
+  /** The workspace and the saved workflow; read from the page's address when not given. */
+  organizationSlug?: string;
+  visualWorkflowId?: string;
 }) {
   const intl = useIntl();
+  const params = useParams<{ organizationSlug?: string; visualWorkflowId?: string }>();
+  const workspaceSlug = organizationSlug ?? params?.organizationSlug;
+  const workflowId = visualWorkflowId ?? params?.visualWorkflowId;
   const data = value ?? {};
+  const triggerConfig = node.data.config;
+  // A Source upload trigger can be tried with the files of a sync or upload that really happened.
+  const pastSyncProjectId =
+    triggerConfig.kind === "trigger.source_upload"
+      ? (triggerConfig.projectId ?? (typeof data.projectId === "string" ? data.projectId : ""))
+      : undefined;
   const fields = getTestDataFields(node);
   const lastRun = testDataFromOutput(node, node.data.lastOutput);
   const missingByPath = new Map(missing.map((entry) => [entry.path, entry.reason]));
@@ -400,6 +416,14 @@ export function WorkflowTestDataPanel({
                   <FormattedMessage {...messages.testDataClear} />
                 </Button>
               </div>
+              {pastSyncProjectId !== undefined && workspaceSlug ? (
+                <WorkflowPastSyncPicker
+                  organizationSlug={workspaceSlug}
+                  projectId={pastSyncProjectId || undefined}
+                  visualWorkflowId={workflowId}
+                  onLoad={onChange}
+                />
+              ) : null}
               {fields.map((field) => (
                 <TestValueField
                   key={field.path}

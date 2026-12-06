@@ -175,6 +175,13 @@ export const jobs = pgTable(
     index("idx_jobs_unclaimed")
       .on(table.organizationId, table.status)
       .where(sql`${table.assignmentMode} <> 'direct' AND ${table.ownerUserId} IS NULL`),
+    // Tasks a visual workflow step created, looked up by the step key's prefix within a project.
+    index("idx_jobs_project_workflow_step_key")
+      .on(
+        table.projectId,
+        sql`(${table.inputPayload} -> 'metadata' ->> 'workflowStepKey') text_pattern_ops`,
+      )
+      .where(sql`(${table.inputPayload} -> 'metadata' ->> 'workflowStepKey') IS NOT NULL`),
   ],
 );
 

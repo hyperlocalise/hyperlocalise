@@ -39,6 +39,7 @@ const VisualWorkflowCanvasActionsContext = createContext<{
   realNodeIds: ReadonlySet<string>;
   projectNames: ReadonlyMap<string, string>;
   memberNames: ReadonlyMap<string, string>;
+  languageGroupNames: ReadonlyMap<string, string>;
 } | null>(null);
 
 export function VisualWorkflowCanvasActionsProvider({
@@ -51,6 +52,7 @@ export function VisualWorkflowCanvasActionsProvider({
   realNodeIds = NO_NODE_IDS,
   projectNames = NO_NAMES,
   memberNames = NO_NAMES,
+  languageGroupNames = NO_NAMES,
   children,
 }: {
   onAddFromNode: (from: VisualWorkflowAddFrom) => void;
@@ -69,6 +71,8 @@ export function VisualWorkflowCanvasActionsProvider({
   projectNames?: ReadonlyMap<string, string>;
   /** Member names by WorkOS user id, so a step's card names its people. */
   memberNames?: ReadonlyMap<string, string>;
+  /** Language group names by id, so a step's card names its language group. */
+  languageGroupNames?: ReadonlyMap<string, string>;
   children: ReactNode;
 }) {
   // Every step card reads this context, so a new object on each render would re-render them all.
@@ -84,6 +88,7 @@ export function VisualWorkflowCanvasActionsProvider({
       realNodeIds,
       projectNames,
       memberNames,
+      languageGroupNames,
     }),
     [
       onAddFromNode,
@@ -95,6 +100,7 @@ export function VisualWorkflowCanvasActionsProvider({
       realNodeIds,
       projectNames,
       memberNames,
+      languageGroupNames,
     ],
   );
   return (

@@ -79,6 +79,57 @@ function renderFields(
   return { onChange, user: userEvent.setup() };
 }
 
+describe("SourceUploadTriggerFields start a run", () => {
+  const skip = "Skip files whose content did not change";
+
+  it("starts a run for each file until asked otherwise, and says what each choice gives", async () => {
+    const { onChange, user } = renderFields();
+
+    expect(screen.getByRole("tab", { name: "For each file" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByText(/a sync of 20 files starts 20 runs/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: skip })).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Once for each sync or upload" }));
+
+    expect(onChange).toHaveBeenLastCalledWith({ kind: "trigger.source_upload", startRun: "batch" });
+    expect(
+      screen.getByText(/You get one run with all the files that arrived together/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: skip })).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("stores skipping unchanged files as true, and as nothing when unchecked", async () => {
+    const { onChange, user } = renderFields({ kind: "trigger.source_upload", startRun: "batch" });
+
+    await user.click(screen.getByRole("checkbox", { name: skip }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      kind: "trigger.source_upload",
+      startRun: "batch",
+      skipUnchanged: true,
+    });
+
+    await user.click(screen.getByRole("checkbox", { name: skip }));
+    expect(onChange.mock.lastCall?.[0].skipUnchanged).toBeUndefined();
+  });
+
+  it("goes back to a run for each file as no setting, without the skip", async () => {
+    const { onChange, user } = renderFields({
+      kind: "trigger.source_upload",
+      startRun: "batch",
+      skipUnchanged: true,
+    });
+
+    await user.click(screen.getByRole("tab", { name: "For each file" }));
+
+    const stored = onChange.mock.lastCall?.[0];
+    expect(stored.startRun).toBeUndefined();
+    expect(stored.skipUnchanged).toBeUndefined();
+  });
+});
+
 describe("SourceUploadTriggerFields file picker", () => {
   it("checks a folder and a file and saves them as patterns for that project", async () => {
     const { onChange, user } = renderFields(

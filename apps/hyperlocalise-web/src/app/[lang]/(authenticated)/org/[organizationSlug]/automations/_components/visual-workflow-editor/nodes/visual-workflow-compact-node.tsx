@@ -434,6 +434,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
     realNodeIds,
     projectNames,
     memberNames,
+    languageGroupNames,
   } = useVisualWorkflowCanvasActions();
   const showWiring = useVisualWorkflowShowWiring();
   // While a data wire is being dragged, every step lists its ports so the wire has somewhere to land.
@@ -479,6 +480,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
     stepName,
     projectName: (projectId) => projectNames.get(projectId),
     memberName: (workosUserId) => memberNames.get(workosUserId),
+    languageGroupName: (groupId) => languageGroupNames.get(groupId),
     wiredFrom: (portId) => {
       const stored = data.inputs?.[portId];
       const reference =

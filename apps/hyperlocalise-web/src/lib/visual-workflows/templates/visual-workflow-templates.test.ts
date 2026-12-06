@@ -41,6 +41,9 @@ function withPersonChoices(definition: VisualWorkflowV3Definition): VisualWorkfl
       if (node.config.kind === "action.pick_assignee") {
         return { ...node, config: { ...node.config, fallbackAssigneeIds: ["user_mock"] } };
       }
+      if (node.config.kind === "action.create_task" && node.config.assignmentMode === "rules") {
+        return { ...node, config: { ...node.config, fallbackAssigneeIds: ["user_mock"] } };
+      }
       if (node.config.kind === "action.create_task" && node.config.assignTo) {
         return {
           ...node,
@@ -98,7 +101,7 @@ const PERSON_CHOICES: Record<VisualWorkflowTemplateId, string[]> = {
     "notify_slack_2.channelId",
     "notify_slack_3.channelId",
   ],
-  "mtpe-on-upload": ["pick_assignee.rules", "notify_slack.channelId"],
+  "mtpe-on-upload": ["create_task.rules", "notify_slack.channelId"],
   "tep-on-upload": [
     "create_task.assignTo",
     "create_task_2.assignTo",
@@ -182,55 +185,120 @@ describe("visual workflow templates", () => {
     expect(ran).not.toContain("notify_slack");
   });
 
-  it("MTPE assigns one post-edit task per locale after the AI translation, due in two days", async () => {
-    const { result, executed } = await runTemplate("mtpe-on-upload", {
-      triggerInput: sourceUpload,
-      mockOutputs: {
-        machine_translate: { jobId: "job_mt", status: "queued", targetLocales: ["fr-FR", "de-DE"] },
-      },
-    });
-
-    expect(result.ok).toBe(true);
-    const tasks = executed.filter((node) => node.id === "create_task");
-    expect(tasks.map((task) => task.config.targetLocales)).toEqual(["fr-FR", "de-DE"]);
-    expect(tasks[0]?.config).toMatchObject({
-      step: "edit",
-      afterJobId: "job_mt",
-      assigneeWorkosUserId: "user_mock",
-      title: "Post-edit app.json (fr-FR)",
-      dueInHours: 48,
-    });
+  const sourceBatch = {
+    projectId: PROJECT_ID,
+    batch: { id: "run_1", source: "content_sync", commit: "abc123", branch: "main" },
+    files: [
+      { sourceFileId: "file_1", path: "locales/en/app.json", name: "app.json" },
+      { sourceFileId: "file_2", path: "locales/en/checkout.json", name: "checkout.json" },
+    ],
+    count: 2,
+    targetLocales: ["fr-FR", "de-DE"],
+  };
+  const work = {
+    branch: "main",
+    files: sourceBatch.files,
+    languages: ["fr-FR", "de-DE"],
+    counts: { files: 2, languages: 2, strings: 40, words: 320 },
+  };
+  const tasksOf = (jobIds: string[]) => ({
+    work,
+    step: "edit",
+    assigned: true,
+    targetLocales: ["fr-FR", "de-DE"],
+    jobId: jobIds[0],
+    jobIds,
+    count: 2,
+    tasks: [
+      { language: "fr-FR", fileCount: 2 },
+      { language: "de-DE", fileCount: 2 },
+    ],
   });
 
-  it("TEP chains translate, edit and proofread tasks for each of the project's locales", async () => {
-    const { result, executed } = await runTemplate("tep-on-upload", {
-      triggerInput: sourceUpload,
+  it.each(["mtpe-on-upload", "tep-on-upload"] as const)(
+    "%s is a straight line: one run for a sync, no loops and no branches",
+    (id) => {
+      const definition = buildVisualWorkflowTemplate(id);
+      const kinds = definition.nodes.map((node) => node.type);
+
+      expect(kinds.filter((kind) => kind.startsWith("logic.") || kind.startsWith("flow."))).toEqual(
+        [],
+      );
+      expect(definition.nodes.every((node) => !node.bodyNodeIds)).toBe(true);
+      // Every step has one step after it, the last has none.
+      expect(definition.edges.map((edge) => [edge.source, edge.target])).toEqual(
+        definition.nodes
+          .slice(0, -1)
+          .map((node, index) => [node.id, definition.nodes[index + 1]!.id]),
+      );
+      expect(new Set(Object.values(definition.editor.positions).map((at) => at.y)).size).toBe(1);
+      expect(definition.nodes[0]?.config).toMatchObject({ startRun: "batch", skipUnchanged: true });
+    },
+  );
+
+  it("MTPE translates what arrived, gives each language one post-edit task and posts once", async () => {
+    const { result, executed } = await runTemplate("mtpe-on-upload", {
+      triggerInput: sourceBatch,
       mockOutputs: {
-        create_task: {
-          jobId: "job_translate",
-          step: "translate",
-          assigned: true,
-          targetLocales: [],
+        machine_translate: {
+          work,
+          jobId: "job_mt",
+          status: "queued",
+          targetLocales: ["fr-FR", "de-DE"],
+          jobIds: ["job_mt", "job_mt_2"],
+          count: 2,
         },
-        create_task_2: { jobId: "job_edit", step: "edit", assigned: true, targetLocales: [] },
+        create_task: tasksOf(["job_fr", "job_de"]),
       },
     });
 
-    expect(result.ok).toBe(true);
-    const configsOf = (id: string) =>
-      executed.filter((node) => node.id === id).map((node) => node.config);
-    expect(configsOf("create_task").map((config) => config.targetLocales)).toEqual([
-      "fr-FR",
-      "de-DE",
+    expect(result).toMatchObject({ ok: true });
+    expect(executed.map((node) => node.id)).toEqual([
+      "trigger",
+      "machine_translate",
+      "create_task",
+      "notify_slack",
     ]);
-    expect(configsOf("create_task")[0]).toMatchObject({ step: "translate", afterJobId: "" });
-    expect(configsOf("create_task_2")[0]).toMatchObject({
+    expect(executed[2]?.config).toMatchObject({
       step: "edit",
-      afterJobId: "job_translate",
+      split: "language",
+      assignmentMode: "rules",
+      afterJobId: JSON.stringify(["job_mt", "job_mt_2"]),
+      scope: { files: { mode: "trigger" }, languages: { mode: "project" } },
+      dueInHours: 48,
     });
-    expect(configsOf("create_task_3")[0]).toMatchObject({
+    expect(executed[3]?.config.message).toBe(
+      "2 files are being translated with AI. 2 post-edit tasks open when it is done:\n• fr-FR: 2 files\n• de-DE: 2 files",
+    );
+  });
+
+  it("TEP chains translate, edit and proofread, each after the step before it", async () => {
+    const { result, executed } = await runTemplate("tep-on-upload", {
+      triggerInput: sourceBatch,
+      mockOutputs: {
+        create_task: tasksOf(["job_t1", "job_t2"]),
+        create_task_2: tasksOf(["job_e1", "job_e2"]),
+        create_task_3: tasksOf(["job_p1", "job_p2"]),
+      },
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(executed.map((node) => node.id)).toEqual([
+      "trigger",
+      "create_task",
+      "create_task_2",
+      "create_task_3",
+      "notify_slack",
+    ]);
+    expect(executed[1]?.config).toMatchObject({ step: "translate", afterJobId: "" });
+    expect(executed[2]?.config).toMatchObject({
+      step: "edit",
+      afterJobId: JSON.stringify(["job_t1", "job_t2"]),
+      differentReviewer: true,
+    });
+    expect(executed[3]?.config).toMatchObject({
       step: "proofread",
-      afterJobId: "job_edit",
+      afterJobId: JSON.stringify(["job_e1", "job_e2"]),
       dueInHours: 72,
       assignmentMode: "claim",
       differentReviewer: true,

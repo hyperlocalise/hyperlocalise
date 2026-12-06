@@ -56,6 +56,35 @@ describe("runWorkspaceAutomationSlackNotificationTool", () => {
     mocks.postSlackChannelMessage.mockResolvedValue(undefined);
   });
 
+  it("returns the posted message ts and passes a thread on", async () => {
+    mocks.postSlackChannelMessage.mockResolvedValueOnce({ ts: "1700000000.000100" });
+
+    const first = await runWorkspaceAutomationSlackNotificationTool({
+      organizationId: "org-1",
+      channelId: "C123",
+      message: "hello",
+    });
+    expect(first).toEqual({ ok: true, value: { ts: "1700000000.000100" } });
+    expect(mocks.postSlackChannelMessage).toHaveBeenLastCalledWith({
+      organizationId: "org-1",
+      channelId: "C123",
+      text: "hello",
+    });
+
+    await runWorkspaceAutomationSlackNotificationTool({
+      organizationId: "org-1",
+      channelId: "C123",
+      message: "reply",
+      threadTs: "1700000000.000100",
+    });
+    expect(mocks.postSlackChannelMessage).toHaveBeenLastCalledWith({
+      organizationId: "org-1",
+      channelId: "C123",
+      text: "reply",
+      threadTs: "1700000000.000100",
+    });
+  });
+
   it("fails closed when Slack env credentials are incomplete", async () => {
     envState.SLACK_CLIENT_SECRET = undefined;
 

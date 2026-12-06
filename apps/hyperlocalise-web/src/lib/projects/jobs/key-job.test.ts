@@ -68,6 +68,36 @@ describe("keyJobInputPayload", () => {
       }),
     ).toEqual({ sourceLocale: "en-US", targetLocales: ["de-DE"] });
   });
+
+  it("names a post-edit step only when the server asks for one", () => {
+    const input = {
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      tags: ["web"],
+      metadata: { workflowTaskStep: "translate", ticket: "T-1" },
+    };
+    expect(keyJobInputPayload(input, { taskStep: "edit" })).toEqual({
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      metadata: { ticket: "T-1", workflowTaskStep: "edit" },
+    });
+    // A proofread task carries no step name, as before.
+    expect(keyJobInputPayload(input, { taskStep: "proofread" })).toEqual({
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      metadata: { ticket: "T-1" },
+    });
+    expect(
+      keyJobInputPayload(
+        { sourceLocale: "en-US", targetLocales: ["fr-FR"], tags: ["web"] },
+        { taskStep: "edit" },
+      ),
+    ).toEqual({
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      metadata: { workflowTaskStep: "edit" },
+    });
+  });
 });
 
 describe("listProjectKeyTags", () => {

@@ -196,7 +196,13 @@ type StepRead = TestDataRead & { readerId: string };
 
 function templateReads(template: string, triggerId: string | undefined): TestDataRead[] {
   return [...template.matchAll(TEMPLATE_PATTERN)].flatMap((match) => {
-    const segments = (match[1] ?? "")
+    // A list block, `{{#each nodes.x.tasks limit=10}}`, reads its list; `{{ item.x }}` and
+    // `{{/each}}` read nothing from a step.
+    const expression = (match[1] ?? "")
+      .trim()
+      .replace(/^#each\s+/, "")
+      .replace(/\s+limit\s*=\s*\d+\s*$/, "");
+    const segments = expression
       .split(".")
       .map((segment) => segment.trim())
       .filter(Boolean);

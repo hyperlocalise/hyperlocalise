@@ -98,6 +98,12 @@ export const RegexWithAnError: Story = {
   },
 };
 
+export const OncePerSyncOrUpload: Story = {
+  args: {
+    initial: { kind: "trigger.source_upload", startRun: "batch", skipUnchanged: true },
+  },
+};
+
 export const MatchCount: Story = {
   args: {
     withFiles: true,

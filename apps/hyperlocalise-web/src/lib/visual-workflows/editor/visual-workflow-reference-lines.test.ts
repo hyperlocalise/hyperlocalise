@@ -75,6 +75,15 @@ describe("listVisualWorkflowReferenceLines", () => {
     ]);
   });
 
+  it("draws a line for the list a list block prints, and none for its item or its end", () => {
+    const slack = slackWithMessage("{{#each nodes.http.json limit=5}}\n{{ item.name }}\n{{/each}}");
+    const lines = listVisualWorkflowReferenceLines([trigger, http, slack], []);
+
+    expect(lines).toEqual([
+      expect.objectContaining({ source: "http", sourceHandle: "json", targetHandle: "message" }),
+    ]);
+  });
+
   it("skips a setting that already has a data wire or a stored binding", () => {
     const wired = slackWithMessage("Review {{ nodes.http.json.count }}");
     const bound = slackWithMessage("Review {{ nodes.http.json.count }}", {

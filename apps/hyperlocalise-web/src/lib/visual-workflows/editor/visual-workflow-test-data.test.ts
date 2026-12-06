@@ -102,6 +102,12 @@ describe("getTestDataFields", () => {
       "sourceLocale",
       "isNewFile",
       "targetLocales",
+      "files",
+      "count",
+      "newCount",
+      "changedCount",
+      "batch",
+      "failedFiles",
     ]);
   });
 
@@ -185,6 +191,25 @@ describe("findMissingTestValues", () => {
     });
     expect(missing.filter((entry) => entry.nodeId === "t")).toEqual([
       { nodeId: "t", path: "text", reason: "read" },
+    ]);
+  });
+
+  it("reads the list a list block prints, and nothing from its items", () => {
+    const manual = node("t", "trigger.manual");
+    const slack = node("slack", "action.notify_slack", {
+      config: {
+        kind: "action.notify_slack",
+        channelId: "C1",
+        message: "{{#each trigger.files limit=10}}\n• {{ item.name }}\n{{/each}}",
+      },
+    });
+    const missing = findMissingTestValues({
+      nodes: [manual, slack],
+      edges: [],
+      setup: setup({ data: { t: {}, slack: { ok: true } } }),
+    });
+    expect(missing.filter((entry) => entry.nodeId === "t")).toEqual([
+      { nodeId: "t", path: "files", reason: "read" },
     ]);
   });
 
@@ -484,6 +509,12 @@ describe("exampleTestData", () => {
       sourceLocale: "example sourceLocale",
       isNewFile: false,
       targetLocales: [],
+      files: [],
+      count: 0,
+      newCount: 0,
+      changedCount: 0,
+      batch: {},
+      failedFiles: [],
     });
   });
 });

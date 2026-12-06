@@ -166,6 +166,67 @@ export type VisualTaskAudienceRow = {
   roles?: string[];
 };
 
+/**
+ * What a localisation step works on: some files, in some languages, some of their strings. The
+ * three parts are joined by "and". A step without a scope reads its older `sourceFileId` and
+ * `targetLocales` settings instead.
+ */
+export type VisualWorkScopeFiles =
+  /** The files the trigger gave: the files of the sync or upload, or the one uploaded file. */
+  | { mode: "trigger" }
+  /** The files an earlier step worked on, as that step resolved them. */
+  | { mode: "step"; nodeId: string }
+  | { mode: "patterns"; syntax?: SourcePathMatchSyntax; patterns: string[] }
+  /** Stored file ids, as the files list returns them. */
+  | { mode: "picked"; sourceFileIds: string[] }
+  | { mode: "project" }
+  /** A template giving one file id or a list of them. */
+  | { mode: "value"; template: string };
+
+export type VisualWorkScopeLanguages =
+  | { mode: "project" }
+  | { mode: "only"; locales: string[] }
+  | { mode: "except"; locales: string[] }
+  /** A workspace language group, or every project language outside it. */
+  | { mode: "group"; groupId: string }
+  | { mode: "except_group"; groupId: string }
+  /** A template giving one locale or a list of them. */
+  | { mode: "value"; template: string };
+
+export type VisualWorkScopeStringState = "all" | "untranslated" | "unapproved";
+
+export type VisualWorkScopeStrings = {
+  /** Untranslated or not approved in at least one of the scope's languages. */
+  state: VisualWorkScopeStringState;
+  /** Only strings the trigger's sync or upload added or changed. */
+  changedInBatch?: boolean;
+  /** Only strings carrying every one of these tags. */
+  tags?: string[];
+  /** Only strings with one of these key names. */
+  keys?: string[];
+};
+
+export type VisualWorkScope = {
+  files: VisualWorkScopeFiles;
+  languages: VisualWorkScopeLanguages;
+  strings: VisualWorkScopeStrings;
+};
+
+/** How a step divides its scope into separate jobs or tasks. */
+export type VisualWorkSplit = "language" | "file" | "file_and_language" | "all";
+
+/** When a notification step sends: at once, or gathered with other runs of the same step. */
+export type VisualNotifySend =
+  | { mode: "each" }
+  /** One message for the runs of this step within `minutes` of the first. */
+  | { mode: "gather"; minutes: number }
+  | { mode: "hourly" }
+  /** Once a day at this hour, UTC. */
+  | { mode: "daily"; hourUtc: number };
+
+/** Whether a Source upload trigger starts one run per file or one per sync or upload. */
+export type VisualSourceUploadStartRun = "file" | "batch";
+
 /** One row of Pick assignee's rule table. An empty condition matches any value. */
 export type VisualAssignmentRule = {
   id: string;
@@ -214,6 +275,13 @@ export type VisualWorkflowSourceUploadTriggerConfig = {
   pathSyntax?: SourcePathMatchSyntax;
   /** Only files whose path matches one of these; every file when unset or empty. */
   pathPatterns?: string[];
+  /**
+   * `batch` starts one run for all the files a sync or upload brought; `file` (the default, and
+   * what workflows saved before this setting keep) starts one run per file.
+   */
+  startRun?: VisualSourceUploadStartRun;
+  /** With `batch`: leave out files whose content is the same as their previous version. */
+  skipUnchanged?: boolean;
 };
 
 export type VisualWorkflowJobChangedTriggerConfig = {
@@ -315,6 +383,10 @@ export type VisualNodeConfig =
       kind: "action.notify_slack";
       channelId: string;
       message: string;
+      /** When the message is sent; each run when unset. */
+      send?: VisualNotifySend;
+      /** Post as a reply to the first message this run sent to the channel. */
+      replyInThread?: boolean;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -325,6 +397,8 @@ export type VisualNodeConfig =
       recipients: string;
       subject: string;
       message: string;
+      /** When the email is sent; each run when unset. */
+      send?: VisualNotifySend;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -333,6 +407,8 @@ export type VisualNodeConfig =
       sourceFileId: string;
       /** Comma-separated locales; empty means every target locale of the project. */
       targetLocales: string;
+      /** What to translate; replaces `sourceFileId` and `targetLocales` when set. */
+      scope?: VisualWorkScope;
       useTranslationMemory?: boolean;
       /** The model to translate with, from a provider the workspace has a key for; unset uses the workspace default. */
       model?: VisualTranslationModel;
@@ -358,6 +434,16 @@ export type VisualNodeConfig =
       sourceFileId: string;
       /** Comma-separated locales; empty means every target locale of the project. */
       targetLocales: string;
+      /** What the tasks cover; replaces `sourceFileId` and `targetLocales` when set. */
+      scope?: VisualWorkScope;
+      /** With `scope`: one task per language (the default), per file, per both, or one for all. */
+      split?: VisualWorkSplit;
+      /** With `assignmentMode: "rules"`: checked top to bottom for each task's language. */
+      rules?: VisualAssignmentRule[];
+      /** With `rules`: the people when no rule matches. */
+      fallbackAssigneeIds?: string[];
+      /** With `rules`: how one of a rule's people is picked; least busy when empty. */
+      rulesStrategy?: VisualAssignmentStrategy;
       step: VisualTaskStep;
       assigneeWorkosUserId: string;
       title: string;
@@ -372,7 +458,7 @@ export type VisualNodeConfig =
        * `assigneeWorkosUserId`: the first of them to claim it does it. `auto` gives it to one of
        * them when it opens, picked with `autoStrategy`. Empty or `direct` keeps one assignee.
        */
-      assignmentMode?: "direct" | "claim" | "auto";
+      assignmentMode?: "direct" | "claim" | "auto" | "rules";
       /** With `claim` or `auto`: the people and teams the task is for, in order. */
       assignTo?: VisualTaskAudienceRow[];
       /** With `auto`: how the person is picked; least busy when empty. */
@@ -392,6 +478,8 @@ export type VisualNodeConfig =
       sourceFileId: string;
       /** Comma-separated locales; empty means every target locale of the project. */
       targetLocales: string;
+      /** What to count; replaces `sourceFileId` and `targetLocales` when set. */
+      scope?: VisualWorkScope;
       /** A job whose status is reported alongside the counts. */
       jobId: string;
       onError?: VisualNodeErrorBehavior;
@@ -405,6 +493,8 @@ export type VisualNodeConfig =
       sourceFileId?: string;
       /** Comma-separated locales; empty checks every target locale of the project. */
       targetLocales?: string;
+      /** What to check; replaces `sourceFileId` and `targetLocales` when set. */
+      scope?: VisualWorkScope;
       /** Checks the file and languages of this job, unless the settings above narrow them. */
       jobId?: string;
       source?: string;

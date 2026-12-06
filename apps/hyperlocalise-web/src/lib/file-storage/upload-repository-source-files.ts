@@ -57,6 +57,8 @@ export async function uploadRepositorySourceFilesFromSandbox(input: {
   commitSha?: string | null;
   workflowRunId?: string | null;
   uploadSurface?: string;
+  /** See `storeRepositorySourceFile`; `commit` when unset. */
+  skipUnchanged?: "commit" | "content";
   rewriteSourcePath?: (sandboxPath: string) => string | null;
 }): Promise<UploadRepositorySourceFileResult[]> {
   const adapter = getFileStorageAdapter();
@@ -107,6 +109,7 @@ export async function uploadRepositorySourceFilesFromSandbox(input: {
         commitSha: input.commitSha ?? null,
         workflowRunId: input.workflowRunId ?? null,
         uploadSurface: input.uploadSurface ?? "github_automation",
+        skipUnchanged: input.skipUnchanged,
         adapter,
       }),
     );

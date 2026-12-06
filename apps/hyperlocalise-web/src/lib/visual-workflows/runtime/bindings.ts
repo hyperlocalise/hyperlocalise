@@ -18,7 +18,11 @@ import type {
 } from "../schema/types";
 import { getWorkflowInputFields, matchesWorkflowType } from "../catalog/node-contracts";
 import type { VisualWorkflowExecutionContext } from "./context";
-import { resolveVisualWorkflowCollection, resolveVisualWorkflowTemplate } from "./expressions";
+import {
+  resolveVisualWorkflowCollection,
+  resolveVisualWorkflowTemplate,
+  type VisualWorkflowTemplateOptions,
+} from "./expressions";
 import { resolveHttpRequestBody } from "./http-request";
 import { parseWorkflowList } from "./parse-workflow-list";
 
@@ -39,6 +43,7 @@ export function readWorkflowPath(root: unknown, path: readonly (string | number)
 export function resolveWorkflowBinding(
   binding: WorkflowBinding,
   context: VisualWorkflowExecutionContext,
+  templateOptions?: VisualWorkflowTemplateOptions,
 ): unknown {
   let value: unknown;
   switch (binding.kind) {
@@ -52,7 +57,7 @@ export function resolveWorkflowBinding(
       );
       break;
     case "template":
-      value = resolveVisualWorkflowTemplate(binding.template, context);
+      value = resolveVisualWorkflowTemplate(binding.template, context, templateOptions);
       break;
     case "secret":
       throw new Error("secret_requires_server_resolution");
@@ -61,6 +66,24 @@ export function resolveWorkflowBinding(
   if (value === undefined && !binding.optional) throw new Error("missing_workflow_input");
   return value;
 }
+/**
+ * Settings that are text a person reads: a list they reference prints joined by ", ". Every other
+ * setting keeps a list's JSON form, which conditions, values and requests read back.
+ */
+const HUMAN_TEXT_SETTINGS: ReadonlySet<string> = new Set([
+  "action.notify_slack:message",
+  "action.notify_email:subject",
+  "action.notify_email:message",
+]);
+
+/** How a step's setting prints the lists it references. */
+export function workflowSettingTemplateOptions(
+  nodeType: string,
+  fieldName: string,
+): VisualWorkflowTemplateOptions | undefined {
+  return HUMAN_TEXT_SETTINGS.has(`${nodeType}:${fieldName}`) ? { arrays: "joined" } : undefined;
+}
+
 export function resolveWorkflowNodeInputs(
   node: CanonicalVisualWorkflowNode,
   context: VisualWorkflowExecutionContext,
@@ -72,7 +95,7 @@ export function resolveWorkflowNodeInputs(
     const value =
       binding.kind === "secret"
         ? "[credential reference]"
-        : resolveWorkflowBinding(binding, context);
+        : resolveWorkflowBinding(binding, context, workflowSettingTemplateOptions(node.type, name));
     const field = inputFields.find((field) => field.name === name);
     if (
       !field &&
@@ -98,7 +121,11 @@ export function resolveWorkflowNodeInputs(
       // HTTP bodies are expanded in resolveUnboundHttpActionTemplates so JSON
       // string leaves are templated before stringify (avoids quote-breaking).
       else if (typeof value === "string" && field.name !== "body")
-        value = resolveVisualWorkflowTemplate(value, context);
+        value = resolveVisualWorkflowTemplate(
+          value,
+          context,
+          workflowSettingTemplateOptions(node.type, field.name),
+        );
     }
     if (
       (node.type === "action.create_translation_job" || node.type === "action.run_qa") &&

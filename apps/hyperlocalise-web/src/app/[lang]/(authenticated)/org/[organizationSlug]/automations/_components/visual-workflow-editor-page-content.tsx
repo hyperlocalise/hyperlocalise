@@ -263,6 +263,7 @@ export function VisualWorkflowEditorPageContent({
         projectName={projectName}
         projectNames={resourceNames.projectNames}
         memberNames={resourceNames.memberNames}
+        languageGroupNames={resourceNames.languageGroupNames}
         workflowStatus={workflow.status}
         onStatusChange={handleStatusChange}
         statusUpdating={saveMutation.isPending || statusChanging}

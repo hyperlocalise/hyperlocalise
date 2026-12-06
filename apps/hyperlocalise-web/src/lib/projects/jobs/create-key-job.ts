@@ -18,6 +18,7 @@ import type { KeysTranslationJobInput } from "@/api/routes/project/job.schema";
 import {
   enqueueJobCreatedActivity,
   enqueueJobFailedActivity,
+  taskAssignmentSummary,
 } from "@/lib/activity-log/job-automation-events";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import {
@@ -36,7 +37,13 @@ import {
 } from "@/lib/security/organization-operation-budget";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
+import { autoAssignTask } from "./auto-assign-task";
+import {
+  resolveWorkflowTaskAudience,
+  type CreateWorkflowTaskJobInput,
+} from "./create-workflow-task-job";
 import { refuseVendorOwnerUnlessFileTask } from "./job-owner";
+import { canWorkInProject, replaceTaskAudience } from "./task-audience";
 import {
   insertKeyJobKeys,
   KeyJobSelectionFailure,
@@ -57,6 +64,24 @@ export type CreateKeyJobInput = {
   dueAt?: Date | null;
   /** A proofread task waits, as `queued`, until this job of the project is done. */
   afterJobId?: string;
+  /**
+   * With `kind: "proofread"`: the task is post-editing (`edit`) instead of proofreading. Both are
+   * stored as proofread jobs; the step name goes in the job's metadata, as it does for a task on
+   * a file (`create-workflow-task-job.ts`). With `kind: "translation"`, `translate` makes a
+   * translate task for people instead of an AI translation: it runs no agent and uses no AI.
+   */
+  taskStep?: "translate" | "edit" | "proofread";
+  /**
+   * For a task for people, instead of one owner: the people and teams it is for, as for a task on
+   * a file (`create-workflow-task-job.ts`). Whoever takes a task on chosen strings works through
+   * the project, so only people who can work in it qualify, and no vendor does
+   * (`task-audience.ts`).
+   */
+  audience?: CreateWorkflowTaskJobInput["audience"];
+  /** Never give the task to whoever owns the task it comes after. */
+  differentReviewer?: boolean;
+  /** Who the activity log names as the creator; a user when left out. */
+  actorKind?: "user" | "agent";
   jobQueue: JobQueue<TranslationJobEventData>;
 };
 
@@ -72,8 +97,25 @@ class UsageReservationError extends Error {}
  */
 export async function createKeyJob(
   input: CreateKeyJobInput,
-): Promise<Result<{ jobId: string; status: string }, CreateKeyJobError>> {
+): Promise<
+  Result<{ jobId: string; status: string; ownerUserId: string | null }, CreateKeyJobError>
+> {
   const isProofread = input.kind === "proofread";
+  const isTranslateTask = input.kind === "translation" && input.taskStep === "translate";
+  const isPersonTask = isProofread || isTranslateTask;
+  const taskStep = isProofread
+    ? input.taskStep === "edit"
+      ? "edit"
+      : "proofread"
+    : isTranslateTask
+      ? "translate"
+      : undefined;
+  if (input.audience && !isPersonTask) {
+    return err({
+      code: "invalid_task_audience",
+      message: "Only a task for people can be given to several people or teams",
+    });
+  }
   if (input.afterJobId && !isProofread) {
     return err({
       code: "translate_task_cannot_wait",
@@ -103,12 +145,25 @@ export async function createKeyJob(
   });
   if (isErr(localeValidation)) return err(localeValidation.error);
 
-  if (!isProofread) {
+  if (!isPersonTask) {
     const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
     if (!aiFeatures.ok) return err(aiFeatures.error);
   }
 
-  const ownerUserId = input.ownerUserId ?? null;
+  let audience: {
+    entries: Parameters<typeof replaceTaskAudience>[1]["entries"];
+    excludedUserIds: string[];
+  } | null = null;
+  if (input.audience) {
+    const resolved = await resolveWorkflowTaskAudience({
+      organizationId: input.organizationId,
+      audience: input.audience,
+    });
+    if (isErr(resolved)) return err(resolved.error);
+    audience = resolved.value;
+  }
+
+  let ownerUserId = audience ? null : (input.ownerUserId ?? null);
   if (ownerUserId) {
     const [member] = await db
       .select({ userId: schema.organizationMemberships.userId })
@@ -132,16 +187,49 @@ export async function createKeyJob(
       fileTask: false,
     });
     if (isErr(vendorAllowed)) return err(vendorAllowed.error);
+    // A task on chosen strings names no file, so its owner works on it through the project.
+    if (
+      isPersonTask &&
+      !(await canWorkInProject({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        userId: ownerUserId,
+      }))
+    ) {
+      return err({
+        code: "owner_cannot_work_in_project",
+        message: "The owner of a task on chosen strings must be able to work in the project.",
+      });
+    }
+  }
+
+  if (input.differentReviewer && input.afterJobId && ownerUserId) {
+    const [earlier] = await db
+      .select({ ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(
+        and(
+          eq(schema.jobs.id, input.afterJobId),
+          eq(schema.jobs.organizationId, input.organizationId),
+        ),
+      )
+      .limit(1);
+    if (earlier?.ownerUserId === ownerUserId) {
+      return err({
+        code: "assignee_same_as_previous_review",
+        message: "The assignee owns the task this one comes after. Choose someone else.",
+      });
+    }
   }
 
   const jobId = `job_${randomUUID()}`;
-  let status: "queued" | "waiting_for_review" = isProofread ? "waiting_for_review" : "queued";
+  let status: "queued" | "waiting_for_review" = isPersonTask ? "waiting_for_review" : "queued";
   try {
     await db.transaction(async (tx) => {
       const budget = await assertOrganizationCanEnqueueTranslationJobInTransaction(
         tx,
         input.organizationId,
-        { isPersonTask: isProofread },
+        { isPersonTask },
       );
       if (isErr(budget)) throw new OrganizationJobBudgetExceededError(budget.error);
 
@@ -165,12 +253,29 @@ export async function createKeyJob(
           assigneeType: ownerUserId ? "user" : null,
           kind: input.kind,
           status,
-          inputPayload: keyJobInputPayload(input.keysInput),
+          inputPayload: keyJobInputPayload(input.keysInput, { taskStep }),
           dueAt: input.dueAt ?? null,
           afterJobId: input.afterJobId ?? null,
+          ...(audience && input.audience
+            ? {
+                assignmentMode: input.audience.mode,
+                autoStrategy:
+                  input.audience.mode === "auto" ? (input.audience.strategy ?? "least_busy") : null,
+                excludedUserIds: audience.excludedUserIds,
+                claimWithinHours: input.audience.claimWithinHours ?? null,
+              }
+            : {}),
+          excludeAfterJobOwner: Boolean(input.differentReviewer && input.afterJobId),
         },
       });
       await tx.insert(schema.translationJobDetails).values({ jobId, type: "keys" });
+      if (audience) {
+        await replaceTaskAudience(tx, {
+          organizationId: input.organizationId,
+          jobId,
+          entries: audience.entries,
+        });
+      }
 
       const linked = await insertKeyJobKeys(tx, {
         organizationId: input.organizationId,
@@ -180,7 +285,7 @@ export async function createKeyJob(
       });
       if (isErr(linked)) throw new KeyJobSelectionFailure(linked.error);
 
-      if (!isProofread) {
+      if (!isPersonTask) {
         const usage = await reserveUsageEvent({
           db: tx,
           organizationId: input.organizationId,
@@ -215,29 +320,39 @@ export async function createKeyJob(
 
   await enqueueJobCreatedActivity({
     actorCredentialId: null,
-    actorKind: "user",
+    actorKind: input.actorKind ?? "user",
     actorUserId: input.createdByUserId,
     jobId,
     kind: input.kind,
     organizationId: input.organizationId,
     projectId: input.projectId,
     status,
-    // A key job for proofreading is a proofread task for people.
-    taskStep: isProofread ? "proofread" : null,
+    // A key job for people is a proofread task, or a post-edit or translate one when the caller
+    // says so.
+    taskStep: taskStep ?? null,
+    assignment:
+      audience && input.audience
+        ? taskAssignmentSummary({ mode: input.audience.mode, entries: audience.entries })
+        : null,
   });
 
-  if (isProofread) {
-    // A proofread task runs no agent, so Reports records the strings it was given now.
+  if (isPersonTask) {
+    // An `auto` task made open is given out now; a waiting one when it opens (`openWaitingTasks`).
+    if (input.audience?.mode === "auto" && status === "waiting_for_review") {
+      const outcome = await autoAssignTask({ organizationId: input.organizationId, jobId });
+      if (outcome.kind === "assigned") ownerUserId = outcome.ownerUserId;
+    }
+    // A task for people runs no agent, so Reports records the strings it was given now.
     await startTaskAnalysis({
       organizationId: input.organizationId,
       projectId: input.projectId,
       jobId,
-      step: "review",
+      step: isTranslateTask ? "translation" : "review",
       sourceLocale: input.keysInput.sourceLocale,
       targetLocales: input.keysInput.targetLocales,
       repositorySourceFileId: null,
     });
-    return ok({ jobId, status });
+    return ok({ jobId, status, ownerUserId });
   }
 
   try {
@@ -268,5 +383,5 @@ export async function createKeyJob(
     });
     return err({ code: "job_queue_unavailable", message: "Job queue is unavailable" });
   }
-  return ok({ jobId, status });
+  return ok({ jobId, status, ownerUserId });
 }

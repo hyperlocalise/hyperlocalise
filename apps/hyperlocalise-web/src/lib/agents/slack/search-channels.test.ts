@@ -19,6 +19,7 @@ import {
   normalizeSlackChannelQuery,
   parseSlackConversationId,
   toCanonicalSlackChannelId,
+  listSlackChannels,
   verifySlackChannel,
 } from "./search-channels";
 
@@ -259,5 +260,58 @@ describe("verifySlackChannel", () => {
       throw new Error("expected incomplete channel payload to succeed with null");
     }
     expect(result.value).toBeNull();
+  });
+});
+
+describe("listSlackChannels", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it("reads every page, leaves archived channels out and sorts by name", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          ok: true,
+          channels: [
+            { id: "C02", name: "releases", is_private: false },
+            { id: "C03", name: "old", is_archived: true },
+          ],
+          response_metadata: { next_cursor: "page-2" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          ok: true,
+          channels: [{ id: "G01", name: "l10n-private", is_private: true }],
+          response_metadata: { next_cursor: "" },
+        }),
+      );
+
+    const result = await listSlackChannels({ botToken: "xoxb-token" });
+
+    expect(isOk(result) && result.value).toEqual([
+      { id: "slack:G01", name: "l10n-private", private: true },
+      { id: "slack:C02", name: "releases", private: false },
+    ]);
+    const first = requestUrl(fetchMock.mock.calls[0]?.[0]);
+    expect(first.pathname).toBe("/api/conversations.list");
+    expect(first.searchParams.get("types")).toBe("public_channel,private_channel");
+    expect(first.searchParams.get("exclude_archived")).toBe("true");
+    expect(requestUrl(fetchMock.mock.calls[1]?.[0]).searchParams.get("cursor")).toBe("page-2");
+  });
+
+  it("reports a Slack error such as a missing scope", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: "missing_scope" }));
+
+    const result = await listSlackChannels({ botToken: "xoxb-token" });
+
+    expect(isErr(result) && result.error).toEqual({
+      code: "slack_api_error",
+      slackError: "missing_scope",
+    });
   });
 });

@@ -947,6 +947,34 @@ describe("VisualWorkflowConfigPanel", () => {
       expect(screen.getByRole("tab", { name: "Outputs" })).toHaveAttribute("aria-selected", "true");
     });
 
+    it("does not carry a typed Slack channel over to another Slack step", async () => {
+      const user = userEvent.setup();
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      // The channels are already read, so the picker lists them without asking Slack.
+      queryClient.setQueryData(
+        ["visual-workflow-slack-channels", "acme"],
+        [{ id: "C001", name: "general", isPrivate: false }],
+      );
+      const { rerender } = render(panel(slackNode("first"), { organizationSlug: "acme" }), {
+        wrapper: ({ children }) => (
+          <IntlProvider locale="en" messages={{}}>
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+          </IntlProvider>
+        ),
+      });
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Type a channel ID or use a value from an earlier step",
+        }),
+      );
+      expect(screen.getByRole("textbox", { name: "Slack channel ID" })).toBeInTheDocument();
+
+      rerender(panel(slackNode("second"), { organizationSlug: "acme" }));
+      expect(screen.getByRole("combobox", { name: "Channel" })).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Slack channel ID" })).not.toBeInTheDocument();
+    });
+
     it("shows the step's own form when an issue about a setting is picked", async () => {
       const user = userEvent.setup();
       const slack = slackNode();
@@ -2373,7 +2401,13 @@ describe("Test tab", () => {
     expect(onChangeTestData).toHaveBeenLastCalledWith({ channelId: "C" });
 
     await user.click(screen.getByRole("button", { name: "Fill with examples" }));
-    expect(onChangeTestData).toHaveBeenLastCalledWith({ sent: true, channelId: "mock-channel" });
+    expect(onChangeTestData).toHaveBeenLastCalledWith({
+      sent: true,
+      channelId: "mock-channel",
+      queued: false,
+      dueAt: "example dueAt",
+      threadTs: "example threadTs",
+    });
   });
 
   it("copies the step's output from the last run, and is off when there was none", async () => {

@@ -1,0 +1,222 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { CaretUpDownIcon, CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/primitives/cn";
+
+import { slackChannelFieldMessages as messages } from "./slack-channel-field.messages";
+import {
+  slackChannelLabel,
+  useSlackChannelOptions,
+  type SlackChannelOption,
+} from "./slack-channel-options";
+import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
+
+/** Channels shown at once; the search narrows a longer list. */
+const CHANNEL_LIST_LIMIT = 100;
+
+function ChannelName({ channel }: { channel: SlackChannelOption }) {
+  const intl = useIntl();
+  return (
+    <>
+      <span className="min-w-0 truncate">{slackChannelLabel(channel.name)}</span>
+      {channel.isPrivate ? (
+        <LockSimpleIcon
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-label={intl.formatMessage(messages.privateChannel)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The channel of a Send Slack message step. With the workspace's channels at hand it is a
+ * searchable list of them by name; a channel that is not listed, or one an earlier step gives,
+ * can still be typed. Without the list (no Slack connection, or one that cannot list channels),
+ * and while a wire feeds the setting, it is the typed field it has always been.
+ */
+export function SlackChannelField({
+  id,
+  label,
+  value,
+  onChange,
+  invalid = false,
+  organizationSlug,
+  port,
+}: {
+  id: string;
+  /** The label of the typed box; the list is labelled "Channel". */
+  label: string;
+  /** The channel's ID, or text that reads one from an earlier step. */
+  value: string;
+  onChange: (value: string) => void;
+  invalid?: boolean;
+  organizationSlug?: string;
+  port: BoundPort;
+}) {
+  const intl = useIntl();
+  const channels = useSlackChannelOptions(organizationSlug).data ?? [];
+  const selected = channels.find((channel) => channel.id === value.trim());
+  // Until the person chooses, a value that is not one of the channels (a typed ID, or text that
+  // reads an earlier step) stays in the typed box, and anything else shows the list.
+  const [mode, setMode] = useState<"auto" | "typed" | "list">("auto");
+  const typed = mode === "typed" || (mode === "auto" && value.trim() !== "" && !selected);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const labelId = `${id}-label`;
+
+  const canList = !port.source && channels.length > 0;
+  if (!canList || typed) {
+    return (
+      <div className="grid gap-1">
+        <WorkflowBoundField
+          id={id}
+          label={label}
+          value={value}
+          onChange={(next) => {
+            // Once the person types here, clearing the box to retype keeps it a box.
+            if (mode === "auto") setMode("typed");
+            onChange(next);
+          }}
+          invalid={invalid}
+          port={port}
+        />
+        {canList ? (
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            className="justify-self-start px-0"
+            onClick={() => setMode("list")}
+          >
+            <FormattedMessage {...messages.pickInstead} />
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
+  const needle = search.trim().toLowerCase().replace(/^#/, "");
+  const matching = channels.filter(
+    (channel) =>
+      !needle || channel.name.toLowerCase().includes(needle) || channel.id.toLowerCase() === needle,
+  );
+
+  return (
+    <div className="grid gap-1.5" data-slot="slack-channel-field">
+      <div className="flex items-center gap-1.5">
+        <PortMark type={port.type} filled={false} />
+        <Label id={labelId} htmlFor={id}>
+          <FormattedMessage {...messages.channelLabel} />
+        </Label>
+      </div>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setSearch("");
+        }}
+      >
+        <PopoverTrigger
+          render={
+            <Button
+              id={id}
+              type="button"
+              variant="outline"
+              role="combobox"
+              aria-expanded={open}
+              aria-labelledby={labelId}
+              aria-invalid={invalid || undefined}
+              className={cn(
+                "w-full justify-between font-normal",
+                !selected && "text-muted-foreground",
+              )}
+            />
+          }
+        >
+          <span className="flex min-w-0 items-center gap-1.5">
+            {selected ? (
+              <ChannelName channel={selected} />
+            ) : (
+              <FormattedMessage {...messages.chooseChannel} />
+            )}
+          </span>
+          <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-80 gap-0 p-0" sideOffset={4}>
+          <Command shouldFilter={false} label={intl.formatMessage(messages.searchChannels)}>
+            <CommandInput
+              value={search}
+              onValueChange={setSearch}
+              placeholder={intl.formatMessage(messages.searchChannels)}
+            />
+            <CommandList>
+              <CommandEmpty>
+                <FormattedMessage {...messages.noChannels} />
+              </CommandEmpty>
+              {matching.length > 0 ? (
+                <CommandGroup>
+                  {matching.slice(0, CHANNEL_LIST_LIMIT).map((channel) => (
+                    <CommandItem
+                      key={channel.id}
+                      value={channel.id}
+                      onSelect={() => {
+                        setOpen(false);
+                        setSearch("");
+                        setMode("list");
+                        onChange(channel.id);
+                      }}
+                    >
+                      <ChannelName channel={channel} />
+                      {channel.id === selected?.id ? (
+                        <CheckIcon className="ms-auto size-4" aria-hidden />
+                      ) : null}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ) : null}
+            </CommandList>
+          </Command>
+          <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+            <FormattedMessage {...messages.listHelp} />
+          </p>
+        </PopoverContent>
+      </Popover>
+      <Button
+        type="button"
+        variant="link"
+        size="xs"
+        className="justify-self-start px-0"
+        onClick={() => setMode("typed")}
+      >
+        <FormattedMessage {...messages.typeInstead} />
+      </Button>
+    </div>
+  );
+}

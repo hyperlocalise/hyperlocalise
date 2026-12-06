@@ -12,7 +12,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import {
   enqueueJobUpdatedActivity,
@@ -509,7 +509,7 @@ function isTaskAudienceRole(
  * list from an earlier step); each becomes its own entry with the row's roles. Blank rows are
  * skipped.
  */
-function readTaskAudienceRows(
+export function readTaskAudienceRows(
   rows: readonly VisualTaskAudienceRow[],
 ): { entries: WorkflowTaskAudienceEntry[] } | { error: string } {
   const entries: WorkflowTaskAudienceEntry[] = [];
@@ -532,48 +532,26 @@ function readTaskAudienceRows(
 }
 
 /** Ids typed as "a, b" or wired from an earlier step's list, without blanks or repeats. */
-function workflowIdList(value: unknown): string[] {
+export function workflowIdList(value: unknown): string[] {
   return parseWorkflowList(value);
 }
 
-export async function runCheckProgressAction(
-  input: ActionInput & {
-    projectId: string;
-    sourceFileId: string;
-    targetLocales: unknown;
-    jobId: string;
-  },
-): Promise<VisualWorkflowNodeExecutionResult> {
-  if (!input.projectId) {
-    return failure("missing_progress_config", "Choose a project to check.");
-  }
-  const project = await loadProjectScope(input.organizationId, input.projectId);
-  if (!project) return failure("project_not_found", "Choose a project in this organization.");
-  const locales = resolveLocales(input.targetLocales, project);
-
-  let repositorySourceFileId: string | null = null;
-  if (input.sourceFileId) {
-    const version = await getRepositorySourceFileVersionForStoredFile({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      fileId: input.sourceFileId,
-    });
-    if (!version) {
-      return failure(
-        "source_file_not_ingested",
-        "The source file has no strings in this project yet.",
-      );
-    }
-    repositorySourceFileId = version.repositorySourceFileId;
-  }
-
+/**
+ * How far the visible strings matching `keyFilter` are translated and approved in the languages:
+ * each string counts once per language.
+ */
+export async function countTranslationProgress(input: {
+  organizationId: string;
+  projectId: string;
+  locales: string[];
+  keyFilter: SQL | undefined;
+}) {
+  const { locales } = input;
   const keyScope = and(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.isHidden, false),
-    repositorySourceFileId
-      ? eq(schema.projectTranslationKeys.repositorySourceFileId, repositorySourceFileId)
-      : undefined,
+    input.keyFilter,
   );
   const [keyCount] = await db
     .select({ value: count() })
@@ -608,6 +586,68 @@ export async function runCheckProgressAction(
   const translated = approved + rejected + needsReview;
   const untranslated = Math.max(total - translated, 0);
   const percent = (value: number) => (total === 0 ? 0 : Math.floor((value / total) * 100));
+  return {
+    total,
+    untranslated,
+    needsReview,
+    approved,
+    rejected,
+    translatedPercent: percent(translated),
+    approvedPercent: percent(approved),
+    isTranslated: total > 0 && untranslated === 0,
+    isApproved: total > 0 && approved === total,
+  };
+}
+
+/** The status of the job a Check progress step also reports, or null when it is not found. */
+export async function readProgressJobStatus(organizationId: string, jobId: string) {
+  const [job] = await db
+    .select({ status: schema.jobs.status })
+    .from(schema.jobs)
+    .where(and(eq(schema.jobs.organizationId, organizationId), eq(schema.jobs.id, jobId)))
+    .limit(1);
+  return job ? { jobStatus: job.status, jobFinished: FINISHED_JOB_STATUSES.has(job.status) } : null;
+}
+
+export async function runCheckProgressAction(
+  input: ActionInput & {
+    projectId: string;
+    sourceFileId: string;
+    targetLocales: unknown;
+    jobId: string;
+  },
+): Promise<VisualWorkflowNodeExecutionResult> {
+  if (!input.projectId) {
+    return failure("missing_progress_config", "Choose a project to check.");
+  }
+  const project = await loadProjectScope(input.organizationId, input.projectId);
+  if (!project) return failure("project_not_found", "Choose a project in this organization.");
+  const locales = resolveLocales(input.targetLocales, project);
+
+  let repositorySourceFileId: string | null = null;
+  if (input.sourceFileId) {
+    const version = await getRepositorySourceFileVersionForStoredFile({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      fileId: input.sourceFileId,
+    });
+    if (!version) {
+      return failure(
+        "source_file_not_ingested",
+        "The source file has no strings in this project yet.",
+      );
+    }
+    repositorySourceFileId = version.repositorySourceFileId;
+  }
+
+  const counts = await countTranslationProgress({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    locales,
+    keyFilter: repositorySourceFileId
+      ? eq(schema.projectTranslationKeys.repositorySourceFileId, repositorySourceFileId)
+      : undefined,
+  });
 
   let job: { status: string } | undefined;
   if (input.jobId) {
@@ -624,15 +664,7 @@ export async function runCheckProgressAction(
   return {
     ok: true,
     output: {
-      total,
-      untranslated,
-      needsReview,
-      approved,
-      rejected,
-      translatedPercent: percent(translated),
-      approvedPercent: percent(approved),
-      isTranslated: total > 0 && untranslated === 0,
-      isApproved: total > 0 && approved === total,
+      ...counts,
       ...(job ? { jobStatus: job.status, jobFinished: FINISHED_JOB_STATUSES.has(job.status) } : {}),
     },
   };
@@ -920,6 +952,11 @@ export async function runQaChecksAction(
     selectedChecks?: TranslationQaCheckType[];
     /** Recorded on the scan so its history can link back to the workflow run. */
     visualWorkflowRunId?: string | null;
+    /**
+     * What to scan, already worked out from the step's `scope`; the file, languages and job
+     * settings are then not read.
+     */
+    resolvedScope?: { scope: TranslationQaScanScope | undefined; targetLocales: string[] };
     signal?: AbortSignal;
   },
 ): Promise<VisualWorkflowNodeExecutionResult> {
@@ -927,12 +964,14 @@ export async function runQaChecksAction(
     return failure("missing_qa_config", "Choose a project to check.");
   }
   if (input.mode === "inline") return runInlineQaChecksAction(input);
-  const resolved = await resolveQaScope({
-    ...input,
-    sourceFileId: input.sourceFileId ?? "",
-    targetLocales: input.targetLocales ?? "",
-    jobId: input.jobId ?? "",
-  });
+  const resolved = input.resolvedScope
+    ? { ok: true as const, ...input.resolvedScope }
+    : await resolveQaScope({
+        ...input,
+        sourceFileId: input.sourceFileId ?? "",
+        targetLocales: input.targetLocales ?? "",
+        jobId: input.jobId ?? "",
+      });
   if (!resolved.ok) return resolved.result;
 
   const { runProjectTranslationQaScan } = await import("@/lib/qa/run-project-qa-scan");

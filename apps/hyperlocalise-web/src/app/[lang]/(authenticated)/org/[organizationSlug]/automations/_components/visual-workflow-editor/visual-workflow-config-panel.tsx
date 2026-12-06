@@ -22,8 +22,15 @@ import { WorkflowCredentialField } from "./workflow-credential-field";
 import { WorkflowDataPanel } from "./workflow-data-panel";
 import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
+import { TaskClaimAccessNote, TaskOpensAfterField, TaskSplitField } from "./task-division-fields";
+import { workStepScope } from "./work-what";
+import { workWhatMessages } from "./work-what.messages";
+import { WorkWhatConvertButton, WorkWhatLine } from "./work-what-line";
 import { ConcatenateConfig, TextTemplateConfig } from "./visual-workflow-text-config";
 import { SourceUploadTriggerFields } from "./source-upload-trigger-fields";
+import { NotifySendFields, NotifySlackSendFields } from "./notify-send-fields";
+import { SlackChannelField } from "./slack-channel-field";
+import { WorkflowMessageField } from "./workflow-message-field";
 import { goSvcSourceUploadProjectFiles } from "./source-upload-project-files";
 import type {
   WorkflowBinding,
@@ -2593,19 +2600,31 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.notify_slack" ? (
           <>
-            <TextField
+            <SlackChannelField
+              // Typed or list is one step's choice; another Slack step starts from its own value.
+              key={node.id}
               id="vw-slack-channel"
               label={intl.formatMessage(messages.slackChannelId)}
               value={config.channelId}
+              organizationSlug={organizationSlug}
               {...connectedInputProps("channelId")}
               onChange={(value) => onChangeConfig({ ...config, channelId: value })}
             />
-            <TextAreaField
+            <WorkflowMessageField
               id="vw-slack-message"
               label={intl.formatMessage(messages.slackMessage)}
               value={config.message}
+              nodes={nodes}
               {...connectedInputProps("message")}
               onChange={(value) => onChangeConfig({ ...config, message: value })}
+            />
+            <NotifySlackSendFields
+              send={config.send}
+              replyInThread={config.replyInThread}
+              onChangeSend={(send) => onChangeConfig({ ...config, send })}
+              onChangeReplyInThread={(replyInThread) =>
+                onChangeConfig({ ...config, replyInThread })
+              }
             />
           </>
         ) : null}
@@ -2664,12 +2683,18 @@ export function VisualWorkflowConfigPanel({
               {...connectedInputProps("subject")}
               onChange={(value) => onChangeConfig({ ...config, subject: value })}
             />
-            <TextAreaField
+            <WorkflowMessageField
               id="vw-email-message"
               label={intl.formatMessage(messages.emailMessage)}
               value={config.message}
+              nodes={nodes}
               {...connectedInputProps("message")}
               onChange={(value) => onChangeConfig({ ...config, message: value })}
+            />
+            <NotifySendFields
+              idPrefix="vw-email"
+              send={config.send}
+              onChange={(send) => onChangeConfig({ ...config, send })}
             />
           </>
         ) : null}
@@ -2896,6 +2921,18 @@ export function VisualWorkflowConfigPanel({
             loading={resources.projectsLoading}
             // The panel stays mounted from step to step; the field's own state must not.
             key={node.id}
+          />
+        ) : null}
+        {workStepScope(config) ? (
+          <WorkWhatLine
+            key={`what-${node.id}`}
+            node={node}
+            nodes={nodes}
+            edges={edges}
+            organizationSlug={organizationSlug}
+            stepTitle={stepTitle}
+            invalid={invalidFields.has("scope")}
+            onChangeConfig={onChangeConfig}
           />
         ) : null}
         {config.kind === "action.create_translation_job" ? (
@@ -3315,10 +3352,11 @@ export function VisualWorkflowConfigPanel({
             onChangeConfig={onChangeConfig}
           />
         ) : null}
-        {config.kind === "action.machine_translate" ||
-        config.kind === "action.create_task" ||
-        config.kind === "action.check_progress" ||
-        (config.kind === "action.run_qa" && config.mode !== "inline") ? (
+        {(config.kind === "action.machine_translate" ||
+          config.kind === "action.create_task" ||
+          config.kind === "action.check_progress" ||
+          (config.kind === "action.run_qa" && config.mode !== "inline")) &&
+        !config.scope ? (
           <>
             {config.kind === "action.run_qa" ? (
               <TypographyP className="text-xs text-muted-foreground">
@@ -3346,6 +3384,7 @@ export function VisualWorkflowConfigPanel({
               onChange={(value) => onChangeConfig({ ...config, targetLocales: value })}
               placeholder="fr-FR, de-DE"
             />
+            <WorkWhatConvertButton node={node} edges={edges} onChangeConfig={onChangeConfig} />
           </>
         ) : null}
         {config.kind === "action.run_qa" && config.mode !== "inline" ? (
@@ -3404,6 +3443,14 @@ export function VisualWorkflowConfigPanel({
                 });
               }}
             />
+            {config.scope ? (
+              <TaskSplitField
+                config={config}
+                nodes={nodes}
+                organizationSlug={organizationSlug}
+                onChangeConfig={onChangeConfig}
+              />
+            ) : null}
             <SelectField
               id="vw-create-task-mode"
               label={intl.formatMessage(messages.createTaskMode)}
@@ -3412,14 +3459,33 @@ export function VisualWorkflowConfigPanel({
                 { value: "direct", label: intl.formatMessage(messages.createTaskModeDirect) },
                 { value: "claim", label: intl.formatMessage(messages.createTaskModeClaim) },
                 { value: "auto", label: intl.formatMessage(messages.createTaskModeAuto) },
+                // Rules pick a person for each task of a What line; one file has one assignee.
+                ...(config.scope || config.assignmentMode === "rules"
+                  ? [{ value: "rules", label: intl.formatMessage(workWhatMessages.modeRules) }]
+                  : []),
               ]}
               onValueChange={(value) => {
-                if (value !== "direct" && value !== "claim" && value !== "auto") {
+                if (
+                  value !== "direct" &&
+                  value !== "claim" &&
+                  value !== "auto" &&
+                  value !== "rules"
+                ) {
                   return;
                 }
                 onChangeConfig({ ...config, assignmentMode: value });
               }}
             />
+            <TaskClaimAccessNote config={config} />
+            {config.assignmentMode === "rules" ? (
+              <CreateTaskRulesFields
+                key={`rules-${node.id}`}
+                config={config}
+                members={resources.members}
+                invalid={invalidFields.has("rules")}
+                onChangeConfig={onChangeConfig}
+              />
+            ) : null}
             {config.assignmentMode === "claim" || config.assignmentMode === "auto" ? (
               <>
                 <TaskAudienceRowsField
@@ -3485,7 +3551,9 @@ export function VisualWorkflowConfigPanel({
                 }
               />
             ) : null}
-            {config.assignmentMode === "claim" || config.assignmentMode === "auto" ? null : (
+            {config.assignmentMode === "claim" ||
+            config.assignmentMode === "auto" ||
+            config.assignmentMode === "rules" ? null : (
               <SelectField
                 id="vw-create-task-assignee"
                 label={intl.formatMessage(messages.createTaskAssignee)}
@@ -3675,7 +3743,19 @@ export function VisualWorkflowConfigPanel({
             }}
           />
         ) : null}
-        {config.kind === "action.create_task" && config.step !== "translate" ? (
+        {config.kind === "action.create_task" && config.step !== "translate" && config.scope ? (
+          <TaskOpensAfterField
+            key={`after-${node.id}`}
+            node={node}
+            config={config}
+            nodes={nodes}
+            edges={edges}
+            stepTitle={stepTitle}
+            invalid={invalidFields.has("afterJobId")}
+            onChangeConfig={onChangeConfig}
+          />
+        ) : null}
+        {config.kind === "action.create_task" && config.step !== "translate" && !config.scope ? (
           <TextField
             id="vw-task-after-job"
             label={intl.formatMessage(messages.createTaskAfterJob)}
@@ -4545,6 +4625,131 @@ function PickAssigneeFields({
 }
 
 const ANY_JOB_TYPE_VALUE = "any";
+
+type CreateTaskConfig = Extract<VisualNodeConfig, { kind: "action.create_task" }>;
+
+/**
+ * Who gets each task of an Assign task step that chooses by rules: Pick assignee's rule table,
+ * checked for each task's languages, the people for tasks no rule covers, and how one of several
+ * people is picked.
+ */
+function CreateTaskRulesFields({
+  config,
+  members,
+  invalid,
+  onChangeConfig,
+}: {
+  config: CreateTaskConfig;
+  members: readonly VisualWorkflowMemberOption[];
+  invalid: boolean;
+  onChangeConfig: (config: VisualNodeConfig) => void;
+}) {
+  const intl = useIntl();
+  const rules = config.rules ?? [];
+  const fallbackAssigneeIds = config.fallbackAssigneeIds ?? [];
+  const strategy = config.rulesStrategy ?? "least_busy";
+  // A new rule, and one nobody gets work from, opens for editing.
+  const [openRuleIds, setOpenRuleIds] = useState<ReadonlySet<string>>(
+    () => new Set(rules.filter((rule) => rule.assigneeIds.length === 0).map((rule) => rule.id)),
+  );
+  const setRuleOpen = (ruleId: string, open: boolean) =>
+    setOpenRuleIds((current) => {
+      const next = new Set(current);
+      if (open) next.add(ruleId);
+      else next.delete(ruleId);
+      return next;
+    });
+  const setRules = (next: VisualAssignmentRule[]) => onChangeConfig({ ...config, rules: next });
+  const moveRule = (from: number, to: number) => {
+    const next = [...rules];
+    const [rule] = next.splice(from, 1);
+    next.splice(to, 0, rule!);
+    setRules(next);
+  };
+
+  return (
+    <div className="grid gap-2">
+      <Label id="vw-create-task-rules-label">
+        <FormattedMessage {...workWhatMessages.rulesLabel} />
+      </Label>
+      <p className="text-xs text-muted-foreground">
+        <FormattedMessage {...workWhatMessages.rulesHint} />
+      </p>
+      <ol
+        aria-labelledby="vw-create-task-rules-label"
+        className={cn("grid gap-2", invalid && "rounded-lg ring-1 ring-destructive")}
+      >
+        {rules.map((rule, index) => (
+          <li key={rule.id}>
+            <AssignmentRuleRow
+              rule={rule}
+              number={index + 1}
+              open={openRuleIds.has(rule.id)}
+              onOpenChange={(open) => setRuleOpen(rule.id, open)}
+              members={members}
+              peopleSource="workspace"
+              canMoveUp={index > 0}
+              canMoveDown={index < rules.length - 1}
+              onMoveUp={() => moveRule(index, index - 1)}
+              onMoveDown={() => moveRule(index, index + 1)}
+              onRemove={() => setRules(rules.filter((entry) => entry.id !== rule.id))}
+              onChange={(next) =>
+                setRules(rules.map((entry) => (entry.id === rule.id ? next : entry)))
+              }
+            />
+          </li>
+        ))}
+        <li className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+          <AssigneePeopleField
+            id="vw-create-task-rules-fallback"
+            label={intl.formatMessage(workWhatMessages.rulesFallback)}
+            description={intl.formatMessage(workWhatMessages.rulesFallbackHint)}
+            source="workspace"
+            members={members}
+            value={fallbackAssigneeIds}
+            onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
+          />
+        </li>
+      </ol>
+      {invalid ? (
+        <p role="alert" className="text-xs text-destructive">
+          <FormattedMessage {...workWhatMessages.rulesNobody} />
+        </p>
+      ) : null}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="justify-self-start"
+        onClick={() => {
+          const rule = createAssignmentRule();
+          setRules([...rules, rule]);
+          setRuleOpen(rule.id, true);
+        }}
+      >
+        <PlusIcon className="size-4" />
+        <FormattedMessage {...messages.pickAssigneeAddRule} />
+      </Button>
+      <SelectField
+        id="vw-create-task-rules-strategy"
+        label={intl.formatMessage(workWhatMessages.rulesStrategy)}
+        description={intl.formatMessage(
+          (STRATEGY_CHOICES.find((choice) => choice.value === strategy) ?? STRATEGY_CHOICES[0]!)
+            .description,
+        )}
+        value={strategy}
+        items={STRATEGY_CHOICES.map((choice) => ({
+          value: choice.value,
+          label: intl.formatMessage(choice.label),
+        }))}
+        onValueChange={(value) => {
+          const choice = STRATEGY_CHOICES.find((entry) => entry.value === value);
+          if (choice) onChangeConfig({ ...config, rulesStrategy: choice.value });
+        }}
+      />
+    </div>
+  );
+}
 
 function normalizeTaskStep(value: string): VisualTaskStep | null {
   const normalized = value.trim().toLowerCase();

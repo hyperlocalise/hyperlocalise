@@ -16,6 +16,7 @@ import { createDefaultConfig } from "../catalog/node-catalog";
 import type { VisualWorkflowRfEdge, VisualWorkflowRfNode } from "../schema/types";
 import {
   fieldReference,
+  listBlockTemplate,
   listUpstreamFields,
   observedOutputFields,
   readsFields,
@@ -144,5 +145,62 @@ describe("fieldReference and splitTemplate", () => {
     ]);
     expect(readsFields("plain text")).toBe(false);
     expect(readsFields("a {{ nodes.x.y }}")).toBe(true);
+  });
+
+  it("reads the tags of a list block, and counts its list as a read of that step", () => {
+    const text = "{{#each nodes.task.tasks limit=5}}\n{{ item.language }}: {{ item }}\n{{/each}}";
+    expect(splitTemplate(text)).toEqual([
+      {
+        kind: "reference",
+        raw: "{{#each nodes.task.tasks limit=5}}",
+        nodeId: "task",
+        trigger: false,
+        path: ["tasks"],
+        block: "each",
+        limit: 5,
+      },
+      { kind: "text", text: "\n" },
+      {
+        kind: "reference",
+        raw: "{{ item.language }}",
+        nodeId: null,
+        trigger: false,
+        path: ["language"],
+        block: "item",
+      },
+      { kind: "text", text: ": " },
+      {
+        kind: "reference",
+        raw: "{{ item }}",
+        nodeId: null,
+        trigger: false,
+        path: [],
+        block: "item",
+      },
+      { kind: "text", text: "\n" },
+      { kind: "reference", raw: "{{/each}}", nodeId: null, trigger: false, path: [], block: "end" },
+    ]);
+    expect(splitTemplate("{{ #each trigger.files }}")).toEqual([
+      {
+        kind: "reference",
+        raw: "{{ #each trigger.files }}",
+        nodeId: null,
+        trigger: true,
+        path: ["files"],
+        block: "each",
+      },
+    ]);
+  });
+
+  it("writes a list block the run reads, for the trigger and for a step", () => {
+    expect(listBlockTemplate({ nodeId: "t", trigger: true, path: "files" }, "name")).toBe(
+      "{{#each trigger.files limit=10}}\n{{ item.name }}\n{{/each}}",
+    );
+    expect(
+      listBlockTemplate({ nodeId: "task", trigger: false, path: "work.files" }, "path", 3),
+    ).toBe("{{#each nodes.task.work.files limit=3}}\n{{ item.path }}\n{{/each}}");
+    expect(listBlockTemplate({ nodeId: "x", trigger: false, path: "ids" })).toBe(
+      "{{#each nodes.x.ids limit=10}}\n{{ item }}\n{{/each}}",
+    );
   });
 });

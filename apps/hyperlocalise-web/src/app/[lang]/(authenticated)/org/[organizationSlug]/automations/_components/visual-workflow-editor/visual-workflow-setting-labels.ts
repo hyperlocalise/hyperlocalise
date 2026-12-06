@@ -16,8 +16,11 @@ import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
 
 import { sourceUploadTriggerFieldsMessages as sourceUploadMessages } from "./source-upload-trigger-fields.messages";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
+import { workWhatMessages } from "./work-what.messages";
 
 const ON_ERROR = { onError: messages.onErrorLabel };
+/** The What line of a work step, which the workflow's check names by its stored key. */
+const WHAT = { scope: workWhatMessages.whatLabel };
 
 /** Each step type's settings, by key, under the labels the settings panel shows them with. */
 const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDescriptor>>> = {
@@ -73,6 +76,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     sourceFileId: messages.localizationSourceFileId,
     targetLocales: messages.localizationTargetLocales,
     useTranslationMemory: messages.machineTranslateUseMemory,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.create_translation_job": {
@@ -96,6 +100,10 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     dueAt: messages.taskDueAt,
     dueInHours: messages.taskDueInHours,
     afterJobId: messages.createTaskAfterJob,
+    assignTo: messages.createTaskAssignTo,
+    rules: workWhatMessages.rulesLabel,
+    split: workWhatMessages.splitLabel,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.check_progress": {
@@ -103,6 +111,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     sourceFileId: messages.localizationSourceFileIdOptional,
     targetLocales: messages.localizationTargetLocales,
     jobId: messages.checkProgressJobId,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.run_qa": {
@@ -119,6 +128,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     projectPolicies: messages.runQaProjectPolicies,
     glossaryReferences: messages.runQaGlossaryReferences,
     translationMemoryReferences: messages.runQaMemoryReferences,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.list_review_work": {
