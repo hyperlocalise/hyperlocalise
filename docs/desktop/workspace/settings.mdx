@@ -1,76 +1,104 @@
 ---
 title: "Settings"
-description: "Manage your account, preferences, workspace members, integrations, AI usage, and billing in Iris."
+description: "Manage your account, preferences, workspace, members, integrations, AI usage, and billing in Iris."
 ---
 
-Open **Settings** at the bottom of the sidebar. Select **Back to dashboard** to leave.
+Open **Settings** with the gear at the bottom of the sidebar rail, from your account menu, or with <kbd>⌘</kbd> <kbd>,</kbd>. The panel lists **Account**, **Preferences**, **General**, **Members**, **Integrations**, **MCP & CLI**, **AI usage**, **Billing**, and **Help**. Pick another rail icon to leave.
+
+Your account menu, at the bottom of the rail, also has shortcuts to **AI usage**, **Appearance**, **Get help**, **Billing** (or **Upgrade plan**), **MCP & CLI**, **Docs & API**, and **Log out**.
 
 ## Account
 
-**Account** shows your profile, your plan, and your active sessions. Select **Log out** to sign out of a session.
-
-Under **Email preferences**, turn on **Email notifications** for unread Inbox notifications, and choose a **Digest** or **Immediate** email format.
+- **Profile**: edit your first and last name. Your email shows **Verified** or **Unverified**.
+- **Plan**: your plan, with **Upgrade** or **View details**.
+- **Active sessions**: every device you're signed in on. Select **Log out** next to a session to end it.
+- **Email preferences**: turn on **Email notifications** for unread Inbox notifications on issues you subscribe to, and choose **Digest** or **Immediate**.
 
 ## Preferences
 
 | Setting | What it does |
 | --- | --- |
-| **Appearance** | Light, dark, or **System**, which follows your device. |
-| **Language** | The language of the app. Iris reloads in the language you pick. |
+| **Appearance** | Light, dark, or **System**, which follows your Mac. |
+| **Language** | The app's language. Iris reloads in the language you pick: English, Chinese (Simplified), Danish, Dutch, Filipino, French, German, Japanese, Korean, Thai, or Vietnamese. |
 | **Timezone** | The zone for your personal timestamps. Reports stay in UTC. |
-| **Time format** | 12-hour or 24-hour. |
+| **Time format** | 12-hour or 24-hour, with a preview. |
 
 ## General
 
-- **Workspace**: rename the workspace and change its details.
-- **Sample data**: select **Load sample data** to explore Iris with a fictional brand's projects, files, translations, glossary, translation memory, dictionary, and guidelines. Select **Remove sample data** when you're ready to use your own. Your own content isn't affected.
-- **Creatives folder**: where agents create new creatives. See [Choose the creatives folder](/desktop/creatives/create#choose-the-creatives-folder).
-- **Notifications**: turn on **Background alerts** for system notifications while Iris is in the tray or another window is focused. Choose which to get: **Agents**, **Exports and renders**, **Project jobs**, and **Automations**.
-- **Permissions**: grant clipboard, fonts, and microphone access.
+- **Workspace**: the **Organization name** and **Workspace slug**. The slug is used in URLs; changing it redirects existing Hyperlocalise links. Only admins can change these.
+- **Sample data**: select **Load sample data** to explore with a fictional brand's projects, files, translations, glossary, translation memory, dictionary, and guidelines, then **Open** the sample project. Select **Remove sample data** when you're ready to use your own. Your own content isn't affected.
+- **Storage**: the **Creatives folder**, where the agent creates new creatives. Select **Change...** or **Show in Finder**.
+- **Notifications**: turn on **Background alerts** for macOS notifications while Iris is in the background, and allow them in System Settings if asked. Then choose:
+  - **Agents**: when a chat needs you or a generation job finishes.
+  - **Exports and renders**: when an export succeeds or fails.
+  - **Project jobs**: when a job needs review, finishes, or fails.
+  - **Automations**: when an automation run succeeds or fails.
+- **Permissions**: clipboard, fonts, and microphone access. Iris needs the microphone to record a brand voice.
 
 ## Members
 
-Invite teammates and manage their roles.
+**Members** lists everyone in the workspace, as **Active** or **Pending**.
 
-1. Select **Invite member**.
-2. Enter their email and choose a role and team.
-3. Select **Send invitation**. They join after accepting the invitation.
+### Invite someone
+
+1. Select **Invite member**. You need permission to invite.
+2. Enter their email and choose a role.
+3. For roles other than Admin and Localization manager, choose a team. Teams give access to projects. If there are no teams yet, a default team is created.
+4. Select **Send invitation**. They join after accepting through your identity provider.
+
+### Roles
 
 | Role | What they can do |
 | --- | --- |
 | **Admin** | Full workspace control, including billing and organization settings. |
 | **Localization manager** | Operate projects, integrations, credentials, teams, and guidelines; approve reviews and write-back. |
-| **Developer** | Manage projects and technical jobs such as sync and repositories; read integrations. |
-| **Reviewer** | Contribute to jobs and run AI actions; approve reviews and write-back. |
-| **Translator** | Contribute to assigned jobs, run AI actions, and push draft translations. |
+| **Developer** | Manage projects and technical jobs such as sync and repositories; read integrations. No review approval or org admin. |
+| **Reviewer** | Contribute to jobs and run AI actions; approve reviews and write-back. No org admin. |
+| **Translator** | Contribute to assigned jobs, run AI actions, and push draft translations. No approvals or org admin. |
 | **Member** | Read workspace, project, team, glossary, memory, and job surfaces. |
 
-Open a member's actions to **Change role...**, **Revoke invitation...**, or **Remove member...**. See [Roles and permissions](/platform/workspace/roles).
+Open a member's actions to **Change role...**, **Revoke invitation...**, or **Remove member...**. On your own row, **Leave workspace…** warns you if you're the last admin, or if API keys or automations depend on your account. See [Roles and permissions](/platform/workspace/roles).
 
-To switch workspaces, join one you're invited to, or create a new one, open the workspace menu at the top of the sidebar.
+### Switch workspaces
+
+Open the workspace menu at the top of the sidebar to **Switch workspace**, accept **Invitations**, open **Workspace settings**, or **Create workspace**.
 
 ## Integrations
 
-Connect third-party tools to your workspace. See [Integrations](/platform/integrations).
+Connect the tools your content lives in, such as GitLab, Atlassian, Sanity, Google Drive, Notion, Braze, Customer.io, Iterable, Loops, Mailchimp, SendGrid, Resend, Ahrefs, Similarweb, and Google Search Console.
+
+1. Filter by category and find the tool.
+2. Select **Connect**. Depending on the tool, sign in with it in your browser, or enter an **API key** and select **Save API key**.
+3. Select **Manage** to change settings, or **Disconnect**.
+
+Only admins can connect integrations. Others see a read-only view. For TMS connections and more, see [Integrations](/platform/integrations).
 
 ## MCP & CLI
 
-Set up chat agents, connect coding agents over MCP, and install the `iris` command. See [Connect coding agents](/desktop/agent/connect-agents).
+Set up the agent behind Iris chat, connect coding agents over MCP, and install the `iris` command. See [Connect coding agents](/desktop/agent/connect-agents).
 
 ## AI usage and billing
 
-**AI usage** shows how much of your workspace's AI allowance is used this month, and when it resets. Generation, translation, and Hyperlocalise AI Iris chat use this allowance. Chat through your own agent, such as Claude Code or Codex, uses that agent's plan instead.
+Localising images, generating images, video, voice, and audio, dubbing, translating, and chatting with **Hyperlocalise AI Iris** use your workspace's AI credit. Chatting through your own agent, such as Claude Code or Codex, uses that agent's plan instead.
 
-- Select **Top up** or **Open billing portal** to add AI usage. Usage is charged in USD.
-- Select **Upgrade plan** to compare plans.
+**AI usage** shows your plan, how much of the workspace allowance is used, and when it resets.
 
-**Billing** shows your plan, billing details, and invoices.
+- **On a paid plan**, select **Open billing portal** to top up. Usage is charged in USD.
+- **On the Free plan**, select **Upgrade** or **Upgrade plan**.
+
+**Billing** has three tabs:
+
+- **Plans**: Free, Starter, Growth, and Enterprise, with **Choose**, **Switch to**, or **Contact sales**. Starter includes $20 a month of AI usage. Prices are in USD, and checkout opens in your browser.
+- **Billing**: your current plan with **Manage plan**, payment method, billing period, billing email, tax ID, and address.
+- **Invoices**.
+
+**Billing** and **Invoices** appear once the workspace has a billing account.
 
 ## Help
 
 - **Getting started**: select **Show getting started** to bring back the checklist on Home.
 - **User guides**: select **Open user guides** to open these guides in your browser.
-- **Support**: copy your **User id** and select **Email support**. Include your user id so the team can find your account.
+- **Support**: copy your **User id**, then select **Email support**. Include your user id so the team can find your account.
 
 ## Hyperlocalise workspace settings
 

@@ -1,60 +1,108 @@
 ---
 title: "Knowledge and brand kit"
-description: "Keep terms, spelling, style, and voice consistent across every market with glossaries, translation memories, dictionaries, guidelines, and brand voices."
+description: "Keep terms, spelling, style, and voice consistent in every market with glossaries, translation memories, dictionaries, guidelines, and brand voices."
 ---
 
-The **Knowledge** section of the sidebar holds the language resources Iris uses whenever it translates or checks copy. They're shared with [Hyperlocalise Platform](/platform/knowledge) and with everyone in the workspace.
+Open **Knowledge** in the sidebar rail. Its panel lists **Glossaries**, **Translation memories**, **Dictionaries**, **Guidelines**, and **Brand kit**. These resources are shared with everyone in the workspace and with [Hyperlocalise Platform](/platform/knowledge). Iris and the agent use them whenever they translate, localise an image, write subtitles, or check copy.
+
+| Resource | What it controls |
+| --- | --- |
+| **Glossaries** | How each brand and product term is translated, and which translations are forbidden. |
+| **Translation memories** | Approved translations to reuse. |
+| **Dictionaries** | Words the spellchecker should accept. |
+| **Guidelines** | Your brand book or style guide, checked against copy. |
+| **Brand kit** | Cloned voices for voice-overs. |
 
 ## Glossaries
 
-A glossary lists your brand and product terms and how each one should be translated, so every market reads the same names.
+A glossary keeps your brand and product names the same in every market. It's made of **concepts**: one idea, such as your product name, with a term for each locale.
 
-1. Open **Knowledge** → **Glossaries** and select **Create glossary**.
-2. Add terms. Set how each term reads in every locale, or keep it as it is.
-3. Attach the glossary to the projects that should use it.
+### Create a glossary
 
-Iris follows the glossary when it translates copy, subtitles, and images in those projects. To import an existing glossary, see [Glossary import and export](/platform/glossary-import-export).
+1. Open **Glossaries** and select **Create glossary**.
+2. Enter a name, a description, and the **Source locale**.
+3. Optionally assign it to projects. Only projects with the same source locale can use it.
+
+### Add terms
+
+1. Open the glossary and select **Add concept**.
+2. Enter the primary term, a definition, and a subject.
+3. Select **Add term** for each locale, with the approved translation. Mark a term as forbidden to ban it everywhere, or keep the original term untranslated.
+
+Iris treats glossary translations as binding. Forbidden terms are flagged in copy, image text, voice-over scripts, and generation prompts. When a name is mispronounced in voice-overs, the agent can add its pronunciation to the glossary.
+
+### Import, export, and assign
+
+- **Import glossary** accepts a TBX, XLSX, or CSV file.
+- **Export** the complete glossary or only the terms matching your filters.
+- **Assign project** to use the glossary in more projects.
+- Open the **…** menu for import and export history.
 
 ## Translation memories
 
-A translation memory stores approved translations so they're reused. Iris shows matches as **TM · approved** or **TM match** when you localise a creative. Open **Knowledge** → **Translation memories** to browse them. See [Translation memory import and export](/platform/translation-memory-import-export).
+A translation memory stores approved translations so the same sentence is translated the same way next time. Iris shows matches as **TM · approved** or **TM match** when you localise.
+
+- **Create memory** from scratch, or start from a file.
+- **Import TMX or CSV** files up to 100 MB. Imports run in the background and finish with a report.
+- **Export** all locales or one locale pair, as TMX or CSV.
+- **Add entry** to add a translation by hand.
+- **Assign to project** to choose which projects use the memory.
+
+You also add to translation memory from Iris: select **Save to memory** in a video's Language view, or **Save to translation memory** in an image's copy panel.
 
 ## Dictionaries
 
-A dictionary lists words that are spelled correctly even though a spellchecker doesn't know them, such as product names and industry terms.
+A dictionary lists words that are spelled correctly even though a spellchecker doesn't know them, such as product names and industry terms. Allowed words are no longer flagged, so reviewers only see real mistakes.
 
-1. Open **Knowledge** → **Dictionaries** and select **Create dictionary**.
-2. Give it a name and description, then add or import words for each language.
-3. Attach it to the projects that need it.
-
-Allowed words are no longer flagged when Iris checks spelling.
+1. Open **Dictionaries** and select **Create dictionary**. Enter a name and description.
+2. On the dictionary's page, choose a locale and **Add word**, or **Import** a `.txt` word list.
+3. Under **Used in**, select **Assign project**.
 
 ## Guidelines
 
-Upload your brand book or style guide, and Iris checks copy against its rules for tone, wording, and formatting.
+Upload your brand book or style guide, and Iris checks copy against its rules for tone, wording, and formatting. Iris and connected agents flag copy that breaks a rule and say which rule.
 
-1. Open **Knowledge** → **Guidelines** and select **Upload guideline**.
-2. Upload a PDF, DOCX, Markdown, or text file, or write the rules in Markdown.
-3. Apply it to every project and locale, or only to the ones it's written for.
+<Note>Guidelines need a paid plan.</Note>
 
-Iris and your connected agents flag copy that doesn't follow the guideline and say which rule it breaks. See [Guidelines](/platform/knowledge/guidelines).
+### Add a guideline
+
+1. Open **Guidelines** and select **Create guideline** (or **Upload guideline** if you have none yet).
+2. Upload a `.pdf`, `.docx`, `.md`, or `.txt` file up to 25 MB, or select **Write in Markdown** to write the rules yourself. **Use template** gives you a starting point.
+3. Wait for the status to change from **Processing** to **Ready**.
+
+### Choose where it applies
+
+A new guideline applies to no project until you scope it.
+
+- **Projects**: turn on **All projects**, or assign specific projects.
+- **Locales**: choose the locales it covers. Leave it empty to apply it to every locale.
+- **Always apply**: make the guideline mandatory.
+
+You can also assign guidelines from a project's **Guideline** tab.
 
 ## Brand kit
 
-The brand kit holds what Iris uses to sound like your brand. Everyone in the workspace can use it.
+The brand kit holds the voices Iris uses to sound like your brand. A brand voice belongs to your workspace only, and everyone in the workspace can use it.
 
-### Clone a brand voice
+### Clone a voice
 
-Clone your founder, presenter, or narrator from about a minute of recordings, and every voice-over Iris makes can sound like them.
+1. Open **Brand kit** and select **Clone a voice**.
+2. Add recordings: **Upload files** (audio or video), or **Record audio** by reading the script on screen. Choose the script's language and your microphone, and watch the noise meter.
+3. Optionally turn on **Remove background noise first**.
+4. Tick the consent box: the speaker agreed to have their voice cloned for this workspace, and you have the right to use the recordings.
+5. Name the voice and select **Clone voice**.
 
-1. Open **Knowledge** → **Brand kit** and select **Clone a voice**.
-2. Follow the steps to record or upload samples and confirm the speaker's consent.
-3. Give the voice a name, description, and language.
+You need at least 10 seconds of speech. About 3 minutes works best. You can add up to 10 recordings of up to 10 MB each.
 
-Pick the voice in the voice menu, or ask Iris for a voice-over in that voice. A brand voice belongs to your workspace only. Your plan sets how many voices you can keep. Delete one to clone another.
+When the voice is ready, pick it in the voice menu, or ask the agent for a voice-over in that voice. It can speak other languages in the same voice.
 
-## Ask Iris
+### Manage voices
+
+The brand kit shows how many voices you've used, such as **2 of 3 voices**. Voices are tagged **Cloned** or **Designed** (made by the agent from a description). Open a voice's menu to **Edit…** its name, description, and language, or **Delete…** it. Deleting a voice removes it from ElevenLabs too. Audio already made with it stays.
+
+## Ask the agent
 
 - "Add 'Hyperlocalise' to the glossary and keep it untranslated in every locale."
 - "Allow 'localise' in the en-US dictionary."
 - "Does this headline follow our brand guideline?"
+- "Design a warm Mexican Spanish narrator for this campaign and save the voice."
