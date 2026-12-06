@@ -75,6 +75,7 @@ import { createFileRoutes } from "./routes/file/file.route";
 import { createAutomationAssistantRoutes } from "./routes/workspace-automation/automation-assistant.route";
 import { createWorkspaceAutomationRoutes } from "./routes/workspace-automation/workspace-automation.route";
 import { createVisualWorkflowRoutes } from "./routes/visual-workflow/visual-workflow.route";
+import { createVisualWorkflowBatchRoutes } from "./routes/visual-workflow-batches/visual-workflow-batches.route";
 import { createExternalTmsProviderCredentialRoutes } from "./routes/external-tms-provider-credential/external-tms-provider-credential.route";
 import { createTmsProviderRoutes } from "./routes/tms-provider/tms-provider.route";
 import { createTmsAgentAutomationRoutes } from "./routes/tms-agent-automation/tms-agent-automation.route";
@@ -177,7 +178,8 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
       "/automations",
       createWorkspaceAutomationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
     )
-    .route("/visual-workflows", createVisualWorkflowRoutes());
+    .route("/visual-workflows", createVisualWorkflowRoutes())
+    .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes());
 }
 
 export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {

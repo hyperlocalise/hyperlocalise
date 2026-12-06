@@ -30,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   loadProjectHtmlTranslationDownload: vi.fn(),
   hasDiffAgainstBase: vi.fn(),
   commitPushAndCreatePullTranslationsPullRequest: vi.fn(),
+  dispatchSourceBatchWhenSyncStored: vi.fn(),
+  enqueueSourceFileIngestAfterUpload: vi.fn(),
 }));
 
 vi.mock("@/lib/database/client", () => ({
@@ -60,7 +62,22 @@ vi.mock("@/lib/database/client", () => ({
       projectId: "projectId",
       sourcePath: "sourcePath",
     },
+    repositorySourceFileVersions: {
+      id: "id",
+      organizationId: "organizationId",
+      ingestState: "ingestState",
+    },
   },
+}));
+
+vi.mock("@/lib/visual-workflows/dispatch/source-batch", () => ({
+  dispatchSourceBatchWhenSyncStored: (...args: unknown[]) =>
+    mocks.dispatchSourceBatchWhenSyncStored(...args),
+}));
+
+vi.mock("@/lib/projects/files/source-file-ingest", () => ({
+  enqueueSourceFileIngestAfterUpload: (...args: unknown[]) =>
+    mocks.enqueueSourceFileIngestAfterUpload(...args),
 }));
 
 vi.mock("@/lib/agents/github/github-repository-automation-sandbox", () => ({
@@ -602,5 +619,53 @@ describe("executeGithubContentSync", () => {
     }
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
     expect(mocks.commitPushAndCreatePullTranslationsPullRequest).not.toHaveBeenCalled();
+  });
+  it("stores only changed files and starts the per-sync workflows once they are stored", async () => {
+    const result = await pullThenPush({ canPush: false });
+
+    expect(isOk(result)).toBe(true);
+    expect(mocks.uploadRepositorySourceFilesFromSandbox).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workflowRunId: RUN_ID,
+        uploadSurface: "content_sync",
+        skipUnchanged: "content",
+      }),
+    );
+    expect(mocks.dispatchSourceBatchWhenSyncStored).toHaveBeenCalledTimes(1);
+    expect(mocks.dispatchSourceBatchWhenSyncStored).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: ORG_ID, projectId: PROJECT_ID, runId: RUN_ID }),
+    );
+    expect(mocks.enqueueSourceFileIngestAfterUpload).not.toHaveBeenCalled();
+  });
+
+  it("queues an unchanged file's read again when it never finished, and starts no batch", async () => {
+    mocks.selectLimit.mockResolvedValueOnce([repository()]);
+    mocks.runSandboxCommand.mockResolvedValue({ exitCode: 0, output: "locales/en.json\0" });
+    mocks.uploadRepositorySourceFilesFromSandbox.mockResolvedValue([
+      {
+        path: "github/acme/web/en.json",
+        outcome: "skipped",
+        reason: "unchanged",
+        sourceFileVersionId: "version-1",
+        storedFileId: "file-1",
+      },
+      { path: "github/acme/web/notes.txt", outcome: "skipped", reason: "outside_provider_folder" },
+    ]);
+    // The lookup of versions whose read is still pending or failed.
+    mocks.selectWhere.mockResolvedValue([{ id: "version-1" }]);
+
+    const result = await runSync();
+
+    expect(isOk(result)).toBe(true);
+    expect(mocks.enqueueSourceFileIngestAfterUpload).toHaveBeenCalledTimes(1);
+    expect(mocks.enqueueSourceFileIngestAfterUpload).toHaveBeenCalledWith({
+      organizationId: ORG_ID,
+      projectId: PROJECT_ID,
+      storedFileId: "file-1",
+      sourceFileVersionId: "version-1",
+      sourcePath: "github/acme/web/en.json",
+    });
+    // Nothing new was stored, so there is no batch to start.
+    expect(mocks.dispatchSourceBatchWhenSyncStored).not.toHaveBeenCalled();
   });
 });

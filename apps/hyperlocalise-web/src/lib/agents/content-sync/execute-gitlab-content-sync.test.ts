@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   projectRows: vi.fn(),
   reportRows: vi.fn(),
   markReportsShown: vi.fn(async (_condition: unknown) => undefined),
+  dispatchSourceBatchWhenSyncStored: vi.fn(async (..._args: unknown[]) => undefined),
   deliverGitLabTranslations: vi.fn(),
   createGitLabContentSyncWriter: vi.fn(),
   storeRepositorySourceFile: vi.fn(),
@@ -76,6 +77,10 @@ vi.mock("@/lib/projects/files/settle-unchanged-source-file", () => ({
 vi.mock("@/lib/projects/files/hide-keys-missing-from-sync", () => ({
   hideKeysMissingFromSync: (...args: unknown[]) => mocks.hideKeysMissingFromSync(...args),
   unhideKeysSyncHid: (...args: unknown[]) => mocks.unhideKeysSyncHid(...args),
+}));
+vi.mock("@/lib/visual-workflows/dispatch/source-batch", () => ({
+  dispatchSourceBatchWhenSyncStored: (...args: unknown[]) =>
+    mocks.dispatchSourceBatchWhenSyncStored(...args),
 }));
 vi.mock("@/lib/intercom/wait-for-source-file-ingest", () => ({
   waitForSourceFileVersionIngest: (...args: unknown[]) =>
@@ -220,6 +225,13 @@ describe("executeGitLabContentSync", () => {
       organizationId: "org-1",
       sourceFileVersionId: "version:gitlab/acme/web/en.json",
       timeoutMs: 120_000,
+    });
+    // The files are read, so workflows that run once per sync start, for this run's files.
+    expect(mocks.dispatchSourceBatchWhenSyncStored).toHaveBeenCalledWith({
+      organizationId: "org-1",
+      projectId: "project-1",
+      runId: "run-1",
+      waitTimeoutMs: 0,
     });
   });
 

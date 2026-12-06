@@ -22,6 +22,7 @@ import { createGitLabContentSyncWriter } from "@/lib/gitlab/content-sync-writer"
 import { buildPullTranslationsBranchName } from "@/lib/agents/github/github-repository-automation-pull-translations-branch";
 import { isSafeRepositoryRelativePath } from "@/lib/i18n/safe-repository-path";
 import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
+import { dispatchSourceBatchWhenSyncStored } from "@/lib/visual-workflows/dispatch/source-batch";
 import { createLogger } from "@/lib/log";
 import { serializeErrorForLog } from "@/lib/serialize-error-for-log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -396,6 +397,15 @@ export async function executeRepositoryContentSync(
       ),
     })),
   );
+  // Every file this run stored has been read or has failed, so the workflows that run once per
+  // sync start here, with the files that were read.
+  await dispatchSourceBatchWhenSyncStored({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    runId: input.runId,
+    waitTimeoutMs: 0,
+  });
+
   const unfinished = outcomes.find(
     ({ outcome }) => outcome !== "ingested" && outcome !== "skipped",
   );

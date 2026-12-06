@@ -102,6 +102,12 @@ describe("getTestDataFields", () => {
       "sourceLocale",
       "isNewFile",
       "targetLocales",
+      "files",
+      "count",
+      "newCount",
+      "changedCount",
+      "batch",
+      "failedFiles",
     ]);
   });
 
@@ -484,6 +490,12 @@ describe("exampleTestData", () => {
       sourceLocale: "example sourceLocale",
       isNewFile: false,
       targetLocales: [],
+      files: [],
+      count: 0,
+      newCount: 0,
+      changedCount: 0,
+      batch: {},
+      failedFiles: [],
     });
   });
 });
