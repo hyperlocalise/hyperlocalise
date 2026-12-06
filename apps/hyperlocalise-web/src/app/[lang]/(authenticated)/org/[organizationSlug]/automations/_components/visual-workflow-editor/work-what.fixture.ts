@@ -77,9 +77,12 @@ export function fakeWorkWhatSources(
     deleteGroup: vi.fn(async (_slug, groupId) => {
       state.groups = state.groups.filter((group) => group.id !== groupId);
     }),
-    listFiles: vi.fn(async () => [
-      { sourceFileId: "file_home", path: "locales/en/home.json" },
-      { sourceFileId: "file_checkout", path: "locales/en/checkout.json" },
-    ]),
+    listFiles: vi.fn(async () => ({
+      files: [
+        { sourceFileId: "file_home", path: "locales/en/home.json" },
+        { sourceFileId: "file_checkout", path: "locales/en/checkout.json" },
+      ],
+      complete: true,
+    })),
   };
 }

@@ -38,7 +38,11 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
 
 const NODE_TYPES = { step: VisualWorkflowCompactNode };
 
-function step(type: VisualWorkflowRfNode["data"]["catalogType"], config: VisualNodeConfig) {
+function step(
+  type: VisualWorkflowRfNode["data"]["catalogType"],
+  config: VisualNodeConfig,
+  languageGroupNames?: ReadonlyMap<string, string>,
+) {
   const node = {
     id: "step",
     type: "step",
@@ -48,7 +52,10 @@ function step(type: VisualWorkflowRfNode["data"]["catalogType"], config: VisualN
   return (
     <IntlProvider locale="en" messages={{}}>
       <TooltipProvider>
-        <VisualWorkflowCanvasActionsProvider onAddFromNode={() => {}}>
+        <VisualWorkflowCanvasActionsProvider
+          onAddFromNode={() => {}}
+          languageGroupNames={languageGroupNames}
+        >
           <ReactFlowProvider>
             <div style={{ width: 800, height: 600 }}>
               <ReactFlow nodes={[node]} edges={[]} nodeTypes={NODE_TYPES} />
@@ -137,5 +144,21 @@ describe("VisualWorkflowCompactNode", () => {
         ...container.querySelectorAll(".react-flow__handle.source:not([data-handleid^='data:'])"),
       ].map((handle) => handle.getAttribute("aria-label")),
     ).toEqual(["Case 1", "Case 2", "default"]);
+  });
+
+  it("names the language group a work step's What line uses", () => {
+    const config = {
+      ...createDefaultConfig("action.machine_translate"),
+      scope: {
+        files: { mode: "trigger" },
+        languages: { mode: "group", groupId: "group-1" },
+        strings: { state: "all" },
+      },
+    } as VisualNodeConfig;
+    const { container, rerender } = renderStep("action.machine_translate", config);
+    expect(container.textContent).not.toContain("Tier 1");
+
+    rerender(step("action.machine_translate", config, new Map([["group-1", "Tier 1"]])));
+    expect(container.textContent).toContain("The Tier 1 languages");
   });
 });

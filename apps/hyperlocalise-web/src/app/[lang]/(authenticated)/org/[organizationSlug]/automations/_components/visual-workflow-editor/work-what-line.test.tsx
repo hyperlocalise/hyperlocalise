@@ -209,6 +209,53 @@ describe("WorkWhatLine", () => {
     expect(screen.getByRole("button", { name: "Files: locales/en/checkout.json" })).toBeTruthy();
   });
 
+  const pickedNode = (sourceFileIds: string[]) =>
+    workStepNode("translate", "action.machine_translate", {
+      projectId: "project-1",
+      scope: { ...DEFAULT_WORK_SCOPE, files: { mode: "picked", sourceFileIds } },
+    });
+
+  it("offers to remove a picked file only when the whole file list says it is gone", async () => {
+    const { onChange, user } = renderLine(pickedNode(["file_home", "file_gone"]));
+
+    await user.click(screen.getByRole("button", { name: /^Files:/ }));
+    expect(await screen.findByText("1 picked file is no longer in the project.")).toBeTruthy();
+    expect(screen.queryByText(/Only the first/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(lastScope(onChange)).toEqual({
+      ...DEFAULT_WORK_SCOPE,
+      files: { mode: "picked", sourceFileIds: ["file_home"] },
+    });
+  });
+
+  it("keeps a picked file the cut-off list does not reach, and says the list is cut off", async () => {
+    const sources = fakeWorkWhatSources();
+    sources.listFiles = vi.fn(async () => ({
+      files: [{ sourceFileId: "file_home", path: "locales/en/home.json" }],
+      complete: false,
+    }));
+    const { onChange, user } = renderLine(pickedNode(["file_home", "file_far"]), { sources });
+
+    await user.click(screen.getByRole("button", { name: /^Files:/ }));
+    expect(
+      await screen.findByText(
+        "Only the first 1,000 of this project's files are listed and searched.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("1 picked file is not in the files listed here. It stays picked."),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("checkbox", { name: "file_far" }) as HTMLButtonElement).getAttribute(
+        "aria-checked",
+      ),
+    ).toBe("true");
+    expect(screen.queryByText(/no longer in the project/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("offers only earlier steps with a What line for the same files, and counts that step's files", async () => {
     const translate = {
       ...TRANSLATE,
