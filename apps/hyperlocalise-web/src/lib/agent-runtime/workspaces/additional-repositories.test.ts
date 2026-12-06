@@ -10,15 +10,35 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-const { runCommandMock, resolveGitLabAccessMock, resolveGitLabPipesWorkosUserIdMock } = vi.hoisted(
-  () => ({
-    runCommandMock: vi.fn(async () => ({ exitCode: 0 })),
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+const {
+  sandboxState,
+  runCommandMock,
+  resolveGitLabAccessMock,
+  resolveGitLabPipesWorkosUserIdMock,
+} = vi.hoisted(() => {
+  const sandboxState = { cwd: "" };
+  return {
+    sandboxState,
+    // Runs the sandbox's commands for real, in a temporary folder that stands in for the
+    // checkout. A clone never reaches the network: it reports success.
+    runCommandMock: vi.fn(async (input: { cmd: string; args: string[] }) => {
+      if (input.cmd === "git" && input.args[0] === "clone") {
+        return { exitCode: 0 };
+      }
+      const { spawnSync: run } = await import("node:child_process");
+      return { exitCode: run(input.cmd, input.args, { cwd: sandboxState.cwd }).status ?? 1 };
+    }),
     resolveGitLabAccessMock: vi.fn(),
     resolveGitLabPipesWorkosUserIdMock: vi.fn(),
-  }),
-);
+  };
+});
 
 vi.mock("@vercel/sandbox", () => ({
   Sandbox: { get: vi.fn(async () => ({ runCommand: runCommandMock })) },
@@ -71,10 +91,19 @@ describe("buildAdditionalRepositoriesInstructions", () => {
 });
 
 describe("cloneAdditionalRepositories", () => {
+  const repository = { provider: "gitlab" as const, fullName: "acme/web" };
+  const relativePath = ".hyperlocalise-repos/gitlab/acme/web";
+  const gitCommands = () => runCommandMock.mock.calls.filter(([command]) => command.cmd === "git");
+
   beforeEach(() => {
+    sandboxState.cwd = mkdtempSync(join(tmpdir(), "additional-repos-"));
     runCommandMock.mockClear();
     resolveGitLabAccessMock.mockReset();
     resolveGitLabPipesWorkosUserIdMock.mockReset();
+  });
+
+  afterEach(() => {
+    rmSync(sandboxState.cwd, { recursive: true, force: true });
   });
 
   it("maps the local user to a WorkOS user for per-user GitLab connections", async () => {
@@ -108,5 +137,50 @@ describe("cloneAdditionalRepositories", () => {
         status: "cloned",
       },
     ]);
+  });
+
+  describe("when the folder is not empty", () => {
+    beforeEach(() => {
+      // GitLab is not connected here, so a clone that is not skipped fails.
+      resolveGitLabPipesWorkosUserIdMock.mockResolvedValue(null);
+      resolveGitLabAccessMock.mockResolvedValue({ ok: false, error: { code: "not_connected" } });
+    });
+
+    const clone = () =>
+      cloneAdditionalRepositories({
+        sandboxId: "sandbox_1",
+        organizationId: "org_1",
+        workosUserId: null,
+        repositories: [repository],
+      });
+
+    it("keeps a clone already in the folder instead of cloning again", async () => {
+      const path = join(sandboxState.cwd, relativePath);
+      mkdirSync(path, { recursive: true });
+      const git = (...args: string[]) =>
+        execFileSync("git", ["-C", path, "-c", "user.name=t", "-c", "user.email=t@t", ...args]);
+      git("init", "--quiet");
+      writeFileSync(join(path, "README.md"), "hello");
+      git("add", ".");
+      git("commit", "--quiet", "-m", "init");
+
+      const results = await clone();
+
+      expect(results).toEqual([{ repository, path: relativePath, status: "cloned" }]);
+      expect(existsSync(join(path, "README.md"))).toBe(true);
+      expect(gitCommands()).toHaveLength(0);
+      expect(resolveGitLabAccessMock).not.toHaveBeenCalled();
+    });
+
+    it("clears what a cut-off clone left behind before cloning", async () => {
+      const path = join(sandboxState.cwd, relativePath);
+      mkdirSync(join(path, ".git"), { recursive: true });
+      writeFileSync(join(path, "partial"), "x");
+
+      const results = await clone();
+
+      expect(results).toEqual([{ repository, path: relativePath, status: "failed" }]);
+      expect(existsSync(path)).toBe(false);
+    });
   });
 });

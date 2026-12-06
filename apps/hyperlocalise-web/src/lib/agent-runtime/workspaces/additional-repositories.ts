@@ -34,6 +34,16 @@ export const MAX_CONVERSATION_REPOSITORIES = 5;
 
 const CLONE_TIMEOUT_MS = 3 * 60 * 1000;
 
+/** Exit code of `PREPARE_CLONE_SCRIPT` when the folder already holds a finished clone. */
+const ALREADY_CLONED_EXIT_CODE = 10;
+
+/**
+ * Run before a clone into `$1`. A folder holding a clone with a commit checked out is kept (exit
+ * 10): a retried turn, or one after a crash, reuses the sandbox without knowing it cloned there.
+ * Anything else in the folder, such as a clone cut off halfway, is removed so the clone can run.
+ */
+const PREPARE_CLONE_SCRIPT = `if [ -d "$1/.git" ] && git -C "$1" rev-parse --verify --quiet HEAD >/dev/null 2>&1; then exit ${ALREADY_CLONED_EXIT_CODE}; fi; rm -rf -- "$1"`;
+
 type CloneSource = { url: string; username: string; password: string };
 
 export type AdditionalRepositoryCloneResult = {
@@ -141,6 +151,22 @@ export async function cloneAdditionalRepositories(input: {
       continue;
     }
     try {
+      const prepare = await sandbox.runCommand({
+        cmd: "bash",
+        args: ["-c", PREPARE_CLONE_SCRIPT, "prepare-clone", path],
+      });
+      if (prepare.exitCode === ALREADY_CLONED_EXIT_CODE) {
+        results.push({ repository, path, status: "cloned" });
+        continue;
+      }
+      if (prepare.exitCode !== 0) {
+        log.warn(
+          { provider: repository.provider, exitCode: prepare.exitCode },
+          "additional repository folder could not be prepared",
+        );
+        results.push({ repository, path, status: "failed" });
+        continue;
+      }
       const source = await resolveCloneSource(repository, input);
       if (!source) {
         log.warn({ provider: repository.provider }, "additional repository access unavailable");

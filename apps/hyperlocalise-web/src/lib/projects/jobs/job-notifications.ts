@@ -395,6 +395,18 @@ const taskMakerUserIdSql = sql<string | null>`coalesce("jobs"."created_by_user_i
     and vw.id::text = "jobs"."input_payload" -> 'metadata' ->> 'visualWorkflowId'
 ))`;
 
+/**
+ * Whether the task's workspace has a localization manager `listLocalizationManagerIds` would
+ * find, for a query on `jobs`. Keep the two in step.
+ */
+const jobHasLocalizationManagerSql = sql<boolean>`exists (
+  select 1 from organization_memberships lm
+  where lm.organization_id = "jobs"."organization_id"
+    and lm.role = 'localization_manager'
+    and coalesce(lm.workos_membership_id, '') <> ''
+    and not ${vendorTeamMemberSql(sql`lm.user_id`, sql`lm.organization_id`)}
+)`;
+
 /** The people among `userIds` who have not turned off notices about tasks they can claim. */
 async function withAvailableTaskNotices(
   userIds: readonly string[],
@@ -575,6 +587,9 @@ export async function runUnclaimedTaskSweep(input?: {
         eq(schema.jobs.status, "waiting_for_review"),
         isNotNull(schema.jobs.projectId),
         or(dueSoonPending, claimWindowPending),
+        // A task nobody can hear about writes no reminder, so it would never leave the sweep and
+        // would starve newer tasks. It comes back once it has a maker or the workspace a manager.
+        or(sql`${taskMakerUserIdSql} is not null`, jobHasLocalizationManagerSql),
       ),
     )
     .orderBy(schema.jobs.createdAt)

@@ -379,6 +379,54 @@ describe("resolveWorkScope strings", () => {
     expect(noBatch.stringIds).toEqual([]);
   });
 
+  it("counts every version of a file the batch stored twice, not only the newest", async () => {
+    const { project } = await setup();
+    const batchId = crypto.randomUUID();
+    const file = await insertWorkFile(project, "locales/twice.json", { workflowRunId: batchId });
+    const insertVersion = async (workflowRunId: string) => {
+      const [version] = await db
+        .insert(schema.repositorySourceFileVersions)
+        .values({
+          repositorySourceFileId: file.repositorySourceFileId,
+          organizationId: project.organizationId,
+          projectId: project.id,
+          sourcePath: file.path,
+          storedFileId: file.sourceFileId,
+          workflowRunId,
+          ingestState: "ingested",
+        })
+        .returning({ id: schema.repositorySourceFileVersions.id });
+      return version!.id;
+    };
+    const newest = await insertVersion(batchId);
+    const otherBatch = await insertVersion(crypto.randomUUID());
+    const first = await insertWorkKey(project, file, "first", {
+      sourceChangedVersionId: file.sourceFileVersionId,
+    });
+    const second = await insertWorkKey(project, file, "second", {
+      sourceChangedVersionId: newest,
+    });
+    await insertWorkKey(project, file, "elsewhere", { sourceChangedVersionId: otherBatch });
+
+    const work = await resolve(
+      project,
+      { strings: { state: "all", changedInBatch: true } },
+      {
+        trigger: {
+          batch: { id: batchId },
+          files: [
+            {
+              sourceFileId: file.sourceFileId,
+              sourceFileVersionId: newest,
+              repositorySourceFileId: file.repositorySourceFileId,
+            },
+          ],
+        },
+      },
+    );
+    expect(work.stringIds?.toSorted()).toEqual([first, second].toSorted());
+  });
+
   it("narrows by tags (all of) and key names (any of), joined by and", async () => {
     const { project, home, checkout } = await setup();
     const both = await insertWorkKey(project, home, "cta.buy", { tags: ["release-7", "cta"] });
