@@ -1569,6 +1569,13 @@
       "when": 1796514051635,
       "tag": "0223_stiff_quasar",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796515462011,
+      "tag": "0224_brave_night_thrasher",
+      "breakpoints": true
     }
   ]
 }

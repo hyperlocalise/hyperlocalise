@@ -25,8 +25,10 @@ import {
   PENDING_MESSAGE_RETRY_LIMIT_MS,
   PENDING_MESSAGE_SLACK_TEXT_LIMIT,
   buildPendingMessageGatherKey,
+  PENDING_MESSAGE_CLAIM_MS,
+  compactGatheredMessage,
   composeGatheredEmail,
-  composeGatheredSlackMessage,
+  planGatheredSlackMessages,
   computePendingMessageDueAt,
   queuePendingWorkflowMessage,
   sweepPendingWorkflowMessages,
@@ -145,8 +147,11 @@ describe("computePendingMessageDueAt", () => {
 });
 
 describe("composing a gathered message", () => {
+  const texts = (messages: string[], limit?: number) =>
+    planGatheredSlackMessages(messages, limit).map((part) => part.text);
+
   it("sends a lone message as it is", () => {
-    expect(composeGatheredSlackMessage(["only"])).toBe("only");
+    expect(texts(["only"])).toEqual(["only"]);
     expect(composeGatheredEmail("Subject", ["only"])).toEqual({
       subject: "Subject",
       message: "only",
@@ -154,31 +159,46 @@ describe("composing a gathered message", () => {
   });
 
   it("joins several under a count, a blank line apart", () => {
-    expect(composeGatheredSlackMessage(["one", "two", "three"])).toBe(
-      "3 updates\n\none\n\ntwo\n\nthree",
-    );
+    expect(texts(["one", "two", "three"])).toEqual(["3 updates\n\none\n\ntwo\n\nthree"]);
     expect(composeGatheredEmail("Subject", ["one", "two"])).toEqual({
       subject: "Subject (2 updates)",
       message: "2 updates\n\none\n\ntwo",
     });
   });
 
-  it("sends the first that fit Slack's limit and counts the rest", () => {
-    const messages = Array.from({ length: 10 }, (_, index) => `${index}`.repeat(1_000));
-    const text = composeGatheredSlackMessage(messages);
-
-    expect(text.length).toBeLessThanOrEqual(PENDING_MESSAGE_SLACK_TEXT_LIMIT);
-    expect(text).toBe(
-      ["10 updates", messages[0], messages[1], messages[2], "and 7 more"].join("\n\n"),
+  it("shortens each message to its first line when the whole is too long", () => {
+    const messages = Array.from(
+      { length: 10 },
+      (_, index) => `File ${index} is being translated\n${"detail ".repeat(200)}`,
     );
+    const parts = planGatheredSlackMessages(messages);
+
+    expect(parts).toHaveLength(1);
+    expect(parts[0]!.indexes).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(parts[0]!.text.length).toBeLessThanOrEqual(PENDING_MESSAGE_SLACK_TEXT_LIMIT);
+    expect(parts[0]!.text.split("\n")).toEqual([
+      "10 updates",
+      ...messages.map((_, index) => `• File ${index} is being translated …`),
+    ]);
   });
 
-  it("cuts a first message that alone is over the limit", () => {
-    const text = composeGatheredSlackMessage(["x".repeat(5_000), "short"]);
+  it("continues in further messages when the short lines do not fit either, leaving none out", () => {
+    const messages = Array.from({ length: 40 }, (_, index) => `${index} ${"x".repeat(300)}`);
+    const parts = planGatheredSlackMessages(messages);
 
-    expect(text.length).toBeLessThanOrEqual(PENDING_MESSAGE_SLACK_TEXT_LIMIT);
-    expect(text.startsWith("2 updates\n\nxxx")).toBe(true);
-    expect(text.endsWith("…\n\nand 1 more")).toBe(true);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const part of parts) {
+      expect(part.text.length).toBeLessThanOrEqual(PENDING_MESSAGE_SLACK_TEXT_LIMIT);
+    }
+    expect(parts.flatMap((part) => part.indexes)).toEqual(messages.map((_, index) => index));
+    expect(parts[0]!.text.startsWith("40 updates\n• 0 ")).toBe(true);
+    expect(parts[1]!.text.startsWith("40 updates (continued)\n• ")).toBe(true);
+  });
+
+  it("cuts a long first line and marks a message that lost later lines", () => {
+    expect(compactGatheredMessage("short")).toBe("short");
+    expect(compactGatheredMessage("\n  first  \nsecond")).toBe("first …");
+    expect(compactGatheredMessage("y".repeat(500), 50)).toBe(`${"y".repeat(49)}…`);
   });
 });
 
@@ -410,6 +430,102 @@ describe("sweepPendingWorkflowMessages", () => {
     expect(senders.slack).toHaveBeenLastCalledWith(
       expect.objectContaining({ message: "2 updates\n\nfirst\n\nsecond" }),
     );
+  });
+
+  it("sends the messages a sweep claimed but died before sending, once its claim lapses", async () => {
+    const seed = await seedWorkflow();
+    const queue = queueWith(seed);
+    await queue({ stepKey: "run-1", message: "first" });
+    await queue({ stepKey: "run-2", message: "second", now: minutes(1) });
+    // A sweep that took the rows and never came back: claimed, not sent.
+    await db
+      .update(table)
+      .set({ claimedAt: minutes(5) })
+      .where(eq(table.workflowId, seed.workflowId));
+    const senders = recordingSenders(() => ({ ok: true }));
+
+    const held = await sweepPendingWorkflowMessages({
+      now: minutes(6),
+      organizationId: seed.organizationId,
+      senders,
+    });
+    expect(held).toEqual({ sent: 0, messages: 0, retried: 0, abandoned: 0 });
+    expect(senders.slack).not.toHaveBeenCalled();
+
+    const later = new Date(minutes(5).getTime() + PENDING_MESSAGE_CLAIM_MS);
+    const recovered = await sweepPendingWorkflowMessages({
+      now: later,
+      organizationId: seed.organizationId,
+      senders,
+    });
+    expect(recovered).toEqual({ sent: 1, messages: 2, retried: 0, abandoned: 0 });
+    expect(senders.slack).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "2 updates\n\nfirst\n\nsecond" }),
+    );
+    expect((await rowsOf(seed.workflowId)).map((row) => row.sentAt)).toEqual([later, later]);
+  });
+
+  it("marks nothing sent until the send has succeeded", async () => {
+    const seed = await seedWorkflow();
+    await queueWith(seed)({ stepKey: "run-1" });
+    let duringSend: (Date | null)[] = [];
+
+    await sweepPendingWorkflowMessages({
+      now: minutes(5),
+      organizationId: seed.organizationId,
+      senders: {
+        slack: async () => {
+          duringSend = (await rowsOf(seed.workflowId)).map((row) => row.sentAt);
+          return { ok: true };
+        },
+      },
+    });
+
+    expect(duringSend).toEqual([null]);
+    expect((await rowsOf(seed.workflowId))[0]!.sentAt).toEqual(minutes(5));
+  });
+
+  it("keeps the parts of a long batch that went when a later part fails", async () => {
+    const seed = await seedWorkflow();
+    const queue = queueWith(seed);
+    for (let index = 0; index < 40; index += 1) {
+      await queue({
+        stepKey: `run-${String(index).padStart(2, "0")}`,
+        message: `${index} ${"x".repeat(300)}`,
+        now: new Date(T0.getTime() + index),
+      });
+    }
+    let calls = 0;
+    const slack = vi.fn(async (_input: { message: string }) => {
+      calls += 1;
+      return calls === 2
+        ? ({ ok: false, error: { code: "slack_send_failed" } } as const)
+        : ({ ok: true } as const);
+    });
+
+    const first = await sweepPendingWorkflowMessages({
+      now: minutes(5),
+      organizationId: seed.organizationId,
+      senders: { slack },
+    });
+    const sentAfterFirst = (await rowsOf(seed.workflowId)).filter((row) => row.sentAt).length;
+    expect(first.retried).toBe(1);
+    expect(sentAfterFirst).toBeGreaterThan(0);
+    expect(sentAfterFirst).toBe(first.messages);
+
+    const second = await sweepPendingWorkflowMessages({
+      now: minutes(6),
+      organizationId: seed.organizationId,
+      senders: { slack },
+    });
+    expect(first.messages + second.messages).toBe(40);
+    expect((await rowsOf(seed.workflowId)).every((row) => row.sentAt)).toBe(true);
+    // No held message went twice: every numbered line appears once across the sends that went.
+    const delivered = slack.mock.calls
+      .filter((_, index) => index !== 1)
+      .flatMap(([input]) => input.message.split("\n").filter((line) => line.startsWith("• ")));
+    expect(new Set(delivered).size).toBe(40);
+    expect(delivered).toHaveLength(40);
   });
 
   it("puts the messages back when the sender throws", async () => {

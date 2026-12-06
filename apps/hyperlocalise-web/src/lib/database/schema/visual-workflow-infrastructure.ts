@@ -122,7 +122,7 @@ export type VisualWorkflowPendingMessageTarget =
 /**
  * A notification a step chose to hold and send with others (`VisualNotifySend`). Rows of one
  * step that share `gatherKey` leave together as one message once `dueAt` passes; the sweep claims
- * them by setting `sentAt`.
+ * them with `claimedAt` and sets `sentAt` once they are sent.
  */
 export const visualWorkflowPendingMessages = pgTable(
   "visual_workflow_pending_messages",
@@ -144,6 +144,11 @@ export const visualWorkflowPendingMessages = pgTable(
     message: text("message").notNull(),
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /**
+     * When a sweep took the row to send it. A row is only marked sent after its send succeeded, so
+     * a sweep that dies in between leaves a claim that lapses and the next sweep sends the row.
+     */
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

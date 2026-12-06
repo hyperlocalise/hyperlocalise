@@ -12,7 +12,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import {
   runWorkspaceAutomationEmailNotificationTool,
@@ -174,36 +174,65 @@ function updatesLine(count: number) {
   return `${count} updates`;
 }
 
+/** The longest a message's line is once a batch has to be shortened to fit. */
+const COMPACT_LINE_LIMIT = 200;
+
+/** A message cut to its first line that says something, for a batch too long to send whole. */
+export function compactGatheredMessage(message: string, limit = COMPACT_LINE_LIMIT): string {
+  const line =
+    message
+      .split("\n")
+      .map((part) => part.trim())
+      .find(Boolean) ?? "";
+  const shortened = message.trim() !== line;
+  if (line.length > limit) return `${line.slice(0, limit - 1)}…`;
+  return shortened ? `${line} …` : line;
+}
+
+/** One Slack message of a batch, and which held messages (by position) it carries. */
+export type GatheredSlackPart = { text: string; indexes: number[] };
+
 /**
- * One Slack message for the held messages of a target: a lone message as it is, several joined by
- * a blank line under a count. What does not fit the limit is counted on a last line, not sent as
- * further messages.
+ * The Slack messages for the held messages of a target, so that none is left out:
+ *
+ * - a lone message goes as it is;
+ * - several that fit the limit go as one message, a blank line apart under a count;
+ * - several that do not fit are each shortened to their first line and listed, one per line;
+ * - if even that is over the limit, the list continues in further messages.
  */
-export function composeGatheredSlackMessage(
+export function planGatheredSlackMessages(
   messages: readonly string[],
   limit = PENDING_MESSAGE_SLACK_TEXT_LIMIT,
-): string {
-  if (messages.length <= 1) return messages[0] ?? "";
+): GatheredSlackPart[] {
+  if (messages.length === 0) return [];
+  if (messages.length === 1) return [{ text: messages[0]!, indexes: [0] }];
 
   const header = updatesLine(messages.length);
-  const parts: string[] = [];
+  const whole = [header, ...messages].join("\n\n");
+  if (whole.length <= limit) {
+    return [{ text: whole, indexes: messages.map((_, index) => index) }];
+  }
+
+  const parts: GatheredSlackPart[] = [];
+  let lines: string[] = [header];
+  let indexes: number[] = [];
   let length = header.length;
-  for (const message of messages) {
-    const left = messages.length - parts.length - 1;
-    // Room is kept for the closing line unless this is the last message.
-    const closing = left > 0 ? `\n\nand ${left} more`.length : 0;
-    if (length + 2 + message.length + closing > limit) break;
-    parts.push(message);
-    length += 2 + message.length;
-  }
-  if (parts.length === 0) {
-    // Even the first is too long alone: cut it so the message still says what it is.
-    const more = `and ${messages.length - 1} more`;
-    const room = Math.max(limit - header.length - more.length - 5, 0);
-    return [header, `${messages[0]!.slice(0, room)}…`, more].join("\n\n");
-  }
-  const left = messages.length - parts.length;
-  return [header, ...parts, ...(left > 0 ? [`and ${left} more`] : [])].join("\n\n");
+  messages.forEach((message, index) => {
+    // A line never takes more than a part can hold beside its heading.
+    const room = Math.max(limit - header.length - 20, 20);
+    const line = `• ${compactGatheredMessage(message, Math.min(COMPACT_LINE_LIMIT, room))}`;
+    if (indexes.length > 0 && length + 1 + line.length > limit) {
+      parts.push({ text: lines.join("\n"), indexes });
+      lines = [`${header} (continued)`];
+      indexes = [];
+      length = lines[0]!.length;
+    }
+    lines.push(line);
+    indexes.push(index);
+    length += 1 + line.length;
+  });
+  parts.push({ text: lines.join("\n"), indexes });
+  return parts;
 }
 
 /** One email for the held messages of a target: bodies joined the way Slack's are, nothing cut. */
@@ -275,52 +304,122 @@ export type SweepPendingWorkflowMessagesResult = {
   abandoned: number;
 };
 
+/** How long a sweep may hold messages it took before another sweep may take them again. */
+export const PENDING_MESSAGE_CLAIM_MS = 5 * MINUTE_MS;
+
+function unclaimed(now: Date) {
+  const table = schema.visualWorkflowPendingMessages;
+  return or(
+    isNull(table.claimedAt),
+    lte(table.claimedAt, new Date(now.getTime() - PENDING_MESSAGE_CLAIM_MS)),
+  );
+}
+
 /**
- * Takes the due, unsent messages of a target for this sweep by stamping them sent. The stamp is
- * the claim: a second sweep waits on the rows, then finds them stamped and takes none.
+ * Takes the due, unsent messages of a target for this sweep. The claim is a lease, not the sent
+ * mark: a second sweep finds the rows claimed and takes none, and if this sweep dies before it
+ * marks them sent the claim lapses and a later sweep sends them. A message can therefore go twice
+ * (the sweep died after Slack took it), but is never lost.
  */
 async function claimDuePendingMessages(gatherKey: string, now: Date): Promise<PendingMessageRow[]> {
   const table = schema.visualWorkflowPendingMessages;
   const rows = await db
     .update(table)
-    .set({ sentAt: now })
-    .where(and(eq(table.gatherKey, gatherKey), isNull(table.sentAt), lte(table.dueAt, now)))
+    .set({ claimedAt: now })
+    .where(
+      and(
+        eq(table.gatherKey, gatherKey),
+        isNull(table.sentAt),
+        lte(table.dueAt, now),
+        unclaimed(now),
+      ),
+    )
     .returning();
   return rows.sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
   );
 }
 
+async function markPendingMessagesSent(ids: readonly string[], now: Date) {
+  if (ids.length === 0) return;
+  const table = schema.visualWorkflowPendingMessages;
+  await db
+    .update(table)
+    .set({ sentAt: now, claimedAt: null })
+    .where(inArray(table.id, [...ids]));
+}
+
+/**
+ * Sends the claimed messages and marks sent the ones that went, part by part, so a later part
+ * that fails does not send the earlier ones again. Returns the rows that were not sent.
+ */
 async function sendClaimedMessages(
   rows: readonly PendingMessageRow[],
   senders: PendingMessageSenders,
-): Promise<{ ok: true } | { ok: false; error: PendingMessageSendFailure }> {
+  now: Date,
+): Promise<
+  { ok: true } | { ok: false; error: PendingMessageSendFailure; unsent: PendingMessageRow[] }
+> {
   const first = rows[0]!;
   const messages = rows.map((row) => row.message);
   const target = first.target;
-  const outcome = await fromThrowableAsync(
-    target.kind === "slack"
-      ? senders.slack({
-          organizationId: first.organizationId,
-          channelId: target.channelId,
-          message: composeGatheredSlackMessage(messages),
-        })
-      : senders.email({
-          organizationId: first.organizationId,
-          target,
-          ...composeGatheredEmail(target.subject, messages),
-        }),
-  );
-  if (isErr(outcome)) return { ok: false, error: { code: "send_threw" } };
-  return outcome.value;
+
+  if (target.kind === "email") {
+    const outcome = await fromThrowableAsync(
+      senders.email({
+        organizationId: first.organizationId,
+        target,
+        ...composeGatheredEmail(target.subject, messages),
+      }),
+    );
+    const failure = isErr(outcome)
+      ? { code: "send_threw" }
+      : outcome.value.ok
+        ? null
+        : outcome.value.error;
+    if (failure) return { ok: false, error: failure, unsent: [...rows] };
+    await markPendingMessagesSent(
+      rows.map((row) => row.id),
+      now,
+    );
+    return { ok: true };
+  }
+
+  const parts = planGatheredSlackMessages(messages);
+  for (const [position, part] of parts.entries()) {
+    const outcome = await fromThrowableAsync(
+      senders.slack({
+        organizationId: first.organizationId,
+        channelId: target.channelId,
+        message: part.text,
+      }),
+    );
+    const failure = isErr(outcome)
+      ? { code: "send_threw" }
+      : outcome.value.ok
+        ? null
+        : outcome.value.error;
+    if (failure) {
+      const unsent = parts.slice(position).flatMap((left) => left.indexes.map((i) => rows[i]!));
+      return { ok: false, error: failure, unsent };
+    }
+    await markPendingMessagesSent(
+      part.indexes.map((index) => rows[index]!.id),
+      now,
+    );
+  }
+  return { ok: true };
 }
 
 /**
  * Sends the held notifications that are due: one message per target, carrying every due message
  * of that target in the order the steps queued them. Runs every minute from the cron.
  *
- * A send that fails puts its messages back for the next sweep (every minute at first, then every
- * 15 minutes), until they are a day late and are dropped. A workflow that was paused meanwhile
+ * A message is marked sent only after its send succeeded. A send that fails puts its messages
+ * back for the next sweep (every minute at first, then every 15 minutes), until they are a day
+ * late and are dropped; a sweep that dies mid-send leaves a claim that lapses after
+ * `PENDING_MESSAGE_CLAIM_MS`. A batch too long for one Slack message is shortened to a line per
+ * message and, if need be, continued in further messages (`planGatheredSlackMessages`). A workflow that was paused meanwhile
  * still sends; one that was deleted took its held messages with it.
  */
 export async function sweepPendingWorkflowMessages(
@@ -344,6 +443,7 @@ export async function sweepPendingWorkflowMessages(
       and(
         isNull(table.sentAt),
         lte(table.dueAt, now),
+        unclaimed(now),
         options.organizationId ? eq(table.organizationId, options.organizationId) : undefined,
       ),
     )
@@ -361,21 +461,26 @@ export async function sweepPendingWorkflowMessages(
     const rows = await claimDuePendingMessages(gatherKey, now);
     if (rows.length === 0) continue;
 
-    const outcome = await sendClaimedMessages(rows, senders);
+    const outcome = await sendClaimedMessages(rows, senders, now);
     if (outcome.ok) {
       result.sent += 1;
       result.messages += rows.length;
       continue;
     }
+    if (outcome.unsent.length < rows.length) {
+      // Earlier parts of a long batch went before a later one failed.
+      result.sent += 1;
+      result.messages += rows.length - outcome.unsent.length;
+    }
 
-    const expired = rows.filter(
+    const expired = outcome.unsent.filter(
       (row) => now.getTime() - row.dueAt.getTime() > PENDING_MESSAGE_RETRY_LIMIT_MS,
     );
-    const retry = rows.filter((row) => !expired.includes(row));
+    const retry = outcome.unsent.filter((row) => !expired.includes(row));
     if (retry.length > 0) {
       await db
         .update(table)
-        .set({ sentAt: null })
+        .set({ claimedAt: null })
         .where(
           inArray(
             table.id,
@@ -384,6 +489,11 @@ export async function sweepPendingWorkflowMessages(
         );
       result.retried += 1;
     }
+    // Dropped messages are closed as sent so the sweep stops finding them.
+    await markPendingMessagesSent(
+      expired.map((row) => row.id),
+      now,
+    );
     result.abandoned += expired.length;
     // Ids only: the text, the channel and the addresses are the customer's.
     logger.warn(
