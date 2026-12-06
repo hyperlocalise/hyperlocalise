@@ -27,8 +27,8 @@ export type UpstreamList = {
 
 /**
  * The fields of an item of the lists the Source upload trigger and the steps that work on a set
- * of files give, by the list's path. A step's own example output or last output adds to these;
- * they are here so a list can be picked before the step has run. Keep in step with the trigger
+ * of files give, by the list's path: the ones worth printing in a message, the most useful
+ * first. Any other list offers the fields of its example output or last output. Keep in step with the trigger
  * payload (`dispatch/source-upload-payload.ts`) and the outputs of AI translate and Assign task.
  */
 const KNOWN_ITEM_FIELDS: Record<string, readonly string[]> = {
@@ -39,7 +39,7 @@ const KNOWN_ITEM_FIELDS: Record<string, readonly string[]> = {
   "work.files": ["name", "path"],
 };
 
-/** The lists a step gives only once it works on a set of files, which its contract does not list. */
+/** The lists a step gives only once it works on a set of files. */
 const SCOPED_LISTS: Partial<Record<VisualWorkflowRfNode["data"]["catalogType"], string[]>> = {
   "action.machine_translate": ["jobs", "work.files"],
   "action.create_task": ["tasks", "work.files"],
@@ -81,20 +81,27 @@ export function listUpstreamLists({
     const trigger = own[0]?.trigger ?? false;
     const mock = node ? NODE_CONTRACTS[node.data.catalogType].mock : undefined;
     const config = node?.data.config as { scope?: unknown } | undefined;
-    const scoped = node && config?.scope ? (SCOPED_LISTS[node.data.catalogType] ?? []) : [];
+    const scopedLists = node ? (SCOPED_LISTS[node.data.catalogType] ?? []) : [];
+    const scoped = config?.scope ? scopedLists : [];
     const paths = [
-      ...own.flatMap((field) => (field.type === "array" ? [field.path] : [])),
+      // A step on one file gives none of the lists a step on a set of files does.
+      ...own.flatMap((field) =>
+        field.type === "array" && (config?.scope || !scopedLists.includes(field.path))
+          ? [field.path]
+          : [],
+      ),
       ...scoped,
     ];
     for (const path of new Set(paths)) {
       const sample = own.find((field) => field.path === path)?.sample;
+      // The known fields first, then the rest of an item, without the ids beside them.
       const itemFields = [
         ...new Set([
           ...(KNOWN_ITEM_FIELDS[path] ?? []),
           ...itemFieldsOf(sample),
           ...itemFieldsOf(readWorkflowPath(mock, path.split("."))),
         ]),
-      ];
+      ].filter((field) => KNOWN_ITEM_FIELDS[path]?.includes(field) || !/Ids?$/.test(field));
       if (itemFields.length > 0) lists.push({ nodeId, trigger, path, itemFields });
     }
   }

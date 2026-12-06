@@ -84,7 +84,16 @@ describe("listUpstreamLists", () => {
         nodeId: "task",
         trigger: false,
         path: "tasks",
-        itemFields: ["language", "assigneeName", "fileCount", "dueAt", "step", "jobId"],
+        itemFields: [
+          "language",
+          "assigneeName",
+          "fileCount",
+          "dueAt",
+          "step",
+          "jobId",
+          "languages",
+          "fileNames",
+        ],
       },
       { nodeId: "task", trigger: false, path: "work.files", itemFields: ["name", "path"] },
     ]);
