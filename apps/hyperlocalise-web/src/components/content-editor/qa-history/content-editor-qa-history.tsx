@@ -30,6 +30,7 @@ import {
   buildQaHistoryTimeline,
   checkTypeForRevisionCheckId,
   filterQaHistory,
+  qaHistoryQueryKey,
   type QaHistoryEntry,
   type QaHistoryFilter,
   type QaHistoryVersion,
@@ -311,13 +312,7 @@ export function ContentEditorQaHistory({
   const [filter, setFilter] = useState<QaHistoryFilter>("all");
 
   const historyQuery = useInfiniteQuery({
-    queryKey: [
-      "cat-qa-segment-history",
-      organizationSlug,
-      projectId,
-      translationKeyId,
-      targetLocale,
-    ],
+    queryKey: qaHistoryQueryKey(organizationSlug, projectId, translationKeyId, targetLocale),
     initialPageParam: undefined as string | undefined,
     staleTime: QA_HISTORY_STALE_MS,
     queryFn: async ({ pageParam, signal }) => {
