@@ -140,4 +140,58 @@ describe("describeVisualWorkflowNode", () => {
         .subtitle,
     ).toBe("For each item");
   });
+
+  it("lists the What line of a work step in place of its one file and languages", () => {
+    const translate = {
+      ...config("action.machine_translate"),
+      scope: {
+        files: { mode: "step" as const, nodeId: "for_each" },
+        languages: { mode: "group" as const, groupId: "group-1" },
+        strings: { state: "untranslated" as const },
+      },
+    };
+
+    expect(
+      describeVisualWorkflowNode(
+        intl,
+        translate,
+        lookups({ languageGroupName: (id) => (id === "group-1" ? "Tier 1" : undefined) }),
+      ).rows,
+    ).toEqual([
+      { label: "Files", value: "The same files as Loop", needsChoice: false },
+      { label: "Languages", value: "The Tier 1 languages", needsChoice: false },
+      { label: "Strings", value: "Strings not translated yet" },
+      { label: "Translation memory", value: "On" },
+    ]);
+  });
+
+  it("says how an Assign task step divides its work and who gets it", () => {
+    const task = {
+      ...config("action.create_task"),
+      scope: {
+        files: { mode: "trigger" as const },
+        languages: { mode: "project" as const },
+        strings: { state: "all" as const },
+      },
+      split: "file" as const,
+      assignmentMode: "rules" as const,
+    };
+
+    expect(describeVisualWorkflowNode(intl, task, lookups()).rows).toEqual([
+      { label: "Files", value: "From this run", needsChoice: false },
+      { label: "Languages", value: "All languages", needsChoice: false },
+      { label: "One task for", value: "Each file" },
+      { label: "Assignee", value: "By rules" },
+      { label: "Due", value: "No due date" },
+    ]);
+  });
+
+  it("does not ask for one assignee when people claim the task", () => {
+    const task = { ...config("action.create_task"), assignmentMode: "claim" as const };
+
+    expect(describeVisualWorkflowNode(intl, task, lookups()).rows[0]).toEqual({
+      label: "Assignee",
+      value: "Whoever claims it",
+    });
+  });
 });
