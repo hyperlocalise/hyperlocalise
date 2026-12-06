@@ -27,6 +27,7 @@ import { isInboxNewRequestPath } from "@/components/app-shell/navigation-config"
 import { normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
 import { InboxPageStoreProvider, useInboxPageStore } from "../store/inbox-page-store-context";
 import { conversationPanelMessages } from "./conversation-panel.messages";
@@ -49,6 +50,7 @@ import { InboxPageView } from "./inbox-page-view";
 import type { InboxCurrentUser, StreamedAssistantMessage } from "./inbox-types";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
+const MARK_READ_CONCURRENCY = 4;
 
 function conversationsQueryKey(organizationSlug: string) {
   return ["conversations", organizationSlug] as const;
@@ -282,14 +284,28 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   });
 
   const markReadMutation = useMutation({
-    // A task's notifications show as one row, so opening it marks every unread one read.
-    mutationFn: (notificationIds: string[]) =>
-      Promise.all(
-        notificationIds.map((notificationId) =>
-          injectedNotificationsApi.markRead(organizationSlug, notificationId),
-        ),
-      ),
-    onSuccess: async () => {
+    // A task's notifications show as one row, so opening it marks every unread one read. A few
+    // at a time, and each on its own: one failure must not hide the others' success.
+    mutationFn: async (notificationIds: string[]) => {
+      const results = await mapWithConcurrency(
+        notificationIds,
+        MARK_READ_CONCURRENCY,
+        async (notificationId) => {
+          try {
+            await injectedNotificationsApi.markRead(organizationSlug, notificationId);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+      );
+      const failed = results.filter((succeeded) => !succeeded).length;
+      if (failed > 0) {
+        throw new Error(`Could not mark ${failed} of ${notificationIds.length} notifications read`);
+      }
+    },
+    // Refresh even after a failure: the requests that succeeded have changed what is unread.
+    onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: notificationsQueryKey(organizationSlug) }),
         queryClient.invalidateQueries({
@@ -369,9 +385,13 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
 
   const onSelectItem = useCallback(
     (item: InboxListItemSelection) => {
+      // Opening the open row again retries marking it read, if an earlier attempt failed.
+      if (item.kind === "notification" && item.id === urlNotificationId) {
+        markReadAttemptedNotificationIdRef.current = null;
+      }
       store.setPendingSelection(item);
     },
-    [store],
+    [store, urlNotificationId],
   );
 
   const onDeletedQuery = useCallback(() => {
