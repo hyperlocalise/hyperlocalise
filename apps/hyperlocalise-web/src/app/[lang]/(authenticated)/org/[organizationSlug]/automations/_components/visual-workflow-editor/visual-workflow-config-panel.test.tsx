@@ -2373,7 +2373,13 @@ describe("Test tab", () => {
     expect(onChangeTestData).toHaveBeenLastCalledWith({ channelId: "C" });
 
     await user.click(screen.getByRole("button", { name: "Fill with examples" }));
-    expect(onChangeTestData).toHaveBeenLastCalledWith({ sent: true, channelId: "mock-channel" });
+    expect(onChangeTestData).toHaveBeenLastCalledWith({
+      sent: true,
+      channelId: "mock-channel",
+      queued: false,
+      dueAt: "example dueAt",
+      threadTs: "example threadTs",
+    });
   });
 
   it("copies the step's output from the last run, and is off when there was none", async () => {

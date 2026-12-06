@@ -19,6 +19,7 @@ import type {
   VisualTaskStep,
 } from "@/lib/visual-workflows/schema/types";
 
+import { describeNotifySend } from "../notify-send-fields";
 import { visualWorkflowNodeSummaryMessages as messages } from "./visual-workflow-node-summary.messages";
 
 /** One setting as the card lists it; `needsChoice` marks one still to set. */
@@ -238,7 +239,8 @@ export function describeVisualWorkflowNode(
       return { subtitle: config.resourceKey.trim() || config.provider, rows: [] };
     case "action.notify_slack":
       return {
-        subtitle: t(messages.slackMessage),
+        // A step that gathers its messages says so, since it does not send when it runs.
+        subtitle: describeNotifySend(intl, config.send) ?? t(messages.slackMessage),
         rows: [
           {
             label: t(messages.rowChannel),
@@ -253,7 +255,12 @@ export function describeVisualWorkflowNode(
         ],
       };
     case "action.notify_email":
-      return { subtitle: config.from ? config.provider : t(messages.email), rows: [] };
+      return {
+        subtitle:
+          describeNotifySend(intl, config.send) ??
+          (config.from ? config.provider : t(messages.email)),
+        rows: [],
+      };
     case "action.machine_translate":
       return {
         subtitle: config.model

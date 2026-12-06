@@ -60,6 +60,25 @@ describe("describeVisualWorkflowNode", () => {
     ]);
   });
 
+  it("says on the card when a Slack or email step gathers its messages", () => {
+    const slack = config("action.notify_slack");
+    const subtitle = (send: typeof slack.send) =>
+      describeVisualWorkflowNode(intl, { ...slack, send }, lookups()).subtitle;
+
+    expect(subtitle(undefined)).toBe("Slack message");
+    expect(subtitle({ mode: "each" })).toBe("Slack message");
+    expect(subtitle({ mode: "gather", minutes: 5 })).toBe("One message per 5 min");
+    expect(subtitle({ mode: "hourly" })).toBe("Hourly summary");
+    expect(subtitle({ mode: "daily", hourUtc: 9 })).toBe("Daily summary");
+    expect(
+      describeVisualWorkflowNode(
+        intl,
+        { ...config("action.notify_email"), send: { mode: "hourly" } },
+        lookups(),
+      ).subtitle,
+    ).toBe("Hourly summary");
+  });
+
   it("says a Slack channel still has to be chosen, and names the step that fills a setting", () => {
     const slack = { ...config("action.notify_slack"), channelId: "" };
     expect(describeVisualWorkflowNode(intl, slack, lookups()).rows[0]).toEqual({

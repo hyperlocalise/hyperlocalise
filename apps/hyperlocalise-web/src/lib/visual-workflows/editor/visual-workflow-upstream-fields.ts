@@ -134,7 +134,28 @@ export function fieldReference(field: Pick<UpstreamField, "nodeId" | "trigger" |
     : `{{ nodes.${field.nodeId}.${field.path} }}`;
 }
 
+/** Items a list block shows when it is first put in; the run's own default when none is named. */
+export const LIST_BLOCK_DEFAULT_LIMIT = 10;
+
+/**
+ * The text of a list block that prints one line for each item of a list: `{{#each <path>
+ * limit=N}}`, the line with `{{ item.<field> }}`, then `{{/each}}`, each on its own line. The run
+ * reads it in `resolveVisualWorkflowTemplate`.
+ */
+export function listBlockTemplate(
+  list: Pick<UpstreamField, "nodeId" | "trigger" | "path">,
+  itemField?: string,
+  limit = LIST_BLOCK_DEFAULT_LIMIT,
+) {
+  const path = list.trigger ? `trigger.${list.path}` : `nodes.${list.nodeId}.${list.path}`;
+  const item = itemField ? `{{ item.${itemField} }}` : "{{ item }}";
+  return `{{#each ${path} limit=${limit}}}\n${item}\n{{/each}}`;
+}
+
 const TEMPLATE_PATTERN = /\{\{\s*([^}]+?)\s*\}\}/g;
+/** The opening tag of a list block, inside its braces: `#each <path> limit=N`. */
+const EACH_OPEN_PATTERN = /^#each\s+(\S+)(?:\s+limit\s*=\s*(\d+))?$/;
+const EACH_CLOSE_PATTERN = /^\/each$/;
 
 export type TemplateSegment =
   | { kind: "text"; text: string }
@@ -145,7 +166,26 @@ export type TemplateSegment =
       nodeId: string | null;
       trigger: boolean;
       path: string[];
+      /**
+       * Set for the parts of a list block. `each` opens it and reads the list at `nodeId` and
+       * `path`; `end` closes it; `item` reads the current item, with `path` the field under it.
+       */
+      block?: "each" | "end" | "item";
+      /** How many items an `each` block shows, when it names a number. */
+      limit?: number;
     };
+
+/** The step and field a dotted path reads: `trigger.<path>` or `nodes.<id>.<path>`. */
+function readTemplatePath(expression: string) {
+  const parts = expression.split(".").map((part) => part.trim());
+  if (parts[0] === "trigger" && parts.length > 1) {
+    return { nodeId: null, trigger: true, path: parts.slice(1) };
+  }
+  if (parts[0] === "nodes" && parts.length > 2) {
+    return { nodeId: parts[1] ?? null, trigger: false, path: parts.slice(2) };
+  }
+  return { nodeId: null, trigger: false, path: parts };
+}
 
 /** A setting's text split into plain text and the fields it reads. */
 export function splitTemplate(text: string): TemplateSegment[] {
@@ -154,31 +194,39 @@ export function splitTemplate(text: string): TemplateSegment[] {
   for (const match of text.matchAll(TEMPLATE_PATTERN)) {
     const start = match.index ?? 0;
     if (start > last) segments.push({ kind: "text", text: text.slice(last, start) });
-    const parts = (match[1] ?? "").split(".").map((part) => part.trim());
-    if (parts[0] === "trigger" && parts.length > 1) {
+    const expression = (match[1] ?? "").trim();
+    const open = expression.match(EACH_OPEN_PATTERN);
+    if (open) {
+      segments.push({
+        kind: "reference",
+        raw: match[0],
+        ...readTemplatePath(open[1] ?? ""),
+        block: "each",
+        ...(open[2] ? { limit: Number(open[2]) } : {}),
+      });
+    } else if (EACH_CLOSE_PATTERN.test(expression)) {
       segments.push({
         kind: "reference",
         raw: match[0],
         nodeId: null,
-        trigger: true,
-        path: parts.slice(1),
+        trigger: false,
+        path: [],
+        block: "end",
       });
-    } else if (parts[0] === "nodes" && parts.length > 2) {
+    } else if (expression === "item" || expression.startsWith("item.")) {
       segments.push({
         kind: "reference",
         raw: match[0],
-        nodeId: parts[1] ?? null,
+        nodeId: null,
         trigger: false,
-        path: parts.slice(2),
+        path: expression
+          .split(".")
+          .slice(1)
+          .map((part) => part.trim()),
+        block: "item",
       });
     } else {
-      segments.push({
-        kind: "reference",
-        raw: match[0],
-        nodeId: null,
-        trigger: false,
-        path: parts,
-      });
+      segments.push({ kind: "reference", raw: match[0], ...readTemplatePath(expression) });
     }
     last = start + match[0].length;
   }

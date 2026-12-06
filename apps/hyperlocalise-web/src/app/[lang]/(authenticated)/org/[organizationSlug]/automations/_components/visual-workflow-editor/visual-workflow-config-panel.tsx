@@ -24,6 +24,9 @@ import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-f
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
 import { ConcatenateConfig, TextTemplateConfig } from "./visual-workflow-text-config";
 import { SourceUploadTriggerFields } from "./source-upload-trigger-fields";
+import { NotifySendFields, NotifySlackSendFields } from "./notify-send-fields";
+import { SlackChannelField } from "./slack-channel-field";
+import { WorkflowMessageField } from "./workflow-message-field";
 import { goSvcSourceUploadProjectFiles } from "./source-upload-project-files";
 import type {
   WorkflowBinding,
@@ -2593,19 +2596,29 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.notify_slack" ? (
           <>
-            <TextField
+            <SlackChannelField
               id="vw-slack-channel"
               label={intl.formatMessage(messages.slackChannelId)}
               value={config.channelId}
+              organizationSlug={organizationSlug}
               {...connectedInputProps("channelId")}
               onChange={(value) => onChangeConfig({ ...config, channelId: value })}
             />
-            <TextAreaField
+            <WorkflowMessageField
               id="vw-slack-message"
               label={intl.formatMessage(messages.slackMessage)}
               value={config.message}
+              nodes={nodes}
               {...connectedInputProps("message")}
               onChange={(value) => onChangeConfig({ ...config, message: value })}
+            />
+            <NotifySlackSendFields
+              send={config.send}
+              replyInThread={config.replyInThread}
+              onChangeSend={(send) => onChangeConfig({ ...config, send })}
+              onChangeReplyInThread={(replyInThread) =>
+                onChangeConfig({ ...config, replyInThread })
+              }
             />
           </>
         ) : null}
@@ -2664,12 +2677,18 @@ export function VisualWorkflowConfigPanel({
               {...connectedInputProps("subject")}
               onChange={(value) => onChangeConfig({ ...config, subject: value })}
             />
-            <TextAreaField
+            <WorkflowMessageField
               id="vw-email-message"
               label={intl.formatMessage(messages.emailMessage)}
               value={config.message}
+              nodes={nodes}
               {...connectedInputProps("message")}
               onChange={(value) => onChangeConfig({ ...config, message: value })}
+            />
+            <NotifySendFields
+              idPrefix="vw-email"
+              send={config.send}
+              onChange={(send) => onChangeConfig({ ...config, send })}
             />
           </>
         ) : null}

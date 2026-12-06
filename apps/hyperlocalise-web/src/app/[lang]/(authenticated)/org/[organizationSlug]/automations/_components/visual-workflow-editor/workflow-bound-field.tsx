@@ -27,13 +27,18 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 import {
+  listBlockTemplate,
+  LIST_BLOCK_DEFAULT_LIMIT,
   splitTemplate,
   type UpstreamField,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
+import type { UpstreamList } from "@/lib/visual-workflows/editor/visual-workflow-upstream-lists";
 import type { WorkflowValueType } from "@/lib/visual-workflows/schema/types";
 
 import { DATA_TYPE_CLASS } from "./nodes/visual-workflow-compact-node";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
+import { WorkflowInsertListButton } from "./workflow-insert-list-button";
+import { workflowListBlockMessages as listMessages } from "./workflow-list-block.messages";
 import {
   WorkflowTemplateEditor,
   type FieldReferenceDescription,
@@ -119,6 +124,7 @@ export function WorkflowBoundField({
   multiline = false,
   editable = true,
   autoFocus = false,
+  lists = [],
   port,
 }: {
   id: string;
@@ -133,6 +139,8 @@ export function WorkflowBoundField({
   editable?: boolean;
   /** The text takes focus when it first appears. */
   autoFocus?: boolean;
+  /** The lists a list block can print, for a message; with any, the field offers Insert list. */
+  lists?: readonly UpstreamList[];
   port: BoundPort;
 }) {
   const intl = useIntl();
@@ -142,6 +150,7 @@ export function WorkflowBoundField({
   const labelId = `${id}-label`;
 
   const canInsert = editable && (port.type === "string" || port.type === "unknown");
+  const canInsertList = canInsert && multiline && lists.length > 0;
   const needle = search.trim().toLowerCase();
   const shownFields = port.fields.filter(
     (field) =>
@@ -160,6 +169,47 @@ export function WorkflowBoundField({
   const point = (nodeId: string | null | undefined) => port.onPoint?.(nodeId ?? null);
   const describeReference = (raw: string): FieldReferenceDescription => {
     const segment = splitTemplate(raw).find((entry) => entry.kind === "reference");
+    // The parts of a list block read as what they do, not as the tags they are typed as.
+    if (segment?.kind === "reference" && segment.block === "end") {
+      const title = intl.formatMessage(listMessages.listEnd);
+      return { step: null, field: title, title, nodeId: null, broken: false };
+    }
+    if (segment?.kind === "reference" && segment.block === "item") {
+      const field = segment.path.join(".") || intl.formatMessage(listMessages.listItemWhole);
+      return {
+        step: intl.formatMessage(listMessages.listItemStep),
+        field,
+        title: intl.formatMessage(listMessages.listItemTitle, { field }),
+        nodeId: null,
+        broken: false,
+      };
+    }
+    if (segment?.kind === "reference" && segment.block === "each") {
+      const nodeId = segment.trigger ? (port.triggerId ?? null) : segment.nodeId;
+      const known = segment.trigger || segment.nodeId !== null;
+      const stepName = !known
+        ? null
+        : nodeId
+          ? port.stepTitle(nodeId)
+          : intl.formatMessage(messages.triggerBadge);
+      const broken =
+        known && (nodeId === null || (port.runsBefore ? !port.runsBefore(nodeId) : false));
+      const reference = [stepName, ...segment.path].filter(Boolean).join(" › ");
+      return {
+        step: stepName
+          ? intl.formatMessage(listMessages.listStartStep, { step: stepName })
+          : intl.formatMessage(listMessages.listStartStepless),
+        field: intl.formatMessage(listMessages.listStartField, {
+          list: segment.path.join("."),
+          limit: segment.limit ?? LIST_BLOCK_DEFAULT_LIMIT,
+        }),
+        title: broken
+          ? intl.formatMessage(messages.fieldReferenceUnavailable, { reference })
+          : intl.formatMessage(listMessages.listStartTitle, { reference }),
+        nodeId,
+        broken,
+      };
+    }
     if (!segment || segment.kind !== "reference" || (!segment.trigger && !segment.nodeId)) {
       return { step: null, field: raw, title: raw, nodeId: null, broken: false };
     }
@@ -240,8 +290,20 @@ export function WorkflowBoundField({
             onPoint={port.onPoint}
             renderField={(field) => <FieldOption field={field} />}
             emptyLabel={intl.formatMessage(messages.insertFieldEmpty)}
-            className={cn(canInsert && "pe-9")}
+            className={cn(canInsert && (canInsertList ? "pe-16" : "pe-9"))}
           />
+          {canInsertList ? (
+            <WorkflowInsertListButton
+              label={label}
+              lists={lists}
+              stepTitle={port.stepTitle}
+              onPoint={port.onPoint}
+              className="absolute end-8 top-1.5"
+              onInsert={(list, itemField) =>
+                editorRef.current?.insertTemplate(listBlockTemplate(list, itemField))
+              }
+            />
+          ) : null}
           {canInsert ? (
             <Popover
               open={menuOpen}
