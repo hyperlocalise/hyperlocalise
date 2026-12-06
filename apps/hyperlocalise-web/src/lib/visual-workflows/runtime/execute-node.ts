@@ -47,6 +47,12 @@ import {
 } from "./localization-actions";
 import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
+import {
+  runScopedCheckProgressAction,
+  runScopedCreateTaskAction,
+  runScopedMachineTranslateAction,
+  runScopedQaChecksAction,
+} from "./scoped-localization-actions";
 
 export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
@@ -221,6 +227,18 @@ export async function executeVisualWorkflowNode(input: {
       }
     }
     case "action.machine_translate":
+      if (node.config.scope) {
+        return runScopedMachineTranslateAction({
+          organizationId: input.organizationId,
+          idempotencyKey: input.idempotencyKey,
+          projectId: text(node.config.projectId).trim(),
+          scope: node.config.scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          useTranslationMemory: node.config.useTranslationMemory !== false,
+          model: node.config.model,
+        });
+      }
       return runMachineTranslateAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
@@ -245,6 +263,35 @@ export async function executeVisualWorkflowNode(input: {
         signal: input.signal,
       });
     case "action.create_task":
+      if (node.config.scope) {
+        return runScopedCreateTaskAction({
+          organizationId: input.organizationId,
+          idempotencyKey: input.idempotencyKey,
+          visualWorkflowId: input.visualWorkflowId,
+          projectId: text(node.config.projectId).trim(),
+          scope: node.config.scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          split: node.config.split,
+          step: node.config.step,
+          assigneeWorkosUserId: text(node.config.assigneeWorkosUserId).trim(),
+          title: text(node.config.title),
+          dueAt: text(node.config.dueAt ?? ""),
+          dueInHours: node.config.dueInHours,
+          afterJobId: text(node.config.afterJobId ?? "").trim(),
+          nodeId: node.id,
+          assignmentMode: node.config.assignmentMode ?? "direct",
+          assignTo: node.config.assignTo ?? [],
+          autoStrategy: node.config.autoStrategy,
+          differentReviewer: node.config.differentReviewer,
+          excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
+          claimWithinHours: node.config.claimWithinHours,
+          rules: node.config.rules,
+          fallbackAssigneeIds: node.config.fallbackAssigneeIds,
+          rulesStrategy: node.config.rulesStrategy,
+          signal: input.signal,
+        });
+      }
       return runCreateTaskAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
@@ -259,7 +306,7 @@ export async function executeVisualWorkflowNode(input: {
         dueInHours: node.config.dueInHours,
         afterJobId: text(node.config.afterJobId ?? "").trim(),
         nodeId: node.id,
-        // `rules` is handled with a scope; without one the step keeps a single assignee.
+        // Rules pick a person for each task of a scope; a step on one file keeps one assignee.
         assignmentMode:
           node.config.assignmentMode === "rules"
             ? "direct"
@@ -271,6 +318,16 @@ export async function executeVisualWorkflowNode(input: {
         claimWithinHours: node.config.claimWithinHours,
       });
     case "action.check_progress":
+      if (node.config.scope) {
+        return runScopedCheckProgressAction({
+          organizationId: input.organizationId,
+          projectId: text(node.config.projectId).trim(),
+          scope: node.config.scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          jobId: text(node.config.jobId).trim(),
+        });
+      }
       return runCheckProgressAction({
         organizationId: input.organizationId,
         projectId: text(node.config.projectId).trim(),
@@ -279,6 +336,18 @@ export async function executeVisualWorkflowNode(input: {
         jobId: text(node.config.jobId).trim(),
       });
     case "action.run_qa":
+      if (node.config.scope && node.config.mode !== "inline") {
+        return runScopedQaChecksAction({
+          organizationId: input.organizationId,
+          visualWorkflowRunId: input.visualWorkflowRunId ?? null,
+          projectId: text(node.config.projectId).trim(),
+          scope: node.config.scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          selectedChecks: node.config.selectedChecks,
+          signal: input.signal,
+        });
+      }
       return runQaChecksAction({
         organizationId: input.organizationId,
         visualWorkflowRunId: input.visualWorkflowRunId ?? null,

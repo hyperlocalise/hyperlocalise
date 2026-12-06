@@ -58,8 +58,19 @@ function withoutWorkflowTaskStep(metadata: Record<string, string>) {
   return rest;
 }
 
-/** The stored input of a key job: its languages and metadata, without the selection. */
-export function keyJobInputPayload(input: KeysTranslationJobInput) {
+/**
+ * The stored input of a key job: its languages and metadata, without the selection. A step name in
+ * the caller's metadata is dropped; only `taskStep`, which the server decides, marks a task on
+ * chosen strings as post-editing.
+ */
+export function keyJobInputPayload(
+  input: KeysTranslationJobInput,
+  options: { taskStep?: "edit" | "proofread" } = {},
+) {
+  const metadata: Record<string, string> = {
+    ...(input.metadata ? withoutWorkflowTaskStep(input.metadata) : {}),
+    ...(options.taskStep === "edit" ? { workflowTaskStep: "edit" } : {}),
+  };
   return {
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
@@ -67,8 +78,8 @@ export function keyJobInputPayload(input: KeysTranslationJobInput) {
     ...(input.branch && resolvedProjectBranchName(input.branch) !== DEFAULT_PROJECT_BRANCH_NAME
       ? { branch: resolvedProjectBranchName(input.branch) }
       : {}),
-    // A key job is a proofread task, so it never carries another step's name.
-    ...(input.metadata ? { metadata: withoutWorkflowTaskStep(input.metadata) } : {}),
+    // A key job is a proofread task unless the server made it a post-edit one.
+    ...(input.metadata || options.taskStep === "edit" ? { metadata } : {}),
   };
 }
 
@@ -107,7 +118,7 @@ function projectFilesOfStoredFiles(
  * A string still missing work in at least one of the languages: no translation yet (no row or
  * empty text), or, for `approval`, one that is not approved.
  */
-function stringNeedsWorkIn(locales: string[], needing: KeyJobNeeding) {
+export function stringNeedsWorkIn(locales: string[], needing: KeyJobNeeding) {
   const translations = schema.projectTranslations;
   const keyId = schema.projectTranslationKeys.id;
   const done =
