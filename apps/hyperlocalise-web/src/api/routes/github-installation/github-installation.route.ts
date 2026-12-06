@@ -495,14 +495,12 @@ export function createGithubInstallationRoutes() {
           installation_id: Number.parseInt(installation.githubInstallationId, 10),
         });
       } catch (error) {
-        if (
-          !(
-            typeof error === "object" &&
-            error !== null &&
-            "status" in error &&
-            (error.status === 404 || error.status === 410)
-          )
-        ) {
+        const installationAlreadyGone =
+          typeof error === "object" &&
+          error !== null &&
+          "status" in error &&
+          (error.status === 404 || error.status === 410);
+        if (!installationAlreadyGone) {
           console.error("GitHub installation revocation failed", error);
           return c.json({ error: "github_installation_revoke_failed" }, 502);
         }
