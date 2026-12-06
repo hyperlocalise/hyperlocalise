@@ -508,6 +508,69 @@ describe("reconcileSourceFileTranslationKeys", () => {
     ).toHaveLength(1);
   });
 
+  it("records the version that added a string or last changed its source text", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const changedBy = async () => {
+      const keys = await db
+        .select({
+          key: schema.projectTranslationKeys.key,
+          sourceFileVersionId: schema.projectTranslationKeys.sourceFileVersionId,
+          sourceChangedVersionId: schema.projectTranslationKeys.sourceChangedVersionId,
+        })
+        .from(schema.projectTranslationKeys)
+        .where(eq(schema.projectTranslationKeys.projectId, project.id));
+      return Object.fromEntries(keys.map((key) => [key.key, key]));
+    };
+
+    const first = await snapshot(organization.id, project.id, [
+      { key: "same", text: "Same" },
+      { key: "edited", text: "Before" },
+    ]);
+    expect(await changedBy()).toMatchObject({
+      same: { sourceChangedVersionId: first.sourceFileVersionId },
+      edited: { sourceChangedVersionId: first.sourceFileVersionId },
+    });
+
+    const second = await snapshot(organization.id, project.id, [
+      { key: "same", text: "Same" },
+      { key: "edited", text: "After" },
+      { key: "added", text: "Added" },
+    ]);
+    // Every string of the file is stamped with the latest version; only the added and edited
+    // ones are marked as changed by it.
+    expect(await changedBy()).toEqual({
+      same: {
+        key: "same",
+        sourceFileVersionId: second.sourceFileVersionId,
+        sourceChangedVersionId: first.sourceFileVersionId,
+      },
+      edited: {
+        key: "edited",
+        sourceFileVersionId: second.sourceFileVersionId,
+        sourceChangedVersionId: second.sourceFileVersionId,
+      },
+      added: {
+        key: "added",
+        sourceFileVersionId: second.sourceFileVersionId,
+        sourceChangedVersionId: second.sourceFileVersionId,
+      },
+    });
+
+    const third = await snapshot(organization.id, project.id, [
+      { key: "same", text: "Same" },
+      { key: "edited", text: "After" },
+      { key: "added", text: "Added" },
+    ]);
+    expect(await changedBy()).toMatchObject({
+      same: {
+        sourceFileVersionId: third.sourceFileVersionId,
+        sourceChangedVersionId: first.sourceFileVersionId,
+      },
+      edited: { sourceChangedVersionId: second.sourceFileVersionId },
+      added: { sourceChangedVersionId: second.sourceFileVersionId },
+    });
+  });
+
   it("removes missing keys and their translations/comments while preserving retained IDs and other files", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const first = await snapshot(organization.id, project.id, [

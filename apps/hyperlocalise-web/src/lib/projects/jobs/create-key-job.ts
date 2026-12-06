@@ -57,6 +57,14 @@ export type CreateKeyJobInput = {
   dueAt?: Date | null;
   /** A proofread task waits, as `queued`, until this job of the project is done. */
   afterJobId?: string;
+  /**
+   * With `kind: "proofread"`: the task is post-editing (`edit`) instead of proofreading. Both are
+   * stored as proofread jobs; the step name goes in the job's metadata, as it does for a task on
+   * a file (`create-workflow-task-job.ts`).
+   */
+  taskStep?: "edit" | "proofread";
+  /** Who the activity log names as the creator; a user when left out. */
+  actorKind?: "user" | "agent";
   jobQueue: JobQueue<TranslationJobEventData>;
 };
 
@@ -74,6 +82,7 @@ export async function createKeyJob(
   input: CreateKeyJobInput,
 ): Promise<Result<{ jobId: string; status: string }, CreateKeyJobError>> {
   const isProofread = input.kind === "proofread";
+  const taskStep = isProofread ? (input.taskStep ?? "proofread") : undefined;
   if (input.afterJobId && !isProofread) {
     return err({
       code: "translate_task_cannot_wait",
@@ -165,7 +174,7 @@ export async function createKeyJob(
           assigneeType: ownerUserId ? "user" : null,
           kind: input.kind,
           status,
-          inputPayload: keyJobInputPayload(input.keysInput),
+          inputPayload: keyJobInputPayload(input.keysInput, { taskStep }),
           dueAt: input.dueAt ?? null,
           afterJobId: input.afterJobId ?? null,
         },
@@ -215,15 +224,15 @@ export async function createKeyJob(
 
   await enqueueJobCreatedActivity({
     actorCredentialId: null,
-    actorKind: "user",
+    actorKind: input.actorKind ?? "user",
     actorUserId: input.createdByUserId,
     jobId,
     kind: input.kind,
     organizationId: input.organizationId,
     projectId: input.projectId,
     status,
-    // A key job for proofreading is a proofread task for people.
-    taskStep: isProofread ? "proofread" : null,
+    // A key job for people is a proofread task, or a post-edit one when the caller says so.
+    taskStep: taskStep ?? null,
   });
 
   if (isProofread) {

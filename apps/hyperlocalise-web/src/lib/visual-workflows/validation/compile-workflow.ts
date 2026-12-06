@@ -26,6 +26,7 @@ import {
   getWorkflowInputFields,
   matchesWorkflowType,
   getWorkflowOutputFields,
+  nodeHasWorkScope,
 } from "../catalog/node-contracts";
 export function workflowAncestors(
   definition: Pick<VisualWorkflowDefinition, "edges">,
@@ -426,6 +427,44 @@ export function compileWorkflowIssues(
       !(node.config.assignTo ?? []).some((row) => row.value.trim())
     )
       add("invalid_node_config", node.id, undefined, { field: "assignTo", reason: "required" });
+    // A step that takes its files from an earlier step needs one that reports its work: an
+    // earlier localisation step with a scope of its own.
+    if (
+      (node.config.kind === "action.machine_translate" ||
+        node.config.kind === "action.create_task" ||
+        node.config.kind === "action.check_progress" ||
+        node.config.kind === "action.run_qa") &&
+      node.config.scope
+    ) {
+      const scope = node.config.scope;
+      if (scope.files.mode === "step") {
+        const source = nodes.get(scope.files.nodeId);
+        if (
+          !source ||
+          !workflowAncestors(definition, node.id).has(source.id) ||
+          !nodeHasWorkScope(source)
+        )
+          add("invalid_node_config", node.id, undefined, { field: "scope", reason: "invalid" });
+      }
+      if (
+        scope.files.mode === "patterns" &&
+        scope.files.patterns.some((pattern) =>
+          sourcePathPatternError(
+            pattern,
+            scope.files.mode === "patterns" ? (scope.files.syntax ?? "glob") : "glob",
+          ),
+        )
+      )
+        add("invalid_node_config", node.id, undefined, { field: "scope", reason: "invalid" });
+    }
+    // Choosing who by rules with no rule that names anyone would stop every run at this step.
+    if (
+      node.config.kind === "action.create_task" &&
+      node.config.assignmentMode === "rules" &&
+      (node.config.fallbackAssigneeIds ?? []).length === 0 &&
+      !(node.config.rules ?? []).some((rule) => rule.assigneeIds.length > 0)
+    )
+      add("invalid_node_config", node.id, undefined, { field: "rules", reason: "required" });
     // A pattern that cannot be used matches no file, so the workflow would never start.
     if (node.config.kind === "trigger.source_upload") {
       const syntax = node.config.pathSyntax ?? "glob";

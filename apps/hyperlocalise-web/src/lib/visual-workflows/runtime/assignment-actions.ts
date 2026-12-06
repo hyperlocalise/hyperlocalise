@@ -20,6 +20,7 @@ import type {
   VisualTaskStep,
 } from "../schema/types";
 import { loadCrowdinAssignees } from "./crowdin-actions";
+import { localeCovered } from "./locale-covered";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowList } from "./localization-actions";
 
@@ -81,14 +82,6 @@ export function readAssignmentAttributes(input: {
     size: parseSize(input.size),
     dueAt: parseDueAt(input.dueAt),
   };
-}
-
-function localeCovered(locale: string, ruleLocales: readonly string[]): boolean {
-  const wanted = locale.toLowerCase();
-  return ruleLocales.some((entry) => {
-    const ruleLocale = entry.toLowerCase();
-    return wanted === ruleLocale || wanted.startsWith(`${ruleLocale}-`);
-  });
 }
 
 /**

@@ -32,6 +32,16 @@ const output = (
   type: WorkflowValueType = "string",
   optional = false,
 ): WorkflowOutputField => ({ path, type, optional });
+/** Sample `work` of a step with a scope: what it resolved its files, languages and strings to. */
+const MOCK_WORK = {
+  branch: "main",
+  files: [
+    { sourceFileId: "file_mock_1", path: "locales/home.json", name: "home.json" },
+    { sourceFileId: "file_mock_2", path: "locales/checkout.json", name: "checkout.json" },
+  ],
+  languages: ["fr-FR", "de-DE"],
+  counts: { files: 2, languages: 2, strings: 40, words: 320 },
+};
 const trigger: NodeContract = { inputs: [], outputs: [output("triggeredAt")], mock: {} };
 export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
   "trigger.manual": trigger,
@@ -160,8 +170,29 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
   },
   "action.machine_translate": {
     inputs: [field("projectId"), field("sourceFileId"), field("targetLocales", "unknown", false)],
-    outputs: [output("jobId"), output("status"), output("targetLocales", "array")],
-    mock: { jobId: "job_mock", status: "queued", targetLocales: ["fr-FR", "de-DE"] },
+    outputs: [
+      output("jobId"),
+      output("status"),
+      output("targetLocales", "array"),
+      // Given by a step with a scope, which may make several jobs.
+      output("work", "object", true),
+      output("jobs", "array", true),
+      output("jobIds", "array", true),
+      output("count", "number", true),
+      output("fileCount", "number", true),
+      output("stringCount", "number", true),
+    ],
+    mock: {
+      jobId: "job_mock",
+      status: "queued",
+      targetLocales: ["fr-FR", "de-DE"],
+      work: MOCK_WORK,
+      jobs: [{ jobId: "job_mock", languages: ["fr-FR", "de-DE"], fileCount: 2 }],
+      jobIds: ["job_mock"],
+      count: 1,
+      fileCount: 2,
+      stringCount: 40,
+    },
   },
   "action.create_translation_job": {
     inputs: [
@@ -204,6 +235,11 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       output("claimable", "boolean", true),
       output("targetLocales", "array"),
       output("dueAt", "string", true),
+      // Given by a step with a scope, which makes one task per language, file or both.
+      output("work", "object", true),
+      output("tasks", "array", true),
+      output("jobIds", "array", true),
+      output("count", "number", true),
     ],
     mock: {
       jobId: "job_mock_task",
@@ -211,6 +247,23 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       assigned: true,
       targetLocales: ["fr-FR"],
       dueAt: "2026-05-01T17:00:00.000Z",
+      work: MOCK_WORK,
+      tasks: [
+        {
+          jobId: "job_mock_task",
+          jobIds: ["job_mock_task"],
+          language: "fr-FR",
+          languages: ["fr-FR"],
+          fileCount: 2,
+          fileNames: ["home.json", "checkout.json"],
+          assigneeId: "user_mock",
+          assigneeName: "Camille Martin",
+          dueAt: "2026-05-01T17:00:00.000Z",
+          step: "edit",
+        },
+      ],
+      jobIds: ["job_mock_task"],
+      count: 1,
     },
   },
   "action.check_progress": {
@@ -232,6 +285,8 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       output("isApproved", "boolean"),
       output("jobStatus", "string", true),
       output("jobFinished", "boolean", true),
+      // Given by a step with a scope.
+      output("work", "object", true),
     ],
     mock: {
       total: 40,
@@ -284,6 +339,8 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       output("modelFindingCount", "number", true),
       output("modelChecksSkipped", "boolean", true),
       output("findingsTruncated", "boolean", true),
+      // Given by a step with a scope.
+      output("work", "object", true),
     ],
     mock: {
       runId: "qa_mock",
@@ -930,11 +987,37 @@ export function getWorkflowOutputFields(node: CanonicalVisualWorkflowNode): Work
       });
     }
   }
+  if (nodeHasWorkScope(node)) {
+    // A scope that matches nothing makes no job, so there may be none to name.
+    const jobId = fields.get("jobId");
+    if (jobId) fields.set("jobId", { ...jobId, optional: true });
+    const work = fields.get("work");
+    if (work) fields.set("work", { ...work, optional: false });
+  }
   for (const field of node.outputFields ?? []) fields.set(field.path, field);
   return [...fields.values()];
 }
 
+/** Whether the step says what it works on with a `scope` instead of a file and languages. */
+export function nodeHasWorkScope(node: Pick<CanonicalVisualWorkflowNode, "config">): boolean {
+  return (
+    (node.config.kind === "action.machine_translate" ||
+      node.config.kind === "action.create_task" ||
+      node.config.kind === "action.check_progress" ||
+      node.config.kind === "action.run_qa") &&
+    node.config.scope !== undefined &&
+    !(node.config.kind === "action.run_qa" && node.config.mode === "inline")
+  );
+}
+
 export function getWorkflowInputFields(node: CanonicalVisualWorkflowNode): WorkflowInputField[] {
+  if (nodeHasWorkScope(node)) {
+    // The scope names the files, so the single file setting may stay empty.
+    return NODE_CONTRACTS[node.type].inputs.map((input) =>
+      input.name === "sourceFileId" ? { ...input, required: false } : input,
+    );
+  }
+
   if (node.config.kind === "logic.text_template") {
     return node.config.placeholders.map((placeholder) => ({
       name: `value.${placeholder.id}`,
