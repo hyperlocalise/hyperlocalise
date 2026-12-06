@@ -130,6 +130,7 @@ import {
   type VisualWorkflowContextPickerState,
 } from "./visual-workflow-context-picker";
 import { VisualWorkflowNodePicker } from "./visual-workflow-node-picker";
+import { withDefaultWorkScope } from "./work-what";
 import {
   useVisualWorkflowUndoNotice,
   VisualWorkflowUndoRedoButtons,
@@ -738,7 +739,9 @@ export function VisualWorkflowEditor({
       const source = resolved?.from
         ? currentNodes.find((node) => node.id === resolved.from?.nodeId)
         : undefined;
-      const config = createDefaultConfig(type);
+      // A work step added here starts with a What line; the catalog's default keeps the single
+      // file and language boxes that workflows made elsewhere rely on.
+      const config = withDefaultWorkScope(createDefaultConfig(type));
       const size = getVisualNodeDimensions(type, config);
       const position = placeNewVisualWorkflowNode({
         nodes: currentNodes,

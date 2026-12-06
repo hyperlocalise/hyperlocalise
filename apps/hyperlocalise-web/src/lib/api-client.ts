@@ -63,6 +63,8 @@ function createOrgSlugClient(origin: string) {
       "visual-workflows",
       "visual-workflow-slack-channels",
       "visual-workflow-batches",
+      "visual-workflow-scope",
+      "language-groups",
     ]),
     ...pickClientPaths(tms, [
       "external-tms-provider-credential",

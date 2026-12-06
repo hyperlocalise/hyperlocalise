@@ -20,6 +20,8 @@ import type {
 } from "@/lib/visual-workflows/schema/types";
 
 import { describeNotifySend } from "../notify-send-fields";
+import { describeWorkWhatRows } from "../work-what";
+import { workWhatMessages } from "../work-what.messages";
 import { visualWorkflowNodeSummaryMessages as messages } from "./visual-workflow-node-summary.messages";
 
 /** One setting as the card lists it; `needsChoice` marks one still to set. */
@@ -42,6 +44,8 @@ export type VisualWorkflowNodeSummaryLookups = {
   memberName: (workosUserId: string) => string | undefined;
   /** The step that fills this setting and the field it reads, or undefined when nothing does. */
   wiredFrom: (portId: string) => { step: string; field: string } | undefined;
+  /** A language group's name by id, where the card knows the workspace's groups. */
+  languageGroupName?: (groupId: string) => string | undefined;
 };
 
 /** Rules a Pick assignee card lists before it sums up the rest. */
@@ -185,6 +189,12 @@ export function describeVisualWorkflowNode(
     }),
   });
 
+  // A work step with a What line lists its parts in place of its one file and languages.
+  const whatRows = describeWorkWhatRows(intl, config, {
+    stepName: lookups.stepName,
+    groupName: lookups.languageGroupName,
+  });
+
   switch (config.kind) {
     case "trigger.manual":
       return { subtitle: t(messages.onDemand), rows: [] };
@@ -267,17 +277,21 @@ export function describeVisualWorkflowNode(
           ? formatModelName(config.model.id)
           : t(messages.workspaceDefaultModel),
         rows: [
-          {
-            label: t(messages.rowLanguages),
-            ...settingValue(
-              intl,
-              lookups,
-              "targetLocales",
-              config.targetLocales,
-              (text) => listLocales(intl, text).join(", "),
-              { text: t(messages.allProjectLanguages) },
-            ),
-          },
+          ...(whatRows.length > 0
+            ? whatRows
+            : [
+                {
+                  label: t(messages.rowLanguages),
+                  ...settingValue(
+                    intl,
+                    lookups,
+                    "targetLocales",
+                    config.targetLocales,
+                    (text) => listLocales(intl, text).join(", "),
+                    { text: t(messages.allProjectLanguages) },
+                  ),
+                },
+              ]),
           {
             label: t(messages.rowTranslationMemory),
             value: t(config.useTranslationMemory === false ? messages.off : messages.on),
@@ -293,16 +307,24 @@ export function describeVisualWorkflowNode(
       return {
         subtitle: t(taskStepSubtitle(config.step)),
         rows: [
+          ...whatRows,
           {
             label: t(messages.rowAssignee),
-            ...settingValue(
-              intl,
-              lookups,
-              "assigneeWorkosUserId",
-              config.assigneeWorkosUserId,
-              (id) => lookups.memberName(id) ?? id,
-              { text: t(messages.chooseSomeone), needsChoice: true },
-            ),
+            // The assignee box is not used when people claim the task or something picks them.
+            ...(config.assignmentMode === "rules"
+              ? { value: intl.formatMessage(workWhatMessages.cardWhoRules) }
+              : config.assignmentMode === "claim"
+                ? { value: intl.formatMessage(workWhatMessages.cardWhoClaim) }
+                : config.assignmentMode === "auto"
+                  ? { value: intl.formatMessage(workWhatMessages.cardWhoAuto) }
+                  : settingValue(
+                      intl,
+                      lookups,
+                      "assigneeWorkosUserId",
+                      config.assigneeWorkosUserId,
+                      (id) => lookups.memberName(id) ?? id,
+                      { text: t(messages.chooseSomeone), needsChoice: true },
+                    )),
           },
           {
             label: t(messages.rowDue),
@@ -320,7 +342,7 @@ export function describeVisualWorkflowNode(
     case "action.check_progress":
       return {
         subtitle: t(config.jobId.trim() ? messages.jobAndStrings : messages.strings),
-        rows: [],
+        rows: whatRows,
       };
     case "action.run_qa":
       return {
@@ -330,7 +352,7 @@ export function describeVisualWorkflowNode(
             : config.projectId || lookups.wiredFrom("projectId")
               ? t(messages.projectQa)
               : t(messages.selectProject),
-        rows: [],
+        rows: whatRows,
       };
     case "action.list_source_files":
       return { subtitle: config.pathPrefix.trim() || t(messages.allSourceFiles), rows: [] };

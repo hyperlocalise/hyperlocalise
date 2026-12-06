@@ -245,4 +245,36 @@ describe("VisualWorkflowIssueList", () => {
 
     expect(screen.queryByTestId("visual-workflow-validation-issues")).not.toBeInTheDocument();
   });
+
+  it("names a work step's What line and rules in plain words", () => {
+    const nodes = [
+      node("translate", "action.machine_translate"),
+      node("task", "action.create_task"),
+    ];
+    renderList({
+      issues: [
+        { code: "invalid_node_config", nodeId: "translate", field: "scope", reason: "invalid" },
+        { code: "invalid_node_config", nodeId: "task", field: "rules", reason: "required" },
+      ],
+      nodes,
+      selectedNodeId: "translate",
+    });
+
+    expect(
+      screen.getByText(
+        "Something in this line cannot be used. Check the earlier step and the patterns.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says who is missing when an Assign task step's rules name nobody", () => {
+    renderList({
+      issues: [{ code: "invalid_node_config", nodeId: "task", field: "rules", reason: "required" }],
+      nodes: [node("task", "action.create_task")],
+    });
+
+    expect(
+      screen.getByText("Add a rule with people, or add people under Everyone else."),
+    ).toBeInTheDocument();
+  });
 });

@@ -24,6 +24,7 @@ import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/val
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
 import { visualWorkflowSettingLabelMessage } from "./visual-workflow-setting-labels";
+import { workWhatMessages } from "./work-what.messages";
 
 type VisualWorkflowIssue = VisualWorkflowValidationIssue | VisualWorkflowV3ValidationIssue;
 
@@ -75,6 +76,16 @@ function issueText(intl: IntlShape, issue: VisualWorkflowIssue, node: VisualWork
     issue.reason === "required"
   ) {
     return intl.formatMessage(messages.issuePickAssigneeNobody);
+  }
+  if (
+    node?.data.catalogType === "action.create_task" &&
+    issue.field === "rules" &&
+    issue.reason === "required"
+  ) {
+    return intl.formatMessage(workWhatMessages.rulesNobody);
+  }
+  if (issue.field === "scope" && issue.reason === "invalid") {
+    return intl.formatMessage(workWhatMessages.whatInvalid);
   }
   if (issue.field && issue.reason === "required") {
     return intl.formatMessage(messages.issueFieldRequired, {

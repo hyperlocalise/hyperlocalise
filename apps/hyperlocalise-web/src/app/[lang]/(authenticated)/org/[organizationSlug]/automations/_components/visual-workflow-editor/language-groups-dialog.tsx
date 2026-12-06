@@ -1,0 +1,369 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import { ApiResponseError } from "@/lib/api-error";
+
+import { workWhatMessages as messages } from "./work-what.messages";
+import {
+  languageGroupsQueryKey,
+  useLanguageGroups,
+  type LanguageGroup,
+  type WorkWhatSources,
+} from "./work-what-sources";
+
+/** Language codes as typed, separated by commas or spaces, in their standard spelling. */
+export function parseLocaleCodes(text: string): { locales: string[]; rejected: string[] } {
+  const locales: string[] = [];
+  const rejected: string[] = [];
+  for (const entry of text.split(/[\s,]+/).filter(Boolean)) {
+    let code: string | undefined;
+    try {
+      code = Intl.getCanonicalLocales(entry)[0];
+    } catch {
+      code = undefined;
+    }
+    if (!code) rejected.push(entry);
+    else if (!locales.includes(code)) locales.push(code);
+  }
+  return { locales, rejected };
+}
+
+function errorMessage(error: unknown): MessageDescriptor {
+  if (error instanceof ApiResponseError) {
+    if (error.code === "language_group_name_taken") return messages.groupNameTaken;
+    if (error.status === 403) return messages.groupNotAllowed;
+  }
+  return messages.groupSaveFailed;
+}
+
+type Draft = { name: string; locales: string };
+
+/** The name and languages of one group, new or being changed. */
+function GroupForm({
+  idPrefix,
+  initial,
+  submitLabel,
+  pending,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  idPrefix: string;
+  initial: Draft;
+  submitLabel: MessageDescriptor;
+  pending: boolean;
+  error: MessageDescriptor | null;
+  onSubmit: (body: { name: string; locales: string[] }, reset: () => void) => void;
+  onCancel?: () => void;
+}) {
+  const intl = useIntl();
+  const [draft, setDraft] = useState(initial);
+  const [problem, setProblem] = useState<{ message: MessageDescriptor; value?: string } | null>(
+    null,
+  );
+  const shown = problem ?? (error ? { message: error } : null);
+  const errorId = `${idPrefix}-error`;
+
+  return (
+    <form
+      className="grid gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const name = draft.name.trim();
+        const { locales, rejected } = parseLocaleCodes(draft.locales);
+        if (rejected.length > 0) {
+          setProblem({ message: messages.languagesCodeInvalid, value: rejected[0] });
+          return;
+        }
+        if (!name || locales.length === 0) {
+          setProblem({ message: messages.groupNeedsLanguages });
+          return;
+        }
+        setProblem(null);
+        onSubmit({ name, locales }, () => setDraft(initial));
+      }}
+    >
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${idPrefix}-name`}>
+          <FormattedMessage {...messages.groupName} />
+        </Label>
+        <Input
+          id={`${idPrefix}-name`}
+          value={draft.name}
+          maxLength={80}
+          placeholder={intl.formatMessage(messages.groupNamePlaceholder)}
+          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+        />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${idPrefix}-locales`}>
+          <FormattedMessage {...messages.groupLocales} />
+        </Label>
+        <Input
+          id={`${idPrefix}-locales`}
+          value={draft.locales}
+          className="font-mono text-sm"
+          spellCheck={false}
+          aria-invalid={shown ? true : undefined}
+          aria-describedby={shown ? errorId : undefined}
+          placeholder={intl.formatMessage(messages.groupLocalesPlaceholder)}
+          onChange={(event) => setDraft({ ...draft, locales: event.target.value })}
+        />
+      </div>
+      {shown ? (
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          <FormattedMessage {...shown.message} values={{ value: problem?.value ?? "" }} />
+        </p>
+      ) : null}
+      <div className="flex items-center gap-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          <FormattedMessage {...submitLabel} />
+        </Button>
+        {onCancel ? (
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+            <FormattedMessage {...messages.groupCancel} />
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/**
+ * The workspace's language groups: named sets of languages such as "Tier 1" that a step's
+ * Languages can point at. Create, rename, change the languages of, and delete them here.
+ */
+export function LanguageGroupsDialog({
+  open,
+  onOpenChange,
+  organizationSlug,
+  sources,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  organizationSlug: string;
+  sources: WorkWhatSources;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        {open ? (
+          <GroupsBody
+            organizationSlug={organizationSlug}
+            sources={sources}
+            onDone={() => onOpenChange(false)}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function GroupsBody({
+  organizationSlug,
+  sources,
+  onDone,
+}: {
+  organizationSlug: string;
+  sources: WorkWhatSources;
+  onDone: () => void;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const groupsQuery = useLanguageGroups(organizationSlug, sources);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const setGroups = (update: (groups: LanguageGroup[]) => LanguageGroup[]) =>
+    queryClient.setQueryData<LanguageGroup[]>(languageGroupsQueryKey(organizationSlug), (current) =>
+      update(current ?? []).toSorted((left, right) => left.name.localeCompare(right.name)),
+    );
+
+  const create = useMutation({
+    mutationFn: (body: { name: string; locales: string[] }) =>
+      sources.createGroup(organizationSlug, body),
+    onSuccess: (group) => setGroups((groups) => [...groups, group]),
+  });
+  const update = useMutation({
+    mutationFn: (input: { groupId: string; body: { name: string; locales: string[] } }) =>
+      sources.updateGroup(organizationSlug, input.groupId, input.body),
+    onSuccess: (group) => {
+      setGroups((groups) => groups.map((entry) => (entry.id === group.id ? group : entry)));
+      setEditingId(null);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (groupId: string) => sources.deleteGroup(organizationSlug, groupId),
+    onSuccess: (_result, groupId) => {
+      setGroups((groups) => groups.filter((entry) => entry.id !== groupId));
+      setDeletingId(null);
+    },
+  });
+  const groups = groupsQuery.data ?? [];
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>
+          <FormattedMessage {...messages.groupsDialogTitle} />
+        </DialogTitle>
+        <DialogDescription>
+          <FormattedMessage {...messages.groupsDialogDescription} />
+        </DialogDescription>
+      </DialogHeader>
+      <div className="grid max-h-[60vh] gap-4 overflow-y-auto">
+        {groupsQuery.isPending ? (
+          <Spinner className="size-4" />
+        ) : groupsQuery.isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            <FormattedMessage {...messages.groupsLoadFailed} />
+          </p>
+        ) : groups.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            <FormattedMessage {...messages.groupNone} />
+          </p>
+        ) : (
+          <ul className="grid gap-2">
+            {groups.map((group) => (
+              <li key={group.id} className="grid gap-2 rounded-lg border border-border p-3">
+                {editingId === group.id ? (
+                  <GroupForm
+                    idPrefix={`vw-language-group-${group.id}`}
+                    initial={{ name: group.name, locales: group.locales.join(", ") }}
+                    submitLabel={messages.groupSave}
+                    pending={update.isPending}
+                    error={update.isError ? errorMessage(update.error) : null}
+                    onSubmit={(body) => update.mutate({ groupId: group.id, body })}
+                    onCancel={() => {
+                      update.reset();
+                      setEditingId(null);
+                    }}
+                  />
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="grid min-w-0 gap-0.5">
+                        <span className="truncate font-medium">{group.name}</span>
+                        <span className="font-mono text-xs break-words text-muted-foreground">
+                          {group.locales.join(", ")}
+                        </span>
+                      </div>
+                      <span className="flex shrink-0 items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={intl.formatMessage(messages.groupEdit, { name: group.name })}
+                          onClick={() => {
+                            update.reset();
+                            setDeletingId(null);
+                            setEditingId(group.id);
+                          }}
+                        >
+                          <PencilSimpleIcon aria-hidden />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={intl.formatMessage(messages.groupDelete, {
+                            name: group.name,
+                          })}
+                          onClick={() => {
+                            remove.reset();
+                            setDeletingId(group.id);
+                          }}
+                        >
+                          <TrashIcon aria-hidden />
+                        </Button>
+                      </span>
+                    </div>
+                    {deletingId === group.id ? (
+                      <div className="grid gap-2">
+                        <p className="text-xs text-muted-foreground">
+                          <FormattedMessage
+                            {...messages.groupDeleteWarning}
+                            values={{ name: group.name }}
+                          />
+                        </p>
+                        {remove.isError ? (
+                          <p role="alert" className="text-xs text-destructive">
+                            <FormattedMessage {...errorMessage(remove.error)} />
+                          </p>
+                        ) : null}
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={remove.isPending}
+                            onClick={() => remove.mutate(group.id)}
+                          >
+                            <FormattedMessage {...messages.groupDeleteConfirm} />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeletingId(null)}
+                          >
+                            <FormattedMessage {...messages.groupCancel} />
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <section className="grid gap-2 border-t border-border pt-4">
+          <h3 className="text-sm font-medium">
+            <FormattedMessage {...messages.groupNewTitle} />
+          </h3>
+          <GroupForm
+            idPrefix="vw-language-group-new"
+            initial={{ name: "", locales: "" }}
+            submitLabel={messages.groupCreate}
+            pending={create.isPending}
+            error={create.isError ? errorMessage(create.error) : null}
+            onSubmit={(body, reset) => create.mutate(body, { onSuccess: reset })}
+          />
+        </section>
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          <FormattedMessage {...messages.groupDone} />
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
