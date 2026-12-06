@@ -421,7 +421,7 @@ async function localUserIdsByWorkosId(input: {
 }
 
 /** The workflow step's people (WorkOS ids) and teams, each with its roles, as audience entries. */
-async function resolveWorkflowTaskAudience(input: {
+export async function resolveWorkflowTaskAudience(input: {
   organizationId: string;
   audience: NonNullable<CreateWorkflowTaskJobInput["audience"]>;
 }): Promise<

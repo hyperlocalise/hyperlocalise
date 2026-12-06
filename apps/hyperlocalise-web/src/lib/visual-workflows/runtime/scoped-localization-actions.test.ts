@@ -42,6 +42,8 @@ vi.mock("@/lib/qa/run-project-qa-scan", () => ({
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
+import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import { claimTask } from "@/lib/projects/jobs/task-audience";
 
 import type { VisualAssignmentRule, VisualWorkScope } from "../schema/types";
 import {
@@ -423,16 +425,30 @@ describe("runScopedCreateTaskAction", () => {
     expect(output.assigned).toBe(false);
   });
 
-  it("makes a task per file, reported as one task, when people claim it", async () => {
+  it("makes one task across files for each language when people claim it", async () => {
     const { project, base, member } = await setUp();
     const reviewer = await member("reviewer");
+    // In the task's people, but with no way into the project.
+    const stranger = await member("reviewer");
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId: base.organizationId,
+      projectId: project.id,
+      userId: reviewer.id,
+      role: "translator",
+    });
     const input = {
       ...base,
       step: "proofread" as const,
       assigneeWorkosUserId: "",
       title: "",
       assignmentMode: "claim" as const,
-      assignTo: [{ id: "audience-1", kind: "user" as const, value: reviewer.workosUserId }],
+      assignTo: [
+        {
+          id: "audience-1",
+          kind: "user" as const,
+          value: `${reviewer.workosUserId}, ${stranger.workosUserId}`,
+        },
+      ],
       idempotencyKey: "run-4/assign/0",
     };
 
@@ -444,16 +460,34 @@ describe("runScopedCreateTaskAction", () => {
       fileCount: 2,
       assigneeId: null,
     });
-    expect(output.tasks[0].jobIds).toHaveLength(2);
-    expect(output.jobIds).toHaveLength(4);
+    expect(output.tasks[0].jobIds).toHaveLength(1);
+    expect(output.jobIds).toHaveLength(2);
     expect(output).toMatchObject({ assigned: false, claimable: true });
     const types = await jobTypes(output.jobIds);
-    expect([...types.values()]).toEqual(["file", "file", "file", "file"]);
+    expect([...types.values()]).toEqual(["keys", "keys"]);
     const jobs = await jobsOfProject(project.id);
     expect(jobs.every((job) => job.assignmentMode === "claim")).toBe(true);
+    expect(await jobKeyIds(output.jobIds[0])).toHaveLength(3);
 
     outputOf(await runScopedCreateTaskAction(input));
-    expect(await jobsOfProject(project.id)).toHaveLength(4);
+    expect(await jobsOfProject(project.id)).toHaveLength(2);
+
+    // A task across files is worked on through the project: of the people it is for, the one
+    // who can work in the project takes it, and the one who cannot is refused.
+    const refused = await claimTask({
+      organizationId: base.organizationId,
+      jobId: output.jobIds[0],
+      userId: stranger.id,
+    });
+    expect(refused).toMatchObject({ ok: false, error: { code: "not_in_task_audience" } });
+    const claimed = await claimTask({
+      organizationId: base.organizationId,
+      jobId: output.jobIds[0],
+      userId: reviewer.id,
+    });
+    expect(claimed).toMatchObject({ ok: true });
+    const [taken] = (await jobsOfProject(project.id)).filter((job) => job.id === output.jobIds[0]);
+    expect(taken?.ownerUserId).toBe(reviewer.id);
   });
 
   it("makes each task of a later step wait for the earlier task of its file and language", async () => {
@@ -475,7 +509,9 @@ describe("runScopedCreateTaskAction", () => {
         idempotencyKey: "run-9/translate/0",
       }),
     );
-    expect(translate.jobIds).toHaveLength(4);
+    // One translate task for each language, across both files, for a person and not for AI.
+    expect(translate.jobIds).toHaveLength(2);
+    expect([...(await jobTypes(translate.jobIds)).values()]).toEqual(["keys", "keys"]);
 
     const edit = outputOf(
       await runScopedCreateTaskAction({
@@ -486,22 +522,22 @@ describe("runScopedCreateTaskAction", () => {
         idempotencyKey: "run-9/edit/0",
       }),
     );
-    expect(edit.jobIds).toHaveLength(4);
+    expect(edit.jobIds).toHaveLength(2);
 
     const jobs = await jobsOfProject(project.id);
     const byId = new Map(jobs.map((job) => [job.id, job]));
-    const workOf = (jobId: string) => {
-      const payload = byId.get(jobId)!.inputPayload as {
-        sourceFileId: string;
-        targetLocales: string[];
-      };
-      return `${payload.sourceFileId} ${payload.targetLocales.join(",")}`;
-    };
-    const waitsFor = edit.jobIds.map((jobId: string) => byId.get(jobId)!.afterJobId as string);
-    expect(new Set(waitsFor).size).toBe(4);
-    expect(waitsFor.toSorted()).toEqual(translate.jobIds.toSorted());
+    for (const jobId of translate.jobIds as string[]) {
+      const job = byId.get(jobId)!;
+      expect(job).toMatchObject({ kind: "translation", status: "waiting_for_review" });
+      expect(taskStepOfJob(job)).toBe("translate");
+    }
+    const languageOf = (jobId: string) =>
+      (byId.get(jobId)!.inputPayload as { targetLocales: string[] }).targetLocales.join(",");
     for (const jobId of edit.jobIds as string[]) {
-      expect(workOf(byId.get(jobId)!.afterJobId!)).toBe(workOf(jobId));
+      const job = byId.get(jobId)!;
+      expect(job.status).toBe("queued");
+      expect(translate.jobIds).toContain(job.afterJobId);
+      expect(languageOf(job.afterJobId!)).toBe(languageOf(jobId));
     }
 
     const missing = await runScopedCreateTaskAction({
@@ -513,7 +549,7 @@ describe("runScopedCreateTaskAction", () => {
     expect(missing).toMatchObject({ ok: false, error: { code: "after_job_not_found" } });
   });
 
-  it("makes a task per file for a translate step and for a vendor", async () => {
+  it("makes a task per file for a vendor, and one translate task across files", async () => {
     const { base, member } = await setUp();
     const vendor = await member("vendor");
 
@@ -545,7 +581,22 @@ describe("runScopedCreateTaskAction", () => {
         title: "",
       }),
     );
-    expect([...(await jobTypes(translate.jobIds)).values()]).toEqual(["file", "file"]);
+    expect([...(await jobTypes(translate.jobIds)).values()]).toEqual(["keys"]);
+
+    // People and teams with a vendor among them still get a task for each file.
+    const forVendors = outputOf(
+      await runScopedCreateTaskAction({
+        ...base,
+        split: "all",
+        step: "edit",
+        assigneeWorkosUserId: "",
+        title: "",
+        assignmentMode: "claim",
+        assignTo: [{ id: "audience-1", kind: "user", value: vendor.workosUserId }],
+        idempotencyKey: "run-8/vendors/0",
+      }),
+    );
+    expect([...(await jobTypes(forVendors.jobIds)).values()]).toEqual(["file", "file"]);
   });
 
   it("makes a task on a file for a unit of one whole file", async () => {

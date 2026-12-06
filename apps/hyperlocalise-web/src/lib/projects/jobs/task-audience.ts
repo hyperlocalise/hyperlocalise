@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -72,6 +72,16 @@ function translateTaskSql(job: SQL): SQL {
 }
 
 /**
+ * A task on chosen strings, of several files perhaps (the outer row `job`): it names no file, so
+ * its owner cannot reach it through the task (`task-access.ts`) and works through project access,
+ * as for a translate task.
+ */
+function stringsTaskSql(job: SQL): SQL {
+  return sql`(coalesce(${job}.input_payload ->> 'sourceFileId', '') = '' and exists (
+    select 1 from translation_job_details tsd where tsd.job_id = ${job}.id and tsd.type = 'keys'))`;
+}
+
+/**
  * The rule for who may own a task with an audience, as conditions on `tae` (an audience entry of
  * the task), `tam` (the person's workspace membership), the person `user` and the task `job`:
  *
@@ -79,7 +89,7 @@ function translateTaskSql(job: SQL): SQL {
  * - an active member whose role works on jobs;
  * - not left out of the task, and not the owner of the task before it when the task asks for a
  *   different reviewer;
- * - for a translate task, someone who can work in its project (a role that sees every project,
+ * - for a translate task or a task on chosen strings, someone who can work in its project (a role that sees every project,
  *   the project's team, or a project access grant that lets them edit) and not a vendor: a translate task is worked on through the project.
  *   A post-edit or proofread task's owner reaches it through the task itself (`task-access.ts`),
  *   as a named owner does.
@@ -100,7 +110,7 @@ function eligibilitySql(input: { job: SQL; user: SQL }): SQL {
     and not (${job}.exclude_after_job_owner and exists (
       select 1 from jobs tpj where tpj.id = ${job}.after_job_id and tpj.owner_user_id = ${user}
     ))
-    and (not ${translateTaskSql(job)} or (
+    and (not (${translateTaskSql(job)} or ${stringsTaskSql(job)}) or (
       not exists (
         select 1 from team_memberships tvm join teams tvt on tvt.id = tvm.team_id
         where tvm.user_id = ${user} and tvt.organization_id = ${job}.organization_id and tvt.is_vendor
@@ -127,8 +137,8 @@ export function eligibleTaskOwnerWhere(input: { userId: string }): SQL {
 }
 
 /**
- * A task for people that can have an audience: a post-edit or proofread task on a file, open or
- * waiting, or an open translate task. Neither belongs to an agent or a provider.
+ * A task for people that can have an audience: a post-edit or proofread task on a file or on
+ * chosen strings, open or waiting, or an open translate task. Neither belongs to an agent or a provider.
  */
 export function audienceTaskWhere(input: { organizationId: string }): SQL {
   return or(
@@ -138,6 +148,18 @@ export function audienceTaskWhere(input: { organizationId: string }): SQL {
       eq(schema.jobs.status, "waiting_for_review"),
       or(isNull(schema.jobs.assigneeType), ne(schema.jobs.assigneeType, "agent")),
       translateTaskSql(sql`"jobs"`),
+      sql`not exists (select 1 from external_job_details tx where tx.job_id = "jobs"."id")`,
+    ),
+    // A post-edit or proofread task on chosen strings, open or waiting.
+    and(
+      eq(schema.jobs.organizationId, input.organizationId),
+      eq(schema.jobs.kind, "proofread"),
+      or(
+        eq(schema.jobs.status, "waiting_for_review"),
+        and(eq(schema.jobs.status, "queued"), isNotNull(schema.jobs.afterJobId)),
+      ),
+      or(isNull(schema.jobs.assigneeType), ne(schema.jobs.assigneeType, "agent")),
+      stringsTaskSql(sql`"jobs"`),
       sql`not exists (select 1 from external_job_details tx where tx.job_id = "jobs"."id")`,
     ),
   )!;

@@ -61,15 +61,17 @@ function withoutWorkflowTaskStep(metadata: Record<string, string>) {
 /**
  * The stored input of a key job: its languages and metadata, without the selection. A step name in
  * the caller's metadata is dropped; only `taskStep`, which the server decides, marks a task on
- * chosen strings as post-editing.
+ * chosen strings as post-editing or as a translate task for people.
  */
 export function keyJobInputPayload(
   input: KeysTranslationJobInput,
-  options: { taskStep?: "edit" | "proofread" } = {},
+  options: { taskStep?: "translate" | "edit" | "proofread" } = {},
 ) {
   const metadata: Record<string, string> = {
     ...(input.metadata ? withoutWorkflowTaskStep(input.metadata) : {}),
-    ...(options.taskStep === "edit" ? { workflowTaskStep: "edit" } : {}),
+    ...(options.taskStep === "edit" || options.taskStep === "translate"
+      ? { workflowTaskStep: options.taskStep }
+      : {}),
   };
   return {
     sourceLocale: input.sourceLocale,
@@ -79,7 +81,9 @@ export function keyJobInputPayload(
       ? { branch: resolvedProjectBranchName(input.branch) }
       : {}),
     // A key job is a proofread task unless the server made it a post-edit one.
-    ...(input.metadata || options.taskStep === "edit" ? { metadata } : {}),
+    ...(input.metadata || options.taskStep === "edit" || options.taskStep === "translate"
+      ? { metadata }
+      : {}),
   };
 }
 

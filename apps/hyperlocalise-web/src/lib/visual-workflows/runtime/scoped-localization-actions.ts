@@ -130,6 +130,40 @@ async function findJobsForStep(input: {
   return new Map(rows.map((row) => [row.stepKey.slice(prefix.length), row]));
 }
 
+/** Whether a vendor team, or a person in one, is among the people and teams a task is for. */
+async function audienceHasVendor(
+  organizationId: string,
+  entries: readonly ({ kind: "user"; workosUserId: string } | { kind: "team"; teamId: string })[],
+): Promise<boolean> {
+  const teamIds = entries.flatMap((entry) => (entry.kind === "team" ? [entry.teamId] : []));
+  const workosUserIds = entries.flatMap((entry) =>
+    entry.kind === "user" ? [entry.workosUserId] : [],
+  );
+  const vendorTeam = and(
+    eq(schema.teams.organizationId, organizationId),
+    eq(schema.teams.isVendor, true),
+  );
+  if (teamIds.length > 0) {
+    const [team] = await db
+      .select({ id: schema.teams.id })
+      .from(schema.teams)
+      .where(and(vendorTeam, inArray(schema.teams.id, teamIds)))
+      .limit(1);
+    if (team) return true;
+  }
+  if (workosUserIds.length > 0) {
+    const [member] = await db
+      .select({ userId: schema.teamMemberships.userId })
+      .from(schema.teamMemberships)
+      .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMemberships.teamId))
+      .innerJoin(schema.users, eq(schema.users.id, schema.teamMemberships.userId))
+      .where(and(vendorTeam, inArray(schema.users.workosUserId, workosUserIds)))
+      .limit(1);
+    if (member) return true;
+  }
+  return false;
+}
+
 type EarlierJob = {
   id: string;
   languages: string[];
@@ -533,6 +567,9 @@ export async function runScopedCreateTaskAction(
     return peopleByWorkosId.get(workosUserId) ?? null;
   };
 
+  const vendorAudience = claim
+    ? await audienceHasVendor(input.organizationId, audience.entries)
+    : false;
   const used = new Set<string>();
   const tasks: Array<{ unit: WorkUnit; made: MadeTask[] }> = [];
   for (const unit of planned.units) {
@@ -616,10 +653,10 @@ export async function runScopedCreateTaskAction(
         if (failed) return failed;
         continue;
       }
-      // One task on chosen strings takes a post-edit or proofread step and one owner. A
-      // translate step, or a task people claim, is made per file instead, and so is a task
-      // whose owner is a vendor, who may only be given tasks on a file (`job-owner.ts`).
-      let perFile = input.step === "translate" || claim;
+      // One task on chosen strings, across its files. Whoever does it works through the
+      // project, which a vendor cannot (`job-owner.ts`, `task-audience.ts`): a task for a
+      // vendor, or for people and teams with a vendor among them, is made per file instead.
+      let perFile = vendorAudience;
       if (!perFile) {
         used.add(partKey);
         const found = existing.get(partKey);
@@ -656,9 +693,20 @@ export async function runScopedCreateTaskAction(
           projectId: input.projectId,
           createdByUserId: null,
           actorKind: "agent",
-          kind: "proofread",
-          taskStep: input.step === "edit" ? "edit" : "proofread",
+          // A translate task for people is stored as a translation job with its step.
+          kind: input.step === "translate" ? "translation" : "proofread",
+          taskStep: input.step,
           ownerUserId: owner?.userId ?? null,
+          audience: claim
+            ? {
+                mode: mode === "auto" ? "auto" : "claim",
+                strategy: mode === "auto" ? (input.autoStrategy ?? "least_busy") : undefined,
+                entries: audience.entries,
+                excludeWorkosUserIds: excluded,
+                claimWithinHours: input.claimWithinHours,
+              }
+            : undefined,
+          differentReviewer: input.differentReviewer,
           dueAt,
           afterJobId: after?.id,
           keysInput: {
@@ -681,7 +729,7 @@ export async function runScopedCreateTaskAction(
           used.delete(partKey);
           perFile = true;
         } else {
-          made.push({ jobId: result.value.jobId, ownerUserId: owner?.userId ?? null, dueAt });
+          made.push({ jobId: result.value.jobId, ownerUserId: result.value.ownerUserId, dueAt });
         }
       }
       if (perFile) {

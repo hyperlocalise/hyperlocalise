@@ -28,6 +28,12 @@ func FileTaskSQL(includeWaiting bool) string {
             and ` + status
 }
 
+// StringsTaskSQL matches a task on chosen strings (aliased j), of several files perhaps. It names
+// no file, so its owner cannot reach it through the task and works through project access, as for
+// a translate task. Keep in step with stringsTaskSql in task-audience.ts.
+const StringsTaskSQL = `(coalesce(j.input_payload->>'sourceFileId', '') = '' and exists (
+                      select 1 from translation_job_details tsd where tsd.job_id = j.id and tsd.type = 'keys'))`
+
 // TranslateTaskSQL matches a translate task for a person (aliased j).
 const TranslateTaskSQL = `(j.kind = 'translation'
                       and coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'translate')`
@@ -59,7 +65,7 @@ func EligibleOwnerSQLFor(userExpr string) string {
                   and not (%[1]s = any(j.excluded_user_ids))
                   and not (j.exclude_after_job_owner and exists (
                       select 1 from jobs tpj where tpj.id = j.after_job_id and tpj.owner_user_id = %[1]s))
-                  and (not %[3]s or (
+                  and (not (%[3]s or %[4]s) or (
                       not exists (
                           select 1 from team_memberships tvm join teams tvt on tvt.id = tvm.team_id
                           where tvm.user_id = %[1]s and tvt.organization_id = j.organization_id and tvt.is_vendor)
@@ -72,7 +78,7 @@ func EligibleOwnerSQLFor(userExpr string) string {
                             and (tag.user_id = %[1]s or exists (
                               select 1 from team_memberships tagm
                               where tagm.team_id = tag.team_id and tagm.user_id = %[1]s))))))
-            )`, userExpr, JobWorkerRolesSQL, TranslateTaskSQL)
+            )`, userExpr, JobWorkerRolesSQL, TranslateTaskSQL, StringsTaskSQL)
 }
 
 // TaskSQL matches a task that can have an audience (aliased j): a post-edit or proofread task on
@@ -81,7 +87,12 @@ func TaskSQL() string {
 	return `((` + FileTaskSQL(true) + `) or (j.status = 'waiting_for_review'
                 and (j.assignee_type is null or j.assignee_type <> 'agent')
                 and ` + TranslateTaskSQL + `
-                and not exists (select 1 from external_job_details tx where tx.job_id = j.id)))`
+                and not exists (select 1 from external_job_details tx where tx.job_id = j.id))
+            or (j.kind = 'proofread'
+                and (j.status = 'waiting_for_review' or (j.status = 'queued' and j.after_job_id is not null))
+                and (j.assignee_type is null or j.assignee_type <> 'agent')
+                and ` + StringsTaskSQL + `
+                and not exists (select 1 from external_job_details tsx where tsx.job_id = j.id)))`
 }
 
 // AvailableTaskSQL matches an open or waiting task with an audience that nobody owns yet and
