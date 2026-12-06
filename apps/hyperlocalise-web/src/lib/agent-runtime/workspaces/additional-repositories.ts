@@ -19,6 +19,7 @@ import { loadBitbucketAccess } from "@/lib/bitbucket/pipes";
 import { resolveGitLabAccess } from "@/lib/gitlab/access";
 import { buildGitLabCloneUrl } from "@/lib/gitlab/client";
 import { GITLAB_GIT_OAUTH_USERNAME } from "@/lib/gitlab/constants";
+import { resolveGitLabPipesWorkosUserId } from "@/lib/gitlab/pipes";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 import { repositoryRefKey, type RepositoryRef } from "@/lib/repositories/repository-ref";
@@ -56,7 +57,7 @@ export function additionalRepositoryPath(repository: RepositoryRef): string | nu
 
 async function resolveCloneSource(
   repository: RepositoryRef,
-  input: { organizationId: string; workosUserId: string | null },
+  input: { organizationId: string; workosUserId: string | null; localUserId?: string | null },
 ): Promise<CloneSource | null> {
   switch (repository.provider) {
     case "github": {
@@ -77,9 +78,15 @@ async function resolveCloneSource(
       };
     }
     case "gitlab": {
+      // Channels such as web chat pass only the local user id; per-user (Pipes) GitLab
+      // connections are keyed by WorkOS user, so map it the same way the main sandbox does.
+      const workosUserId = await resolveGitLabPipesWorkosUserId({
+        workosUserId: input.workosUserId,
+        localUserId: input.localUserId,
+      });
       const access = await resolveGitLabAccess({
         localOrganizationId: input.organizationId,
-        workosUserId: input.workosUserId,
+        workosUserId,
       });
       if (isErr(access)) {
         return null;
@@ -117,6 +124,7 @@ export async function cloneAdditionalRepositories(input: {
   sandboxId: string;
   organizationId: string;
   workosUserId: string | null;
+  localUserId?: string | null;
   repositories: RepositoryRef[];
 }): Promise<AdditionalRepositoryCloneResult[]> {
   if (input.repositories.length === 0) {

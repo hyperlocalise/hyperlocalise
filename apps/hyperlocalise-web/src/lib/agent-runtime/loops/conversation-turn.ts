@@ -787,6 +787,7 @@ export async function attachAdditionalConversationRepositories(input: {
   sandboxId: string;
   organizationId: string;
   workosUserId: string | null;
+  localUserId?: string | null;
   repositorySession: ConversationRepositorySession;
 }): Promise<{ updatedSession: ConversationRepositorySession; instructions: string | null }> {
   const sandboxSession = input.repositorySession.repositorySandboxSession;
@@ -806,6 +807,7 @@ export async function attachAdditionalConversationRepositories(input: {
       sandboxId: input.sandboxId,
       organizationId: input.organizationId,
       workosUserId: input.workosUserId,
+      localUserId: input.localUserId,
       repositories: missing,
     });
     for (const result of results) {
@@ -1042,6 +1044,7 @@ export async function prepareConversationAgentTurn(
       sandboxId,
       organizationId: input.organizationId,
       workosUserId: input.workosUserId ?? null,
+      localUserId: input.localUserId,
       repositorySession: updatedRepositorySession,
     });
     updatedRepositorySession = attached.updatedSession;
