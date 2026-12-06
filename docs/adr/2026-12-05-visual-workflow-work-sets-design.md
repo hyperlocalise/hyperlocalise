@@ -315,11 +315,15 @@ In one change, not in parts. The pieces and where they live:
 - **The scope.** `runtime/work-scope.ts` resolves a scope to files, languages and strings; the work steps and the preview route use the same resolver, so the count in the editor is the count the step acts on.
 - **Messages.** `pending-messages.ts` and `runtime/notify-actions.ts`; list blocks in `runtime/expressions.ts`.
 
-## To settle before building
+## Limits of what was built
 
-- **The vendor rule.** Vendors own file tasks only. Whether a vendor may own a post-edit task on chosen strings decides part 5 for workspaces that use vendor teams.
-- **The limits of a job on chosen strings**: 100 files and 5,000 strings. A sync above either is divided into several jobs by the step, which the message then has to report as one.
-- **Counting words for the live count** must answer as the manager edits; it may need stored per-file counts.
+- **One task across files** is made for a post-edit or proofread step with one owner, named or picked by rules. A translate step, a task people claim or that is given automatically to a team, and a task owned by a vendor are opened as one task for each file and shown as one task for each language in the step's output and in messages. Making those one task too needs the audience rules for tasks on chosen strings in go-svc, and a decision on vendors.
+- **A step that follows another** gives each of its tasks the earlier task for the same file and language to wait for. A task waits for one task, so a task that covers several earlier ones waits for the last of them.
+- **A job on chosen strings** takes 100 files and 5,000 strings. A larger sync is divided into several jobs by the step and reported as one.
+- **Run QA** scans one file alone; several files scan the project in the step's languages, and the Strings part is ignored.
+- **AI translate on several files** always uses translation memory.
+- **Choose who by rules** works on a step with a What line. A step on one file keeps one assignee.
+- **A gathered message** may arrive twice after a crash, never not at all.
 
 ## What is not built
 
