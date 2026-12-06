@@ -193,6 +193,9 @@ func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
 	second := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "OK", "OK")
 	third := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Bye", "Au revoir")
 	base := scope.OrgPath("/translation-memories/" + id + "/entries")
+	// Entries default to approved; start them as drafts awaiting review.
+	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status='pending' where memory_id=$1`, id)
+	require.NoError(t, err)
 
 	summary := memoryRequest(api, scope, "GET", base+"/review-summary", "")
 	require.Equal(t, 200, summary.Code, summary.Body.String())
@@ -225,7 +228,7 @@ func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
 	require.Equal(t, 200, deleted.Code, deleted.Body.String())
 	require.JSONEq(t, `{"bulkDelete":{"deleted":2}}`, deleted.Body.String())
 
-	_, err := scope.Pool.Exec(t.Context(), `update memories set source='external_tms' where id=$1`, id)
+	_, err = scope.Pool.Exec(t.Context(), `update memories set source='external_tms' where id=$1`, id)
 	require.NoError(t, err)
 	readOnly := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+first+`"]}`)
 	require.Equal(t, 403, readOnly.Code, readOnly.Body.String())
