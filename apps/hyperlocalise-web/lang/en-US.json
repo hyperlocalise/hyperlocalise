@@ -1699,6 +1699,10 @@
     "defaultMessage": "Issue template settings saved",
     "description": "Toast after issue template settings save successfully"
   },
+  "/n8/QC+poR": {
+    "defaultMessage": "Due in {duration}",
+    "description": "Inbox row chip with a task's due date, for example Due in 3h"
+  },
   "/n8sH/HNlJ": {
     "defaultMessage": "Read a GitHub repository",
     "description": "AI agent tool: read a GitHub repository"
@@ -3271,6 +3275,10 @@
     "defaultMessage": "—",
     "description": "Placeholder shown when a job property value is empty"
   },
+  "1RkWx0VkWv": {
+    "defaultMessage": "From",
+    "description": "Label for the person whose action caused the inbox task notification"
+  },
   "1SCGSV+4tg": {
     "defaultMessage": "Google Search Console",
     "description": "Google Search Console integration name on the integrations page"
@@ -4478,6 +4486,10 @@
   "2f2Oa8dJQI": {
     "defaultMessage": "Inbox",
     "description": "App shell breadcrumb title for the inbox page"
+  },
+  "2fIP5kqf0x": {
+    "defaultMessage": "Yesterday",
+    "description": "Inbox list section heading for items from yesterday"
   },
   "2fPK5TW6va": {
     "defaultMessage": "Issue {current} of {total}",
@@ -14827,6 +14839,10 @@
     "defaultMessage": "{count, plural, one {# glossary match} other {# glossary matches}}",
     "description": "Count of glossary matches used in an agent run"
   },
+  "Dos0TfZsKL": {
+    "defaultMessage": "Unread",
+    "description": "Screen reader label for the unread dot on an inbox row"
+  },
   "Dp1kVgZalR": {
     "defaultMessage": "No project has one of this project's languages as its source language.",
     "description": "Shown when no project can take this file's translation as its source"
@@ -19006,6 +19022,10 @@
   "IH9MgEJ3zF": {
     "defaultMessage": "Rename",
     "description": "Button to rename an issue column"
+  },
+  "IH9e8INw8I": {
+    "defaultMessage": "Due",
+    "description": "Label for the due date row in the inbox task notification panel"
   },
   "IHBwfKh9mW": {
     "defaultMessage": "Lokalise Alternative: Launch Markets, Not Just Keys | Hyperlocalise",
@@ -23243,6 +23263,10 @@
     "defaultMessage": "Priority",
     "description": "Label for issue priority field"
   },
+  "MxN67K2wEy": {
+    "defaultMessage": "Start task",
+    "description": "Primary button in the inbox panel that opens a task assigned to the reader"
+  },
   "MxRBhpGKS4": {
     "defaultMessage": "{count, plural, one {and # invalid row.} other {and # invalid rows.}}",
     "description": "Invalid-skip sentence in the Issue Sheet CSV import success summary"
@@ -24959,6 +24983,10 @@
     "defaultMessage": "Succeeded",
     "description": "Status of a project sync run that finished without errors"
   },
+  "Ol1X7bMnB+": {
+    "defaultMessage": "Language",
+    "description": "Label for the target languages row in the inbox task notification panel"
+  },
   "OlLKnWDUCM": {
     "defaultMessage": "Best for most domains.",
     "description": "Verification method help"
@@ -25722,6 +25750,10 @@
   "Pb5w1LHor2": {
     "defaultMessage": "A more careful pass",
     "description": "Summary for Claude Opus on the pricing page"
+  },
+  "PbFiblHJiS": {
+    "defaultMessage": "Earlier",
+    "description": "Inbox list section heading for items older than yesterday"
   },
   "PbhrN7MqdW": {
     "defaultMessage": "DeepL's output is widely praised for reading naturally in many language pairs.",
@@ -27075,6 +27107,10 @@
     "defaultMessage": "Yes. Localised templates can go out through Resend from the same workspace that holds translation memory and review history.",
     "description": "Resend integration FAQ answer about sending"
   },
+  "R8rotINs3O": {
+    "defaultMessage": "Start review",
+    "description": "Primary button in the inbox panel that opens a task waiting for the reader's review"
+  },
   "R93/hG2PQc": {
     "defaultMessage": "Enter each rate in US dollars, such as 0.12.",
     "description": "Error when a rate is not a valid amount"
@@ -27170,6 +27206,10 @@
   "RGnEVhYOOW": {
     "defaultMessage": "Block a sync or release until the issues that matter are fixed.",
     "description": "localisation-quality-monitoring use case page: capabilities › items › #5 › body"
+  },
+  "RGyVmGZSpy": {
+    "defaultMessage": "Task",
+    "description": "Label for the task type row in the inbox task notification panel"
   },
   "RHGI6JYY/i": {
     "defaultMessage": "Create object",
@@ -28458,6 +28498,10 @@
   "SiOUPw8jfE": {
     "defaultMessage": "Guideline",
     "description": "Title for the workspace guideline management sheet"
+  },
+  "SiiThc31f0": {
+    "defaultMessage": "{count, plural, one {# earlier update} other {# earlier updates}}",
+    "description": "Inbox row note counting older notifications about the same task, collapsed under the newest"
   },
   "SipE8X0v9J": {
     "defaultMessage": "Keep translations approved",
@@ -36891,6 +36935,10 @@
     "defaultMessage": "SEO tools",
     "description": "Category label for SEO tool connections on the Integrations page"
   },
+  "bbC0Sv5Y7R": {
+    "defaultMessage": "Today",
+    "description": "Inbox list section heading for items from today"
+  },
   "bbfynfwu7y": {
     "defaultMessage": "No keywords tracked yet",
     "description": "Empty rank tracking title"
@@ -44775,6 +44823,10 @@
     "defaultMessage": "Settings unavailable",
     "description": "Slack agent panel title when settings failed to load"
   },
+  "k14hoyDPaU": {
+    "defaultMessage": "History",
+    "description": "Heading above the list of every notification about the same task in the inbox panel"
+  },
   "k15HfZEC8T": {
     "defaultMessage": "Expand term details",
     "description": "Accessible label for expanding a glossary term row"
@@ -47982,6 +48034,10 @@
   "nMNoXhRMk/": {
     "defaultMessage": "Unable to remove member from team.",
     "description": "Error removing a member from a team"
+  },
+  "nNA2SiG51G": {
+    "defaultMessage": "Assigned by",
+    "description": "Label for the person who assigned the task in the inbox task notification panel"
   },
   "nNbNGs3/S5": {
     "defaultMessage": "Everything it takes to grow abroad",
@@ -53207,6 +53263,10 @@
     "defaultMessage": "Paid",
     "description": "Column heading: what the person's work cost"
   },
+  "sqo08spawe": {
+    "defaultMessage": "View task to claim",
+    "description": "Primary button in the inbox panel that opens a task anyone on the team can claim"
+  },
   "sqp2//GGpD": {
     "defaultMessage": "Keep localisation work visible next to the engineering tickets that block release.",
     "description": "Jira integration description on the integrations page"
@@ -55831,6 +55891,10 @@
     "defaultMessage": "Dictionary Imported",
     "description": "Activity log event type label for dictionary word imports"
   },
+  "ve0MhKW7TQ": {
+    "defaultMessage": "Needs attention",
+    "description": "Inbox list section heading for unread overdue tasks, pinned to the top"
+  },
   "ve3WtEiiGs": {
     "defaultMessage": "Last 3 months",
     "description": "Search Console last 3 months range"
@@ -57538,6 +57602,10 @@
   "xOytcDysjb": {
     "defaultMessage": "Intentional for this market",
     "description": "QA preset reason for ignoring a deliberate translation choice"
+  },
+  "xOzGBLfdJ3": {
+    "defaultMessage": "Overdue by {duration}",
+    "description": "Inbox row chip for a task past its due date, for example Overdue by 6h"
   },
   "xPJS2krjks": {
     "defaultMessage": "Glossary Imported",

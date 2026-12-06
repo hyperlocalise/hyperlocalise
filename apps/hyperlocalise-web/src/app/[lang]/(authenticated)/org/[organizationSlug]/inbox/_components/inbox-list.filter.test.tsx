@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -61,9 +61,12 @@ describe("InboxList filters", () => {
     const unreadItem = screen.getByRole("link", { name: /Otto Klein assigned you/i });
     const readItem = screen.getByRole("link", { name: /Glossary term mismatch/i });
     expect(unreadItem).toHaveAttribute("data-unread", "true");
-    expect(unreadItem.className).toMatch(/(?:^|\s)bg-subtle(?:\s|$)/);
+    // Unread rows get a leading bar and a dot; only the selected row gets a filled background.
+    expect(unreadItem.className).toMatch(/(?:^|\s)before:bg-primary(?:\s|$)/);
+    expect(within(unreadItem).getByRole("img", { name: "Unread" })).toBeInTheDocument();
     expect(readItem).not.toHaveAttribute("data-unread");
-    expect(readItem.className).not.toMatch(/(?:^|\s)bg-subtle(?:\s|$)/);
+    expect(readItem.className).not.toMatch(/(?:^|\s)before:bg-primary(?:\s|$)/);
+    expect(within(readItem).queryByRole("img", { name: "Unread" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Unread" }));
 

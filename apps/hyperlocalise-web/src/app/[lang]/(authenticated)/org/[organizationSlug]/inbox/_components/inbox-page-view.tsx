@@ -36,6 +36,7 @@ import {
   InboxStringCommentNotificationPanel,
 } from "./inbox-subject-notification-panels";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
+import { relatedJobNotifications } from "./inbox-list-grouping";
 import { inboxNotificationsMessages } from "./inbox-notifications.messages";
 import type {
   Conversation,
@@ -191,13 +192,8 @@ export function InboxPageView({
                 ) : selectedNotification.jobId ? (
                   <InboxJobNotificationPanel
                     notification={selectedNotification}
+                    related={relatedJobNotifications(notifications, selectedNotification)}
                     organizationSlug={organizationSlug}
-                    summary={notificationPreviewText(
-                      selectedNotification,
-                      selectedNotification.actor?.displayName ||
-                        intl.formatMessage(inboxNotificationsMessages.someone),
-                      intl,
-                    )}
                   />
                 ) : selectedNotification.translationCommentId ? (
                   <InboxStringCommentNotificationPanel

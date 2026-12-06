@@ -11,17 +11,25 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { BriefcaseIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
-import { useIntl } from "react-intl";
+import { createElement, type ReactNode } from "react";
+import { ArrowRightIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
+import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { cn } from "@/lib/primitives/cn";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
+
+import { jobDetailLayoutHelpersMessages as jobKindMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-detail-layout-helpers.messages";
 
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
-import { getNotificationListItemVisual } from "./inbox-list-item-visuals";
+import { getInboxJobDue } from "./inbox-job-due";
+import { InboxLocaleChip } from "./inbox-locale-chip";
+import { stripTitleLocaleSuffix } from "./inbox-list-grouping";
+import { getNotificationListItemVisual, INBOX_TONE_CLASS_NAMES } from "./inbox-list-item-visuals";
 import { formatRelativeTime } from "./inbox-types";
 
 function PanelHeader({
@@ -35,7 +43,12 @@ function PanelHeader({
   const visual = getNotificationListItemVisual(notification.type, intl);
   return (
     <div className="flex items-start gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          INBOX_TONE_CLASS_NAMES[visual.tone].tile,
+        )}
+      >
         {icon}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -52,50 +65,202 @@ function PanelHeader({
   );
 }
 
+const JOB_KIND_LABELS: Record<string, MessageDescriptor> = {
+  translation: jobKindMessages.kindTranslation,
+  research: jobKindMessages.kindResearch,
+  review: jobKindMessages.kindReview,
+  proofread: jobKindMessages.kindProofread,
+  sync: jobKindMessages.kindSync,
+  asset_management: jobKindMessages.kindAssetManagement,
+};
+
+function formatJobKind(kind: string, intl: IntlShape): string {
+  const label = JOB_KIND_LABELS[kind];
+  if (label) {
+    return intl.formatMessage(label);
+  }
+  const words = kind.replaceAll("_", " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+/** The main button's label: what the reader does next for this kind of notification. */
+function jobPrimaryActionMessage(type: InboxIssueNotification["type"]): MessageDescriptor {
+  switch (type) {
+    case "job_ready_for_review":
+      return messages.startReview;
+    case "job_assigned":
+    case "job_opened":
+      return messages.startTask;
+    case "job_available":
+    case "job_unclaimed":
+      return messages.claimTask;
+    default:
+      return messages.openTask;
+  }
+}
+
+function JobFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 py-1 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-foreground">{children}</dd>
+    </div>
+  );
+}
+
 /** A task was assigned to the reader, reached review, or is due soon or overdue. */
 export function InboxJobNotificationPanel({
   notification,
+  related,
   organizationSlug,
-  summary,
 }: {
   notification: InboxIssueNotification;
+  /** Every loaded notification about the same task, newest first, this one included. */
+  related: InboxIssueNotification[];
   organizationSlug: string;
-  /** The same line the list shows for this notification. */
-  summary: string;
 }) {
   const intl = useIntl();
+  const visual = getNotificationListItemVisual(notification.type, intl);
+  const tone = INBOX_TONE_CLASS_NAMES[visual.tone];
   const locales = notification.payload.targetLocales ?? [];
+  const title = stripTitleLocaleSuffix(notification.payload.issueTitle, locales);
+  const due = getInboxJobDue(notification.payload.dueAt, intl);
+  const dueAt = notification.payload.dueAt
+    ? intl.formatDate(notification.payload.dueAt, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
+  const assignment = related.find(
+    (candidate) => candidate.type === "job_assigned" && candidate.actor,
+  );
+  const actor = notification.actor ?? assignment?.actor ?? null;
+  const actorLabel =
+    notification.actor && notification.type !== "job_assigned"
+      ? intl.formatMessage(messages.jobFactTriggeredBy)
+      : intl.formatMessage(messages.jobFactAssignedBy);
+  const statusLabel =
+    notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
+  const taskHref = notification.jobId
+    ? buildProjectPath(
+        organizationSlug,
+        notification.projectId,
+        `jobs/${encodeURIComponent(notification.jobId)}`,
+      )
+    : null;
+
   return (
     <section
       aria-label={intl.formatMessage(messages.jobPanelLabel)}
       className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5"
     >
-      <div className="flex max-w-xl flex-col gap-4">
-        <PanelHeader notification={notification} icon={<BriefcaseIcon className="size-4" />} />
-        <div className="flex flex-col gap-1 text-sm leading-6 text-pretty text-foreground">
-          <p>{summary}</p>
-          {locales.length > 0 ? (
-            <p className="text-muted-foreground">{intl.formatList(locales)}</p>
-          ) : null}
+      <div className="flex max-w-xl flex-col gap-5">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-lg",
+              tone.tile,
+            )}
+          >
+            {createElement(visual.typeIcon, { size: 20, weight: "bold" })}
+          </span>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h2 className="text-base font-medium text-pretty text-foreground">{title}</h2>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium",
+                  tone.chip,
+                )}
+              >
+                {createElement(visual.typeIcon, { size: 12, weight: "bold" })}
+                {statusLabel}
+              </span>
+              {locales.map((locale) => (
+                <InboxLocaleChip key={locale} locale={locale} className="px-2 py-0.5 text-xs" />
+              ))}
+              <span className="text-muted-foreground">
+                {formatRelativeTime(notification.createdAt, intl)}
+              </span>
+            </div>
+          </div>
         </div>
-        {notification.jobId ? (
+
+        <dl className="flex flex-col">
+          {notification.payload.jobKind ? (
+            <JobFact label={intl.formatMessage(messages.jobFactTask)}>
+              {formatJobKind(notification.payload.jobKind, intl)}
+            </JobFact>
+          ) : null}
+          {locales.length > 0 ? (
+            <JobFact label={intl.formatMessage(messages.jobFactLanguages)}>
+              {intl.formatList(
+                locales.map((locale) =>
+                  [getLocaleFlagEmoji(locale), formatLocaleDisplayName(intl, locale)]
+                    .filter(Boolean)
+                    .join(" "),
+                ),
+              )}
+            </JobFact>
+          ) : null}
+          {dueAt ? (
+            <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
+          ) : null}
+          {actor ? <JobFact label={actorLabel}>{actor.displayName || actor.email}</JobFact> : null}
+        </dl>
+
+        {taskHref ? (
           <Button
             nativeButton={false}
-            render={
-              <Link
-                href={buildProjectPath(
-                  organizationSlug,
-                  notification.projectId,
-                  `jobs/${encodeURIComponent(notification.jobId)}`,
-                )}
-              />
-            }
+            render={<Link href={taskHref} />}
             size="sm"
             variant="outline"
             className="w-fit"
           >
-            {intl.formatMessage(messages.openTask)}
+            {intl.formatMessage(jobPrimaryActionMessage(notification.type))}
+            <ArrowRightIcon className="size-3.5" />
           </Button>
+        ) : null}
+
+        {related.length > 1 ? (
+          <div className="flex max-w-sm flex-col gap-1">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              {intl.formatMessage(messages.jobHistory)}
+            </h3>
+            <ol className="flex flex-col">
+              {related.map((entry) => {
+                const entryVisual = getNotificationListItemVisual(entry.type, intl);
+                const isCurrent = entry.id === notification.id;
+                return (
+                  <li
+                    key={entry.id}
+                    className="grid grid-cols-[0.875rem_minmax(0,1fr)_auto] items-center gap-2 py-1 text-xs"
+                    aria-current={isCurrent ? "true" : undefined}
+                  >
+                    {createElement(entryVisual.typeIcon, {
+                      size: 14,
+                      className:
+                        INBOX_TONE_CLASS_NAMES[entryVisual.tone].text || "text-muted-foreground",
+                    })}
+                    <span
+                      className={cn(
+                        "truncate",
+                        isCurrent ? "text-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {entryVisual.typeIconLabel}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {formatRelativeTime(entry.createdAt, intl)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         ) : null}
       </div>
     </section>

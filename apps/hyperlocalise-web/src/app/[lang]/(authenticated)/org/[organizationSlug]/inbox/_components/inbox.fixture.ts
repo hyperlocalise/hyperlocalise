@@ -298,3 +298,133 @@ export const issueNotificationsFixture: InboxIssueNotification[] = [
     createdAt: iso(-7_200_000),
   }),
 ];
+
+/** Offsets from the real clock, so due chips and day sections read the same whenever a story runs. */
+function fromNow(offsetMs: number) {
+  return new Date(Date.now() + offsetMs).toISOString();
+}
+
+const HOUR_MS = 3_600_000;
+
+function createTaskNotification(
+  overrides: Partial<InboxIssueNotification> & Pick<InboxIssueNotification, "id" | "type">,
+  options: { jobId: string; title: string; locale: string; dueInHours: number },
+): InboxIssueNotification {
+  return createInboxIssueNotification({
+    issueId: null,
+    jobId: options.jobId,
+    actor: null,
+    payload: {
+      issueTitle: `${options.title} (${options.locale})`,
+      projectId: "project_website",
+      jobKind: "translation",
+      dueAt: fromNow(options.dueInHours * HOUR_MS),
+      targetLocales: [options.locale],
+    },
+    ...overrides,
+  });
+}
+
+/** Task notifications like a reviewer's inbox: overdue post-edits, a review and a new assignment. */
+export const taskNotificationsFixture: InboxIssueNotification[] = [
+  createTaskNotification(
+    { id: "notification_task_de_overdue", type: "job_overdue", createdAt: fromNow(-6 * HOUR_MS) },
+    {
+      jobId: "job_post_edit_de",
+      title: "Post-edit page-1-0-1.json",
+      locale: "de-DE",
+      dueInHours: -6,
+    },
+  ),
+  createTaskNotification(
+    { id: "notification_task_fr_overdue", type: "job_overdue", createdAt: fromNow(-6 * HOUR_MS) },
+    {
+      jobId: "job_post_edit_fr",
+      title: "Post-edit page-1-0-1.json",
+      locale: "fr-FR",
+      dueInHours: -6,
+    },
+  ),
+  createTaskNotification(
+    {
+      id: "notification_task_ja_review",
+      type: "job_ready_for_review",
+      createdAt: fromNow(-2 * HOUR_MS),
+      actor: {
+        userId: "user_lena",
+        displayName: "Lena Vogt",
+        email: "lena@example.com",
+        avatarUrl: null,
+      },
+    },
+    { jobId: "job_review_ja", title: "Review checkout.json", locale: "ja-JP", dueInHours: 72 },
+  ),
+  createTaskNotification(
+    {
+      id: "notification_task_de_due",
+      type: "job_due_soon",
+      createdAt: fromNow(-30 * HOUR_MS),
+      readAt: fromNow(-29 * HOUR_MS),
+    },
+    {
+      jobId: "job_post_edit_de",
+      title: "Post-edit page-1-0-1.json",
+      locale: "de-DE",
+      dueInHours: -6,
+    },
+  ),
+  createTaskNotification(
+    {
+      id: "notification_task_de_review",
+      type: "job_ready_for_review",
+      createdAt: fromNow(-50 * HOUR_MS),
+      readAt: fromNow(-49 * HOUR_MS),
+    },
+    {
+      jobId: "job_post_edit_de",
+      title: "Post-edit page-1-0-1.json",
+      locale: "de-DE",
+      dueInHours: -6,
+    },
+  ),
+  createTaskNotification(
+    {
+      id: "notification_task_de_assigned",
+      type: "job_assigned",
+      createdAt: fromNow(-54 * HOUR_MS),
+      readAt: fromNow(-53 * HOUR_MS),
+      actor: {
+        userId: "user_otto",
+        displayName: "Otto Klein",
+        email: "otto@example.com",
+        avatarUrl: null,
+      },
+    },
+    {
+      jobId: "job_post_edit_de",
+      title: "Post-edit page-1-0-1.json",
+      locale: "de-DE",
+      dueInHours: -6,
+    },
+  ),
+  createTaskNotification(
+    {
+      id: "notification_task_it_assigned",
+      type: "job_assigned",
+      createdAt: fromNow(-60 * HOUR_MS),
+      readAt: fromNow(-59 * HOUR_MS),
+      actor: {
+        userId: "user_otto",
+        displayName: "Otto Klein",
+        email: "otto@example.com",
+        avatarUrl: null,
+      },
+    },
+    {
+      jobId: "job_post_edit_it",
+      title: "Post-edit pricing.json",
+      locale: "it-IT",
+      dueInHours: 144,
+    },
+  ),
+];
