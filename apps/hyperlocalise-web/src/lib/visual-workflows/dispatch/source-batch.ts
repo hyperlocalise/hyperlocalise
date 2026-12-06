@@ -112,8 +112,8 @@ async function listBatchWorkflows(input: {
 
 /**
  * Starts one run per workflow for the files of a batch that have been read and that no run was
- * started for yet. The versions are claimed in one statement, so callers running at the same time
- * (the sync that finished, the sweep) each get their own versions and no file starts two runs.
+ * started for yet. The versions are locked while their runs start, so callers running at the same
+ * time (the sync that finished, the sweep) each get their own versions and no file starts two runs.
  * Files that arrive under the same id later start another run, holding only those.
  *
  * A version whose read failed is not claimed: it is named in `failedFiles`, and starts a run
@@ -129,35 +129,52 @@ export async function dispatchVisualWorkflowsForSourceBatch(input: {
   queue?: VisualWorkflowExecutionQueue;
   now?: Date;
 }): Promise<VisualWorkflowDispatchResult[]> {
-  const claimed = await db
-    .update(versions)
-    .set({ automationBatchDispatchedAt: input.now ?? new Date() })
-    .where(
-      and(
-        batchVersionsCondition(input),
-        input.onlyVersionId ? eq(versions.id, input.onlyVersionId) : undefined,
-        isNull(versions.automationBatchDispatchedAt),
-        inArray(versions.ingestState, ["ingested", "skipped"]),
-      ),
-    )
-    .returning({
-      id: versions.id,
-      ingestState: versions.ingestState,
-      workflowRunId: versions.workflowRunId,
-    });
-  // A skipped version was replaced by a newer one of its file before it was read; it is claimed
-  // so it stops counting as waiting, and the newer one stands for the file.
-  const readIds = claimed.filter((row) => row.ingestState === "ingested").map((row) => row.id);
-  if (readIds.length === 0) {
-    return [];
-  }
+  // The versions are locked, the runs started, and only then are the versions marked: a process
+  // that dies in between leaves them unmarked and the sweep starts their runs. Starting a run is
+  // keyed on the batch and its first version, so doing it again for the same files starts nothing
+  // twice. Other callers skip the locked rows, so no file is taken by two of them.
+  return db.transaction(async (tx) => {
+    const claimed = await tx
+      .select({
+        id: versions.id,
+        ingestState: versions.ingestState,
+        workflowRunId: versions.workflowRunId,
+      })
+      .from(versions)
+      .where(
+        and(
+          batchVersionsCondition(input),
+          input.onlyVersionId ? eq(versions.id, input.onlyVersionId) : undefined,
+          isNull(versions.automationBatchDispatchedAt),
+          inArray(versions.ingestState, ["ingested", "skipped"]),
+        ),
+      )
+      .for("update", { skipLocked: true });
+    if (claimed.length === 0) {
+      return [];
+    }
+    const markDispatched = () =>
+      tx
+        .update(versions)
+        .set({ automationBatchDispatchedAt: input.now ?? new Date() })
+        .where(
+          inArray(
+            versions.id,
+            claimed.map((row) => row.id),
+          ),
+        );
 
-  let workflows: BatchWorkflowTrigger[];
-  let batchVersions: Awaited<ReturnType<typeof loadSourceBatchVersions>>;
-  let project: Awaited<ReturnType<typeof readSourceUploadProjectFields>>;
-  try {
-    workflows = await listBatchWorkflows(input);
+    // A skipped version was replaced by a newer one of its file before it was read; it is marked
+    // so it stops counting as waiting, and the newer one stands for the file.
+    const readIds = claimed.filter((row) => row.ingestState === "ingested").map((row) => row.id);
+    if (readIds.length === 0) {
+      await markDispatched();
+      return [];
+    }
+
+    const workflows = await listBatchWorkflows(input);
     if (workflows.length === 0) {
+      await markDispatched();
       return [];
     }
     const failed = await db
@@ -165,67 +182,70 @@ export async function dispatchVisualWorkflowsForSourceBatch(input: {
       .from(versions)
       .where(and(batchVersionsCondition(input), eq(versions.ingestState, "failed")))
       .limit(FAILED_FILES_LIMIT);
-    batchVersions = await loadSourceBatchVersions({
+    const batchVersions = await loadSourceBatchVersions({
       organizationId: input.organizationId,
       versionIds: [...readIds, ...failed.map((row) => row.id)],
       batchRunId: claimed[0]?.workflowRunId ?? null,
     });
-    project = await readSourceUploadProjectFields(input);
-  } catch (error) {
-    // Nothing was started, so the versions go back to waiting and the sweep takes them again.
-    await db
-      .update(versions)
-      .set({ automationBatchDispatchedAt: null })
-      .where(
-        inArray(
-          versions.id,
-          claimed.map((row) => row.id),
-        ),
-      );
-    throw error;
-  }
+    const project = await readSourceUploadProjectFields(input);
 
-  const firstVersionId = claimed.map((row) => row.id).sort()[0]!;
-  const results: VisualWorkflowDispatchResult[] = [];
-  for (const { workflow, trigger } of workflows) {
-    const payload = buildSourceBatchTriggerPayload({
-      projectId: input.projectId,
-      batchId: input.batchId,
-      versions: batchVersions,
-      project,
-      trigger,
-    });
-    if (payload.count === 0) {
-      continue;
-    }
-    try {
-      results.push(
-        await dispatchVisualWorkflowRun({
-          workflow,
-          triggerSource: "source_upload",
-          idempotencyKey: buildVisualWorkflowSourceBatchIdempotencyKey({
-            visualWorkflowId: workflow.id,
-            definitionVersion: workflow.definitionVersion,
-            batchId: input.batchId,
-            firstVersionId,
+    const firstVersionId = claimed.map((row) => row.id).sort()[0]!;
+    const results: VisualWorkflowDispatchResult[] = [];
+    let failedWorkflows = 0;
+    for (const { workflow, trigger } of workflows) {
+      const payload = buildSourceBatchTriggerPayload({
+        projectId: input.projectId,
+        batchId: input.batchId,
+        versions: batchVersions,
+        project,
+        trigger,
+      });
+      if (payload.count === 0) {
+        continue;
+      }
+      try {
+        results.push(
+          await dispatchVisualWorkflowRun({
+            workflow,
+            triggerSource: "source_upload",
+            idempotencyKey: buildVisualWorkflowSourceBatchIdempotencyKey({
+              visualWorkflowId: workflow.id,
+              definitionVersion: workflow.definitionVersion,
+              batchId: input.batchId,
+              firstVersionId,
+            }),
+            inputSnapshot: payload,
+            queue: input.queue,
           }),
-          inputSnapshot: payload,
-          queue: input.queue,
-        }),
-      );
-    } catch {
-      logger.error(
-        {
-          visualWorkflowId: workflow.id,
-          projectId: input.projectId,
-          firstVersionId,
-          error: "workflow_dispatch_failed",
-        },
-        "visual workflow source batch dispatch failed",
-      );
+        );
+      } catch {
+        failedWorkflows += 1;
+        logger.error(
+          {
+            visualWorkflowId: workflow.id,
+            projectId: input.projectId,
+            firstVersionId,
+            error: "workflow_dispatch_failed",
+          },
+          "visual workflow source batch dispatch failed",
+        );
+      }
     }
+    if (failedWorkflows > 0) {
+      // Leaves the versions unmarked, so the sweep tries again; the workflows whose run did
+      // start are not started twice (same key).
+      throw new SourceBatchDispatchIncompleteError(failedWorkflows);
+    }
+    await markDispatched();
+    return results;
+  });
+}
+
+/** Some workflows of a batch could not be started; the batch stays waiting for the sweep. */
+export class SourceBatchDispatchIncompleteError extends Error {
+  constructor(readonly failedWorkflows: number) {
+    super("source_batch_dispatch_incomplete");
   }
-  return results;
 }
 
 /**

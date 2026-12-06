@@ -260,6 +260,40 @@ describe("source batch dispatch", () => {
     ).toEqual(["locales/en/app.json, locales/en/checkout.json", "locales/en/slow.json"]);
   });
 
+  it("keeps a batch waiting when its run could not start, and starts it once on the next try", async () => {
+    const scope = await seedScope();
+    const batch = await createUploadWorkflow(scope, "Per sync", { startRun: "batch" });
+    const runId = `run-${randomUUID()}`;
+    const store = versionFor(scope, runId);
+    await store("locales/en/app.json", { uploadSurface: "content_sync" });
+    await store("locales/en/checkout.json", { uploadSurface: "content_sync" });
+    const input = {
+      organizationId: scope.organizationId,
+      projectId: scope.projectId,
+      batchId: runId,
+    };
+
+    const { queue, enqueued } = trackingQueue();
+    const brokenQueue = {
+      async enqueue(): Promise<never> {
+        throw new Error("queue went away");
+      },
+    };
+    await expect(
+      dispatchVisualWorkflowsForSourceBatch({ ...input, queue: brokenQueue }),
+    ).rejects.toThrow("source_batch_dispatch_incomplete");
+    expect(enqueued).toHaveLength(0);
+
+    const retried = await dispatchVisualWorkflowsForSourceBatch({ ...input, queue });
+    expect(retried).toHaveLength(1);
+    expect(enqueued).toHaveLength(1);
+    const runs = await runPayloads(scope, batch.id);
+    expect(runs).toHaveLength(1);
+    expect((runs[0]?.payload as { count: number }).count).toBe(2);
+
+    expect(await dispatchVisualWorkflowsForSourceBatch({ ...input, queue })).toEqual([]);
+  });
+
   it("gives each file to one caller when several dispatch the same batch at once", async () => {
     const scope = await seedScope();
     const batch = await createUploadWorkflow(scope, "Per sync", { startRun: "batch" });

@@ -232,6 +232,11 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // The sweep for batches still waiting to start their workflow runs reads recent versions
+    // that belong to a batch.
+    index("idx_repository_source_file_versions_batch_created")
+      .on(table.createdAt)
+      .where(sql`${table.workflowRunId} is not null`),
     index("idx_repository_source_file_versions_api_key").on(table.uploadedByApiKeyId),
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,
