@@ -342,16 +342,36 @@ async function resolveLanguages(
   }
 }
 
-/** The file versions of the trigger's sync or upload, which `changedInBatch` compares with. */
+/**
+ * The file versions of the trigger's sync or upload, which `changedInBatch` compares with. The
+ * payload names only the newest version of each file, but a file stored twice in one batch has
+ * strings changed only by its earlier version, so every version of the batch's listed files counts.
+ */
 async function triggerVersionIds(input: ResolveWorkScopeInput): Promise<string[]> {
   const trigger = input.trigger ?? {};
-  const listed = Array.isArray(trigger.files)
-    ? trigger.files.flatMap((file) =>
-        isRecord(file) ? [readString(file.sourceFileVersionId)] : [],
-      )
-    : [];
+  const files = Array.isArray(trigger.files) ? trigger.files.filter(isRecord) : [];
+  const listed = files.map((file) => readString(file.sourceFileVersionId));
   const versionIds = [...new Set(listed)].filter((id) => UUID_PATTERN.test(id));
-  if (versionIds.length > 0) return versionIds;
+  if (versionIds.length > 0) {
+    const batchId = isRecord(trigger.batch) ? readString(trigger.batch.id) : "";
+    const fileIds = [
+      ...new Set(files.map((file) => readString(file.repositorySourceFileId))),
+    ].filter((id) => UUID_PATTERN.test(id));
+    if (!batchId || fileIds.length === 0) return versionIds;
+    const versions = schema.repositorySourceFileVersions;
+    const rows = await db
+      .select({ id: versions.id })
+      .from(versions)
+      .where(
+        and(
+          eq(versions.organizationId, input.organizationId),
+          eq(versions.projectId, input.projectId),
+          eq(versions.workflowRunId, batchId),
+          inUuidArray(versions.repositorySourceFileId, fileIds),
+        ),
+      );
+    return [...new Set([...versionIds, ...rows.map((row) => row.id)])];
+  }
   // An older payload names only the stored file; its versions in the project stand in.
   const single = readString(trigger.sourceFileId);
   if (!single) return [];
