@@ -10,11 +10,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+const { runCommandMock, resolveGitLabAccessMock, resolveGitLabPipesWorkosUserIdMock } = vi.hoisted(
+  () => ({
+    runCommandMock: vi.fn(async () => ({ exitCode: 0 })),
+    resolveGitLabAccessMock: vi.fn(),
+    resolveGitLabPipesWorkosUserIdMock: vi.fn(),
+  }),
+);
+
+vi.mock("@vercel/sandbox", () => ({
+  Sandbox: { get: vi.fn(async () => ({ runCommand: runCommandMock })) },
+}));
+vi.mock("@/lib/agents/repository-context", () => ({
+  resolveWebProjectRepositoryGitHubContext: vi.fn(),
+}));
+vi.mock("@/lib/bitbucket/pipes", () => ({ loadBitbucketAccess: vi.fn() }));
+vi.mock("@/lib/gitlab/access", () => ({ resolveGitLabAccess: resolveGitLabAccessMock }));
+vi.mock("@/lib/gitlab/pipes", () => ({
+  resolveGitLabPipesWorkosUserId: resolveGitLabPipesWorkosUserIdMock,
+}));
 
 import {
   additionalRepositoryPath,
   buildAdditionalRepositoriesInstructions,
+  cloneAdditionalRepositories,
 } from "./additional-repositories";
 
 describe("additionalRepositoryPath", () => {
@@ -46,5 +67,46 @@ describe("buildAdditionalRepositoriesInstructions", () => {
     expect(text).toContain("could not be opened");
     expect(text).toContain("bitbucket:acme/android");
     expect(buildAdditionalRepositoriesInstructions([], [])).toBeNull();
+  });
+});
+
+describe("cloneAdditionalRepositories", () => {
+  beforeEach(() => {
+    runCommandMock.mockClear();
+    resolveGitLabAccessMock.mockReset();
+    resolveGitLabPipesWorkosUserIdMock.mockReset();
+  });
+
+  it("maps the local user to a WorkOS user for per-user GitLab connections", async () => {
+    resolveGitLabPipesWorkosUserIdMock.mockResolvedValue("user_workos");
+    resolveGitLabAccessMock.mockImplementation(async (input: { workosUserId: string | null }) =>
+      input.workosUserId === "user_workos"
+        ? { ok: true, value: { baseUrl: "https://gitlab.com", accessToken: "token" } }
+        : { ok: false, error: { code: "not_connected" } },
+    );
+
+    const results = await cloneAdditionalRepositories({
+      sandboxId: "sbx_1",
+      organizationId: "org_1",
+      workosUserId: null,
+      localUserId: "local_1",
+      repositories: [{ provider: "gitlab", fullName: "group/app" }],
+    });
+
+    expect(resolveGitLabPipesWorkosUserIdMock).toHaveBeenCalledWith({
+      workosUserId: null,
+      localUserId: "local_1",
+    });
+    expect(resolveGitLabAccessMock).toHaveBeenCalledWith({
+      localOrganizationId: "org_1",
+      workosUserId: "user_workos",
+    });
+    expect(results).toEqual([
+      {
+        repository: { provider: "gitlab", fullName: "group/app" },
+        path: ".hyperlocalise-repos/gitlab/group/app",
+        status: "cloned",
+      },
+    ]);
   });
 });
