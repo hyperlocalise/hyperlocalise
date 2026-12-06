@@ -118,6 +118,19 @@ describe("buildQaHistoryTimeline", () => {
     expect(versions[2].entries).toHaveLength(1);
   });
 
+  it("orders times by instant, not by text, when go-svc trims fractional zeros", () => {
+    // RFC 3339 with trailing zeros trimmed: as text, "…:00Z" sorts after "…:00.5Z".
+    const versions = buildQaHistoryTimeline([
+      page({
+        runs: [run("r1", "2026-12-03T00:00:00.5Z")],
+        revisions: [revision("v1", "2026-12-03T00:00:00Z")],
+      }),
+    ]);
+
+    expect(versions.map((version) => version.revision?.id ?? null)).toEqual(["v1"]);
+    expect(versions[0].entries.map((entry) => entry.kind)).toEqual(["run", "save_check"]);
+  });
+
   it("folds consecutive runs with the same outcome", () => {
     const versions = buildQaHistoryTimeline([
       page({

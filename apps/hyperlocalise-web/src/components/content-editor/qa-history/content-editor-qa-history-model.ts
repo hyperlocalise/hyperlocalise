@@ -27,6 +27,25 @@ import type {
 
 export type QaHistoryFilter = "all" | "issues" | "reviews";
 
+/** Every cached QA history in a project, for saves that touch several strings. */
+export function qaHistoryQueryKeyRoot(organizationSlug: string, projectId: string) {
+  return ["cat-qa-segment-history", organizationSlug, projectId] as const;
+}
+
+/** One string's QA history in one locale. */
+export function qaHistoryQueryKey(
+  organizationSlug: string,
+  projectId: string,
+  translationKeyId: string,
+  targetLocale: string,
+) {
+  return [
+    ...qaHistoryQueryKeyRoot(organizationSlug, projectId),
+    translationKeyId,
+    targetLocale,
+  ] as const;
+}
+
 export type QaHistoryRunEntry = {
   kind: "run";
   at: string;
@@ -57,8 +76,16 @@ export type QaHistoryVersion = {
   entries: QaHistoryEntry[];
 };
 
+/**
+ * go-svc sends RFC 3339 times with trailing zeros trimmed (`…:00Z`, `…:00.5Z`), so they are not
+ * fixed-width and cannot be compared as strings: `Z` sorts after `.`.
+ */
+function timeOf(at: string) {
+  return Date.parse(at);
+}
+
 function byTimeDesc(a: { at: string }, b: { at: string }) {
-  return a.at < b.at ? 1 : a.at > b.at ? -1 : 0;
+  return timeOf(b.at) - timeOf(a.at);
 }
 
 function uniqueById<T extends { id: string }>(items: Iterable<T>): T[] {
@@ -78,7 +105,8 @@ export function runOutcomeSignature(run: QaSegmentHistoryRun): string {
 
 /** The latest revision written at or before a moment; revisions are newest first. */
 function revisionAt(revisions: readonly QaSegmentHistoryRevision[], at: string) {
-  return revisions.find((revision) => revision.createdAt <= at) ?? null;
+  const time = timeOf(at);
+  return revisions.find((revision) => timeOf(revision.createdAt) <= time) ?? null;
 }
 
 function foldRuns(entries: QaHistoryEntry[]): QaHistoryEntry[] {
