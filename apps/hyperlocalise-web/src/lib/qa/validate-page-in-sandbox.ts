@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 
 import {
@@ -24,9 +26,6 @@ import type { TranslationQaGlossaryTerm } from "./types";
 const logger = createLogger("translation-qa-sandbox");
 
 const QA_WORKSPACE_DIR = ".hyperlocalise-qa";
-const INPUT_PATH = `${QA_WORKSPACE_DIR}/segments.json`;
-const POLICY_PATH = `${QA_WORKSPACE_DIR}/policy.json`;
-const OUTPUT_PATH = `${QA_WORKSPACE_DIR}/results.json`;
 const SANDBOX_TIMEOUT_MS = 10 * 60 * 1000;
 const QA_CLI_FAILURE_REASON_MAX_LENGTH = 180;
 /** Policy and input errors are emitted before any segment is checked. */
@@ -94,10 +93,29 @@ export type QaPageSegment = {
   placeholderPatterns?: string[];
 };
 
-async function cleanupQaWorkspaceFiles(workspace: {
-  runCommand: (command: string, args: string[]) => Promise<{ exitCode: number }>;
-}) {
-  await workspace.runCommand("bash", ["-lc", `rm -rf ${QA_WORKSPACE_DIR}`]).catch(() => undefined);
+/**
+ * Each validate call gets its own directory. Every page of a scan shares one sandbox, and a
+ * command keeps running after the function that started it is killed, so a leftover
+ * `hl validate` from an earlier page must not write into this page's results.
+ */
+export function qaValidateCallPaths(page: number | undefined, callId: string = randomUUID()) {
+  const dir = `${QA_WORKSPACE_DIR}/${page === undefined ? "page" : `page-${page}`}-${callId}`;
+  return {
+    dir,
+    input: `${dir}/segments.json`,
+    policy: `${dir}/policy.json`,
+    output: `${dir}/results.json`,
+  };
+}
+
+async function cleanupQaWorkspaceFiles(
+  workspace: {
+    runCommand: (command: string, args: string[]) => Promise<{ exitCode: number }>;
+  },
+  dir: string,
+) {
+  // Only this call's files: another page's directory is not ours to delete.
+  await workspace.runCommand("bash", ["-lc", `rm -rf -- ${dir}`]).catch(() => undefined);
 }
 
 function utf8Bytes(value: string) {
@@ -172,6 +190,7 @@ export async function validateQaPageInSandbox(input: {
     projectId: input.logContext?.projectId,
     page: input.logContext?.page,
   });
+  const paths = qaValidateCallPaths(input.logContext?.page);
   const pageStartedAt = Date.now();
   let phase = "create_workspace";
   let sandboxId: string | undefined;
@@ -243,12 +262,12 @@ export async function validateQaPageInSandbox(input: {
 
     phase = "write_policy";
     const policyStartedAt = Date.now();
-    await workspace.writeFile(POLICY_PATH, policyJson);
+    await workspace.writeFile(paths.policy, policyJson);
     log.info(
       {
         phase,
         sandboxId,
-        path: POLICY_PATH,
+        path: paths.policy,
         bytes: utf8Bytes(policyJson),
         durationMs: Date.now() - policyStartedAt,
       },
@@ -257,12 +276,12 @@ export async function validateQaPageInSandbox(input: {
 
     phase = "write_segments";
     const segmentsStartedAt = Date.now();
-    await workspace.writeFile(INPUT_PATH, segmentsJson);
+    await workspace.writeFile(paths.input, segmentsJson);
     log.info(
       {
         phase,
         sandboxId,
-        path: INPUT_PATH,
+        path: paths.input,
         bytes: utf8Bytes(segmentsJson),
         durationMs: Date.now() - segmentsStartedAt,
       },
@@ -273,7 +292,7 @@ export async function validateQaPageInSandbox(input: {
     const validateStartedAt = Date.now();
     const command = await workspace.runCommand("bash", [
       "-lc",
-      `export PATH="$HOME/.local/bin:$PATH"; export DICPATH=/usr/share/hunspell; hl validate --input-file ${INPUT_PATH} --policy-file ${POLICY_PATH} --format json > ${OUTPUT_PATH}`,
+      `export PATH="$HOME/.local/bin:$PATH"; export DICPATH=/usr/share/hunspell; hl validate --input-file ${paths.input} --policy-file ${paths.policy} --format json > ${paths.output}`,
     ]);
     log.info(
       {
@@ -296,7 +315,7 @@ export async function validateQaPageInSandbox(input: {
 
     phase = "read_results";
     const readStartedAt = Date.now();
-    const reportJson = await workspace.readFile(OUTPUT_PATH);
+    const reportJson = await workspace.readFile(paths.output);
     const parsed = outputSchema.safeParse(JSON.parse(reportJson));
     if (!parsed.success || parsed.data.results.length !== input.segments.length) {
       log.warn(
@@ -335,7 +354,7 @@ export async function validateQaPageInSandbox(input: {
       "qa sandbox page validate completed",
     );
     // Keep the sandbox for the scan's next page; releaseQaScanSandbox deletes it at the end.
-    await cleanupQaWorkspaceFiles(workspace);
+    await cleanupQaWorkspaceFiles(workspace, paths.dir);
     return parsed.data.results;
   } catch (error) {
     if (error instanceof QaCliUnavailableError) {
@@ -360,7 +379,9 @@ export async function validateQaPageInSandbox(input: {
     }
     if (workspace) {
       // A session that failed may be broken. Stop it: the sandbox keeps no filesystem, so this
-      // saves no snapshot, and the next page starts a fresh session under the same name.
+      // saves no snapshot, and the next page starts a fresh session under the same name. Pages
+      // of a scan run one at a time and a retried page checks in-process, so the only other
+      // command this can end is one left over from a page that was killed.
       try {
         await workspace.stop();
       } catch (stopError) {
