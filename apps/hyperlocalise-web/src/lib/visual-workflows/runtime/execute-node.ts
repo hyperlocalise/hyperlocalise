@@ -47,6 +47,7 @@ import {
 } from "./localization-actions";
 import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
+import { implicitBatchWorkScope } from "./implicit-batch-scope";
 import {
   runScopedCheckProgressAction,
   runScopedCreateTaskAction,
@@ -231,13 +232,16 @@ export async function executeVisualWorkflowNode(input: {
         };
       }
     }
-    case "action.machine_translate":
-      if (node.config.scope) {
+    case "action.machine_translate": {
+      const targetLocales = list(node.config.targetLocales);
+      const scope =
+        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      if (scope) {
         return runScopedMachineTranslateAction({
           organizationId: input.organizationId,
           idempotencyKey: input.idempotencyKey,
           projectId: text(node.config.projectId).trim(),
-          scope: node.config.scope,
+          scope,
           trigger: context.trigger,
           nodes: context.nodes,
           useTranslationMemory: node.config.useTranslationMemory !== false,
@@ -249,10 +253,11 @@ export async function executeVisualWorkflowNode(input: {
         idempotencyKey: input.idempotencyKey,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
-        targetLocales: list(node.config.targetLocales),
+        targetLocales,
         useTranslationMemory: node.config.useTranslationMemory !== false,
         model: node.config.model,
       });
+    }
     case "action.create_translation_job":
       return runCreateTranslationJobAction({
         organizationId: input.organizationId,
@@ -267,17 +272,22 @@ export async function executeVisualWorkflowNode(input: {
         contextOverrides: node.config.contextOverrides,
         signal: input.signal,
       });
-    case "action.create_task":
-      if (node.config.scope) {
+    case "action.create_task": {
+      const targetLocales = list(node.config.targetLocales);
+      const configuredScope = node.config.scope;
+      const scope =
+        configuredScope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      if (scope) {
         return runScopedCreateTaskAction({
           organizationId: input.organizationId,
           idempotencyKey: input.idempotencyKey,
           visualWorkflowId: input.visualWorkflowId,
           projectId: text(node.config.projectId).trim(),
-          scope: node.config.scope,
+          scope,
           trigger: context.trigger,
           nodes: context.nodes,
-          split: node.config.split,
+          // A step that still names one file keeps one task per file, not one per language.
+          split: configuredScope ? node.config.split : (node.config.split ?? "file"),
           step: node.config.step,
           assigneeWorkosUserId: text(node.config.assigneeWorkosUserId).trim(),
           title: text(node.config.title),
@@ -285,7 +295,12 @@ export async function executeVisualWorkflowNode(input: {
           dueInHours: node.config.dueInHours,
           afterJobId: text(node.config.afterJobId ?? "").trim(),
           nodeId: node.id,
-          assignmentMode: node.config.assignmentMode ?? "direct",
+          // Rules pick a person for each task of a written scope; a step on one file keeps one assignee.
+          assignmentMode: configuredScope
+            ? (node.config.assignmentMode ?? "direct")
+            : node.config.assignmentMode === "rules"
+              ? "direct"
+              : (node.config.assignmentMode ?? "direct"),
           assignTo: node.config.assignTo ?? [],
           autoStrategy: node.config.autoStrategy,
           differentReviewer: node.config.differentReviewer,
@@ -303,7 +318,7 @@ export async function executeVisualWorkflowNode(input: {
         visualWorkflowId: input.visualWorkflowId,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
-        targetLocales: list(node.config.targetLocales),
+        targetLocales,
         step: node.config.step,
         assigneeWorkosUserId: text(node.config.assigneeWorkosUserId).trim(),
         title: text(node.config.title),
@@ -322,12 +337,16 @@ export async function executeVisualWorkflowNode(input: {
         excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
         claimWithinHours: node.config.claimWithinHours,
       });
-    case "action.check_progress":
-      if (node.config.scope) {
+    }
+    case "action.check_progress": {
+      const targetLocales = list(node.config.targetLocales);
+      const scope =
+        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      if (scope) {
         return runScopedCheckProgressAction({
           organizationId: input.organizationId,
           projectId: text(node.config.projectId).trim(),
-          scope: node.config.scope,
+          scope,
           trigger: context.trigger,
           nodes: context.nodes,
           jobId: text(node.config.jobId).trim(),
@@ -337,16 +356,23 @@ export async function executeVisualWorkflowNode(input: {
         organizationId: input.organizationId,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
-        targetLocales: list(node.config.targetLocales),
+        targetLocales,
         jobId: text(node.config.jobId).trim(),
       });
-    case "action.run_qa":
-      if (node.config.scope && node.config.mode !== "inline") {
+    }
+    case "action.run_qa": {
+      const targetLocales = list(node.config.targetLocales ?? "");
+      const scope =
+        node.config.mode === "inline"
+          ? undefined
+          : (node.config.scope ??
+            implicitBatchWorkScope({ trigger: context.trigger, targetLocales }));
+      if (scope) {
         return runScopedQaChecksAction({
           organizationId: input.organizationId,
           visualWorkflowRunId: input.visualWorkflowRunId ?? null,
           projectId: text(node.config.projectId).trim(),
-          scope: node.config.scope,
+          scope,
           trigger: context.trigger,
           nodes: context.nodes,
           selectedChecks: node.config.selectedChecks,
@@ -359,7 +385,7 @@ export async function executeVisualWorkflowNode(input: {
         mode: node.config.mode,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId ?? "").trim(),
-        targetLocales: list(node.config.targetLocales ?? ""),
+        targetLocales,
         jobId: text(node.config.jobId ?? "").trim(),
         source: text(node.config.source ?? ""),
         translation: text(node.config.translation ?? ""),
@@ -371,6 +397,7 @@ export async function executeVisualWorkflowNode(input: {
         selectedChecks: node.config.selectedChecks,
         signal: input.signal,
       });
+    }
     case "action.list_source_files":
       return runListSourceFilesAction({
         organizationId: input.organizationId,
