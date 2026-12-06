@@ -813,6 +813,62 @@ describe("source upload batch sweep", () => {
     expect(runs.map((run) => run.payload.batch.id).sort()).toEqual([newer, older].sort());
   });
 
+  it("retries a single upload and a late retry whose runs did not all start", async () => {
+    const scope = await seedScope();
+    const batch = await createUploadWorkflow(scope, "Per sync", { startRun: "batch" });
+    const second = await createUploadWorkflow(scope, "Per sync too", { startRun: "batch" });
+    const runId = `run-${randomUUID()}`;
+    const old = new Date(Date.now() - 3 * 24 * 60 * 60_000);
+    const alone = await versionFor(scope, null)("alone.json");
+    const late = await versionFor(scope, runId)("late.json", { createdAt: old });
+
+    // One of the two workflows could not start, for the upload and for the late retry.
+    const broken = queueFailingFor(new Set([second.id]));
+    for (const version of [alone, late]) {
+      await expect(
+        dispatchSourceBatchForIngestedVersion({
+          organizationId: scope.organizationId,
+          projectId: scope.projectId,
+          sourceFileVersionId: version.versionId,
+          queue: broken.queue,
+        }),
+      ).rejects.toThrow("source_batch_dispatch_incomplete");
+    }
+    expect(broken.enqueued).toHaveLength(2);
+
+    // The step retries at once, inside the lease: it takes nothing, and leaves it to the sweep.
+    const { queue, enqueued } = trackingQueue();
+    expect(
+      await dispatchSourceBatchForIngestedVersion({
+        organizationId: scope.organizationId,
+        projectId: scope.projectId,
+        sourceFileVersionId: alone.versionId,
+        queue,
+      }),
+    ).toEqual([]);
+    const sweep = () => sweepSourceUploadBatches({ organizationId: scope.organizationId, queue });
+    expect(await sweep()).toEqual({ batches: 0, runs: 0, failed: 0 });
+
+    // Once the lease runs out the sweep retakes both claims, and starts only what was missing.
+    await db
+      .update(versionsTable)
+      .set({
+        automationBatchClaimedAt: new Date(Date.now() - SOURCE_BATCH_CLAIM_LEASE_MS - 60_000),
+      })
+      .where(inArray(versionsTable.id, [alone.versionId, late.versionId]));
+    expect(await sweep()).toEqual({ batches: 2, runs: 4, failed: 0 });
+    expect(enqueued).toHaveLength(2);
+    expect(await runPayloads(scope, batch.id)).toHaveLength(2);
+    const secondRuns = await runPayloads(scope, second.id);
+    expect(secondRuns.map((run) => run.payload.batch.id).sort()).toEqual(
+      [alone.versionId, runId].sort(),
+    );
+    for (const row of await claimsOf([alone.versionId, late.versionId])) {
+      expect(row.dispatchedAt).toBeInstanceOf(Date);
+    }
+    expect(await sweep()).toEqual({ batches: 0, runs: 0, failed: 0 });
+  });
+
   it("claims batches even when no workflow runs per batch, so they never start one later", async () => {
     const scope = await seedScope();
     const runId = `run-${randomUUID()}`;

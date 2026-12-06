@@ -37,6 +37,11 @@ export type WorkUnit = {
   strings: number;
   words: number;
   parts: WorkUnitPart[];
+  /**
+   * The unit's strings by project file, as it was planned from: a unit of one language holds
+   * that language's strings, which can differ from the step's.
+   */
+  byFile: ResolvedWork["byFile"];
 };
 
 function unitParts(work: ResolvedWork, files: ResolvedWorkFile[]): WorkUnitPart[] {
@@ -115,7 +120,49 @@ function buildUnit(
     strings,
     words: entries.reduce((total, entry) => total + (entry?.words ?? 0), 0),
     parts,
+    byFile: Object.fromEntries(
+      files.flatMap((file) => {
+        const entry = work.byFile[file.repositorySourceFileId];
+        return entry ? [[file.repositorySourceFileId, entry]] : [];
+      }),
+    ),
   };
+}
+
+/** What jobs already made for a unit cover: whole project files, and chosen strings. */
+export type WorkCoverage = {
+  fileIds: ReadonlySet<string>;
+  stringIds: ReadonlySet<string>;
+};
+
+/**
+ * The parts of a unit for the work that `covered` leaves: a retry of a step plans only what its
+ * earlier jobs do not hold, so a scope that shrank or grew between attempts neither skips strings
+ * nor gives the same strings a second job.
+ */
+export function uncoveredUnitParts(
+  work: ResolvedWork,
+  unit: WorkUnit,
+  covered: WorkCoverage,
+): WorkUnitPart[] {
+  const files = unit.files.filter((file) => !covered.fileIds.has(file.repositorySourceFileId));
+  const unitWork = { ...work, byFile: unit.byFile };
+  if (work.stringIds === null || covered.stringIds.size === 0) {
+    return files.length === unit.files.length ? unit.parts : unitParts(unitWork, files);
+  }
+  const byFile: ResolvedWork["byFile"] = {};
+  for (const file of files) {
+    const entry = unit.byFile[file.repositorySourceFileId];
+    if (!entry) continue;
+    const stringIds = (entry.stringIds ?? []).filter((id) => !covered.stringIds.has(id));
+    byFile[file.repositorySourceFileId] = {
+      strings: stringIds.length,
+      // Only used for a unit's totals, which stay those of the whole unit.
+      words: entry.words,
+      stringIds,
+    };
+  }
+  return unitParts({ ...unitWork, byFile }, files);
 }
 
 /**
