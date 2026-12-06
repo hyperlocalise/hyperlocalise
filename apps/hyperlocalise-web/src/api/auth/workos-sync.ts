@@ -442,16 +442,46 @@ export async function removePendingOrganizationMembershipForInvite(
     return 0;
   }
 
-  const revokedInvitations = await database
-    .delete(schema.organizationMemberships)
-    .where(
-      and(
-        eq(schema.organizationMemberships.organizationId, organization.id),
-        eq(schema.organizationMemberships.userId, user.id),
-        isNull(schema.organizationMemberships.workosMembershipId),
-      ),
-    )
-    .returning({ id: schema.organizationMemberships.id });
+  const revokedInvitations = await database.transaction(async (tx) => {
+    const revoked = await tx
+      .delete(schema.organizationMemberships)
+      .where(
+        and(
+          eq(schema.organizationMemberships.organizationId, organization.id),
+          eq(schema.organizationMemberships.userId, user.id),
+          isNull(schema.organizationMemberships.workosMembershipId),
+        ),
+      )
+      .returning({ id: schema.organizationMemberships.id });
+
+    if (revoked.length === 0) {
+      return revoked;
+    }
+
+    // A pending invitee can already hold personal project grants and team memberships.
+    // A real account's users row stays, so nothing cascades, and a later re-invite would
+    // bring that access back. Same cleanup as member removal.
+    await deleteTeamMembershipsAndMcpSessions(tx, {
+      organizationId: organization.id,
+      userId: user.id,
+    });
+
+    if (isInvitedPlaceholderWorkosUserId(user.workosUserId)) {
+      await tx.delete(schema.users).where(
+        and(
+          eq(schema.users.id, user.id),
+          like(schema.users.workosUserId, `${INVITED_WORKOS_USER_ID_PREFIX}%`),
+          sql`not exists (
+            select 1
+            from ${schema.organizationMemberships}
+            where ${schema.organizationMemberships.userId} = ${schema.users.id}
+          )`,
+        ),
+      );
+    }
+
+    return revoked;
+  });
 
   if (input.recordActivity) {
     await enqueueActivityLogEvents(
@@ -465,20 +495,6 @@ export async function removePendingOrganizationMembershipForInvite(
         targetId: invitation.id,
         targetKind: "invitation",
       })),
-    );
-  }
-
-  if (isInvitedPlaceholderWorkosUserId(user.workosUserId) && revokedInvitations.length > 0) {
-    await database.delete(schema.users).where(
-      and(
-        eq(schema.users.id, user.id),
-        like(schema.users.workosUserId, `${INVITED_WORKOS_USER_ID_PREFIX}%`),
-        sql`not exists (
-          select 1
-          from ${schema.organizationMemberships}
-          where ${schema.organizationMemberships.userId} = ${schema.users.id}
-        )`,
-      ),
     );
   }
 

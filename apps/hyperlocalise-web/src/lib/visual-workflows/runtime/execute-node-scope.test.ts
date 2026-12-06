@@ -177,6 +177,76 @@ describe("localisation steps with a scope", () => {
     for (const action of Object.values(mocks.scoped)) expect(action).not.toHaveBeenCalled();
   });
 
+  it("covers every trigger file when a batch run still names one file", async () => {
+    const batchTrigger = {
+      projectId: "project_1",
+      sourceFileId: "file_1",
+      files: [{ sourceFileId: "file_1" }, { sourceFileId: "file_2" }],
+    };
+    const batchScope = {
+      files: { mode: "trigger" as const },
+      languages: { mode: "only" as const, locales: ["fr-FR"] },
+      strings: { state: "all" as const },
+    };
+    const runBatch = (target: CanonicalVisualWorkflowNode) =>
+      executeVisualWorkflowNode({
+        node: target,
+        context: createVisualWorkflowExecutionContext({ triggerInput: batchTrigger }),
+        organizationId,
+        visualWorkflowId: "workflow_1",
+        visualWorkflowRunId: "run_1",
+        idempotencyKey: "run_1/step/0",
+        inputsResolved: true,
+      });
+
+    await runBatch(
+      node("action.machine_translate", { sourceFileId: "file_1", targetLocales: "fr-FR" }),
+    );
+    expect(mocks.scoped.runScopedMachineTranslateAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: batchScope,
+        trigger: expect.objectContaining({ files: batchTrigger.files }),
+      }),
+    );
+    expect(mocks.plain.runMachineTranslateAction).not.toHaveBeenCalled();
+
+    await runBatch(
+      node("action.create_task", {
+        sourceFileId: "file_1",
+        assignmentMode: "rules",
+        rules: [],
+      }),
+    );
+    expect(mocks.scoped.runScopedCreateTaskAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: {
+          files: { mode: "trigger" },
+          languages: { mode: "project" },
+          strings: { state: "all" },
+        },
+        split: "file",
+        assignmentMode: "direct",
+      }),
+    );
+    expect(mocks.plain.runCreateTaskAction).not.toHaveBeenCalled();
+
+    await runBatch(node("action.check_progress", { sourceFileId: "file_1" }));
+    expect(mocks.scoped.runScopedCheckProgressAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: {
+          files: { mode: "trigger" },
+          languages: { mode: "project" },
+          strings: { state: "all" },
+        },
+      }),
+    );
+
+    await runBatch(node("action.run_qa", { sourceFileId: "file_1" }));
+    expect(mocks.scoped.runScopedQaChecksAction).toHaveBeenCalled();
+    await runBatch(node("action.run_qa", { sourceFileId: "file_1", mode: "inline" }));
+    expect(mocks.plain.runQaChecksAction).toHaveBeenCalled();
+  });
+
   it("lets the single file stay empty, and a job id be missing, only with a scope", () => {
     const context = runContext();
     const scoped = node("action.machine_translate", { scope, sourceFileId: "" });

@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { mockAudit } from "evlog";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -284,6 +284,93 @@ describe("removePendingOrganizationMembershipForInvite", () => {
     });
 
     expect(deleted).toBe(1);
+  });
+
+  it("removes the invitee's project grants and team memberships so a re-invite starts clean", async () => {
+    const ownerIdentity = createWorkosIdentity();
+    const inviteeIdentity = createWorkosIdentity();
+    const owner = await syncWorkosIdentity(db, ownerIdentity);
+    // A real account with its own workspace, so the users row survives the revoke.
+    const invitee = await syncWorkosIdentity(db, inviteeIdentity);
+    const organizationId = owner.organization.id;
+
+    const insertPendingInvite = () =>
+      db.insert(schema.organizationMemberships).values({
+        organizationId,
+        userId: invitee.user.id,
+        role: "member",
+        workosMembershipId: null,
+      });
+    const insertProject = async (projectOrganizationId: string, createdByUserId: string) => {
+      const projectId = `project_${randomUUID()}`;
+      await db.insert(schema.projects).values({
+        id: projectId,
+        identifier: uniqueTestProjectIdentifier(),
+        organizationId: projectOrganizationId,
+        teamId: null,
+        createdByUserId,
+        name: "Granted Project",
+        description: "",
+        translationContext: "",
+        source: "native",
+        sourceLocale: "en",
+        targetLocales: ["fr"],
+      });
+      return projectId;
+    };
+
+    await insertPendingInvite();
+    const projectId = await insertProject(organizationId, owner.user.id);
+    const ownProjectId = await insertProject(invitee.organization.id, invitee.user.id);
+    await db.insert(schema.projectAccessGrants).values([
+      { organizationId, projectId, userId: invitee.user.id },
+      { organizationId, projectId, userId: owner.user.id },
+      { organizationId: invitee.organization.id, projectId: ownProjectId, userId: invitee.user.id },
+    ]);
+    const [team] = await db
+      .insert(schema.teams)
+      .values({ organizationId, name: "Invite Team", slug: `invite-${randomUUID()}` })
+      .returning({ id: schema.teams.id });
+    await db.insert(schema.teamMemberships).values([
+      { teamId: team!.id, userId: invitee.user.id, role: "member" },
+      { teamId: team!.id, userId: owner.user.id, role: "member" },
+    ]);
+
+    const deleted = await removePendingOrganizationMembershipForInvite(db, {
+      workosOrganizationId: ownerIdentity.organization.workosOrganizationId,
+      email: inviteeIdentity.user.email,
+    });
+    expect(deleted).toBe(1);
+
+    const grantsFor = (userId: string) =>
+      db
+        .select({ projectId: schema.projectAccessGrants.projectId })
+        .from(schema.projectAccessGrants)
+        .where(eq(schema.projectAccessGrants.userId, userId));
+    const teamMembersOf = () =>
+      db
+        .select({ userId: schema.teamMemberships.userId })
+        .from(schema.teamMemberships)
+        .where(eq(schema.teamMemberships.teamId, team!.id));
+
+    // Access in the invitee's own workspace is untouched.
+    expect(await grantsFor(invitee.user.id)).toEqual([{ projectId: ownProjectId }]);
+    expect(await grantsFor(owner.user.id)).toEqual([{ projectId }]);
+    expect(await teamMembersOf()).toEqual([{ userId: owner.user.id }]);
+
+    // Re-inviting must not bring the earlier access back.
+    await insertPendingInvite();
+    expect(await grantsFor(invitee.user.id)).toEqual([{ projectId: ownProjectId }]);
+    expect(await teamMembersOf()).toEqual([{ userId: owner.user.id }]);
+
+    await db
+      .delete(schema.organizationMemberships)
+      .where(
+        and(
+          eq(schema.organizationMemberships.organizationId, organizationId),
+          eq(schema.organizationMemberships.userId, invitee.user.id),
+        ),
+      );
   });
 
   it("records member_invite_revoked for each revoked pending invite", async () => {
