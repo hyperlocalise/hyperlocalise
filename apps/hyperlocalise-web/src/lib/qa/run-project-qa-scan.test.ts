@@ -17,14 +17,23 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { validatePage, releaseScanSandbox, resolveWorkspaceKnowledgeFlag, internalCheck, scoreRun } =
-  vi.hoisted(() => ({
-    releaseScanSandbox: vi.fn(async () => undefined),
-    validatePage: vi.fn(),
-    resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
-    internalCheck: vi.fn(),
-    scoreRun: vi.fn(),
-  }));
+const {
+  validatePage,
+  releaseScanSandbox,
+  resolveWorkspaceKnowledgeFlag,
+  resolveWorkspaceQeVisualContextFlag,
+  internalCheck,
+  scoreRun,
+  decideModel,
+} = vi.hoisted(() => ({
+  releaseScanSandbox: vi.fn(async () => undefined),
+  validatePage: vi.fn(),
+  resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
+  resolveWorkspaceQeVisualContextFlag: vi.fn(async () => false),
+  internalCheck: vi.fn(),
+  scoreRun: vi.fn(),
+  decideModel: vi.fn(),
+}));
 
 vi.mock("./validate-page-in-sandbox", () => ({
   validateQaPageInSandbox: validatePage,
@@ -35,6 +44,14 @@ vi.mock("./validate-page-in-sandbox", () => ({
 
 vi.mock("@/lib/flags/workspace-flags", () => ({
   resolveWorkspaceKnowledgeFlag,
+  resolveWorkspaceQeVisualContextFlag,
+}));
+
+// The quality classifier's decision model. Unavailable unless a test answers, so estimates fall
+// back to the language model estimator.
+vi.mock("@/lib/ai/decide", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/decide")>()),
+  experimentalDecide: decideModel,
 }));
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
@@ -55,6 +72,7 @@ import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
 import { DEFAULT_QA_POLICY } from "./qa-policy";
 import { DEFAULT_QA_SCORING_POLICY } from "./qa-scoring";
+import type { QeDecide, QeVisualContext } from "./quality-decision";
 import type { QeGenerate } from "./quality-estimation";
 import { emptyTranslationQaSummary } from "./qa-report-store";
 import {
@@ -102,6 +120,10 @@ beforeEach(() => {
   internalCheck.mockReset();
   scoreRun.mockReset();
   scoreRun.mockResolvedValue({ quality: null });
+  resolveWorkspaceQeVisualContextFlag.mockReset();
+  resolveWorkspaceQeVisualContextFlag.mockResolvedValue(false);
+  decideModel.mockReset();
+  decideModel.mockRejectedValue(new Error("decision model unavailable"));
 });
 
 async function insertProject(input: {
@@ -2498,6 +2520,234 @@ describe("quality estimation", () => {
         generate: scoringModel(),
       });
       expect(track).not.toHaveBeenCalled();
+    } finally {
+      track.mockRestore();
+    }
+  });
+  type Verdict = { level: number; severity: string; dimensions?: string[] };
+
+  /** A decision model that answers each segment in the state with `verdict(translation)`. */
+  function classifier(verdict: (translation: string) => Verdict) {
+    return vi.fn<QeDecide>(async ({ state, questions }) => {
+      const json = state.find((part) => part.type === "json") as unknown as {
+        value: Array<{ id: string; translation: string }>;
+      };
+      const answers: Record<string, unknown> = {};
+      json.value.forEach((row, index) => {
+        const { level, severity, dimensions = [] } = verdict(row.translation);
+        answers[`s${index}_quality`] = { type: "score", score: level };
+        answers[`s${index}_severity`] = { type: "choice", choice: severity };
+        for (const id of Object.keys(questions)) {
+          const prefix = `s${index}_`;
+          if (!id.startsWith(prefix) || id === `${prefix}quality` || id === `${prefix}severity`) {
+            continue;
+          }
+          const dimension = id.slice(prefix.length);
+          answers[id] = {
+            type: "boolean",
+            probability: dimensions.includes(dimension) ? 0.9 : 0.1,
+          };
+        }
+      });
+      return {
+        answers,
+        usage: { inputTokens: 900, outputTokens: 0, totalTokens: 900 },
+        response: { modelId: "typesafe-ai/jev" },
+      };
+    });
+  }
+
+  const dosageVerdict = (translation: string): Verdict =>
+    translation.includes("3 Tabletten")
+      ? { level: 0, severity: "critical", dimensions: ["accuracy"] }
+      : { level: 4, severity: "none" };
+
+  it("scores every segment with the classifier and explains only flagged ones", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    const decide = classifier(dosageVerdict);
+    const generate = scoringModel();
+
+    await estimateTranslationQaQualityPage({
+      ...input,
+      afterTranslationId: null,
+      decide,
+      generate,
+    });
+
+    expect(decide).toHaveBeenCalledTimes(1);
+    expect(decide.mock.calls[0]![0].model).toBe("typesafe-ai/jev");
+    expect(generate).toHaveBeenCalledTimes(1);
+    const prompt = vi.mocked(generate).mock.calls[0]![0].prompt;
+    expect(prompt).toContain("3 Tabletten");
+    expect(prompt).not.toContain("Speichern");
+
+    const estimates = await db
+      .select({
+        translationKeyId: schema.translationQualityEstimates.translationKeyId,
+        score: schema.translationQualityEstimates.score,
+        reason: schema.translationQualityEstimates.reason,
+        estimatorVersion: schema.translationQualityEstimates.estimatorVersion,
+      })
+      .from(schema.translationQualityEstimates)
+      .where(eq(schema.translationQualityEstimates.projectId, project.id));
+    expect(estimates).toHaveLength(2);
+    // The classifier owns the score; the language model writes the reason.
+    expect(estimates.find((row) => row.translationKeyId === keyId("dose"))).toMatchObject({
+      score: 25,
+      reason: "Dosage changed.",
+      estimatorVersion: 3,
+    });
+    expect(estimates.find((row) => row.translationKeyId === keyId("save"))).toMatchObject({
+      score: 97,
+      reason: "No issues found.",
+    });
+
+    const findings = await db
+      .select({
+        translationKeyId: schema.translationQaFindings.translationKeyId,
+        message: schema.translationQaFindings.message,
+      })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, runId));
+    expect(findings).toEqual([
+      {
+        translationKeyId: keyId("dose"),
+        message: "Estimated quality 25/100, below the threshold of 85. Dosage changed.",
+      },
+    ]);
+  });
+
+  it("keeps the classifier's flags when the explanation fails, and asks again next scan", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    const failing = vi.fn<QeGenerate>(async () => {
+      throw new Error("model down");
+    });
+
+    await estimateTranslationQaQualityPage({
+      ...input,
+      afterTranslationId: null,
+      decide: classifier(dosageVerdict),
+      generate: failing,
+    });
+
+    const findings = await db
+      .select({
+        translationKeyId: schema.translationQaFindings.translationKeyId,
+        severity: schema.translationQaFindings.severity,
+        mqmDimension: schema.translationQaFindings.mqmDimension,
+        mqmSeverity: schema.translationQaFindings.mqmSeverity,
+        spanStart: schema.translationQaFindings.spanStart,
+      })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, runId));
+    expect(findings).toEqual([
+      {
+        translationKeyId: keyId("dose"),
+        severity: "error",
+        mqmDimension: "accuracy",
+        mqmSeverity: "critical",
+        spanStart: null,
+      },
+    ]);
+    // Only the clean segment is stored; the flagged one is classified again next time.
+    const stored = await db
+      .select({ translationKeyId: schema.translationQualityEstimates.translationKeyId })
+      .from(schema.translationQualityEstimates)
+      .where(eq(schema.translationQualityEstimates.projectId, project.id));
+    expect(stored).toEqual([{ translationKeyId: keyId("save") }]);
+
+    await completeTranslationQaScan(input);
+    const [completed] = await db
+      .select({ summary: schema.translationQaRuns.summary })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, runId));
+    expect(completed?.summary.estimationIncomplete).toBe(true);
+  });
+
+  it("sends bound screenshots to the image decision model when the workspace turns it on", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    const decide = classifier(dosageVerdict);
+    const screenshot: QeVisualContext = {
+      data: new Uint8Array([137, 80, 78, 71]),
+      mediaType: "image/png",
+      screenshotId: "shot-1",
+      marker: { left: 10, top: 20, width: 30, height: 5 },
+      figmaFrame: null,
+    };
+    const loadVisualContext = vi.fn(async () => new Map([[keyId("save"), screenshot]]));
+
+    await estimateTranslationQaQualityPage({
+      ...input,
+      afterTranslationId: null,
+      decide,
+      generate: scoringModel(),
+      visualContextEnabled: async () => true,
+      loadVisualContext,
+    });
+
+    expect(loadVisualContext).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: organization.id, projectId: project.id }),
+    );
+    // Text-only and visual segments go in separate calls, so text stays on the cheaper model.
+    const calls = decide.mock.calls.map(([call]) => call);
+    expect(calls.map((call) => call.model).sort()).toEqual([
+      "google/gemini-decision-1",
+      "typesafe-ai/jev",
+    ]);
+    const visualCall = calls.find((call) => call.model === "google/gemini-decision-1")!;
+    expect(visualCall.state).toContainEqual(
+      expect.objectContaining({ type: "file", mediaType: "image/png" }),
+    );
+    const textCall = calls.find((call) => call.model === "typesafe-ai/jev")!;
+    expect(textCall.state.some((part) => part.type === "file")).toBe(false);
+  });
+
+  it("does not load screenshots when the workspace has not turned visual context on", async () => {
+    const { organization, project, runId } = await setUpEstimatedProject();
+    const loadVisualContext = vi.fn(async () => new Map<string, QeVisualContext>());
+
+    await estimateTranslationQaQualityPage({
+      runId,
+      organizationId: organization.id,
+      projectId: project.id,
+      afterTranslationId: null,
+      decide: classifier(dosageVerdict),
+      generate: scoringModel(),
+      loadVisualContext,
+    });
+
+    expect(resolveWorkspaceQeVisualContextFlag).toHaveBeenCalledWith({
+      organizationId: organization.id,
+    });
+    expect(loadVisualContext).not.toHaveBeenCalled();
+  });
+
+  it("bills the classifier's tokens against the model that answered", async () => {
+    const track = vi.spyOn(agentRuntimeUsage, "trackAiCallTokenUsage").mockResolvedValue(undefined);
+    const { organization, project, runId } = await setUpEstimatedProject();
+
+    try {
+      await estimateTranslationQaQualityPage({
+        runId,
+        organizationId: organization.id,
+        projectId: project.id,
+        afterTranslationId: null,
+        decide: classifier(dosageVerdict),
+        generate: scoringModel(),
+      });
+
+      expect(track).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: organization.id,
+          source: "translation_qa_quality_estimate",
+          modelId: "typesafe-ai/jev",
+          credentialSource: "gateway",
+          tokenUsage: expect.objectContaining({ inputTokens: 900 }),
+        }),
+      );
     } finally {
       track.mockRestore();
     }

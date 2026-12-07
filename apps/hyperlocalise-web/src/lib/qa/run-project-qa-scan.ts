@@ -12,8 +12,7 @@
  */
 import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
-import { addAiTokenUsage, trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
-import type { AiTokenUsage } from "@/lib/billing/usage-control";
+import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import type {
   TranslationQaScanProgress,
@@ -35,7 +34,6 @@ import {
 } from "./types";
 import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
-import { isErr } from "@/lib/primitives/result/results";
 import { capResolvedSpellcheckWords } from "@/lib/spellcheck-dictionary/normalize-word";
 import {
   applyQaPolicyForLocale,
@@ -45,14 +43,15 @@ import {
   resolveQaPolicy,
 } from "./qa-policy";
 import { notifyQaScanFailed } from "./qa-scan-notifications";
+import { loadQeVisualContext, type QeLoadVisualContext } from "./quality-visual-context";
+import { resolveWorkspaceQeVisualContextFlag } from "@/lib/flags/workspace-flags";
 import { qaSeverityForMqm } from "./mqm";
 import { countSourceWords } from "./qa-scoring";
 import { effectiveEstimationThreshold } from "./quality-domains";
+import type { QeDecide, QeVisualContext } from "./quality-decision";
+import { estimateQualityClassifyThenExplain } from "./quality-estimate-pipeline";
 import {
-  estimateQualityBatch,
   isEstimableSegment,
-  planQualityEstimateBatches,
-  QE_CONCURRENCY,
   QE_SEGMENTS_PER_STEP,
   QUALITY_ESTIMATOR_VERSION,
   qualityEstimateFindingMessage,
@@ -1020,8 +1019,11 @@ export async function estimateTranslationQaQualityPage(input: {
   afterTranslationId: string | null;
   /** The workflow's lease. Undefined skips the lease and cursor checks, for direct callers. */
   leaseId?: string | null;
-  /** Tests replace the model call. */
+  /** Tests replace the model calls and the visual context. */
   generate?: QeGenerate;
+  decide?: QeDecide;
+  visualContextEnabled?: (input: { organizationId: string }) => Promise<boolean>;
+  loadVisualContext?: QeLoadVisualContext;
 }): Promise<TranslationQaEstimatePageResult> {
   const run = await loadTranslationQaScanRun(input.runId, input.leaseId);
   if (!run) return { done: true, stopped: true };
@@ -1126,47 +1128,68 @@ export async function estimateTranslationQaQualityPage(input: {
     }
   }
 
-  const batches = planQualityEstimateBatches(misses);
-  const fresh = new Map<string, QeEstimate>();
-  let tokenUsage: AiTokenUsage | null = null;
-  await mapWithConcurrency(batches, QE_CONCURRENCY, async (batch) => {
-    const result = await estimateQualityBatch(
-      {
-        sourceLocale: project.sourceLocale,
-        targetLocale: batch[0]!.targetLocale,
-        domain,
-        segments: batch,
-      },
-      {
-        generate: input.generate,
-        onUsage: (usage) => {
-          tokenUsage = addAiTokenUsage(tokenUsage, usage);
-        },
-      },
-    );
-    if (isErr(result)) {
-      incomplete = true;
-      return;
-    }
-    for (const segment of batch) {
-      const estimate = result.value.get(segment.id);
-      if (!estimate) {
-        incomplete = true;
-        continue;
-      }
-      fresh.set(segment.id, estimate);
-      estimates.set(segment.id, estimate);
-    }
+  // Bound screenshots go with the classifier only where the workspace turned it on.
+  const visualByKey =
+    misses.length > 0 &&
+    (await (input.visualContextEnabled ?? resolveWorkspaceQeVisualContextFlag)({
+      organizationId: input.organizationId,
+    }))
+      ? await (input.loadVisualContext ?? loadQeVisualContext)({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          translationKeyIds: [...new Set(misses.map((miss) => miss.translationKeyId))],
+        })
+      : new Map<string, QeVisualContext>();
+  const pipeline = await estimateQualityClassifyThenExplain({
+    sourceLocale: project.sourceLocale,
+    domain,
+    threshold,
+    segments: misses.map((miss) => ({
+      ...miss,
+      visual: visualByKey.get(miss.translationKeyId) ?? null,
+    })),
+    decide: input.decide,
+    generate: input.generate,
   });
+  const fresh = new Map<string, QeEstimate>();
+  for (const miss of misses) {
+    const estimate = pipeline.estimates.get(miss.id);
+    if (!estimate) continue;
+    estimates.set(miss.id, estimate);
+    if (!pipeline.unexplained.has(miss.id)) fresh.set(miss.id, estimate);
+  }
+  if (pipeline.incomplete || pipeline.unexplained.size > 0) incomplete = true;
+  if (misses.length > 0) {
+    logger.info(
+      {
+        runId: input.runId,
+        segmentCount: misses.length,
+        ...pipeline.stats,
+        unexplained: pipeline.unexplained.size,
+      },
+      "quality estimate page classified",
+    );
+  }
 
   await trackAiCallTokenUsage({
     organizationId: input.organizationId,
     source: "translation_qa_quality_estimate",
-    tokenUsage,
+    tokenUsage: pipeline.generateUsage,
     modelId: hyperlocaliseManagedGatewayModelId,
     credentialSource: "gateway",
     projectId: input.projectId,
   });
+  for (const [modelId, tokenUsage] of pipeline.decisionUsage) {
+    await trackAiCallTokenUsage({
+      organizationId: input.organizationId,
+      source: "translation_qa_quality_estimate",
+      tokenUsage,
+      modelId,
+      // Decision models run on our AI Gateway key; there is no workspace key for them.
+      credentialSource: "gateway",
+      projectId: input.projectId,
+    });
+  }
 
   const rowById = new Map(rows.map((row) => [row.translationId, row]));
   const upserts = [...fresh].map(([translationId, estimate]) => {
