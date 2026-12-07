@@ -23,6 +23,11 @@ export const WORKSPACE_QUERIES_BOARD_FLAG = "queries-board";
 export const WORKSPACE_DOMAINS_FLAG = "workspace-domains";
 export const WORKSPACE_GLOSSARY_SEARCH_FLAG = "workspace-glossary-search";
 export const WORKSPACE_HYPERLAB_FLAG = "workspace-hyperlab";
+/**
+ * Image and video inputs on the visual workflow Decide node. They go to Gemini Decision 1, so the
+ * flag stays off until AI Gateway's zero data retention is confirmed for that model.
+ */
+export const WORKSPACE_DECIDE_MEDIA_FLAG = "workspace-decide-media";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

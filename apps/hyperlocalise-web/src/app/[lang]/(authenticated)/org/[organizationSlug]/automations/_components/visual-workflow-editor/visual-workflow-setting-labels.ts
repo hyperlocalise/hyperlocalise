@@ -14,6 +14,7 @@ import type { MessageDescriptor } from "react-intl";
 
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
 
+import { decideNodeFieldsMessages as decideMessages } from "./decide-node-fields.messages";
 import { sourceUploadTriggerFieldsMessages as sourceUploadMessages } from "./source-upload-trigger-fields.messages";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { workWhatMessages } from "./work-what.messages";
@@ -264,6 +265,12 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     tools: messages.aiTools,
     githubInstallationRepositoryId: messages.githubRepository,
     githubRef: messages.aiGithubRef,
+    ...ON_ERROR,
+  },
+  "ai.decide": {
+    inputs: decideMessages.inputsLabel,
+    questions: decideMessages.questionsLabel,
+    branchOn: decideMessages.branchOnLabel,
     ...ON_ERROR,
   },
   "logic.for_each": { collection: messages.forEachCollection },

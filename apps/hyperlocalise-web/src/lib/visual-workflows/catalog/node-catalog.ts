@@ -13,6 +13,7 @@
 import type { Icon } from "@phosphor-icons/react";
 import {
   BrainIcon,
+  ScalesIcon,
   ClockIcon,
   LightningIcon,
   GitBranchIcon,
@@ -47,6 +48,10 @@ import type {
   VisualCatalogType,
   VisualNodeConfig,
 } from "../schema/types";
+import {
+  createDefaultVisualDecideConfig,
+  visualDecideBranchHandles,
+} from "../schema/decide-config";
 import { createSwitchCaseId } from "../schema/switch-cases";
 
 export type CatalogIcon = Icon;
@@ -304,6 +309,12 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "ai",
     enabled: true,
     icon: BrainIcon,
+  },
+  {
+    type: "ai.decide",
+    category: "ai",
+    enabled: true,
+    icon: ScalesIcon,
   },
   {
     type: "logic.for_each",
@@ -693,6 +704,8 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
       };
     case "ai.agent":
       return { kind: "ai.agent", prompt: "", onError: "stop" };
+    case "ai.decide":
+      return createDefaultVisualDecideConfig();
     case "logic.for_each":
       return { kind: "logic.for_each", collection: "[]" };
     case "logic.array_transform":
@@ -778,6 +791,10 @@ export function getVisualNodeDimensions(
 } {
   if (type === "ai.agent") {
     return { width: 280, height: 156 };
+  }
+  if (type === "ai.decide") {
+    const handles = config?.kind === "ai.decide" ? visualDecideBranchHandles(config) : null;
+    return { width: 280, height: Math.max(140, 56 + (handles?.length ?? 1) * 32) };
   }
   if (type === "logic.if") {
     return { width: 280, height: 120 };
@@ -954,6 +971,8 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return `${config.segments.length} segments`;
     case "ai.agent":
       return "Tools agent";
+    case "ai.decide":
+      return config.questions.length === 1 ? "1 question" : `${config.questions.length} questions`;
     case "logic.for_each":
       return "For each item";
     case "logic.array_transform":

@@ -246,6 +246,41 @@ export const automationsCreatePageViewMessages = defineMessages({
     id: "52MHdr6Qkq",
     description: "What the QA gate workflow template does",
   },
+  workflowTemplateRouteByContentTypeTitle: {
+    defaultMessage: "Route files by content type",
+    id: "2K42AvZOhL",
+    description:
+      "Title of the workflow template that routes source files as UI, marketing or legal copy",
+  },
+  workflowTemplateRouteByContentTypeDescription: {
+    defaultMessage:
+      "Reads each new source file and decides whether it is UI, marketing or legal copy. UI copy goes to AI translation; marketing and legal are flagged for the right people, and files it is unsure about are flagged for you to sort.",
+    id: "ZRUaidF2hX",
+    description: "What the route-by-content-type workflow template does",
+  },
+  workflowTemplateApproveImageTitle: {
+    defaultMessage: "Approve images before publish",
+    id: "Iljoh0nVcY",
+    description: "Title of the workflow template that checks each new image before it ships",
+  },
+  workflowTemplateApproveImageDescription: {
+    defaultMessage:
+      "Looks at each new image and decides whether its text is legible, complete and in the right language. Only a confident Yes is reported as approved; anything else is flagged before it ships.",
+    id: "PRKm+wRPu8",
+    description: "What the approve-images-before-publish workflow template does",
+  },
+  stepDecide: {
+    defaultMessage: "Decide",
+    id: "p9pewfQLwB",
+    description:
+      "Step in a featured workflow's flow: a decision model answers a question about the content",
+  },
+  stepRoute: {
+    defaultMessage: "Route",
+    id: "4wkegMEInv",
+    description:
+      "Step in a featured workflow's flow: the work goes down a different path per answer",
+  },
   stepReviewIfNeeded: {
     defaultMessage: "Review if needed",
     id: "tW1a3BKGZD",

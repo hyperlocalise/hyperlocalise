@@ -223,6 +223,7 @@ export async function executeDurableWorkflowSlice(input: {
         const isExternal =
           args.node.type.startsWith("action.") ||
           args.node.type === "ai.agent" ||
+          args.node.type === "ai.decide" ||
           args.node.type === "flow.call_workflow" ||
           args.node.type === "flow.human_approval";
         // Condition probes must all refresh in the same slice before the wait

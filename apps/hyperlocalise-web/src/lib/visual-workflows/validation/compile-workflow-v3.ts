@@ -26,6 +26,7 @@ import {
   computeForEachBodyNodeIdsFromV3Edges,
   computeTryCatchBodyNodeIdsFromV3Edges,
 } from "../editor/for-each-body-membership";
+import { visualDecideQuestionIsDescribed } from "../schema/decide-config";
 import { getAllowedExecutionSourceHandles } from "./execution-handles";
 
 export type VisualWorkflowV3CompilationIssue = {
@@ -241,6 +242,37 @@ function validateAiAgentInputs(
       reason: "required",
     },
   ];
+}
+
+/** A Decide step needs each question described and at least one input that has a value. */
+function validateDecideInputs(
+  node: CanonicalVisualWorkflowNode,
+): VisualWorkflowV3CompilationIssue[] {
+  if (node.config.kind !== "ai.decide") return [];
+  const issues: VisualWorkflowV3CompilationIssue[] = [];
+  // Reported on the list as a whole, which the issue list can name.
+  if (!node.config.questions.every(visualDecideQuestionIsDescribed)) {
+    issues.push({
+      code: "missing_required_input",
+      nodeId: node.id,
+      field: "questions",
+      reason: "required",
+    });
+  }
+  const fed = node.config.inputs.some(
+    (decideInput) =>
+      decideInput.value.trim().length > 0 ||
+      Object.hasOwn(node.inputs ?? {}, `value.${decideInput.id}`),
+  );
+  if (!fed) {
+    issues.push({
+      code: "missing_required_input",
+      nodeId: node.id,
+      field: "inputs",
+      reason: "required",
+    });
+  }
+  return issues;
 }
 
 function validateHumanApprovalInputs(
@@ -522,6 +554,7 @@ export function compileVisualWorkflowV3Definition(
 
   for (const node of nodes) {
     issues.push(...validateAiAgentInputs(node));
+    issues.push(...validateDecideInputs(node));
 
     if (node.config.kind === "flow.human_approval") {
       issues.push(...validateHumanApprovalInputs(node));

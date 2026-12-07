@@ -33,6 +33,8 @@ export const VISUAL_WORKFLOW_TEMPLATE_IDS = [
   "mtpe-on-upload",
   "tep-on-upload",
   "review-done-qa",
+  "route-by-content-type",
+  "approve-image-before-publish",
 ] as const;
 
 export type VisualWorkflowTemplateId = (typeof VISUAL_WORKFLOW_TEMPLATE_IDS)[number];
@@ -516,6 +518,176 @@ function aiTranslateQaGate(options: VisualWorkflowTemplateOptions) {
   );
 }
 
+/** Fixed ids so a template builds the same definition every time. */
+const ROUTE_PATH_INPUT_ID = "8f0c2a4e-5b1d-4c3a-9e7f-1a2b3c4d5e01";
+const ROUTE_CONTENT_INPUT_ID = "8f0c2a4e-5b1d-4c3a-9e7f-1a2b3c4d5e02";
+const APPROVE_IMAGE_INPUT_ID = "8f0c2a4e-5b1d-4c3a-9e7f-1a2b3c4d5e03";
+const DECIDE_THRESHOLD = 0.7;
+
+/**
+ * Read each new source file, let a decision model say whether it is UI, marketing or legal
+ * copy, and route it: UI goes straight to AI translation, marketing and legal are flagged for
+ * the right people, and files the model is unsure about are flagged for a person to sort.
+ */
+function routeByContentType(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Route source files by content type",
+    [
+      sourceUploadTrigger(options),
+      {
+        id: "file_read",
+        type: "action.file_read",
+        config: { fileId: "{{ trigger.sourceFileId }}", encoding: "utf-8" },
+        at: [1, 0],
+      },
+      {
+        id: "decide",
+        type: "ai.decide",
+        config: {
+          inputs: [
+            {
+              id: ROUTE_PATH_INPUT_ID,
+              name: "File path",
+              type: "text",
+              value: "{{ trigger.sourcePath }}",
+            },
+            {
+              id: ROUTE_CONTENT_INPUT_ID,
+              name: "Source strings",
+              type: "text",
+              value: "{{ nodes.file_read.content }}",
+            },
+          ],
+          questions: [
+            {
+              id: "content_type",
+              type: "choice",
+              instructions:
+                "What kind of copy are the source strings? Use the file path and the strings themselves.",
+              options: [
+                {
+                  id: "ui",
+                  description:
+                    "Product interface text: buttons, labels, menus, errors and short system messages.",
+                  threshold: DECIDE_THRESHOLD,
+                },
+                {
+                  id: "marketing",
+                  description:
+                    "Marketing copy: headlines, campaigns, landing pages and emails meant to persuade.",
+                  threshold: DECIDE_THRESHOLD,
+                },
+                {
+                  id: "legal",
+                  description:
+                    "Legal text: terms, privacy policies, consent, disclaimers and contracts.",
+                  threshold: DECIDE_THRESHOLD,
+                },
+              ],
+            },
+          ],
+          branchOn: "content_type",
+        },
+        at: [2, 0],
+      },
+      {
+        id: "machine_translate",
+        type: "action.machine_translate",
+        config: {
+          projectId: "{{ trigger.projectId }}",
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          targetLocales: "",
+          useTranslationMemory: true,
+        },
+        at: [3, 0],
+      },
+      notifySlack(
+        "notify_slack",
+        "{{ trigger.sourcePath }} is marketing copy. Brief a transcreator before it is translated.",
+        [3, 1],
+      ),
+      notifySlack(
+        "notify_slack_2",
+        "{{ trigger.sourcePath }} is legal text. Send it to the legal translation vendor.",
+        [3, 2],
+      ),
+      notifySlack(
+        "notify_slack_3",
+        "Could not tell what kind of copy {{ trigger.sourcePath }} is. Decide how to translate it.",
+        [3, 3],
+      ),
+    ],
+    [
+      ["trigger", "file_read"],
+      ["file_read", "decide"],
+      ["decide", "machine_translate", "ui"],
+      ["decide", "notify_slack", "marketing"],
+      ["decide", "notify_slack_2", "legal"],
+      ["decide", "notify_slack_3", "uncertain"],
+    ],
+  );
+}
+
+/**
+ * Check each new image before it ships: a decision model looks at it and says whether it is
+ * ready, and only a confident Yes is reported as approved. Image inputs need the workspace's
+ * image and video inputs turned on.
+ */
+function approveImageBeforePublish(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Approve images before publish",
+    [
+      sourceUploadTrigger(options),
+      {
+        id: "decide",
+        type: "ai.decide",
+        config: {
+          inputs: [
+            {
+              id: APPROVE_IMAGE_INPUT_ID,
+              name: "Image",
+              type: "media",
+              value: "{{ trigger.sourceFileId }}",
+            },
+          ],
+          questions: [
+            {
+              id: "approved",
+              type: "boolean",
+              instructions: "Is this image ready to publish?",
+              trueCriteria:
+                "All text is legible, spelled correctly and fits its space; nothing is cut off or overlapping; no placeholder or untranslated text remains.",
+              falseCriteria:
+                "Any text is clipped, overlapping, misspelled, unreadable, still a placeholder, or in the wrong language.",
+              yesThreshold: 0.8,
+              noThreshold: 0.8,
+            },
+          ],
+          branchOn: "approved",
+        },
+        at: [1, 0],
+      },
+      notifySlack("notify_slack", "{{ trigger.sourcePath }} passed the image check.", [2, 0]),
+      notifySlack(
+        "notify_slack_2",
+        "{{ trigger.sourcePath }} failed the image check. Fix it before it is published.",
+        [2, 1],
+      ),
+      notifySlack(
+        "notify_slack_3",
+        "The image check is unsure about {{ trigger.sourcePath }}. Look at it before it is published.",
+        [2, 2],
+      ),
+    ],
+    [
+      ["trigger", "decide"],
+      ["decide", "notify_slack", "yes"],
+      ["decide", "notify_slack_2", "no"],
+      ["decide", "notify_slack_3", "uncertain"],
+    ],
+  );
+}
+
 const TEMPLATE_BUILDERS: Record<
   VisualWorkflowTemplateId,
   (options: VisualWorkflowTemplateOptions) => VisualWorkflowV3Definition
@@ -525,6 +697,8 @@ const TEMPLATE_BUILDERS: Record<
   "tep-on-upload": tepOnUpload,
   "review-done-qa": reviewDoneQa,
   "ai-translate-qa-gate": aiTranslateQaGate,
+  "route-by-content-type": routeByContentType,
+  "approve-image-before-publish": approveImageBeforePublish,
 };
 
 export function buildVisualWorkflowTemplate(

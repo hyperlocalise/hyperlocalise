@@ -115,6 +115,16 @@ const PERSON_CHOICES: Record<VisualWorkflowTemplateId, string[]> = {
     "notify_slack_2.channelId",
     "notify_slack_3.channelId",
   ],
+  "route-by-content-type": [
+    "notify_slack.channelId",
+    "notify_slack_2.channelId",
+    "notify_slack_3.channelId",
+  ],
+  "approve-image-before-publish": [
+    "notify_slack.channelId",
+    "notify_slack_2.channelId",
+    "notify_slack_3.channelId",
+  ],
 };
 
 describe("visual workflow templates", () => {
@@ -406,5 +416,66 @@ describe("visual workflow templates", () => {
     expect(executed.find((node) => node.id === "notify_slack_2")?.config.message).toContain(
       "3 segments flagged",
     );
+  });
+
+  it("content type routing sends UI copy to AI translation", async () => {
+    const { result, ran, executed } = await runTemplate("route-by-content-type", {
+      triggerInput: sourceUpload,
+      mockOutputs: {
+        file_read: { fileId: "file_1", content: '{"save":"Save"}', encoding: "utf-8" },
+        decide: {
+          answers: { content_type: { type: "choice", choice: "ui", probability: 0.92 } },
+          model: "typesafe-ai/jev",
+          decision: "ui",
+          uncertain: false,
+        },
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(ran).toContain("machine_translate");
+    for (const flagged of ["notify_slack", "notify_slack_2", "notify_slack_3"]) {
+      expect(ran).not.toContain(flagged);
+    }
+    const decide = executed.find((node) => node.id === "decide")?.config as {
+      inputs: { name: string; value: string }[];
+    };
+    expect(decide.inputs.map((input) => input.value)).toEqual([
+      "locales/en/app.json",
+      '{"save":"Save"}',
+    ]);
+  });
+
+  it("content type routing flags files the model is unsure about", async () => {
+    const { ran } = await runTemplate("route-by-content-type", {
+      triggerInput: sourceUpload,
+      mockOutputs: {
+        decide: {
+          answers: { content_type: { type: "choice", choice: "legal", probability: 0.4 } },
+          model: "typesafe-ai/jev",
+          decision: "uncertain",
+          uncertain: true,
+        },
+      },
+    });
+
+    expect(ran).toContain("notify_slack_3");
+    expect(ran).not.toContain("notify_slack_2");
+    expect(ran).not.toContain("machine_translate");
+  });
+
+  it("image approval reports a confident Yes as approved", async () => {
+    const { ran, executed } = await runTemplate("approve-image-before-publish", {
+      triggerInput: { ...sourceUpload, sourcePath: "images/hero.png" },
+    });
+
+    // The mock answers Yes at 0.9, above the 0.8 threshold.
+    expect(ran).toContain("notify_slack");
+    expect(ran).not.toContain("notify_slack_2");
+    expect(ran).not.toContain("notify_slack_3");
+    const decide = executed.find((node) => node.id === "decide")?.config as {
+      inputs: { value: string }[];
+    };
+    expect(decide.inputs[0]?.value).toBe("file_1");
   });
 });

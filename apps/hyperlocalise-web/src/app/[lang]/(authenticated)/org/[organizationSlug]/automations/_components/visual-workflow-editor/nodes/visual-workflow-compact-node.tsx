@@ -309,6 +309,13 @@ const EXECUTION_OUTPUT_LOOK: Record<string, ExecutionOutputLook> = {
     ariaLabel: "Finally",
     className: "text-muted-foreground",
   },
+  yes: { message: messages.yesHandle, ariaLabel: "Yes" },
+  no: { message: messages.noHandle, ariaLabel: "No", className: "text-muted-foreground" },
+  uncertain: {
+    message: messages.uncertainHandle,
+    ariaLabel: "Uncertain",
+    className: "text-muted-foreground",
+  },
   default: {
     message: messages.switchDefaultHandle,
     ariaLabel: "default",

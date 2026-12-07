@@ -645,6 +645,34 @@ export async function executeVisualWorkflowNode(input: {
         signal: input.signal,
       });
     }
+    case "ai.decide": {
+      const aiFeatures = await ensureAiFeaturesAllowed({
+        organizationId: input.organizationId,
+      });
+      if (isErr(aiFeatures)) {
+        return {
+          ok: false,
+          error: { code: aiFeatures.error.code, message: aiFeatures.error.message },
+        };
+      }
+      const { runVisualDecideNode } = await import("./decide-node");
+      // Durable runs resolve each input's template before the step (see bindings.ts).
+      const config = input.inputsResolved
+        ? node.config
+        : {
+            ...node.config,
+            inputs: node.config.inputs.map((decideInput) => ({
+              ...decideInput,
+              value: text(decideInput.value),
+            })),
+          };
+      return runVisualDecideNode({
+        organizationId: input.organizationId,
+        visualWorkflowId: input.visualWorkflowId,
+        config: config as typeof config & Record<string, unknown>,
+        signal: input.signal,
+      });
+    }
     default:
       return {
         ok: false,

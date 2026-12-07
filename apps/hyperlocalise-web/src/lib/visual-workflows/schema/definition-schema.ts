@@ -12,6 +12,12 @@
  */
 import { z } from "zod";
 
+import {
+  refineVisualDecideConfig,
+  VISUAL_DECIDE_LIMITS,
+  visualDecideInputSchema,
+  visualDecideQuestionSchema,
+} from "./decide-config";
 import { isValidTextPlaceholderName, parseTextTemplate } from "./text-template";
 import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
@@ -195,6 +201,7 @@ export const visualCatalogTypeSchema = z.enum([
   "logic.text_template",
   "logic.concatenate",
   "ai.agent",
+  "ai.decide",
   "logic.for_each",
   "logic.array_transform",
   "logic.retry",
@@ -1016,6 +1023,15 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     githubRef: z.string().max(500).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
+  z
+    .object({
+      kind: z.literal("ai.decide"),
+      inputs: z.array(visualDecideInputSchema).max(VISUAL_DECIDE_LIMITS.inputs),
+      questions: z.array(visualDecideQuestionSchema).min(1).max(VISUAL_DECIDE_LIMITS.questions),
+      branchOn: z.string().trim().min(1).max(VISUAL_DECIDE_LIMITS.idLength).optional(),
+      onError: visualNodeErrorBehaviorSchema.optional(),
+    })
+    .superRefine(refineVisualDecideConfig),
   z.object({
     kind: z.literal("logic.for_each"),
     collection: z.string().max(2000),

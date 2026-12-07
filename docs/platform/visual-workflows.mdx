@@ -16,6 +16,8 @@ On **Automations → New automation**, **Start a localisation workflow** offers 
 | **TEP: translate, edit, proofread** | **Source upload** → **For each** of the project's target languages: **Assign task** for translate, edit and proofread, each given to a team, first to claim it, due in 72 hours and waiting for the one before it. The translator, editor and proofreader each finish with **Mark done**. The edit and proofread steps ask for a different reviewer, so nobody checks their own work. |
 | **Review done: QA, then fix or deliver** | **Job changed** on finished **Post-edit** or **Proofread** tasks → **Run QA** on that task's file and languages → **If**. Passing work is announced in Slack. Failing work goes back to the same person as a new post-edit task due in 24 hours. When they mark it done, the workflow runs again, until QA passes. |
 | **AI translation with a QA gate** | **Source upload** → **AI translate** → **Check progress** and **Wait** → **Run QA** on that job's file and languages → **If** `needsHumanReview`. Work that needs no review is announced in Slack as ready to ship. Otherwise, **For each** language: **Pick assignee** → **Assign task** (post-edit review, due in 48 hours), then Slack says how many segments were flagged. |
+| **Route files by content type** | **Source upload** → **File read** → [**Decide**](/platform/automation/decide) whether the file is UI, marketing or legal copy. UI copy goes to **AI translate**; marketing, legal and uncertain files each post to Slack. |
+| **Approve images before publish** | **Source upload** → [**Decide**](/platform/automation/decide) whether the image is ready to publish. **yes**, **no** and **uncertain** each post to Slack. Needs image inputs turned on for the workspace. |
 
 Before you publish, the issue list names what is left for you:
 
@@ -43,7 +45,7 @@ Later steps can read the file's `sourcePath`, `fileName`, `fileExtension`, `bran
 ## Build and connect data
 
 1. Choose a manual, scheduled, GitHub, source-upload, **Webhook**, or [**Job changed**](/platform/developers/webhooks#start-automations-on-job-changes) trigger.
-2. Add HTTP, **AI Agent**, Slack, email, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
+2. Add HTTP, **AI Agent**, **Decide**, Slack, email, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
 3. Connect execution order on the canvas.
 4. Select a node. Its settings open on the **Configuration** tab. A setting that can take its value from an earlier step shows a port mark beside its name: type a value, insert fields from earlier steps by typing `{{` or with the braces button beside the box, or wire the port on the canvas. An inserted field shows as a pill naming its step and field; a red pill names a step that does not run before this one. Backspace removes a pill whole. On the canvas, each pill draws a thin dashed line from the field it reads to the setting's port; it cannot be selected or moved. Data wires are thin solid lines, and the connections that decide the order steps run in are thicker. A wired setting shows which step feeds it.
 5. Review the **Outputs** tab for expected fields. Test results show actual redacted values.
@@ -233,6 +235,10 @@ When a run retries the step, the same workflow step key reuses the first job it 
 A run makes at most 24 model steps while tools are enabled. The step uses your workspace default translation model and counts toward AI usage like other agent runs. On the **Test** tab, mock outputs the same way as other steps that call out.
 
 Compared with single-shot **Summarize** or **HTTP Request** steps, **AI Agent** is for multi-step research: searching the web or glossary, reading a repository, and returning a cited answer. Use **Create translation job** or **AI translate** when you need a durable translation job instead.
+
+## Decide and branch on a judgement
+
+**Decide** answers Yes/No, Choice or Score questions about text, images or video with a probability for each answer. One Yes/No or Choice question can branch the workflow, with an **Uncertain** output for answers below the confidence threshold you set. Use it instead of an **AI Agent** step with JSON outputs and a **Switch** when the workflow only needs a judgement. See [Decide step](/platform/automation/decide).
 
 ## Follow up edits on a schedule
 

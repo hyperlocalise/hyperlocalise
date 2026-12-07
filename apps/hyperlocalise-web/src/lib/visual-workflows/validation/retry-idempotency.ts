@@ -30,6 +30,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
   "ai.agent",
+  "ai.decide",
 ]);
 
 /**
@@ -55,6 +56,8 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.update_job",
   "action.pick_assignee",
   "action.crowdin_check_progress",
+  // Only reads its inputs and asks a decision model; a repeat bills the tokens again, nothing more.
+  "ai.decide",
 ]);
 
 export function isExternalVisualWorkflowNode(type: VisualCatalogType): boolean {

@@ -483,6 +483,11 @@ export function describeVisualWorkflowNode(
         rows: [],
       };
     }
+    case "ai.decide":
+      return {
+        subtitle: t(messages.decideQuestions, { count: config.questions.length }),
+        rows: [],
+      };
     case "logic.for_each": {
       // A loop fed the target locales of an earlier step goes through languages.
       const overLanguages = /locale/i.test(

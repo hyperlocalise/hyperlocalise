@@ -227,6 +227,7 @@
                       "platform/automation/create-automation",
                       "platform/automation/content-sync",
                       "platform/visual-workflows",
+                      "platform/automation/decide",
                       "platform/guides/workflow-data-and-retries",
                       "platform/help/automations"
                     ],

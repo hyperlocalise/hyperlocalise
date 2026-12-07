@@ -291,6 +291,10 @@
     "defaultMessage": "Clear filters",
     "description": "Button that clears translation memory entry filters"
   },
+  "+H2O/wOUUr": {
+    "defaultMessage": "Options",
+    "description": "Label of a Decide Choice question's options"
+  },
   "+HCaUIpawr": {
     "defaultMessage": "Outside any project",
     "description": "Costs row: AI charged with no project, such as chat with no project"
@@ -1414,6 +1418,10 @@
   "/R/xwR7ZOR": {
     "defaultMessage": "Project",
     "description": "Label for the translation memory project filter"
+  },
+  "/R6vSjjHTl": {
+    "defaultMessage": "Branch on",
+    "description": "Label of the picker for the Decide question that chooses the output"
   },
   "/RGHw4Nz6E": {
     "defaultMessage": "About this flag",
@@ -3459,6 +3467,10 @@
     "defaultMessage": "Webflow push queued",
     "description": "Toast after a Webflow push automation run is queued"
   },
+  "1Zkgee35U4": {
+    "defaultMessage": "A probability from 0.5 to 1. Answers below it go to Uncertain. Leave blank for 0.5.",
+    "description": "Help under Decide Yes/No threshold boxes"
+  },
   "1a4PTsw9D7": {
     "defaultMessage": "Your team just has to ask.",
     "description": "Marketing homepage agentsTitle"
@@ -4238,6 +4250,10 @@
   "2K/SIM6E9w": {
     "defaultMessage": "Position",
     "description": "Search Console average position metric label"
+  },
+  "2K42AvZOhL": {
+    "defaultMessage": "Route files by content type",
+    "description": "Title of the workflow template that routes source files as UI, marketing or legal copy"
   },
   "2L6MEhuN0z": {
     "defaultMessage": "Available plans",
@@ -5471,6 +5487,10 @@
     "defaultMessage": "Team members",
     "description": "Accessible label for the team members section"
   },
+  "3icMeiN0TS": {
+    "defaultMessage": "Option {index} least probability",
+    "description": "Accessible label of a Decide option's confidence threshold"
+  },
   "3iwjDXakJS": {
     "defaultMessage": "Know what translation is costing before the invoice arrives",
     "description": "Feature teaser early access title for reports"
@@ -5630,6 +5650,10 @@
   "3u+0/ub7YY": {
     "defaultMessage": "Run context later",
     "description": "Placeholder for an enrichment custom column cell"
+  },
+  "3u6jxIcDTW": {
+    "defaultMessage": "Remove option {index}",
+    "description": "Accessible label of the button that removes a Decide option"
   },
   "3u8x1hrri6": {
     "defaultMessage": "Allow pop-ups to connect Google Drive.",
@@ -6670,6 +6694,10 @@
   "4wkRisAVBi": {
     "defaultMessage": "Who should see the test. Japan only, paid plans, or a traffic source.",
     "description": "Home card body for audiences"
+  },
+  "4wkegMEInv": {
+    "defaultMessage": "Route",
+    "description": "Step in a featured workflow's flow: the work goes down a different path per answer"
   },
   "4wrSufGtmm": {
     "defaultMessage": "proofread",
@@ -8075,6 +8103,10 @@
     "defaultMessage": "Average monthly searches",
     "description": "Keyword research screen: volumeHelp"
   },
+  "6PCPWsyj7U": {
+    "defaultMessage": "What should the model decide? Refer to inputs by name.",
+    "description": "Placeholder of a Decide question's instructions"
+  },
   "6PFnjoc6zP": {
     "defaultMessage": "Editor panel failed to load",
     "description": "Error boundary title when the CAT editor panel crashes"
@@ -8391,6 +8423,10 @@
     "defaultMessage": "Failed to load in-context preview",
     "description": "Fallback error when in-context visual preview fails to load"
   },
+  "6oRycZVSw3": {
+    "defaultMessage": "Yes needs at least",
+    "description": "Label of the least probability for the Yes output"
+  },
   "6ofd3aj3i1": {
     "defaultMessage": "Localize an image",
     "description": "Suggested prompt chip to localize an attached image via a file translation job"
@@ -8586,6 +8622,10 @@
   "7/ImBfxqFe": {
     "defaultMessage": "Skipped",
     "description": "Badge on a sample data step that could not run, such as guidelines on a plan without them"
+  },
+  "7/qXuV5mKe": {
+    "defaultMessage": "Option {index} name",
+    "description": "Accessible label of a Decide option's name, which is also its output"
   },
   "70HN/E4IbW": {
     "defaultMessage": "A new onboarding step ships in nine languages on Friday",
@@ -9118,6 +9158,10 @@
   "7XNTVZL8/b": {
     "defaultMessage": "API keys",
     "description": "Home card title for API keys"
+  },
+  "7XY7ep7znt": {
+    "defaultMessage": "Input {index} type",
+    "description": "Accessible label of an input's type picker on the Decide step"
   },
   "7XbiZ5DXrd": {
     "defaultMessage": "With Hyperlocalise",
@@ -10206,6 +10250,10 @@
   "8f+Z7j++lV": {
     "defaultMessage": "Source",
     "description": "Tag next to the source locale in the multilingual table header"
+  },
+  "8f1+j2eSB7": {
+    "defaultMessage": "Text, or a field of an earlier step",
+    "description": "Placeholder of a Decide text input's value"
   },
   "8fEAeumr3B": {
     "defaultMessage": "Bring your own models",
@@ -12735,6 +12783,10 @@
     "defaultMessage": "Events",
     "description": "Label for GitHub events on trigger node"
   },
+  "BFpnCLNbSC": {
+    "defaultMessage": "Later steps read this answer as answers.{id}.",
+    "description": "Help under a Decide question's answer name"
+  },
   "BGHVRHDf59": {
     "defaultMessage": "Delete group",
     "description": "Button that confirms deleting a language group"
@@ -12970,6 +13022,10 @@
   "BXS2nvRpU+": {
     "defaultMessage": "Clear selection",
     "description": "Keyword research screen: clearSelection"
+  },
+  "BYdxdkYV0g": {
+    "defaultMessage": "Answer Yes/No, Choice or Score questions about text, images or video, and branch on the answer.",
+    "description": "Catalog description for the Decide node"
   },
   "BZrGSz+oOV": {
     "defaultMessage": "Workspace default model",
@@ -18875,6 +18931,10 @@
     "defaultMessage": "Choose a project to see which of its files match.",
     "description": "Shown under the Source upload filter while the trigger watches every project"
   },
+  "HiwlF1TTQ0": {
+    "defaultMessage": "Inputs",
+    "description": "Label of the Decide step's list of inputs the model reads"
+  },
   "HjDd1APjzG": {
     "defaultMessage": "Browse all docs",
     "description": "Marketing homepage guidesAll"
@@ -19755,6 +19815,10 @@
     "defaultMessage": "Audit details",
     "description": "Accessible label for the expanded activity audit panel"
   },
+  "Iljoh0nVcY": {
+    "defaultMessage": "Approve images before publish",
+    "description": "Title of the workflow template that checks each new image before it ships"
+  },
   "Ilx4ITrXQ9": {
     "defaultMessage": "Proposal review saved",
     "description": "Success toast after saving proposal review decisions"
@@ -20022,6 +20086,10 @@
   "IzkwmsbNvz": {
     "defaultMessage": "Could not extract this frame. Pause the original video and try again, or add text manually.",
     "description": "Video refinement workspace: extractError"
+  },
+  "IztpA9+7qn": {
+    "defaultMessage": "Questions",
+    "description": "Label of the Decide step's list of questions"
   },
   "J+mL/U+ckh": {
     "defaultMessage": "Rework headlines and calls to action for each market instead of going word for word.",
@@ -21687,6 +21755,10 @@
     "defaultMessage": "Connect to browse Lokalise projects, tasks, glossaries, and translation memories with user OAuth.",
     "description": "Lokalise TMS integration description on the integrations page"
   },
+  "KsaY/BD7Su": {
+    "defaultMessage": "No needs at least",
+    "description": "Label of the least probability for the No output"
+  },
   "KssKLf+Kx8": {
     "defaultMessage": "Target by country, language, or both, with rules your team can read.",
     "description": "market-experimentation use case page: capabilities › items › #3 › body"
@@ -22638,6 +22710,10 @@
   "LqGWx+Lma4": {
     "defaultMessage": "strings not translated yet",
     "description": "Strings part of the What sentence: strings with no translation in a chosen language"
+  },
+  "LqZQR90AqD": {
+    "defaultMessage": "uncertain",
+    "description": "Label on the Uncertain output handle of a Decide node, taken when the answer is below the confidence threshold"
   },
   "LqefsWsyri": {
     "defaultMessage": "Open team",
@@ -25627,6 +25703,10 @@
     "defaultMessage": "Page · GTM · Updated this week",
     "description": "Notion page metadata on the guidelines board"
   },
+  "OykRIAGaMo": {
+    "defaultMessage": "Counts as No",
+    "description": "Label of what counts as No for a Decide Yes/No question"
+  },
   "OzcJw6zkPj": {
     "defaultMessage": "enabled an automation",
     "description": "Action for enabling an automation"
@@ -26079,6 +26159,10 @@
     "defaultMessage": "No teams are listed yet. The default team will be created automatically when you send the invitation.",
     "description": "Help text when the workspace has no teams to select during invite"
   },
+  "PRKm+wRPu8": {
+    "defaultMessage": "Looks at each new image and decides whether its text is legible, complete and in the right language. Only a confident Yes is reported as approved; anything else is flagged before it ships.",
+    "description": "What the approve-images-before-publish workflow template does"
+  },
   "PRW9ZtkzIN": {
     "defaultMessage": "18 policy files · Compliance",
     "description": "Example SharePoint library detail in the source preview"
@@ -26358,6 +26442,10 @@
   "Pmd/DH6eoc": {
     "defaultMessage": "Steady voice-over in many languages",
     "description": "Card summary for the ElevenLabs v3 voice model on the pricing page"
+  },
+  "PmuIv5ZbA3": {
+    "defaultMessage": "Remove input {index}",
+    "description": "Accessible label of the button that removes a Decide input"
   },
   "Pn+G9vzgVQ": {
     "defaultMessage": "Properties",
@@ -27042,6 +27130,10 @@
   "QVQzu9FFdo": {
     "defaultMessage": "Wednesday",
     "description": "Wednesday option for weekly schedule"
+  },
+  "QVSLWHhz95": {
+    "defaultMessage": "Remove question {index}",
+    "description": "Accessible label of the button that removes a Decide question"
   },
   "QVYvqDfxVC": {
     "defaultMessage": "{count, plural, one {Found in # project by the latest completed scan.} other {Found across # projects by the latest completed scans.}}",
@@ -27863,6 +27955,10 @@
     "defaultMessage": "Testing",
     "description": "market-experimentation use case page: guide › steps › #4 › visual › locales › #2 › note"
   },
+  "ROUovJ6ey1": {
+    "defaultMessage": "yes",
+    "description": "Label on the Yes output handle of a Decide node"
+  },
   "RQHyujQ0I4": {
     "defaultMessage": "Sampled {count} pages across technical, linguistic, contextual, and visual localisation credits.",
     "description": "Summary of how many pages a localisation audit sampled"
@@ -28219,6 +28315,10 @@
     "defaultMessage": "Connect a Zernio API key to create ads across Meta, Google, TikTok, LinkedIn, and more.",
     "description": "Description for the Zernio integrations row"
   },
+  "Rm82WtPFx1": {
+    "defaultMessage": "Choice",
+    "description": "Decide question type: pick one of several options"
+  },
   "Rn6kkInOe/": {
     "defaultMessage": "Billing",
     "description": "App shell breadcrumb title for the billing settings page"
@@ -28270,6 +28370,10 @@
   "RpaqVDCd+1": {
     "defaultMessage": "Import and export history could not be loaded",
     "description": "Import and export history error title"
+  },
+  "Rpas+IDBow": {
+    "defaultMessage": "{count, plural, one {# question} other {# questions}}",
+    "description": "Card subtitle of a Decide step: how many questions it answers"
   },
   "RqHBJPG4cc": {
     "defaultMessage": "People in a vendor team use none of these rights in the workspace. They see only the tasks given to them, and in each task's file and languages their role decides what they can do.",
@@ -30835,6 +30939,10 @@
     "defaultMessage": "Warning: show the issue and allow saving.",
     "description": "QA warning behavior"
   },
+  "UTpk7qdA4V": {
+    "defaultMessage": "Question type",
+    "description": "Label of a Decide question's type picker"
+  },
   "UU5/+HYaD2": {
     "defaultMessage": "Task description",
     "description": "Accessible label for the markdown description editor field"
@@ -32426,6 +32534,10 @@
   "WAbDlyKYQP": {
     "defaultMessage": "Channel not found or the app is not a member. For private channels, invite the Hyperlocalise app first.",
     "description": "Error when conversations.info does not resolve the channel ID"
+  },
+  "WAergGK8Py": {
+    "defaultMessage": "Score {score}",
+    "description": "Accessible label of a Decide score level's description; score counts from 0"
   },
   "WAtboHlCdj": {
     "defaultMessage": "Errors",
@@ -34483,6 +34595,10 @@
     "defaultMessage": "Edit source",
     "description": "Document editor: action that edits raw MDX source"
   },
+  "YNAC9ntvt2": {
+    "defaultMessage": "PNG, JPEG, WebP or GIF up to 5 MB, or MP4, WebM or MOV up to 20 MB. Image and video inputs must be turned on for the workspace.",
+    "description": "Help under a Decide image or video input"
+  },
   "YNEVk3jydD": {
     "defaultMessage": "Download filtered view",
     "description": "Title of the Content Editor filtered export dialog"
@@ -35447,6 +35563,10 @@
     "defaultMessage": "Unable to delete this locale from the TM",
     "description": "Fallback error when deleting a TM locale from the content editor fails"
   },
+  "ZRUaidF2hX": {
+    "defaultMessage": "Reads each new source file and decides whether it is UI, marketing or legal copy. UI copy goes to AI translation; marketing and legal are flagged for the right people, and files it is unsure about are flagged for you to sort.",
+    "description": "What the route-by-content-type workflow template does"
+  },
   "ZRW72rNvup": {
     "defaultMessage": "Translation task runs",
     "description": "Automated time: translation tasks from start to finish"
@@ -35723,6 +35843,10 @@
     "defaultMessage": "Dense review table with bulk approve and QA issue tracking",
     "description": "Description tooltip for the Reviewer workspace persona"
   },
+  "Zk9gPRADrN": {
+    "defaultMessage": "Yes/No",
+    "description": "Decide question type: yes or no"
+  },
   "ZkAbhQobmZ": {
     "defaultMessage": "Display name",
     "description": "Label for Figma display name field"
@@ -35927,6 +36051,10 @@
     "defaultMessage": "Yes. Resend stays the delivery layer. Hyperlocalise is where copy is localised and approved before send.",
     "description": "Resend integration FAQ answer about templates"
   },
+  "Zt16yXKiyN": {
+    "defaultMessage": "Decide",
+    "description": "Catalog title for the Decide node, which answers typed questions with a decision model"
+  },
   "ZtI4YcVk7b": {
     "defaultMessage": "Cloud Service Agreement terms that govern use of Hyperlocalise websites, docs, and services.",
     "description": "Open Graph description for the terms of service page"
@@ -35978,6 +36106,10 @@
   "ZvFzVdCf0G": {
     "defaultMessage": "Model context usage",
     "description": "Accessible label for the circular model context usage indicator"
+  },
+  "Zw+/Vzu6nP": {
+    "defaultMessage": "Counts as Yes",
+    "description": "Label of what counts as Yes for a Decide Yes/No question"
   },
   "Zw/JCAADto": {
     "defaultMessage": "Team Deleted",
@@ -37471,6 +37603,10 @@
     "defaultMessage": "No recent activity",
     "description": "Shown in the Last active column for a member with no activity in the last 180 days"
   },
+  "bQqxHbCCOe": {
+    "defaultMessage": "Add option",
+    "description": "Button that adds an option to a Decide Choice question"
+  },
   "bSLGYWqIO6": {
     "defaultMessage": "DNS TXT",
     "description": "Verification method"
@@ -37770,6 +37906,10 @@
   "bjw9gGDYhX": {
     "defaultMessage": "Authorize Hyperlocalise to access your Canva account from workspace Integrations.",
     "description": "Canva setup step description"
+  },
+  "bkBJlgEhJ6": {
+    "defaultMessage": "Stored file, such as a File read step's file",
+    "description": "Placeholder of a Decide image or video input's value"
   },
   "bkGejUNCYB": {
     "defaultMessage": "Dates, numbers, currency, units, addresses or phone numbers in the wrong format.",
@@ -38238,6 +38378,10 @@
   "cG+WbGfiCj": {
     "defaultMessage": "Hyperlocalise finds 214 strings across the app, help center, and campaigns that still use the old name.",
     "description": "localisation-quality-monitoring use case page: scenario › events › #2 › body"
+  },
+  "cGAQmHVPcC": {
+    "defaultMessage": "Add level",
+    "description": "Button that adds a level to a Decide Score question"
   },
   "cGEOyVkohh": {
     "defaultMessage": "Tick the strings for the new task, then choose More → Add to a task…",
@@ -42103,6 +42247,10 @@
     "defaultMessage": "Creative in the same workspace",
     "description": "Transifex alternative page: gain card title"
   },
+  "gBw3bHnZ0M": {
+    "defaultMessage": "Score",
+    "description": "Decide question type: pick a level on an ordered scale"
+  },
   "gC0drY84Rf": {
     "defaultMessage": "When you need quick, accurate translation of text or documents and someone on your team checks cultural and legal fit by hand.",
     "description": "Compare page FAQ answer for Hyperlocalise vs DeepL"
@@ -43203,6 +43351,10 @@
     "defaultMessage": "Access removed",
     "description": "Toast after removing a grant"
   },
+  "hMB0vwds+j": {
+    "defaultMessage": "Option {index} description",
+    "description": "Accessible label of a Decide option's description"
+  },
   "hMCKrgEEKW": {
     "defaultMessage": "No comments or activity yet. Start the discussion.",
     "description": "Empty state when an issue has no comments or activity"
@@ -43550,6 +43702,10 @@
   "hiEPeRn6WE": {
     "defaultMessage": "Add member",
     "description": "Submit button to add a member to the team"
+  },
+  "hiYjZcJoYi": {
+    "defaultMessage": "A probability from 0 to 1. Answers below it go to Uncertain. Leave blank to take every answer.",
+    "description": "Help under Decide confidence threshold boxes"
   },
   "hiq+uFZtbL": {
     "defaultMessage": "Failed to load provider glossaries ({status})",
@@ -44211,6 +44367,10 @@
     "defaultMessage": "Automate the busywork",
     "description": "AI feature capability title: agent automations"
   },
+  "iOd69CYZaQ": {
+    "defaultMessage": "Text",
+    "description": "Decide input type: text or JSON from an earlier step"
+  },
   "iOizZr+BHm": {
     "defaultMessage": "Move the web app to a native project, or keep Lokalise as the system of record and run Hyperlocalise on top.",
     "description": "Lokalise alternative page: timeline event 4 body"
@@ -44579,6 +44739,10 @@
     "defaultMessage": "Read the copy in an image",
     "description": "Card summary for the Iris Image Text tool on the pricing page"
   },
+  "ioSqZ8CYlo": {
+    "defaultMessage": "Add question",
+    "description": "Button that adds a question to the Decide step"
+  },
   "ioTD2dZzme": {
     "defaultMessage": "Post-edit",
     "description": "Rate line pricing: band shares go by how much the person changed the AI, machine or imported text they were given"
@@ -44670,6 +44834,10 @@
   "itUSZfLzOK": {
     "defaultMessage": "AI recommendation",
     "description": "CAT format check label when AI translation recommendation fails"
+  },
+  "iu7w0O9PGK": {
+    "defaultMessage": "Each answer of this question gets its own output, plus Uncertain for answers below the threshold.",
+    "description": "Help under the Decide Branch on picker"
   },
   "iu8wk5djA0": {
     "defaultMessage": "Market dos and don'ts stay on the pages your GTM team already writes.",
@@ -46587,6 +46755,10 @@
     "defaultMessage": "—",
     "description": "Placeholder when a glossary timestamp is unavailable"
   },
+  "kxo5VyugLb": {
+    "defaultMessage": "Input {index} name",
+    "description": "Accessible label of an input's name box on the Decide step"
+  },
   "kzB29vPyzq": {
     "defaultMessage": "Overview",
     "description": "Reports tab: what was done in the chosen dates"
@@ -46995,6 +47167,10 @@
     "defaultMessage": "GPT-6 Luna",
     "description": "Label for the OpenAI GPT-6 Luna automation model"
   },
+  "lO+pomIx4z": {
+    "defaultMessage": "What the model reads, in order. Each input has a name the questions can refer to.",
+    "description": "Help under the Decide step's inputs list"
+  },
   "lO+u6H8vSf": {
     "defaultMessage": "Automation settings saved",
     "description": "Toast after repository automation settings are saved"
@@ -47318,6 +47494,10 @@
   "ljNGkgup5P": {
     "defaultMessage": "Connect your Crowdin workspace",
     "description": "Crowdin alternative page: migration step 1 title"
+  },
+  "ljsOVZeA0o": {
+    "defaultMessage": "Add input",
+    "description": "Button that adds an input to the Decide step"
   },
   "lkRSWA3RCX": {
     "defaultMessage": "Visual Workflow Enabled",
@@ -48678,6 +48858,10 @@
   "n4hpRZLl37": {
     "defaultMessage": "Add case",
     "description": "Button to add a switch case"
+  },
+  "n4zRbWoZc3": {
+    "defaultMessage": "Image or video",
+    "description": "Decide input type: a stored image or video file"
   },
   "n51vqVPBWT": {
     "defaultMessage": "Drafts with context",
@@ -50543,6 +50727,10 @@
     "defaultMessage": "Saved keywords belong to the domain and market. Use them to brief translation and new local content, so pages use the words people in that market actually search for.",
     "description": "market-entry use case FAQ answer 6"
   },
+  "p/NxNMSRFI": {
+    "defaultMessage": "Don't branch",
+    "description": "Branch on option: the Decide step has one output"
+  },
   "p/PBwViDjv": {
     "defaultMessage": "Team updated",
     "description": "Toast after team details are updated from the detail page"
@@ -50714,6 +50902,10 @@
   "p9AD+VhLDs": {
     "defaultMessage": "Does this cover campaign images as well as copy?",
     "description": "Canva integration FAQ about images"
+  },
+  "p9pewfQLwB": {
+    "defaultMessage": "Decide",
+    "description": "Step in a featured workflow's flow: a decision model answers a question about the content"
   },
   "p9ro5GVVLh": {
     "defaultMessage": "Settings",
@@ -51842,6 +52034,10 @@
   "qF+1+dtiXr": {
     "defaultMessage": "Market research and site audits",
     "description": "Lokalise alternative page: comparison row 7 label"
+  },
+  "qF58/Q9Nco": {
+    "defaultMessage": "Remove score {score}",
+    "description": "Accessible label of the button that removes a Decide score level"
   },
   "qF8Df1EKi9": {
     "defaultMessage": "published a visual workflow",
@@ -54079,6 +54275,10 @@
     "defaultMessage": "Issue ID copied",
     "description": "Toast after copying the human-readable issue ID"
   },
+  "sfNdbTpqeZ": {
+    "defaultMessage": "Levels, lowest first",
+    "description": "Label of a Decide Score question's ordered levels"
+  },
   "sfV9GS+qiL": {
     "defaultMessage": "Disconnecting…",
     "description": "Disconnect Mailchimp in progress"
@@ -54998,6 +55198,10 @@
   "tdTgipYzUU": {
     "defaultMessage": "Important",
     "description": "Document editor: callout kind"
+  },
+  "te+FnCYnYo": {
+    "defaultMessage": "Instructions",
+    "description": "Label of a Decide question's instructions"
   },
   "te38CqnzSy": {
     "defaultMessage": "Agent run",
@@ -59951,6 +60155,10 @@
     "defaultMessage": "Primary CTA",
     "description": "Segment context label for the primary CTA in the CAT mock"
   },
+  "yi8hqViSiQ": {
+    "defaultMessage": "no",
+    "description": "Label on the No output handle of a Decide node"
+  },
   "yid8b+P/VX": {
     "defaultMessage": "Product copy · app and CMS strings",
     "description": "Product check row on the daily compliance audit mock card"
@@ -60994,6 +61202,10 @@
   "zsIearzQCb": {
     "defaultMessage": "Edit guideline",
     "description": "Title for the edit guideline dialog"
+  },
+  "zsaTBIUrr3": {
+    "defaultMessage": "Answer name",
+    "description": "Label of a Decide question's id, used in answers.<id>"
   },
   "zt+ZZJ431x": {
     "defaultMessage": "Iris handles images, subtitles and dubbing next to your strings.",
