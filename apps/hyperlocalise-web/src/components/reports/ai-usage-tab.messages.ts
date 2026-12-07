@@ -76,8 +76,8 @@ export const aiUsageTabMessages = defineMessages({
     description: "AI channel: the public API",
   },
   channel_iris: {
-    id: "UeADOH2IXX",
-    defaultMessage: "Iris",
+    id: "xdSt6zKt1h",
+    defaultMessage: "Hyperlocalise for Mac",
     description: "AI channel: Iris, the Hyperlocalise desktop app for creatives",
   },
   channel_slack: {
@@ -177,8 +177,8 @@ export const aiUsageTabMessages = defineMessages({
     description: "AI usage detail: the workspace member whose request used the AI",
   },
   ai_dimension_thread: {
-    id: "8DEJWgut39",
-    defaultMessage: "Iris thread",
+    id: "2lGhmL/M39",
+    defaultMessage: "Mac app thread",
     description:
       "AI usage detail: the Iris desktop app thread (one task with its agent) that used the AI",
   },
@@ -286,8 +286,8 @@ export const aiUsageTabMessages = defineMessages({
     description: "AI usage group: calls no member asked for, such as automations",
   },
   noThread: {
-    id: "dZiSVEw/Vx",
-    defaultMessage: "No Iris thread",
+    id: "+cWhRi84F5",
+    defaultMessage: "No Mac app thread",
     description: "AI usage group: calls made outside an Iris desktop app thread",
   },
   tableTitle: {
@@ -579,28 +579,28 @@ export const aiUsageTabMessages = defineMessages({
     description: "AI feature: videos found at a link in a string",
   },
   feature_iris_chat_turn: {
-    id: "vFIbVLco1O",
-    defaultMessage: "Iris agent",
+    id: "EeC9+BdttS",
+    defaultMessage: "Mac app agent",
     description: "AI feature: a turn of the agent in Iris, the desktop app",
   },
   feature_iris_localise_translate: {
-    id: "NqVJWK9Xsc",
-    defaultMessage: "Iris translations",
+    id: "XlFzTS6l6o",
+    defaultMessage: "Mac app translations",
     description: "AI feature: translating a creative's copy in Iris, the desktop app",
   },
   feature_iris_image_generation: {
-    id: "kzRKNukaB3",
-    defaultMessage: "Iris images",
+    id: "Dc6QxwC2BK",
+    defaultMessage: "Mac app images",
     description: "AI feature: images generated or edited in Iris, the desktop app",
   },
   feature_iris_video_generation: {
-    id: "wHdnjWrvAW",
-    defaultMessage: "Iris videos",
+    id: "II8+Emqsn6",
+    defaultMessage: "Mac app videos",
     description: "AI feature: videos generated in Iris, the desktop app",
   },
   feature_iris_generation: {
-    id: "k3doPysMk7",
-    defaultMessage: "Iris audio and media tools",
+    id: "PgqWfuUGkr",
+    defaultMessage: "Mac app audio and media tools",
     description:
       "AI feature: speech, music, transcripts, media analysis and other tools run in Iris, the desktop app",
   },

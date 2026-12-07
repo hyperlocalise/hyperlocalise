@@ -1,13 +1,13 @@
 ---
-title: "Chat with Iris"
-description: "Use the Iris agent to localise creatives, report on projects, triage QA, and manage glossaries, from a panel that's open on every screen."
+title: "Chat with the agent"
+description: "Use the agent to localise creatives, report on projects, triage QA, and manage glossaries, from a panel that's open on every screen."
 ---
 
-The Iris agent is the app's own assistant. It can localise images and videos, write subtitles and dubs, check every market's layout, report on projects and jobs, triage QA, and add glossary terms. It works on any screen, and keeps working while you do something else.
+The agent is the app's own assistant. It can localise images and videos, write subtitles and dubs, check every market's layout, report on projects and jobs, triage QA, and add glossary terms. It works on any screen, and keeps working while you do something else.
 
 ## Open the agent panel
 
-Click the Iris button at the top of the sidebar rail, or press <kbd>⌘</kbd> <kbd>L</kbd>. The button shows a spinner while a thread is working, and a dot when something needs you.
+Click the agent button at the top of the sidebar rail, or press <kbd>⌘</kbd> <kbd>L</kbd>. The button shows a spinner while a thread is working, and a dot when something needs you.
 
 | Shortcut | Action |
 | --- | --- |
@@ -30,7 +30,7 @@ Type in the prompt box and press <kbd>Return</kbd>. Press <kbd>⇧</kbd> <kbd>Re
 
 ## Point at what you mean
 
-Iris doesn't see your screen with every message unless you add it. Add context from the prompt box:
+The agent doesn't see your screen with every message unless you add it. Add context from the prompt box:
 
 - **Add _screen_** sends the screen you're on with your message, such as a project's QA tab or the creative in the editor.
 - **Add at _time_** sends the current point in the video.
@@ -47,9 +47,9 @@ Click the model picker in the prompt box.
 - Choose a **Reasoning** level, or leave it on **Default**.
 - **Provider settings** opens **Settings** → **MCP & CLI**.
 
-Iris chats through an agent installed on your Mac: Claude Code, Codex, Cursor, OpenCode, or Antigravity. On a paid plan you can choose **Hyperlocalise AI Iris**, with nothing to install. If an agent isn't set up, select it to see **Set up _agent_** or **Sign in to _agent_**, copy each command into Terminal, then select **Check again**. See [Connect coding agents](/desktop/agent/connect-agents#chat-inside-iris).
+The agent chats through an agent installed on your Mac: Claude Code, Codex, Cursor, OpenCode, or Antigravity. On a paid plan you can choose **Hyperlocalise AI Iris**, with nothing to install. If an agent isn't set up, select it to see **Set up _agent_** or **Sign in to _agent_**, copy each command into Terminal, then select **Check again**. See [Connect coding agents](/desktop/agent/connect-agents#chat-inside-iris).
 
-## Choose how much Iris can do on its own
+## Choose how much the agent can do on its own
 
 Open the model picker and choose a mode from **Permissions** at the bottom:
 
@@ -64,16 +64,16 @@ Not every agent offers every mode. Claude Code and Hyperlocalise AI Iris offer a
 
 When a chat's mode isn't the default, the prompt box shows a **Permissions** chip.
 
-When Iris asks, an approval card appears. Select **Allow**, **Allow for this chat**, or **Deny**.
+When the agent asks, an approval card appears. Select **Allow**, **Allow for this chat**, or **Deny**.
 
 <Note>
-  Projects, jobs, glossaries, and other workspace data are shared with your team. Iris is told to ask before changing anything you didn't ask for, but only **Supervised** and **Auto-accept edits** make it stop for your approval. Use one of them when you want to approve each change.
+  Projects, jobs, glossaries, and other workspace data are shared with your team. The agent is told to ask before changing anything you didn't ask for, but only **Supervised** and **Auto-accept edits** make it stop for your approval. Use one of them when you want to approve each change.
 </Note>
 
 ## Steer a running turn
 
 - Select **Stop**, or type `/stop`, to end the turn.
-- Send a follow-up while Iris is working to queue it. Each queued message shows **Queued**, with **Edit**, **Send now** (stops the current turn and sends it), and **Remove queued message**. Press <kbd>⌘</kbd> <kbd>Return</kbd> to stop the turn and send your draft now.
+- Send a follow-up while the agent is working to queue it. Each queued message shows **Queued**, with **Edit**, **Send now** (stops the current turn and sends it), and **Remove queued message**. Press <kbd>⌘</kbd> <kbd>Return</kbd> to stop the turn and send your draft now.
 - If queued messages are **Paused**, select **Resume queued messages**, or press <kbd>Return</kbd> in the empty box.
 
 ## Rewind
@@ -83,22 +83,22 @@ Hover over one of your messages and select **Edit from here**, then:
 - **Rewind the chat** goes back to that message. Files stay as they are.
 - **Rewind chat and files** also undoes the edits made since. It's unavailable when no checkpoint was kept.
 
-On Iris's replies, select **Copy** or **Retry**.
+On the agent's replies, select **Copy** or **Retry**.
 
 ## Answer questions
 
-When Iris needs a decision, a question card appears with options, or **Other** for your own answer. Select **Submit**, or **Skip**. Cards with several questions have **Back** and **Next**. The thread moves to the top of your list until you answer.
+When the agent needs a decision, a question card appears with options, or **Other** for your own answer. Select **Submit**, or **Skip**. Cards with several questions have **Back** and **Next**. The thread moves to the top of your list until you answer.
 
 ## Follow results
 
-Iris links what it made or found in its replies, such as a creative, a project, or its QA tab. Click a link to go there.
+The agent links what it made or found in its replies, such as a creative, a project, or its QA tab. Click a link to go there.
 
-The eye button in the panel header controls whether Iris can move your screen:
+The eye button in the panel header controls whether the agent can move your screen:
 
-- **Follow: Iris can move the screen**. Iris takes you to the result.
+- **Follow: Iris can move the screen**. The agent takes you to the result.
 - **Not following: Iris leaves Show links**. The thread shows **Iris has something to show you on _screen_** with a **Show** button.
 
-Generation jobs that Iris starts, such as images, clips, and voice-overs, appear in the thread and keep running after the turn ends. When a batch finishes, Iris sums up what's ready, what failed, and what's still running.
+Generation jobs that the agent starts, such as images, clips, and voice-overs, appear in the thread and keep running after the turn ends. When a batch finishes, Hyperlocalise sums up what's ready, what failed, and what's still running.
 
 ## Manage threads
 

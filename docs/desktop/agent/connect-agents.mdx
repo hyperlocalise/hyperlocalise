@@ -1,19 +1,19 @@
 ---
 title: "Connect coding agents"
-description: "Set up the agent that powers Iris chat, connect Claude Code, Codex, Cursor, and other agents to Iris over MCP, and install the iris command-line tool."
+description: "Set up the agent that powers the agent panel, connect Claude Code, Codex, Cursor, and other agents to Hyperlocalise over MCP, and install the iris command-line tool."
 ---
 
 Open **Settings** → **MCP & CLI**. The page has five sections: **Chat inside Iris**, **Connect agents (MCP)**, **Try it from your agent**, **MCP Server**, and **CLI**.
 
 | You want to | Use |
 | --- | --- |
-| Chat in the Iris agent panel | [Chat inside Iris](#chat-inside-iris) |
-| Work from your agent's own app, such as Claude Code or Cursor, and have it drive Iris | [Connect agents over MCP](#connect-agents-over-mcp) |
-| Call Iris from Terminal or a script | [Install the iris CLI](#install-the-iris-cli) |
+| Chat in the agent panel | [Chat inside Iris](#chat-inside-iris) |
+| Work from your agent's own app, such as Claude Code or Cursor, and have it drive Hyperlocalise | [Connect agents over MCP](#connect-agents-over-mcp) |
+| Call Hyperlocalise from Terminal or a script | [Install the iris CLI](#install-the-iris-cli) |
 
 ## Chat inside Iris
 
-The agent panel runs on an AI agent installed on your Mac. Iris detects them and you only need one. Each row shows **Ready**, **Checking…**, **Not installed**, or the agent's own status.
+The agent panel runs on an AI agent installed on your Mac. Hyperlocalise detects them and you only need one. Each row shows **Ready**, **Checking…**, **Not installed**, or the agent's own status.
 
 On a paid plan you can choose **Hyperlocalise AI Iris** in the model picker instead, with nothing to install.
 
@@ -32,7 +32,7 @@ The quickest way is from the model picker in the agent panel:
    | OpenCode | `curl -fsSL https://opencode.ai/install \| bash` | `opencode auth login` |
    | Antigravity | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` | `agy acp --login` |
 
-3. Come back to Iris and select **Check again**.
+3. Come back to Hyperlocalise and select **Check again**.
 
 In **Settings** → **MCP & CLI**, the **Install** button next to an agent opens that agent's setup guide in your browser. The page checks your agents again each time you open it.
 
@@ -42,19 +42,19 @@ Turn on **Suggest next prompt** to show a predicted next message after a Claude 
 
 ## Connect agents over MCP
 
-Iris runs a local MCP server named `hyperlocalise-iris`. A connected agent can create and localise creatives, use Iris's media tools, and work with projects, jobs, and glossaries, all from its own app.
+Hyperlocalise runs a local MCP server named `hyperlocalise-iris`. A connected agent can create and localise creatives, use the app's media tools, and work with projects, jobs, and glossaries, all from its own app.
 
-1. Under **Connect agents (MCP)**, turn on the switch next to each agent you use. Iris adds itself to that agent's MCP configuration straight away. Turning the switch off removes it.
+1. Under **Connect agents (MCP)**, turn on the switch next to each agent you use. Hyperlocalise adds itself to that agent's MCP configuration straight away. Turning the switch off removes it.
 2. Select **Enable all** to connect every listed agent at once.
 3. If the agent was already running, restart it so it loads the new server.
 
 Claude Code, Claude Desktop, Cursor, Codex, and VS Code are listed first. Select **Show _N_ more agents** for the rest: VS Code Insiders (Copilot), GitHub Copilot CLI, Cline, Roo Code, Antigravity, Gemini CLI, Qwen Code, Devin (Windsurf), Kiro, Amp, Factory Droid, and OpenCode.
 
-If an agent can't be updated, Iris shows **Some agents could not be updated** and the switch turns back off.
+If an agent can't be updated, Hyperlocalise shows **Some agents could not be updated** and the switch turns back off.
 
 ### Try it from your agent
 
-Once an agent is connected, **Try it from your agent** lists prompts to paste into it, each with **Copy**. They start with "In Iris, …", so the agent knows to use the app.
+Once an agent is connected, **Try it from your agent** lists prompts to paste into it, each with **Copy**. They start with "In Hyperlocalise, …", so the agent knows to use the app.
 
 ### Other MCP clients
 
@@ -65,14 +65,14 @@ http://127.0.0.1:4747/mcp
 ```
 
 <Note>
-  The MCP server runs only while Iris is open. Keep Iris running while your agent works.
+  The MCP server runs only while Hyperlocalise is open. Keep Hyperlocalise running while your agent works.
 </Note>
 
 ### Watch an outside agent
 
 Sessions from connected agents appear in the agent panel under **Outside agents**. Open one to see its **Activity** and the **Jobs** it started, and whether it's **Working now** or was **Active** recently.
 
-- **Take over with Iris** fills the Iris prompt box with that session's work, so you can continue it in the panel.
+- **Take over with Iris** fills the agent's prompt box with that session's work, so you can continue it in the panel.
 - **Continue in _agent_** copies a command to run in Terminal, or a prompt to paste into the agent, so you can hand the work back.
 
 ## Install the iris CLI
@@ -80,21 +80,21 @@ Sessions from connected agents appear in the agent panel under **Outside agents*
 The `iris` command gives agents and scripts the same tools from Terminal.
 
 1. Under **CLI**, select **Install**.
-2. Enter your Mac's administrator password when macOS asks. Iris links the command into `/usr/local/bin`.
+2. Enter your Mac's administrator password when macOS asks. Hyperlocalise links the command into `/usr/local/bin`.
 3. Open a new Terminal window and run:
 
 ```sh
 iris --help
 ```
 
-The button then reads **Uninstall**. Hover over it to see where the command is installed. If another file already sits at that path, Iris leaves it alone and the button reads **Installed**.
+The button then reads **Uninstall**. Hover over it to see where the command is installed. If another file already sits at that path, Hyperlocalise leaves it alone and the button reads **Installed**.
 
-The CLI talks to the running app. If Iris isn't open, commands fail with "Hyperlocalise is not running. Launch the app first, then retry."
+The CLI talks to the running app. If Hyperlocalise isn't open, commands fail with "Hyperlocalise is not running. Launch the app first, then retry."
 
 ### Common commands
 
 ```sh
-iris open ./spring-sale              # open a creative folder in Iris
+iris open ./spring-sale              # open a creative folder in Hyperlocalise
 iris context                         # what's open in the app right now
 iris translate fr-FR de-DE           # translate the open creative's copy
 iris subtitles interview.mp4 fr-FR   # timed subtitles for a market
@@ -113,4 +113,4 @@ Run `iris <command> --help` for each command's options. Every command prints one
 
 ## Hyperlocalise Platform MCP
 
-Iris's MCP server runs on your Mac and drives the app. To connect an agent to your workspace without Iris, use the hosted [Hyperlocalise MCP server](/platform/mcp).
+The app's MCP server runs on your Mac and drives the app. To connect an agent to your workspace without Hyperlocalise, use the hosted [Hyperlocalise MCP server](/platform/mcp).
