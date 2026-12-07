@@ -91,6 +91,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "settingsWebhooks",
   "settingsCdn",
   "settingsProjectTemplates",
+  "settingsJobTemplates",
   "settingsBilling",
   "settingsLinkedDomains",
   "settingsMembers",
@@ -1046,6 +1047,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Saved starting points for new projects.",
       id: "nf3vGVeAOD",
       description: "Document description for workspace project template settings",
+    },
+  },
+  settingsJobTemplates: {
+    title: {
+      defaultMessage: "Job templates",
+      id: "1QFY7tZeqY",
+      description: "Document title for workspace job template settings",
+    },
+    description: {
+      defaultMessage: "Saved chains of post-edit and proofread steps.",
+      id: "c8X7irLpbY",
+      description: "Document description for workspace job template settings",
     },
   },
   settingsBilling: {
