@@ -53,7 +53,13 @@ func (in Input) Validate() error {
 		return fmt.Errorf("--eval-set is required")
 	}
 
-	if err := validateJudgeMode(in); err != nil {
+	judgeCheck := in
+	if strings.TrimSpace(judgeCheck.Judge) == "" {
+		// The eval set may still select the decision judge, so --eval-rationale
+		// is checked once it is loaded (see RunWithProgress).
+		judgeCheck.JudgeRationale = false
+	}
+	if err := validateJudgeMode(judgeCheck); err != nil {
 		return err
 	}
 	for _, assertion := range in.Assertions {
@@ -577,6 +583,10 @@ func normalizeEvalInput(in Input, dataset *evalset.Dataset) Input {
 	}
 	if dataset != nil {
 		cases = dataset.Cases
+	}
+	// Inherit the dataset judge's settings only when it is an LLM judge too;
+	// a decision model cannot serve the LLM judge.
+	if dataset != nil && dataset.Judge.NormalizedMode() == evalset.JudgeModeLLM {
 		if strings.TrimSpace(in.EvalProvider) == "" {
 			in.EvalProvider = strings.TrimSpace(dataset.Judge.Provider)
 		}
