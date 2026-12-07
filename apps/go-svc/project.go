@@ -295,6 +295,7 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'identifier', p.identifier,
 			'description', p.description,
 			'translationContext', p.translation_context,
+			'defaultJobTemplateId', p.default_job_template_id,
 			'source', p.source,
 			'externalProviderKind', p.external_provider_kind,
 			'externalProjectId', p.external_project_id,

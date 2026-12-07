@@ -37,6 +37,8 @@ var (
 	ErrGlossaryNotFound = errors.New("glossary not found")
 	// ErrGlossarySourceLocale means a glossary's source locale differs from the project's.
 	ErrGlossarySourceLocale = errors.New("glossary source locale differs from the project source locale")
+	// ErrJobTemplateNotFound means a job template is not in the workspace, or is archived.
+	ErrJobTemplateNotFound = errors.New("job template not found")
 )
 
 // Actor is who creates the project.
@@ -74,6 +76,9 @@ type Input struct {
 	// memories, the project gets its own new translation memory.
 	MemoryIDs   []string
 	GlossaryIDs []string
+	// DefaultJobTemplateID is the job template the create-job dialog preselects. An ID that is
+	// not an active job template of the workspace is dropped.
+	DefaultJobTemplateID *string
 }
 
 // Create inserts a native project and its attachments inside tx, and returns its ID. Callers
@@ -101,13 +106,16 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 					id, organization_id, team_id, created_by_user_id, name, identifier,
 					description, translation_context, source, source_locale, target_locales,
 					automatically_group_identical_strings, source_text_editable,
-					approved_translations_on_source_change
-				) values ($1,$2,$3,$4,$5,$6,$7,$8,'native',$9,$10::jsonb,$11,$12,$13)
+					approved_translations_on_source_change, default_job_template_id
+				) values ($1,$2,$3,$4,$5,$6,$7,$8,'native',$9,$10::jsonb,$11,$12,$13,
+					(select jt.id from job_templates jt
+						where jt.id::text = $14 and jt.organization_id = $2 and jt.archived_at is null))
 				on conflict (organization_id, identifier) do nothing
 				returning id`,
 				projectID, actor.OrganizationID, teamID, actor.UserID, in.Name, identifier,
 				in.Description, in.TranslationContext, in.SourceLocale, targetLocalesJSON,
 				in.Settings.AutomaticallyGroupIdenticalStrings, in.Settings.SourceTextEditable, sourceChange,
+				in.DefaultJobTemplateID,
 			).Scan(&id)
 			return id, err
 		},
@@ -210,6 +218,29 @@ func ResolveTeam(ctx context.Context, tx DB, actor Actor, teamID *string) (strin
 		returning id`,
 		actor.OrganizationID).Scan(&defaultTeamID)
 	return defaultTeamID, err
+}
+
+// CheckJobTemplate returns ErrJobTemplateNotFound unless jobTemplateID is an active job template
+// of the workspace. current is the value already stored, which stays valid after its template is
+// archived so that saving other fields does not fail.
+func CheckJobTemplate(ctx context.Context, db DB, organizationID, jobTemplateID string, current *string) error {
+	if _, err := uuid.Parse(jobTemplateID); err != nil {
+		return fmt.Errorf("%w: %s", ErrJobTemplateNotFound, jobTemplateID)
+	}
+	if current != nil && strings.EqualFold(*current, jobTemplateID) {
+		return nil
+	}
+	var found bool
+	if err := db.QueryRow(ctx, `
+		select exists(select 1 from job_templates
+			where id=$1 and organization_id=$2 and archived_at is null)`,
+		jobTemplateID, organizationID).Scan(&found); err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("%w: %s", ErrJobTemplateNotFound, jobTemplateID)
+	}
+	return nil
 }
 
 func attachMemories(ctx context.Context, tx DB, organizationID, projectID string, memoryIDs []string) error {

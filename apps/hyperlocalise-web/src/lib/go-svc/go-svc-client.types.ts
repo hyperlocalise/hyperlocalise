@@ -786,6 +786,8 @@ export type ProjectRecord = {
   createdAt: string;
   updatedAt: string;
   openJobCount: number;
+  /** The job template the create-job dialog preselects. Null for none. */
+  defaultJobTemplateId?: string | null;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {
@@ -816,11 +818,16 @@ export type ProjectTemplateRecord = {
   memoryIds: string[];
   /** Highest priority first. */
   glossaryIds: string[];
+  /** Copied to new projects; the create-job dialog preselects it. Null for none. */
+  defaultJobTemplateId: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
-/** Template fields to create or patch. `teamId: null` clears the team. */
+/**
+ * Template fields to create or patch. `teamId: null` clears the team and
+ * `defaultJobTemplateId: null` clears the default job template.
+ */
 export type ProjectTemplateBody = Partial<
   Omit<ProjectTemplateRecord, "id" | "createdAt" | "updatedAt">
 >;
@@ -833,6 +840,8 @@ export type UpdateProjectBody = {
   sourceLocale?: string;
   targetLocales?: string[];
   identifier?: string;
+  /** An active job template of the workspace, or null to clear it. */
+  defaultJobTemplateId?: string | null;
 };
 
 export type ProjectLocaleProgressCounts = {

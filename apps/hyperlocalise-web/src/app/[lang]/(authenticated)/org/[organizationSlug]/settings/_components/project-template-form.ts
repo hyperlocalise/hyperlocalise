@@ -42,6 +42,8 @@ export type ProjectTemplateFormValues = {
   memoryIds: string[];
   /** Highest priority first. */
   glossaryIds: string[];
+  /** The job template new projects preselect when creating jobs. */
+  defaultJobTemplateId: string | null;
 };
 
 export type ProjectTemplateFormErrors = Partial<Record<keyof ProjectTemplateFormValues, string>>;
@@ -63,6 +65,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
     approvedTranslationsOnSourceChange: "stay_approved",
     memoryIds: [],
     glossaryIds: [],
+    defaultJobTemplateId: null,
   };
 }
 
@@ -82,6 +85,7 @@ export function projectTemplateFormFromRecord(
     approvedTranslationsOnSourceChange: template.approvedTranslationsOnSourceChange,
     memoryIds: [...template.memoryIds],
     glossaryIds: [...template.glossaryIds],
+    defaultJobTemplateId: template.defaultJobTemplateId ?? null,
   };
 }
 
@@ -177,5 +181,6 @@ export function toProjectTemplateBody(values: ProjectTemplateFormValues): Projec
     approvedTranslationsOnSourceChange: values.approvedTranslationsOnSourceChange,
     memoryIds: values.memoryIds,
     glossaryIds: values.glossaryIds,
+    defaultJobTemplateId: values.defaultJobTemplateId,
   };
 }

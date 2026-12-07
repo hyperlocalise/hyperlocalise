@@ -3649,9 +3649,13 @@ components:
           maxItems: 50
           description: Glossaries to attach, highest priority first. Each must use the template's source locale.
           items: { type: string, format: uuid }
+        defaultJobTemplateId:
+          type: [string, "null"]
+          format: uuid
+          description: Job template that new projects preselect when creating jobs. Must be an active job template of the workspace. Copied to each new project.
     ProjectTemplate:
       type: object
-      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, memoryIds, glossaryIds, createdAt, updatedAt]
+      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, memoryIds, glossaryIds, defaultJobTemplateId, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -3666,6 +3670,7 @@ components:
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
         memoryIds: { type: array, items: { type: string, format: uuid } }
         glossaryIds: { type: array, items: { type: string, format: uuid } }
+        defaultJobTemplateId: { type: [string, "null"], format: uuid }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     ProjectTemplateResponse:

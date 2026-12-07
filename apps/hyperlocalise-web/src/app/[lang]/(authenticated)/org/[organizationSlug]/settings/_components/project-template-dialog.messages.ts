@@ -157,4 +157,10 @@ export const projectTemplateDialogMessages = defineMessages({
     id: "+mKKo6xHkl",
     description: "Button label while a project template is saving",
   },
+  defaultJobTemplateHint: {
+    defaultMessage:
+      "New projects copy this job template, and the create-job dialog picks it first.",
+    id: "ZD0WD0R4/O",
+    description: "Help text under the default job template select in the project template editor",
+  },
 });

@@ -56,6 +56,27 @@ func TestBodyApplyTo(t *testing.T) {
 	var empty Body
 	require.NoError(t, json.Unmarshal([]byte(`{}`), &empty))
 	require.True(t, empty.Empty())
+
+	jobTemplate := "8b1f0c2e-3d4a-4b5c-9e6f-7a8b9c0d1e2f"
+	withJobTemplate := Fields{Name: "Old", DefaultJobTemplateID: &jobTemplate}
+	var clearJobTemplate Body
+	require.NoError(t, json.Unmarshal([]byte(`{"defaultJobTemplateId":null}`), &clearJobTemplate))
+	require.False(t, clearJobTemplate.Empty())
+	require.Nil(t, clearJobTemplate.ApplyTo(withJobTemplate).DefaultJobTemplateID)
+	require.Equal(t, &jobTemplate, keepTeam.ApplyTo(withJobTemplate).DefaultJobTemplateID)
+}
+
+func TestNormalizeDefaultJobTemplate(t *testing.T) {
+	raw := " 8B1F0C2E-3D4A-4B5C-9E6F-7A8B9C0D1E2F "
+	f, err := Normalize(Fields{Name: "x", SourceLocale: "en", TargetLocales: []string{"fr"}, DefaultJobTemplateID: &raw})
+	require.NoError(t, err)
+	require.Equal(t, "8b1f0c2e-3d4a-4b5c-9e6f-7a8b9c0d1e2f", *f.DefaultJobTemplateID)
+
+	bad := "tep"
+	_, err = Normalize(Fields{Name: "x", SourceLocale: "en", TargetLocales: []string{"fr"}, DefaultJobTemplateID: &bad})
+	var validation ValidationError
+	require.ErrorAs(t, err, &validation)
+	require.Equal(t, "defaultJobTemplateId", validation.Field)
 }
 
 func TestProjectInput(t *testing.T) {
@@ -77,6 +98,13 @@ func TestProjectInput(t *testing.T) {
 	require.Equal(t, "From template", in.Description)
 	require.True(t, in.Settings.SourceTextEditable)
 	require.Equal(t, []string{"m"}, in.MemoryIDs)
+	require.Nil(t, in.DefaultJobTemplateID)
+
+	jobTemplate := "8b1f0c2e-3d4a-4b5c-9e6f-7a8b9c0d1e2f"
+	template.DefaultJobTemplateID = &jobTemplate
+	in, err = ProjectInput(template, ProjectRequest{Name: "With steps"})
+	require.NoError(t, err)
+	require.Equal(t, &jobTemplate, in.DefaultJobTemplateID, "the project copies the default job template")
 
 	_, err = ProjectInput(nil, ProjectRequest{Name: "No template"})
 	var validation ValidationError

@@ -70,6 +70,7 @@ import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
 import { ProjectContentSyncPanel } from "./project-content-sync-panel";
+import { ProjectDefaultJobTemplateSettings } from "./project-default-job-template-settings";
 import { ProjectRepositoriesPanel } from "./project-repositories-panel";
 import { ProjectSettingsNav, type ProjectSettingsNavItemId } from "./project-settings-nav";
 import { projectSettingsPageContentMessages } from "./project-settings-page-content.messages";
@@ -629,6 +630,13 @@ export function ProjectSettingsPageContent({
                   />
                 </form>
               </section>
+              {metadataEditable ? (
+                <ProjectDefaultJobTemplateSettings
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  defaultJobTemplateId={project.defaultJobTemplateId ?? null}
+                />
+              ) : null}
               <ProjectSourceDetails project={project} />
             </>
           ) : null}
