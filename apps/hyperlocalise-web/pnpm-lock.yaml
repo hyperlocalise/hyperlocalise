@@ -197,7 +197,7 @@ overrides:
   undici@^8.0.0: 8.14.0
   devalue: 6.0.4
   qs: 6.17.1
-  '@anthropic-ai/sdk': 1.16.0
+  '@anthropic-ai/sdk': 1.17.0
   postcss: 8.5.34
   postcss-selector-parser: 7.2.1
   esbuild: 0.28.2
@@ -239,20 +239,20 @@ importers:
         specifier: ^3.3.0
         version: 3.3.0
       '@ai-sdk/anthropic':
-        specifier: 4.0.113
-        version: 4.0.113(zod@4.6.7)
+        specifier: 4.0.114
+        version: 4.0.114(zod@4.6.7)
       '@ai-sdk/mcp':
         specifier: ^2.0.80
-        version: 2.0.109(zod@4.6.7)
+        version: 2.0.110(zod@4.6.7)
       '@ai-sdk/openai':
-        specifier: 4.0.128
-        version: 4.0.128(zod@4.6.7)
+        specifier: 4.0.129
+        version: 4.0.129(zod@4.6.7)
       '@ai-sdk/react':
         specifier: ^4.0.150
-        version: 4.0.193(react@19.3.1)(zod@4.6.7)
+        version: 4.0.195(react@19.3.1)(zod@4.6.7)
       '@ai-sdk/workflow':
-        specifier: 2.0.120
-        version: 2.0.120(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+        specifier: 2.0.122
+        version: 2.0.122(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@aws-sdk/client-cloudfront':
         specifier: ^3.1169.0
         version: 3.1184.0
@@ -270,19 +270,19 @@ importers:
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@chat-adapter/github':
         specifier: 4.35.0
-        version: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+        version: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@chat-adapter/slack':
         specifier: 4.35.0
-        version: 4.35.0(ai@7.0.188(zod@4.6.7))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+        version: 4.35.0(ai@7.1.0(zod@4.6.7))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@chat-adapter/state-memory':
         specifier: 4.35.0
-        version: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+        version: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@chat-adapter/state-pg':
         specifier: 4.35.0
-        version: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+        version: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@chat-adapter/web':
         specifier: 4.35.0
-        version: 4.35.0(@ai-sdk/react@4.0.193(react@19.3.1)(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.3.1)(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+        version: 4.35.0(@ai-sdk/react@4.0.195(react@19.3.1)(zod@4.6.7))(ai@7.1.0(zod@4.6.7))(react@19.3.1)(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@floating-ui/dom':
         specifier: ^1.8.0
         version: 1.8.0
@@ -323,8 +323,8 @@ importers:
         specifier: ^0.6.0
         version: 0.6.0
       '@pierre/trees':
-        specifier: 1.0.0
-        version: 1.0.0(@pierre/theme@2.1.0)(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)
+        specifier: 1.1.0
+        version: 1.1.0(@pierre/theme@2.1.0)(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)
       '@pierre/words':
         specifier: ^0.3.0
         version: 0.3.0(@pierre/highlights@0.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -339,7 +339,7 @@ importers:
         version: 2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@rive-app/react-webgl2':
         specifier: ^4.37.0
-        version: 4.41.0(react@19.3.1)
+        version: 4.42.0(react@19.3.1)
       '@sanity/client':
         specifier: ^8.9.0
         version: 8.17.0(vitest@5.1.2)
@@ -357,7 +357,7 @@ importers:
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-virtual':
         specifier: ^3.14.21
-        version: 3.14.31(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.14.32(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tiptap/core':
         specifier: ^3.32.0
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -461,8 +461,8 @@ importers:
         specifier: ^13.0.2
         version: 13.0.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.1.21)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
       ai:
-        specifier: 7.0.188
-        version: 7.0.188(zod@4.6.7)
+        specifier: 7.1.0
+        version: 7.1.0(zod@4.6.7)
       ansi-to-react:
         specifier: ^6.2.6
         version: 6.2.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -474,7 +474,7 @@ importers:
         version: 1.5.14(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       chat:
         specifier: 4.35.0
-        version: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+        version: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -507,7 +507,7 @@ importers:
         version: 8.6.0(react@19.3.1)
       evlog:
         specifier: ^2.33.1
-        version: 2.39.0(@nuxt/kit@4.6.4(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(ai@7.0.188(zod@4.6.7))(express@5.3.0(supports-color@8.1.1))(hono@4.13.23)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 2.39.0(@nuxt/kit@4.6.4(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(ai@7.1.0(zod@4.6.7))(express@5.3.0(supports-color@8.1.1))(hono@4.13.23)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       flags:
         specifier: ^4.3.1
         version: 4.6.1(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.9.1)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -534,7 +534,7 @@ importers:
         version: 3.10.2
       just-bash:
         specifier: ^3.6.0
-        version: 3.6.1(supports-color@8.1.1)
+        version: 3.6.2(supports-color@8.1.1)
       jwks-rsa:
         specifier: ^4.1.0
         version: 4.1.0(supports-color@8.1.1)
@@ -588,10 +588,10 @@ importers:
         version: 1.65.2
       posthog-js:
         specifier: ^1.447.14
-        version: 1.456.7(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1)
+        version: 1.457.5(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1)
       posthog-node:
         specifier: ^6.0.5
-        version: 6.3.0(@opentelemetry/api@1.9.1)(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rxjs@7.8.2)
+        version: 6.4.2(@opentelemetry/api@1.9.1)(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rxjs@7.8.2)
       pptxgenjs:
         specifier: ^4.0.1
         version: 4.0.1
@@ -659,8 +659,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       shadcn:
-        specifier: 4.23.1
-        version: 4.23.1(supports-color@8.1.1)
+        specifier: 4.24.0
+        version: 4.24.0(supports-color@8.1.1)
       shiki:
         specifier: ^4.5.0
         version: 4.6.0
@@ -689,8 +689,8 @@ importers:
         specifier: ^1.1.6
         version: 1.1.6(react@19.3.1)
       workflow:
-        specifier: 5.8.2
-        version: 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0)
+        specifier: 5.9.0
+        version: 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0)
       workos:
         specifier: 0.24.0
         version: 0.24.0
@@ -708,8 +708,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@storybook/addon-a11y':
-        specifier: 11.0.1
-        version: 11.0.1(storybook@11.0.2(@types/react@19.3.3)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.3)(prettier@3.9.10)(react@19.3.1))
       '@storybook/addon-docs':
         specifier: ^11.0.0
         version: 11.0.2(@types/react@19.3.3)(storybook@11.0.2(@types/react@19.3.3)(prettier@3.9.10)(react@19.3.1))
@@ -816,32 +816,32 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@ai-sdk/anthropic@4.0.113':
-    resolution: {integrity: sha512-suUNIYg845/2cFPp2iHZLZWTwdYyB5poipxIPJVEIEh2Li/Ps1s0DtQkc8QZLoqgOXg7nEltVl7zlmdPryLG0Q==}
+  '@ai-sdk/anthropic@4.0.114':
+    resolution: {integrity: sha512-wf71DEEAthS4dtg8uKZZtBeTHNEhy7F1OpsLvYqnKU8dSDiYZDenODDorGCek+Vz6SZNU7XnqNKhCbhzPERWAA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
 
-  '@ai-sdk/gateway@4.0.161':
-    resolution: {integrity: sha512-x3UcBMfBemlzrMG7oVca3fKcwlYBNMz8SCdMl8pAkMlj4uXSNn02w+untMNX9F46Cll/Z2mBhRX85Ut5RWbKVw==}
+  '@ai-sdk/gateway@4.0.162':
+    resolution: {integrity: sha512-sc3uGTL44wH06gV2MmfyAS0C6XCx1zQVSNsRXNkkbkztGf5exIdazxhAW0qmZLgEoDz0KP+n3PM+1O1jCCCCdA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
 
-  '@ai-sdk/mcp@2.0.109':
-    resolution: {integrity: sha512-bd2MuJ2IiOLSq6MEcCHJuVbES/3iegnZSc4952yCdBBF0qZqU5TwU56bYzP2Rxe1AgaJ7wRTH3NrZrTdzbKgIg==}
+  '@ai-sdk/mcp@2.0.110':
+    resolution: {integrity: sha512-SpisiD5LfXdwSV0PkC3bol+vQR4BsR+p/yZQwyfB+588ekS6KJh3bjGaCKjz+exJWDcPLUpPV25XC6+eM4L9QA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
 
-  '@ai-sdk/openai@4.0.128':
-    resolution: {integrity: sha512-Rg7gVstKke+0fh4q7gNYoiYEgdEBzoSpbFVMz//vglltIAyrY105WZqYOTvzgOfkm4+PV8d4KPRx94tDJcmghg==}
+  '@ai-sdk/openai@4.0.129':
+    resolution: {integrity: sha512-PGW3RG7X6qAkDQorN5kgC03giSImn0ex72RMrc+9Vu9BmRnKsegSyURJypl8qHckckr7LzXZuMWqEGrroRsZAA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
 
-  '@ai-sdk/provider-utils@5.0.87':
-    resolution: {integrity: sha512-sBCPLn2nKKgBw6p5Fn/w5CmNnBQaKfAcsQYe4MC2oNur87lz8/ZtwT/EM1lEqzFkqLyK4HQGxfjz+pPRkzmCzQ==}
+  '@ai-sdk/provider-utils@5.0.88':
+    resolution: {integrity: sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
@@ -850,14 +850,14 @@ packages:
     resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
     engines: {node: '>=22'}
 
-  '@ai-sdk/react@4.0.193':
-    resolution: {integrity: sha512-1Y0277py9CqycvCLSVej+DQlZ65vtNCilvYi68RSTJgeGJdyDncM7toPl/Vo3VEAfic3pVKo1IQr4d/AotHYaQ==}
+  '@ai-sdk/react@4.0.195':
+    resolution: {integrity: sha512-LJ5bJU/Mn6XEKTDv67fNJVj5vNhMJb/3yMTUgaWks9vMuDwbOXTCidLO3dQaZDrWcUQSgO1pAj4L9z6PdaIwIQ==}
     engines: {node: '>=22'}
     peerDependencies:
       react: ^18 || ~19.0.1 || ~19.1.2 || ^19.2.1
 
-  '@ai-sdk/workflow@2.0.120':
-    resolution: {integrity: sha512-cQYe++08nZ1wVqUA7B5Jk2drYpLdF1mhEpkaEJRJo+NGSg6VlCXAC8zcRALEVEa5LHqr0Jf/7nWX+ugz2esHAQ==}
+  '@ai-sdk/workflow@2.0.122':
+    resolution: {integrity: sha512-29PX6K39Z0NvmIaVXRZmWd5labYX/TGYR7qpMyJOMmMRTmF11CbZAZXIMZZy9m1dH+tCZDsKCDKQ7QGnYZO7Ug==}
     engines: {node: '>=22'}
     peerDependencies:
       workflow: ^5.1.0
@@ -3036,8 +3036,8 @@ packages:
       shiki:
         optional: true
 
-  '@pierre/trees@1.0.0':
-    resolution: {integrity: sha512-skHNPs4LK1nScFrSvMwN4LnZyHfFf1M7I9ivWePecFqWSYYJYdgKUFCaxPBL0MPY/Z8c3q0yhl8bkkzdDfotug==}
+  '@pierre/trees@1.1.0':
+    resolution: {integrity: sha512-jlwQ00D6yb9NrzPhMew7MOipeo3V0wjp62koFoLeclvLlmjfJSUmo1Wudnxm25DU1SCKLuLLldytzoJi2x+8aw==}
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
       react-dom: ^18.3.1 || ^19.0.0
@@ -3067,14 +3067,8 @@ packages:
   '@posthog/browser-common@0.15.5':
     resolution: {integrity: sha512-Dvh6Tr4mHyGxHr7DYjvrJA1tdMx2Eg2SZplzTzAtslLWuU3+/AjE1xUs6EVCeEO19OPQtG7C7P18p2kSCgILUA==}
 
-  '@posthog/core@1.69.9':
-    resolution: {integrity: sha512-MX4mYFHDSd7axg10IqcK3ZNrFis2U+ESdEupM+aGxhYgUhf/gNKdWzZWEbkl4oqJhx1rZBF+/rmt+exuqx/cKQ==}
-
   '@posthog/core@1.71.5':
     resolution: {integrity: sha512-Pb4naVWUO6EwdlB1PkBp0sQxQVCTFPCYD1uHIktlIOWbsiwxz85KyHjrGMaj80evf6H4dC7IJXXMQMXi0jInSQ==}
-
-  '@posthog/types@1.428.0':
-    resolution: {integrity: sha512-L/sVni5NqCy1bgXvHPQo5bQiTRY5OHMxKU2m4dN8GyrjoHn1+c/zpQXauS7kBhVjVgr4F6kHfBTx3WKSnQnfrQ==}
 
   '@posthog/types@1.428.1':
     resolution: {integrity: sha512-Aq35UVDX/fUIlsfIYtau18Rn10ZCcNy9fEwkED6GfsvCjYn+VGE1EtXj/qZN+3RmBkltBxRAzNw2XTXgxuXD7Q==}
@@ -3841,13 +3835,13 @@ packages:
       react-redux:
         optional: true
 
-  '@rive-app/react-webgl2@4.41.0':
-    resolution: {integrity: sha512-T3IC50cUqoteMDFAX/XNPIkDHXsaSI2IZkpHAmQk3cmMdFNlratiIuN/pW3qyrQU0uq6Mu7183Npp1yOvR9GEA==}
+  '@rive-app/react-webgl2@4.42.0':
+    resolution: {integrity: sha512-/fGn5OdZqzE0q39Dm3SJpbDC/+TWJUgrBNmHWsLjeG0XWzLdIrkOYugOtBz9Wb/JS97j/YKivdBA+S2uacL8UA==}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0
 
-  '@rive-app/webgl2@2.54.0':
-    resolution: {integrity: sha512-OCA/GGrVRigWiLUJW/DIytfW47aj4QI2ELVtr/d9fZB0bCkTWrds97lsI7e6Xpv3eJ7440sUKmw4rTBl5FLYbA==}
+  '@rive-app/webgl2@2.57.0':
+    resolution: {integrity: sha512-dQCFHD/U/XkbHcGRwkgj7BDeek+sV6SD5Ul+QhmaZtc/Q666oRrGjFIZ9R1VIw/vvpZAi1FRId1p1wBaDrFcIg==}
 
   '@rollup/pluginutils@5.4.0':
     resolution: {integrity: sha512-MfPp06CjRLfXQ3wY0R8vJDYBy/MvVcc9OulEfR0B8Iv9ko+GCNaRZ+EpJYFl27LhKsZK0o420sYCRHCjfCgeUg==}
@@ -3881,8 +3875,8 @@ packages:
       react:
         optional: true
 
-  '@shadcn/registry@0.2.2':
-    resolution: {integrity: sha512-7J5mSuvxtmuJ/UcZk6/Bt/i2K/7YZap/b19VBFdlmg7XbfKVRORkuMZxJCv2HYqowJ+PAdSHDDMLQIbcpoYTRA==}
+  '@shadcn/registry@0.3.0':
+    resolution: {integrity: sha512-FijhshH+UK7XyKzxNxooJfpBFKfug9XO59z5oiyqu7b7MnguP7XJ0nVSR3uIC8LMjyMowANTUGuEcqpa424eEA==}
     engines: {node: '>=20.18.1'}
 
   '@shikijs/core@4.6.0':
@@ -3991,10 +3985,10 @@ packages:
   '@standard-schema/utils@0.3.0':
     resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
 
-  '@storybook/addon-a11y@11.0.1':
-    resolution: {integrity: sha512-xlQQe3eYpgIF/X9sIy42MkmOJsaDKJwD7FvDz9RAgHaBmxn89SrPyGUVk0UduJMAgDQpwSmdI2uWqJvWGIR0hw==}
+  '@storybook/addon-a11y@11.0.2':
+    resolution: {integrity: sha512-0Jk+HDYRmikMs3SpxR0zR+qhS7JwLFHnf1XjPyaPEbOt/C0wZ4uSNRtvLS/360xTYtBCtUKsOhTQfUh2gEsUTA==}
     peerDependencies:
-      storybook: ^11.0.1
+      storybook: ^11.0.2
 
   '@storybook/addon-docs@11.0.2':
     resolution: {integrity: sha512-nnnMrGkfP9UdLhmo8dhqojI1A9Cdp+NNClB1BO7Q8ElGUCcr5wlBEqrGuNKVLqtsuN5YDgoBOptiPI+NH/+i0w==}
@@ -4332,14 +4326,14 @@ packages:
       '@types/react':
         optional: true
 
-  '@tanstack/react-virtual@3.14.31':
-    resolution: {integrity: sha512-PUCZlf1Lmg8wFrmosu/Nk82OMQTTjzjffqRN33cgzDuAno9wxGf9SaULhHE7VWePsmqaYmQ6V6dNnpX7QPx+Pg==}
+  '@tanstack/react-virtual@3.14.32':
+    resolution: {integrity: sha512-ptjGbGvyEm8zhdO8gdqLIz7QsS6cbWy5TRd6mhmir+U64Ka8NHa1qb6s6DSe97y/2eaU7WOxTA64DiooomXDbw==}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  '@tanstack/virtual-core@3.19.16':
-    resolution: {integrity: sha512-bdHBFIYGLvR/yb7slnoR+PdbgxBnLG2emsjxpOrXBbY9scz6hNyCYJqA2oXEF/xOYcy8iyxO413qMgBbwkBjmQ==}
+  '@tanstack/virtual-core@3.19.17':
+    resolution: {integrity: sha512-oPqgWxdEaEVPdksi76yQ0IuLWA/mPv/ThES3pbTVicrnHOhDAYJMWOrigfPwgTZO0LrebMM/TEW8/VqZWpNCrw==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -5367,14 +5361,14 @@ packages:
       react:
         optional: true
 
-  '@workflow/astro@5.0.17':
-    resolution: {integrity: sha512-PBcDf5SjTv3knxkgsRTY4W3kUS726ZIF0p13poFaKcujJNkM53fozMQjBd863Nz45LAjNS4zsJwlmm5LVaRlAw==}
+  '@workflow/astro@5.0.18':
+    resolution: {integrity: sha512-4FiAhf0rfjH7dzXLR7a00Y85a4qppknGOsPrKOju3ecDpnO+I+AVdpLmOyWgHt/6ripiWJfIbVR2piH6LFEEPw==}
 
-  '@workflow/builders@5.1.8':
-    resolution: {integrity: sha512-dEBTDawuROsGD4sklN7D2ajU1k/pq9w7niQQEB70DU2qdsbYBRAdhbBS70hFlZkeLEEQbV9FXtLOUPcWzN/1ng==}
+  '@workflow/builders@5.1.9':
+    resolution: {integrity: sha512-xZ549bBOSNj0rtbT/k0sMb12mNfEGZ3TUmjJZ7sbsyqlyISR8M1/SCJ7498OCgbi9AFxlx9Avzx9og1Ut11xwA==}
 
-  '@workflow/cli@5.3.5':
-    resolution: {integrity: sha512-ElBigqy1RDm+7ELFRCELvenEmPCnSc5lrCxu8P5D/eryylLF8mY3Xal92pnLWNJ2dLzsLn35JVQ8EyWauOzHYA==}
+  '@workflow/cli@5.3.6':
+    resolution: {integrity: sha512-tNnqOCd8DE7uDYOKZZpEVEfjcgxjPdTVumqh48gi3GfpFyefH1NTT3Bx4s1UMIYQHQ1Q1gb19vhAQWhSYqhzdQ==}
     hasBin: true
     peerDependencies:
       typescript: '>=5.0.0'
@@ -5382,19 +5376,19 @@ packages:
       typescript:
         optional: true
 
-  '@workflow/core@5.8.2':
-    resolution: {integrity: sha512-eJjw9+VtBIqYkNQ4b0yYRz8+R7Py0f6SF9gLrpadgugtMvLtepkKZPgyUsixZBn25GnEB7tzmWgplLDQbjuRwg==}
+  '@workflow/core@5.9.0':
+    resolution: {integrity: sha512-hk2jvaZMG3yhPGSnwNfjwkAZHg48McUaAC2shZwAFB8kpBJlaZ82yn5CLFYFR8bmb877fvHRygesjMEO9+PBOw==}
     peerDependencies:
       '@opentelemetry/api': '1'
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
 
-  '@workflow/errors@5.2.1':
-    resolution: {integrity: sha512-hq9GtZGNHQL2BfjnQ4DK8VaZ/qz1o/TdLus8MzjvVBmuz5E8XAC82Dw/CeTIn6l42VeBVWHjNBv7+LmHef6jPQ==}
+  '@workflow/errors@5.2.2':
+    resolution: {integrity: sha512-yBFZdCu3e/h7pzDRh4OCfyc/drXr7L44GSGRuKn2I1ZcEE6WInTueJKx+nxoJEa7OcN1Cen2dpp/rqk6my8N1w==}
 
-  '@workflow/nest@5.1.15':
-    resolution: {integrity: sha512-nSJFd9xwblTpb85W4brlvDUNbwSMwNOG+CsuFQfZbNN/UW8DN698MXNqFm5i0FtQVMg/dirPvf35uTR6XRQvTg==}
+  '@workflow/nest@5.2.0':
+    resolution: {integrity: sha512-BAyn7PvE34NeqjD3y+msqc9jNxah2AMFcLs9Dh1jLvRr8ng3hy/P9WaGnX/u5FBGy02IjoExRkToAOustlMkUw==}
     hasBin: true
     peerDependencies:
       '@nestjs/common': '>=10.0.0'
@@ -5411,22 +5405,22 @@ packages:
       '@swc/core':
         optional: true
 
-  '@workflow/next@5.1.8':
-    resolution: {integrity: sha512-zKbb8r5ss1OBP7VUOK63wnDiyBfWFRk8nEQelHWIfkMX/gDK4XAhM5npsd2VhreX+u61dZHN1KHatowFv9M7FA==}
+  '@workflow/next@5.1.9':
+    resolution: {integrity: sha512-d776Ii6UhDmY6a3KoiyZOjr47p9dcRZ+ZxNakvYpNkEoBMJHK+k3jyNWADDeJmAW1y6zED7bKiHhX7SHVDdY6A==}
     peerDependencies:
       next: '>13'
     peerDependenciesMeta:
       next:
         optional: true
 
-  '@workflow/nitro@5.0.17':
-    resolution: {integrity: sha512-kHUQvYnr2P+Isx6JPhrOVL3Sav39SBIkbKy23i41uyNWuKPp6/9ZUD31d8VygP0l7+408dqFxLP069QgIZmMlQ==}
+  '@workflow/nitro@5.0.18':
+    resolution: {integrity: sha512-xzpHR5rGDe4eh5qjP9HDvu0FsfafLGiOWrx4KqdBFMYCJky42+Ihx8XJCtzUyzOz7CoeZQA94SXvpPNlgEajaQ==}
 
-  '@workflow/nuxt@5.0.17':
-    resolution: {integrity: sha512-2oziHRsPdmctvc6x3IYPJ+eZ4IArUALd0LnOfdKk7DEIapJN8976HTZSIdBpT/pjVphSZvWQhPl+Cu+DNHnVbA==}
+  '@workflow/nuxt@5.0.18':
+    resolution: {integrity: sha512-mFpg53T4tt7SwS9j/K0iEhAMcGAbJbbzMx8C3znss6GrYdd9s7quEOuaNJKcZAqsIAbB8nE0EQPWTLtmjIyJcg==}
 
-  '@workflow/rollup@5.0.17':
-    resolution: {integrity: sha512-98BGPhZA4ezt/VzJ6bq/b44eOI7yMIuTEYXxrhdqP5p5HkTjuwDy5P90cvi33WFcEIcnHG0E3z1yQKupcG8oQQ==}
+  '@workflow/rollup@5.0.18':
+    resolution: {integrity: sha512-KifB08od7NMbu/VgLuPR4LBg8Ta8FNeoQWGNwCmpcUKbJn5t+RAneODN6d+TSbuhD4F8/79m6XvAas3HagEH9Q==}
 
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
@@ -5437,13 +5431,13 @@ packages:
   '@workflow/serde@5.0.1':
     resolution: {integrity: sha512-l+r76+MhsNuES8fBCMT87twZxjdLiTwfRMg7V4ZJazOS81xgzmIVS8bX5z5XD/wmyQ2uVMIVstpkZqhyYU1KZw==}
 
-  '@workflow/sveltekit@5.0.17':
-    resolution: {integrity: sha512-jmHw8jTomCk44S9wvLWqES5EktcgCaq/pkHUSuWvHO1tcQPPOH/bI2P7biEESs+r48+cjxhRXVmNljaQQ2uCWQ==}
+  '@workflow/sveltekit@5.0.18':
+    resolution: {integrity: sha512-CyvyFa6YgKCc99qDl53Aso8xhS0XRy7UEermLm3cSbVnLhCs53aCL+URNK3n/QxP0qfjDt8y2tD0B0MnipiUlw==}
 
-  '@workflow/swc-plugin@5.0.2':
-    resolution: {integrity: sha512-aYAANg9F5+QSAAtrmkPCWMFrwDVKTj170CjtnfoTmVxRjyc0fV0KcsfNAWe8ZCmRNfTOl+/uXj8GlhlBYOMgUQ==}
+  '@workflow/swc-plugin@5.1.0':
+    resolution: {integrity: sha512-ygs1FtxUii5oim7BuudZYsxeMwjq5e00lJlci1aBGgUT88mnjmzTVgbcQiAfu+WR+tECnjnfX5BmrqFR4pbjhw==}
     peerDependencies:
-      '@swc/core': 1.15.3
+      '@swc/core': '>=1.15.0 <1.17.0'
 
   '@workflow/typescript-plugin@5.0.1':
     resolution: {integrity: sha512-NAjQpmiihDKsRh5Ywd1P0Xg9D6LN6otM3s1Il/80o2Cn4vmVMFtstdcG0JmM9OiGYxDkIY8T2xZSJB5MupMCtw==}
@@ -5453,17 +5447,17 @@ packages:
       typescript:
         optional: true
 
-  '@workflow/utils@5.1.1':
-    resolution: {integrity: sha512-Ew38LKcOoO3Lg1uxB6bCykJICNgRoUbscks8YqNbDRa8IX+wJe+ZqA9a2RGaXgDCXYId+v0wMVAj8iKGtv3XNA==}
+  '@workflow/utils@5.2.0':
+    resolution: {integrity: sha512-fQAKNCh6rkwH13UNoKPL44Ym4gI4+8lqm4XeeWc1YaBAzI/xGrTZUeEgIPYdjih9ml00alIF9vp4bbT0FHReHw==}
 
-  '@workflow/vite@5.0.17':
-    resolution: {integrity: sha512-TNL8q6nqIZ+ucM8RrERR01zItEillNBBkk9YPFnF5LYqpt9IAh5o3rcfbAEtuPAGy5LpaEbyGj7gBbT7ZwklOA==}
+  '@workflow/vite@5.0.18':
+    resolution: {integrity: sha512-M6YS8ymWgeaQ93YKUPw1UxWcZujzDpNthYYbpDVqleLJAYR+MaRKkVpEogAGUr573u1gjAluzZ4ajrX/prbeJw==}
 
-  '@workflow/web@5.5.0':
-    resolution: {integrity: sha512-5HRg1m462JRgbkAwfZ62KtPfX4TXBkgmW3gQjjYcdEZFVBdfFz7W4633fd91VXtp2oo7GrpbDR/CnI2b8RE9mg==}
+  '@workflow/web@5.6.0':
+    resolution: {integrity: sha512-hHreHs5KVd4mW2p3Y0/7u8X+6l8kHvHJehUxK69wqzDLzbTiRxTujqkjP+/pkkemQ5nJOuXCgHdFfxQbitLM5w==}
 
-  '@workflow/world-local@5.6.1':
-    resolution: {integrity: sha512-TvSN4At8sXIUj6YIP2k25vOoK1HQsG8kmTGTNg8QrU7ZBi7urIyWL21YPIGzdBED4ttxsReHu+4g53kKpXBekw==}
+  '@workflow/world-local@5.6.2':
+    resolution: {integrity: sha512-zfw4BbwYDE7tmvdqSMvoPgfpjWVeaipQpXeyd91YlrSXOdOTF995E8MqdN/wh7hDTmFyjGfKXXD4zFfHNt0Ilg==}
     engines: {node: '>=22.13.0'}
     peerDependencies:
       '@opentelemetry/api': '1'
@@ -5471,16 +5465,16 @@ packages:
       '@opentelemetry/api':
         optional: true
 
-  '@workflow/world-vercel@5.8.2':
-    resolution: {integrity: sha512-AhpEt04xHSX+Y39w7TaEkfaJM1OXpiJvebWNG/IBP82NoxWgKMU7o9/eL1cXZleMm1DiuEOD5edefSh5WOPetQ==}
+  '@workflow/world-vercel@5.9.0':
+    resolution: {integrity: sha512-upSbhRs6wzDzQfyFg2F1Jq2Ncd17q3rVe1bYOt8fFxaBm4LY7wGnCi2Obcu6Lr48MQjk+bf/eXGaNdlEKL+uoQ==}
     peerDependencies:
       '@opentelemetry/api': '1'
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
 
-  '@workflow/world@5.4.1':
-    resolution: {integrity: sha512-d7SCcrldlU1+Q8HBaoItxASsn5wrWGAp/vIyUNsUQiUmcYqFqkev5zpc5CWY6sRglU9razx41fdjVBG3Ncl+zA==}
+  '@workflow/world@5.4.2':
+    resolution: {integrity: sha512-8+5oigxNNxCPz83rTS+T+scCy2Ve1rczvZm+UvILWbL52kYxACziaBujLDDQ4fsXOnQHr28xHb8ph3/dz1n9AA==}
 
   '@workos-inc/authkit-nextjs@4.6.4':
     resolution: {integrity: sha512-EJvoirXqJ7wPA0rIY6nzA4mtpzZXflYfO8GfeUkK/lziXOpqCc5bTAiNs2GzBcTi52XK98iCvVcQKcQEdzpTRw==}
@@ -5625,8 +5619,8 @@ packages:
     resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
     engines: {node: '>= 6.0.0'}
 
-  ai@7.0.188:
-    resolution: {integrity: sha512-0JnV6UFtC6TuNn+yQVezEIMOBmf8ZwPeazpDaNOMFiSiMlT3ynQFM+8WID4e+yvqBmHC5wXoRcwNNO2P5qPePw==}
+  ai@7.1.0:
+    resolution: {integrity: sha512-eOTxGkv0zsvqbuBLIcK7kLSuVGo/adt2mLvI+H/TJD6kp0yGpKEeoK3X+Nx5CJZ149VXJ9eUO8kxgbOQsJrhGQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
@@ -7283,8 +7277,8 @@ packages:
     resolution: {integrity: sha512-5v6yZd4JK3eMI3FqqCouswVqwugaA9r4dNZB1wwcmrD02QkV5H0y7XBQW8QwQqEaZY1pM9aqORSORhJRdNK44Q==}
     engines: {node: '>=6.0'}
 
-  guarded-fetch@0.1.3:
-    resolution: {integrity: sha512-PSaNyJk8VJlUVEhMHPXT/Z/WgNrLBh43WaYQJiu1qvyCuPQA+kgFMNmAOxI3GU3uXrCkO/xRW11XjcswrksYOA==}
+  guarded-fetch@0.2.0:
+    resolution: {integrity: sha512-5TEji0gMKD9colS4Gs3zCGtabdc2T23AvDgejBIyY53F/pOz64mKLGSTHqnXjJo3wqTiX3X0gxzh6KyqLZwg9A==}
     engines: {node: '>=20.19'}
 
   happy-dom@21.0.4:
@@ -7763,8 +7757,8 @@ packages:
   jszip@3.10.2:
     resolution: {integrity: sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==}
 
-  just-bash@3.6.1:
-    resolution: {integrity: sha512-+osGKzPqnX4sdOBsaHFJvg1cr3izbkj3c3cyxnK6TLEHUOQrGdtylsrg8p5QjiWqBpyzylAyAY0CPd4KCQ9EUw==}
+  just-bash@3.6.2:
+    resolution: {integrity: sha512-bZj0j7JjwOGYLDj5VwyNO7pjFgk93pVtrE7hJPUyDs/oO9rmihxbE1RvvaCsOUOfOH36j3p8JVcI2oiMauaGNg==}
     engines: {node: '>=20.19'}
     hasBin: true
 
@@ -8827,8 +8821,8 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
-  posthog-js@1.456.7:
-    resolution: {integrity: sha512-8DYCMyrELfOtU2+48lBpx/SzkUzL/cGQNOKSaWAqKDqYLYcUOod7XYFFtluhcf2JD3k6kzK8lQzAWutPhwgFNQ==}
+  posthog-js@1.457.5:
+    resolution: {integrity: sha512-zTWllzIcELFSLvdTN2HKPv7zQr4VP+pm9tImD9neip02rRdP29dDw418lHvwybRuEBuUu3m0i4zkRGz5taOmtw==}
     peerDependencies:
       '@types/react': '>=16.8.0'
       react: '>=16.8.0'
@@ -8838,8 +8832,8 @@ packages:
       react:
         optional: true
 
-  posthog-node@6.3.0:
-    resolution: {integrity: sha512-4Al32deH/2Z0qJmMybbwZcq762j90v1HoKiDHZEJsEyfw9iI6gf1WkoyzQ21YoooNBMxyz4V2iypRCw5GqBOEQ==}
+  posthog-node@6.4.2:
+    resolution: {integrity: sha512-2aYiqvMDlP49D34qZBSVIv0PaEywFFjm3VIeuAs9t75XpaPz28vmS/y3KriHSFRA0FeKC7SDYPAiNyde+TehQQ==}
     engines: {node: ^20.20.0 || >=22.22.0}
     peerDependencies:
       '@opentelemetry/api': ^1.2.0
@@ -9441,8 +9435,8 @@ packages:
   setprototypeof@1.2.0:
     resolution: {integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==}
 
-  shadcn@4.23.1:
-    resolution: {integrity: sha512-ijHmN8Ji9ff2aTlI2dgOl2ZBrnmgNMv5B0wNAViWFgwCHnFAgsebHUN70fx06fe4poyqKQ6UUy5hJvj+fA986w==}
+  shadcn@4.24.0:
+    resolution: {integrity: sha512-NzN1jNzE3pWtUm4OouCihBIldmzNWKLmueObGXg19MNS5c/UoN9jlTFb7mP2D2OgtBrWrP87XDViaydqSjXMRA==}
     engines: {node: '>=20.18.1'}
     hasBin: true
 
@@ -10281,8 +10275,8 @@ packages:
   wordwrap@1.0.0:
     resolution: {integrity: sha512-gvVzJFlPycKc5dZN4yPkP8w7Dc37BtP1yczEneOb4uq34pXZcvrtRTmWV8W+Ume+XCxKgbjM+nevkyFPMybd4Q==}
 
-  workflow@5.8.2:
-    resolution: {integrity: sha512-HIWxDnjTYz4nbNQRRypjbmQw8iHhGwqqyZ+xSSLADRnIBE19Hx3Vs3btFK7Xf33LadkdFjrRfVyuNP/854lhTQ==}
+  workflow@5.9.0:
+    resolution: {integrity: sha512-L+urp95AxH1QJi9hsSjvh7hLznWkyDtG/bsJRdTPBAO3MDAYnhyE4pX6lzCxT9WDdu4oCf1MYJ7y7e1y4+OjXw==}
     hasBin: true
     peerDependencies:
       '@opentelemetry/api': '1'
@@ -10481,34 +10475,34 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@ai-sdk/anthropic@4.0.113(zod@4.6.7)':
+  '@ai-sdk/anthropic@4.0.114(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/gateway@4.0.161(zod@4.6.7)':
+  '@ai-sdk/gateway@4.0.162(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/mcp@2.0.109(zod@4.6.7)':
+  '@ai-sdk/mcp@2.0.110(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       cross-spawn: 7.1.2
       pkce-challenge: 5.0.1
       zod: 4.6.7
 
-  '@ai-sdk/openai@4.0.128(zod@4.6.7)':
+  '@ai-sdk/openai@4.0.129(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/provider-utils@5.0.87(zod@4.6.7)':
+  '@ai-sdk/provider-utils@5.0.88(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
       '@standard-schema/spec': 1.1.0
@@ -10520,25 +10514,25 @@ snapshots:
     dependencies:
       json-schema: 0.4.0
 
-  '@ai-sdk/react@4.0.193(react@19.3.1)(zod@4.6.7)':
+  '@ai-sdk/react@4.0.195(react@19.3.1)(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/mcp': 2.0.109(zod@4.6.7)
+      '@ai-sdk/mcp': 2.0.110(zod@4.6.7)
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
-      ai: 7.0.188(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
+      ai: 7.1.0(zod@4.6.7)
       react: 19.3.1
       swr: 2.5.1(react@19.3.1)
       throttleit: 2.1.0
     transitivePeerDependencies:
       - zod
 
-  '@ai-sdk/workflow@2.0.120(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
+  '@ai-sdk/workflow@2.0.122(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
-      ai: 7.0.188(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
+      ai: 7.1.0(zod@4.6.7)
       ajv: 8.20.0
-      workflow: 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0)
+      workflow: 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0)
       zod: 4.6.7
 
   '@alloc/quick-lru@5.3.0': {}
@@ -11063,33 +11057,33 @@ snapshots:
   '@cbor-extract/cbor-extract-win32-x64@2.2.3':
     optional: true
 
-  '@chat-adapter/github@4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
+  '@chat-adapter/github@4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
     dependencies:
-      '@chat-adapter/shared': 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      '@chat-adapter/shared': 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@octokit/auth-app': 8.3.1
       '@octokit/rest': 22.0.1
-      chat: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      chat: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
     transitivePeerDependencies:
       - ai
       - supports-color
       - workflow
       - zod
 
-  '@chat-adapter/shared@4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
+  '@chat-adapter/shared@4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
     dependencies:
-      chat: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      chat: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
     transitivePeerDependencies:
       - ai
       - supports-color
       - workflow
       - zod
 
-  '@chat-adapter/slack@4.35.0(ai@7.0.188(zod@4.6.7))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
+  '@chat-adapter/slack@4.35.0(ai@7.1.0(zod@4.6.7))(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
     dependencies:
-      '@chat-adapter/shared': 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      '@chat-adapter/shared': 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       '@slack/socket-mode': 2.0.7(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       '@slack/web-api': 7.19.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      chat: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      chat: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
     transitivePeerDependencies:
       - ai
       - bufferutil
@@ -11099,18 +11093,18 @@ snapshots:
       - workflow
       - zod
 
-  '@chat-adapter/state-memory@4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
+  '@chat-adapter/state-memory@4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
     dependencies:
-      chat: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      chat: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
     transitivePeerDependencies:
       - ai
       - supports-color
       - workflow
       - zod
 
-  '@chat-adapter/state-pg@4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
+  '@chat-adapter/state-pg@4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
     dependencies:
-      chat: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      chat: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
       pg: 8.23.1
     transitivePeerDependencies:
       - ai
@@ -11119,13 +11113,13 @@ snapshots:
       - workflow
       - zod
 
-  '@chat-adapter/web@4.35.0(@ai-sdk/react@4.0.193(react@19.3.1)(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.3.1)(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
+  '@chat-adapter/web@4.35.0(@ai-sdk/react@4.0.195(react@19.3.1)(zod@4.6.7))(ai@7.1.0(zod@4.6.7))(react@19.3.1)(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)':
     dependencies:
-      '@chat-adapter/shared': 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
-      ai: 7.0.188(zod@4.6.7)
-      chat: 4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      '@chat-adapter/shared': 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
+      ai: 7.1.0(zod@4.6.7)
+      chat: 4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7)
     optionalDependencies:
-      '@ai-sdk/react': 4.0.193(react@19.3.1)(zod@4.6.7)
+      '@ai-sdk/react': 4.0.195(react@19.3.1)(zod@4.6.7)
       react: 19.3.1
     transitivePeerDependencies:
       - supports-color
@@ -12466,7 +12460,7 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       shiki: 4.6.0
 
-  '@pierre/trees@1.0.0(@pierre/theme@2.1.0)(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)':
+  '@pierre/trees@1.1.0(@pierre/theme@2.1.0)(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)':
     dependencies:
       '@pierre/theming': 1.0.2(@pierre/theme@2.1.0)(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.6.0)
       preact: 11.0.0-beta.0
@@ -12497,15 +12491,9 @@ snapshots:
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@posthog/core@1.69.9':
-    dependencies:
-      '@posthog/types': 1.428.0
-
   '@posthog/core@1.71.5':
     dependencies:
       '@posthog/types': 1.428.1
-
-  '@posthog/types@1.428.0': {}
 
   '@posthog/types@1.428.1': {}
 
@@ -13326,12 +13314,12 @@ snapshots:
       react: 19.3.1
       react-redux: 9.3.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1)
 
-  '@rive-app/react-webgl2@4.41.0(react@19.3.1)':
+  '@rive-app/react-webgl2@4.42.0(react@19.3.1)':
     dependencies:
-      '@rive-app/webgl2': 2.54.0
+      '@rive-app/webgl2': 2.57.0
       react: 19.3.1
 
-  '@rive-app/webgl2@2.54.0': {}
+  '@rive-app/webgl2@2.57.0': {}
 
   '@rollup/pluginutils@5.4.0':
     dependencies:
@@ -13361,7 +13349,7 @@ snapshots:
       '@types/react': 19.3.3
       react: 19.3.1
 
-  '@shadcn/registry@0.2.2(supports-color@8.1.1)':
+  '@shadcn/registry@0.3.0(supports-color@8.1.1)':
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@babel/parser': 7.29.9
@@ -13529,7 +13517,7 @@ snapshots:
 
   '@standard-schema/utils@0.3.0': {}
 
-  '@storybook/addon-a11y@11.0.1(storybook@11.0.2(@types/react@19.3.3)(prettier@3.9.10)(react@19.3.1))':
+  '@storybook/addon-a11y@11.0.2(storybook@11.0.2(@types/react@19.3.3)(prettier@3.9.10)(react@19.3.1))':
     dependencies:
       axe-core: 4.14.0
       storybook: 11.0.2(@types/react@19.3.3)(prettier@3.9.10)(react@19.3.1)
@@ -13774,13 +13762,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@tanstack/react-virtual@3.14.31(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@tanstack/react-virtual@3.14.32(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@tanstack/virtual-core': 3.19.16
+      '@tanstack/virtual-core': 3.19.17
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@tanstack/virtual-core@3.19.16': {}
+  '@tanstack/virtual-core@3.19.17': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:
@@ -14906,11 +14894,11 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@workflow/astro@5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
+  '@workflow/astro@5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
     dependencies:
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/rollup': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/vite': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/rollup': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/vite': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-web-identity'
       - '@opentelemetry/api'
@@ -14919,13 +14907,13 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/builders@5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
+  '@workflow/builders@5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
     dependencies:
       '@swc/core': 1.15.3(@swc/helpers@0.5.24)
-      '@workflow/core': 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
-      '@workflow/errors': 5.2.1
-      '@workflow/swc-plugin': 5.0.2(@swc/core@1.15.3(@swc/helpers@0.5.24))
-      '@workflow/utils': 5.1.1
+      '@workflow/core': 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
+      '@workflow/errors': 5.2.2
+      '@workflow/swc-plugin': 5.1.0(@swc/core@1.15.3(@swc/helpers@0.5.24))
+      '@workflow/utils': 5.2.0
       acorn: 8.19.0
       builtin-modules: 5.5.0
       chalk: 5.6.2
@@ -14942,19 +14930,19 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/cli@5.3.5(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(typescript@7.0.2)(ws@8.23.0)':
+  '@workflow/cli@5.3.6(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(typescript@7.0.2)(ws@8.23.0)':
     dependencies:
       '@oclif/core': 4.11.4
       '@oclif/plugin-help': 6.2.37
       '@vercel/cli-auth': 0.0.1
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/core': 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
-      '@workflow/errors': 5.2.1
-      '@workflow/utils': 5.1.1
-      '@workflow/web': 5.5.0(@opentelemetry/api@1.9.1)
-      '@workflow/world': 5.4.1
-      '@workflow/world-local': 5.6.1(@opentelemetry/api@1.9.1)
-      '@workflow/world-vercel': 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/core': 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
+      '@workflow/errors': 5.2.2
+      '@workflow/utils': 5.2.0
+      '@workflow/web': 5.6.0(@opentelemetry/api@1.9.1)
+      '@workflow/world': 5.4.2
+      '@workflow/world-local': 5.6.2(@opentelemetry/api@1.9.1)
+      '@workflow/world-vercel': 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)
       boxen: 8.0.1
       chalk: 5.6.2
       dotenv: 17.4.2
@@ -14974,18 +14962,18 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/core@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)':
+  '@workflow/core@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@standard-schema/spec': 1.1.0
       '@types/ms': 2.1.0
       '@vercel/functions': 3.11.3(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.0)
-      '@workflow/errors': 5.2.1
+      '@workflow/errors': 5.2.2
       '@workflow/serde': 5.0.1
-      '@workflow/utils': 5.1.1
-      '@workflow/world': 5.4.1
-      '@workflow/world-local': 5.6.1(@opentelemetry/api@1.9.1)
-      '@workflow/world-vercel': 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)
+      '@workflow/utils': 5.2.0
+      '@workflow/world': 5.4.2
+      '@workflow/world-local': 5.6.2(@opentelemetry/api@1.9.1)
+      '@workflow/world-vercel': 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)
       acorn: 8.19.0
       devalue: 6.0.4
       ms: 2.1.3
@@ -15002,18 +14990,18 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/errors@5.2.1':
+  '@workflow/errors@5.2.2':
     dependencies:
-      '@workflow/utils': 5.1.1
-      '@workflow/world': 5.4.1
+      '@workflow/utils': 5.2.0
+      '@workflow/world': 5.4.2
       ms: 2.1.3
 
-  '@workflow/nest@5.1.15(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
+  '@workflow/nest@5.2.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
     dependencies:
       '@swc/core': 1.15.3(@swc/helpers@0.5.24)
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/swc-plugin': 5.0.2(@swc/core@1.15.3(@swc/helpers@0.5.24))
-      '@workflow/utils': 5.1.1
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/swc-plugin': 5.1.0(@swc/core@1.15.3(@swc/helpers@0.5.24))
+      '@workflow/utils': 5.2.0
       esbuild: 0.28.2
       pathe: 2.0.3
     transitivePeerDependencies:
@@ -15024,12 +15012,12 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/next@5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(ws@8.23.0)':
+  '@workflow/next@5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(ws@8.23.0)':
     dependencies:
       '@swc/core': 1.15.3(@swc/helpers@0.5.24)
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/core': 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
-      '@workflow/swc-plugin': 5.0.2(@swc/core@1.15.3(@swc/helpers@0.5.24))
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/core': 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
+      '@workflow/swc-plugin': 5.1.0(@swc/core@1.15.3(@swc/helpers@0.5.24))
       ignore: 7.0.14
       semver: 7.8.6
       watchpack: 2.6.4
@@ -15043,13 +15031,13 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/nitro@5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
+  '@workflow/nitro@5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
     dependencies:
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/core': 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
-      '@workflow/rollup': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/vite': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/web': 5.5.0(@opentelemetry/api@1.9.1)
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/core': 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
+      '@workflow/rollup': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/vite': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/web': 5.6.0(@opentelemetry/api@1.9.1)
       pathe: 2.0.3
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-web-identity'
@@ -15059,10 +15047,10 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/nuxt@5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0)(ws@8.23.0)':
+  '@workflow/nuxt@5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0)(ws@8.23.0)':
     dependencies:
       '@nuxt/kit': 4.6.4(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0)
-      '@workflow/nitro': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/nitro': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-web-identity'
       - '@nuxt/schema'
@@ -15081,11 +15069,11 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/rollup@5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
+  '@workflow/rollup@5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
     dependencies:
       '@swc/core': 1.15.3(@swc/helpers@0.5.24)
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/swc-plugin': 5.0.2(@swc/core@1.15.3(@swc/helpers@0.5.24))
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/swc-plugin': 5.1.0(@swc/core@1.15.3(@swc/helpers@0.5.24))
       exsolve: 1.2.0
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-web-identity'
@@ -15101,12 +15089,12 @@ snapshots:
 
   '@workflow/serde@5.0.1': {}
 
-  '@workflow/sveltekit@5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
+  '@workflow/sveltekit@5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
     dependencies:
       '@sveltejs/load-config': 0.2.3
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/rollup': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/vite': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/rollup': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/vite': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
       fs-extra: 11.4.1
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-web-identity'
@@ -15116,7 +15104,7 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/swc-plugin@5.0.2(@swc/core@1.15.3(@swc/helpers@0.5.24))':
+  '@workflow/swc-plugin@5.1.0(@swc/core@1.15.3(@swc/helpers@0.5.24))':
     dependencies:
       '@swc/core': 1.15.3(@swc/helpers@0.5.24)
 
@@ -15124,13 +15112,13 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
-  '@workflow/utils@5.1.1':
+  '@workflow/utils@5.2.0':
     dependencies:
       ms: 2.1.3
 
-  '@workflow/vite@5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
+  '@workflow/vite@5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)':
     dependencies:
-      '@workflow/builders': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/builders': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-web-identity'
       - '@opentelemetry/api'
@@ -15139,19 +15127,19 @@ snapshots:
       - utf-8-validate
       - ws
 
-  '@workflow/web@5.5.0(@opentelemetry/api@1.9.1)':
+  '@workflow/web@5.6.0(@opentelemetry/api@1.9.1)':
     dependencies:
-      '@workflow/world-local': 5.6.1(@opentelemetry/api@1.9.1)
+      '@workflow/world-local': 5.6.2(@opentelemetry/api@1.9.1)
       jose: 5.10.0
       srvx: 0.12.8
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@workflow/world-local@5.6.1(@opentelemetry/api@1.9.1)':
+  '@workflow/world-local@5.6.2(@opentelemetry/api@1.9.1)':
     dependencies:
-      '@workflow/errors': 5.2.1
-      '@workflow/utils': 5.1.1
-      '@workflow/world': 5.4.1
+      '@workflow/errors': 5.2.2
+      '@workflow/utils': 5.2.0
+      '@workflow/world': 5.4.2
       async-sema: 3.1.1
       ulid: 3.0.2
       undici: 7.30.3
@@ -15159,14 +15147,14 @@ snapshots:
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
 
-  '@workflow/world-vercel@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)':
+  '@workflow/world-vercel@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)':
     dependencies:
       '@vercel/functions': 3.11.3(@aws-sdk/credential-provider-web-identity@3.972.92)(ws@8.23.0)
       '@vercel/oidc': 3.2.0
       '@vercel/queue': 0.11.1(@opentelemetry/api@1.9.1)
-      '@workflow/errors': 5.2.1
-      '@workflow/utils': 5.1.1
-      '@workflow/world': 5.4.1
+      '@workflow/errors': 5.2.2
+      '@workflow/utils': 5.2.0
+      '@workflow/world': 5.4.2
       cbor-x: 1.6.9
       ulid: 3.0.2
       undici: 7.30.3
@@ -15179,9 +15167,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@workflow/world@5.4.1':
+  '@workflow/world@5.4.2':
     dependencies:
-      '@workflow/utils': 5.1.1
+      '@workflow/utils': 5.2.0
       ulid: 3.0.2
       zod: 4.6.7
 
@@ -15320,11 +15308,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  ai@7.0.188(zod@4.6.7):
+  ai@7.1.0(zod@4.6.7):
     dependencies:
-      '@ai-sdk/gateway': 4.0.161(zod@4.6.7)
+      '@ai-sdk/gateway': 4.0.162(zod@4.6.7)
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
   ajv-formats@2.1.1:
@@ -15716,7 +15704,7 @@ snapshots:
 
   character-entities@2.0.2: {}
 
-  chat@4.35.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7):
+  chat@4.35.0(ai@7.1.0(zod@4.6.7))(supports-color@8.1.1)(workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0))(zod@4.6.7):
     dependencies:
       '@workflow/serde': 4.1.0-beta.2
       mdast-util-to-string: 4.0.0
@@ -15726,8 +15714,8 @@ snapshots:
       remend: 1.4.0
       unified: 11.0.5
     optionalDependencies:
-      ai: 7.0.188(zod@4.6.7)
-      workflow: 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0)
+      ai: 7.1.0(zod@4.6.7)
+      workflow: 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0)
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
@@ -16547,10 +16535,10 @@ snapshots:
     dependencies:
       eventsource-parser: 4.1.2
 
-  evlog@2.39.0(@nuxt/kit@4.6.4(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(ai@7.0.188(zod@4.6.7))(express@5.3.0(supports-color@8.1.1))(hono@4.13.23)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  evlog@2.39.0(@nuxt/kit@4.6.4(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(ai@7.1.0(zod@4.6.7))(express@5.3.0(supports-color@8.1.1))(hono@4.13.23)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     optionalDependencies:
       '@nuxt/kit': 4.6.4(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0)
-      ai: 7.0.188(zod@4.6.7)
+      ai: 7.1.0(zod@4.6.7)
       express: 5.3.0(supports-color@8.1.1)
       hono: 4.13.23
       next: 16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -16946,7 +16934,7 @@ snapshots:
       section-matter: 1.0.0
       strip-bom-string: 1.0.0
 
-  guarded-fetch@0.1.3:
+  guarded-fetch@0.2.0:
     dependencies:
       ipaddr.js: 2.2.0
       undici: 7.30.3
@@ -17412,12 +17400,12 @@ snapshots:
       readable-stream: 2.3.8
       setimmediate: 1.0.5
 
-  just-bash@3.6.1(supports-color@8.1.1):
+  just-bash@3.6.2(supports-color@8.1.1):
     dependencies:
       diff: 8.0.4
       fast-xml-parser: 5.12.1
       file-type: 21.3.4(supports-color@8.1.1)
-      guarded-fetch: 0.1.3
+      guarded-fetch: 0.2.0
       ini: 6.0.0
       modern-tar: 0.7.7
       papaparse: 5.7.0
@@ -18657,11 +18645,11 @@ snapshots:
     dependencies:
       xtend: 4.0.2
 
-  posthog-js@1.456.7(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1):
+  posthog-js@1.457.5(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1):
     dependencies:
       '@posthog/browser-common': 0.15.5(preact-render-to-string@6.6.5)
-      '@posthog/core': 1.69.9
-      '@posthog/types': 1.428.0
+      '@posthog/core': 1.71.5
+      '@posthog/types': 1.428.1
       core-js: 3.51.0
       dompurify: 3.5.1
       fflate: 0.4.9
@@ -18675,9 +18663,9 @@ snapshots:
     transitivePeerDependencies:
       - preact-render-to-string
 
-  posthog-node@6.3.0(@opentelemetry/api@1.9.1)(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rxjs@7.8.2):
+  posthog-node@6.4.2(@opentelemetry/api@1.9.1)(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rxjs@7.8.2):
     dependencies:
-      '@posthog/core': 1.69.9
+      '@posthog/core': 1.71.5
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@react-email/render': 2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -19440,7 +19428,7 @@ snapshots:
 
   setprototypeof@1.2.0: {}
 
-  shadcn@4.23.1(supports-color@8.1.1):
+  shadcn@4.24.0(supports-color@8.1.1):
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@babel/parser': 7.29.9
@@ -19448,7 +19436,7 @@ snapshots:
       '@babel/preset-typescript': 7.29.7(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1)
       '@dotenvx/dotenvx': 1.75.1
       '@modelcontextprotocol/server': 2.4.0
-      '@shadcn/registry': 0.2.2(supports-color@8.1.1)
+      '@shadcn/registry': 0.3.0(supports-color@8.1.1)
       '@types/validate-npm-package-name': 4.0.2
       browserslist: 4.29.6
       cn: 0.2.6
@@ -20453,20 +20441,20 @@ snapshots:
 
   wordwrap@1.0.0: {}
 
-  workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0):
+  workflow@5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(oxc-parser@0.155.0)(typescript@7.0.2)(ws@8.23.0):
     dependencies:
-      '@workflow/astro': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/cli': 5.3.5(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(typescript@7.0.2)(ws@8.23.0)
-      '@workflow/core': 5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
-      '@workflow/errors': 5.2.1
-      '@workflow/nest': 5.1.15(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/next': 5.1.8(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(ws@8.23.0)
-      '@workflow/nitro': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/nuxt': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0)(ws@8.23.0)
-      '@workflow/rollup': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
-      '@workflow/sveltekit': 5.0.17(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/astro': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/cli': 5.3.6(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(typescript@7.0.2)(ws@8.23.0)
+      '@workflow/core': 5.9.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(ws@8.23.0)
+      '@workflow/errors': 5.2.2
+      '@workflow/nest': 5.2.0(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/next': 5.1.9(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(ws@8.23.0)
+      '@workflow/nitro': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/nuxt': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(dotenv@18.0.10)(jiti@2.7.0)(magic-string@1.4.3)(oxc-parser@0.155.0)(ws@8.23.0)
+      '@workflow/rollup': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
+      '@workflow/sveltekit': 5.0.18(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(ws@8.23.0)
       '@workflow/typescript-plugin': 5.0.1(typescript@7.0.2)
-      '@workflow/utils': 5.1.1
+      '@workflow/utils': 5.2.0
       ms: 2.1.3
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
