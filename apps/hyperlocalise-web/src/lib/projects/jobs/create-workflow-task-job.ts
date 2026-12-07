@@ -19,7 +19,7 @@ import {
   enqueueJobCreatedActivity,
   taskAssignmentSummary,
 } from "@/lib/activity-log/job-automation-events";
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import {
   ensureRepositorySourceFileVersionForStoredFile,
@@ -60,6 +60,8 @@ export type CreateWorkflowTaskJobInput = {
   step: VisualTaskStep;
   assigneeWorkosUserId?: string;
   title?: string;
+  /** With no title: what goes before the file's title, instead of the step's name. */
+  titlePrefix?: string;
   dueAt?: Date;
   /** The job this task comes after: the task waits until that job is marked done or cancelled. */
   afterJobId?: string;
@@ -115,7 +117,7 @@ const STEP_TITLE_PREFIX: Record<VisualTaskStep, string> = {
   proofread: "Proofread",
 };
 
-class AfterJobNotFoundError extends Error {}
+export class AfterJobNotFoundError extends Error {}
 
 /**
  * Creates a job a person works on in the editor: translating from scratch, post-editing machine
@@ -132,6 +134,43 @@ export async function createWorkflowTaskJob(
     CreateWorkflowTaskJobError
   >
 > {
+  const prepared = await prepareWorkflowTaskJob(input);
+  if (isErr(prepared)) {
+    return prepared;
+  }
+  let inserted: InsertedWorkflowTask;
+  try {
+    inserted = await db.transaction((tx) => insertPreparedWorkflowTask(tx, prepared.value));
+  } catch (error) {
+    return err(workflowTaskInsertError(error));
+  }
+  return ok(await finishWorkflowTaskJob(prepared.value, inserted));
+}
+
+/**
+ * A task checked and ready to insert: everything `createWorkflowTaskJob` works out before its
+ * transaction. Several prepared tasks can be inserted in one transaction, as applying a job
+ * template does (`apply-job-template.ts`).
+ */
+export type PreparedWorkflowTask = {
+  input: CreateWorkflowTaskJobInput;
+  jobId: string;
+  title: string;
+  fileFormat: string;
+  metadata: Record<string, string>;
+  ownerUserId: string | null;
+  audience: { entries: TaskAudienceEntryInput[]; excludedUserIds: string[] } | null;
+};
+
+export type InsertedWorkflowTask = {
+  status: "queued" | "waiting_for_review";
+  repositorySourceFileId: string | null;
+};
+
+/** Checks a task and works out what to insert, without writing anything. */
+export async function prepareWorkflowTaskJob(
+  input: CreateWorkflowTaskJobInput,
+): Promise<Result<PreparedWorkflowTask, CreateWorkflowTaskJobError>> {
   if (input.afterJobId && input.step === "translate") {
     return err({
       code: "translate_task_cannot_wait",
@@ -259,100 +298,127 @@ export async function createWorkflowTaskJob(
     ...input.metadata,
     workflowTaskStep: input.step,
   });
-  const title = input.title?.trim() || `${STEP_TITLE_PREFIX[input.step]}: ${metadata.title}`;
+  const title =
+    input.title?.trim() ||
+    `${input.titlePrefix?.trim() || STEP_TITLE_PREFIX[input.step]}: ${metadata.title}`;
   const jobId = `job_${randomUUID()}`;
+  return ok({ input, jobId, title, fileFormat, metadata, ownerUserId, audience });
+}
+
+/**
+ * Inserts a prepared task in a transaction the caller holds. Throws `OrganizationJobBudgetExceededError`
+ * or `AfterJobNotFoundError`, which `workflowTaskInsertError` turns into an error, so the caller's
+ * transaction rolls back. A task may come after a job inserted earlier in the same transaction.
+ */
+export async function insertPreparedWorkflowTask(
+  tx: DatabaseTransaction,
+  prepared: PreparedWorkflowTask,
+): Promise<InsertedWorkflowTask> {
+  const { input, jobId, title, fileFormat, metadata, ownerUserId, audience } = prepared;
   let repositorySourceFileId: string | null = null;
   let status: "queued" | "waiting_for_review" = "waiting_for_review";
-
-  try {
-    await db.transaction(async (tx) => {
-      const budget = await assertOrganizationCanEnqueueTranslationJobInTransaction(
-        tx,
-        input.organizationId,
-        { isPersonTask: true },
-      );
-      if (isErr(budget)) {
-        throw new OrganizationJobBudgetExceededError(budget.error);
-      }
-
-      const branchName = input.branchName?.trim() || undefined;
-      const sourceFileVersion = await ensureRepositorySourceFileVersionForStoredFile({
-        db: tx,
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        fileId: input.sourceFileId,
-        branchName,
-      });
-      repositorySourceFileId = sourceFileVersion?.repositorySourceFileId ?? null;
-
-      if (input.afterJobId) {
-        const afterStatus = await statusForTaskAfter(tx, {
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          afterJobId: input.afterJobId,
-        });
-        if (!afterStatus) {
-          throw new AfterJobNotFoundError();
-        }
-        status = afterStatus;
-      }
-
-      await insertJobs(tx, {
-        values: {
-          id: jobId,
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          ownerUserId,
-          assigneeType: ownerUserId ? "user" : null,
-          dueAt: input.dueAt ?? null,
-          afterJobId: input.afterJobId ?? null,
-          ...(audience && input.audience
-            ? {
-                assignmentMode: input.audience.mode,
-                autoStrategy:
-                  input.audience.mode === "auto" ? (input.audience.strategy ?? "least_busy") : null,
-                excludedUserIds: audience.excludedUserIds,
-                claimWithinHours: input.audience.claimWithinHours ?? null,
-              }
-            : {}),
-          ...differentReviewerColumns(input.differentReviewer, input.afterJobId),
-          kind: input.step === "translate" ? "translation" : "proofread",
-          status,
-          inputPayload: {
-            sourceFileId: input.sourceFileId,
-            fileFormat,
-            sourceLocale: input.sourceLocale,
-            targetLocales: input.targetLocales,
-            metadata: { ...metadata, title },
-            ...(branchName ? { branch: branchName } : {}),
-          },
-        },
-      });
-      await tx.insert(schema.translationJobDetails).values({
-        jobId,
-        type: "file",
-        sourceFileVersionId: sourceFileVersion?.id ?? null,
-      });
-      if (audience) {
-        await replaceTaskAudience(tx, {
-          organizationId: input.organizationId,
-          jobId,
-          entries: audience.entries,
-        });
-      }
-    });
-  } catch (error) {
-    if (error instanceof OrganizationJobBudgetExceededError) {
-      return err({ code: error.budgetError.code, message: error.budgetError.message });
-    }
-    if (error instanceof AfterJobNotFoundError) {
-      return err({
-        code: "after_job_not_found",
-        message: "The task to come after was not found in this project.",
-      });
-    }
-    return err({ code: "task_job_create_failed", message: "Unable to create the task." });
+  const budget = await assertOrganizationCanEnqueueTranslationJobInTransaction(
+    tx,
+    input.organizationId,
+    { isPersonTask: true },
+  );
+  if (isErr(budget)) {
+    throw new OrganizationJobBudgetExceededError(budget.error);
   }
+
+  const branchName = input.branchName?.trim() || undefined;
+  const sourceFileVersion = await ensureRepositorySourceFileVersionForStoredFile({
+    db: tx,
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    fileId: input.sourceFileId,
+    branchName,
+  });
+  repositorySourceFileId = sourceFileVersion?.repositorySourceFileId ?? null;
+
+  if (input.afterJobId) {
+    const afterStatus = await statusForTaskAfter(tx, {
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      afterJobId: input.afterJobId,
+    });
+    if (!afterStatus) {
+      throw new AfterJobNotFoundError();
+    }
+    status = afterStatus;
+  }
+
+  await insertJobs(tx, {
+    values: {
+      id: jobId,
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      ownerUserId,
+      assigneeType: ownerUserId ? "user" : null,
+      dueAt: input.dueAt ?? null,
+      afterJobId: input.afterJobId ?? null,
+      ...(audience && input.audience
+        ? {
+            assignmentMode: input.audience.mode,
+            autoStrategy:
+              input.audience.mode === "auto" ? (input.audience.strategy ?? "least_busy") : null,
+            excludedUserIds: audience.excludedUserIds,
+            claimWithinHours: input.audience.claimWithinHours ?? null,
+          }
+        : {}),
+      ...differentReviewerColumns(input.differentReviewer, input.afterJobId),
+      kind: input.step === "translate" ? "translation" : "proofread",
+      status,
+      inputPayload: {
+        sourceFileId: input.sourceFileId,
+        fileFormat,
+        sourceLocale: input.sourceLocale,
+        targetLocales: input.targetLocales,
+        metadata: { ...metadata, title },
+        ...(branchName ? { branch: branchName } : {}),
+      },
+    },
+  });
+  await tx.insert(schema.translationJobDetails).values({
+    jobId,
+    type: "file",
+    sourceFileVersionId: sourceFileVersion?.id ?? null,
+  });
+  if (audience) {
+    await replaceTaskAudience(tx, {
+      organizationId: input.organizationId,
+      jobId,
+      entries: audience.entries,
+    });
+  }
+  return { status, repositorySourceFileId };
+}
+
+/** The error a failed `insertPreparedWorkflowTask` stands for. */
+export function workflowTaskInsertError(error: unknown): CreateWorkflowTaskJobError {
+  if (error instanceof OrganizationJobBudgetExceededError) {
+    return { code: error.budgetError.code, message: error.budgetError.message };
+  }
+  if (error instanceof AfterJobNotFoundError) {
+    return {
+      code: "after_job_not_found",
+      message: "The task to come after was not found in this project.",
+    };
+  }
+  return { code: "task_job_create_failed", message: "Unable to create the task." };
+}
+
+/**
+ * What follows a committed insert: the activity log, giving an open `auto` task out, and the
+ * task's Reports analysis. Returns the task's owner.
+ */
+export async function finishWorkflowTaskJob(
+  prepared: PreparedWorkflowTask,
+  inserted: InsertedWorkflowTask,
+): Promise<{ jobId: string; ownerUserId: string | null; status: "queued" | "waiting_for_review" }> {
+  const { input, jobId, audience } = prepared;
+  const { status, repositorySourceFileId } = inserted;
+  let ownerUserId = prepared.ownerUserId;
 
   await enqueueJobCreatedActivity({
     actorCredentialId: null,
@@ -393,7 +459,7 @@ export async function createWorkflowTaskJob(
     });
   }
 
-  return ok({ jobId, ownerUserId, status });
+  return { jobId, ownerUserId, status };
 }
 
 /** Local user ids of workspace members, by WorkOS user id. Unknown ids are left out. */

@@ -129,7 +129,7 @@ export async function cancelNativeJob(input: {
   return ok({ id: root.id, laterJobIds: later.map((job) => job.id) });
 }
 
-function cancelledSet(code: string, message: string) {
+export function cancelledSet(code: string, message: string) {
   return {
     status: "cancelled" as const,
     workflowRunId: null,

@@ -18,6 +18,7 @@ export * from "./schema/projects";
 export * from "./schema/project-branches";
 export * from "./schema/translation-memory";
 export * from "./schema/project-templates";
+export * from "./schema/job-templates";
 export * from "./schema/custom-fields";
 export * from "./schema/spellcheck-dictionaries";
 export * from "./schema/brand-voices";
