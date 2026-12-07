@@ -19,7 +19,8 @@ import {
 
 import { getIrisRouteMetadata } from "./iris-route-metadata";
 
-export const alt = "Iris, the AI localisation engine for multilingual assets";
+export const alt =
+  "Hyperlocalise for Mac, powered by Iris, our AI localisation engine for multilingual assets";
 export const size = marketingOgImageSize;
 export const contentType = marketingOgImageContentType;
 

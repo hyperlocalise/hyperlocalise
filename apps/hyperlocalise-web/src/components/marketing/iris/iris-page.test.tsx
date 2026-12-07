@@ -23,14 +23,16 @@ describe("IrisPage", () => {
   it("renders the Mac download control and a sound toggle once the film can play", async () => {
     render(
       <IntlProvider locale="en" messages={{}} onError={() => undefined}>
-        <IrisPage faqItems={[{ question: "Is Iris free?", answer: "Free to download." }]} />
+        <IrisPage
+          faqItems={[{ question: "Is Hyperlocalise for Mac free?", answer: "Free to download." }]}
+        />
       </IntlProvider>,
     );
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Iris, the AI localisation engine for multilingual assets",
+        name: "Hyperlocalise for Mac, powered by Iris, our AI localisation engine for multilingual assets",
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Join the waitlist" })).not.toBeInTheDocument();
@@ -52,7 +54,7 @@ describe("IrisPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Make every asset feel local." }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Is Iris free?")).toBeInTheDocument();
+    expect(screen.getByText("Is Hyperlocalise for Mac free?")).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: /See pricing|See plans and model rates/ }).length,
     ).toBeGreaterThan(0);

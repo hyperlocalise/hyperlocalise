@@ -783,14 +783,14 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
       },
       {
         title: defineMessage({
-          defaultMessage: "Iris starts on Mac",
-          id: "64odD8gbX0",
+          defaultMessage: "The desktop app starts on Mac",
+          id: "qtwhcXl1Un",
           description: "Compare page title of a Hyperlocalise good-to-know note on TMS pages",
         }),
         description: defineMessage({
           defaultMessage:
-            "Iris launched on Mac first so we could get it right, and more platforms are on the way. The web app already works in any browser.",
-          id: "NjD/VLauG6",
+            "Hyperlocalise for Mac came first so we could get it right, and more platforms are on the way. The web app already works in any browser.",
+          id: "a+v5hYzWAk",
           description: "Compare page description of a Hyperlocalise good-to-know note on TMS pages",
         }),
       },
@@ -939,15 +939,15 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
       },
       {
         title: defineMessage({
-          defaultMessage: "Iris is coming to more platforms",
-          id: "/pI1EhKEvM",
+          defaultMessage: "The desktop app is coming to more platforms",
+          id: "g0sQ+A4Zq7",
           description:
             "Compare page title of a Hyperlocalise good-to-know note on machine translation pages",
         }),
         description: defineMessage({
           defaultMessage:
-            "Iris is available on Mac today, with more platforms on the way. Everything else runs in the browser.",
-          id: "jV2yEY1iOx",
+            "The desktop app is available on Mac today, with more platforms on the way. Everything else runs in the browser.",
+          id: "Lf9R2GBD7p",
           description:
             "Compare page description of a Hyperlocalise good-to-know note on machine translation pages",
         }),

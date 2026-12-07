@@ -17,7 +17,11 @@ import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 
 const MARKETING_PAGES = [
   { path: "/integrations", heading: "Integrations" },
-  { path: "/iris", heading: "Iris, the AI localisation engine for multilingual assets" },
+  {
+    path: "/iris",
+    heading:
+      "Hyperlocalise for Mac, powered by Iris, our AI localisation engine for multilingual assets",
+  },
   { path: "/company", heading: "Built by people who believe localisation connects the world" },
   { path: "/startups", heading: "New markets. 100x momentum." },
   { path: "/localisation-audit", heading: "Free website localisation audit." },

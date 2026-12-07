@@ -99,8 +99,8 @@ export function getHomepageFaqItems(locale: string): HomepageFaqItem[] {
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "Iris, our AI localisation engine for multilingual assets, transcreates ad creative, images and video. It rewrites on-screen copy, adds subtitles and dubbing, and checks the layout in every language. Iris is in early access.",
-        id: "UIoMT+lEyM",
+          "Iris, our AI localisation engine for multilingual assets, transcreates ad creative, images and video. It rewrites on-screen copy, adds subtitles and dubbing, and checks the layout in every language. Iris runs in Hyperlocalise for Mac, our desktop app.",
+        id: "rwrDndqBDM",
         description: "Homepage FAQ answer 6",
       }),
     },

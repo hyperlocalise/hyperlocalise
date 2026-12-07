@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const downloadIrisButtonMessages = defineMessages({
   downloadIris: {
-    defaultMessage: "Download Iris",
-    id: "5OqquqGiMa",
+    defaultMessage: "Download for Mac",
+    id: "W27izKZ5+q",
     description:
       "Primary marketing call-to-action that downloads the Iris desktop app on a Mac, or opens the Iris page elsewhere",
   },
@@ -27,14 +27,14 @@ export const downloadIrisButtonMessages = defineMessages({
     description: "Small badge inside the Download Iris button saying Iris is free to start using",
   },
   downloadStartedTitle: {
-    defaultMessage: "Iris is downloading",
-    id: "NPzSWXmSze",
+    defaultMessage: "Hyperlocalise for Mac is downloading",
+    id: "+eq6xs49+w",
     description: "Toast title shown after a visitor starts downloading the Iris Mac app",
   },
   downloadStartedBody: {
     defaultMessage:
-      "Open the Iris file in your Downloads folder, then drag Iris into Applications.",
-    id: "/gZRu7p4LI",
+      "Open the file in your Downloads folder, then drag Hyperlocalise into Applications.",
+    id: "SWPYdEeiUp",
     description:
       "Toast body telling a visitor how to install the Iris Mac app they just downloaded",
   },

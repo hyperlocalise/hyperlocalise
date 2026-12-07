@@ -59,7 +59,7 @@ describe("NavbarDesktopAuthActions", () => {
     renderActions(false);
 
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await user.click(screen.getByRole("button", { name: /Download Iris/ }));
+    await user.click(screen.getByRole("button", { name: /Download for Mac/ }));
 
     expect(trackMarketingCtaClickMock).toHaveBeenCalledWith("sign_in", "navbar");
     expect(trackMarketingCtaClickMock).toHaveBeenCalledWith("download_iris", "navbar");

@@ -24,8 +24,8 @@ export function getPricingIrisGroupCopy(
     image: {
       story: intl.formatMessage({
         defaultMessage:
-          "Make campaign images in Iris from a brief or a reference picture. Pick the model whose style fits, then localise the result for each market. Usage comes out of your monthly AI credit.",
-        id: "A83QwAGhC6",
+          "Make campaign images in Hyperlocalise for Mac from a brief or a reference picture. Pick the model whose style fits, then localise the result for each market. Usage comes out of your monthly AI credit.",
+        id: "T52QxzOugZ",
         description: "Story for Iris image generation models on the pricing page",
       }),
       useWhen: intl.formatMessage({
@@ -37,8 +37,8 @@ export function getPricingIrisGroupCopy(
     "image-tool": {
       story: intl.formatMessage({
         defaultMessage:
-          "Clean up a picture before it ships. Remove a background or sharpen a small image in one step on the Iris canvas.",
-        id: "gNQMgRK+w9",
+          "Clean up a picture before it ships. Remove a background or sharpen a small image in one step on the canvas in Hyperlocalise for Mac.",
+        id: "rdq9L36ugS",
         description:
           "Story for Iris image tools (background removal, upscaling) on the pricing page",
       }),
@@ -64,8 +64,8 @@ export function getPricingIrisGroupCopy(
     video: {
       story: intl.formatMessage({
         defaultMessage:
-          "Turn a brief, a still, or a start and end frame into a short clip in Iris. Then subtitle, dub, and check it for every locale in the same project.",
-        id: "ZlYASzr31X",
+          "Turn a brief, a still, or a start and end frame into a short clip in Hyperlocalise for Mac. Then subtitle, dub, and check it for every locale in the same project.",
+        id: "Apj4LRNST5",
         description: "Story for Iris video generation models on the pricing page",
       }),
       useWhen: intl.formatMessage({
@@ -77,8 +77,8 @@ export function getPricingIrisGroupCopy(
     "video-tool": {
       story: intl.formatMessage({
         defaultMessage:
-          "Finish a localised video in Iris. Upscale footage, or re-time a speaker's lips to the new language so the dub looks natural.",
-        id: "TS5xLIAyN5",
+          "Finish a localised video in Hyperlocalise for Mac. Upscale footage, or re-time a speaker's lips to the new language so the dub looks natural.",
+        id: "XF3qMDSatX",
         description: "Story for Iris video tools (upscaling, lip-sync) on the pricing page",
       }),
       useWhen: intl.formatMessage({
@@ -90,8 +90,8 @@ export function getPricingIrisGroupCopy(
     voice: {
       story: intl.formatMessage({
         defaultMessage:
-          "Give a script a voice in Iris. Choose a voice, hear a preview, and place the line straight on the timeline.",
-        id: "gGk72zH7oe",
+          "Give a script a voice in Hyperlocalise for Mac. Choose a voice, hear a preview, and place the line straight on the timeline.",
+        id: "hTOp0Hommx",
         description: "Story for Iris voice (text-to-speech) models on the pricing page",
       }),
       useWhen: intl.formatMessage({
@@ -103,8 +103,8 @@ export function getPricingIrisGroupCopy(
     "voice-tool": {
       story: intl.formatMessage({
         defaultMessage:
-          "Pull speech out of a mixed track, or recast it in another voice, without leaving the Iris timeline.",
-        id: "ibV/CKuQ9K",
+          "Pull speech out of a mixed track, or recast it in another voice, without leaving the timeline in Hyperlocalise for Mac.",
+        id: "hl8V7avPWy",
         description:
           "Story for Iris voice tools (voice isolation, voice changer) on the pricing page",
       }),
@@ -130,8 +130,8 @@ export function getPricingIrisGroupCopy(
     sound: {
       story: intl.formatMessage({
         defaultMessage:
-          "Score a clip or add sound effects from a short description, without leaving the Iris timeline.",
-        id: "kDjV6WPg42",
+          "Score a clip or add sound effects from a short description, without leaving the timeline in Hyperlocalise for Mac.",
+        id: "9tAtgLc1L4",
         description: "Story for Iris music and sound effect models on the pricing page",
       }),
       useWhen: intl.formatMessage({

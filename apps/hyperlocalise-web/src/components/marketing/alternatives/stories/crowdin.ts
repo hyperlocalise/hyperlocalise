@@ -212,8 +212,8 @@ const m = defineMessages({
     description: "Crowdin alternative page: comparison cell for Crowdin, creative",
   },
   rowCreativeHyperlocalise: {
-    defaultMessage: "Native in Iris",
-    id: "AdTU9sh6AY",
+    defaultMessage: "Native in the Mac app",
+    id: "qw/CXdUQ2R",
     description: "Crowdin alternative page: comparison cell for Hyperlocalise, creative",
   },
   rowResearchLabel: {
@@ -357,8 +357,8 @@ const m = defineMessages({
   },
   step2Body: {
     defaultMessage:
-      "Translators can stay in Crowdin while you add guideline checks, market research and Iris. The CLI reads your existing crowdin.yml, so release scripts keep working.",
-    id: "n2w2WP8XoU",
+      "Translators can stay in Crowdin while you add guideline checks, market research and Hyperlocalise for Mac. The CLI reads your existing crowdin.yml, so release scripts keep working.",
+    id: "ZsIdA+0z0c",
     description: "Crowdin alternative page: migration step 3 body",
   },
   step2Duration: {

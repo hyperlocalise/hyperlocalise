@@ -347,8 +347,8 @@ export function getCompareDetailCopy(locale: string, competitorName: string, cap
       description: "Heading for the list of situations where Hyperlocalise is the better fit",
     }),
     irisLink: intl.formatMessage({
-      defaultMessage: "Meet Iris, for images, video and voice",
-      id: "NsH5i5ZWRS",
+      defaultMessage: "Meet Hyperlocalise for Mac, for images, video and voice",
+      id: "6bufDKIfWy",
       description: "Link from a compare page to the Iris product page",
     }),
     faqHeading: intl.formatMessage({

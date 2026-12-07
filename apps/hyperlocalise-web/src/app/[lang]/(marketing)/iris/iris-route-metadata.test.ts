@@ -21,11 +21,11 @@ describe("getIrisRouteMetadata", () => {
     const metadata = getIrisRouteMetadata(getIntlShape("en"));
 
     expect(metadata.title).toBe(
-      "Iris | AI Localisation Engine for Multilingual Assets | Hyperlocalise",
+      "Hyperlocalise for Mac | AI Localisation for Images, Video and Audio",
     );
     expect(metadata.description).toContain("AI localisation engine for multilingual assets");
     expect(metadata.description).toContain("images, video, motion, and audio");
-    expect(metadata.ogHeading).toBe("Iris, the AI localisation engine");
+    expect(metadata.ogHeading).toBe("Hyperlocalise for Mac, powered by Iris");
     expect(metadata.keywords).toEqual(irisRouteKeywords);
   });
 });

@@ -136,8 +136,8 @@ const m = defineMessages({
     description: "Transifex alternative page: after list item 3",
   },
   shiftAfter3: {
-    defaultMessage: "Market research, Iris and regulated presets in one place.",
-    id: "8HsNDnkPVk",
+    defaultMessage: "Market research, the Mac app and regulated presets in one place.",
+    id: "fg2IzuINBx",
     description: "Transifex alternative page: after list item 4",
   },
   row0Label: {
@@ -226,8 +226,8 @@ const m = defineMessages({
     description: "Transifex alternative page: comparison row 6, Transifex cell",
   },
   row5Hyperlocalise: {
-    defaultMessage: "Native in Iris",
-    id: "U0HRqw6pNF",
+    defaultMessage: "Native in the Mac app",
+    id: "xQEfQ+4fv0",
     description: "Transifex alternative page: comparison row 6, Hyperlocalise cell",
   },
   row6Label: {

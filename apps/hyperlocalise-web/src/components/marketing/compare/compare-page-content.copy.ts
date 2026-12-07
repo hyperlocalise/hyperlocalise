@@ -255,8 +255,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Iris. Already on Crowdin? Connect it instead of migrating.",
-        id: "5JuIidjZAu",
+          "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Hyperlocalise for Mac. Already on Crowdin? Connect it instead of migrating.",
+        id: "YaVmFv2BWn",
         description: "Compare page short answer paragraph for Hyperlocalise vs Crowdin",
       }),
     ],
@@ -332,8 +332,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and AI visibility, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Iris. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
-        id: "PDbQ5/rWzb",
+          "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and AI visibility, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Hyperlocalise for Mac. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
+        id: "WKYV41r11W",
         description: "Compare page short answer paragraph for Hyperlocalise vs Lokalise",
       }),
     ],

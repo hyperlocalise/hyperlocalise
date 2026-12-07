@@ -19,10 +19,10 @@ describe("buildIrisJsonLd", () => {
     expect(buildIrisJsonLd("en")).toMatchObject({
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      name: "Iris",
+      name: "Hyperlocalise for Mac",
       alternateName: "Iris by Hyperlocalise",
       description:
-        "Iris is Hyperlocalise's AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
+        "Hyperlocalise for Mac runs on Iris, our AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
       featureList: [
         "Multilingual image localisation",
         "Video localisation",
