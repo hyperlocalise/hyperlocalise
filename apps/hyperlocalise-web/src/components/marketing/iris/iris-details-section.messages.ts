@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const irisDetailsSectionMessages = defineMessages({
   introEyebrow: {
-    defaultMessage: "Iris for Mac",
-    id: "BaPLthDtqY",
+    defaultMessage: "Hyperlocalise for Mac",
+    id: "PbgdY3nRtN",
     description: "Eyebrow above the Iris page introduction, under the launch film",
   },
   introTitle: {
@@ -27,8 +27,8 @@ export const irisDetailsSectionMessages = defineMessages({
   },
   introBody: {
     defaultMessage:
-      "Iris is the AI localisation engine for multilingual assets. Create and adapt images, video, voice and audio for every language and market, right from your Mac.",
-    id: "kBVwXjVr0i",
+      "Hyperlocalise for Mac runs on Iris, our AI localisation engine for multilingual assets. Create and adapt images, video, voice and audio for every language and market, right from your Mac.",
+    id: "zVf1mqxs0v",
     description: "Iris page introduction body explaining what the Iris desktop app does",
   },
   capabilityImagesTitle: {
@@ -86,8 +86,8 @@ export const irisDetailsSectionMessages = defineMessages({
   },
   platformBody: {
     defaultMessage:
-      "Builds for Apple Silicon and Intel Macs. Iris is Mac only for now, so Windows and Linux are not supported yet.",
-    id: "mUAsBEj5Ug",
+      "Builds for Apple Silicon and Intel Macs. The desktop app is Mac only for now, so Windows and Linux are not supported yet.",
+    id: "BQASoO55BK",
     description: "Iris page detail body about which computers can run Iris",
   },
   priceTitle: {
@@ -96,8 +96,8 @@ export const irisDetailsSectionMessages = defineMessages({
     description: "Iris page detail title saying the Iris app costs nothing to download",
   },
   priceBody: {
-    defaultMessage: "The Iris app costs nothing to download and install.",
-    id: "wwVFm2ECvN",
+    defaultMessage: "Hyperlocalise for Mac costs nothing to download and install.",
+    id: "QWR1cKlmPh",
     description: "Iris page detail body saying the Iris app costs nothing to download",
   },
   creditTitle: {
@@ -117,13 +117,13 @@ export const irisDetailsSectionMessages = defineMessages({
     description: "Iris page link to the pricing page from the AI credit detail",
   },
   faqHeading: {
-    defaultMessage: "Iris questions",
-    id: "8N7H9E36x3",
+    defaultMessage: "Hyperlocalise for Mac questions",
+    id: "CyGtUBS1+N",
     description: "Heading of the FAQ section on the Iris page",
   },
   closingTitle: {
-    defaultMessage: "Try Iris on your next campaign.",
-    id: "4ccYexoxn/",
+    defaultMessage: "Try Hyperlocalise for Mac on your next campaign.",
+    id: "UYjViR9HDf",
     description: "Closing call-to-action heading at the bottom of the Iris page",
   },
 });

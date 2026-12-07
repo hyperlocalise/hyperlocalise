@@ -26,7 +26,7 @@ export function buildIrisJsonLd(locale: AppLocale): WithContext<SoftwareApplicat
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Iris",
+    name: "Hyperlocalise for Mac",
     alternateName: intl.formatMessage({
       defaultMessage: "Iris by Hyperlocalise",
       id: "VxlBCadoU8",

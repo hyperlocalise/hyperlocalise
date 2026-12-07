@@ -1167,8 +1167,8 @@ export function getPricingModelsSectionContent(locale: string): PricingModelsSec
     }),
     subcopy: intl.formatMessage({
       defaultMessage:
-        "Paid plans include writing models, plus every image, video, voice, and sound model in Iris. Those draw from your monthly AI credit. Connect OpenAI, Anthropic, or Gemini when you want a writer billed to that account.",
-      id: "TYdpmDdWse",
+        "Paid plans include writing models, plus every image, video, voice, and sound model in Hyperlocalise for Mac. Those draw from your monthly AI credit. Connect OpenAI, Anthropic, or Gemini when you want a writer billed to that account.",
+      id: "eJdIyWW7X2",
       description: "Supporting copy for the models section on the pricing page",
     }),
     searchLabel: intl.formatMessage({
@@ -1310,8 +1310,8 @@ export function getPricingModelsSectionContent(locale: string): PricingModelsSec
       description: "Label for the technical model id in the pricing model detail",
     }),
     irisModelIdLabel: intl.formatMessage({
-      defaultMessage: "In Iris",
-      id: "4Yjt4O6mA1",
+      defaultMessage: "In the Mac app",
+      id: "7xdvQIsGgL",
       description: "Label for the Iris model id in the pricing model detail",
     }),
     models: getPricingCatalogEntries().map((entry) => {

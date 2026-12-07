@@ -456,8 +456,8 @@ export const homepageMessages = defineMessages({
     description: "Marketing homepage cultureBody",
   },
   cultureLink: {
-    defaultMessage: "Meet Iris",
-    id: "ERpg4NQo21",
+    defaultMessage: "Get Hyperlocalise for Mac",
+    id: "akvIE4tkpf",
     description: "Marketing homepage culture section link to the Iris page",
   },
   hyperlabEyebrow: {
@@ -574,8 +574,8 @@ export const homepageMessages = defineMessages({
     description: "Small tag inside the homepage hero announcement pill for the Iris launch",
   },
   heroIrisPillLabel: {
-    defaultMessage: "Iris for Mac is here",
-    id: "Vq3nULSNz4",
+    defaultMessage: "Hyperlocalise for Mac is here",
+    id: "hRMsNiocUM",
     description:
       "Homepage hero announcement pill that links to the Iris page, announcing the Iris Mac app launch",
   },

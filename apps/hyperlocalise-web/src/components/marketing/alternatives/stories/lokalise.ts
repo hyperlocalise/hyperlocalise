@@ -211,8 +211,8 @@ const m = defineMessages({
     description: "Lokalise alternative page: comparison row 5, Lokalise cell",
   },
   row4Hyperlocalise: {
-    defaultMessage: "Native in Iris",
-    id: "+b6PfmoTpf",
+    defaultMessage: "Native in the Mac app",
+    id: "nBqRCOt9gn",
     description: "Lokalise alternative page: comparison row 5, Hyperlocalise cell",
   },
   row5Label: {
@@ -578,8 +578,8 @@ const m = defineMessages({
   },
   event2Body: {
     defaultMessage:
-      "The launch video gets subtitles and a Spanish dub in Iris, using the same glossary as the app.",
-    id: "75eOf5wXN6",
+      "The launch video gets subtitles and a Spanish dub in Hyperlocalise for Mac, using the same glossary as the app.",
+    id: "krDUrSIY1c",
     description: "Lokalise alternative page: timeline event 3 body",
   },
   event3Time: {
@@ -665,8 +665,8 @@ const m = defineMessages({
   },
   faq4Answer: {
     defaultMessage:
-      "Yes. Iris, our desktop app, rewrites the copy in images, adds subtitles, dubs video and checks each locale's layout, using the same glossary and guidelines as your strings.",
-    id: "6mtoE8amKT",
+      "Yes. Hyperlocalise for Mac, our desktop app, rewrites the copy in images, adds subtitles, dubs video and checks each locale's layout, using the same glossary and guidelines as your strings.",
+    id: "CkfQh+KYqT",
     description: "Lokalise alternative page: FAQ answer",
   },
   ctaHeadline: {

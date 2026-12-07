@@ -131,8 +131,8 @@ const m = defineMessages({
     description: "Phrase alternative page: after list item 2",
   },
   shiftAfter2: {
-    defaultMessage: "Iris and reports included, not sold separately.",
-    id: "GjlmmvWz36",
+    defaultMessage: "The Mac app and reports included, not sold separately.",
+    id: "veR+ZoqQnG",
     description: "Phrase alternative page: after list item 3",
   },
   shiftAfter3: {
@@ -196,8 +196,8 @@ const m = defineMessages({
     description: "Phrase alternative page: comparison row 4, Phrase cell",
   },
   row3Hyperlocalise: {
-    defaultMessage: "Included in Iris",
-    id: "lFc3c0zSAJ",
+    defaultMessage: "Included in the Mac app",
+    id: "PNstw6wxJ1",
     description: "Phrase alternative page: comparison row 4, Hyperlocalise cell",
   },
   row4Label: {
@@ -355,8 +355,8 @@ const m = defineMessages({
   },
   step2Body: {
     defaultMessage:
-      "The Hyperlocalise CLI reads your .phrase.yml and runs push and pull against Phrase, so CI keeps shipping while you trial workflows and Iris.",
-    id: "EtCREsZTGl",
+      "The Hyperlocalise CLI reads your .phrase.yml and runs push and pull against Phrase, so CI keeps shipping while you trial workflows and Hyperlocalise for Mac.",
+    id: "eFgpgk9Pem",
     description: "Phrase alternative page: migration step 3 body",
   },
   step2Duration: {
@@ -519,8 +519,8 @@ const m = defineMessages({
   },
   pricingHyperlocalise: {
     defaultMessage:
-      "One Hyperlocalise plan covers strings, documents, workflows, reporting and Iris. AI usage draws down a monthly credit at model rates.",
-    id: "/zfsxsZH9s",
+      "One Hyperlocalise plan covers strings, documents, workflows, reporting and the Mac app. AI usage draws down a monthly credit at model rates.",
+    id: "CXvy8Jkzgt",
     description: "Phrase alternative page: how Hyperlocalise pricing works",
   },
   timelineTitle: {

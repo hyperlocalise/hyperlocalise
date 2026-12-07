@@ -16,8 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const irisPageMessages = defineMessages({
   pageHeading: {
-    defaultMessage: "Iris, the AI localisation engine for multilingual assets",
-    id: "GtlOKbCrFv",
+    defaultMessage:
+      "Hyperlocalise for Mac, powered by Iris, our AI localisation engine for multilingual assets",
+    id: "EyzTCnCqWO",
     description: "Visually hidden heading for the Iris product page",
   },
   downloadForMac: {
@@ -52,8 +53,8 @@ export const irisPageMessages = defineMessages({
     description: "Accessible label for turning the Iris launch film sound off",
   },
   videoLabel: {
-    defaultMessage: "Iris launch film playing in the background",
-    id: "L1iDRgwfcT",
+    defaultMessage: "Hyperlocalise for Mac launch film playing in the background",
+    id: "WbRqVvo3g3",
     description: "Accessible name for the decorative Iris launch video",
   },
 });

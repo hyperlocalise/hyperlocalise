@@ -121,8 +121,8 @@ const m = defineMessages({
     description: "Smartling alternative page: before list item 4",
   },
   shiftAfter0: {
-    defaultMessage: "Guidelines, market research and Iris in your team's hands.",
-    id: "7HKPfb72S5",
+    defaultMessage: "Guidelines, market research and Hyperlocalise for Mac in your team's hands.",
+    id: "WLwByfuwkJ",
     description: "Smartling alternative page: after list item 1",
   },
   shiftAfter1: {
@@ -519,8 +519,8 @@ const m = defineMessages({
   },
   pricingHyperlocalise: {
     defaultMessage:
-      "Hyperlocalise plans include the TMS, guidelines, quality scoring and Iris. AI usage draws down a monthly credit at model rates, and you choose your own vendors.",
-    id: "RVPD+KpnUx",
+      "Hyperlocalise plans include the TMS, guidelines, quality scoring and the Mac app. AI usage draws down a monthly credit at model rates, and you choose your own vendors.",
+    id: "c3XajOLdbp",
     description: "Smartling alternative page: how Hyperlocalise pricing works",
   },
   timelineTitle: {

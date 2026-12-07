@@ -73,7 +73,9 @@ describe("IrisVideoBackground", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("img", { name: "Iris launch film playing in the background" }),
+        screen.getByRole("img", {
+          name: "Hyperlocalise for Mac launch film playing in the background",
+        }),
       ).toBeInTheDocument();
     });
     expect(document.querySelector("iframe")).toBeNull();

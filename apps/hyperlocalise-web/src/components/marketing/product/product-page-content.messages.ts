@@ -71,8 +71,8 @@ export const productPageMessages = defineMessages({
     description: "Navigation label for the Hyperlab product page",
   },
   productNavIris: {
-    defaultMessage: "Iris",
-    id: "M/LTTbnwGn",
+    defaultMessage: "Hyperlocalise for Mac",
+    id: "V6ysQnOxGa",
     description: "Navigation label for the Iris waitlist page",
   },
   visualAutomationLaunchRequest: {

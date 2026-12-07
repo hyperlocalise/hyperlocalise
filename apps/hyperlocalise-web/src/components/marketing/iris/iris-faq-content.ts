@@ -20,27 +20,27 @@ export function getIrisFaqItems(locale: string): HomepageFaqItem[] {
   return [
     {
       question: intl.formatMessage({
-        defaultMessage: "Is Iris free?",
-        id: "HCPJpu/Mvc",
+        defaultMessage: "Is Hyperlocalise for Mac free?",
+        id: "Gnmbi90/Y4",
         description: "Iris page FAQ question about price",
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "Iris is free to download and install. Generating images, video and audio uses AI credit, which paid plans include from $20 a month. The pricing page lists the rate for every model.",
-        id: "v8/Eb3C3P6",
+          "Hyperlocalise for Mac is free to download and install. Generating images, video and audio uses AI credit, which paid plans include from $20 a month. The pricing page lists the rate for every model.",
+        id: "/uHBs00JTR",
         description: "Iris page FAQ answer about price",
       }),
     },
     {
       question: intl.formatMessage({
-        defaultMessage: "Which Macs can run Iris?",
-        id: "tgqxU3MqpJ",
+        defaultMessage: "Which Macs are supported?",
+        id: "iNZEU9F7an",
         description: "Iris page FAQ question about supported Macs",
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "Iris has builds for Apple Silicon Macs (M1 and later) and Intel Macs. The main download button gives you the Apple Silicon build. Use the menu beside it for the Intel build.",
-        id: "TVKMlRSdJ5",
+          "Hyperlocalise for Mac has builds for Apple Silicon Macs (M1 and later) and Intel Macs. The main download button gives you the Apple Silicon build. Use the menu beside it for the Intel build.",
+        id: "1TgY3uEAnu",
         description: "Iris page FAQ answer about supported Macs",
       }),
     },
@@ -52,8 +52,8 @@ export function getIrisFaqItems(locale: string): HomepageFaqItem[] {
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "Not yet. Iris is Mac only for now. You can still localise text, websites and apps in the Hyperlocalise web app from any browser.",
-        id: "1RKEAnbFH/",
+          "Not yet. The desktop app is Mac only for now. You can still localise text, websites and apps in the Hyperlocalise web app from any browser.",
+        id: "eRajrGkYYr",
         description: "Iris page FAQ answer about Windows and Linux support",
       }),
     },
@@ -72,14 +72,14 @@ export function getIrisFaqItems(locale: string): HomepageFaqItem[] {
     },
     {
       question: intl.formatMessage({
-        defaultMessage: "How do I install Iris?",
-        id: "2JKySNAhyO",
+        defaultMessage: "How do I install Hyperlocalise for Mac?",
+        id: "T9lzW/8Ixx",
         description: "Iris page FAQ question about installing the Mac app",
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "Download the Iris file, open it from your Downloads folder, then drag Iris into Applications. Iris updates itself when a new version ships.",
-        id: "++MP4qRhvG",
+          "Download the app, open the file from your Downloads folder, then drag Hyperlocalise into Applications. The app updates itself when a new version ships.",
+        id: "j8v4KY/f+p",
         description: "Iris page FAQ answer about installing the Mac app",
       }),
     },

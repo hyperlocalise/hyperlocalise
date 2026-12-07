@@ -54,7 +54,7 @@ describe("PricingModelsBrowser", () => {
     expect(screen.getByRole("button", { name: /^ElevenLabs Dubbing/ })).toBeVisible();
     expect(screen.queryByRole("button", { name: /GPT-6 Luna/ })).not.toBeInTheDocument();
     expect(screen.getByText(/give a script a voice/i)).toBeVisible();
-    expect(screen.getByText("In Iris")).toBeVisible();
+    expect(screen.getByText("In the Mac app")).toBeVisible();
 
     await user.click(within(jobs).getByRole("button", { name: "All" }));
     await user.click(screen.getByRole("button", { name: /Claude Sonnet 5/ }));

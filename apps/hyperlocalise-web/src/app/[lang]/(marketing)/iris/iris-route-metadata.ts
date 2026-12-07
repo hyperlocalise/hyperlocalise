@@ -24,19 +24,19 @@ export const irisRouteKeywords = [
 export function getIrisRouteMetadata(intl: IntlShape) {
   return {
     title: intl.formatMessage({
-      defaultMessage: "Iris | AI Localisation Engine for Multilingual Assets | Hyperlocalise",
-      id: "QjdO7c1BCr",
+      defaultMessage: "Hyperlocalise for Mac | AI Localisation for Images, Video and Audio",
+      id: "fVOrXRa6FD",
       description: "Page title for the Iris product page",
     }),
     description: intl.formatMessage({
       defaultMessage:
-        "Iris is Hyperlocalise's AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
-      id: "E19aAp9DAp",
+        "Hyperlocalise for Mac runs on Iris, our AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
+      id: "IAe5tAOYnm",
       description: "Meta description for the Iris product page",
     }),
     ogHeading: intl.formatMessage({
-      defaultMessage: "Iris, the AI localisation engine",
-      id: "yJtUqiy1Lo",
+      defaultMessage: "Hyperlocalise for Mac, powered by Iris",
+      id: "NUZb588wtM",
       description: "Open Graph heading for the Iris product page",
     }),
     keywords: irisRouteKeywords,

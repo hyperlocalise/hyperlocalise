@@ -37,7 +37,7 @@ describe("DownloadIrisButton", () => {
       </IntlProvider>,
     );
 
-    const button = screen.getByRole("button", { name: /Download Iris/ });
+    const button = screen.getByRole("button", { name: /Download for Mac/ });
     expect(button).toHaveTextContent("Free");
     expect(button.getAttribute("href")).toMatch(/\/iris$|\.dmg$/);
   });
