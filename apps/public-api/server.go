@@ -27,7 +27,7 @@ type apiServer struct {
 	ota          *ota.Handler
 	ofrep        *experiment.OFREPHandler
 	pool         *pgxpool.Pool
-	// platform forwards translation downloads, file uploads, and AI jobs to the web app; nil
+	// platform forwards translation downloads and AI jobs to the web app; nil
 	// disables them.
 	platform *platformClient
 	// ingest queues the import of an uploaded source file in the web app; nil refuses uploads.
