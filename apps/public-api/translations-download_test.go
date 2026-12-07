@@ -12,14 +12,7 @@ import (
 
 func translationsHandler(t *testing.T, p principal, web http.HandlerFunc) http.Handler {
 	t.Helper()
-	var renderer *translationsRenderer
-	if web != nil {
-		server := httptest.NewServer(web)
-		t.Cleanup(server.Close)
-		renderer = &translationsRenderer{baseURL: server.URL, http: server.Client()}
-	}
-	return newHandlerWithOutbound(authFunc(func(context.Context, string) (principal, error) { return p, nil }),
-		&fakeResourceStore{}, nil, withTranslationsRenderer(renderer))
+	return platformHandler(t, p, &fakeResourceStore{}, web)
 }
 
 func getWithKey(h http.Handler, target string) *httptest.ResponseRecorder {
@@ -84,7 +77,7 @@ func TestTranslationsDownloadRoute(t *testing.T) {
 		client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		h := newHandlerWithOutbound(authFunc(func(context.Context, string) (principal, error) {
 			return resourcePrincipal(readScopes...), nil
-		}), &fakeResourceStore{}, nil, withTranslationsRenderer(&translationsRenderer{baseURL: server.URL, http: client}))
+		}), &fakeResourceStore{}, nil, withPlatform(&platformClient{baseURL: server.URL, http: client}))
 		w := getWithKey(h, "/v1/projects/p/translations/download?sourcePath=a.json&locale=fr")
 		require.Equal(t, http.StatusServiceUnavailable, w.Code)
 		require.Empty(t, w.Header().Get("Location"))
@@ -117,24 +110,24 @@ func TestTranslationsDownloadRoute(t *testing.T) {
 		down.Close()
 		h := newHandlerWithOutbound(authFunc(func(context.Context, string) (principal, error) {
 			return resourcePrincipal(readScopes...), nil
-		}), &fakeResourceStore{}, nil, withTranslationsRenderer(&translationsRenderer{baseURL: down.URL, http: http.DefaultClient}))
+		}), &fakeResourceStore{}, nil, withPlatform(&platformClient{baseURL: down.URL, http: http.DefaultClient}))
 		w = getWithKey(h, "/v1/projects/p/translations/download?sourcePath=a.json&locale=fr")
 		require.Equal(t, http.StatusServiceUnavailable, w.Code)
 		require.Contains(t, w.Body.String(), `"error":"translations_download_unavailable"`)
 	})
 }
 
-func TestTranslationsRendererFromEnv(t *testing.T) {
+func TestPlatformClientFromEnv(t *testing.T) {
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", "")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
-	require.Nil(t, newTranslationsRendererFromEnv())
+	require.Nil(t, newPlatformClientFromEnv())
 
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", "http://web.internal:3000/")
-	renderer := newTranslationsRendererFromEnv()
-	require.NotNil(t, renderer)
-	require.Equal(t, "http://web.internal:3000", renderer.baseURL)
+	client := newPlatformClientFromEnv()
+	require.NotNil(t, client)
+	require.Equal(t, "http://web.internal:3000", client.baseURL)
 
-	client, ok := renderer.http.(*http.Client)
+	httpClient, ok := client.http.(*http.Client)
 	require.True(t, ok)
-	require.ErrorIs(t, client.CheckRedirect(nil, nil), http.ErrUseLastResponse)
+	require.ErrorIs(t, httpClient.CheckRedirect(nil, nil), http.ErrUseLastResponse)
 }

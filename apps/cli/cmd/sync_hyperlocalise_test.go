@@ -1309,3 +1309,110 @@ func TestHyperlocaliseCloudPathRejectsAPILengthLimit(t *testing.T) {
 		t.Fatalf("expected planning length error, got %v", err)
 	}
 }
+
+func TestHyperlocalisePushUploadsToPublicAPI(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writePushSourceFile(t, "locales/en.json", `{"hello":"Hello"}`)
+
+	web := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		t.Fatalf("unexpected web API request: %s", r.URL.Path)
+	}))
+	t.Cleanup(web.Close)
+	var publicUploads atomic.Int32
+	public := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/files" || r.Method != http.MethodPost {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		publicUploads.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"file":{"id":"file-1","destination":"native"}}`))
+	}))
+	t.Cleanup(public.Close)
+
+	rt := newHyperlocalisePushTestRuntime(web, nil)
+	rt.client.uploadBaseURL = public.URL
+
+	report, err := runHyperlocalisePush(context.Background(), rt, syncCommonOptions{})
+	if err != nil {
+		t.Fatalf("push source file: %v", err)
+	}
+	if publicUploads.Load() != 1 || report.UploadedFiles != 1 {
+		t.Fatalf("public uploads = %d, report = %#v; want one upload to the public API", publicUploads.Load(), report)
+	}
+}
+
+func TestHyperlocalisePushFallsBackForProjectsOfAnotherTMS(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	sourceContent := `{"hello":"Hello"}`
+	writePushSourceFile(t, "locales/en.json", sourceContent)
+
+	var webUploads atomic.Int32
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/files" {
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
+		if err := r.ParseMultipartForm(1024 * 1024); err != nil {
+			t.Fatalf("parse multipart form: %v", err)
+		}
+		file, _, err := r.FormFile("file")
+		if err != nil {
+			t.Fatalf("file part: %v", err)
+		}
+		defer func() { _ = file.Close() }()
+		content, _ := io.ReadAll(file)
+		if string(content) != sourceContent || r.FormValue("projectId") != "project-1" {
+			t.Fatalf("retried upload lost its body: %q", content)
+		}
+		webUploads.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"file":{"id":"file-1"}}`))
+	}))
+	t.Cleanup(web.Close)
+	public := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusConflict)
+		_, _ = w.Write([]byte(`{"error":"project_not_native","message":"Uploads through the API are for native projects"}`))
+	}))
+	t.Cleanup(public.Close)
+
+	rt := newHyperlocalisePushTestRuntime(web, nil)
+	rt.client.uploadBaseURL = public.URL
+
+	report, err := runHyperlocalisePush(context.Background(), rt, syncCommonOptions{})
+	if err != nil {
+		t.Fatalf("push source file: %v", err)
+	}
+	if webUploads.Load() != 1 || report.UploadedFiles != 1 {
+		t.Fatalf("web uploads = %d, report = %#v; want the upload retried on the web API", webUploads.Load(), report)
+	}
+}
+
+func TestHyperlocalisePushDoesNotRetryOtherConflicts(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writePushSourceFile(t, "locales/en.json", `{"hello":"Hello"}`)
+
+	web := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		t.Fatalf("unexpected web API request: %s", r.URL.Path)
+	}))
+	t.Cleanup(web.Close)
+	public := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusConflict)
+		_, _ = w.Write([]byte(`{"error":"protected_branch"}`))
+	}))
+	t.Cleanup(public.Close)
+
+	rt := newHyperlocalisePushTestRuntime(web, nil)
+	rt.client.uploadBaseURL = public.URL
+
+	report, err := runHyperlocalisePush(context.Background(), rt, syncCommonOptions{})
+	if err == nil || !strings.Contains(err.Error(), "protected_branch") {
+		t.Fatalf("err = %v, want the protected_branch conflict", err)
+	}
+	if report.FailedItems != 1 {
+		t.Fatalf("report = %#v, want one failed item", report)
+	}
+}

@@ -1795,3 +1795,25 @@ func TestValidateRejectsInvalidQAAICheckConfig(t *testing.T) {
 		t.Fatalf("valid qa.ai: %v", err)
 	}
 }
+
+func TestHyperlocalisePublicAPIBaseURLDefaults(t *testing.T) {
+	tests := []struct {
+		name string
+		in   HyperlocaliseConfig
+		want string
+	}{
+		{name: "unset api base url", in: HyperlocaliseConfig{}, want: DefaultHyperlocalisePublicAPIBaseURL},
+		{name: "default api base url", in: HyperlocaliseConfig{APIBaseURL: "https://hyperlocalise.com/api/"}, want: DefaultHyperlocalisePublicAPIBaseURL},
+		{name: "other api host keeps uploading there", in: HyperlocaliseConfig{APIBaseURL: "http://localhost:3000/api"}, want: "http://localhost:3000/api"},
+		{name: "explicit public api base url", in: HyperlocaliseConfig{PublicAPIBaseURL: "https://staging-public-api.hyperlocalise.com"}, want: "https://staging-public-api.hyperlocalise.com"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := tt.in
+			cfg.applyDefaults()
+			if cfg.PublicAPIBaseURL != tt.want {
+				t.Fatalf("PublicAPIBaseURL = %q, want %q", cfg.PublicAPIBaseURL, tt.want)
+			}
+		})
+	}
+}

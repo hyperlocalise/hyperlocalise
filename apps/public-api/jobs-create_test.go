@@ -114,10 +114,10 @@ func TestJobCreateRoutes(t *testing.T) {
 		require.Nil(t, store.createIdempotency)
 	})
 
-	t.Run("trims a file job branch", func(t *testing.T) {
+	t.Run("trims a file task branch", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs",
-			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"branch":" /feature-checkout/ "}}`)
+			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"branch":" /feature-checkout/ ","step":"proofread"}}`)
 		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 		require.Equal(t, "feature-checkout", *store.createInput.File.Branch)
 	})
@@ -125,7 +125,7 @@ func TestJobCreateRoutes(t *testing.T) {
 	t.Run("passes the idempotency key and replays", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		store.createReplayed = true
-		body := `{"type":"string","projectId":"p","stringInput":{"sourceText":"Hi","sourceLocale":"en","targetLocales":["fr"]}}`
+		body := `{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"]}}`
 		h := newHandler(authFunc(func(context.Context, string) (principal, error) {
 			return resourcePrincipal(jobWriteScopes...), nil
 		}), store)
@@ -188,7 +188,12 @@ func TestJobCreateRoutes(t *testing.T) {
 			entries[i] = fmt.Sprintf(`"%d":"v"`, i)
 		}
 		body := fmt.Sprintf(`{"type":"string","projectId":"p","stringInput":{"sourceText":"Hi","sourceLocale":"en","targetLocales":["fr"],"metadata":{%s},"maxLength":1,"context":"%s"}}`, strings.Join(entries, ","), strings.Repeat("c", 20_000))
-		w := sendResource(t, resourcePrincipal(jobWriteScopes...), &fakeResourceStore{}, http.MethodPost, "/v1/jobs", body)
+		h := platformHandler(t, resourcePrincipal(jobWriteScopes...), &fakeResourceStore{}, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"job":{"id":"job_1","type":"string","status":"queued"}}`))
+		})
+		w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs", body))
 		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 	})
 

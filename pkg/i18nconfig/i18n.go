@@ -170,12 +170,22 @@ type StorageConfig struct {
 
 // HyperlocaliseConfig configures the public Hyperlocalise web API used by sync commands.
 type HyperlocaliseConfig struct {
-	ProjectID      string `json:"project_id,omitempty"`
-	ProjectIDEnv   string `json:"project_id_env,omitempty"`
-	APIBaseURL     string `json:"api_base_url,omitempty"`
-	APIKeyEnv      string `json:"api_key_env,omitempty"`
-	TimeoutSeconds int    `json:"timeout_seconds,omitempty"`
+	ProjectID    string `json:"project_id,omitempty"`
+	ProjectIDEnv string `json:"project_id_env,omitempty"`
+	APIBaseURL   string `json:"api_base_url,omitempty"`
+	// PublicAPIBaseURL is where `sync push` uploads source files. It defaults to the public API
+	// when api_base_url is the default, and to api_base_url otherwise.
+	PublicAPIBaseURL string `json:"public_api_base_url,omitempty"`
+	APIKeyEnv        string `json:"api_key_env,omitempty"`
+	TimeoutSeconds   int    `json:"timeout_seconds,omitempty"`
 }
+
+const (
+	// DefaultHyperlocaliseAPIBaseURL is the web app's API.
+	DefaultHyperlocaliseAPIBaseURL = "https://hyperlocalise.com/api"
+	// DefaultHyperlocalisePublicAPIBaseURL is the public API.
+	DefaultHyperlocalisePublicAPIBaseURL = "https://public-api.hyperlocalise.com"
+)
 
 // CacheConfig configures the remote caching service client.
 type CacheConfig struct {
@@ -373,8 +383,17 @@ func (c *I18NConfig) applyHyperlocaliseDefaults() {
 }
 
 func (c *HyperlocaliseConfig) applyDefaults() {
-	if strings.TrimSpace(c.APIBaseURL) == "" {
-		c.APIBaseURL = "https://hyperlocalise.com/api"
+	defaultAPI := strings.TrimRight(strings.TrimSpace(c.APIBaseURL), "/")
+	if defaultAPI == "" {
+		c.APIBaseURL = DefaultHyperlocaliseAPIBaseURL
+	}
+	if strings.TrimSpace(c.PublicAPIBaseURL) == "" {
+		// A workspace on another API host (staging, a local server) keeps uploading there.
+		if defaultAPI == "" || defaultAPI == DefaultHyperlocaliseAPIBaseURL {
+			c.PublicAPIBaseURL = DefaultHyperlocalisePublicAPIBaseURL
+		} else {
+			c.PublicAPIBaseURL = c.APIBaseURL
+		}
 	}
 	if strings.TrimSpace(c.APIKeyEnv) == "" {
 		c.APIKeyEnv = "HYPERLOCALISE_API_KEY"

@@ -499,7 +499,8 @@ MT execution has no automatic fallback to an LLM profile on failure, batches req
 
 - `project_id` (required unless `project_id_env` is set): Hyperlocalise project ID.
 - `project_id_env` (optional): environment variable that contains the project ID.
-- `api_base_url` (optional): API base URL. Defaults to `https://hyperlocalise.com/api`.
+- `api_base_url` (optional): API base URL. Defaults to `https://hyperlocalise.com/api`. `sync pull` downloads from it.
+- `public_api_base_url` (optional): where `sync push` uploads source files. Defaults to `https://public-api.hyperlocalise.com` when `api_base_url` is the default, and to `api_base_url` otherwise. Uploads to a project connected to another TMS go to `api_base_url`.
 - `api_key_env` (optional): environment variable that contains the API key. Defaults to `HYPERLOCALISE_API_KEY`.
 - `timeout_seconds` (optional): HTTP timeout for sync API calls. Defaults to `1200`.
 
