@@ -344,8 +344,7 @@ export function TmImportAttemptDetail({
       const response = await fetch(signed.url);
       if (!response.ok) throw new Error("download failed");
       saveBlob(await response.blob(), signed.filename ?? `translation-memory.${attempt.format}`);
-    } catch (error) {
-      error;
+    } catch {
       toast.error(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);
@@ -360,8 +359,7 @@ export function TmImportAttemptDetail({
         attemptId,
       );
       saveBlob(report.blob, report.filename ?? `translation-memory-import-${attemptId}.json`);
-    } catch (error) {
-      error;
+    } catch {
       toast.error(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);
