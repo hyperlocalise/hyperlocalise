@@ -32,6 +32,11 @@ import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import {
+  assertOrganizationCanCreatePersonTasksInTransaction,
+  checkOrganizationCanCreateJobs,
+  OrganizationJobBudgetExceededError,
+} from "@/lib/security/organization-operation-budget";
 import type { GenerationTrigger } from "@/lib/translation/generation-provenance";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
@@ -209,6 +214,15 @@ export async function applyJobTemplate(
     prepared.push(result.value);
   }
 
+  // Check the hourly rate for the whole apply before making anything, AI jobs included, so a
+  // dry run gives the same answer and a refused apply uses up none of the hour's jobs.
+  const rate = await checkOrganizationCanCreateJobs(
+    db,
+    input.organizationId,
+    expanded.value.jobCount,
+  );
+  if (isErr(rate)) return rate;
+
   if (input.dryRun) {
     return ok({
       template: { id: template.id, revision: template.revision },
@@ -261,9 +275,16 @@ export async function applyJobTemplate(
   let inserted: InsertedWorkflowTask[];
   try {
     inserted = await db.transaction(async (tx) => {
+      // Once for every task: the AI jobs made above already count among the hour's jobs.
+      const budget = await assertOrganizationCanCreatePersonTasksInTransaction(
+        tx,
+        input.organizationId,
+        prepared.length,
+      );
+      if (isErr(budget)) throw new OrganizationJobBudgetExceededError(budget.error);
       const rows: InsertedWorkflowTask[] = [];
       for (const task of prepared) {
-        rows.push(await insertPreparedWorkflowTask(tx, task));
+        rows.push(await insertPreparedWorkflowTask(tx, task, { budgetChecked: true }));
       }
       if (input.idempotencyKey) {
         const insertedApplication = await tx

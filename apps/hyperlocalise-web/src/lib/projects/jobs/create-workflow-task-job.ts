@@ -309,21 +309,26 @@ export async function prepareWorkflowTaskJob(
  * Inserts a prepared task in a transaction the caller holds. Throws `OrganizationJobBudgetExceededError`
  * or `AfterJobNotFoundError`, which `workflowTaskInsertError` turns into an error, so the caller's
  * transaction rolls back. A task may come after a job inserted earlier in the same transaction.
+ * A caller inserting many tasks checks the budget once for all of them
+ * (`assertOrganizationCanCreatePersonTasksInTransaction`) and passes `budgetChecked`.
  */
 export async function insertPreparedWorkflowTask(
   tx: DatabaseTransaction,
   prepared: PreparedWorkflowTask,
+  options?: { budgetChecked?: boolean },
 ): Promise<InsertedWorkflowTask> {
   const { input, jobId, title, fileFormat, metadata, ownerUserId, audience } = prepared;
   let repositorySourceFileId: string | null = null;
   let status: "queued" | "waiting_for_review" = "waiting_for_review";
-  const budget = await assertOrganizationCanEnqueueTranslationJobInTransaction(
-    tx,
-    input.organizationId,
-    { isPersonTask: true },
-  );
-  if (isErr(budget)) {
-    throw new OrganizationJobBudgetExceededError(budget.error);
+  if (!options?.budgetChecked) {
+    const budget = await assertOrganizationCanEnqueueTranslationJobInTransaction(
+      tx,
+      input.organizationId,
+      { isPersonTask: true },
+    );
+    if (isErr(budget)) {
+      throw new OrganizationJobBudgetExceededError(budget.error);
+    }
   }
 
   const branchName = input.branchName?.trim() || undefined;

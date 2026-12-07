@@ -15,9 +15,10 @@ import { and, eq, gte, inArray, not, notExists, or, sql } from "drizzle-orm";
 import { schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
+import { MAX_JOBS_CREATED_PER_HOUR } from "./organization-job-rate";
+
 const OPEN_JOB_STATUSES = ["queued", "running", "waiting_for_review"] as const;
 const MAX_OPEN_JOBS_PER_ORGANIZATION = 50;
-const MAX_JOBS_CREATED_PER_HOUR = 120;
 
 export type OrganizationOperationBudgetError = {
   code: "organization_job_budget_exceeded";
@@ -134,4 +135,48 @@ export async function assertOrganizationCanEnqueueTranslationJobInTransaction(
   await lockOrganizationJobBudget(tx, organizationId);
   const counts = await countOrganizationJobBudgetUsage(tx, organizationId);
   return evaluateOrganizationJobBudgetUsage(counts, { checkOpenJobs: !options?.isPersonTask });
+}
+
+function evaluateOrganizationJobRate(
+  recentJobs: number,
+  jobCount: number,
+): Result<void, OrganizationOperationBudgetError> {
+  if (recentJobs + jobCount > MAX_JOBS_CREATED_PER_HOUR) {
+    return err({
+      code: "organization_job_budget_exceeded",
+      message: `This makes ${jobCount} jobs, and the organization can make ${Math.max(
+        MAX_JOBS_CREATED_PER_HOUR - recentJobs,
+        0,
+      )} more this hour. Try again later, or make fewer jobs.`,
+    });
+  }
+  return ok(undefined);
+}
+
+/**
+ * Whether the organization can make `jobCount` more jobs this hour, without a lock: for a check
+ * before anything is made, and for a dry run. The insert repeats it in its transaction.
+ */
+export async function checkOrganizationCanCreateJobs(
+  client: DatabaseClient,
+  organizationId: string,
+  jobCount: number,
+): Promise<Result<void, OrganizationOperationBudgetError>> {
+  const counts = await countOrganizationJobBudgetUsage(client, organizationId);
+  return evaluateOrganizationJobRate(counts.recentJobs, jobCount);
+}
+
+/**
+ * Checks the hourly rate once for a batch of `jobCount` tasks for people made in one transaction,
+ * under the organization's budget lock. Checking each insert instead would count the batch's own
+ * earlier inserts against it.
+ */
+export async function assertOrganizationCanCreatePersonTasksInTransaction(
+  tx: DatabaseTransaction,
+  organizationId: string,
+  jobCount: number,
+): Promise<Result<void, OrganizationOperationBudgetError>> {
+  await lockOrganizationJobBudget(tx, organizationId);
+  const counts = await countOrganizationJobBudgetUsage(tx, organizationId);
+  return evaluateOrganizationJobRate(counts.recentJobs, jobCount);
 }

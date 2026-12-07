@@ -14,11 +14,15 @@ import { z } from "zod";
 
 import { organizationMembershipRoleEnum } from "@/lib/database/schema/enums";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
+import { MAX_JOBS_CREATED_PER_HOUR } from "@/lib/security/organization-job-rate";
 
 /** At most this many steps in a template, and `all_earlier` looks this far back. */
 export const MAX_JOB_TEMPLATE_STEPS = 10;
-/** At most this many jobs from one apply: files × languages × (steps + an AI job per file). */
-export const MAX_JOB_TEMPLATE_APPLY_JOBS = 500;
+/**
+ * At most this many jobs from one apply: files × languages × steps, plus an AI job per file.
+ * An apply also has to fit the organization's hourly job rate, so it can never make more.
+ */
+export const MAX_JOB_TEMPLATE_APPLY_JOBS = MAX_JOBS_CREATED_PER_HOUR;
 export const MAX_JOB_TEMPLATE_AUDIENCE = 20;
 
 export const JOB_TEMPLATE_STEP_KINDS = ["post_edit", "proofread"] as const;

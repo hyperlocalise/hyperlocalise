@@ -12,13 +12,16 @@
  */
 import "dotenv/config";
 
-import { eq, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { db, schema } from "@/lib/database/client";
 import { isErr, isOk } from "@/lib/primitives/result/results";
+import { MAX_JOBS_CREATED_PER_HOUR } from "@/lib/security/organization-job-rate";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { applyJobTemplate } from "./apply-job-template";
@@ -252,5 +255,48 @@ describe("applyJobTemplate", () => {
       body: { ...body, revision: 2 },
     });
     expect(isErr(stale) && stale.error.code).toBe("job_template_revision_conflict");
+  });
+  it("checks the hourly job rate once for the whole apply, on a dry run too", async () => {
+    const { organization, project, user, file, template } = await setup();
+    // The apply makes four tasks; leave room for three.
+    const recentIds = Array.from(
+      { length: MAX_JOBS_CREATED_PER_HOUR - 3 },
+      () => `job_${randomUUID()}`,
+    );
+    await db.insert(schema.jobs).values(
+      recentIds.map((id) => ({
+        id,
+        organizationId: organization.id,
+        projectId: project.id,
+        kind: "proofread" as const,
+        status: "cancelled" as const,
+        inputPayload: { sourceLocale: "en-US", targetLocales: ["fr-FR"], metadata: {} },
+      })),
+    );
+    const apply = (dryRun: boolean) =>
+      applyJobTemplate({
+        organizationId: organization.id,
+        templateId: template.id,
+        userId: user.id,
+        jobQueue,
+        dryRun,
+        body: {
+          projectId: project.id,
+          sourceFileIds: [file.id],
+          steps: { pr: { assignment: { mode: "unassigned" } } },
+        },
+      });
+
+    const dryRun = await apply(true);
+    expect(isErr(dryRun) && dryRun.error.code).toBe("organization_job_budget_exceeded");
+    const refused = await apply(false);
+    expect(isErr(refused) && refused.error.code).toBe("organization_job_budget_exceeded");
+    expect(await templateJobs(template.id)).toHaveLength(0);
+
+    // Room for exactly four: every task is made.
+    await db.delete(schema.jobs).where(inArray(schema.jobs.id, recentIds.slice(0, 1)));
+    const applied = await apply(false);
+    expect(isOk(applied) && applied.value.jobCount).toBe(4);
+    expect(await templateJobs(template.id)).toHaveLength(4);
   });
 });

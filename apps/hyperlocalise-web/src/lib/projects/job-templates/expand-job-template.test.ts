@@ -129,7 +129,7 @@ describe("expandJobTemplate", () => {
     });
   });
 
-  it("refuses an apply that would make more than 500 jobs", () => {
+  it("refuses an apply that would make more jobs than the hourly rate", () => {
     const result = expandJobTemplate(
       input({
         sourceFileIds: Array.from({ length: 100 }, (_, index) => `file_${index}`),
@@ -138,7 +138,7 @@ describe("expandJobTemplate", () => {
     );
     expect(isErr(result) && result.error).toMatchObject({
       code: "job_template_too_many_jobs",
-      details: { jobCount: 600, limit: 500 },
+      details: { jobCount: 600, limit: 120 },
     });
   });
 });

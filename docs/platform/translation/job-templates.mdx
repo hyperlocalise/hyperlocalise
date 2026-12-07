@@ -55,7 +55,7 @@ An apply makes one chain per file and language. Each chain is:
 1. The file's AI translation job, if the template starts with AI translation. One AI job covers every language of a file.
 2. One task per step, each after the one before.
 
-An apply makes all of its jobs or none of them. If a check fails, nothing is made. For example, a language isn't in the project, someone is no longer a member, or the workspace has made too many jobs this hour. One apply makes at most 500 jobs.
+An apply makes all of its jobs or none of them. If a check fails, nothing is made. For example, a language isn't in the project, someone is no longer a member, or the workspace has made too many jobs this hour. One apply makes at most 120 jobs, the most a workspace can make in an hour. A preview (dry run) checks this too.
 
 A later task waits until the task before it is marked done or cancelled. Cancelling a task in a chain asks whether to **Skip this step**, which opens the next task, or to **Cancel this and later steps**.
 

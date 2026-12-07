@@ -130,7 +130,7 @@ Rules:
 - **One chain per file and language.** That matches how tasks are split today, and lets a per-language override pick a French reviewer for the French chain. A chain for several languages at once can come later as `split: "file"`. It needs a task on one file and many languages, which vendor access allows.
 - **All or nothing.** Every job in every chain is created in **one transaction**. If a check fails (locale, budget, assignee, `after` not found), nothing is created. This is the main thing apply adds over N calls to `POST /v1/jobs`, which can leave half a chain behind.
 - **Idempotency** works like `POST /v1/jobs`: same key and same body returns the same chains, and the same key with a different body gets 409.
-- **Limits:** at most 10 steps, and files × languages × (steps + head) ≤ 500 jobs per apply. Larger requests get `job_template_too_many_jobs`.
+- **Limits:** at most 10 steps, and files × languages × steps, plus one AI job per file, ≤ 120 jobs per apply (the hourly job rate, `MAX_JOBS_CREATED_PER_HOUR`). Larger requests get `job_template_too_many_jobs`. The hourly rate is checked once for the whole apply, on dry runs too, before any AI job is made, and again in the transaction under the budget lock. Checking each insert would count the apply's own earlier inserts against it.
 - **Recorded on each job** in `input_payload.metadata`: `jobTemplateId`, `jobTemplateRevision`, `jobTemplateStepId` and `jobChainId` (one uuid per chain). Reports and the job list can group by these. No new columns on `jobs`.
 - **Cancelling.** See [Skipping a step or cancelling the rest](#skipping-a-step-or-cancelling-the-rest). `after` keeps one meaning: the next task opens when the job before it is done or cancelled.
 

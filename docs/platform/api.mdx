@@ -639,13 +639,13 @@ The call makes every job or none. Add `?dryRun=true` to check the request and se
 |---|---|---|
 | 400 | `job_template_assignment_required` | A step marked `at_apply` has no assignment in `steps` |
 | 400 | `job_template_same_assignee` | The same person is named for a step that rules them out |
-| 400 | `job_template_too_many_jobs` | The apply would make more than 500 jobs |
+| 400 | `job_template_too_many_jobs` | The apply would make more than 120 jobs |
 | 400 | `assignee_not_found`, `invalid_task_audience` | Someone named is not a member, or a team is not the workspace's |
 | 404 | `job_template_not_found`, `project_not_found`, `source_file_not_found`, `after_job_not_found` | |
 | 409 | `job_template_revision_conflict` | The template is not at `revision`; `details.revision` is the current one |
 | 409 | `job_template_archived` | The template is archived |
 | 409 | `idempotency_key_conflict` | The key was used for a different request |
-| 429 | `organization_job_budget_exceeded` | The workspace made too many jobs this hour |
+| 429 | `organization_job_budget_exceeded` | The apply needs more jobs than the workspace has left this hour. A dry run checks this too |
 
 ## Translation memories
 
