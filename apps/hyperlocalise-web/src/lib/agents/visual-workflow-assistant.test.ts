@@ -270,7 +270,13 @@ describe("applyVisualWorkflowEdits", () => {
             branchOn: "content_type",
           },
         },
-        { op: "connect", source: "decide", sourceHandle: "legal", target: "notify_slack" },
+        {
+          op: "connect",
+          source: "decide",
+          sourceHandle: "legal",
+          target: "notify_slack",
+          targetHandle: null,
+        },
       ],
     });
 
