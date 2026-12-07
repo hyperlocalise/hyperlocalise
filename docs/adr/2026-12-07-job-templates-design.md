@@ -6,13 +6,10 @@ A **job template** is a saved list of human steps: post-edit and proofread tasks
 
 ## Context
 
-Customers moving from Phrase TMS ask where workflow steps and provider templates went. Hyperlocalise has no equivalent of these Phrase endpoints, and won't add one:
+Customers moving from other translation management systems ask for workflow steps inside a job and for templates that assign people to each step. Hyperlocalise has neither, and won't add them:
 
-| Phrase TMS | Hyperlocalise today |
-|---|---|
-| `GET /workflowSteps` | None. A job has no workflow step. A task's step is `post_edit` or `proofread`, set when it is created. |
-| `POST /applyTemplate/{id}/assignProviders` | None. |
-| `POST /assignProviders/forJobParts` | None. |
+- There is no list of workflow steps. A job has no current step. A task's step is `post_edit` or `proofread`, set when it is created.
+- There is no call that applies a saved set of assignees to a job's steps, or to parts of a job.
 
 What works today is one job per step, chained with `after`, with assignees on each:
 
@@ -28,20 +25,20 @@ Every building block is already in place:
 - The visual workflow **Assign task** step (`action.create_task`) with `step`, `afterJobId`, assignment modes, rules and due dates. The TEP and MTPE templates in `visual-workflow-templates.ts` already build chains from it.
 - Project templates (`project_templates`) copy settings into a new project.
 
-What's missing is a way to **save the chain once and reuse it**. Today each API client has to rebuild the chain on every call, a workflow has to lay out one **Assign task** node per step, and the create-job dialog can't make a chain at all. The Phrase concepts customers ask for map onto this:
+What's missing is a way to **save the chain once and reuse it**. Today each API client has to rebuild the chain on every call, a workflow has to lay out one **Assign task** node per step, and the create-job dialog can't make a chain at all. The concepts customers ask for map onto this:
 
-| Phrase concept | Job template equivalent |
+| What customers ask for | Job template equivalent |
 |---|---|
 | Workflow steps (Translation, Revision, …) | The template's ordered `steps`, each `post_edit` or `proofread`. They live in the template, not as a separate API resource. |
-| Provider template (`applyTemplate/assignProviders`) | Each step's `assignment`: people, teams or vendor teams, and how one of them gets the task. |
-| Assign providers to job parts | Applying the template to a scope (files × languages). Each file and language gets its own chain, and an apply can name different people per language. |
+| A template that assigns people to steps | Each step's `assignment`: people, teams or vendor teams, and how one of them gets the task. |
+| Different people for different parts of a job | Applying the template to a scope (files × languages). Each file and language gets its own chain, and an apply can name different people per language. |
 
 ## Principles
 
 1. **A template is a recipe, not a running process.** It runs once, when you apply it, and creates plain jobs. Nothing reads the template while the jobs run. Editing or deleting a template never changes jobs that already exist, just as editing a project template never changes projects already made from it.
 2. **One code path makes the jobs.** Applying a template, the API's `step` + `after`, and **Assign task** all go through the same task-creation function, so the rules on vendors, waiting, audiences and access stay the same everywhere.
 3. **Branching belongs in visual workflows.** A template is a straight line of human steps. Conditions, QA gates, waits, notifications and per-run logic go in a visual workflow. A workflow can apply a template as one of its steps.
-4. **No workflow-step API.** There is no `GET /workflowSteps` and no step entity on a job. A job records which template and step made it in `input_payload.metadata`, for reporting only.
+4. **No workflow-step API.** There is no endpoint that lists workflow steps, and no step entity on a job. A job records which template and step made it in `input_payload.metadata`, for reporting only.
 
 ## Decision
 
@@ -207,16 +204,16 @@ Someone cancelling a chained task means one of two things: skip this step (no po
 - **In the API**, cancel takes `cascade: true`. It cancels the job and every unfinished job that comes after it, following `after_job_id` forward. The default is `false`, so existing clients behave as before.
 - Bulk cancel takes the same flag. A cascade cancels later jobs in the same transaction, and they are cancelled before the next-task opening logic runs, so nothing opens.
 
-## Migration guide for Phrase TMS customers
+## Migration guide
 
-Goes in `docs/platform/translation/job-templates.mdx`, with a table:
+Goes in `docs/platform/translation/job-templates.mdx`, with a table for customers used to workflow steps inside a job:
 
-| You did in Phrase | Do in Hyperlocalise |
+| You did before | Do in Hyperlocalise |
 |---|---|
-| `GET /workflowSteps` to learn the steps | Steps are part of your job template (`GET /v1/job-templates/{id}` → `steps[]`). There's no global step list. |
-| Create a job, then `applyTemplate/{id}/assignProviders` | `POST /v1/job-templates/{id}/apply`: creates the jobs and assigns them in one call |
-| `assignProviders/forJobParts` with different providers per language | One apply call per language with `targetLocales` and `steps.<id>.assignment` overrides, or a **Pick assignee** step wired into the workflow node |
-| Vendor as a provider | A vendor team in the step's audience, with claim or auto |
+| Read the list of workflow steps | Steps are part of your job template (`GET /v1/job-templates/{id}` → `steps[]`). There's no global step list. |
+| Create a job, then apply a template that assigns people to its steps | `POST /v1/job-templates/{id}/apply`: creates the jobs and assigns them in one call |
+| Assign different people per language | One apply call per language with `targetLocales` and `steps.<id>.assignment` overrides, or a **Pick assignee** step wired into the workflow node |
+| A vendor assigned to a step | A vendor team in the step's audience, with claim or auto |
 | Workflow step status | Each step is its own job. Read the chain's jobs by `jobChainId`. |
 | Automation on step completion | Visual workflow from **Job changed**, filtered on `jobTemplateStepId` |
 
@@ -246,6 +243,6 @@ The first implementation differs from the design above in these ways:
 1. `TaskAssignmentPolicy` refactor of `action.create_task`, with no change in behaviour. Saved definitions are migrated by `definition-migration.ts`.
 2. `job_templates` table, expansion, golden fixtures, multi-job transaction, apply endpoint (Hono and public-api), settings page. Behind flag `job-templates`.
 3. **Apply job template** node, Expand / Save as template, seeded templates, workflow templates switched over.
-4. Project template default, create-job dialog, Phrase migration guide.
+4. Project template default, create-job dialog, migration guide.
 
 Different reviewer on earlier steps and cancel with `cascade` don't depend on templates and ship first.
