@@ -45,6 +45,18 @@ type editorCatImageTextRegionTranslation struct {
 	TargetText   string                    `json:"targetText,omitempty"`
 	Status       string                    `json:"status,omitempty"`
 	TargetHash   string                    `json:"targetHash,omitempty"`
+	// Issues are what a decision check found wrong with the box as it shows
+	// on the picture TargetHash names: clipped, tofu, low-contrast,
+	// leftover-source, rtl-direction.
+	Issues []string `json:"issues,omitempty"`
+}
+
+var editorCatImageTextIssues = map[string]bool{
+	"clipped":         true,
+	"tofu":            true,
+	"low-contrast":    true,
+	"leftover-source": true,
+	"rtl-direction":   true,
 }
 
 const editorCatTextLayerMaxTargetHash = 128
@@ -281,6 +293,14 @@ func validateEditorCatImageTextLayers(layers *editorCatImageTextLayers) error {
 			}
 			if translation.Bounds != nil && !validEditorCatImageTextBounds(*translation.Bounds) {
 				return editorCatFailure(400, "invalid_text_layers", "Invalid text layers payload")
+			}
+			if len(translation.Issues) > len(editorCatImageTextIssues) {
+				return editorCatFailure(400, "invalid_text_layers", "Invalid text layers payload")
+			}
+			for _, issue := range translation.Issues {
+				if !editorCatImageTextIssues[issue] {
+					return editorCatFailure(400, "invalid_text_layers", "Invalid text layers payload")
+				}
 			}
 		}
 	}
