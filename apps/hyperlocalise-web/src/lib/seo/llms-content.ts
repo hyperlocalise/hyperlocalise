@@ -210,10 +210,10 @@ function getCompanyLinks(): LlmsLink[] {
       description: "Product updates and writing on localisation operations",
     },
     {
-      title: "Iris",
+      title: "Hyperlocalise for Mac",
       href: pageUrl("/iris"),
       description:
-        "Iris is Hyperlocalise's AI localisation engine for multilingual assets. It creates and localises images, video, motion, and audio for every language",
+        "Hyperlocalise for Mac is the desktop app, powered by Iris, our AI localisation engine for multilingual assets. It creates and localises images, video, motion, and audio for every language",
     },
     {
       title: "Localisation audit",
@@ -507,7 +507,7 @@ ${buildAlternativesFull()}
 
 ${buildPricingFull()}
 
-## Iris
+## Hyperlocalise for Mac
 
 URL: ${pageUrl("/iris")}
 
