@@ -11,10 +11,6 @@
     "defaultMessage": "No description",
     "description": "Empty state message when a markdown description preview has no content"
   },
-  "++MP4qRhvG": {
-    "defaultMessage": "Download the Iris file, open it from your Downloads folder, then drag Iris into Applications. Iris updates itself when a new version ships.",
-    "description": "Iris page FAQ answer about installing the Mac app"
-  },
   "++VvL4EEbo": {
     "defaultMessage": "Copied",
     "description": "Copy button label after the API key was copied"
@@ -26,6 +22,10 @@
   "++q8fdWczb": {
     "defaultMessage": "Browse Phrase projects and localization jobs from Hyperlocalise.",
     "description": "Phrase product description"
+  },
+  "++yfjJGUIV": {
+    "defaultMessage": "Least busy",
+    "description": "Auto-assign strategy: whoever has the fewest open tasks"
   },
   "+/1g3fl+RL": {
     "defaultMessage": "Slack",
@@ -130,6 +130,10 @@
   "+3ic9geD5G": {
     "defaultMessage": "Archived",
     "description": "Badge label for an archived GitHub repository"
+  },
+  "+3sr+SSzHb": {
+    "defaultMessage": "Off",
+    "description": "Different reviewer option: anyone in the audience may get the task"
   },
   "+4152IDY/y": {
     "defaultMessage": "Build it yourself",
@@ -523,6 +527,10 @@
     "defaultMessage": "Project",
     "description": "Project automations page header eyebrow label"
   },
+  "+WXGa4I3fd": {
+    "defaultMessage": "Steps",
+    "description": "Heading of the ordered list of steps in a job template"
+  },
   "+WcpU6CzaH": {
     "defaultMessage": "Shows localization automation status in GitHub Checks.",
     "description": "Description for enabling GitHub status checks"
@@ -603,10 +611,6 @@
     "defaultMessage": "—",
     "description": "Placeholder when a usage feature has no reset date"
   },
-  "+b6PfmoTpf": {
-    "defaultMessage": "Native in Iris",
-    "description": "Lokalise alternative page: comparison row 5, Hyperlocalise cell"
-  },
   "+bTQr9RSSt": {
     "defaultMessage": "Use only one CMS translation skill on this automation",
     "description": "Hint on a CMS translation skill that cannot be added because another is already attached"
@@ -635,6 +639,10 @@
     "defaultMessage": "From rate cards and logged time",
     "description": "Detail under the people card"
   },
+  "+cWhRi84F5": {
+    "defaultMessage": "No Mac app thread",
+    "description": "AI usage group: calls made outside an Iris desktop app thread"
+  },
   "+cernCtrbo": {
     "defaultMessage": "Nothing else is needed. Click Create automation to save it.",
     "description": "Summary line when the setup is complete on a new automation"
@@ -646,6 +654,10 @@
   "+cqoUEt5BX": {
     "defaultMessage": "This glossary is managed by its provider and is read-only here.",
     "description": "Read-only explanation for provider-backed glossary detail"
+  },
+  "+csBsuW5Yf": {
+    "defaultMessage": "{count, plural, one {# chain} other {# chains}}",
+    "description": "Job template preview: number of chains, one per file and language"
   },
   "+d/T9QKI1U": {
     "defaultMessage": "Underscore separator — overview_vi-VN.docx",
@@ -670,6 +682,10 @@
   "+ek/FknpQJ": {
     "defaultMessage": "Campaign",
     "description": "Flow template pill for campaign"
+  },
+  "+eq6xs49+w": {
+    "defaultMessage": "Hyperlocalise for Mac is downloading",
+    "description": "Toast title shown after a visitor starts downloading the Iris Mac app"
   },
   "+f0xDGLORc": {
     "defaultMessage": "This file can’t be opened in the Content Editor.",
@@ -818,6 +834,10 @@
   "+nvVES5tW9": {
     "defaultMessage": "Your first two months after leaving Phrase",
     "description": "Phrase alternative page: timeline section title"
+  },
+  "+o6UXHvy+N": {
+    "defaultMessage": "Proofread",
+    "description": "Job template step type: proofread"
   },
   "+oksY2C8qt": {
     "defaultMessage": "Couldn't load members",
@@ -998,6 +1018,10 @@
   "/+1AnuLDZq": {
     "defaultMessage": "How Hyperlocalise compares",
     "description": "Headline on the compare index page"
+  },
+  "/+23lcHBst": {
+    "defaultMessage": "Picked when it opens",
+    "description": "How a job template step is assigned: one person picked automatically when the task opens"
   },
   "/+3b0vXhJh": {
     "defaultMessage": "Create and adapt images, video, motion, and audio for every language.",
@@ -1627,6 +1651,10 @@
     "defaultMessage": "Text",
     "description": "Text source option on the create translation job step"
   },
+  "/e/zktjYsE": {
+    "defaultMessage": "Add proofread",
+    "description": "Button that adds a proofread step to a job template"
+  },
   "/e6ibZCuf5": {
     "defaultMessage": "Create a job with context, files, locales, and assignees.",
     "description": "Create job dialog accessible description"
@@ -1654,10 +1682,6 @@
   "/fmhRd2i7v": {
     "defaultMessage": "Remove email notifications",
     "description": "Accessible label to remove email notifications"
-  },
-  "/gZRu7p4LI": {
-    "defaultMessage": "Open the Iris file in your Downloads folder, then drag Iris into Applications.",
-    "description": "Toast body telling a visitor how to install the Iris Mac app they just downloaded"
   },
   "/ga0PCFNu5": {
     "defaultMessage": "No linked domains yet",
@@ -1747,10 +1771,6 @@
     "defaultMessage": "A language group",
     "description": "Choice of languages for a workflow step: a named set of languages kept for the workspace"
   },
-  "/pI1EhKEvM": {
-    "defaultMessage": "Iris is coming to more platforms",
-    "description": "Compare page title of a Hyperlocalise good-to-know note on machine translation pages"
-  },
   "/pluRPE2+f": {
     "defaultMessage": "on",
     "description": "Prose before the weekday selector of a weekly schedule"
@@ -1818,6 +1838,10 @@
   "/u7ee53S5p": {
     "defaultMessage": "24-hour",
     "description": "24-hour clock option"
+  },
+  "/uHBs00JTR": {
+    "defaultMessage": "Hyperlocalise for Mac is free to download and install. Generating images, video and audio uses AI credit, which paid plans include from $20 a month. The pricing page lists the rate for every model.",
+    "description": "Iris page FAQ answer about price"
   },
   "/uInehXTO7": {
     "defaultMessage": "Quality gates",
@@ -1894,10 +1918,6 @@
   "/zPj/3x/+q": {
     "defaultMessage": "Slack agent enabled",
     "description": "Toast after enabling the Slack agent"
-  },
-  "/zfsxsZH9s": {
-    "defaultMessage": "One Hyperlocalise plan covers strings, documents, workflows, reporting and Iris. AI usage draws down a monthly credit at model rates.",
-    "description": "Phrase alternative page: how Hyperlocalise pricing works"
   },
   "/zkSeTpsHc": {
     "defaultMessage": "Add your own model key on the AI engine page to pick another model.",
@@ -2211,6 +2231,10 @@
     "defaultMessage": "Projects, source files and translations",
     "description": "Sample data step: creating projects with files and translations"
   },
+  "0I4S82f3C3": {
+    "defaultMessage": "the tasks branch or have another step between them.",
+    "description": "Reason a chain cannot be a job template"
+  },
   "0IPdxAm3k4": {
     "defaultMessage": "Figma",
     "description": "Alt text for the Figma mark on the Figma sign-in result page"
@@ -2383,6 +2407,10 @@
     "defaultMessage": "Hyperlab is Hyperlocalise's built-in experimentation layer for testing localized experiences before full rollout.",
     "description": "Hyperlab integration marketing overview paragraph"
   },
+  "0QBlgfKns0": {
+    "defaultMessage": "Job template archived",
+    "description": "Toast shown after a job template is archived"
+  },
   "0QFOm4tJ8l": {
     "defaultMessage": "Add someone",
     "description": "Shown in a Pick assignee rule that lists nobody to give work to"
@@ -2466,6 +2494,10 @@
   "0VV5IX5wgQ": {
     "defaultMessage": "Email",
     "description": "Card subtitle of a Send email step"
+  },
+  "0VWCzCTNCK": {
+    "defaultMessage": "Steps run in order: each task opens when the one before it is done. Editing a template never changes jobs already made from it.",
+    "description": "Description of the job template dialog"
   },
   "0VtfeCWDjZ": {
     "defaultMessage": "Ask about brand voice",
@@ -2787,6 +2819,10 @@
     "defaultMessage": "Role permissions",
     "description": "Role permissions page heading"
   },
+  "0ph7tazgmY": {
+    "defaultMessage": "Preview",
+    "description": "Accessible label of the job template preview in the create-job dialog"
+  },
   "0pyGkDDDgZ": {
     "defaultMessage": "Each trigger and each step that calls out has a Test tab in its settings for the values a test run uses.",
     "description": "In the test settings popover of the workflow editor, where test values are set"
@@ -2982,6 +3018,10 @@
   "1/O6U8eZiP": {
     "defaultMessage": "Terminal",
     "description": "Default title for the terminal panel header"
+  },
+  "1/jqQrX9FN": {
+    "defaultMessage": "Choose a team",
+    "description": "Placeholder of a team select in a job template step"
   },
   "1/q2vPpCOT": {
     "defaultMessage": "You have view-only access to this video.",
@@ -3303,10 +3343,6 @@
     "defaultMessage": "Every string this save, job or import changed goes back to its earlier version. Strings edited or locked since are left as they are.",
     "description": "Body of the dialog confirming an undo of a whole operation"
   },
-  "1RKEAnbFH/": {
-    "defaultMessage": "Not yet. Iris is Mac only for now. You can still localise text, websites and apps in the Hyperlocalise web app from any browser.",
-    "description": "Iris page FAQ answer about Windows and Linux support"
-  },
   "1RfCN9F8ux": {
     "defaultMessage": "—",
     "description": "Placeholder shown when a job property value is empty"
@@ -3334,6 +3370,10 @@
   "1T+9obqgsk": {
     "defaultMessage": "You mainly need app and web strings kept in sync as you ship, and nothing beyond that.",
     "description": "Lokalise alternative page: reason to stay on Lokalise"
+  },
+  "1TgY3uEAnu": {
+    "defaultMessage": "Hyperlocalise for Mac has builds for Apple Silicon Macs (M1 and later) and Intel Macs. The main download button gives you the Apple Silicon build. Use the menu beside it for the Intel build.",
+    "description": "Iris page FAQ answer about supported Macs"
   },
   "1ToGNDd6TO": {
     "defaultMessage": "Files",
@@ -3402,6 +3442,10 @@
   "1WbVlM2sdF": {
     "defaultMessage": "Edit and extend existing footage",
     "description": "Card summary for the Kling 3.0 Omni video model on the pricing page"
+  },
+  "1WfF+7+0Ot": {
+    "defaultMessage": "Who does the template's steps",
+    "description": "Name of the Apply job template step's assignment settings, as the workflow's issue list names them"
   },
   "1X3/JFUGHK": {
     "defaultMessage": "Reason (optional)",
@@ -3643,6 +3687,10 @@
     "defaultMessage": "Review: {value}",
     "description": "Chip label for the active review status filter"
   },
+  "1k7PECjLhL": {
+    "defaultMessage": "Enter a whole number of hours, or leave it empty.",
+    "description": "Error shown when an hours field in a job template step is not valid"
+  },
   "1kGndGN4wG": {
     "defaultMessage": "SharePoint",
     "description": "Guidelines source tab for SharePoint"
@@ -3674,6 +3722,10 @@
   "1lofHH4j7R": {
     "defaultMessage": "Import keyword and ranking data for locale-aware content planning.",
     "description": "Semrush product description"
+  },
+  "1m/Al9xSIU": {
+    "defaultMessage": "Archived",
+    "description": "Badge on an archived job template"
   },
   "1mQrmu9J/5": {
     "defaultMessage": "Remove {name}",
@@ -3991,6 +4043,10 @@
     "defaultMessage": "Teams shipping with Hyperlocalise",
     "description": "Eyebrow above customer logos on an alternative page"
   },
+  "23pjoVxoLJ": {
+    "defaultMessage": "Starts with AI translation",
+    "description": "Badge on a job template that starts with an AI translation job"
+  },
   "243KiajcVk": {
     "defaultMessage": "Connect Intercom so new or changed source articles enter the same localisation workflow instead of a spreadsheet handoff.",
     "description": "Intercom integration FAQ answer about freshness"
@@ -4066,6 +4122,10 @@
   "28A/J2yeKB": {
     "defaultMessage": "Queries Board",
     "description": "Pricing matrix row label for Queries Board"
+  },
+  "28e9PKwimc": {
+    "defaultMessage": "Edit",
+    "description": "Button that opens a job template for editing"
   },
   "29/DpR+ioc": {
     "defaultMessage": "Getting to know Hyperlab.",
@@ -4223,10 +4283,6 @@
     "defaultMessage": "Unlink string",
     "description": "Button to unlink the translation string from an issue"
   },
-  "2JKySNAhyO": {
-    "defaultMessage": "How do I install Iris?",
-    "description": "Iris page FAQ question about installing the Mac app"
-  },
   "2JSgNUI1Bs": {
     "defaultMessage": "This job has no target language for this file.",
     "description": "Empty state when a native job CAT file has no target locale"
@@ -4255,6 +4311,10 @@
     "defaultMessage": "Route files by content type",
     "description": "Title of the workflow template that routes source files as UI, marketing or legal copy"
   },
+  "2KuhOJ+K5Z": {
+    "defaultMessage": "Job template",
+    "description": "Label of the job template select in the create-job dialog"
+  },
   "2L6MEhuN0z": {
     "defaultMessage": "Available plans",
     "description": "Available plans card title on billing settings"
@@ -4270,6 +4330,10 @@
   "2MAdJ856yN": {
     "defaultMessage": "Trusted by teams at",
     "description": "Integration strip label on the agents-automation hero"
+  },
+  "2MWQ3ujmOv": {
+    "defaultMessage": "TEP",
+    "description": "Job template starting point: edit, then proofread, with no AI translation"
   },
   "2Ma/LzB+bC": {
     "defaultMessage": "Product",
@@ -4610,6 +4674,10 @@
   "2kWEZewISl": {
     "defaultMessage": "API key is required.",
     "description": "Validation error when provider API key is missing during onboarding"
+  },
+  "2lGhmL/M39": {
+    "defaultMessage": "Mac app thread",
+    "description": "AI usage detail: the Iris desktop app thread (one task with its agent) that used the AI"
   },
   "2lMmWOEFYn": {
     "defaultMessage": "Project deleted",
@@ -5303,6 +5371,10 @@
     "defaultMessage": "Open pull request",
     "description": "Link to the pull request a project sync run opened"
   },
+  "3VIJVLho4A": {
+    "defaultMessage": "Pick someone automatically",
+    "description": "Job template step assignment option: Hyperlocalise picks one of some people and teams"
+  },
   "3VQO3rGiUE": {
     "defaultMessage": "Copy terminal output",
     "description": "Tooltip and aria label for copying terminal output"
@@ -5723,6 +5795,10 @@
     "defaultMessage": "What it's for",
     "description": "Label for the project template description field"
   },
+  "3xK4NyNLjG": {
+    "defaultMessage": "Cancel this and later steps",
+    "description": "Button in the cancel dialog that cancels this job and every unfinished task after it"
+  },
   "3xXiVgOezJ": {
     "defaultMessage": "That page is no longer valid. Showing the first page.",
     "description": "Status announced when a translation memory entry cursor can no longer be used"
@@ -5750,6 +5826,10 @@
   "3yZFMdlOT1": {
     "defaultMessage": "Help AI answer with your page.",
     "description": "Title for the Domains AEO solution panel"
+  },
+  "3z7CiDxqQf": {
+    "defaultMessage": "Person",
+    "description": "Label of the person select for a job template step given to one person"
   },
   "3zJmjtu7XF": {
     "defaultMessage": "Personal access token (per member)",
@@ -6199,6 +6279,10 @@
     "defaultMessage": "Fix grammar",
     "description": "Selected text AI action: grammar"
   },
+  "4PvQyyQ6HB": {
+    "defaultMessage": "One post-edit step",
+    "description": "Hint under the blank job template starting point"
+  },
   "4QE8I78wCs": {
     "defaultMessage": "Do we replace Ahrefs?",
     "description": "Ahrefs integration FAQ about replacement"
@@ -6267,6 +6351,10 @@
     "defaultMessage": "Could not remove them.",
     "description": "Error removing someone from the vendor team"
   },
+  "4VTLV8pbMt": {
+    "defaultMessage": "First to claim it",
+    "description": "Job template step assignment option: the first of some people and teams to claim"
+  },
   "4W+Vh6QLxc": {
     "defaultMessage": "Hyperlocalise syncs the project",
     "description": "Bitbucket workflow step label"
@@ -6303,6 +6391,10 @@
     "defaultMessage": "Language groups",
     "description": "Title of the dialog that manages language groups"
   },
+  "4XQ8KlmcOe": {
+    "defaultMessage": "People and teams",
+    "description": "Label of the list of people and teams a job template step's task is for"
+  },
   "4XqMqp0YDz": {
     "defaultMessage": "Weight for {dimension} errors",
     "description": "Accessible label for the input that sets one MQM dimension's weight"
@@ -6334,10 +6426,6 @@
   "4YZHJp3TTf": {
     "defaultMessage": "Reports",
     "description": "Reports mock UI eyebrow label"
-  },
-  "4Yjt4O6mA1": {
-    "defaultMessage": "In Iris",
-    "description": "Label for the Iris model id in the pricing model detail"
   },
   "4YpYvVky/W": {
     "defaultMessage": "Brought your changes back over the reloaded automation",
@@ -6394,10 +6482,6 @@
   "4cYBnVImbP": {
     "defaultMessage": "Dispatch execution paths in a configured order.",
     "description": "Sequence node picker hint"
-  },
-  "4ccYexoxn/": {
-    "defaultMessage": "Try Iris on your next campaign.",
-    "description": "Closing call-to-action heading at the bottom of the Iris page"
   },
   "4ciFI7Zk4c": {
     "defaultMessage": "Translated {done} of {total, plural, one {# locale} other {# locales}}.",
@@ -6506,6 +6590,10 @@
   "4lhHg5n2pX": {
     "defaultMessage": "Agent context",
     "description": "Accessible label for agent-discovered context markdown content"
+  },
+  "4lvdTb5Yg6": {
+    "defaultMessage": "Task",
+    "description": "Label of the select for a job template step's task type"
   },
   "4m7wCtv70C": {
     "defaultMessage": "Done",
@@ -7119,10 +7207,6 @@
     "defaultMessage": "Remove Zernio tool",
     "description": "Accessible label to remove the Zernio tool"
   },
-  "5JuIidjZAu": {
-    "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Iris. Already on Crowdin? Connect it instead of migrating.",
-    "description": "Compare page short answer paragraph for Hyperlocalise vs Crowdin"
-  },
   "5JwruBQJwX": {
     "defaultMessage": "Files I pick",
     "description": "Choice of files for a workflow step"
@@ -7147,6 +7231,10 @@
     "defaultMessage": "Choose a language.",
     "description": "Error when no language is chosen"
   },
+  "5LC6fAsJdt": {
+    "defaultMessage": "Restore",
+    "description": "Button that restores an archived job template"
+  },
   "5LQhHEkaW9": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the delete automation dialog"
@@ -7163,6 +7251,10 @@
     "defaultMessage": "Connect a Semrush API key for SEO and traffic data in automations.",
     "description": "Description for the Semrush integrations row"
   },
+  "5NL9aQ/Ika": {
+    "defaultMessage": "None (this job only)",
+    "description": "Job template option in the create-job dialog: no human steps after the job"
+  },
   "5NY8ijgpii": {
     "defaultMessage": "No changes made to the workflow",
     "description": "Line in the assistant panel under a reply, or a tool call, that left the visual workflow as it was"
@@ -7174,10 +7266,6 @@
   "5Ol0Sy99An": {
     "defaultMessage": "https://…",
     "description": "Placeholder for the link URL input"
-  },
-  "5OqquqGiMa": {
-    "defaultMessage": "Download Iris",
-    "description": "Primary marketing call-to-action that downloads the Iris desktop app on a Mac, or opens the Iris page elsewhere"
   },
   "5Oy8VIf/qh": {
     "defaultMessage": "Side by side",
@@ -7563,6 +7651,10 @@
     "defaultMessage": "Market validation",
     "description": "Hyperlab product name"
   },
+  "5lushNJDhQ": {
+    "defaultMessage": "Proofread",
+    "description": "A job template step that is a proofread task"
+  },
   "5lw2B8GGrH": {
     "defaultMessage": "started a visual workflow run",
     "description": "Action for starting a visual workflow run"
@@ -7850,10 +7942,6 @@
   "64ML6tGnxx": {
     "defaultMessage": "How your score is built",
     "description": "Heading for the score breakdown section on a localisation audit result page"
-  },
-  "64odD8gbX0": {
-    "defaultMessage": "Iris starts on Mac",
-    "description": "Compare page title of a Hyperlocalise good-to-know note on TMS pages"
   },
   "65k6GaEuoy": {
     "defaultMessage": "Create an idempotent stored file with provenance.",
@@ -8263,6 +8351,10 @@
     "defaultMessage": "Status",
     "description": "Marketing homepage status"
   },
+  "6bufDKIfWy": {
+    "defaultMessage": "Meet Hyperlocalise for Mac, for images, video and voice",
+    "description": "Link from a compare page to the Iris product page"
+  },
   "6c1dq311jJ": {
     "defaultMessage": "You can re-run this audit once a day. Next run {when}.",
     "description": "Cooldown note when a localisation audit cannot be re-run yet"
@@ -8403,10 +8495,6 @@
     "defaultMessage": "Unable to import entries",
     "description": "Fallback error when importing translation memory entries fails"
   },
-  "6mtoE8amKT": {
-    "defaultMessage": "Yes. Iris, our desktop app, rewrites the copy in images, adds subtitles, dubs video and checks each locale's layout, using the same glossary and guidelines as your strings.",
-    "description": "Lokalise alternative page: FAQ answer"
-  },
   "6nDRuZiUYw": {
     "defaultMessage": "Loading files",
     "description": "Shown while mapped Google Drive files load"
@@ -8518,6 +8606,10 @@
   "6v642AIPEK": {
     "defaultMessage": "Failed",
     "description": "Job status label for failed jobs"
+  },
+  "6vEnW8K8/o": {
+    "defaultMessage": "Post-edit",
+    "description": "Name of a post-edit step of a job template in the create-job dialog"
   },
   "6vMOUGk1n4": {
     "defaultMessage": "Could not update owner",
@@ -8694,10 +8786,6 @@
   "75DautUGXW": {
     "defaultMessage": "Semrush",
     "description": "Name shown for the Semrush integrations row"
-  },
-  "75eOf5wXN6": {
-    "defaultMessage": "The launch video gets subtitles and a Spanish dub in Iris, using the same glossary as the app.",
-    "description": "Lokalise alternative page: timeline event 3 body"
   },
   "75hJUfKEfF": {
     "defaultMessage": "Choose the language for the new term.",
@@ -8927,10 +9015,6 @@
     "defaultMessage": "Processing speech",
     "description": "Accessible label for the speech input button while transcribing audio"
   },
-  "7HKPfb72S5": {
-    "defaultMessage": "Guidelines, market research and Iris in your team's hands.",
-    "description": "Smartling alternative page: after list item 1"
-  },
   "7HLNE1VQKG": {
     "defaultMessage": "Translate your subtitles. Refine each line in context, and keep every word in time with your story.",
     "description": "Body for the video format panel"
@@ -9010,6 +9094,10 @@
   "7L1IE082cR": {
     "defaultMessage": "Approve with confidence",
     "description": "Proof point 3 title for the next-gen CAT tool product page"
+  },
+  "7LCkiy30MD": {
+    "defaultMessage": "Archive",
+    "description": "Button that archives a job template so it can't be applied"
   },
   "7Lk6kDvXtT": {
     "defaultMessage": "Costs",
@@ -9267,6 +9355,10 @@
     "defaultMessage": "Each item",
     "description": "Workflow loop body connection"
   },
+  "7ecR2LdcCL": {
+    "defaultMessage": "Chosen in this workflow",
+    "description": "How a job template step is assigned: whoever applies the template says who"
+  },
   "7eizbN+V+O": {
     "defaultMessage": "Ask to check another line against the connected files",
     "description": "Placeholder in the guidelines board composer after send"
@@ -9483,6 +9575,10 @@
     "defaultMessage": "Collaboration for copy and context issues, plus repeatable workflow tooling for production teams.",
     "description": "Pricing matrix section description for Queries and Automation Workflow"
   },
+  "7uwfhU25t9": {
+    "defaultMessage": "Nobody who worked on an earlier step",
+    "description": "Different reviewer option: the owner of every earlier step is excluded"
+  },
   "7uzrd7Mdbz": {
     "defaultMessage": "Could not load templates",
     "description": "Error when mapped Braze templates fail to load"
@@ -9514,6 +9610,10 @@
   "7xOUFwYHfE": {
     "defaultMessage": "Domains",
     "description": "Navigation label for the Domains product page"
+  },
+  "7xdvQIsGgL": {
+    "defaultMessage": "In the Mac app",
+    "description": "Label for the Iris model id in the pricing model detail"
   },
   "7yLnsi62KD": {
     "defaultMessage": "Click a string in the preview to edit it here.",
@@ -9638,6 +9738,10 @@
   "84KZCrfskL": {
     "defaultMessage": "Up to {max} strings",
     "description": "A Pick assignee rule's size condition with only a largest size"
+  },
+  "85LOmiL+9B": {
+    "defaultMessage": "{count, plural, one {# language} other {# languages}}",
+    "description": "Job template preview: number of languages"
   },
   "85aR9g7GOw": {
     "defaultMessage": "What is a market experiment?",
@@ -9787,10 +9891,6 @@
     "defaultMessage": "Text",
     "description": "Issue column type label for text"
   },
-  "8DEJWgut39": {
-    "defaultMessage": "Iris thread",
-    "description": "AI usage detail: the Iris desktop app thread (one task with its agent) that used the AI"
-  },
   "8DTgncaRKl": {
     "defaultMessage": "Add to a task…",
     "description": "Bulk action that puts the selected strings into a new or open task for people"
@@ -9887,10 +9987,6 @@
     "defaultMessage": "{used} / {total}",
     "description": "Context usage fraction showing tokens used out of the model context window"
   },
-  "8HsNDnkPVk": {
-    "defaultMessage": "Market research, Iris and regulated presets in one place.",
-    "description": "Transifex alternative page: after list item 4"
-  },
   "8IDMB90y6m": {
     "defaultMessage": "Market: {market}",
     "description": "Guideline mock UI active market heading"
@@ -9966,10 +10062,6 @@
   "8Ml1kiEFp7": {
     "defaultMessage": "The Contentful connector lets Hyperlocalise agents translate structured content and write drafts back into your space.",
     "description": "Contentful integration marketing overview paragraph"
-  },
-  "8N7H9E36x3": {
-    "defaultMessage": "Iris questions",
-    "description": "Heading of the FAQ section on the Iris page"
   },
   "8O+tkwHLGv": {
     "defaultMessage": "Add pattern",
@@ -10607,6 +10699,10 @@
     "defaultMessage": "This file's approved translation in the chosen project's source language is sent to that project as a source file. Sending it again later updates the same strings.",
     "description": "Explains what sending a file's translation to another project does"
   },
+  "9+YAlvRJav": {
+    "defaultMessage": "Start with AI translation",
+    "description": "Label of the switch that makes a job template start with an AI translation job"
+  },
   "9+Zl0o/z/c": {
     "defaultMessage": "Import brand and market notes so drafts follow the docs your team already keeps.",
     "description": "Notion integration description on the integrations page"
@@ -11135,6 +11231,10 @@
     "defaultMessage": "Filter ({count})",
     "description": "Filter button label when issue list filters are active"
   },
+  "9asUT2zpbY": {
+    "defaultMessage": "View",
+    "description": "Button that opens a job template read-only"
+  },
   "9b9TA2HwBA": {
     "defaultMessage": "Select a shorter passage to ask AI.",
     "description": "Document selection AI: tooLong"
@@ -11142,6 +11242,10 @@
   "9bFThfSl9p": {
     "defaultMessage": "A settings page ships in four languages without leaving the editor",
     "description": "localisation-for-ai-coding-agents use case page: scenario › title"
+  },
+  "9bI+TFYiUE": {
+    "defaultMessage": "The template changed since this step was set up (revision {pinned}, now {current}). Runs fail until you review it and use the new revision.",
+    "description": "Warning on the Apply job template step when the pinned template revision is older than the template's current revision"
   },
   "9bJP9qdkiW": {
     "defaultMessage": "A single per-word AI price with unlimited seats is exactly the model you want.",
@@ -11435,6 +11539,10 @@
     "defaultMessage": "Keep external TMS context available to agents without forcing teams to abandon the tools they already use.",
     "description": "Lokalise integration marketing overview paragraph"
   },
+  "9tAtgLc1L4": {
+    "defaultMessage": "Score a clip or add sound effects from a short description, without leaving the timeline in Hyperlocalise for Mac.",
+    "description": "Story for Iris music and sound effect models on the pricing page"
+  },
   "9tHXDXgSnV": {
     "defaultMessage": "Guideline",
     "description": "Guideline mock UI eyebrow label"
@@ -11711,10 +11819,6 @@
     "defaultMessage": "Control how source strings are organized in the Content Editor, and what source text changes do to approved translations.",
     "description": "Content Editor settings section description"
   },
-  "A83QwAGhC6": {
-    "defaultMessage": "Make campaign images in Iris from a brief or a reference picture. Pick the model whose style fits, then localise the result for each market. Usage comes out of your monthly AI credit.",
-    "description": "Story for Iris image generation models on the pricing page"
-  },
   "A89vwj2tSo": {
     "defaultMessage": "The plugin will be able to",
     "description": "Heading for the list of what the Figma plugin can do after approval"
@@ -11987,6 +12091,10 @@
     "defaultMessage": "Compare Hyperlocalise and {competitor} on language, culture and regulation. Hyperlocalise is a full TMS with market checks built in, and it can run on top of {competitor}.",
     "description": "Meta description for a compare page against a translation management system. {competitor} is its name"
   },
+  "AO+nPI5mVk": {
+    "defaultMessage": "Couldn't load job templates.",
+    "description": "Error shown when the job templates list fails to load"
+  },
   "APXHAbBkYL": {
     "defaultMessage": "Subscribe",
     "description": "Button label when the current user is not subscribed to issue updates"
@@ -12066,6 +12174,10 @@
   "AUcojcp0lZ": {
     "defaultMessage": "Service-level agreement",
     "description": "Enterprise plan feature: SLA"
+  },
+  "AV0Q3fVUY+": {
+    "defaultMessage": "a Translate task cannot be a template step.",
+    "description": "Reason a chain cannot be a job template"
   },
   "AVWmFSjbP6": {
     "defaultMessage": "Translation memory",
@@ -12194,10 +12306,6 @@
   "AdNDYojW5A": {
     "defaultMessage": "Hours",
     "description": "Label of the hours field"
-  },
-  "AdTU9sh6AY": {
-    "defaultMessage": "Native in Iris",
-    "description": "Crowdin alternative page: comparison cell for Hyperlocalise, creative"
   },
   "AeHzXlSphR": {
     "defaultMessage": "My Jobs",
@@ -12363,6 +12471,10 @@
     "defaultMessage": "Segment ID",
     "description": "System field mapping label for segment ID"
   },
+  "Apj4LRNST5": {
+    "defaultMessage": "Turn a brief, a still, or a start and end frame into a short clip in Hyperlocalise for Mac. Then subtitle, dub, and check it for every locale in the same project.",
+    "description": "Story for Iris video generation models on the pricing page"
+  },
   "Aqg6V3NYjQ": {
     "defaultMessage": "Identify what your market is missing, create content for local demand, and optimise it for search, AI discovery, and conversion.",
     "description": "Capability carousel card 03 body"
@@ -12410,6 +12522,10 @@
   "AtwN62jPZ5": {
     "defaultMessage": "Textual conventions",
     "description": "MQM linguistic subcategory"
+  },
+  "Au0aHBBfR/": {
+    "defaultMessage": "Apply job template",
+    "description": "Catalog title for the node that applies a saved job template: a chain of post-edit and proofread tasks"
   },
   "AuCHneqNSE": {
     "defaultMessage": "Save this automation to get a public chat URL.",
@@ -12931,6 +13047,10 @@
     "defaultMessage": "Create a workspace glossary for approved terms, or connect a provider to bring in an existing term base.",
     "description": "Primary empty state guidance for a workspace with no glossaries"
   },
+  "BQASoO55BK": {
+    "defaultMessage": "Builds for Apple Silicon and Intel Macs. The desktop app is Mac only for now, so Windows and Linux are not supported yet.",
+    "description": "Iris page detail body about which computers can run Iris"
+  },
   "BQNqLf7i/j": {
     "defaultMessage": "Every language has a page",
     "description": "Proof point 1 title for the Domains product page"
@@ -13035,9 +13155,9 @@
     "defaultMessage": "Failed to update proposal review",
     "description": "Toast and error fallback when saving proposal review fails"
   },
-  "BaPLthDtqY": {
-    "defaultMessage": "Iris for Mac",
-    "description": "Eyebrow above the Iris page introduction, under the launch film"
+  "BarOq7MBcM": {
+    "defaultMessage": "Use revision {revision}",
+    "description": "Button that pins the Apply job template step to the template's current revision"
   },
   "BavpDSRiE2": {
     "defaultMessage": "Delete team",
@@ -13122,6 +13242,10 @@
   "BgXPuTvy6Z": {
     "defaultMessage": "Audit logging and login history.",
     "description": "Compare table Phrase cell for audit trail"
+  },
+  "BgZArWaGX+": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the job template dialog without saving"
   },
   "Bge+NKaxJL": {
     "defaultMessage": "Images, video and voice",
@@ -13683,6 +13807,10 @@
     "defaultMessage": "Use a project or group access token, or a dedicated account that belongs only to the projects to sync: everyone here reaches what the token reaches. Role: Developer to send merge requests, Reporter to pull only. Scopes: api to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. Set an expiry.",
     "description": "Hint describing which access token to create on GitLab.com"
   },
+  "CDJyn6ZIpR": {
+    "defaultMessage": "Remove step {index}",
+    "description": "Accessible label of the button that removes a job template step"
+  },
   "CDuRVKoSsA": {
     "defaultMessage": "Bring market and traffic research into locale-aware SEO workflows.",
     "description": "Similarweb integration description on the integrations page"
@@ -13839,6 +13967,10 @@
     "defaultMessage": "In review",
     "description": "In-review status in the language review mock"
   },
+  "CO9GJXDrlL": {
+    "defaultMessage": "Choose files and languages to see the chains.",
+    "description": "Job template preview text before files and languages are chosen"
+  },
   "COOnyA0jv2": {
     "defaultMessage": "Review notifications",
     "description": "Slack capability title"
@@ -13975,9 +14107,17 @@
     "defaultMessage": "Two flags still open on this draft",
     "description": "Status row value in the attached guidelines mock"
   },
+  "CXf+IQObbz": {
+    "defaultMessage": "a template holds at most {limit} steps.",
+    "description": "Reason a chain cannot be a job template"
+  },
   "CXhmOtzwtQ": {
     "defaultMessage": "Could not load Storyblok connections.",
     "description": "Error when the Storyblok connections list fails to load"
+  },
+  "CXvy8Jkzgt": {
+    "defaultMessage": "One Hyperlocalise plan covers strings, documents, workflows, reporting and the Mac app. AI usage draws down a monthly credit at model rates.",
+    "description": "Phrase alternative page: how Hyperlocalise pricing works"
   },
   "CXxeX4tNjR": {
     "defaultMessage": "Push source",
@@ -14191,6 +14331,10 @@
     "defaultMessage": "Linking queries requires a native project string.",
     "description": "Shown when query linking is unavailable for external CAT"
   },
+  "CkfQh+KYqT": {
+    "defaultMessage": "Yes. Hyperlocalise for Mac, our desktop app, rewrites the copy in images, adds subtitles, dubs video and checks each locale's layout, using the same glossary and guidelines as your strings.",
+    "description": "Lokalise alternative page: FAQ answer"
+  },
   "Ckfjf7HRih": {
     "defaultMessage": "Description must be 10,000 characters or fewer.",
     "description": "Validation error when the project description exceeds 10,000 characters"
@@ -14390,6 +14534,10 @@
   "CyAnZjuuAx": {
     "defaultMessage": "Daily scan",
     "description": "Name of a QA scan that ran on the project's schedule"
+  },
+  "CyGtUBS1+N": {
+    "defaultMessage": "Hyperlocalise for Mac questions",
+    "description": "Heading of the FAQ section on the Iris page"
   },
   "CyLUFnbRQ7": {
     "defaultMessage": "Assignees",
@@ -14827,6 +14975,10 @@
     "defaultMessage": "Unable to create team.",
     "description": "Error creating a team"
   },
+  "DPl5TdvFKf": {
+    "defaultMessage": "Post-edit",
+    "description": "Job template step type: post-edit"
+  },
   "DQ07Hv8A9f": {
     "defaultMessage": "This project does not have a source locale.",
     "description": "Error when the project has no configured source locale for CAT"
@@ -15003,6 +15155,10 @@
     "defaultMessage": "Clear",
     "description": "Button label to clear a native segment max length"
   },
+  "Dc6QxwC2BK": {
+    "defaultMessage": "Mac app images",
+    "description": "AI feature: images generated or edited in Iris, the desktop app"
+  },
   "DcVli4ICZF": {
     "defaultMessage": "Turn one brief into copy, landing pages, emails, and creative for every market, with brand checks and local approvals, so every market launches together.",
     "description": "Meta description for the marketing-localisation use case"
@@ -15034,6 +15190,10 @@
   "Df4sRuRJe/": {
     "defaultMessage": "Open Integrations",
     "description": "Link from Auto-review settings to the Integrations page"
+  },
+  "DfGI/vhg8X": {
+    "defaultMessage": "Couldn't save the default job template.",
+    "description": "Error shown when the project's default job template fails to save"
   },
   "DgJo9wiGFd": {
     "defaultMessage": "Retry",
@@ -15243,6 +15403,10 @@
     "defaultMessage": "Nothing slips through",
     "description": "localisation-quality-monitoring use case page: scenario › events › #4 › title"
   },
+  "Du9E040mW5": {
+    "defaultMessage": "Add person or team",
+    "description": "Button that adds a row to a job template step's people and teams"
+  },
   "DuGUFMT/N4": {
     "defaultMessage": "imported queries",
     "description": "Action for importing Queries"
@@ -15378,10 +15542,6 @@
   "E0kqf33f8D": {
     "defaultMessage": "Connect Contentful in <link>Integrations</link> to use this tool.",
     "description": "Description for Contentful translate when Contentful is not connected"
-  },
-  "E19aAp9DAp": {
-    "defaultMessage": "Iris is Hyperlocalise's AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
-    "description": "Meta description for the Iris product page"
   },
   "E1B85N8tbj": {
     "defaultMessage": "Refreshing…",
@@ -15771,6 +15931,10 @@
     "defaultMessage": "Test event failed: {reason}",
     "description": "Toast after a test webhook event fails, with a short error code"
   },
+  "ERL0DobsXd": {
+    "defaultMessage": "Add post-edit",
+    "description": "Button that adds a post-edit step to a job template"
+  },
   "ERM4Ah2Swk": {
     "defaultMessage": "Webhook URL",
     "description": "Label of the URL that starts a workflow with a webhook trigger"
@@ -15786,10 +15950,6 @@
   "ERiH8D9Q+l": {
     "defaultMessage": "What's the context of \"{source}\"?",
     "description": "Prefilled prompt when asking for context of the selected CAT segment source string"
-  },
-  "ERpg4NQo21": {
-    "defaultMessage": "Meet Iris",
-    "description": "Marketing homepage culture section link to the Iris page"
   },
   "ERuqzW99ts": {
     "defaultMessage": "Current",
@@ -16015,6 +16175,10 @@
     "defaultMessage": "just now",
     "description": "Knowledge mock UI relative timestamp"
   },
+  "EeC9+BdttS": {
+    "defaultMessage": "Mac app agent",
+    "description": "AI feature: a turn of the agent in Iris, the desktop app"
+  },
   "EeV19O9AuX": {
     "defaultMessage": "Hyperlocalise Agent",
     "description": "Inbox assistant panel title in content ops mock"
@@ -16227,10 +16391,6 @@
     "defaultMessage": "Figures from each vendor's public pages, reviewed {date}. Your quote will depend on volume, languages and contract terms.",
     "description": "Footnote on the pricing worked example. {date} is the review date"
   },
-  "EtCREsZTGl": {
-    "defaultMessage": "The Hyperlocalise CLI reads your .phrase.yml and runs push and pull against Phrase, so CI keeps shipping while you trial workflows and Iris.",
-    "description": "Phrase alternative page: migration step 3 body"
-  },
   "EtJmzwZSzn": {
     "defaultMessage": "AI Feature",
     "description": "Paid plan feature: AI feature access"
@@ -16259,6 +16419,10 @@
     "defaultMessage": "Does not equal",
     "description": "Not equal operator"
   },
+  "EuWDiacn0I": {
+    "defaultMessage": "AI translation, post-edit, proofread",
+    "description": "Hint under the MTPE job template starting point"
+  },
   "EvE7Yhctum": {
     "defaultMessage": "Localization fix proposals",
     "description": "GitLab capability title"
@@ -16266,6 +16430,10 @@
   "EvF3cGlK0a": {
     "defaultMessage": "Release Readiness",
     "description": "Template category filter tab for release readiness templates"
+  },
+  "EvICI4/D6x": {
+    "defaultMessage": "Skip this step",
+    "description": "Button in the cancel dialog that cancels only this job, so the task after it opens"
   },
   "EvWiYXo1fn": {
     "defaultMessage": "Agents check drafts against your market notes and legal documents before they're approved, and Iris handles the images, video and voice.",
@@ -16314,6 +16482,10 @@
   "EyTy76luBD": {
     "defaultMessage": "Email agent intake address",
     "description": "Aria label for the read-only inbound email address field"
+  },
+  "EyzTCnCqWO": {
+    "defaultMessage": "Hyperlocalise for Mac, powered by Iris, our AI localisation engine for multilingual assets",
+    "description": "Visually hidden heading for the Iris product page"
   },
   "Ez0AubJEsT": {
     "defaultMessage": "Workspace",
@@ -16478,6 +16650,10 @@
   "F7MPcZxBJI": {
     "defaultMessage": "Added the {node} step",
     "description": "Line in the assistant's change list: a node was added to the workflow; {node} is the node type's title"
+  },
+  "F7QpIrSp83": {
+    "defaultMessage": "This job",
+    "description": "Name of the job being created, first in a job template preview chain"
   },
   "F7ZgJp7s7N": {
     "defaultMessage": "Choose from folders and files already connected on the Integrations page. Project source and target locales come from the attached project.",
@@ -16723,6 +16899,14 @@
     "defaultMessage": "Draft preview",
     "description": "Guideline mock UI draft preview section label"
   },
+  "FJs95T8jHV": {
+    "defaultMessage": "Replaces this step with an Assign task step for each template step, so you can add a step the template does not have.",
+    "description": "Hint under the Expand into steps button"
+  },
+  "FJu61ros36": {
+    "defaultMessage": "The create-job dialog picks this job template first. Jobs created any other way are not changed.",
+    "description": "Description of the project settings section for the default job template"
+  },
   "FJwHsDxO6W": {
     "defaultMessage": "Setup guide",
     "description": "Link to the selected MCP client's setup documentation"
@@ -16871,6 +17055,10 @@
     "defaultMessage": "Queued",
     "description": "Small heading above messages waiting to be sent after the agent's current answer"
   },
+  "FUBLzHzLJA": {
+    "defaultMessage": "Post-edit",
+    "description": "A job template step that is a post-edit task"
+  },
   "FUNWRUio8t": {
     "defaultMessage": "New title (optional)",
     "description": "Title setting on the update job step"
@@ -16955,6 +17143,10 @@
     "defaultMessage": "Status",
     "description": "Table column header for issue status"
   },
+  "FZutiMlSjU": {
+    "defaultMessage": "First in the list",
+    "description": "Auto-assign strategy: the first eligible person in the list"
+  },
   "Fa/r/kOgac": {
     "defaultMessage": "See how Hyperlab works",
     "description": "Marketing homepage experiments block link to the Hyperlab product page"
@@ -16978,6 +17170,10 @@
   "FamtHptssa": {
     "defaultMessage": "Figma connection deleted.",
     "description": "Toast when Figma connection is deleted"
+  },
+  "FawfoTz5Nx": {
+    "defaultMessage": "Save as job template",
+    "description": "Button on an Assign task step that saves it and the tasks chained with it as a job template"
   },
   "Fb4AJ4nGEX": {
     "defaultMessage": "Search by name or job",
@@ -17643,6 +17839,10 @@
     "defaultMessage": "Email agent settings unavailable",
     "description": "Placeholder when email agent settings failed to load"
   },
+  "GMIfBmIlbV": {
+    "defaultMessage": "Make the template's tasks for",
+    "description": "First words of the sentence saying what an Apply job template step works on, followed by the files and languages"
+  },
   "GMqTpOh8aZ": {
     "defaultMessage": "connected an integration",
     "description": "Action for an integration connection activity"
@@ -17991,10 +18191,6 @@
     "defaultMessage": "Last 30 days",
     "description": "Activity log range option for the last 30 days"
   },
-  "GjlmmvWz36": {
-    "defaultMessage": "Iris and reports included, not sold separately.",
-    "description": "Phrase alternative page: after list item 3"
-  },
   "Gjx6IQuX8l": {
     "defaultMessage": "Translation pull requests",
     "description": "Bitbucket capability title"
@@ -18046,6 +18242,10 @@
   "Gndxudt/H7": {
     "defaultMessage": "AEO audit",
     "description": "Domains mock UI AEO audit use case title"
+  },
+  "Gnmbi90/Y4": {
+    "defaultMessage": "Is Hyperlocalise for Mac free?",
+    "description": "Iris page FAQ question about price"
   },
   "GoT5vi8Wd3": {
     "defaultMessage": "Select at least one project before uploading.",
@@ -18130,10 +18330,6 @@
   "Gsz+RNFKoM": {
     "defaultMessage": "Connect GitHub in <link>Integrations</link> to comment on pull requests.",
     "description": "Description for GitHub comment notifications when GitHub is not connected"
-  },
-  "GtlOKbCrFv": {
-    "defaultMessage": "Iris, the AI localisation engine for multilingual assets",
-    "description": "Visually hidden heading for the Iris product page"
   },
   "GuEU+qQCHt": {
     "defaultMessage": "Overwrite targets",
@@ -18387,6 +18583,10 @@
     "defaultMessage": "CDN",
     "description": "Project settings nav item for over-the-air CDN distributions"
   },
+  "H42S/NWZpB": {
+    "defaultMessage": "Step {index}",
+    "description": "Heading of one step in the job template editor"
+  },
   "H4CR8uS6e+": {
     "defaultMessage": "{count, plural, one {# string} other {# strings}} couldn’t be checked in this scan. Their older findings stay open, and the next scan checks them again.",
     "description": "QA run notice when some segments could not be checked"
@@ -18487,9 +18687,9 @@
     "defaultMessage": "Onboarding emails",
     "description": "localisation-operations use case page: hero › visual › primary › items › #4 › label"
   },
-  "HCPJpu/Mvc": {
-    "defaultMessage": "Is Iris free?",
-    "description": "Iris page FAQ question about price"
+  "HBz9wZo4b2": {
+    "defaultMessage": "Title",
+    "description": "Label of a job template step's optional task title prefix"
   },
   "HCZzZ6mMQr": {
     "defaultMessage": "AI Context",
@@ -19103,6 +19303,10 @@
     "defaultMessage": "Queries Imported",
     "description": "Activity log event type label for importing Queries"
   },
+  "HsUOkbsnIr": {
+    "defaultMessage": "Nobody yet",
+    "description": "Job template step assignment option: the task is left for a manager to give out"
+  },
   "HsjxzJIUuM": {
     "defaultMessage": "Open {identifier}",
     "description": "Toast action that opens the Linear issue just created"
@@ -19222,6 +19426,10 @@
   "I+GDyUI23h": {
     "defaultMessage": "From address",
     "description": "Label for sender address on notify email node"
+  },
+  "I+PeN4mU7S": {
+    "defaultMessage": "Job template restored",
+    "description": "Toast shown after a job template is restored"
   },
   "I+PnVz1uJd": {
     "defaultMessage": "Changed sections are drafted with your glossary and product UI labels, so instructions match what customers see in the app.",
@@ -19347,6 +19555,10 @@
     "defaultMessage": "Choose an organization from your account or contact support if this continues.",
     "description": "Access denied page guidance when the organization slug is missing"
   },
+  "IAe5tAOYnm": {
+    "defaultMessage": "Hyperlocalise for Mac runs on Iris, our AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
+    "description": "Meta description for the Iris product page"
+  },
   "IB4nNOF0H9": {
     "defaultMessage": "Ready for review",
     "description": "Inbox filter and badge label for task ready-for-review notifications"
@@ -19382,6 +19594,10 @@
   "IDmuYPzcIE": {
     "defaultMessage": "Sunday",
     "description": "Sunday option for weekly schedule"
+  },
+  "IEjNo6Us8X": {
+    "defaultMessage": "One person",
+    "description": "How a job template step is assigned: to one named person"
   },
   "IFClcgFpBl": {
     "defaultMessage": "Waiting for review",
@@ -19442,6 +19658,10 @@
   "IHytImbzyr": {
     "defaultMessage": "the settings",
     "description": "What an undo step changed when no closer name fits, used in 'Undo {change}'"
+  },
+  "II8+Emqsn6": {
+    "defaultMessage": "Mac app videos",
+    "description": "AI feature: videos generated in Iris, the desktop app"
   },
   "IIohVs/IF0": {
     "defaultMessage": "Brand-claims-policy.pdf",
@@ -19755,6 +19975,10 @@
     "defaultMessage": "This string is locked, so it can't be restored.",
     "description": "Toast when a restore is refused because the string is locked"
   },
+  "IiW6uH+IxF": {
+    "defaultMessage": "The template could not be saved: {reason}",
+    "description": "Error when saving tasks as a job template fails; reason is the server's message or code"
+  },
   "IiWzWDOWnD": {
     "defaultMessage": "Hyperlocalise Agent",
     "description": "Section heading for Hyperlocalise Agent capability model settings"
@@ -19943,6 +20167,10 @@
     "defaultMessage": "Export complete glossary",
     "description": "Label for complete glossary export choices"
   },
+  "IrNHAGvf3B": {
+    "defaultMessage": "Expand into steps",
+    "description": "Button that replaces the Apply job template step with one Assign task step per template step"
+  },
   "IrSQ6vE36K": {
     "defaultMessage": "GPT-5.6 Luna",
     "description": "Label for the OpenAI GPT-5.6 Luna automation model"
@@ -20003,6 +20231,10 @@
     "defaultMessage": "Status: {value}",
     "description": "Active issue filter chip showing the selected status"
   },
+  "IvUXfyij/l": {
+    "defaultMessage": "Who does {step}",
+    "description": "Label of the assignment for a job template step chosen when the job is created"
+  },
   "IvYyjKTZbL": {
     "defaultMessage": "How does Hyperlocalise handle cultural adaptation?",
     "description": "Smartling alternative page: FAQ question"
@@ -20014,6 +20246,10 @@
   "Ivn09arh0q": {
     "defaultMessage": "Hide API key",
     "description": "Aria label for hiding the Loops API key field"
+  },
+  "Ivslk9xYqJ": {
+    "defaultMessage": "Take turns",
+    "description": "Auto-assign strategy: round robin"
   },
   "IwPiFLkyJ3": {
     "defaultMessage": "No language groups yet.",
@@ -20134,6 +20370,10 @@
   "J1Vxfqf4RG": {
     "defaultMessage": "Note",
     "description": "Flags table column for flag description"
+  },
+  "J1tFWVhQHG": {
+    "defaultMessage": "a step in the chain is not an Assign task step.",
+    "description": "Reason a chain cannot be a job template"
   },
   "J210+x7u6p": {
     "defaultMessage": "Web chat",
@@ -20258,6 +20498,10 @@
   "JAUGLMtQHg": {
     "defaultMessage": "Keyword intelligence",
     "description": "Semrush capability title"
+  },
+  "JAmPniUeqw": {
+    "defaultMessage": "Remove row {index}",
+    "description": "Accessible label of the button that removes a job template audience row"
   },
   "JAndr5j6uF": {
     "defaultMessage": "Saved",
@@ -20587,6 +20831,10 @@
     "defaultMessage": "Selected",
     "description": "Shortcut hint for the currently selected project"
   },
+  "JUui3le+fK": {
+    "defaultMessage": "Choose a person.",
+    "description": "Error shown when a job template step given to one person has nobody chosen"
+  },
   "JUzRcBV1rA": {
     "defaultMessage": "CDN distributions",
     "description": "Project settings heading for over-the-air CDN distributions"
@@ -20778,6 +21026,10 @@
   "JlldqkR4C6": {
     "defaultMessage": "Reject conflicts",
     "description": "Merge Objects policy that fails when keys overlap"
+  },
+  "JluVWFUJGG": {
+    "defaultMessage": "First to claim",
+    "description": "How a job template step is assigned: the first of some people or teams to claim it"
   },
   "Jm9tR2PeYs": {
     "defaultMessage": "Select a project",
@@ -21318,6 +21570,10 @@
   "KKUxl6AuoX": {
     "defaultMessage": "Result file",
     "description": "Glossary export result file label"
+  },
+  "KKu94J7JCu": {
+    "defaultMessage": "TEP (edit, proofread)",
+    "description": "Default name of a job template made from the TEP starting point"
   },
   "KKwJDyo6Qn": {
     "defaultMessage": "Overwrite HubSpot copies when the remote copy is newer.",
@@ -21898,10 +22154,6 @@
   "L1do6DT9ul": {
     "defaultMessage": "Returned output {index} type",
     "description": "Return output type field"
-  },
-  "L1iDRgwfcT": {
-    "defaultMessage": "Iris launch film playing in the background",
-    "description": "Accessible name for the decorative Iris launch video"
   },
   "L1kbT9LQu4": {
     "defaultMessage": "Show more",
@@ -22523,6 +22775,10 @@
     "defaultMessage": "We'll email you an invite to a shared channel with Hyperlocalise.",
     "description": "Overview Slack Connect card description before the first invite"
   },
+  "Lf9R2GBD7p": {
+    "defaultMessage": "The desktop app is available on Mac today, with more platforms on the way. Everything else runs in the browser.",
+    "description": "Compare page description of a Hyperlocalise good-to-know note on machine translation pages"
+  },
   "LfFRM9ATj1": {
     "defaultMessage": "Workspace default",
     "description": "The first option of the AI translate model picker when the person cannot see which model the workspace uses"
@@ -22703,6 +22959,10 @@
     "defaultMessage": "Enable {count}",
     "description": "Button label to enable the selected GitHub repositories"
   },
+  "Lq7EF0JijI": {
+    "defaultMessage": "Move step {index} down",
+    "description": "Accessible label of the button that moves a job template step down"
+  },
   "LqB7EIRaRe": {
     "defaultMessage": "Connect a provider",
     "description": "Secondary empty-state action to connect a TMS provider"
@@ -22842,10 +23102,6 @@
   "M/CX9tMhmy": {
     "defaultMessage": "25%",
     "description": "Hyperlab experiment mock rollout control for 25 percent"
-  },
-  "M/LTTbnwGn": {
-    "defaultMessage": "Iris",
-    "description": "Navigation label for the Iris waitlist page"
   },
   "M/bA5ZKYrc": {
     "defaultMessage": "Keywords added to rank tracking.",
@@ -23007,6 +23263,10 @@
     "defaultMessage": "Research locale",
     "description": "Shared locale selector label"
   },
+  "M8Q+9odUb0": {
+    "defaultMessage": "How to pick",
+    "description": "Label of the select for how Hyperlocalise picks someone for a job template step"
+  },
   "M8XELItknC": {
     "defaultMessage": "Open in editor",
     "description": "Project QA finding editor link"
@@ -23038,6 +23298,10 @@
   "MAEB/d0igS": {
     "defaultMessage": "{count, plural, one {# file is} other {# files are}} already in an open job.",
     "description": "Warning when picked files already have open jobs"
+  },
+  "MAaC6mjSwg": {
+    "defaultMessage": "only the last task may have a due date.",
+    "description": "Reason a chain cannot be a job template"
   },
   "MAb2UWyPPS": {
     "defaultMessage": "archived the workspace",
@@ -23731,6 +23995,10 @@
     "defaultMessage": "Start a free workspace or book a demo, and turn your guidelines into checks that run on every string.",
     "description": "localisation-quality-monitoring use case page: cta › body"
   },
+  "MuNdAZlTeE": {
+    "defaultMessage": "Edit, proofread",
+    "description": "Hint under the TEP job template starting point"
+  },
   "MuUohGqmxo": {
     "defaultMessage": "Job created",
     "description": "Job activity row for job creation without a known creator"
@@ -24127,6 +24395,10 @@
     "defaultMessage": "Plan credit and allowance",
     "description": "Link from AI usage to the billing page's plan usage"
   },
+  "NI5ybceBRJ": {
+    "defaultMessage": "Replace these steps with Apply job template",
+    "description": "Button that replaces the saved chain of Assign task steps with one Apply job template step"
+  },
   "NIFt9XMskl": {
     "defaultMessage": "Synced",
     "description": "Workspace files sync state when the file is up to date"
@@ -24259,10 +24531,6 @@
     "defaultMessage": "No guidelines for this project",
     "description": "Title when a project view has no applicable guideline documents"
   },
-  "NPzSWXmSze": {
-    "defaultMessage": "Iris is downloading",
-    "description": "Toast title shown after a visitor starts downloading the Iris Mac app"
-  },
   "NQI5GeXhlu": {
     "defaultMessage": "Do we have to use your translation engine?",
     "description": "localisation-cli-and-api use case FAQ question 6"
@@ -24322,6 +24590,10 @@
   "NUPxfxU5ga": {
     "defaultMessage": "Yes. Iris rewrites the copy inside banners and social ads, subtitles and dubs video, and checks every locale's layout for truncated text.",
     "description": "Compare page FAQ answer for Hyperlocalise vs Lokalise"
+  },
+  "NUZb588wtM": {
+    "defaultMessage": "Hyperlocalise for Mac, powered by Iris",
+    "description": "Open Graph heading for the Iris product page"
   },
   "NUahm0mE6V": {
     "defaultMessage": "No. Semrush stays the SEO suite. Hyperlocalise consumes those signals in the localisation workflow.",
@@ -24579,10 +24851,6 @@
     "defaultMessage": "Accept all",
     "description": "Document editor: accepts every pending AI suggestion"
   },
-  "NjD/VLauG6": {
-    "defaultMessage": "Iris launched on Mac first so we could get it right, and more platforms are on the way. The web app already works in any browser.",
-    "description": "Compare page description of a Hyperlocalise good-to-know note on TMS pages"
-  },
   "NjO8LhO0p7": {
     "defaultMessage": "Saving…",
     "description": "Save button label while TMS provider credentials are saving"
@@ -24667,10 +24935,6 @@
     "defaultMessage": "English (Australia)",
     "description": "Display name for BCP-47 locale en-AU"
   },
-  "NqVJWK9Xsc": {
-    "defaultMessage": "Iris translations",
-    "description": "AI feature: translating a creative's copy in Iris, the desktop app"
-  },
   "NrJMjFZ+Df": {
     "defaultMessage": "Romanian (Romania)",
     "description": "Display name for BCP-47 locale ro-RO"
@@ -24686,10 +24950,6 @@
   "Ns3Vzly6UD": {
     "defaultMessage": "Search keywords",
     "description": "Keyword research screen: search"
-  },
-  "NsH5i5ZWRS": {
-    "defaultMessage": "Meet Iris, for images, video and voice",
-    "description": "Link from a compare page to the Iris product page"
   },
   "NsQEnPkjfU": {
     "defaultMessage": "From one country to a full rollout",
@@ -25110,6 +25370,10 @@
   "OLl5nf4Wj6": {
     "defaultMessage": "Launch",
     "description": "marketing-localisation use case page: scenario › events › #4 › title"
+  },
+  "OLuRvASwJA": {
+    "defaultMessage": "{count, plural, one {# job} other {# jobs}}",
+    "description": "Job template preview: number of jobs applying the template makes"
   },
   "OM0OXDv6BN": {
     "defaultMessage": "This removes the {locale} text from the translation memory. It does not change the current segment.",
@@ -25595,6 +25859,10 @@
     "defaultMessage": "Couldn't delete the template.",
     "description": "Error when a project template fails to delete"
   },
+  "OrI7bjxo/A": {
+    "defaultMessage": "Who does {step}",
+    "description": "Label above the assignment settings for one template step whose people are chosen in the workflow; step is the step's name such as 'Proofread'"
+  },
   "OrpMTG5mZS": {
     "defaultMessage": "No text detected in this image.",
     "description": "Image viewer: empty"
@@ -25983,10 +26251,6 @@
     "defaultMessage": "Explore Automations",
     "description": "Link from Guidelines to the Automations product page"
   },
-  "PDbQ5/rWzb": {
-    "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and AI visibility, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Iris. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
-    "description": "Compare page short answer paragraph for Hyperlocalise vs Lokalise"
-  },
   "PDhvQYumrb": {
     "defaultMessage": "Compare original",
     "description": "Show original document alongside translation"
@@ -26123,6 +26387,10 @@
     "defaultMessage": "Needs attention",
     "description": "Group heading for deep audit checks that need attention"
   },
+  "PNstw6wxJ1": {
+    "defaultMessage": "Included in the Mac app",
+    "description": "Phrase alternative page: comparison row 4, Hyperlocalise cell"
+  },
   "PO+O1tp1vE": {
     "defaultMessage": "Note",
     "description": "Label for concept notes"
@@ -26210,6 +26478,10 @@
   "PUHTrDQeH/": {
     "defaultMessage": "{actor} mentioned you on string {key}",
     "description": "Inbox notification preview for a mention in a string comment. {key} is the string key"
+  },
+  "PUc0yCkqDT": {
+    "defaultMessage": "Add at least one person or team.",
+    "description": "Error shown when a job template step's claim or auto list is empty"
   },
   "PV2k2eiaiP": {
     "defaultMessage": "Remove merge object {index}",
@@ -26311,6 +26583,10 @@
     "defaultMessage": "A task that covers several files can only be claimed by people who can work in the project.",
     "description": "Note under who an Assign task step's tasks are for, when people claim them or one is picked"
   },
+  "PbgdY3nRtN": {
+    "defaultMessage": "Hyperlocalise for Mac",
+    "description": "Eyebrow above the Iris page introduction, under the launch film"
+  },
   "PbhrN7MqdW": {
     "defaultMessage": "DeepL's output is widely praised for reading naturally in many language pairs.",
     "description": "Compare page description of a DeepL strength"
@@ -26387,6 +26663,10 @@
     "defaultMessage": "Regenerate video",
     "description": "Button to regenerate a localized video with the agent"
   },
+  "PgqWfuUGkr": {
+    "defaultMessage": "Mac app audio and media tools",
+    "description": "AI feature: speech, music, transcripts, media analysis and other tools run in Iris, the desktop app"
+  },
   "Pgv+IeAo0a": {
     "defaultMessage": "Syncing 5 locales",
     "description": "Lokalise alternative page: migration step 1 visual item meta"
@@ -26430,6 +26710,10 @@
   "Pl1QYYtwq2": {
     "defaultMessage": "Add keywords",
     "description": "Add keywords dialog title"
+  },
+  "Pl7OnBCYYo": {
+    "defaultMessage": "Saved chains of post-edit and proofread steps. Apply one when you create a job to make a task for each step, each opening when the one before it is done.",
+    "description": "Description of the job templates settings page"
   },
   "PmG/4bTauY": {
     "defaultMessage": "Something went wrong. Try again.",
@@ -27151,6 +27435,10 @@
     "defaultMessage": "No FAQ schema for AI answers on /help (EN)",
     "description": "Domains mock UI sample audit issue"
   },
+  "QWR1cKlmPh": {
+    "defaultMessage": "Hyperlocalise for Mac costs nothing to download and install.",
+    "description": "Iris page detail body saying the Iris app costs nothing to download"
+  },
   "QWsn4bF0Vc": {
     "defaultMessage": "Loading languages",
     "description": "Shown while the project's languages load"
@@ -27367,10 +27655,6 @@
     "defaultMessage": "Last 7 days",
     "description": "Activity filter option that shows changes from the last 7 days"
   },
-  "QjdO7c1BCr": {
-    "defaultMessage": "Iris | AI Localisation Engine for Multilingual Assets | Hyperlocalise",
-    "description": "Page title for the Iris product page"
-  },
   "Qjj8SSSguz": {
     "defaultMessage": "{verb} {files} into {languages}, {strings}",
     "description": "Sentence saying what a translating workflow step works on; verb is Translate, the other parts are buttons such as 'the files that started this run', 'all project languages', 'all strings'"
@@ -27402,6 +27686,10 @@
   "QmSbWirtRR": {
     "defaultMessage": "https://example.com",
     "description": "Placeholder for a term reference URL"
+  },
+  "QmlcHIyFgv": {
+    "defaultMessage": "AI translation",
+    "description": "Name of the AI translation job a job template starts with, in the preview"
   },
   "Qmtq3rDIqg": {
     "defaultMessage": "Blog",
@@ -28051,10 +28339,6 @@
     "defaultMessage": "the same files as an earlier step",
     "description": "Files part of the What sentence when the earlier step is not chosen or was removed"
   },
-  "RVPD+KpnUx": {
-    "defaultMessage": "Hyperlocalise plans include the TMS, guidelines, quality scoring and Iris. AI usage draws down a monthly credit at model rates, and you choose your own vendors.",
-    "description": "Smartling alternative page: how Hyperlocalise pricing works"
-  },
   "RVgaLGNH6a": {
     "defaultMessage": "Workspace activity",
     "description": "Accessible label for the activity log list"
@@ -28074,6 +28358,10 @@
   "RWjNPOBQ+S": {
     "defaultMessage": "Assign an existing workspace member to this team. People must already belong to the workspace before they can join a team.",
     "description": "Description of the add team member dialog"
+  },
+  "RWq9LNpVUq": {
+    "defaultMessage": "Add at least one step.",
+    "description": "Error shown when a job template has no steps"
   },
   "RWrEpStLhj": {
     "defaultMessage": "Failed to start {provider} connection",
@@ -28302,6 +28590,10 @@
   "Rkonjwj/NH": {
     "defaultMessage": "Published to staging · notified #gtm",
     "description": "Automations mock UI GTM publishing step 4"
+  },
+  "Rkw/M1SpC7": {
+    "defaultMessage": "Choose a job template",
+    "description": "Placeholder of the job template picker"
   },
   "RlRUjspMMP": {
     "defaultMessage": "Coordinate enterprise localization launches with Phrase jobs visible to your whole team.",
@@ -28623,6 +28915,10 @@
     "defaultMessage": "Revoke invitation",
     "description": "Tooltip and dialog action to revoke a pending invitation"
   },
+  "S6eCnpYKoK": {
+    "defaultMessage": "Template name",
+    "description": "Label of the name field when saving tasks as a job template"
+  },
   "S6w+8rFpja": {
     "defaultMessage": "Output type",
     "description": "Select Path declared output type setting"
@@ -28754,6 +29050,10 @@
   "SFMLZ4RNJi": {
     "defaultMessage": "Team",
     "description": "Eyebrow label above the team detail page title"
+  },
+  "SFxOeazVYY": {
+    "defaultMessage": "Nobody who worked on an earlier step",
+    "description": "Different reviewer option: the owners of every earlier task in the chain may not get it"
   },
   "SGmQWe0ZkK": {
     "defaultMessage": "Step {number}",
@@ -28970,6 +29270,10 @@
   "SWDbxCkEGV": {
     "defaultMessage": "See what is hurting search and AI answers in every locale",
     "description": "Feature teaser early access title for domains"
+  },
+  "SWPYdEeiUp": {
+    "defaultMessage": "Open the file in your Downloads folder, then drag Hyperlocalise into Applications.",
+    "description": "Toast body telling a visitor how to install the Iris Mac app they just downloaded"
   },
   "SWV7AxBTg5": {
     "defaultMessage": "Slack",
@@ -29303,6 +29607,10 @@
     "defaultMessage": "Create issues ({count})",
     "description": "QA review: createSelected"
   },
+  "SscIbnNgbb": {
+    "defaultMessage": "One person",
+    "description": "Job template step assignment option: one chosen person gets the task"
+  },
   "SseIlVvNV7": {
     "defaultMessage": "Ask for what you need",
     "description": "localisation-for-ai-coding-agents use case page: guide › steps › #2 › title"
@@ -29515,6 +29823,10 @@
     "defaultMessage": "From guessing at markets to entering with evidence",
     "description": "market-entry use case page: shift › title"
   },
+  "T52QxzOugZ": {
+    "defaultMessage": "Make campaign images in Hyperlocalise for Mac from a brief or a reference picture. Pick the model whose style fits, then localise the result for each market. Usage comes out of your monthly AI credit.",
+    "description": "Story for Iris image generation models on the pricing page"
+  },
   "T538d2j6a5": {
     "defaultMessage": "Previous",
     "description": "Button that shows the previous page of a table"
@@ -29522,6 +29834,10 @@
   "T7W/kLyECv": {
     "defaultMessage": "Each file and language",
     "description": "How work is divided into tasks: one per file in each language"
+  },
+  "T7e6tdlFAg": {
+    "defaultMessage": "Couldn't save the job template.",
+    "description": "Error shown when saving a job template fails"
   },
   "T7hOj18tKO": {
     "defaultMessage": "No due date",
@@ -29554,6 +29870,10 @@
   "T9bH+pMAZ1": {
     "defaultMessage": "Sees only the tasks given to them.",
     "description": "Tooltip describing the member role on a vendor team"
+  },
+  "T9lzW/8Ixx": {
+    "defaultMessage": "How do I install Hyperlocalise for Mac?",
+    "description": "Iris page FAQ question about installing the Mac app"
   },
   "T9mYohjPzf": {
     "defaultMessage": "Sent",
@@ -29791,6 +30111,10 @@
     "defaultMessage": "Comment updated",
     "description": "Toast after updating an issue comment"
   },
+  "TMPKn8iqRM": {
+    "defaultMessage": "Different reviewer",
+    "description": "Label of the select for who may not own a job template step's task"
+  },
   "TMZwJfjnDx": {
     "defaultMessage": "Billing changes",
     "description": "help-center-localisation use case page: scenario › events › #1 › title"
@@ -29915,10 +30239,6 @@
     "defaultMessage": "Apply for startup pricing",
     "description": "Primary CTA on the startups page hero and program section"
   },
-  "TS5xLIAyN5": {
-    "defaultMessage": "Finish a localised video in Iris. Upscale footage, or re-time a speaker's lips to the new language so the dub looks natural.",
-    "description": "Story for Iris video tools (upscaling, lip-sync) on the pricing page"
-  },
   "TSE/OdVs3y": {
     "defaultMessage": "Clear all",
     "description": "QA action to reset every findings filter"
@@ -29943,6 +30263,10 @@
     "defaultMessage": "Slide {number}",
     "description": "Group heading for paragraphs on a PowerPoint slide"
   },
+  "TVFQF2Ij3h": {
+    "defaultMessage": "Saved “{name}”.",
+    "description": "Shown after the tasks were saved as a job template"
+  },
   "TVGb1bgxbG": {
     "defaultMessage": "Choose which checks run and how strict they are. Changes apply to the next scan and to the editor.",
     "description": "Project QA check settings dialog description"
@@ -29950,10 +30274,6 @@
   "TVH49oxDSg": {
     "defaultMessage": "Projects",
     "description": "Label for the project scope picker on the upload page"
-  },
-  "TVKMlRSdJ5": {
-    "defaultMessage": "Iris has builds for Apple Silicon Macs (M1 and later) and Intel Macs. The main download button gives you the Apple Silicon build. Use the menu beside it for the Intel build.",
-    "description": "Iris page FAQ answer about supported Macs"
   },
   "TViRJtMGI6": {
     "defaultMessage": "Up to date",
@@ -30014,10 +30334,6 @@
   "TYbrzdSaf3": {
     "defaultMessage": "Connected to {serverUrl} as {username}.",
     "description": "Integration row description once a GitLab server is connected"
-  },
-  "TYdpmDdWse": {
-    "defaultMessage": "Paid plans include writing models, plus every image, video, voice, and sound model in Iris. Those draw from your monthly AI credit. Connect OpenAI, Anthropic, or Gemini when you want a writer billed to that account.",
-    "description": "Supporting copy for the models section on the pricing page"
   },
   "TYisbjRrWY": {
     "defaultMessage": "imported translation memory",
@@ -30431,10 +30747,6 @@
     "defaultMessage": "Source and translated files",
     "description": "Transifex alternative page: keep list item"
   },
-  "U0HRqw6pNF": {
-    "defaultMessage": "Native in Iris",
-    "description": "Transifex alternative page: comparison row 6, Hyperlocalise cell"
-  },
   "U0PoyhfZi2": {
     "defaultMessage": "French and English pages don't point to each other, so visitors can miss the other language entirely.",
     "description": "Sample finding body on the localisation audit landing page"
@@ -30506,6 +30818,10 @@
   "U5kMiPS4R3": {
     "defaultMessage": "Loading QA history…",
     "description": "Shown while the QA history of a string loads"
+  },
+  "U6PgvjkrKa": {
+    "defaultMessage": "These tasks cannot be saved as a job template: {reason}",
+    "description": "Shown when the chain of tasks holds something a job template cannot"
   },
   "U6XSr0QOWz": {
     "defaultMessage": "Hyperlocalise makes the same work self-serve. Domains researches search terms, rankings and AI visibility per market, the audit checks your live site, guidelines carry market notes into every draft, Iris adapts images and dubs video, and Hyperlab tests features one market at a time.",
@@ -30755,10 +31071,6 @@
     "defaultMessage": "Branching in Phrase Strings, on Business plans and above.",
     "description": "Compare table Phrase cell for version branches"
   },
-  "UIoMT+lEyM": {
-    "defaultMessage": "Iris, our AI localisation engine for multilingual assets, transcreates ad creative, images and video. It rewrites on-screen copy, adds subtitles and dubbing, and checks the layout in every language. Iris is in early access.",
-    "description": "Homepage FAQ answer 6"
-  },
   "UIvzDxY9Tn": {
     "defaultMessage": "Starts with {prefix}",
     "description": "Access token prefix shown in the tokens table"
@@ -30790,6 +31102,10 @@
   "UKiNYTCKL8": {
     "defaultMessage": "commented on a string",
     "description": "Action for a string comment activity"
+  },
+  "UKyCtJwWeA": {
+    "defaultMessage": "Job template saved",
+    "description": "Toast shown after a job template is saved"
   },
   "UL0g2ZIWhm": {
     "defaultMessage": "Free",
@@ -30955,6 +31271,10 @@
     "defaultMessage": "Anyone who needs fast, high-quality translation of text and documents.",
     "description": "Compare page 'best for' line describing who DeepL suits"
   },
+  "UVQxUt2FmD": {
+    "defaultMessage": "This workspace has no job templates yet. Make one in Settings, or save a chain of Assign task steps as one.",
+    "description": "Shown on the Apply job template step when the workspace has no job templates"
+  },
   "UWEiDJaeSZ": {
     "defaultMessage": "No tasks with Reports data match.",
     "description": "Shown when the task search finds nothing"
@@ -30994,6 +31314,10 @@
   "UYTcVt3FZK": {
     "defaultMessage": "Scan",
     "description": "Accessible label for the project QA scan picker"
+  },
+  "UYjViR9HDf": {
+    "defaultMessage": "Try Hyperlocalise for Mac on your next campaign.",
+    "description": "Closing call-to-action heading at the bottom of the Iris page"
   },
   "UYvjDpHNQf": {
     "defaultMessage": "No. Hyperlocalise works from your repository, CMS and connected tools, and delivers translations over the CLI, API, CDN or OTA SDK.",
@@ -31054,10 +31378,6 @@
   "UdxBZORXpe": {
     "defaultMessage": "All",
     "description": "Integration category filter tab showing every category"
-  },
-  "UeADOH2IXX": {
-    "defaultMessage": "Iris",
-    "description": "AI channel: Iris, the Hyperlocalise desktop app for creatives"
   },
   "UeLBtvYSfh": {
     "defaultMessage": "No event types match your search.",
@@ -31507,6 +31827,10 @@
     "defaultMessage": "Cancel",
     "description": "Button that closes the save as template dialog"
   },
+  "V2Ckg/TKQI": {
+    "defaultMessage": "{count, plural, one {# task comes} other {# tasks come}} after this one. Skip this step to open the next task now, or cancel the later steps too.",
+    "description": "Description in the cancel dialog of a job that other tasks wait for, explaining the two choices"
+  },
   "V2KbNrUrJg": {
     "defaultMessage": "When this text changes later, approved translations in {project} stay approved. To change this, use “When source text changes” in that project's settings.",
     "description": "Note shown when the chosen project keeps approved translations approved after its source text changes"
@@ -31574,6 +31898,10 @@
   "V6jqG39WLh": {
     "defaultMessage": "Check copy against your guidelines before it ships.",
     "description": "Pricing matrix detail explaining guideline checks"
+  },
+  "V6ysQnOxGa": {
+    "defaultMessage": "Hyperlocalise for Mac",
+    "description": "Navigation label for the Iris waitlist page"
   },
   "V74NGTWl34": {
     "defaultMessage": "No. Jobs started by an agent follow the same workflow and review steps as any other job in the project.",
@@ -32179,6 +32507,10 @@
     "defaultMessage": "Could not load this automation.",
     "description": "Shown on an automation detail page when the automation fails to load"
   },
+  "VnzoPDxzac": {
+    "defaultMessage": "Steps",
+    "description": "Heading of the read-only list of a job template's steps on the Apply job template workflow step"
+  },
   "VoQIrWE/6m": {
     "defaultMessage": "GitLab.com sign-in",
     "description": "Name of the per-member GitLab.com sign-in row on the integrations page"
@@ -32206,10 +32538,6 @@
   "Vq0Rk5ZFcw": {
     "defaultMessage": "Failed to load project",
     "description": "Fallback API error when project settings fail to load for file details"
-  },
-  "Vq3nULSNz4": {
-    "defaultMessage": "Iris for Mac is here",
-    "description": "Homepage hero announcement pill that links to the Iris page, announcing the Iris Mac app launch"
   },
   "VqCMClnRVk": {
     "defaultMessage": "Copy verification file contents",
@@ -32398,6 +32726,10 @@
   "W21orpBvZU": {
     "defaultMessage": "Since the previous audit",
     "description": "Heading of the comparison with the previous deep audit run"
+  },
+  "W27izKZ5+q": {
+    "defaultMessage": "Download for Mac",
+    "description": "Primary marketing call-to-action that downloads the Iris desktop app on a Mac, or opens the Iris page elsewhere"
   },
   "W2du8IaTWw": {
     "defaultMessage": "Opening the canvas…",
@@ -32667,6 +32999,14 @@
     "defaultMessage": "Web chat",
     "description": "AI feature: the public web chat"
   },
+  "WKVDS254rF": {
+    "defaultMessage": "Given out later",
+    "description": "How a job template step is assigned: nobody yet, a manager gives it out later"
+  },
+  "WKYV41r11W": {
+    "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and AI visibility, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Hyperlocalise for Mac. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Lokalise"
+  },
   "WKu3jMI99w": {
     "defaultMessage": "Compliance",
     "description": "Marketing homepage growth stack column label for compliance"
@@ -32698,6 +33038,10 @@
   "WLsnSTKJV/": {
     "defaultMessage": "Not applicable for this trigger",
     "description": "Hint on a skill that cannot be added because it does not work with the selected trigger"
+  },
+  "WLwByfuwkJ": {
+    "defaultMessage": "Guidelines, market research and Hyperlocalise for Mac in your team's hands.",
+    "description": "Smartling alternative page: after list item 1"
   },
   "WM/mPEZR5D": {
     "defaultMessage": "Keyword brief exported to content team",
@@ -32754,6 +33098,10 @@
   "WPbNdWbmRX": {
     "defaultMessage": "Vietnamese (Vietnam)",
     "description": "Display name for BCP-47 locale vi-VN"
+  },
+  "WPizZij5sX": {
+    "defaultMessage": "This template starts with AI translation, so it makes the AI job itself. The title, task type and assignees above aren't used.",
+    "description": "Hint in the create-job dialog when the chosen job template starts with AI"
   },
   "WPwGMykiJy": {
     "defaultMessage": "Upload a CSV, XLS, or XLSX file",
@@ -32898,6 +33246,10 @@
   "Wb7qaWdgiE": {
     "defaultMessage": "Works inside your marketing stack",
     "description": "marketing-localisation use case page: integrations › title"
+  },
+  "WbRqVvo3g3": {
+    "defaultMessage": "Hyperlocalise for Mac launch film playing in the background",
+    "description": "Accessible name for the decorative Iris launch video"
   },
   "WcvwVzjDrA": {
     "defaultMessage": "Zernio",
@@ -33503,6 +33855,10 @@
     "defaultMessage": "Phrase is a capable enterprise suite for translation. But a market launch also has to fit the culture and pass legal review.",
     "description": "Compare page verdict paragraph on the Phrase page"
   },
+  "XF3qMDSatX": {
+    "defaultMessage": "Finish a localised video in Hyperlocalise for Mac. Upscale footage, or re-time a speaker's lips to the new language so the dub looks natural.",
+    "description": "Story for Iris video tools (upscaling, lip-sync) on the pricing page"
+  },
   "XFKODtsXlT": {
     "defaultMessage": "QA checks whole files, so there is no choice of strings here. With several files, it checks the whole project in these languages.",
     "description": "Note under the What sentence of a QA step"
@@ -33815,6 +34171,10 @@
     "defaultMessage": "Localize Storyblok stories with field-level translations.",
     "description": "Storyblok integration description on the integrations page"
   },
+  "XZxeIIyr6v": {
+    "defaultMessage": "Also cancel the tasks that come after them",
+    "description": "Checkbox in the bulk cancel dialog: cancel every unfinished task that waits for a ticked job, instead of opening it"
+  },
   "XaU9VG5iR6": {
     "defaultMessage": "Unable to add member to team.",
     "description": "Error adding a member to a team"
@@ -33995,6 +34355,10 @@
     "defaultMessage": "Remove {word}",
     "description": "Accessible label to remove a word from a dictionary"
   },
+  "XlFzTS6l6o": {
+    "defaultMessage": "Mac app translations",
+    "description": "AI feature: translating a creative's copy in Iris, the desktop app"
+  },
   "XlLg7tU4UB": {
     "defaultMessage": "Redo",
     "description": "Accessible name of the button that puts back the latest undone change to an automation"
@@ -34098,6 +34462,10 @@
   "XrHgNqTVDc": {
     "defaultMessage": "Translations",
     "description": "Overview metric card title for translations updated in the last 7 days"
+  },
+  "Xra01wUwZA": {
+    "defaultMessage": "None",
+    "description": "Option in the default job template select for no default job template"
   },
   "Xrszg9pweO": {
     "defaultMessage": "Succeeded",
@@ -34519,6 +34887,10 @@
     "defaultMessage": "Loading automation...",
     "description": "Loading state while an automation detail page is fetching"
   },
+  "YH2DcdzsRU": {
+    "defaultMessage": "Team",
+    "description": "Option of a job template audience row: the row names a team"
+  },
   "YH85ceiP7j": {
     "defaultMessage": "Choose a file from the list to view its metadata and related jobs.",
     "description": "Empty-state description when no project file is selected"
@@ -34751,6 +35123,10 @@
     "defaultMessage": "Assign the created job to Translate with agent and start localisation.",
     "description": "Description for the Translate with agent automation tool"
   },
+  "YZJhyZAiHc": {
+    "defaultMessage": "Saving…",
+    "description": "Save button text while a job template is being saved"
+  },
   "YZiaFZNuPi": {
     "defaultMessage": "Superlative in DE copy",
     "description": "First compliance flag title"
@@ -34770,6 +35146,10 @@
   "YaKRAqJTYd": {
     "defaultMessage": "Stop reviewing strings in the dark.",
     "description": "Bottom CTA headline for the next-gen CAT tool product page"
+  },
+  "YaVmFv2BWn": {
+    "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Hyperlocalise for Mac. Already on Crowdin? Connect it instead of migrating.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Crowdin"
   },
   "Yamqs57DuY": {
     "defaultMessage": "Yes. Connect Phrase and keep it as your system of record. Hyperlocalise reads projects and job status, adds culture and regulation checks, and keeps the two in sync.",
@@ -35075,6 +35455,10 @@
     "defaultMessage": "Run controlled experiments on copy, layout, or market-specific variants without bolting on a separate feature-flag stack.",
     "description": "Hyperlab integration marketing overview paragraph"
   },
+  "YuPFbk7tzw": {
+    "defaultMessage": "Tell managers if unclaimed after (hours)",
+    "description": "Label of the field for when managers hear that nobody claimed a step's task"
+  },
   "YuQnhSywJH": {
     "defaultMessage": "Team",
     "description": "Task audience row type: a team"
@@ -35379,6 +35763,10 @@
     "defaultMessage": "Term type",
     "description": "Label for the term type filter"
   },
+  "ZD0WD0R4/O": {
+    "defaultMessage": "New projects copy this job template, and the create-job dialog picks it first.",
+    "description": "Help text under the default job template select in the project template editor"
+  },
   "ZDIt263djb": {
     "defaultMessage": "Try the next checkout in Japan before every other market sees it.",
     "description": "Bottom CTA body on the Hyperlab product page"
@@ -35659,6 +36047,10 @@
     "defaultMessage": "All priorities",
     "description": "Inbox priority filter that shows all priorities"
   },
+  "ZWuPwaFb+2": {
+    "defaultMessage": "Row {index}: person or team",
+    "description": "Accessible label of the person-or-team select of a job template audience row"
+  },
   "ZXCbBTPPd5": {
     "defaultMessage": "No. Slack is for coordination. Detailed review, memory, and glossary checks still happen in Hyperlocalise.",
     "description": "Slack integration FAQ answer about CAT"
@@ -35883,10 +36275,6 @@
     "defaultMessage": "Escalate launch blockers",
     "description": "Slack workflow example title"
   },
-  "ZlYASzr31X": {
-    "defaultMessage": "Turn a brief, a still, or a start and end frame into a short clip in Iris. Then subtitle, dub, and check it for every locale in the same project.",
-    "description": "Story for Iris video generation models on the pricing page"
-  },
   "ZlYq8eSzg2": {
     "defaultMessage": "Query parameters",
     "description": "HTTP node query parameters label"
@@ -36039,6 +36427,10 @@
     "defaultMessage": "“{name}” will be removed. Experiments that use it will lose this change.",
     "description": "Confirm dialog body for deleting a flag"
   },
+  "ZsIdA+0z0c": {
+    "defaultMessage": "Translators can stay in Crowdin while you add guideline checks, market research and Hyperlocalise for Mac. The CLI reads your existing crowdin.yml, so release scripts keep working.",
+    "description": "Crowdin alternative page: migration step 3 body"
+  },
   "ZsYP7x8uWu": {
     "defaultMessage": "Search files",
     "description": "Accessible label for the project files tree search input"
@@ -36078,6 +36470,10 @@
   "ZuHKa0BdB1": {
     "defaultMessage": "All",
     "description": "QA history filter option that shows every event"
+  },
+  "ZuMgDHrBWj": {
+    "defaultMessage": "Couldn't restore the job template.",
+    "description": "Error shown when restoring a job template fails"
   },
   "ZuWdxYzYaK": {
     "defaultMessage": "Create glossary",
@@ -36186,6 +36582,10 @@
   "a+FeXjmUxu": {
     "defaultMessage": "Crowdin gets strings translated. Whether a market searches for those words, whether the page renders right-to-left, and whether the ad works in Japan are questions for other tools.",
     "description": "Crowdin alternative page: reason 4 body"
+  },
+  "a+v5hYzWAk": {
+    "defaultMessage": "Hyperlocalise for Mac came first so we could get it right, and more platforms are on the way. The web app already works in any browser.",
+    "description": "Compare page description of a Hyperlocalise good-to-know note on TMS pages"
   },
   "a+y3L+ar21": {
     "defaultMessage": "Get started",
@@ -36406,6 +36806,10 @@
   "aB/GAdDVH3": {
     "defaultMessage": "Try / Catch regions cannot overlap ambiguously.",
     "description": "Validation issue for overlapping Try / Catch regions"
+  },
+  "aB3QkH5B4d": {
+    "defaultMessage": "Say who does each step to see the preview.",
+    "description": "Job template preview text while a step's assignment is incomplete"
   },
   "aBXnMf7EaK": {
     "defaultMessage": "Keep running",
@@ -36711,6 +37115,10 @@
     "defaultMessage": "Due soon",
     "description": "Pick assignee rule condition: the work is due within some hours"
   },
+  "aZI3VKpKL0": {
+    "defaultMessage": "Not whoever has the task before",
+    "description": "Different reviewer option: the owner of the step right before is excluded"
+  },
   "aZJDJaX3Zs": {
     "defaultMessage": "Give the task to one person, to whoever claims it first, or let Hyperlocalise pick someone when it opens. Whoever has it now keeps it.",
     "description": "Description of the dialog where a manager changes who a task is for"
@@ -36894,6 +37302,10 @@
   "akrLncuXTs": {
     "defaultMessage": "You want the same Luna writer, with quicker replies.",
     "description": "Situation for the fast Luna model on the pricing page"
+  },
+  "akvIE4tkpf": {
+    "defaultMessage": "Get Hyperlocalise for Mac",
+    "description": "Marketing homepage culture section link to the Iris page"
   },
   "alKFWoCQYb": {
     "defaultMessage": "Download",
@@ -37098,6 +37510,10 @@
   "b+el1VIvgt": {
     "defaultMessage": "Run {count, plural, one {# file} other {# files}}",
     "description": "Button to run the automation for selected source files"
+  },
+  "b+knw3K+wW": {
+    "defaultMessage": "A template has at most 10 steps.",
+    "description": "Error shown when a job template has more than 10 steps"
   },
   "b+pVg94kFI": {
     "defaultMessage": "Email",
@@ -37787,6 +38203,10 @@
     "defaultMessage": "This page has changes that are not saved. If you leave now, they will be lost.",
     "description": "Body of the dialog shown when the user tries to leave a page with unsaved changes"
   },
+  "bdTBodHhQp": {
+    "defaultMessage": "New job template",
+    "description": "Title of the dialog that makes a job template"
+  },
   "bddYLH4n/y": {
     "defaultMessage": "Capture",
     "description": "Knowledge hero signal card title"
@@ -37867,6 +38287,10 @@
     "defaultMessage": "day",
     "description": "Schedule cadence option, read as 'every day'"
   },
+  "bhVRLakxne": {
+    "defaultMessage": "Save template",
+    "description": "Button that saves a job template"
+  },
   "biMhDQg4+R": {
     "defaultMessage": "{count, plural, one {# character} other {# characters}}",
     "description": "Number of characters read from a guideline document"
@@ -37946,6 +38370,10 @@
   "blxqR2KvgQ": {
     "defaultMessage": "$2,000 per month AI credit",
     "description": "Growth plan feature: included monthly AI credit"
+  },
+  "bmSVt0ZiDr": {
+    "defaultMessage": "Job template, revision {revision}",
+    "description": "Subtitle on an Apply job template card; revision is the pinned template revision number"
   },
   "bma1M9tQD1": {
     "defaultMessage": "Pick a Crowdin glossary or memory from the connected workspace and copy it into Hyperlocalise. It's exported as TBX or TMX and imported for you, with glossaries merged into what you already have. You can also import TBX, CSV, XLSX or TMX files by hand.",
@@ -38207,6 +38635,10 @@
     "defaultMessage": "{providerName} projects",
     "description": "Section title for live TMS provider projects"
   },
+  "c3XajOLdbp": {
+    "defaultMessage": "Hyperlocalise plans include the TMS, guidelines, quality scoring and the Mac app. AI usage draws down a monthly credit at model rates, and you choose your own vendors.",
+    "description": "Smartling alternative page: how Hyperlocalise pricing works"
+  },
   "c3hegJb+mL": {
     "defaultMessage": "{check} by language",
     "description": "Title of the popover listing a QA check's level per language"
@@ -38266,6 +38698,10 @@
   "c7/0cqs4Ou": {
     "defaultMessage": "Highlight translatable",
     "description": "Label for toggle that highlights translatable nodes in the preview"
+  },
+  "c7DojeJajw": {
+    "defaultMessage": "{files} × {locales} → {chains}, {jobs}",
+    "description": "Job template preview: files times languages gives chains and jobs; each value is a counted phrase"
   },
   "c7KonZLTYP": {
     "defaultMessage": "No localised image yet",
@@ -38398,6 +38834,10 @@
   "cIUvYdnnCL": {
     "defaultMessage": "Raise issue",
     "description": "Button to submit a new Crowdin issue on the current segment"
+  },
+  "cJ3mYQ71Th": {
+    "defaultMessage": "Edit job template",
+    "description": "Title of the dialog that edits a job template"
   },
   "cJ5qVD9Wq2": {
     "defaultMessage": "Crowdin gives translators context through screenshots, comments, in-context editing and style guides. Transcreation and dubbing are available as marketplace apps. Market research, live-site audits and market experiments aren't listed.",
@@ -39055,6 +39495,10 @@
     "defaultMessage": "How does Hyperlocalise check regulated content?",
     "description": "Phrase alternative page: FAQ question"
   },
+  "d2tGxj4rki": {
+    "defaultMessage": "Name",
+    "description": "Label of the job template name field"
+  },
   "d32z52fN10": {
     "defaultMessage": "({locale})",
     "description": "BCP-47 locale code shown in parentheses next to a locale display name"
@@ -39555,6 +39999,10 @@
     "defaultMessage": "Assignee: {value}",
     "description": "Active issue filter chip showing the selected assignee"
   },
+  "dUolGcdypW": {
+    "defaultMessage": "The steps come after this job, one chain per file and language.",
+    "description": "Hint in the create-job dialog when the job template's steps follow the new job"
+  },
   "dV6dYAVQvy": {
     "defaultMessage": "Locales",
     "description": "Smartling alternative page: migration step 2 visual metric label"
@@ -39639,13 +40087,13 @@
     "defaultMessage": "Numbered list",
     "description": "Tooltip and accessible label for the numbered list toolbar button"
   },
-  "dZiSVEw/Vx": {
-    "defaultMessage": "No Iris thread",
-    "description": "AI usage group: calls made outside an Iris desktop app thread"
-  },
   "dZjmTiak7a": {
     "defaultMessage": "Search team glossaries...",
     "description": "Search placeholder in the CAT team glossary picker"
+  },
+  "daY5o3Xi+w": {
+    "defaultMessage": "Blank",
+    "description": "Job template starting point with a single post-edit step"
   },
   "dakChM2xsG": {
     "defaultMessage": "Provider status",
@@ -39666,6 +40114,10 @@
   "dbtTNEaJX2": {
     "defaultMessage": "Score {score} out of 100",
     "description": "Accessible label for a localisation audit leaderboard score bar"
+  },
+  "dcTytFKy8G": {
+    "defaultMessage": "due {hours, plural, one {# hour} other {# hours}} after it opens",
+    "description": "Part of a job template step summary: hours until the task is due"
   },
   "dcbWLpn6f2": {
     "defaultMessage": "Updated date unavailable",
@@ -39770,6 +40222,10 @@
   "dhc916SFQ4": {
     "defaultMessage": "Zernio",
     "description": "Zernio integration name"
+  },
+  "dhnrYKmoPZ": {
+    "defaultMessage": "Make a saved chain of post-edit and proofread tasks for each file and language.",
+    "description": "Catalog description for the apply job template node"
   },
   "dhvOiSCT+a": {
     "defaultMessage": "This older scan used a limited set of checks. Run a new scan for full coverage.",
@@ -40375,6 +40831,10 @@
     "defaultMessage": "{name} will lose access to this workspace.",
     "description": "Confirmation description when removing a workspace member"
   },
+  "eFgpgk9Pem": {
+    "defaultMessage": "The Hyperlocalise CLI reads your .phrase.yml and runs push and pull against Phrase, so CI keeps shipping while you trial workflows and Hyperlocalise for Mac.",
+    "description": "Phrase alternative page: migration step 3 body"
+  },
   "eG+YSYp5YT": {
     "defaultMessage": "Add note",
     "description": "Placeholder for a long-text custom column cell"
@@ -40394,6 +40854,10 @@
   "eGynmzbOXu": {
     "defaultMessage": "Translate Contentful entries with review in Hyperlocalise, then write drafts back to the space you publish from.",
     "description": "Contentful integration marketing page meta description"
+  },
+  "eH/FP69BsJ": {
+    "defaultMessage": "Default job template",
+    "description": "Label for the select that picks the job template new jobs in a project start with"
   },
   "eHtPlX55/J": {
     "defaultMessage": "Comments",
@@ -40415,6 +40879,10 @@
     "defaultMessage": "{format} export",
     "description": "Fallback name for an export that has no filename yet"
   },
+  "eJdIyWW7X2": {
+    "defaultMessage": "Paid plans include writing models, plus every image, video, voice, and sound model in Hyperlocalise for Mac. Those draw from your monthly AI credit. Connect OpenAI, Anthropic, or Gemini when you want a writer billed to that account.",
+    "description": "Supporting copy for the models section on the pricing page"
+  },
   "eJnqaPixXK": {
     "defaultMessage": "API key name",
     "description": "Audit detail label for the actor API key name"
@@ -40426,6 +40894,10 @@
   "eJvMGD1rKZ": {
     "defaultMessage": "Experiments",
     "description": "Experiments list page title"
+  },
+  "eK03lQVapV": {
+    "defaultMessage": "Save template",
+    "description": "Button that saves the new job template"
   },
   "eKC03Z1B9Y": {
     "defaultMessage": "Import filters",
@@ -40466,6 +40938,10 @@
   "eL6tF0+mE9": {
     "defaultMessage": "Your launches include ads, video and voice as well as product strings.",
     "description": "Compare page bullet: when to choose Hyperlocalise over a TMS"
+  },
+  "eLIOdAfBvs": {
+    "defaultMessage": "a task that leaves out some people cannot be a template step.",
+    "description": "Reason a chain cannot be a job template"
   },
   "eLMTQabN3g": {
     "defaultMessage": "This project has no files yet.",
@@ -40542,6 +41018,10 @@
   "eR+n3IPBGs": {
     "defaultMessage": "Loading items",
     "description": "Shown while mapped Mailchimp items load"
+  },
+  "eRajrGkYYr": {
+    "defaultMessage": "Not yet. The desktop app is Mac only for now. You can still localise text, websites and apps in the Hyperlocalise web app from any browser.",
+    "description": "Iris page FAQ answer about Windows and Linux support"
   },
   "eS0AxLvf9R": {
     "defaultMessage": "Is Hyperlocalise more expensive than {competitor}?",
@@ -40867,6 +41347,10 @@
     "defaultMessage": "Create your first localization project",
     "description": "Title of the empty state when there are no Hyperlocalise projects"
   },
+  "eqMmiKPzSL": {
+    "defaultMessage": "Checking the template…",
+    "description": "Job template preview text while the dry run runs"
+  },
   "eqPSkXPnrW": {
     "defaultMessage": "Saving…",
     "description": "Button label while the Braze connection is being saved"
@@ -40914,6 +41398,10 @@
   "esU+kN70MQ": {
     "defaultMessage": "Install the CLI and localise a JSON file in a few commands.",
     "description": "Marketing homepage guideCliBody"
+  },
+  "etDPkDQoyp": {
+    "defaultMessage": "MTPE (post-edit, proofread)",
+    "description": "Default name of a job template made from the MTPE starting point"
   },
   "etGrrE3iiC": {
     "defaultMessage": "The Contentful connection no longer sends {types}.",
@@ -41547,6 +42035,10 @@
     "defaultMessage": "Verify {domain}",
     "description": "Verification heading"
   },
+  "fVOrXRa6FD": {
+    "defaultMessage": "Hyperlocalise for Mac | AI Localisation for Images, Video and Audio",
+    "description": "Page title for the Iris product page"
+  },
   "fVhXAnrH/m": {
     "defaultMessage": "Gemini 4 Carbon",
     "description": "Label for the Google Gemini 4 Carbon automation model"
@@ -41655,6 +42147,10 @@
     "defaultMessage": "Unknown",
     "description": "Fallback citation trigger label when no source URL is available"
   },
+  "fc+Pz7znHF": {
+    "defaultMessage": "Proofread",
+    "description": "Name of a proofread step of a job template in the create-job dialog"
+  },
   "fcLi/NB58Y": {
     "defaultMessage": "Translated {translated}% · Approved {approved}%",
     "description": "Accessible label for translated and approved percentages on a push dialog row"
@@ -41718,6 +42214,10 @@
   "fg0sEDMydK": {
     "defaultMessage": "Content domain presets for medical, legal and financial work raise score thresholds and require human review. You can also link your own policy documents and check drafts against them before publish.",
     "description": "Phrase alternative page: FAQ answer"
+  },
+  "fg2IzuINBx": {
+    "defaultMessage": "Market research, the Mac app and regulated presets in one place.",
+    "description": "Transifex alternative page: after list item 4"
   },
   "fg7iDe+nGK": {
     "defaultMessage": "When a rule has several people",
@@ -42067,6 +42567,10 @@
     "defaultMessage": "Visual, deterministic workflows—fixed steps and approvals instead of one-off agent chat.",
     "description": "Pricing matrix detail for Automation Workflow overview row"
   },
+  "g0sQ+A4Zq7": {
+    "defaultMessage": "The desktop app is coming to more platforms",
+    "description": "Compare page title of a Hyperlocalise good-to-know note on machine translation pages"
+  },
   "g1CfTAzEW8": {
     "defaultMessage": "Turn into",
     "description": "Document editor: block menu group for changing block type"
@@ -42142,6 +42646,10 @@
   "g4pR2Tnesp": {
     "defaultMessage": "Stop guessing what each market wants.",
     "description": "Bottom CTA headline for the Hyperlab product page"
+  },
+  "g57T8fxX19": {
+    "defaultMessage": "Steps",
+    "description": "Accessible label of a job template's ordered step summary"
   },
   "g5Lt85UaO9": {
     "defaultMessage": "Push to HubSpot",
@@ -42339,10 +42847,6 @@
     "defaultMessage": "Linked to Figma brand {brandId}",
     "description": "Shows the Figma brand bound to a connection"
   },
-  "gGk72zH7oe": {
-    "defaultMessage": "Give a script a voice in Iris. Choose a voice, hear a preview, and place the line straight on the timeline.",
-    "description": "Story for Iris voice (text-to-speech) models on the pricing page"
-  },
   "gGwf7w6rV9": {
     "defaultMessage": "PR opened on GitHub",
     "description": "GitHub workflow step label"
@@ -42430,10 +42934,6 @@
   "gNGTIO7J5R": {
     "defaultMessage": "Connect GitLab in Integrations first.",
     "description": "Error shown when a GitLab project sync is saved while the workspace has no GitLab connection"
-  },
-  "gNQMgRK+w9": {
-    "defaultMessage": "Clean up a picture before it ships. Remove a background or sharpen a small image in one step on the Iris canvas.",
-    "description": "Story for Iris image tools (background removal, upscaling) on the pricing page"
   },
   "gNwdZXjHEr": {
     "defaultMessage": "Cancel",
@@ -42810,6 +43310,10 @@
   "glq4HgwVfm": {
     "defaultMessage": "Expand {status} column",
     "description": "Accessible label for the collapsed kanban column rail"
+  },
+  "gmVOmH4nYL": {
+    "defaultMessage": "This template is archived and cannot be applied. Restore it in Settings or choose another.",
+    "description": "Warning on the Apply job template step when its template is archived"
   },
   "gmbZIhCfIu": {
     "defaultMessage": "Delete entry",
@@ -43435,6 +43939,10 @@
     "defaultMessage": "Full editor with TM, glossary and visual context",
     "description": "Smartling alternative page: comparison row 1, Hyperlocalise cell"
   },
+  "hRMsNiocUM": {
+    "defaultMessage": "Hyperlocalise for Mac is here",
+    "description": "Homepage hero announcement pill that links to the Iris page, announcing the Iris Mac app launch"
+  },
   "hRNM7K3gMN": {
     "defaultMessage": "Used {count} sources",
     "description": "Collapsible trigger label showing how many sources were cited"
@@ -43482,6 +43990,10 @@
   "hTDYqJqQym": {
     "defaultMessage": "Loading templates",
     "description": "Shown while mapped Braze templates load"
+  },
+  "hTOp0Hommx": {
+    "defaultMessage": "Give a script a voice in Hyperlocalise for Mac. Choose a voice, hear a preview, and place the line straight on the timeline.",
+    "description": "Story for Iris voice (text-to-speech) models on the pricing page"
   },
   "hTbl8aKMIU": {
     "defaultMessage": "{operation} {assetType}",
@@ -43747,6 +44259,10 @@
     "defaultMessage": "Use Ahrefs keyword and ranking data to choose which pages to localise first, then translate and review them for each market in Hyperlocalise.",
     "description": "Ahrefs integration marketing page meta description"
   },
+  "hl8V7avPWy": {
+    "defaultMessage": "Pull speech out of a mixed track, or recast it in another voice, without leaving the timeline in Hyperlocalise for Mac.",
+    "description": "Story for Iris voice tools (voice isolation, voice changer) on the pricing page"
+  },
   "hlMPLbJOwo": {
     "defaultMessage": "Install the Hyperlocalise Studio plugin. Editors translate the open document or a selection of documents from the editor view or bulk tool, then apply the locale drafts.",
     "description": "Sanity integration FAQ answer about the Studio plugin"
@@ -43999,6 +44515,10 @@
     "defaultMessage": "{percent}%",
     "description": "Document editor: translation memory match score"
   },
+  "i1CA7Zh2jl": {
+    "defaultMessage": "A date, a period such as +3d, or a step's value: when each chain's last step is due. Earlier steps keep the template's due times.",
+    "description": "Hint under Due date on the Apply job template step"
+  },
   "i1PMbnhRAE": {
     "defaultMessage": "Language review",
     "description": "Status heading in the language review mock"
@@ -44215,10 +44735,6 @@
     "defaultMessage": "Enter URL",
     "description": "Prompt shown when adding a hyperlink via the slash menu"
   },
-  "iFJHP0YVD2": {
-    "defaultMessage": "Different reviewer: never give it to whoever has the task before",
-    "description": "Checkbox on the assign task step that keeps the owner of the earlier task from getting this one"
-  },
   "iFmiFrAfXR": {
     "defaultMessage": "No repos",
     "description": "Repository selector label when the account has no GitHub or GitLab repositories"
@@ -44346,6 +44862,10 @@
   "iNWvPHt1s5": {
     "defaultMessage": "Translation mistake",
     "description": "Unresolved issue submenu: translation mistake"
+  },
+  "iNZEU9F7an": {
+    "defaultMessage": "Which Macs are supported?",
+    "description": "Iris page FAQ question about supported Macs"
   },
   "iNgS6bAP0w": {
     "defaultMessage": "This project has no syncs or uploads yet.",
@@ -44586,10 +45106,6 @@
   "ibTu9Z1u2B": {
     "defaultMessage": "Active",
     "description": "Status toggle label when the automation is active"
-  },
-  "ibV/CKuQ9K": {
-    "defaultMessage": "Pull speech out of a mixed track, or recast it in another voice, without leaving the Iris timeline.",
-    "description": "Story for Iris voice tools (voice isolation, voice changer) on the pricing page"
   },
   "icuWnstCMG": {
     "defaultMessage": "Edit locales",
@@ -45043,6 +45559,10 @@
     "defaultMessage": "Add mapping",
     "description": "Add languagemap row"
   },
+  "j8v4KY/f+p": {
+    "defaultMessage": "Download the app, open the file from your Downloads folder, then drag Hyperlocalise into Applications. The app updates itself when a new version ships.",
+    "description": "Iris page FAQ answer about installing the Mac app"
+  },
   "j9LmfBHPxj": {
     "defaultMessage": "{date}, selected",
     "description": "What a screen reader hears for a chosen day in a calendar; date is the full date"
@@ -45074,6 +45594,10 @@
   "jAq8Tw1YKc": {
     "defaultMessage": "Design asset localization",
     "description": "Canva capability title"
+  },
+  "jBEsFPKN3p": {
+    "defaultMessage": "Start from",
+    "description": "Label of the starting-point choice when making a job template"
   },
   "jBT5g3zPS2": {
     "defaultMessage": "Link URL",
@@ -45315,6 +45839,10 @@
     "defaultMessage": "A few things\nyou might ask.",
     "description": "FAQ heading on the Guidelines product page"
   },
+  "jT40Rx6pvw": {
+    "defaultMessage": "Different reviewer",
+    "description": "Label of the select on the assign task step that keeps owners of earlier tasks in the chain from getting this one"
+  },
   "jTZSup9Rup": {
     "defaultMessage": "Search projects",
     "description": "Search placeholder for the project multi-select"
@@ -45326,10 +45854,6 @@
   "jUaILvHKPq": {
     "defaultMessage": "Run the change for Japan first. If it works, show it to every market. If it does not, nobody else ever saw it.",
     "description": "Body for the Hyperlab audience targeting section"
-  },
-  "jV2yEY1iOx": {
-    "defaultMessage": "Iris is available on Mac today, with more platforms on the way. Everything else runs in the browser.",
-    "description": "Compare page description of a Hyperlocalise good-to-know note on machine translation pages"
   },
   "jVKe+0rRwL": {
     "defaultMessage": "Could not load files",
@@ -45855,10 +46379,6 @@
     "defaultMessage": "Lokalise is known for an interface that non-specialists pick up quickly.",
     "description": "Compare page description of a Lokalise strength"
   },
-  "k3doPysMk7": {
-    "defaultMessage": "Iris audio and media tools",
-    "description": "AI feature: speech, music, transcripts, media analysis and other tools run in Iris, the desktop app"
-  },
   "k3eu1T7STw": {
     "defaultMessage": "Start a new audit",
     "description": "Button to start a fresh localisation audit after a domain block"
@@ -46003,10 +46523,6 @@
     "defaultMessage": "The app needs access to the repositories you select, plus pull requests so it can comment and open fix PRs. You choose which repos and default branches after install.",
     "description": "GitHub integration FAQ answer about app permissions"
   },
-  "kBVwXjVr0i": {
-    "defaultMessage": "Iris is the AI localisation engine for multilingual assets. Create and adapt images, video, voice and audio for every language and market, right from your Mac.",
-    "description": "Iris page introduction body explaining what the Iris desktop app does"
-  },
   "kBjfpWlIHs": {
     "defaultMessage": "Running",
     "description": "Tool status badge when the tool is running"
@@ -46054,10 +46570,6 @@
   "kDiXBdNQE9": {
     "defaultMessage": "Provider: {value}",
     "description": "Chip label for the active provider filter"
-  },
-  "kDjV6WPg42": {
-    "defaultMessage": "Score a clip or add sound effects from a short description, without leaving the Iris timeline.",
-    "description": "Story for Iris music and sound effect models on the pricing page"
   },
   "kETV5gBJ4s": {
     "defaultMessage": "Launch summary posted",
@@ -46191,6 +46703,10 @@
     "defaultMessage": "Fill with examples",
     "description": "Button on a workflow step's Test tab that writes example values into its empty fields"
   },
+  "kNHhSX01ha": {
+    "defaultMessage": "Proofread",
+    "description": "Name of a proofread step in a job template's step summary"
+  },
   "kNO9FnuZT5": {
     "defaultMessage": "Needs review",
     "description": "Needs-review status in the language review mock"
@@ -46286,6 +46802,10 @@
   "kSpMqJFNPn": {
     "defaultMessage": "Import Help Center articles into a native project, then push approved translations back as Intercom drafts.",
     "description": "Explanation of what a connected Intercom workspace can do"
+  },
+  "kTIhU/6QGT": {
+    "defaultMessage": "Someone else saved this template while you were editing. The latest version is loaded; make your changes again.",
+    "description": "Notice shown when saving a job template hit a newer saved version"
   },
   "kTkTSkxal4": {
     "defaultMessage": "This content domain uses at least {domainFloor}.",
@@ -46463,6 +46983,10 @@
     "defaultMessage": "1 Jul – 30 Sep",
     "description": "Reports mock UI date range label"
   },
+  "kds/IQamP4": {
+    "defaultMessage": "Off",
+    "description": "Different reviewer option: nobody is excluded"
+  },
   "ke25Z8UYMw": {
     "defaultMessage": "Members",
     "description": "Heading above the team members list"
@@ -46639,6 +47163,10 @@
     "defaultMessage": "Compare plans",
     "description": "Heading above the pricing comparison matrix"
   },
+  "krDUrSIY1c": {
+    "defaultMessage": "The launch video gets subtitles and a Spanish dub in Hyperlocalise for Mac, using the same glossary as the app.",
+    "description": "Lokalise alternative page: timeline event 3 body"
+  },
   "krFfWnDVQ0": {
     "defaultMessage": "Create a library of accepted words, then attach it to projects so CAT and hl check skip those tokens.",
     "description": "Empty state description for dictionaries"
@@ -46711,6 +47239,10 @@
     "defaultMessage": "Upload a CSV or TMX file. The import runs in the background and opens a report page with results and diagnostics.",
     "description": "Description for the translation memory file picker dialog"
   },
+  "kvoT7JETUr": {
+    "defaultMessage": "the tasks work on different files or languages.",
+    "description": "Reason a chain cannot be a job template"
+  },
   "kvuiTkSvGX": {
     "defaultMessage": "Unable to load automation settings.",
     "description": "Error message when automation settings query fails"
@@ -46770,10 +47302,6 @@
   "kzMTx+wIMg": {
     "defaultMessage": "Powered by DataForSEO Labs’ Google Domain Rank Overview API.",
     "description": "Market data attribution"
-  },
-  "kzRKNukaB3": {
-    "defaultMessage": "Iris images",
-    "description": "AI feature: images generated or edited in Iris, the desktop app"
   },
   "kzjEnGFmtM": {
     "defaultMessage": "{skipped, plural, one {Skipped # unmatched or empty row.} other {Skipped # unmatched or empty rows.}}",
@@ -47047,13 +47575,13 @@
     "defaultMessage": "Source path",
     "description": "Label for issue source path field"
   },
+  "lEzBBtwy5y": {
+    "defaultMessage": "Default job template saved.",
+    "description": "Toast shown after the project's default job template is saved"
+  },
   "lFIWfq6Qqr": {
     "defaultMessage": "Issue columns",
     "description": "Project settings nav item for issue sheet columns"
-  },
-  "lFc3c0zSAJ": {
-    "defaultMessage": "Included in Iris",
-    "description": "Phrase alternative page: comparison row 4, Hyperlocalise cell"
   },
   "lFh1uklTox": {
     "defaultMessage": "How the score works",
@@ -47082,6 +47610,10 @@
   "lHdvBQ5B1/": {
     "defaultMessage": "Coming soon",
     "description": "Badge when a template is not yet activatable"
+  },
+  "lIIUq1g7DO": {
+    "defaultMessage": "Post-edit",
+    "description": "Name of a post-edit step in a job template's step summary"
   },
   "lIM6KQzx0j": {
     "defaultMessage": "{sourceTerm} → {targetTerm} ({targetLocale})",
@@ -47130,6 +47662,10 @@
   "lL3u/hCPNt": {
     "defaultMessage": "No ranking pages in this market yet.",
     "description": "Empty overview pages"
+  },
+  "lLCAPaErIg": {
+    "defaultMessage": "Another job template already has this name.",
+    "description": "Error shown when a job template name is already used"
   },
   "lLZe+h/RmJ": {
     "defaultMessage": "Test What Works in One Market, Then Roll It Out | Hyperlocalise",
@@ -47202,6 +47738,10 @@
   "lPmc7tHCkL": {
     "defaultMessage": "{spaceId}/{environmentId}",
     "description": "Badge showing Contentful space and environment IDs"
+  },
+  "lQpLWJg1ir": {
+    "defaultMessage": "Not whoever has the task before",
+    "description": "Different reviewer option: the owner of the task this one comes after may not get it"
   },
   "lQxXTbs2H9": {
     "defaultMessage": "Create workspace",
@@ -48267,10 +48807,6 @@
     "defaultMessage": "AI at model rates",
     "description": "Chip on the Hyperlocalise pricing card"
   },
-  "mUAsBEj5Ug": {
-    "defaultMessage": "Builds for Apple Silicon and Intel Macs. Iris is Mac only for now, so Windows and Linux are not supported yet.",
-    "description": "Iris page detail body about which computers can run Iris"
-  },
   "mUSeeXuwsP": {
     "defaultMessage": "Failed to load dictionaries.",
     "description": "Error when the dictionaries list cannot be loaded"
@@ -48731,6 +49267,10 @@
     "defaultMessage": "Workflow",
     "description": "Type of automation whose steps are drawn on a canvas"
   },
+  "my8Mrq3y5R": {
+    "defaultMessage": "Enter a name.",
+    "description": "Error shown when a job template has no name"
+  },
   "myA+eLggC8": {
     "defaultMessage": "Save",
     "description": "Shortcut label for saving an automation or visual workflow"
@@ -48826,10 +49366,6 @@
   "n1M6Sk3Nqd": {
     "defaultMessage": "Screenshots and in-context editing. Developers can add code context with the CLI and coding agents.",
     "description": "Compare table Crowdin cell for asking about a string with code context"
-  },
-  "n2w2WP8XoU": {
-    "defaultMessage": "Translators can stay in Crowdin while you add guideline checks, market research and Iris. The CLI reads your existing crowdin.yml, so release scripts keep working.",
-    "description": "Crowdin alternative page: migration step 3 body"
   },
   "n3G74L1ESt": {
     "defaultMessage": "This audit looks stuck",
@@ -48963,6 +49499,10 @@
     "defaultMessage": "Do we have to replace Crowdin, Lokalise, or Phrase?",
     "description": "GitHub integration FAQ about TMS replacement"
   },
+  "nBqRCOt9gn": {
+    "defaultMessage": "Native in the Mac app",
+    "description": "Lokalise alternative page: comparison row 5, Hyperlocalise cell"
+  },
   "nBr337kZJ1": {
     "defaultMessage": "Locale",
     "description": "Project QA locale filter"
@@ -48978,6 +49518,10 @@
   "nC5v3/tTH5": {
     "defaultMessage": "The model you choose",
     "description": "Transifex alternative page: gain card title"
+  },
+  "nCVc1+288U": {
+    "defaultMessage": "Job cancelled, with {count, plural, one {# later task} other {# later tasks}}",
+    "description": "Toast after cancelling a job and the tasks that came after it"
   },
   "nCW7Lueszj": {
     "defaultMessage": "Delete",
@@ -49311,6 +49855,10 @@
     "defaultMessage": "Disconnect",
     "description": "Button that removes the Webflow connection."
   },
+  "nZG58Bes9E": {
+    "defaultMessage": "Revision {revision}",
+    "description": "A job template's revision number, which goes up on every save"
+  },
   "nZIGjKiA+J": {
     "defaultMessage": "Early design partner",
     "description": "Marketing homepage testimonial company label"
@@ -49434,6 +49982,10 @@
   "nhCef6BJRC": {
     "defaultMessage": "Name",
     "description": "Label for an audience name field"
+  },
+  "nhFCOWXiOF": {
+    "defaultMessage": "Job templates",
+    "description": "Settings nav item for saved chains of post-edit and proofread steps"
   },
   "nhJ7xjMr8G": {
     "defaultMessage": "Not listed.",
@@ -49715,6 +50267,10 @@
     "defaultMessage": "Repository",
     "description": "Label for the Bitbucket repository select"
   },
+  "o+k3qLxFPH": {
+    "defaultMessage": "Job template",
+    "description": "Label for the job template picker on the Apply job template workflow step"
+  },
   "o/5bDmAGTd": {
     "defaultMessage": "Used as the prefix for new issue IDs (e.g. HL-12). Must be unique among projects in this workspace. Existing issue IDs are kept.",
     "description": "Help text under the project issue identifier field"
@@ -49878,6 +50434,10 @@
   "oBEJkgj8Fc": {
     "defaultMessage": "Connect Resend",
     "description": "Resend setup step title"
+  },
+  "oBf7KkUlNL": {
+    "defaultMessage": "Human steps",
+    "description": "Heading of the create-job section that applies a job template"
   },
   "oC6DC5UXTd": {
     "defaultMessage": "Loops",
@@ -50711,6 +51271,10 @@
     "defaultMessage": "Agents apply brand terms",
     "description": "Lokalise workflow step label"
   },
+  "p+KKghdL+S": {
+    "defaultMessage": "Each chain: {steps}",
+    "description": "Job template preview: the steps of every chain, in order"
+  },
   "p+l9yp3+PH": {
     "defaultMessage": "created a dictionary",
     "description": "Action for a spellcheck dictionary creation activity"
@@ -51006,6 +51570,10 @@
   "pGj/L35EP+": {
     "defaultMessage": "Retry",
     "description": "Retry loading glossary history"
+  },
+  "pGpVtBIz4Q": {
+    "defaultMessage": "Show archived",
+    "description": "Switch that also lists archived job templates"
   },
   "pGsPfXixZ5": {
     "defaultMessage": "Budget remaining",
@@ -51303,6 +51871,10 @@
     "defaultMessage": "Run locale experiments and feature gates without leaving Hyperlocalise.",
     "description": "Statsig integration description on the integrations page"
   },
+  "pXEMEMAIRE": {
+    "defaultMessage": "a task does not come after the one before it.",
+    "description": "Reason a chain cannot be a job template"
+  },
   "pXVDdwBd+I": {
     "defaultMessage": "Breakdown",
     "description": "Title of the AI usage table"
@@ -51586,6 +52158,10 @@
   "pnu3HTxKQF": {
     "defaultMessage": "Name it, pick a type, and set when it should run.",
     "description": "Dialog description for creating an experiment"
+  },
+  "poEPaF64T7": {
+    "defaultMessage": "Defaults to the task type",
+    "description": "Placeholder of a job template step's title field"
   },
   "poLxV0+BEN": {
     "defaultMessage": "Search files…",
@@ -51891,6 +52467,10 @@
     "defaultMessage": "Add literal",
     "description": "Add concatenate literal segment button"
   },
+  "q5hRzvyMyo": {
+    "defaultMessage": "Use 120 characters or fewer.",
+    "description": "Error shown when a job template name or step title is too long"
+  },
   "q6THw9gW0+": {
     "defaultMessage": "{count, plural, one {# attempt} other {# attempts}}",
     "description": "Number of attempts made for one webhook delivery"
@@ -51982,6 +52562,10 @@
   "qAz1fyJVWy": {
     "defaultMessage": "Interchange report",
     "description": "App shell breadcrumb title for a glossary interchange report"
+  },
+  "qB8GoOAptj": {
+    "defaultMessage": "Job template",
+    "description": "Heading of the project settings section for the default job template"
   },
   "qBA6a2d2LM": {
     "defaultMessage": "Your domain",
@@ -52186,6 +52770,10 @@
   "qNbrHndGz/": {
     "defaultMessage": "The Search Console connection needs to be authorized again. Reconnect it here.",
     "description": "Empty state description when the Search Console pipe needs reauthorization"
+  },
+  "qNzr5c0Pcb": {
+    "defaultMessage": "not an earlier step's owner",
+    "description": "Part of a job template step summary: the step may not go to whoever did an earlier step"
   },
   "qOKUAtOaFb": {
     "defaultMessage": "Object field {index} default",
@@ -52607,6 +53195,10 @@
     "defaultMessage": "Polish (Poland)",
     "description": "Display name for BCP-47 locale pl-PL"
   },
+  "qtwhcXl1Un": {
+    "defaultMessage": "The desktop app starts on Mac",
+    "description": "Compare page title of a Hyperlocalise good-to-know note on TMS pages"
+  },
   "qu3fWiM0Mg": {
     "defaultMessage": "Double-click",
     "description": "Hint next to Open Editor saying double-clicking a file does the same"
@@ -52635,6 +53227,14 @@
     "defaultMessage": "Complete workflow",
     "description": "Card subtitle of a Stop step that completes the workflow"
   },
+  "qw/CXdUQ2R": {
+    "defaultMessage": "Native in the Mac app",
+    "description": "Crowdin alternative page: comparison cell for Hyperlocalise, creative"
+  },
+  "qw137ynhVa": {
+    "defaultMessage": "Say who does each step of the job template.",
+    "description": "Error when a job template step chosen at create time has no assignment yet"
+  },
   "qwBzCi54cg": {
     "defaultMessage": "{count, plural, =0 {Not used yet} one {# project} other {# projects}}",
     "description": "Workspace project usage count for a glossary"
@@ -52662,6 +53262,10 @@
   "qxBrl7Yxqo": {
     "defaultMessage": "Monday",
     "description": "Weekday option for scheduled automation"
+  },
+  "qxHYEHmYzN": {
+    "defaultMessage": "Job templates",
+    "description": "Title of the job templates settings page"
   },
   "qxJ2LI0TCd": {
     "defaultMessage": "Attach the glossary to the projects that should use it, and add terms as your product grows.",
@@ -53339,6 +53943,10 @@
     "defaultMessage": "Use the documents you already have",
     "description": "Title of the first point in the empty guidelines explainer"
   },
+  "rdq9L36ugS": {
+    "defaultMessage": "Clean up a picture before it ships. Remove a background or sharpen a small image in one step on the canvas in Hyperlocalise for Mac.",
+    "description": "Story for Iris image tools (background removal, upscaling) on the pricing page"
+  },
   "re5SgeGMLQ": {
     "defaultMessage": "Auditing {domain}",
     "description": "Heading while a localisation audit runs on a localisation audit result page"
@@ -53527,6 +54135,10 @@
     "defaultMessage": "Copy token",
     "description": "Copy Canva connection token button"
   },
+  "rrRnxPTIk8": {
+    "defaultMessage": "No job templates yet. Ask an admin or localization manager to add one.",
+    "description": "Empty state of the job templates page for members who can't make them"
+  },
   "rrcSt6OXke": {
     "defaultMessage": "Instructions cleared",
     "description": "Listed change of the assistant: the instructions were emptied"
@@ -53583,6 +54195,10 @@
     "defaultMessage": "Partially successful",
     "description": "Partially successful import status"
   },
+  "rvkMSkhhL7": {
+    "defaultMessage": "Job template",
+    "description": "Title of the read-only job template dialog for members who can't edit it"
+  },
   "rvznxHqIs8": {
     "defaultMessage": "Keyword",
     "description": "Keyword research column for the query"
@@ -53598,6 +54214,10 @@
   "rwIwJbZFBf": {
     "defaultMessage": "Use keyword and competitive research to choose markets before translation starts.",
     "description": "Semrush integration short description"
+  },
+  "rwrDndqBDM": {
+    "defaultMessage": "Iris, our AI localisation engine for multilingual assets, transcreates ad creative, images and video. It rewrites on-screen copy, adds subtitles and dubbing, and checks the layout in every language. Iris runs in Hyperlocalise for Mac, our desktop app.",
+    "description": "Homepage FAQ answer 6"
   },
   "rwrbMkzbhM": {
     "defaultMessage": "Reviewer",
@@ -53938,6 +54558,10 @@
   "sHVjRcdIVt": {
     "defaultMessage": "Extracting segments…",
     "description": "Hint on a selected file while source-file ingest is still extracting keys"
+  },
+  "sHr1VV4PEo": {
+    "defaultMessage": "Couldn't archive the job template.",
+    "description": "Error shown when archiving a job template fails"
   },
   "sHrPdefvvp": {
     "defaultMessage": "Search microphones...",
@@ -54503,6 +55127,10 @@
     "defaultMessage": "Stop guessing\nwhat each market wants.",
     "description": "Bottom CTA headline on the Hyperlab product page"
   },
+  "swRR2rLEpI": {
+    "defaultMessage": "Description",
+    "description": "Label of the job template description field"
+  },
   "swtPSt+Psk": {
     "defaultMessage": "Crowdin's marketplace lists 700+ apps and integrations, from repositories and CMSs to model providers.",
     "description": "Compare page description of a Crowdin strength"
@@ -54594,6 +55222,10 @@
   "t17cy9yiaD": {
     "defaultMessage": "Projects show up in Hyperlocalise. Translators keep working in Crowdin while you look around.",
     "description": "Crowdin alternative page: timeline event 1 body"
+  },
+  "t1AOzmjUJB": {
+    "defaultMessage": "Couldn't check the template.",
+    "description": "Fallback error when the job template preview fails"
   },
   "t1ZP8XrgYe": {
     "defaultMessage": "Added skill: {skill}",
@@ -55091,6 +55723,10 @@
     "defaultMessage": "No description",
     "description": "Empty state when an issue has no description"
   },
+  "tX96RL3Bkt": {
+    "defaultMessage": "Saves this task and the post-edit and proofread tasks chained with it ({count, plural, one {# step} other {# steps}}) as a reusable job template.",
+    "description": "Hint under the Save as job template button"
+  },
   "tXZ8YklgV8": {
     "defaultMessage": "What you get",
     "description": "Heading for the integration capabilities section"
@@ -55231,10 +55867,6 @@
     "defaultMessage": "Import translation memory",
     "description": "Marketing homepage guideTmTitle"
   },
-  "tgqxU3MqpJ": {
-    "defaultMessage": "Which Macs can run Iris?",
-    "description": "Iris page FAQ question about supported Macs"
-  },
   "tgs0qbPMcK": {
     "defaultMessage": "Ask about any string, with code context",
     "description": "Compare table row label under Language"
@@ -55342,6 +55974,10 @@
   "tpBd2pIxtu": {
     "defaultMessage": "#support-content",
     "description": "help-center-localisation use case page: guide › steps › #3 › visual › title"
+  },
+  "tpga2V9TmF": {
+    "defaultMessage": "Archived or deleted job template",
+    "description": "Option shown in the default job template select when the saved job template is no longer active"
   },
   "tqBVZwkSoj": {
     "defaultMessage": "Approved translation",
@@ -55839,6 +56475,10 @@
     "defaultMessage": "Keyword research, rank tracking, Search Console and AI visibility per market, feeding terms back into your glossary.",
     "description": "Transifex alternative page: gain card body"
   },
+  "uJ5nweKixU": {
+    "defaultMessage": "Applying the template also starts an AI translation job for each file, and the first step waits for it.",
+    "description": "Hint under the Start with AI translation switch"
+  },
   "uJVPf2x2Ze": {
     "defaultMessage": "Translate Sanity documents from Studio or in bulk with review in Hyperlocalise, then write locale drafts back to your dataset.",
     "description": "Sanity integration marketing page meta description"
@@ -56215,6 +56855,10 @@
     "defaultMessage": "One market first",
     "description": "Hyperlab mock UI audiences use case title"
   },
+  "uiq4gMJujT": {
+    "defaultMessage": "Choose when applying",
+    "description": "Job template step assignment option: whoever applies the template says who does the step"
+  },
   "uirqgKf7xz": {
     "defaultMessage": "© {year} Hyperlocalise",
     "description": "Copyright line in the visual editor status bar"
@@ -56246,6 +56890,10 @@
   "ukB7cDBTou": {
     "defaultMessage": "Translated and checked",
     "description": "github-release-localisation use case page: hero › visual › primary › rows › #4 › label"
+  },
+  "ukRsSm4hsW": {
+    "defaultMessage": "Couldn't load job templates.",
+    "description": "Error shown when the create-job dialog can't load job templates"
   },
   "ukoQ3XzJ1o": {
     "defaultMessage": "Japan checkout headline",
@@ -56623,10 +57271,6 @@
     "defaultMessage": "Every locale is live",
     "description": "help-center-localisation use case page: scenario › events › #4 › title"
   },
-  "v8/Eb3C3P6": {
-    "defaultMessage": "Iris is free to download and install. Generating images, video and audio uses AI credit, which paid plans include from $20 a month. The pricing page lists the rate for every model.",
-    "description": "Iris page FAQ answer about price"
-  },
   "v8HmqsxSuZ": {
     "defaultMessage": "Ranks",
     "description": "App shell breadcrumb title for domain rank tracking"
@@ -56731,10 +57375,6 @@
     "defaultMessage": "Run copy and layout experiments per market without a separate feature-flag stack.",
     "description": "Built-in experiments product description on the integrations page"
   },
-  "vFIbVLco1O": {
-    "defaultMessage": "Iris agent",
-    "description": "AI feature: a turn of the agent in Iris, the desktop app"
-  },
   "vFXL8WUX2+": {
     "defaultMessage": "Review and quality checks",
     "description": "Marketing homepage languageDetailReviewTitle"
@@ -56791,6 +57431,10 @@
     "defaultMessage": "Connect Ahrefs to feed keyword research and ranking context into Hyperlocalise SEO workflows.",
     "description": "Ahrefs integration marketing overview paragraph"
   },
+  "vJlOXa9rCH": {
+    "defaultMessage": "{count, plural, one {# file} other {# files}}",
+    "description": "Job template preview: number of files"
+  },
   "vJoU96aFiv": {
     "defaultMessage": "Localized meta written back",
     "description": "Contentful workflow step label"
@@ -56846,6 +57490,10 @@
   "vMMtDCVF4r": {
     "defaultMessage": "Create a flag for the headline, button, or checkout you want to try.",
     "description": "Empty state for the flags list"
+  },
+  "vMpeET/uty": {
+    "defaultMessage": "Close",
+    "description": "Button that closes the read-only job template dialog"
   },
   "vMsFeCmbax": {
     "defaultMessage": "TMS, Strings, Orchestrator, Studio and Data, each with its own limits.",
@@ -57059,6 +57707,10 @@
     "defaultMessage": "Less than",
     "description": "Less than operator"
   },
+  "va82JYjnna": {
+    "defaultMessage": "Due in (hours)",
+    "description": "Label of the field for how many hours after it opens a step's task is due"
+  },
   "vaMfx7eOmi": {
     "defaultMessage": "Previous suggestion",
     "description": "Document editor: moves to the previous AI suggestion"
@@ -57142,6 +57794,10 @@
   "ve3WtEiiGs": {
     "defaultMessage": "Last 3 months",
     "description": "Search Console last 3 months range"
+  },
+  "veR+ZoqQnG": {
+    "defaultMessage": "The Mac app and reports included, not sold separately.",
+    "description": "Phrase alternative page: after list item 3"
   },
   "veSeQbmJ++": {
     "defaultMessage": "Tell us the market. We will help you get there.",
@@ -57430,6 +58086,10 @@
   "vynGfdRurY": {
     "defaultMessage": "View automations",
     "description": "Button to open the automations page from the dashboard"
+  },
+  "vysqWaXnpz": {
+    "defaultMessage": "a task that picks people by rules cannot be a template step.",
+    "description": "Reason a chain cannot be a job template"
   },
   "vytBTgUTFc": {
     "defaultMessage": "Add",
@@ -57763,10 +58423,6 @@
     "defaultMessage": "Source file",
     "description": "Inbox issue detail source label in content ops mock"
   },
-  "wHdnjWrvAW": {
-    "defaultMessage": "Iris videos",
-    "description": "AI feature: videos generated in Iris, the desktop app"
-  },
   "wHz891eEpW": {
     "defaultMessage": "Benchmark competitor content strategies in target markets.",
     "description": "Semrush product description"
@@ -58091,6 +58747,10 @@
     "defaultMessage": "GitHub sync workflows",
     "description": "Menu item and tool title for GitHub sync workflows"
   },
+  "weyYsVp5rL": {
+    "defaultMessage": "Choose a job template",
+    "description": "Subtitle on an Apply job template card before a template is chosen"
+  },
   "wfI6r/Q+hm": {
     "defaultMessage": "Unable to list the GitLab repositories. Check the connection in Integrations.",
     "description": "Shown in the project Sync panel when the GitLab repositories can't be read"
@@ -58335,6 +58995,10 @@
     "defaultMessage": "Workflow activated",
     "description": "Toast when a visual workflow is activated"
   },
+  "wvDy49rzMO": {
+    "defaultMessage": "Couldn't load job templates.",
+    "description": "Error shown when the job templates for the default job template select fail to load"
+  },
   "wvPLbr1SMW": {
     "defaultMessage": "Add a rule with people, or add people under Everyone else.",
     "description": "Error when choose by rules names nobody"
@@ -58362,10 +59026,6 @@
   "wwKiGsumAM": {
     "defaultMessage": "Connect Google Drive, Notion, and SharePoint, or type guidelines in. Agents check drafts against the brand and compliance files your team already maintains.",
     "description": "Meta description for the Guidelines product page"
-  },
-  "wwVFm2ECvN": {
-    "defaultMessage": "The Iris app costs nothing to download and install.",
-    "description": "Iris page detail body saying the Iris app costs nothing to download"
   },
   "wwl2e+kYrU": {
     "defaultMessage": "Usage meter copy shown in billing and review dashboards.",
@@ -58438,6 +59098,10 @@
   "wzRJGWlWN6": {
     "defaultMessage": "Locales",
     "description": "Label for the number of locales a deep audit detected"
+  },
+  "x+GKDZZqpC": {
+    "defaultMessage": "Cancel",
+    "description": "Button that closes the save as job template form"
   },
   "x+XNghZCJp": {
     "defaultMessage": "The connected Search Console account does not have a verified property for {domain}. Add it in Search Console, or reconnect a different Google account here.",
@@ -58639,6 +59303,10 @@
     "defaultMessage": "Search event details",
     "description": "Glossary history search input placeholder"
   },
+  "x9JCwLaSkM": {
+    "defaultMessage": "Couldn't apply the job template.",
+    "description": "Fallback error when applying a job template from the create job dialog fails"
+  },
   "x9Q8Ink2Bq": {
     "defaultMessage": "Not listed.",
     "description": "Compare table DeepL cell for market experiments"
@@ -58690,6 +59358,10 @@
   "xCCfcveAax": {
     "defaultMessage": "Copy config",
     "description": "Button to copy the sample i18n.yml config"
+  },
+  "xCJImppDqV": {
+    "defaultMessage": "Choose a person",
+    "description": "Placeholder of a person select in a job template step"
   },
   "xCK+zfPmQl": {
     "defaultMessage": "No competitor set yet",
@@ -58903,9 +59575,17 @@
     "defaultMessage": "All checks",
     "description": "Project QA all checks filter"
   },
+  "xQEfQ+4fv0": {
+    "defaultMessage": "Native in the Mac app",
+    "description": "Transifex alternative page: comparison row 6, Hyperlocalise cell"
+  },
   "xRLV6ykUsD": {
     "defaultMessage": "Start a run",
     "description": "Label of the choice of how many runs a sync or upload of several files starts"
+  },
+  "xRUTqZ73Ma": {
+    "defaultMessage": "New template",
+    "description": "Button that opens the dialog to make a job template"
   },
   "xRY53GWVL8": {
     "defaultMessage": "Status",
@@ -59118,6 +59798,14 @@
   "xdQ4upYwW8": {
     "defaultMessage": "Loading…",
     "description": "Button label while more issue comments are loading"
+  },
+  "xdSt6zKt1h": {
+    "defaultMessage": "Hyperlocalise for Mac",
+    "description": "AI channel: Iris, the Hyperlocalise desktop app for creatives"
+  },
+  "xdVcglAaUk": {
+    "defaultMessage": "A job id, or a step's job id such as AI translate's. Every chain waits until that job is done. Ignored by a template that starts with AI translation.",
+    "description": "Hint under Comes after on the Apply job template step"
   },
   "xda+du+vNI": {
     "defaultMessage": "Alert posted to Slack",
@@ -59839,10 +60527,6 @@
     "defaultMessage": "Used by {count, plural, one {# project sync} other {# project syncs}}.",
     "description": "How many project syncs run with a GitLab connection"
   },
-  "yJtUqiy1Lo": {
-    "defaultMessage": "Iris, the AI localisation engine",
-    "description": "Open Graph heading for the Iris product page"
-  },
   "yKFLGCc18p": {
     "defaultMessage": "Style guide",
     "description": "Title for the content editor style guide sheet"
@@ -60283,6 +60967,10 @@
     "defaultMessage": "Choose a source file from the project files list to open it in the Content Editor.",
     "description": "Empty state when the Content Editor page is opened without a source file"
   },
+  "yq6MdCpYKN": {
+    "defaultMessage": "No job templates yet. Start from MTPE or TEP and adjust the steps.",
+    "description": "Empty state of the job templates page for members who can make them"
+  },
   "yqmhYScgFk": {
     "defaultMessage": "Reviewer approves in thread",
     "description": "Slack workflow step label"
@@ -60411,6 +61099,10 @@
     "defaultMessage": "Deep audits could not be loaded.",
     "description": "Error shown when deep audit runs fail to load"
   },
+  "z2FrFM7M04": {
+    "defaultMessage": "Person",
+    "description": "Option of a job template audience row: the row names a person"
+  },
   "z2YAHDPnDu": {
     "defaultMessage": "{hours} h {minutes} m",
     "description": "A length of time in hours and minutes"
@@ -60418,6 +61110,10 @@
   "z2bAu9ByVm": {
     "defaultMessage": "Verification method",
     "description": "Verification method label"
+  },
+  "z36Ay2D88p": {
+    "defaultMessage": "Move step {index} up",
+    "description": "Accessible label of the button that moves a job template step up"
   },
   "z3GhOmYfP8": {
     "defaultMessage": "Cancel",
@@ -60887,6 +61583,10 @@
     "defaultMessage": "No target locale is available for this file.",
     "description": "Toast or hint when a file has no usable target locale for CAT"
   },
+  "zVf1mqxs0v": {
+    "defaultMessage": "Hyperlocalise for Mac runs on Iris, our AI localisation engine for multilingual assets. Create and adapt images, video, voice and audio for every language and market, right from your Mac.",
+    "description": "Iris page introduction body explaining what the Iris desktop app does"
+  },
   "zVfLTcACWy": {
     "defaultMessage": "On schedule, research keywords, draft content, localise, review, then notify Slack and publish to CMS.",
     "description": "Workflow description for multilingual blog template in content ops mock"
@@ -60898,6 +61598,10 @@
   "zWF8Xri9PZ": {
     "defaultMessage": "Before break (regex)",
     "description": "Label for beforebreak pattern"
+  },
+  "zWIp27Oktm": {
+    "defaultMessage": "MTPE",
+    "description": "Job template starting point: AI translation, then post-edit, then proofread"
   },
   "zX3UWO/7lH": {
     "defaultMessage": "This QA scan failed, so QA results may be out of date until a scan completes.",
@@ -60958,6 +61662,10 @@
   "zb6LNN3XG2": {
     "defaultMessage": "QA",
     "description": "Sidebar navigation item for workspace translation QA reports"
+  },
+  "zbhZYkdwy8": {
+    "defaultMessage": "Who does it",
+    "description": "Label of the select for how a job template step's task is given out"
   },
   "zcgjVQSW6C": {
     "defaultMessage": "Someone",
