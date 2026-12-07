@@ -23,7 +23,7 @@ jobs:
   publish:
     name: Publish sanity-plugin-hyperlocalise
     # npm provenance and trusted publishing only work on GitHub-hosted runners.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: apps/sanity-studio-plugin
