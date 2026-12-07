@@ -69,8 +69,11 @@ type JobTemplateStep = {
     assignment: TaskAssignmentPolicy;
     /** Due this many hours after the task is created. Empty means no due date. */
     dueInHours?: number;
-    /** Never give this task to whoever owns the step before it (exclude_after_job_owner). */
-    differentReviewer?: boolean;
+    /**
+     * Who may not own this task: nobody excluded, the owner of the step right before it, or
+     * everyone who owned an earlier step in the chain (the default for template steps).
+     */
+    differentReviewer?: "none" | "previous" | "all_earlier";
     /** With claim: tell the managers if nobody claimed the task this long after it opened. */
     claimWithinHours?: number;
 };
@@ -136,7 +139,7 @@ Rules:
 - **Idempotency** works like `POST /v1/jobs`: same key and same body returns the same chains, and the same key with a different body gets 409.
 - **Limits:** at most 10 steps, and files × languages × (steps + head) ≤ 500 jobs per apply. Larger requests get `apply_too_large`.
 - **Recorded on each job** in `input_payload.metadata`: `jobTemplateId`, `jobTemplateRevision`, `jobTemplateStepId` and `jobChainId` (one uuid per chain). Reports and the job list can group by these. No new columns on `jobs`.
-- **Cancelling.** `after` opens the next task when the job before it is cancelled, as it does today. Apply doesn't change that. To stop a whole chain, cancel all its jobs: bulk cancel gets a "Cancel the rest of this chain" option that matches on `jobChainId`.
+- **Cancelling.** See [Skipping a step or cancelling the rest](#skipping-a-step-or-cancelling-the-rest). `after` keeps one meaning: the next task opens when the job before it is done or cancelled.
 
 The plain `POST /api/v1/jobs` with `step` and `after` stays as it is. It is the low-level form and the way to build a chain by hand without a template.
 
@@ -183,6 +186,32 @@ The shipped workflow templates **MTPE** and **TEP** change to use **Apply job te
 
 The dialog gets **Human steps**: *None* (AI only, as today), a job template, or *Custom*, which edits the steps inline and offers **Save as template**. Below that is a preview of the chains ("2 files × 3 languages → 6 chains, 18 jobs"), with each step's assignees resolved per language when `rules` are used. Submitting calls apply.
 
+### Different reviewer: every earlier step
+
+A proofreader should be independent of everyone who worked on the text before, not only the editor (ISO 17100 asks for revision by a second person). `jobs.exclude_after_job_owner` (boolean) becomes `jobs.exclude_earlier_owners`, an enum:
+
+| Value | Who may not own the task |
+|---|---|
+| `none` | Nobody beyond `excluded_user_ids` |
+| `previous` | The owner of the job named by `after_job_id` (the old `true`) |
+| `all_earlier` | The owner of every job reached by following `after_job_id` back, at most 10 jobs. Jobs with no person as owner (AI jobs) are skipped. |
+
+The migration maps `true` to `previous` and `false` to `none`.
+
+**Checked when it matters, not when the task is made.** Earlier owners are often unknown when a chain is created: a claim task gets its owner days later. The set is worked out each time someone could become the owner: on claim, on auto-assign when the task opens, on a vendor manager's hand-out, and on a direct reassign. The same SQL is used for the list of tasks a person may claim. Both the web app and go-svc have a copy, kept in step like the other task-access rules.
+
+If nobody in the audience is left once these people are taken out, the task stays unclaimed and the existing "nobody claimed it" notice fires. It is never given to an excluded person.
+
+On **Assign task**, **Different reviewer** becomes a select (*Off*, *Not the previous step's owner*, *Nobody from earlier steps*). Saved `differentReviewer: true` reads as `previous`. The public API takes `fileInput.differentReviewer` with the same three values.
+
+### Skipping a step or cancelling the rest
+
+Someone cancelling a chained task means one of two things: skip this step (no post-edit needed, go straight to proofread), or stop the whole piece of work (wrong file, the client pulled it). Only the person cancelling knows which, so it is a choice at cancel time, not a template setting.
+
+- **In the app**, a task that other tasks come after offers **Skip this step**, which cancels it so the next task opens (today's behaviour), and **Cancel this and later steps**.
+- **In the API**, cancel takes `cascade: true`. It cancels the job and every unfinished job that comes after it, following `after_job_id` forward. The default is `false`, so existing clients behave as before.
+- Bulk cancel takes the same flag. A cascade cancels later jobs in the same transaction, and they are cancelled before the next-task opening logic runs, so nothing opens.
+
 ## Migration guide for Phrase TMS customers
 
 Goes in `docs/platform/translation/job-templates.mdx`, with a table:
@@ -211,9 +240,6 @@ Goes in `docs/platform/translation/job-templates.mdx`, with a table:
 1. `TaskAssignmentPolicy` refactor of `action.create_task`, with no change in behaviour. Saved definitions are migrated by `definition-migration.ts`.
 2. `job_templates` table, expansion, golden fixtures, multi-job transaction, apply endpoint (Hono and public-api), settings page. Behind flag `job-templates`.
 3. **Apply job template** node, Expand / Save as template, seeded templates, workflow templates switched over.
-4. Project template default, create-job dialog, Phrase migration guide, bulk cancel of a chain.
+4. Project template default, create-job dialog, Phrase migration guide.
 
-## Open questions
-
-- Should `differentReviewer` reach back further than the step right before (for example, a proofreader who is neither the editor nor the translator)? The audience design only stores `exclude_after_job_owner`. Going further means resolving the owners of earlier steps when the task opens, not when it's created.
-- Should a chain stop when one of its tasks is cancelled, instead of opening the next one? That would be a per-template flag (`onCancel: "open_next" | "cancel_rest"`) and would change how `after` works for those jobs.
+Different reviewer on earlier steps and cancel with `cascade` don't depend on templates and ship first.
