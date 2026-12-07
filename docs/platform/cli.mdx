@@ -61,10 +61,10 @@ For the Platform workflow on this page, `sync push` and `sync pull` use the top-
 `storage.adapter` for [TMS entry sync](/cli/storage/overview). If both blocks are
 present, Platform takes precedence.
 
-Set the env var named in `api_key_env` (default `HYPERLOCALISE_API_KEY`) in your shell or CI secrets. The CLI sends it as the `x-api-key` header to `api_base_url`.
+Set the env var named in `api_key_env` (default `HYPERLOCALISE_API_KEY`) in your shell or CI secrets. The CLI sends it as the `x-api-key` header.
 
 <Note>
-The sample config in Platform uses `https://hyperlocalise.com/api`. Requests then hit `/v1/...` on that host, for example `POST https://hyperlocalise.com/api/v1/files`.
+`sync push` uploads to the public API, `POST https://public-api.hyperlocalise.com/v1/files`. Uploads to a project connected to another TMS go to `api_base_url` instead. `sync pull` downloads from `api_base_url` (`https://hyperlocalise.com/api` in the sample config), for example `GET https://hyperlocalise.com/api/v1/projects/{projectId}/translations/download`. Set `public_api_base_url` to upload somewhere else.
 </Note>
 
 ## Push sources
