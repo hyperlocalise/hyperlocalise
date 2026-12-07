@@ -6,6 +6,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/evalsvc",
     visibility = ["//visibility:public"],
     deps = [
+        "//apps/cli/internal/i18n/aiqa",
         "//apps/cli/internal/i18n/evalset",
         "//apps/cli/internal/i18n/evalsvc/scoring",
         "//internal/i18n/translator",

@@ -79,8 +79,10 @@ report aggregates
 - `--model`: model override (repeatable)
 - `--prompt-file`: prompt file override
 - `--prompt`: inline prompt override (mutually exclusive with `--prompt-file`)
-- `--eval-provider`: provider for LLM evaluation. Defaults to `openai` when judge eval is requested.
-- `--eval-model`: model for LLM evaluation. Defaults to `gpt-5.2` when judge eval is requested.
+- `--eval-provider`: provider for LLM evaluation. Defaults to `openai` when judge eval is requested. With `--eval-judge decision`: `auto` (default), `gemini` or `gateway`.
+- `--eval-model`: model for LLM evaluation. Defaults to `gpt-5.2` when judge eval is requested. With `--eval-judge decision`: a decision model, default `google/gemini-decision-1`.
+- `--eval-judge`: judge mode, `llm` (default) or `decision`. Overrides the eval set's `judge.mode`. See [Decision judge](#decision-judge).
+- `--eval-rationale`: with `--eval-judge decision`, add a per-dimension rationale to each judge result. Off by default.
 - `--eval-prompt-file`: evaluation prompt file override
 - `--eval-prompt`: inline evaluation prompt override (mutually exclusive with `--eval-prompt-file`)
 - `--assertion`: judge assertion to run (repeatable). Supported values: `llm-rubric`, `factuality`, `g-eval`, `model-graded-closedqa`, `answer-relevance`, `context-faithfulness`, `context-recall`
@@ -106,6 +108,57 @@ If you pass any of `--eval-provider`, `--eval-model`, `--eval-prompt`, or `--ass
 If you pass no `--assertion`, the default judge assertion is `llm-rubric`.
 
 Unknown assertion names fail fast.
+
+### Decision judge
+
+The LLM judge makes one language-model call per case and assertion, which is slow and
+expensive on a large eval set. The decision judge scores the same weighted localisation
+rubric as the `llm-rubric` assertion with one decision-model call per case. It sends
+five score questions and generates no text.
+
+| Dimension | Weight |
+| --- | --- |
+| accuracy | 0.35 |
+| terminology | 0.20 |
+| fluency | 0.20 |
+| locale fit | 0.15 |
+| formatting | 0.10 |
+
+Each dimension is rated 1–5. The score is the weighted sum of rating / 5, as in the LLM
+judge's rubric, so the two scores are on the same scale. A dimension the model refuses
+drops out, and the others are re-weighted.
+
+```bash
+GEMINI_API_KEY=... hyperlocalise eval run --eval-set ./evalsets/checkout.yaml \
+  --eval-judge decision --output ./artifacts/eval-decision.json
+```
+
+Or set it in the eval set:
+
+```yaml
+judge: decision
+```
+
+```yaml
+judge:
+  mode: decision
+  provider: gateway        # auto, gemini or gateway
+  model: typesafe-ai/jev   # default google/gemini-decision-1
+  rationale: true
+```
+
+- The result is stored as `judge:decision`. It satisfies `llm-rubric` assertions and their
+  thresholds. Other judge assertions, such as `factuality`, need the LLM judge, and
+  report an error in decision mode.
+- `details.rubric` holds each dimension's rating. With `--eval-rationale`, `rationale`
+  lists the dimensions weakest first, for example
+  `Decision rubric: terminology 3.0/5, localeFit 4.0/5, ...`. Decision models write no prose.
+- `llmEvaluation` reports `mode: decision`, `decisionInputTokens`, `estimatedCostUsd` and
+  the judge wall time (`totalJudgeLatencyMs`, `averageJudgeLatencyMs`).
+- `eval compare` will not compare a decision report with an LLM-judge report. Use
+  [`eval correlate`](#eval-correlate) to compare the two judges.
+
+Credentials are the same as for [`check --ai`](/cli/configuration/provider-credentials#decision-models).
 
 ### How scoring works
 
@@ -434,6 +487,38 @@ hyperlocalise eval compare \
   --min-score 0.82 \
   --max-regression 0.02
 ```
+
+## eval correlate
+
+Compare two judges on the same runs, for example the decision judge against the LLM
+judge, and each against human labels.
+
+```bash
+hyperlocalise eval run --eval-set eval_dataset/article_001.yaml --output llm.json
+hyperlocalise eval run --eval-set eval_dataset/article_001.yaml --eval-judge decision --output decision.json
+hyperlocalise eval correlate --reference llm.json --candidate decision.json --labels human.yaml
+```
+
+Runs are matched by case, locale and experiment on each run's `judgeAggregateScore`. The
+two `eval run` calls translate again, so translations can differ between them. For a
+strict comparison, use deterministic experiment models or compare on a fixed set of
+translations.
+
+### Flags
+
+- `--reference`: reference report, for example the LLM judge (required)
+- `--candidate`: candidate report, for example the decision judge (required)
+- `--labels`: optional human labels: a YAML or JSON list of `caseId`, `locale`, `experimentId` and a 0–1 `score`
+- `--output`: optional JSON path for the result
+
+```yaml
+- {caseId: raheem-sterling-melissa-clarke, locale: vi-VN, experimentId: openai-gpt-5-mini, score: 0.8}
+```
+
+The command prints each judge's calls, failures, total and average judge time, input
+tokens and estimated cost. It then prints Pearson and Spearman correlation and the mean
+absolute difference for candidate vs reference, and, with labels, for each judge vs human.
+The LLM judge's token cost is not measured. Read it from your provider's usage page.
 
 ## See also
 

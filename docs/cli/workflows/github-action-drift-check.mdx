@@ -145,6 +145,28 @@ If source IDs include [`extract --prefix-id`](/cli/commands/extract) filename
 prefixes but your targets use [`pack --prefix-id`](/cli/commands/pack), add
 `prefix-id: true` to the action inputs.
 
+## Add AI checks
+
+Set `ai-check: true` to also run [`check --ai`](/cli/commands/check#ai-checks): a
+decision model flags mistranslations, omissions, wrong terms, untranslated text, tone
+mismatches and low quality on each key. Pair it with `github-diff: true` so only the keys
+a pull request changes are sent.
+
+```yaml
+            - uses: hyperlocalise/hyperlocalise@v1
+              env:
+                  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+              with:
+                  check: check
+                  config-path: i18n.yml
+                  github-diff: true
+                  ai-check: true
+```
+
+Use `AI_GATEWAY_API_KEY` instead to go through Vercel AI Gateway. Thresholds and severity
+come from `qa.ai` in the config. AI findings are warnings by default, so set
+`severity-threshold: error` to report them without failing the job.
+
 ## Detect pending translation work
 
 Use drift mode to inspect the translation plan:
@@ -192,6 +214,9 @@ that every target message is valid.
 | `severity-threshold` | `warning` | Fail on `warning` and error findings, or only `error` findings |
 | `github-diff` | `false` | Validate changed keys in a PR; `check` mode only |
 | `prefix-id` | `false` | Compare prefixed source IDs with packed target IDs; `check` mode only |
+| `ai-check` | `false` | Also run decision-model AI checks (`check --ai`); `check` mode only |
+| `ai-provider` | empty | With `ai-check`: `auto`, `gemini` or `gateway`. Empty uses `qa.ai.provider` |
+| `ai-model` | empty | With `ai-check`: the decision model. Empty uses `qa.ai.model` |
 | `github-annotations` | `true` | Emit inline annotations when locations are available |
 | `upload-artifact` | `true` | Upload JSON reports and text summaries |
 | `summary-format` | `compact` | Use `compact` or `detailed` job summaries |

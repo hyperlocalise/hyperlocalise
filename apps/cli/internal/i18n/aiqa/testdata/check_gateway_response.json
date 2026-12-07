@@ -1,0 +1,24 @@
+{
+  "model": "google/gemini-decision-1",
+  "answers": {
+    "s1_mistranslation": {"type": "boolean", "probability": 0.04},
+    "s1_omission": {"type": "boolean", "probability": 0.02},
+    "s1_wrong_term": {"type": "boolean", "probability": 0.08},
+    "s1_untranslated": {"type": "boolean", "probability": 0.01},
+    "s1_tone_mismatch": {"type": "boolean", "probability": 0.12},
+    "s1_quality": {"type": "score", "score": 3.7, "probabilities": {"0": 0.0, "1": 0.0, "2": 0.05, "3": 0.2, "4": 0.75}},
+    "s2_mistranslation": {"type": "boolean", "probability": 0.91},
+    "s2_omission": {"type": "boolean", "probability": 0.81},
+    "s2_wrong_term": {"type": "boolean", "probability": 0.3},
+    "s2_untranslated": {"type": "boolean", "probability": 0.05},
+    "s2_tone_mismatch": {"type": "boolean", "probability": 0.2},
+    "s2_quality": {"type": "score", "score": 0.8, "probabilities": {"0": 0.4, "1": 0.4, "2": 0.2, "3": 0.0, "4": 0.0}},
+    "s3_mistranslation": {"type": "boolean", "probability": 0.1},
+    "s3_omission": {"type": "boolean", "probability": 0.05},
+    "s3_wrong_term": {"type": "boolean", "probability": 0.2},
+    "s3_untranslated": {"type": "boolean", "probability": 0.97},
+    "s3_tone_mismatch": {"type": "refusal"},
+    "s3_quality": {"type": "score", "score": 2.2, "probabilities": {"0": 0.0, "1": 0.1, "2": 0.6, "3": 0.3, "4": 0.0}}
+  },
+  "usage": {"inputTokens": 1840, "outputTokens": 0}
+}

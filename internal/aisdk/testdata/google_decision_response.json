@@ -1,0 +1,23 @@
+{
+  "answers": {
+    "has_text": {"type": "noul", "noul": 0.97, "confidence": 0.94},
+    "kind": {
+      "type": "choice",
+      "choice": "product",
+      "probabilities": {"marketing": 0.1, "product": 0.85, "other": 0.05},
+      "confidence": 0.85
+    },
+    "quality": {
+      "type": "score",
+      "score": 1.9,
+      "probabilities": {"0": 0.0, "1": 0.1, "2": 0.9},
+      "legend": {"0": "poor", "1": "fair", "2": "good"}
+    }
+  },
+  "usage": {
+    "total_input_tokens": 1312,
+    "total_output_tokens": 0,
+    "total_tokens": 1312,
+    "input_tokens_by_modality": [{"modality": "TEXT", "tokens": 54}, {"modality": "IMAGE", "tokens": 1258}]
+  }
+}

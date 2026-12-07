@@ -27,6 +27,7 @@ type Client struct {
 	httpClient *http.Client
 	maxRetries int
 	headers    map[string]string
+	backend    Backend
 }
 
 // Option configures a Client.

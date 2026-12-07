@@ -32,6 +32,8 @@ type evalRunOptions struct {
 	evalPromptFile string
 	evalPrompt     string
 	assertions     []string
+	judge          string
+	judgeRationale bool
 	outputPath     string
 	baselinePath   string
 	interactive    bool
@@ -52,6 +54,7 @@ func newEvalCmd() *cobra.Command {
 
 	cmd.AddCommand(newEvalRunCmd())
 	cmd.AddCommand(newEvalCompareCmd())
+	cmd.AddCommand(newEvalCorrelateCmd())
 
 	return cmd
 }
@@ -77,16 +80,18 @@ func newEvalRunCmd() *cobra.Command {
 			}
 
 			input := evalsvc.Input{
-				EvalSetPath:  o.evalSetPath,
-				Profiles:     o.profiles,
-				Providers:    o.providers,
-				Models:       o.models,
-				Prompts:      prompts,
-				EvalProvider: o.evalProvider,
-				EvalModel:    o.evalModel,
-				EvalPrompt:   evalPrompt,
-				Assertions:   o.assertions,
-				OutputPath:   o.outputPath,
+				EvalSetPath:    o.evalSetPath,
+				Profiles:       o.profiles,
+				Providers:      o.providers,
+				Models:         o.models,
+				Prompts:        prompts,
+				EvalProvider:   o.evalProvider,
+				EvalModel:      o.evalModel,
+				EvalPrompt:     evalPrompt,
+				Assertions:     o.assertions,
+				Judge:          o.judge,
+				JudgeRationale: o.judgeRationale,
+				OutputPath:     o.outputPath,
 			}
 			if err := input.Validate(); err != nil {
 				return err
@@ -127,8 +132,10 @@ func newEvalRunCmd() *cobra.Command {
 	cmd.Flags().StringArrayVar(&o.models, "model", nil, "model override (repeatable)")
 	cmd.Flags().StringVar(&o.promptFile, "prompt-file", "", "path to prompt file override")
 	cmd.Flags().StringVar(&o.prompt, "prompt", "", "inline prompt override")
-	cmd.Flags().StringVar(&o.evalProvider, "eval-provider", "", "provider for LLM evaluation (defaults to openai when judge eval is requested)")
-	cmd.Flags().StringVar(&o.evalModel, "eval-model", "", "model for LLM evaluation (defaults to gpt-5.2 when judge eval is requested)")
+	cmd.Flags().StringVar(&o.evalProvider, "eval-provider", "", "provider for evaluation: an LLM provider (defaults to openai), or with --eval-judge decision: auto (default), gemini or gateway")
+	cmd.Flags().StringVar(&o.evalModel, "eval-model", "", "model for evaluation (defaults to gpt-5.2, or google/gemini-decision-1 with --eval-judge decision)")
+	cmd.Flags().StringVar(&o.judge, "eval-judge", "", "judge mode: llm (default) or decision (weighted rubric on a decision model, one call per case; overrides the eval set's judge.mode)")
+	cmd.Flags().BoolVar(&o.judgeRationale, "eval-rationale", false, "with --eval-judge decision, add a per-dimension rationale to each judge result")
 	cmd.Flags().StringVar(&o.evalPromptFile, "eval-prompt-file", "", "path to evaluation prompt file override")
 	cmd.Flags().StringVar(&o.evalPrompt, "eval-prompt", "", "inline evaluation prompt override")
 	cmd.Flags().StringArrayVar(&o.assertions, "assertion", nil, "judge assertions (repeatable): llm-rubric, factuality, g-eval, model-graded-closedqa, answer-relevance, context-faithfulness, context-recall")
@@ -215,6 +222,9 @@ func newEvalCompareCmd() *cobra.Command {
 func selectCompareScore(report evalsvc.Report) (float64, string, error) {
 	if report.LLMEvaluation != nil && report.LLMEvaluation.Enabled {
 		if report.LLMEvaluation.AggregateScore != nil {
+			if report.LLMEvaluation.Mode == "decision" {
+				return *report.LLMEvaluation.AggregateScore, "decision", nil
+			}
 			return *report.LLMEvaluation.AggregateScore, "llm", nil
 		}
 		return 0, "", llmAggregateUnavailableError(*report.LLMEvaluation)
@@ -510,6 +520,17 @@ func logEvalRunComplete(w io.Writer, report evalsvc.Report) error {
 			assertions,
 		); err != nil {
 			return err
+		}
+		if report.LLMEvaluation.Mode == "decision" {
+			if _, err := fmt.Fprintf(
+				w,
+				"eval: decision judge input_tokens=%d estimated_cost_usd=%.6f judge_time_ms=%.0f\n",
+				report.LLMEvaluation.DecisionInputTokens,
+				report.LLMEvaluation.EstimatedCostUSD,
+				report.LLMEvaluation.TotalJudgeLatencyMS,
+			); err != nil {
+				return err
+			}
 		}
 	} else {
 		if _, err := fmt.Fprintln(w, "eval: judge disabled"); err != nil {
