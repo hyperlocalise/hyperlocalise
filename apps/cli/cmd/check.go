@@ -96,6 +96,10 @@ type checkOptions struct {
 	quiet             bool
 	dictionaryDir     string
 	qaPolicyFile      string
+	ai                bool
+	aiProvider        string
+	aiModel           string
+	aiChecks          []string
 }
 
 type checkFinding struct {
@@ -109,6 +113,11 @@ type checkFinding struct {
 	Message        string `json:"message,omitempty"`
 	AnnotationFile string `json:"annotationFile,omitempty"`
 	AnnotationLine int    `json:"annotationLine,omitempty"`
+	// Probability is set on AI findings: P(true) for a Yes/No check, or the
+	// model's confidence in the quality level.
+	Probability *float64 `json:"probability,omitempty"`
+	// Score is the 0-1 quality score on ai_quality findings.
+	Score *float64 `json:"score,omitempty"`
 }
 
 type checkSummary struct {
@@ -123,6 +132,8 @@ type checkReport struct {
 	Checks   []string       `json:"checks"`
 	Findings []checkFinding `json:"findings"`
 	Summary  checkSummary   `json:"summary"`
+	// AI reports the decision calls made by --ai.
+	AI *checkAISummary `json:"ai,omitempty"`
 
 	// sourceEntryKeysByPacked maps source file path -> packed key -> original source key.
 	// Populated when --prefix-id is active so --fix can look up entries in prefixed source files.
@@ -205,6 +216,7 @@ func newCheckLikeCmd(use, short string, fixDefault bool) *cobra.Command {
 				attribute.Bool("cli.check.no_fail", o.noFail),
 				attribute.Bool("cli.check.quiet", o.quiet),
 				attribute.String("cli.check.format", checkFormatTelemetryValue(formatLower)),
+				attribute.Bool("cli.check.ai", o.ai),
 			)
 			if o.fix {
 				span.SetAttributes(attribute.Int("cli.workers", o.workers))
@@ -320,6 +332,10 @@ func newCheckLikeCmd(use, short string, fixDefault bool) *cobra.Command {
 	cmd.Flags().BoolVar(&o.quiet, "quiet", false, "omit warning-severity findings from output and JSON report; exit 0 when only warnings exist (errors and --fix still use the full result)")
 	cmd.Flags().StringVar(&o.dictionaryDir, "dictionary-dir", "", "directory of per-locale spellcheck allow-lists ({locale}.txt); overrides spellcheck.dictionary_dir")
 	cmd.Flags().StringVar(&o.qaPolicyFile, "qa-policy", "", "versioned cloud QA policy snapshot (overrides qa.policy_file)")
+	cmd.Flags().BoolVar(&o.ai, "ai", false, "also run decision-model checks per key (mistranslation, omission, wrong_term, untranslated, tone_mismatch, quality); needs GEMINI_API_KEY or AI_GATEWAY_API_KEY")
+	cmd.Flags().StringVar(&o.aiProvider, "ai-provider", "", "with --ai, decision provider: auto (default), gemini or gateway (overrides qa.ai.provider)")
+	cmd.Flags().StringVar(&o.aiModel, "ai-model", "", "with --ai, decision model: google/gemini-decision-1 (default) or typesafe-ai/jev (overrides qa.ai.model)")
+	cmd.Flags().StringSliceVar(&o.aiChecks, "ai-check", nil, "with --ai, AI check(s) to run (overrides qa.ai.checks)")
 
 	return cmd
 }
@@ -344,6 +360,11 @@ func applyCheckSpanSummary(span trace.Span, s checkSummary) {
 	}
 	for _, typ := range allCheckTypes {
 		if n := s.ByCheck[typ]; n > 0 {
+			attrs = append(attrs, attribute.Int("check.type."+typ, n))
+		}
+	}
+	for typ, n := range s.ByCheck {
+		if strings.HasPrefix(typ, checkAIPrefix) && n > 0 {
 			attrs = append(attrs, attribute.Int("check.type."+typ, n))
 		}
 	}
@@ -399,6 +420,18 @@ func runCheck(ctx context.Context, o checkOptions) (checkReport, error) {
 		resolveSpan.End()
 		return checkReport{}, err
 	}
+	var aiRunner *checkAIRunner
+	if o.ai {
+		aiRunner, err = newCheckAIRunner(cfg, o)
+		if err != nil {
+			resolveSpan.SetStatus(codes.Error, "resolve_ai")
+			resolveSpan.End()
+			return checkReport{}, err
+		}
+	} else if strings.TrimSpace(o.aiProvider) != "" || strings.TrimSpace(o.aiModel) != "" || len(o.aiChecks) > 0 {
+		resolveSpan.End()
+		return checkReport{}, fmt.Errorf("--ai-provider, --ai-model and --ai-check require --ai")
+	}
 	resolveSpan.SetAttributes(
 		attribute.Int("check.locale_count", len(locales)),
 		attribute.Int("check.bucket_count", len(buckets)),
@@ -426,6 +459,7 @@ func runCheck(ctx context.Context, o checkOptions) (checkReport, error) {
 			return checkReport{}, fmt.Errorf("load QA policy: %w", err)
 		}
 		qaPolicy = &loaded
+		aiRunner.useQAPolicyGlossary(qaPolicy)
 		filtered := enabledChecks[:0]
 		for _, name := range enabledChecks {
 			switch name {
@@ -461,7 +495,7 @@ func runCheck(ctx context.Context, o checkOptions) (checkReport, error) {
 	}
 
 	_, collectSpan := tr.Start(ctx, "check.collect_findings")
-	collected, err := collectCheckFindings(ctx, index, enabledChecks, selection, o.prefixID, o.ignoreDuplicateID, prefixIndex, qaPolicy)
+	collected, err := collectCheckFindings(ctx, index, enabledChecks, selection, o.prefixID, o.ignoreDuplicateID, prefixIndex, qaPolicy, aiRunner)
 	if err != nil {
 		collectSpan.SetStatus(codes.Error, "collect_findings")
 		collectSpan.End()
@@ -481,10 +515,14 @@ func runCheck(ctx context.Context, o checkOptions) (checkReport, error) {
 		}
 		slices.Sort(enabledChecks)
 	}
+	if aiRunner != nil {
+		enabledChecks = append(enabledChecks, aiCheckFindingTypes(aiRunner.opts.Checks)...)
+	}
 	return checkReport{
 		Checks:                  enabledChecks,
 		Findings:                collected.Findings,
 		Summary:                 summarizeCheckFindings(collected.Findings),
+		AI:                      collected.AI,
 		sourceEntryKeysByPacked: collected.sourceEntryKeysByPacked,
 	}, nil
 }
@@ -1020,7 +1058,7 @@ type checkPairResult struct {
 	qaLocations []cloudQALocation
 }
 
-func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledChecks []string, selection checkSelection, prefixID, ignoreDuplicateID bool, prefixIndex packPrefixIndex, qaPolicy *qavalidate.Policy) (checkReport, error) {
+func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledChecks []string, selection checkSelection, prefixID, ignoreDuplicateID bool, prefixIndex packPrefixIndex, qaPolicy *qavalidate.Policy, aiRunner *checkAIRunner) (checkReport, error) {
 	parser := translationfileparser.NewDefaultStrategy()
 	files := newCheckFileCache()
 	resolver := &checkLocationResolver{files: files}
@@ -1088,7 +1126,7 @@ func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledC
 			if err := pairCtx.Err(); err != nil {
 				return err
 			}
-			result, err := collectCheckPairFindings(pairCtx, parser, files, resolver, pair.source.desc.bucketName, pair.source.desc.sourcePath, pair.target, pair.source.entries, checkSet, selection, qaPolicy != nil)
+			result, err := collectCheckPairFindings(pairCtx, parser, files, resolver, pair.source.desc.bucketName, pair.source.desc.sourcePath, pair.target, pair.source.entries, checkSet, selection, qaPolicy != nil || aiRunner != nil)
 			if err != nil {
 				return err
 			}
@@ -1128,8 +1166,19 @@ func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledC
 		}
 	}
 
+	var aiSummary *checkAISummary
+	if aiRunner != nil {
+		aiFindings, summary, err := aiRunner.run(ctx, resolver, index.sourceLocale, qaLocations)
+		if err != nil {
+			return checkReport{}, checkContextError(ctx, err)
+		}
+		findings = append(findings, aiFindings...)
+		aiSummary = &summary
+	}
+
 	return checkReport{
 		Findings:                findings,
+		AI:                      aiSummary,
 		sourceEntryKeysByPacked: sourceEntryKeysByPacked,
 	}, nil
 }
@@ -1142,7 +1191,9 @@ func checkContextError(ctx context.Context, err error) error {
 	return err
 }
 
-func collectCheckPairFindings(ctx context.Context, parser *translationfileparser.Strategy, files *checkFileCache, resolver *checkLocationResolver, bucketName, sourcePath string, target checkTargetDescriptor, sourceEntries map[string]string, checkSet map[string]struct{}, selection checkSelection, cloudQA bool) (checkPairResult, error) {
+// collectCheckPairFindings checks one source/target pair. With collectSegments it also returns
+// every selected key as a segment for the cloud QA policy and --ai.
+func collectCheckPairFindings(ctx context.Context, parser *translationfileparser.Strategy, files *checkFileCache, resolver *checkLocationResolver, bucketName, sourcePath string, target checkTargetDescriptor, sourceEntries map[string]string, checkSet map[string]struct{}, selection checkSelection, collectSegments bool) (checkPairResult, error) {
 	var result checkPairResult
 	targetEntries, targetExists, err := readCheckTargetEntries(parser, files, sourcePath, target.targetPath, target.locale)
 	if err != nil {
@@ -1165,7 +1216,7 @@ func collectCheckPairFindings(ctx context.Context, parser *translationfileparser
 				})
 			}
 		}
-		if cloudQA {
+		if collectSegments {
 			appendCloudQASegments(&result.qaSegments, &result.qaLocations, selection, bucketName, target.locale, sourcePath, target.targetPath, sourceEntries, nil, true)
 		}
 		return result, nil
@@ -1175,7 +1226,7 @@ func collectCheckPairFindings(ctx context.Context, parser *translationfileparser
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
-	if cloudQA {
+	if collectSegments {
 		appendCloudQASegments(&result.qaSegments, &result.qaLocations, selection, bucketName, target.locale, sourcePath, target.targetPath, sourceEntries, targetEntries, false)
 	}
 	if selection.shouldRunFileScopedChecks() && hasCheck(checkSet, checkMarkdownAST) && isMarkdownPath(target.targetPath) {
@@ -2093,6 +2144,9 @@ func stylishMetaSuffix(f checkFinding) string {
 	if f.TargetFile != "" && f.TargetFile != path {
 		parts = append(parts, "target="+f.TargetFile)
 	}
+	if f.Probability != nil {
+		parts = append(parts, fmt.Sprintf("p=%.2f", *f.Probability))
+	}
 	return strings.Join(parts, " ")
 }
 
@@ -2222,6 +2276,12 @@ func writeCheckText(w io.Writer, report checkReport) error {
 		}
 		if finding.Message != "" {
 			line += fmt.Sprintf(" message=%q", finding.Message)
+		}
+		if finding.Probability != nil {
+			line += fmt.Sprintf(" probability=%.3f", *finding.Probability)
+		}
+		if finding.Score != nil {
+			line += fmt.Sprintf(" score=%.3f", *finding.Score)
 		}
 		if finding.AnnotationFile != "" {
 			line += fmt.Sprintf(" annotation=%s:%d", finding.AnnotationFile, finding.AnnotationLine)

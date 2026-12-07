@@ -1726,3 +1726,72 @@ llm:
 		t.Fatal("schema missing cloud_path")
 	}
 }
+
+func TestLoadQAAICheckConfig(t *testing.T) {
+	path := writeConfigFileNamed(t, "i18n.yml", `
+locales:
+  source: en-US
+  targets:
+    - fr-FR
+buckets:
+  ui:
+    files:
+      - from: a.json
+        to: b.json
+llm:
+  profiles:
+    default:
+      provider: openai
+      model: x
+qa:
+  ai:
+    provider: gemini
+    model: google/gemini-decision-1
+    checks: [mistranslation, quality]
+    severity: error
+    thresholds:
+      mistranslation: 0.8
+      quality: 0.6
+`)
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	ai := cfg.QA.AI
+	if ai == nil || ai.Provider != "gemini" || ai.Severity != "error" || ai.Thresholds["quality"] != 0.6 || len(ai.Checks) != 2 {
+		t.Fatalf("qa.ai = %#v", ai)
+	}
+}
+
+func TestValidateRejectsInvalidQAAICheckConfig(t *testing.T) {
+	base := func(ai *AICheckConfig) I18NConfig {
+		return I18NConfig{
+			Locales: LocaleConfig{Source: "en-US", Targets: []string{"fr-FR"}},
+			Buckets: map[string]BucketConfig{
+				"ui": {Files: []BucketFileMapping{{From: "a.json", To: "b.json"}}},
+			},
+			LLM: LLMConfig{Profiles: map[string]LLMProfile{"default": {Provider: "openai", Model: "x"}}},
+			QA:  &QAConfig{AI: ai},
+		}
+	}
+	cases := map[string]*AICheckConfig{
+		"provider":          {Provider: "openai"},
+		"severity":          {Severity: "info"},
+		"check":             {Checks: []string{"grammar"}},
+		"threshold name":    {Thresholds: map[string]float64{"grammar": 0.5}},
+		"threshold range":   {Thresholds: map[string]float64{"omission": 1.5}},
+		"threshold not > 0": {Thresholds: map[string]float64{"omission": 0}},
+	}
+	for name, ai := range cases {
+		t.Run(name, func(t *testing.T) {
+			cfg := base(ai)
+			if err := cfg.Validate(); err == nil {
+				t.Fatal("expected Validate to fail")
+			}
+		})
+	}
+	cfg := base(&AICheckConfig{Provider: "auto", Thresholds: map[string]float64{"untranslated": 1}})
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("valid qa.ai: %v", err)
+	}
+}

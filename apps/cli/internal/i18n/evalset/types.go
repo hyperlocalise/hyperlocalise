@@ -3,6 +3,8 @@ package evalset
 import (
 	"fmt"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // Dataset defines a translation evaluation dataset.
@@ -24,12 +26,63 @@ type Experiment struct {
 	Prompt   string `yaml:"prompt,omitempty" json:"prompt,omitempty"`
 }
 
+// Judge modes.
+const (
+	// JudgeModeLLM asks a language model for a score per case and assertion (default).
+	JudgeModeLLM = "llm"
+	// JudgeModeDecision scores the weighted localisation rubric with one
+	// decision-model call per case. Provider is auto, gemini or gateway and
+	// Model a decision model such as google/gemini-decision-1.
+	JudgeModeDecision = "decision"
+)
+
 // Judge defines the dataset-level judge configuration for eval scoring.
+// It may also be written as a bare mode, for example `judge: decision`.
 type Judge struct {
+	Mode       string   `yaml:"mode,omitempty" json:"mode,omitempty"`
 	Provider   string   `yaml:"provider,omitempty" json:"provider,omitempty"`
 	Model      string   `yaml:"model,omitempty" json:"model,omitempty"`
 	Prompt     string   `yaml:"prompt,omitempty" json:"prompt,omitempty"`
 	Assertions []string `yaml:"assertions,omitempty" json:"assertions,omitempty"`
+	// Rationale adds a per-dimension rationale to decision judge results.
+	Rationale bool `yaml:"rationale,omitempty" json:"rationale,omitempty"`
+}
+
+var judgeFields = map[string]bool{
+	"mode": true, "provider": true, "model": true, "prompt": true, "assertions": true, "rationale": true,
+}
+
+// UnmarshalYAML accepts a mapping or a bare mode string. Unknown mapping keys
+// are rejected, as the dataset decoder does elsewhere.
+func (j *Judge) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.ScalarNode {
+		*j = Judge{Mode: strings.TrimSpace(node.Value)}
+		return nil
+	}
+	if node.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key := node.Content[i].Value
+			if !judgeFields[key] {
+				return fmt.Errorf("line %d: field %s not found in type evalset.Judge", node.Content[i].Line, key)
+			}
+		}
+	}
+	type plain Judge
+	var decoded plain
+	if err := node.Decode(&decoded); err != nil {
+		return err
+	}
+	*j = Judge(decoded)
+	return nil
+}
+
+// NormalizedMode returns the judge mode, defaulting to llm.
+func (j Judge) NormalizedMode() string {
+	mode := strings.ToLower(strings.TrimSpace(j.Mode))
+	if mode == "" {
+		return JudgeModeLLM
+	}
+	return mode
 }
 
 // Test groups one source string with one or more locale-specific variants.
@@ -186,6 +239,26 @@ func validateAssertions(path string, assertions []Assertion) error {
 }
 
 func validateJudge(judge Judge) error {
+	switch judge.NormalizedMode() {
+	case JudgeModeLLM:
+	case JudgeModeDecision:
+		switch strings.ToLower(strings.TrimSpace(judge.Provider)) {
+		case "", "auto", "gemini", "gateway":
+		default:
+			return fmt.Errorf("judge.provider: decision judge provider must be auto, gemini or gateway")
+		}
+		if strings.TrimSpace(judge.Prompt) != "" {
+			return fmt.Errorf("judge.prompt: the decision judge does not take a prompt")
+		}
+		for i, assertion := range judge.Assertions {
+			if kind, ok := judgeAssertionType(normalizeAssertionType(assertion)); !ok || kind != "llm-rubric" {
+				return fmt.Errorf("judge.assertions[%d]: the decision judge supports only llm-rubric", i)
+			}
+		}
+		return nil
+	default:
+		return fmt.Errorf("judge.mode: must be llm or decision")
+	}
 	if strings.TrimSpace(judge.Provider) == "" && strings.TrimSpace(judge.Model) == "" && strings.TrimSpace(judge.Prompt) == "" && len(judge.Assertions) == 0 {
 		return nil
 	}

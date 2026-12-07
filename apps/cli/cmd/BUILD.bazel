@@ -12,6 +12,7 @@ go_library(
     deps = [
         "//apps/cli/internal/cliotel",
         "//apps/cli/internal/envloader",
+        "//apps/cli/internal/i18n/aiqa",
         "//apps/cli/internal/i18n/evalsvc",
         "//apps/cli/internal/i18n/evalsvc/scoring",
         "//apps/cli/internal/i18n/localstore",
@@ -53,6 +54,7 @@ go_library(
         "@com_github_mattn_go_isatty//:go-isatty",
         "@com_github_spf13_cobra//:cobra",
         "@com_github_spf13_cobra//doc",
+        "@in_gopkg_yaml_v3//:yaml_v3",
         "@io_opentelemetry_go_otel//:otel",
         "@io_opentelemetry_go_otel//attribute:attribute",
         "@io_opentelemetry_go_otel//codes:codes",
@@ -64,12 +66,15 @@ go_library(
 go_test(
     name = "cmd_test",
     srcs = glob(["*_test.go"]),
+    data = glob(["testdata/**"]),
     embed = [":cmd"],
     deps = [
+        "//apps/cli/internal/i18n/aiqa",
         "//apps/cli/internal/i18n/evalsvc",
         "//apps/cli/internal/i18n/evalsvc/scoring",
         "//apps/cli/internal/i18n/runsvc",
         "//apps/cli/internal/i18n/syncsvc",
+        "//internal/aisdk",
         "//internal/i18n/htmltagparity",
         "//internal/i18n/storage",
         "//internal/i18n/storage/crowdin",

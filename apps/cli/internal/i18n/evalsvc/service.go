@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/aiqa"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/evalset"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/evalsvc/scoring"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
@@ -33,6 +34,12 @@ type Input struct {
 	EvalModel    string   `json:"evalModel,omitempty"`
 	EvalPrompt   string   `json:"evalPrompt,omitempty"`
 	Assertions   []string `json:"assertions,omitempty"`
+	// Judge is llm (default) or decision. With decision, EvalProvider is the
+	// decision provider (auto, gemini or gateway) and EvalModel the decision
+	// model (default google/gemini-decision-1).
+	Judge string `json:"judge,omitempty"`
+	// JudgeRationale adds a per-dimension rationale to decision judge results.
+	JudgeRationale bool `json:"judgeRationale,omitempty"`
 }
 
 const (
@@ -46,6 +53,9 @@ func (in Input) Validate() error {
 		return fmt.Errorf("--eval-set is required")
 	}
 
+	if err := validateJudgeMode(in); err != nil {
+		return err
+	}
 	for _, assertion := range in.Assertions {
 		kind := canonicalJudgeAssertion(assertion)
 		if kind == "" {
@@ -61,6 +71,9 @@ func (in Input) Validate() error {
 
 // LLMEvaluationEnabled reports whether model-based evaluation is configured.
 func (in Input) LLMEvaluationEnabled() bool {
+	if in.isDecisionJudge() {
+		return true
+	}
 	return strings.TrimSpace(in.EvalProvider) != "" && strings.TrimSpace(in.EvalModel) != ""
 }
 
@@ -97,6 +110,7 @@ type Report struct {
 // SuccessfulJudges and FailedJudges count individual judge calls, not runs.
 type LLMEvaluation struct {
 	Enabled            bool               `json:"enabled"`
+	Mode               string             `json:"mode,omitempty"`
 	Provider           string             `json:"provider,omitempty"`
 	Model              string             `json:"model,omitempty"`
 	Prompt             string             `json:"prompt,omitempty"`
@@ -107,6 +121,12 @@ type LLMEvaluation struct {
 	FailedJudges       int                `json:"failedJudges,omitempty"`
 	SkippedRuns        int                `json:"skippedRuns,omitempty"`
 	FailedByName       map[string]int     `json:"failedByName,omitempty"`
+	// TotalJudgeLatencyMS sums the wall time of every judge call.
+	TotalJudgeLatencyMS   float64 `json:"totalJudgeLatencyMs,omitempty"`
+	AverageJudgeLatencyMS float64 `json:"averageJudgeLatencyMs,omitempty"`
+	// DecisionInputTokens and EstimatedCostUSD are set for the decision judge.
+	DecisionInputTokens int     `json:"decisionInputTokens,omitempty"`
+	EstimatedCostUSD    float64 `json:"estimatedCostUsd,omitempty"`
 }
 
 // JudgeResult stores one judge outcome for a run.
@@ -115,6 +135,7 @@ type JudgeResult struct {
 	Rationale string         `json:"rationale,omitempty"`
 	Error     string         `json:"error,omitempty"`
 	Details   map[string]any `json:"details,omitempty"`
+	LatencyMS float64        `json:"latencyMs,omitempty"`
 }
 
 // RunResult captures one case/experiment translation attempt.
@@ -276,6 +297,7 @@ type Service struct {
 	referenceScorers []ReferenceScorer
 	judgeScorers     []JudgeScorer
 	qualityEvaluator *scoring.Evaluator
+	newDecider       func(aiqa.ProviderConfig) (aiqa.Resolved, error)
 }
 
 func New() *Service {
@@ -287,6 +309,7 @@ func New() *Service {
 		now:              func() time.Time { return time.Now().UTC() },
 		numCPU:           runtime.NumCPU,
 		qualityEvaluator: scoring.NewEvaluator(),
+		newDecider:       aiqa.NewDecider,
 	}
 }
 
@@ -322,6 +345,9 @@ func (s *Service) RunWithProgress(ctx context.Context, in Input, progress func(P
 		return Report{}, fmt.Errorf("load evalset: %w", err)
 	}
 	in = normalizeEvalInput(in, dataset)
+	if err := validateJudgeMode(in); err != nil {
+		return Report{}, err
+	}
 
 	experiments, err := buildExperiments(in, dataset)
 	if err != nil {
@@ -341,7 +367,10 @@ func (s *Service) RunWithProgress(ctx context.Context, in Input, progress func(P
 
 	workerCount := resolveWorkerCount(in.Concurrency, s.numCPU)
 	referenceScorers := append([]ReferenceScorer(nil), s.referenceScorers...)
-	judgeScorers := s.resolveJudgeScorers(in, cases)
+	judgeScorers, err := s.resolveJudgeScorers(in, cases)
+	if err != nil {
+		return Report{}, err
+	}
 
 	// Initialize qualityEvaluator before spawning concurrent workers.
 	if s.qualityEvaluator == nil {
@@ -414,13 +443,24 @@ func prepareCases(cases []evalset.Case) []preparedCase {
 	return out
 }
 
-func (s *Service) resolveJudgeScorers(in Input, cases []preparedCase) []JudgeScorer {
+func (s *Service) resolveJudgeScorers(in Input, cases []preparedCase) ([]JudgeScorer, error) {
 	required := effectiveJudgeAssertions(in.Assertions, cases)
 	if !in.LLMEvaluationEnabled() {
-		return nil
+		return nil, nil
 	}
 	if len(s.judgeScorers) > 0 {
-		return append([]JudgeScorer(nil), s.judgeScorers...)
+		return append([]JudgeScorer(nil), s.judgeScorers...), nil
+	}
+	if in.isDecisionJudge() {
+		newDecider := s.newDecider
+		if newDecider == nil {
+			newDecider = aiqa.NewDecider
+		}
+		resolved, err := newDecider(aiqa.ProviderConfig{Provider: in.EvalProvider, Model: in.EvalModel})
+		if err != nil {
+			return nil, fmt.Errorf("decision judge: %w", err)
+		}
+		return []JudgeScorer{NewDecisionJudgeScorer(resolved.Decider, resolved.Model, in.JudgeRationale)}, nil
 	}
 
 	scorers := make([]JudgeScorer, 0, len(required))
@@ -431,9 +471,9 @@ func (s *Service) resolveJudgeScorers(in Input, cases []preparedCase) []JudgeSco
 		}
 	}
 	if len(scorers) == 0 {
-		return []JudgeScorer{NewLLMJudgeScorer(in.EvalProvider, in.EvalModel, in.EvalPrompt, s.translate)}
+		return []JudgeScorer{NewLLMJudgeScorer(in.EvalProvider, in.EvalModel, in.EvalPrompt, s.translate)}, nil
 	}
-	return scorers
+	return scorers, nil
 }
 
 func resolveWorkerCount(requested int, numCPU func() int) int {
@@ -510,6 +550,31 @@ func hasCLIExperimentOverrides(in Input) bool {
 
 func normalizeEvalInput(in Input, dataset *evalset.Dataset) Input {
 	var cases []evalset.Case
+	if dataset != nil && strings.TrimSpace(in.Judge) == "" && dataset.Judge.NormalizedMode() == evalset.JudgeModeDecision {
+		in.Judge = evalset.JudgeModeDecision
+		in.JudgeRationale = in.JudgeRationale || dataset.Judge.Rationale
+	}
+	if in.isDecisionJudge() {
+		in.Judge = evalset.JudgeModeDecision
+		// Inherit the dataset judge's provider and model only when it is a
+		// decision judge too; an LLM judge's provider means nothing here.
+		if dataset != nil && dataset.Judge.NormalizedMode() == evalset.JudgeModeDecision {
+			if strings.TrimSpace(in.EvalProvider) == "" {
+				in.EvalProvider = strings.TrimSpace(dataset.Judge.Provider)
+			}
+			if strings.TrimSpace(in.EvalModel) == "" {
+				in.EvalModel = strings.TrimSpace(dataset.Judge.Model)
+			}
+		}
+		if p, err := aiqa.NormalizeProvider(in.EvalProvider); err == nil {
+			in.EvalProvider = p
+		}
+		in.EvalModel = aiqa.NormalizeModel(in.EvalModel)
+		if len(in.Assertions) > 0 {
+			in.Assertions = canonicalJudgeAssertions(in.Assertions)
+		}
+		return in
+	}
 	if dataset != nil {
 		cases = dataset.Cases
 		if strings.TrimSpace(in.EvalProvider) == "" {
@@ -744,14 +809,17 @@ func (s *Service) executeSingle(ctx context.Context, tc preparedCase, exp experi
 		run.Scores[scorer.Name()] = score
 	}
 	for _, scorer := range judgeScorers {
+		judgeStart := time.Now()
 		judgeResult, scoreErr := scorer.ScoreJudge(ctx, scoreInput)
+		judgeLatency := float64(time.Since(judgeStart).Microseconds()) / 1000
 		if run.JudgeResults == nil {
 			run.JudgeResults = map[string]JudgeResult{}
 		}
 		if scoreErr != nil {
-			run.JudgeResults[scorer.Name()] = JudgeResult{Error: scoreErr.Error()}
+			run.JudgeResults[scorer.Name()] = JudgeResult{Error: scoreErr.Error(), LatencyMS: judgeLatency}
 			continue
 		}
+		judgeResult.LatencyMS = judgeLatency
 		if judgeResult.Score == nil && strings.TrimSpace(judgeResult.Error) == "" {
 			judgeResult.Error = "judge returned no score"
 		}
@@ -770,11 +838,21 @@ func aggregateLLMEvaluation(in Input, runs []RunResult, cases []preparedCase) *L
 
 	llm := &LLMEvaluation{
 		Enabled:    true,
+		Mode:       evalset.JudgeModeLLM,
 		Provider:   strings.TrimSpace(in.EvalProvider),
 		Model:      strings.TrimSpace(in.EvalModel),
 		Prompt:     effectiveLLMJudgePrompt(strings.TrimSpace(in.EvalPrompt)),
 		Assertions: effectiveJudgeAssertions(in.Assertions, cases),
 	}
+	if in.isDecisionJudge() {
+		llm.Mode = evalset.JudgeModeDecision
+		llm.Prompt = ""
+		llm.Assertions = []string{AssertionLLMRubric}
+		tokens, answeredBy := decisionUsage(runs)
+		llm.DecisionInputTokens = tokens
+		llm.EstimatedCostUSD = math.Round(aiqa.EstimateCostUSD(firstNonEmptyString(answeredBy, llm.Model), tokens)*1e6) / 1e6
+	}
+	judgeCalls := 0
 
 	total := 0.0
 	totalCount := 0
@@ -787,6 +865,8 @@ func aggregateLLMEvaluation(in Input, runs []RunResult, cases []preparedCase) *L
 			continue
 		}
 		for name, result := range run.JudgeResults {
+			llm.TotalJudgeLatencyMS += result.LatencyMS
+			judgeCalls++
 			if result.Score != nil {
 				score := *result.Score
 				total += score
@@ -813,6 +893,10 @@ func aggregateLLMEvaluation(in Input, runs []RunResult, cases []preparedCase) *L
 	}
 	if len(failedByName) > 0 {
 		llm.FailedByName = failedByName
+	}
+	llm.TotalJudgeLatencyMS = round3(llm.TotalJudgeLatencyMS)
+	if judgeCalls > 0 {
+		llm.AverageJudgeLatencyMS = round3(llm.TotalJudgeLatencyMS / float64(judgeCalls))
 	}
 
 	return llm
@@ -1181,8 +1265,15 @@ func evaluateAssertions(assertions []evalset.Assertion, translated string, judge
 			}
 			name := "judge:" + judgeKind
 			result, ok := judgeResults[name]
+			if !ok && judgeKind == AssertionLLMRubric {
+				result, ok = judgeResults[decisionJudgeName]
+			}
 			if !ok {
-				results = append(results, AssertionResult{Type: assertion.Type, Threshold: assertion.Threshold, Error: "required judge result missing"})
+				message := "required judge result missing"
+				if _, decision := judgeResults[decisionJudgeName]; decision {
+					message = "assertion " + judgeKind + " needs the LLM judge (judge mode llm)"
+				}
+				results = append(results, AssertionResult{Type: assertion.Type, Threshold: assertion.Threshold, Error: message})
 				continue
 			}
 			if strings.TrimSpace(result.Error) != "" {

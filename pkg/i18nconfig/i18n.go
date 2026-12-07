@@ -54,10 +54,32 @@ type I18NConfig struct {
 	QA            *QAConfig               `json:"qa,omitempty"`
 }
 
-// QAConfig points to a local snapshot of the project's cloud QA policy.
+// QAConfig points to a local snapshot of the project's cloud QA policy and
+// configures decision-model checks for `check --ai`.
 type QAConfig struct {
-	PolicyFile string `json:"policy_file,omitempty"`
+	PolicyFile string         `json:"policy_file,omitempty"`
+	AI         *AICheckConfig `json:"ai,omitempty"`
 }
+
+// AICheckConfig configures `hyperlocalise check --ai`.
+type AICheckConfig struct {
+	// Provider is auto (default), gemini (GEMINI_API_KEY, Google AI Studio)
+	// or gateway (AI_GATEWAY_API_KEY, Vercel AI Gateway).
+	Provider string `json:"provider,omitempty" jsonschema:"enum=auto,enum=gemini,enum=gateway"`
+	// Model is a decision model: google/gemini-decision-1 (default) or
+	// typesafe-ai/jev (gateway only).
+	Model string `json:"model,omitempty"`
+	// Checks limits the checks run. Empty runs all of them.
+	Checks []string `json:"checks,omitempty"`
+	// Severity of AI findings: warning (default) or error.
+	Severity string `json:"severity,omitempty" jsonschema:"enum=warning,enum=error"`
+	// Thresholds set the probability at or above which a Yes/No check is
+	// reported, and for quality the lowest acceptable 0-1 score.
+	Thresholds map[string]float64 `json:"thresholds,omitempty"`
+}
+
+// AICheckNames lists the checks `check --ai` supports.
+var AICheckNames = []string{"mistranslation", "omission", "wrong_term", "untranslated", "tone_mismatch", "quality"}
 
 // SpellcheckConfig points at resolved per-locale allow-list files.
 type SpellcheckConfig struct {
@@ -330,6 +352,9 @@ func (c I18NConfig) Validate() error {
 	if err := c.validateSpellcheck(); err != nil {
 		return err
 	}
+	if err := c.validateAICheck(); err != nil {
+		return err
+	}
 
 	return nil
 }
@@ -534,6 +559,41 @@ func (c I18NConfig) validateSpellcheck() error {
 	for _, segment := range strings.Split(normalized, "/") {
 		if segment == ".." {
 			return fmt.Errorf("spellcheck.dictionary_dir must not contain parent directory traversal")
+		}
+	}
+	return nil
+}
+
+func (c I18NConfig) validateAICheck() error {
+	if c.QA == nil || c.QA.AI == nil {
+		return nil
+	}
+	ai := c.QA.AI
+	switch strings.ToLower(strings.TrimSpace(ai.Provider)) {
+	case "", "auto", "gemini", "gateway":
+	default:
+		return fmt.Errorf("qa.ai.provider: must be auto, gemini or gateway")
+	}
+	switch strings.ToLower(strings.TrimSpace(ai.Severity)) {
+	case "", "warning", "error":
+	default:
+		return fmt.Errorf("qa.ai.severity: must be warning or error")
+	}
+	known := make(map[string]bool, len(AICheckNames))
+	for _, name := range AICheckNames {
+		known[name] = true
+	}
+	for i, name := range ai.Checks {
+		if !known[strings.ToLower(strings.TrimSpace(name))] {
+			return fmt.Errorf("qa.ai.checks[%d]: unknown check %q", i, name)
+		}
+	}
+	for name, value := range ai.Thresholds {
+		if !known[name] {
+			return fmt.Errorf("qa.ai.thresholds.%s: unknown check", name)
+		}
+		if value <= 0 || value > 1 {
+			return fmt.Errorf("qa.ai.thresholds.%s: must be in (0, 1]", name)
 		}
 	}
 	return nil

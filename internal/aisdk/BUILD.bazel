@@ -7,6 +7,7 @@ go_library(
         "doc.go",
         "decide.go",
         "errors.go",
+        "google.go",
         "state.go",
         "types.go",
         "validate.go",
@@ -19,7 +20,9 @@ go_test(
     name = "aisdk_test",
     srcs = [
         "decide_test.go",
+        "google_test.go",
         "state_test.go",
     ],
+    data = glob(["testdata/**"]),
     embed = [":aisdk"],
 )

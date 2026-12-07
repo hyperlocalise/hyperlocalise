@@ -1,0 +1,17 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "aiqa",
+    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/aiqa",
+    visibility = ["//visibility:public"],
+    deps = ["//internal/aisdk"],
+)
+
+go_test(
+    name = "aiqa_test",
+    srcs = glob(["*_test.go"]),
+    data = glob(["testdata/**"]),
+    embed = [":aiqa"],
+    deps = ["//internal/aisdk"],
+)

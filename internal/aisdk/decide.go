@@ -63,6 +63,9 @@ func (c *Client) ExperimentalDecide(ctx context.Context, req DecideRequest) (*De
 	modelID := strings.TrimSpace(req.Model)
 	if modelID == "" {
 		modelID = JevModelID
+		if c.backend == BackendGoogle {
+			modelID = GeminiDecisionModelID
+		}
 	}
 	if err := validateQuestions(req.Questions); err != nil {
 		return nil, err
@@ -70,6 +73,9 @@ func (c *Client) ExperimentalDecide(ctx context.Context, req DecideRequest) (*De
 	parts, err := normalizeState(req.State)
 	if err != nil {
 		return nil, err
+	}
+	if c.backend == BackendGoogle {
+		return c.decideGoogle(ctx, modelID, req, parts)
 	}
 
 	body := decideRequestBody{

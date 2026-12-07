@@ -1,0 +1,10 @@
+{
+  "answers": {
+    "accuracy": {"type": "score", "score": 3.8, "probabilities": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 0.2, "4": 0.8}, "confidence": 0.8},
+    "terminology": {"type": "score", "score": 2.0, "probabilities": {"0": 0.0, "1": 0.1, "2": 0.8, "3": 0.1, "4": 0.0}},
+    "fluency": {"type": "score", "score": 4.0, "probabilities": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 1.0}},
+    "localeFit": {"type": "score", "score": 3.0, "probabilities": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 1.0, "4": 0.0}},
+    "formattingSafety": {"type": "score", "score": 4.0, "probabilities": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 1.0}}
+  },
+  "usage": {"total_input_tokens": 612, "total_output_tokens": 0, "total_tokens": 612}
+}

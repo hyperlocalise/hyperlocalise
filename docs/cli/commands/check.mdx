@@ -56,6 +56,10 @@ Selecting `--check icu_shape_mismatch` runs ICU checks only; it does not include
 - `--fix-dry-run`: with `--fix`, resolve planned translation tasks without writing targets or calling the model (still loads config and planning).
 - `--workers`: with `--fix`, number of parallel translation workers (default: number of CPU cores)
 - `--qa-policy`: path to a versioned Cloud QA policy JSON file. Overrides [`qa.policy_file`](/cli/configuration/i18n-config#qa-policy). Cannot be combined with `--check` or `--exclude-check`
+- `--ai`: also run [AI checks](#ai-checks) on each translated key with a decision model. Needs `GEMINI_API_KEY` or `AI_GATEWAY_API_KEY`
+- `--ai-provider`: with `--ai`, the decision provider: `auto` (default), `gemini` or `gateway`. Overrides `qa.ai.provider`
+- `--ai-model`: with `--ai`, the decision model: `google/gemini-decision-1` (default) or `typesafe-ai/jev` (gateway only). Overrides `qa.ai.model`
+- `--ai-check`: with `--ai`, the AI checks to run (repeatable or comma-separated). Overrides `qa.ai.checks`
 
 ## Cloud QA policy
 
@@ -77,6 +81,73 @@ Glossary terms and accepted spelling words come from the policy file. Spelling f
 `check` has no per-string character limit, so `length` stays quiet on repository entries. Pass [`validate --max-length`](/cli/commands/validate) when a segment needs that limit.
 
 With no policy path, `check` keeps the default checks above.
+
+## AI checks
+
+The default checks are rules: they catch broken placeholders, tags and ICU, but not a
+wrong meaning. `--ai` adds checks that need to understand the text. A decision model
+answers typed questions about each translated key and returns a probability. It writes
+no text, so a call costs input tokens only.
+
+```bash
+hyperlocalise check --ai
+```
+
+| Finding | Reported when |
+| --- | --- |
+| `ai_mistranslation` | The translation changes or contradicts the meaning of the source |
+| `ai_omission` | Source content such as a clause, number or list item is missing |
+| `ai_wrong_term` | A term is wrong for its context. With a QA policy, its glossary terms count too |
+| `ai_untranslated` | Text that should be translated is still in the source language. Brand names, code, URLs and placeholders do not count |
+| `ai_tone_mismatch` | The tone, register or formality differs from the source |
+| `ai_quality` | The 0–1 quality score is below the threshold |
+
+Each finding has a `probability`: P(yes) for a Yes/No check, or the model's confidence in
+the quality level. `ai_quality` findings also have a `score`. Stylish output shows
+`p=0.91`, text output shows `probability=0.910`, and both are fields in the JSON report.
+The JSON report also has an `ai` block with the provider, model, keys checked, calls,
+input tokens, refusals and estimated cost.
+
+How it runs:
+
+- **Scope.** Only keys with a translation are sent. Missing and empty targets are left to
+  `not_localized`. With `--diff-stdin`, only changed keys are sent, so a pull request
+  check costs little.
+- **Batching.** Keys are grouped by target locale. Each call asks up to 1,000 questions,
+  which is 166 keys with all six checks, and stays within the model's input limit. A key
+  too large for one call is skipped and counted in `ai.skipped`.
+- **Providers.** With `auto`, Google models use `GEMINI_API_KEY` (Google AI Studio) when it
+  is set and Vercel AI Gateway (`AI_GATEWAY_API_KEY`) otherwise. `typesafe-ai/jev` is
+  cheaper for text and always goes through the gateway. See
+  [provider credentials](/cli/configuration/provider-credentials#decision-models).
+- **Data retention.** Gateway calls ask for zero data retention.
+- **Failures.** If a decision call fails, `check` exits with an error and writes no report.
+  A question the model refuses gives no finding, and the refusal is counted in `ai.refusals`.
+- **Fix.** `--fix` does not act on AI findings.
+
+Thresholds, severity and the checks to run are set under
+[`qa.ai`](/cli/configuration/i18n-config#ai-checks) in `i18n.yml`:
+
+```yaml
+qa:
+  ai:
+    provider: auto
+    model: google/gemini-decision-1
+    severity: warning
+    checks: [mistranslation, omission, wrong_term, untranslated, tone_mismatch, quality]
+    thresholds:
+      mistranslation: 0.75
+      omission: 0.75
+      wrong_term: 0.75
+      untranslated: 0.75
+      tone_mismatch: 0.75
+      quality: 0.5
+```
+
+Each Yes/No check reports a key when its probability is at or above the threshold. The
+default is `0.75`. `quality` is the lowest acceptable 0–1 score, default `0.5`: the model
+rates each translation critical, major, minor, good or excellent, which map to 0, 0.25,
+0.5, 0.75 and 1.
 
 ## Examples
 
@@ -124,6 +195,16 @@ git diff --cached | hyperlocalise check --diff-stdin --prefix-id --no-fail
 
 ```bash
 hyperlocalise check --qa-policy qa-policy.json --no-fail
+```
+
+Run the AI checks on the keys changed in the staged diff:
+
+```bash
+git diff --cached | hyperlocalise check --diff-stdin --ai --no-fail
+```
+
+```bash
+hyperlocalise check --ai --ai-model typesafe-ai/jev --ai-check mistranslation,omission --locale de-DE
 ```
 
 ## See also
