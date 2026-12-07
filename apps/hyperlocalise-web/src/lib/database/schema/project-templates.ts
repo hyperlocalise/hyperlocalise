@@ -24,6 +24,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { jobTemplates } from "./job-templates";
 import { organizations, teams, users } from "./organizations";
 import { glossaries, memories } from "./translation-memory";
 
@@ -64,6 +65,10 @@ export const projectTemplates = pgTable(
     projectDescription: text("project_description").notNull().default(""),
     // Translation context copied to each new project.
     translationContext: text("translation_context").notNull().default(""),
+    // Job template copied to each new project as its default for human steps.
+    defaultJobTemplateId: uuid("default_job_template_id").references(() => jobTemplates.id, {
+      onDelete: "set null",
+    }),
     // Team new projects belong to. Null uses the creator's first team, as project creation does.
     teamId: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
     // Content editor settings copied to each new project.

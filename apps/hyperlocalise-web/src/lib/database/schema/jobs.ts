@@ -124,6 +124,9 @@ export const jobs = pgTable(
     autoStrategy: jobAutoAssignStrategyEnum("auto_strategy"),
     // A different reviewer: the owner of the task this one comes after may not own this one.
     excludeAfterJobOwner: boolean("exclude_after_job_owner").notNull().default(false),
+    // A different reviewer from every earlier step: whoever owns a job reached by following
+    // after_job_id back (at most 10 jobs) may not own this one. See `different-reviewer.ts`.
+    excludeAllEarlierOwners: boolean("exclude_all_earlier_owners").notNull().default(false),
     // People who may never own this task, for example the person who edited it before review.
     excludedUserIds: uuid("excluded_user_ids")
       .array()

@@ -35,6 +35,7 @@ var (
 	errIdempotencyKeyReused     = errors.New("idempotency key reused with a different request")
 	errKeyJobNoStrings          = errors.New("no strings match the key job selection")
 	errAfterJobNotFound         = errors.New("the job to come after is not in the project")
+	errOwnerDidEarlierStep      = errors.New("the owner owns an earlier task this one comes after")
 )
 
 // taskStepStored is how a file task's step is saved and titled, as the web app's
@@ -172,7 +173,14 @@ type fileJobInput struct {
 	Step *string `json:"step,omitempty"`
 	// After is the job a task comes after: it waits until that job is marked done or cancelled.
 	After *string `json:"after,omitempty"`
+	// DifferentReviewer, with After, is who may not own the task: none, previous (whoever owns the
+	// job right before it) or all_earlier (whoever owns any job before it in the chain).
+	DifferentReviewer *string `json:"differentReviewer,omitempty"`
 }
+
+// differentReviewerModes are the values of fileInput.differentReviewer, as DIFFERENT_REVIEWER_MODES
+// in the web app's different-reviewer.ts.
+var differentReviewerModes = map[string]struct{}{"none": {}, "previous": {}, "all_earlier": {}}
 
 type keysJobInput struct {
 	SourceLocale        string            `json:"sourceLocale"`
@@ -364,6 +372,11 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 				return jobCreate{}, false
 			}
 			input.After = &after
+		}
+		if input.DifferentReviewer != nil {
+			if _, known := differentReviewerModes[*input.DifferentReviewer]; !known || input.After == nil {
+				return jobCreate{}, false
+			}
 		}
 		out.File = &input
 	case "keys":
@@ -702,6 +715,8 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, "vendor_owner_not_allowed", vendorOwnerNotAllowedMessage)
 	case errors.Is(err, errIdempotencyKeyReused):
 		writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different request")
+	case errors.Is(err, errOwnerDidEarlierStep):
+		writeError(w, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner owns an earlier task this one comes after. Choose someone else.")
 	case errors.Is(err, errAfterJobNotFound):
 		writeError(w, http.StatusBadRequest, "after_job_not_found", "after must be a job in the same project")
 	case errors.Is(err, errKeyJobNoStrings):

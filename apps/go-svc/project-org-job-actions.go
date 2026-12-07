@@ -47,6 +47,9 @@ func (api *projectAPI) forwardOrgJobLifecycle(r *http.Request, actor projectActo
 		"action": action,
 		// Mark done stops on open queries unless the person chose to finish anyway.
 		"acknowledgeOpenQueries": r.URL.Query().Get("acknowledgeOpenQueries") == "true",
+		// Cancel with cascade=true also cancels every unfinished job after this one; without it the
+		// next task opens, which skips this step.
+		"cascade": action == "cancel" && r.URL.Query().Get("cascade") == "true",
 	})); err != nil {
 		return nil, 0, err
 	}

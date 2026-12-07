@@ -304,14 +304,14 @@ describe("visual workflow templates", () => {
     expect(executed[2]?.config).toMatchObject({
       step: "edit",
       afterJobId: JSON.stringify(["job_t1", "job_t2"]),
-      differentReviewer: true,
+      differentReviewer: "previous",
     });
     expect(executed[3]?.config).toMatchObject({
       step: "proofread",
       afterJobId: JSON.stringify(["job_e1", "job_e2"]),
       dueInHours: 72,
       assignmentMode: "claim",
-      differentReviewer: true,
+      differentReviewer: "all_earlier",
     });
   });
 

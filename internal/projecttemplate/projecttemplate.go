@@ -1,6 +1,6 @@
 // Package projecttemplate stores project templates: a saved source locale, target locales,
-// translation context, team, translation memories, glossaries, and content editor settings that
-// new native projects start from. go-svc serves templates to the web app and the public API
+// translation context, team, translation memories, glossaries, content editor settings, and a
+// default job template that new native projects start from. go-svc serves templates to the web app and the public API
 // serves them to API keys; both go through this package.
 package projecttemplate
 
@@ -65,6 +65,7 @@ type Template struct {
 	ApprovedTranslationsOnSourceChange string    `json:"approvedTranslationsOnSourceChange"`
 	MemoryIDs                          []string  `json:"memoryIds"`
 	GlossaryIDs                        []string  `json:"glossaryIds"`
+	DefaultJobTemplateID               *string   `json:"defaultJobTemplateId"`
 	CreatedAt                          time.Time `json:"createdAt"`
 	UpdatedAt                          time.Time `json:"updatedAt"`
 }
@@ -83,6 +84,7 @@ type Fields struct {
 	ApprovedTranslationsOnSourceChange string
 	MemoryIDs                          []string
 	GlossaryIDs                        []string
+	DefaultJobTemplateID               *string
 }
 
 // Fields returns the template's editable values.
@@ -100,6 +102,7 @@ func (t Template) Fields() Fields {
 		ApprovedTranslationsOnSourceChange: t.ApprovedTranslationsOnSourceChange,
 		MemoryIDs:                          append([]string(nil), t.MemoryIDs...),
 		GlossaryIDs:                        append([]string(nil), t.GlossaryIDs...),
+		DefaultJobTemplateID:               t.DefaultJobTemplateID,
 	}
 }
 
@@ -137,6 +140,7 @@ type Body struct {
 	ApprovedTranslationsOnSourceChange *string          `json:"approvedTranslationsOnSourceChange"`
 	MemoryIDs                          *[]string        `json:"memoryIds"`
 	GlossaryIDs                        *[]string        `json:"glossaryIds"`
+	DefaultJobTemplateID               Nullable[string] `json:"defaultJobTemplateId"`
 }
 
 // Empty reports whether the body sets no field.
@@ -144,7 +148,8 @@ func (b Body) Empty() bool {
 	return b.Name == nil && b.Description == nil && b.SourceLocale == nil && b.TargetLocales == nil &&
 		b.ProjectDescription == nil && b.TranslationContext == nil && !b.TeamID.Set &&
 		b.AutomaticallyGroupIdenticalStrings == nil && b.SourceTextEditable == nil &&
-		b.ApprovedTranslationsOnSourceChange == nil && b.MemoryIDs == nil && b.GlossaryIDs == nil
+		b.ApprovedTranslationsOnSourceChange == nil && b.MemoryIDs == nil && b.GlossaryIDs == nil &&
+		!b.DefaultJobTemplateID.Set
 }
 
 // ApplyTo returns base with the body's fields set. Create applies a body to Fields{}.
@@ -185,6 +190,9 @@ func (b Body) ApplyTo(base Fields) Fields {
 	}
 	if b.GlossaryIDs != nil {
 		out.GlossaryIDs = *b.GlossaryIDs
+	}
+	if b.DefaultJobTemplateID.Set {
+		out.DefaultJobTemplateID = b.DefaultJobTemplateID.Value
 	}
 	return out
 }
@@ -262,6 +270,14 @@ func Normalize(f Fields) (Fields, error) {
 		}
 		out.TeamID = &team
 	}
+	if f.DefaultJobTemplateID != nil {
+		jobTemplate, err := uuid.Parse(strings.TrimSpace(*f.DefaultJobTemplateID))
+		if err != nil {
+			return Fields{}, invalid("defaultJobTemplateId", "defaultJobTemplateId must be a job template ID")
+		}
+		id := jobTemplate.String()
+		out.DefaultJobTemplateID = &id
+	}
 	switch f.ApprovedTranslationsOnSourceChange {
 	case "":
 		out.ApprovedTranslationsOnSourceChange = nativeproject.SourceChangeStayApproved
@@ -326,6 +342,7 @@ func ProjectInput(t *Template, req ProjectRequest) (nativeproject.Input, error) 
 		}
 		in.MemoryIDs = t.MemoryIDs
 		in.GlossaryIDs = t.GlossaryIDs
+		in.DefaultJobTemplateID = t.DefaultJobTemplateID
 	}
 	if in.Name == "" || utf16Length(in.Name) > MaxProjectNameLength {
 		return nativeproject.Input{}, invalid("name", "name must be 1 to 200 characters")
@@ -380,7 +397,7 @@ const templateColumns = `
 		from project_template_memories m where m.template_id = t.id), '[]'::jsonb),
 	coalesce((select jsonb_agg(g.glossary_id::text order by g.priority, g.glossary_id)
 		from project_template_glossaries g where g.template_id = t.id), '[]'::jsonb),
-	t.created_at, t.updated_at`
+	t.default_job_template_id::text, t.created_at, t.updated_at`
 
 func scan(row pgx.Row) (Template, error) {
 	var t Template
@@ -389,7 +406,7 @@ func scan(row pgx.Row) (Template, error) {
 		&t.ProjectDescription, &t.TranslationContext, &t.TeamID,
 		&t.AutomaticallyGroupIdenticalStrings, &t.SourceTextEditable,
 		&t.ApprovedTranslationsOnSourceChange, &memories, &glossaries,
-		&t.CreatedAt, &t.UpdatedAt); err != nil {
+		&t.DefaultJobTemplateID, &t.CreatedAt, &t.UpdatedAt); err != nil {
 		return Template{}, err
 	}
 	for _, field := range []struct {
@@ -445,7 +462,7 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 	if err != nil {
 		return Template{}, err
 	}
-	if err := checkResources(ctx, tx, organizationID, f); err != nil {
+	if err := checkResources(ctx, tx, organizationID, f, nil); err != nil {
 		return Template{}, err
 	}
 	targets, err := json.Marshal(f.TargetLocales)
@@ -458,12 +475,13 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 			organization_id, created_by_user_id, updated_by_user_id, name, description,
 			source_locale, target_locales, project_description, translation_context, team_id,
 			automatically_group_identical_strings, source_text_editable,
-			approved_translations_on_source_change
-		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12)
+			approved_translations_on_source_change, default_job_template_id
+		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13)
 		returning id::text`,
 		organizationID, userID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
 		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange,
+		f.DefaultJobTemplateID,
 	).Scan(&id)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
@@ -486,7 +504,16 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 	if err != nil {
 		return Template{}, err
 	}
-	if err := checkResources(ctx, tx, organizationID, f); err != nil {
+	var currentJobTemplate *string
+	err = tx.QueryRow(ctx, `select default_job_template_id::text from project_templates where organization_id=$1 and id=$2`,
+		organizationID, templateID).Scan(&currentJobTemplate)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Template{}, ErrNotFound
+	}
+	if err != nil {
+		return Template{}, fmt.Errorf("load project template: %w", err)
+	}
+	if err := checkResources(ctx, tx, organizationID, f, currentJobTemplate); err != nil {
 		return Template{}, err
 	}
 	targets, err := json.Marshal(f.TargetLocales)
@@ -498,11 +525,13 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 			name=$3, description=$4, source_locale=$5, target_locales=$6::jsonb,
 			project_description=$7, translation_context=$8, team_id=$9,
 			automatically_group_identical_strings=$10, source_text_editable=$11,
-			approved_translations_on_source_change=$12, updated_by_user_id=$13, updated_at=now()
+			approved_translations_on_source_change=$12, updated_by_user_id=$13,
+			default_job_template_id=$14, updated_at=now()
 		where organization_id=$1 and id=$2`,
 		organizationID, templateID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
-		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange, userID)
+		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange, userID,
+		f.DefaultJobTemplateID)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
 	}
@@ -550,13 +579,16 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 			coalesce((select jsonb_agg(m.memory_id::text order by m.priority, m.created_at)
 				from project_memories m where m.project_id = p.id), '[]'::jsonb),
 			coalesce((select jsonb_agg(g.glossary_id::text order by g.priority, g.created_at)
-				from project_glossaries g where g.project_id = p.id), '[]'::jsonb)
+				from project_glossaries g where g.project_id = p.id), '[]'::jsonb),
+			(select jt.id::text from job_templates jt
+				where jt.id = p.default_job_template_id and jt.organization_id = p.organization_id
+					and jt.archived_at is null)
 		from projects p
 		where p.organization_id = $1 and p.id = $2 and p.source = 'native'`,
 		organizationID, projectID,
 	).Scan(&sourceLocale, &targets, &f.ProjectDescription, &f.TranslationContext, &f.TeamID,
 		&f.AutomaticallyGroupIdenticalStrings, &f.SourceTextEditable, &f.ApprovedTranslationsOnSourceChange,
-		&memories, &glossaries)
+		&memories, &glossaries, &f.DefaultJobTemplateID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Fields{}, ErrNotFound
 	}
@@ -578,7 +610,9 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 	return f, nil
 }
 
-func checkResources(ctx context.Context, db DB, organizationID string, f Fields) error {
+// checkResources checks the template's team, memories, glossaries and job template.
+// currentJobTemplate is the job template already stored on the template, if any.
+func checkResources(ctx context.Context, db DB, organizationID string, f Fields, currentJobTemplate *string) error {
 	if f.TeamID != nil {
 		var found string
 		err := db.QueryRow(ctx, `select id from teams where id=$1 and organization_id=$2 and not is_vendor`, *f.TeamID, organizationID).Scan(&found)
@@ -601,6 +635,11 @@ func checkResources(ctx context.Context, db DB, organizationID string, f Fields)
 	}
 	for _, id := range f.GlossaryIDs {
 		if _, err := nativeproject.CheckGlossary(ctx, db, organizationID, id, f.SourceLocale); err != nil {
+			return err
+		}
+	}
+	if f.DefaultJobTemplateID != nil {
+		if err := nativeproject.CheckJobTemplate(ctx, db, organizationID, *f.DefaultJobTemplateID, currentJobTemplate); err != nil {
 			return err
 		}
 	}

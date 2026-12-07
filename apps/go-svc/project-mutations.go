@@ -192,6 +192,7 @@ const projectResponseColumns = `
 		'identifier', p.identifier,
 		'description', p.description,
 		'translationContext', p.translation_context,
+		'defaultJobTemplateId', p.default_job_template_id,
 		'source', p.source,
 		'externalProviderKind', p.external_provider_kind,
 		'externalProjectId', p.external_project_id,
@@ -323,6 +324,8 @@ type existingProjectSettings struct {
 	identifier    string
 	sourceLocale  string
 	targetLocales []string
+	// defaultJobTemplateID is the job template the create-job dialog preselects.
+	defaultJobTemplateID *string
 }
 
 func (api *projectAPI) loadOwnedNativeProjectSettings(ctx context.Context, actor projectActor, projectID string) (existingProjectSettings, error) {
@@ -330,11 +333,11 @@ func (api *projectAPI) loadOwnedNativeProjectSettings(ctx context.Context, actor
 	var sourceLocale *string
 	var targets []byte
 	err := api.pool.QueryRow(ctx, `
-		select p.identifier, p.source_locale, p.target_locales
+		select p.identifier, p.source_locale, p.target_locales, p.default_job_template_id::text
 		from projects p
 		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2),
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
-	).Scan(&settings.identifier, &sourceLocale, &targets)
+	).Scan(&settings.identifier, &sourceLocale, &targets, &settings.defaultJobTemplateID)
 	if isNoRows(err) {
 		return existingProjectSettings{}, projectNotFound()
 	}
@@ -445,6 +448,8 @@ type updateProjectRequest struct {
 	targetLocales      *[]string
 	identifier         *string
 	active             *bool
+	// defaultJobTemplate is set when the body names defaultJobTemplateId; its value nil clears it.
+	defaultJobTemplate *projecttemplate.Nullable[string]
 }
 
 func decodeUpdateProjectRequest(r *http.Request) (updateProjectRequest, []string, error) {
@@ -528,6 +533,15 @@ func decodeUpdateProjectRequest(r *http.Request) (updateProjectRequest, []string
 		}
 		req.identifier = &v
 		changed = append(changed, "identifier")
+	}
+	if raw, ok := fields["defaultJobTemplateId"]; ok {
+		var v projecttemplate.Nullable[string]
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return updateProjectRequest{}, nil, invalidProjectPayload()
+		}
+		v.Set = true
+		req.defaultJobTemplate = &v
+		changed = append(changed, "defaultJobTemplateId")
 	}
 	if raw, ok := fields["active"]; ok {
 		var v bool
@@ -615,6 +629,17 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 	}
 	if req.active != nil {
 		sets = append(sets, "is_active="+arg(*req.active))
+	}
+	if req.defaultJobTemplate != nil {
+		var jobTemplateID *string
+		if req.defaultJobTemplate.Value != nil {
+			trimmed := strings.TrimSpace(*req.defaultJobTemplate.Value)
+			if err := nativeproject.CheckJobTemplate(ctx, api.pool, actor.organizationID, trimmed, existing.defaultJobTemplateID); err != nil {
+				return nil, 0, nativeProjectFailure(err)
+			}
+			jobTemplateID = &trimmed
+		}
+		sets = append(sets, "default_job_template_id="+arg(jobTemplateID)+"::uuid")
 	}
 
 	localeChanging := req.sourceLocale != nil || req.targetLocales != nil

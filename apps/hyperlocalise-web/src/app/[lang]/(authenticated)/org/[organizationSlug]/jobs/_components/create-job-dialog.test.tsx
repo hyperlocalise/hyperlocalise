@@ -28,6 +28,9 @@ const apiMocks = vi.hoisted(() => ({
   nativeMembersList: vi.fn(),
   nativeJobsPost: vi.fn(),
   nativeFileProgress: vi.fn(),
+  teamsList: vi.fn(),
+  jobTemplatesGet: vi.fn(),
+  jobTemplateApplyPost: vi.fn(),
   providerFilesGet: vi.fn(),
   providerMembersGet: vi.fn(),
   providerJobsPost: vi.fn(),
@@ -45,6 +48,10 @@ vi.mock("@/lib/api-client-instance", () => ({
             ":projectId": {
               jobs: { $post: apiMocks.nativeJobsPost },
             },
+          },
+          "job-templates": {
+            $get: apiMocks.jobTemplatesGet,
+            ":templateId": { apply: { $post: apiMocks.jobTemplateApplyPost } },
           },
           "tms-provider": {
             projects: {
@@ -66,6 +73,9 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       member: {
         list: apiMocks.nativeMembersList,
+      },
+      team: {
+        list: apiMocks.teamsList,
       },
       project: {
         files: apiMocks.nativeFilesGet,
@@ -164,14 +174,51 @@ const providerMembers = [
   },
 ];
 
+const mtpeTemplate = {
+  id: "tmpl_mtpe",
+  name: "MTPE",
+  description: "",
+  revision: 2,
+  head: "ai_translate",
+  steps: [
+    { id: "pe", step: "post_edit", assignment: { mode: "at_apply" } },
+    {
+      id: "pr",
+      step: "proofread",
+      assignment: { mode: "at_apply" },
+      differentReviewer: "all_earlier",
+    },
+  ],
+  archivedAt: null,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+};
+
+const tepTemplate = {
+  ...mtpeTemplate,
+  id: "tmpl_tep",
+  name: "TEP",
+  head: "none",
+  steps: [
+    {
+      id: "pr",
+      step: "proofread",
+      assignment: { mode: "direct", workosUserId: "user_omar" },
+      differentReviewer: "all_earlier",
+    },
+  ],
+};
+
 function renderDialog({
   projectId = "project_website",
   onOpenChange = vi.fn(),
   onCreated = vi.fn(),
+  defaultJobTemplateId,
 }: {
   projectId?: string;
   onOpenChange?: (open: boolean) => void;
   onCreated?: () => void;
+  defaultJobTemplateId?: string;
 } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -187,6 +234,7 @@ function renderDialog({
           projectId={projectId}
           sourceLocale="en-US"
           targetLocales={["fr-FR", "de-DE"]}
+          defaultJobTemplateId={defaultJobTemplateId}
           onCreated={onCreated}
         />
       </IntlProvider>
@@ -198,6 +246,38 @@ describe("CreateJobDialog", () => {
   beforeEach(() => {
     apiMocks.nativeFilesGet.mockResolvedValue({ files: nativeFiles });
     apiMocks.nativeMembersList.mockResolvedValue({ members: nativeMembers });
+    apiMocks.teamsList.mockResolvedValue({ teams: [] });
+    apiMocks.jobTemplatesGet.mockImplementation(async () =>
+      jsonResponse({ jobTemplates: [mtpeTemplate, tepTemplate] }),
+    );
+    apiMocks.jobTemplateApplyPost.mockImplementation(
+      async (request: {
+        query: { dryRun?: string };
+        json: { sourceFileIds: string[]; targetLocales: string[]; after?: string };
+      }) => {
+        const dryRun = request.query.dryRun === "true";
+        const chains = request.json.sourceFileIds.flatMap((sourceFileId) =>
+          request.json.targetLocales.map((targetLocale) => ({
+            chainId: `chain_${sourceFileId}_${targetLocale}`,
+            sourceFileId,
+            targetLocale,
+            jobs: [
+              {
+                id: `job_${sourceFileId}_${targetLocale}_pr`,
+                stepId: "pr",
+                kind: "proofread",
+                status: dryRun ? "planned" : "queued",
+                after: request.json.after ?? null,
+              },
+            ],
+          })),
+        );
+        return jsonResponse(
+          { application: { chains, jobCount: chains.length } },
+          dryRun ? 200 : 201,
+        );
+      },
+    );
     let nativeJobNumber = 0;
     apiMocks.nativeJobsPost.mockImplementation(async () => {
       nativeJobNumber += 1;
@@ -590,5 +670,83 @@ describe("CreateJobDialog", () => {
       file_home_json: "user_omar",
       file_spring_json: "user_omar",
     });
+  });
+
+  it("applies an AI-first job template instead of making the dialog's own job", async () => {
+    const user = userEvent.setup();
+    const onCreated = vi.fn();
+    renderDialog({ onCreated });
+
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await user.click(await screen.findByLabelText("Job template"));
+    await user.click(await screen.findByRole("option", { name: "MTPE" }));
+
+    expect(screen.getByLabelText("Who does Post-edit")).toBeInTheDocument();
+    expect(screen.getByLabelText("Who does Proofread")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Proofread step" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "Preview" })).toHaveTextContent(
+        "1 file × 2 languages → 2 chains, 2 jobs",
+      ),
+    );
+    expect(apiMocks.jobTemplateApplyPost.mock.calls[0]?.[0]).toMatchObject({
+      param: { organizationSlug: "acme", templateId: "tmpl_mtpe" },
+      query: { dryRun: "true" },
+    });
+
+    // No title is needed: the template makes the AI job itself.
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
+    const applyCall = apiMocks.jobTemplateApplyPost.mock.calls.find(
+      (call) => call[0].query.dryRun !== "true",
+    );
+    expect(applyCall?.[0]).toEqual({
+      param: { organizationSlug: "acme", templateId: "tmpl_mtpe" },
+      query: {},
+      json: {
+        projectId: "project_website",
+        sourceFileIds: ["file_home_json"],
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR", "de-DE"],
+        steps: {
+          pe: { assignment: { mode: "unassigned" } },
+          pr: { assignment: { mode: "unassigned" } },
+        },
+        revision: 2,
+      },
+    });
+    expect(applyCall?.[1]).toMatchObject({
+      headers: { "idempotency-key": expect.stringMatching(/^create-job:/) },
+    });
+    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created");
+  });
+
+  it("preselects the project's default template and chains it after the new job", async () => {
+    const user = userEvent.setup();
+    const onCreated = vi.fn();
+    renderDialog({ onCreated, defaultJobTemplateId: "tmpl_tep" });
+
+    await user.type(screen.getByLabelText("Title"), "Homepage");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await waitFor(() => expect(screen.getByLabelText("Job template")).toHaveTextContent("TEP"));
+    await waitFor(() => expect(screen.getByText(/3 jobs/)).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1);
+    const applyCall = apiMocks.jobTemplateApplyPost.mock.calls.find(
+      (call) => call[0].query.dryRun !== "true",
+    );
+    expect(applyCall?.[0].json).toEqual({
+      projectId: "project_website",
+      sourceFileIds: ["file_home_json"],
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE"],
+      after: "job_native_1",
+      revision: 2,
+    });
+    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("3 jobs created");
   });
 });

@@ -25,15 +25,18 @@ const mocks = vi.hoisted(() => ({
   captureJobStatus: vi.fn(async () => undefined),
   recordJobEvents: vi.fn(async () => undefined),
   enqueueJobCancelledActivity: vi.fn(async () => undefined),
+  enqueueJobOpenedActivities: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/reporting/capture", () => ({ captureJobStatus: mocks.captureJobStatus }));
 vi.mock("@/lib/job-events/job-events-writer", () => ({ recordJobEvents: mocks.recordJobEvents }));
 vi.mock("@/lib/activity-log/job-automation-events", () => ({
   enqueueJobCancelledActivity: mocks.enqueueJobCancelledActivity,
+  enqueueJobOpenedActivities: mocks.enqueueJobOpenedActivities,
 }));
 
 import { cancelNativeJob } from "./cancel-native-job";
+import { openWaitingTasks } from "./waiting-task";
 
 const projectFixture = createProjectTestFixture();
 
@@ -69,7 +72,7 @@ describe("cancelNativeJob", () => {
       accessWhere: eq(schema.jobs.organizationId, organization.id),
     });
 
-    expect(isOk(result) && result.value).toEqual({ id: task.id });
+    expect(isOk(result) && result.value).toEqual({ id: task.id, laterJobIds: [] });
     const [cancelled] = await db
       .select({ status: schema.jobs.status, completedAt: schema.jobs.completedAt })
       .from(schema.jobs)
@@ -80,5 +83,107 @@ describe("cancelNativeJob", () => {
       jobId: task.id,
       status: "cancelled",
     });
+  });
+
+  async function chain() {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const insert = async (values: Partial<typeof schema.jobs.$inferInsert>) => {
+      const [job] = await db
+        .insert(schema.jobs)
+        .values({
+          id: `job_${randomUUID()}`,
+          organizationId: organization.id,
+          projectId: project.id,
+          createdByUserId: user.id,
+          kind: "proofread",
+          status: "queued",
+          inputPayload: {},
+          ...values,
+        })
+        .returning();
+      return job!;
+    };
+    // An AI job, then post-edit and proofread tasks that wait for it, one after another.
+    const machine = await insert({ kind: "translation", status: "running" });
+    const edit = await insert({ afterJobId: machine.id });
+    const proofread = await insert({ afterJobId: edit.id });
+    const statusOf = async (id: string) =>
+      (
+        await db
+          .select({ status: schema.jobs.status })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.id, id))
+      )[0]!.status;
+    return { organization, user, machine, edit, proofread, statusOf };
+  }
+
+  it("skips a step: the task that comes after opens", async () => {
+    const t = await chain();
+    const result = await cancelNativeJob({
+      organizationId: t.organization.id,
+      jobId: t.machine.id,
+      actorUserId: t.user.id,
+      accessWhere: eq(schema.jobs.organizationId, t.organization.id),
+    });
+    expect(isOk(result) && result.value.laterJobIds).toEqual([]);
+
+    await openWaitingTasks(db, { organizationId: t.organization.id });
+    expect(await t.statusOf(t.edit.id)).toBe("waiting_for_review");
+    expect(await t.statusOf(t.proofread.id)).toBe("queued");
+  });
+
+  it("with cascade, cancels every unfinished job after it so none opens", async () => {
+    const t = await chain();
+    const result = await cancelNativeJob({
+      organizationId: t.organization.id,
+      jobId: t.machine.id,
+      actorUserId: t.user.id,
+      accessWhere: eq(schema.jobs.organizationId, t.organization.id),
+      cascade: true,
+    });
+    expect(isOk(result) && [...result.value.laterJobIds].sort()).toEqual(
+      [t.edit.id, t.proofread.id].sort(),
+    );
+
+    await openWaitingTasks(db, { organizationId: t.organization.id });
+    expect(await t.statusOf(t.machine.id)).toBe("cancelled");
+    expect(await t.statusOf(t.edit.id)).toBe("cancelled");
+    expect(await t.statusOf(t.proofread.id)).toBe("cancelled");
+    expect(mocks.captureJobStatus).toHaveBeenCalledTimes(3);
+    expect(mocks.enqueueJobCancelledActivity).toHaveBeenCalledTimes(3);
+  });
+
+  it("with cascade, leaves a later job that is already finished as it is", async () => {
+    const t = await chain();
+    await db
+      .update(schema.jobs)
+      .set({ status: "succeeded" })
+      .where(eq(schema.jobs.id, t.proofread.id));
+    const result = await cancelNativeJob({
+      organizationId: t.organization.id,
+      jobId: t.edit.id,
+      actorUserId: t.user.id,
+      accessWhere: eq(schema.jobs.organizationId, t.organization.id),
+      cascade: true,
+    });
+    expect(isOk(result) && result.value.laterJobIds).toEqual([]);
+    expect(await t.statusOf(t.proofread.id)).toBe("succeeded");
+  });
+
+  it("with cascade, cancels nothing after a job it could not cancel", async () => {
+    const t = await chain();
+    await db
+      .update(schema.jobs)
+      .set({ status: "succeeded" })
+      .where(eq(schema.jobs.id, t.machine.id));
+    const result = await cancelNativeJob({
+      organizationId: t.organization.id,
+      jobId: t.machine.id,
+      actorUserId: t.user.id,
+      accessWhere: eq(schema.jobs.organizationId, t.organization.id),
+      cascade: true,
+    });
+    expect(!isOk(result) && result.error).toEqual({ code: "job_action_unavailable" });
+    expect(await t.statusOf(t.edit.id)).toBe("queued");
   });
 });

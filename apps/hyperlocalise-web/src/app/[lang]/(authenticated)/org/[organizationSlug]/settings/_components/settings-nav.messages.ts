@@ -115,6 +115,11 @@ export const settingsNavMessages = defineMessages({
     id: "MoLG2DoOuG",
     description: "Settings nav item for saved project templates",
   },
+  jobTemplates: {
+    defaultMessage: "Job templates",
+    id: "nhFCOWXiOF",
+    description: "Settings nav item for saved chains of post-edit and proofread steps",
+  },
   webhooks: {
     defaultMessage: "Webhooks",
     id: "1tOsR5PIC6",

@@ -427,11 +427,27 @@ export function compileWorkflowIssues(
       !(node.config.assignTo ?? []).some((row) => row.value.trim())
     )
       add("invalid_node_config", node.id, undefined, { field: "assignTo", reason: "required" });
+    // A template step this workflow assigns to nobody would stop every run at this step.
+    if (node.config.kind === "action.apply_job_template") {
+      if (!node.config.templateId)
+        add("invalid_node_config", node.id, undefined, { field: "templateId", reason: "required" });
+      const unassigned = Object.values(node.config.stepAssignments ?? {}).some((row) =>
+        row.assignmentMode === "direct"
+          ? !row.assigneeWorkosUserId?.trim()
+          : !(row.assignTo ?? []).some((entry) => entry.value.trim()),
+      );
+      if (unassigned)
+        add("invalid_node_config", node.id, undefined, {
+          field: "stepAssignments",
+          reason: "required",
+        });
+    }
     // A step that takes its files from an earlier step needs one that reports its work: an
     // earlier localisation step with a scope of its own.
     if (
       (node.config.kind === "action.machine_translate" ||
         node.config.kind === "action.create_task" ||
+        node.config.kind === "action.apply_job_template" ||
         node.config.kind === "action.check_progress" ||
         node.config.kind === "action.run_qa") &&
       node.config.scope

@@ -34,6 +34,8 @@ func writeProjectTemplateError(w http.ResponseWriter, err error, operation strin
 		writeError(w, http.StatusBadRequest, "glossary_not_found", "A glossary does not exist")
 	case errors.Is(err, nativeproject.ErrGlossarySourceLocale):
 		writeError(w, http.StatusBadRequest, "glossary_source_locale_mismatch", "Every glossary must use the project's source locale")
+	case errors.Is(err, nativeproject.ErrJobTemplateNotFound):
+		writeError(w, http.StatusBadRequest, "job_template_not_found", "The job template does not exist or is archived")
 	case errors.Is(err, nativeproject.ErrIdentifierExhausted):
 		writeError(w, http.StatusServiceUnavailable, "project_identifier_exhausted", "Could not allocate a unique project identifier")
 	case errors.Is(err, errProjectLimitReached):

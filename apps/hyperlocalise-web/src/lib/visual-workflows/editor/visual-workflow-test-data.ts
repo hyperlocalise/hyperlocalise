@@ -91,6 +91,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "action.machine_translate": true,
   "action.create_translation_job": true,
   "action.create_task": true,
+  "action.apply_job_template": true,
   "action.check_progress": true,
   "action.run_qa": true,
   "action.list_source_files": true,

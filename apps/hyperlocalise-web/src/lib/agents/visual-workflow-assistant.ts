@@ -305,6 +305,13 @@ const PERSON_ONLY_SETTINGS: Partial<Record<VisualCatalogType, Readonly<Record<st
     assigneeWorkosUserId:
       "it is one of the workspace's members, which the assistant cannot see, and who does the work is the person's decision",
   },
+  "action.apply_job_template": {
+    templateId:
+      "it is one of the workspace's job templates, which the assistant cannot see, and the template's steps are the person's decision",
+    templateRevision: "it is set when the person picks the job template",
+    stepAssignments:
+      "each lists workspace members or teams, which the assistant cannot see, and who does the work is the person's decision",
+  },
   "action.update_job": {
     assigneeWorkosUserId:
       "it is one of the workspace's members, which the assistant cannot see, and who does the work is the person's decision",

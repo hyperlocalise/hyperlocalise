@@ -45,6 +45,7 @@ import {
   runQaChecksAction,
   runUpdateJobAction,
 } from "./localization-actions";
+import { runApplyJobTemplateAction } from "./job-template-actions";
 import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
 import { implicitBatchWorkScope } from "./implicit-batch-scope";
@@ -336,6 +337,41 @@ export async function executeVisualWorkflowNode(input: {
         differentReviewer: node.config.differentReviewer,
         excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
         claimWithinHours: node.config.claimWithinHours,
+      });
+    }
+    case "action.apply_job_template": {
+      const targetLocales = list(node.config.targetLocales);
+      const scope =
+        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      const stepAssignments = node.config.stepAssignments
+        ? Object.fromEntries(
+            Object.entries(node.config.stepAssignments).map(([stepId, row]) => [
+              stepId,
+              {
+                ...row,
+                assigneeWorkosUserId: text(row.assigneeWorkosUserId ?? ""),
+                assignTo: (row.assignTo ?? []).map((entry) => ({
+                  ...entry,
+                  value: text(entry.value),
+                })),
+              },
+            ]),
+          )
+        : undefined;
+      return runApplyJobTemplateAction({
+        organizationId: input.organizationId,
+        idempotencyKey: input.idempotencyKey,
+        templateId: node.config.templateId,
+        templateRevision: node.config.templateRevision,
+        projectId: text(node.config.projectId).trim(),
+        sourceFileIds: list(node.config.sourceFileId),
+        targetLocales,
+        scope,
+        trigger: context.trigger,
+        nodes: context.nodes,
+        afterJobId: list(node.config.afterJobId ?? ""),
+        dueAt: text(node.config.dueAt ?? ""),
+        stepAssignments,
       });
     }
     case "action.check_progress": {

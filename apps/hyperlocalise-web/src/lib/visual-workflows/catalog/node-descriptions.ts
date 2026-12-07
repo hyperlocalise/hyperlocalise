@@ -65,6 +65,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes, is marked done or is cancelled.",
   },
+  "action.apply_job_template": {
+    title: "Apply job template",
+    purpose:
+      "Apply one of the workspace's job templates: one chain of post-edit and proofread tasks per file and language, each task after the one before, all made at once or none. The template revision chosen in the editor is pinned, so a template changed since then fails the step instead of making different tasks. Gives each chain's job ids, the first and last job of every chain, and the number of jobs.",
+  },
   "action.check_progress": {
     title: "Check progress",
     purpose:

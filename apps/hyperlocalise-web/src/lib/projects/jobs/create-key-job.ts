@@ -42,6 +42,11 @@ import {
   resolveWorkflowTaskAudience,
   type CreateWorkflowTaskJobInput,
 } from "./create-workflow-task-job";
+import {
+  differentReviewerColumns,
+  earlierOwnerUserIds,
+  type DifferentReviewer,
+} from "./different-reviewer";
 import { refuseVendorOwnerUnlessFileTask } from "./job-owner";
 import { canWorkInProject, replaceTaskAudience } from "./task-audience";
 import {
@@ -79,7 +84,7 @@ export type CreateKeyJobInput = {
    */
   audience?: CreateWorkflowTaskJobInput["audience"];
   /** Never give the task to whoever owns the task it comes after. */
-  differentReviewer?: boolean;
+  differentReviewer?: boolean | DifferentReviewer;
   /** Who the activity log names as the creator; a user when left out. */
   actorKind?: "user" | "agent";
   jobQueue: JobQueue<TranslationJobEventData>;
@@ -203,21 +208,16 @@ export async function createKeyJob(
     }
   }
 
-  if (input.differentReviewer && input.afterJobId && ownerUserId) {
-    const [earlier] = await db
-      .select({ ownerUserId: schema.jobs.ownerUserId })
-      .from(schema.jobs)
-      .where(
-        and(
-          eq(schema.jobs.id, input.afterJobId),
-          eq(schema.jobs.organizationId, input.organizationId),
-        ),
-      )
-      .limit(1);
-    if (earlier?.ownerUserId === ownerUserId) {
+  if (input.afterJobId && ownerUserId) {
+    const earlierOwners = await earlierOwnerUserIds(db, {
+      organizationId: input.organizationId,
+      afterJobId: input.afterJobId,
+      differentReviewer: input.differentReviewer,
+    });
+    if (earlierOwners.includes(ownerUserId)) {
       return err({
         code: "assignee_same_as_previous_review",
-        message: "The assignee owns the task this one comes after. Choose someone else.",
+        message: "The assignee owns an earlier task this one comes after. Choose someone else.",
       });
     }
   }
@@ -265,7 +265,7 @@ export async function createKeyJob(
                 claimWithinHours: input.audience.claimWithinHours ?? null,
               }
             : {}),
-          excludeAfterJobOwner: Boolean(input.differentReviewer && input.afterJobId),
+          ...differentReviewerColumns(input.differentReviewer, input.afterJobId),
         },
       });
       await tx.insert(schema.translationJobDetails).values({ jobId, type: "keys" });

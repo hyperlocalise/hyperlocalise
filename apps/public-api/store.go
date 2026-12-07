@@ -142,6 +142,7 @@ type resourceStore interface {
 	openStoredFile(context.Context, principal, string) (storedFileDownload, error)
 	completeJob(context.Context, principal, string) (job, error)
 	cancelJob(context.Context, principal, string) (job, error)
+	cancelJobWithLater(context.Context, principal, string) (job, error)
 	claimJob(context.Context, principal, string) (job, error)
 	releaseJob(context.Context, principal, string) (job, error)
 	listSourceFiles(context.Context, principal, string, sourceFileFilters) ([]projectSourceFile, int, error)

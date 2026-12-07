@@ -68,6 +68,7 @@ describe("project template form", () => {
       approvedTranslationsOnSourceChange: "needs_review" as const,
       memoryIds: ["m2", "m1"],
       glossaryIds: [],
+      defaultJobTemplateId: "jt-tep",
       createdAt: "2026-11-12T00:00:00.000Z",
       updatedAt: "2026-11-12T00:00:00.000Z",
     };
@@ -81,6 +82,10 @@ describe("project template form", () => {
       teamId: null,
       sourceTextEditable: true,
       memoryIds: ["m2", "m1"],
+      defaultJobTemplateId: "jt-tep",
     });
+    expect(
+      toProjectTemplateBody({ ...values, defaultJobTemplateId: null }).defaultJobTemplateId,
+    ).toBeNull();
   });
 });

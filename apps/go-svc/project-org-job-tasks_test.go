@@ -158,6 +158,41 @@ func TestOrgJobHandOut(t *testing.T) {
 		require.Nil(t, jobOwner(t, f.scope, f.task))
 	})
 
+	t.Run("is not handed to someone left out of it, nor to whoever did an earlier step", func(t *testing.T) {
+		f := newTeamTaskFixture(t)
+		ctx := t.Context()
+		// translate (the teammate) -> edit (nobody yet) -> this task, which wants a reviewer
+		// from outside the whole chain.
+		translate, edit := "job_"+uuid.NewString(), "job_"+uuid.NewString()
+		for _, job := range []struct {
+			id    string
+			after *string
+			owner *string
+		}{{translate, nil, &f.teammate}, {edit, &translate, nil}} {
+			_, err := f.scope.Pool.Exec(ctx, `
+                insert into jobs (id, organization_id, project_id, kind, status, input_payload, owner_user_id, after_job_id)
+                select $1, organization_id, project_id, 'proofread', 'succeeded', '{}'::jsonb, $2::uuid, $3
+                from jobs where id = $4`, job.id, job.owner, job.after, f.task)
+			require.NoError(t, err)
+		}
+		_, err := f.scope.Pool.Exec(ctx, `update jobs set after_job_id = $2, exclude_after_job_owner = true where id = $1`, f.task, edit)
+		require.NoError(t, err)
+
+		// Only the step right before is ruled out, and nobody owns it: the translator may have it.
+		require.Equal(t, http.StatusOK, f.handOut(f.task, &f.teammate).Code)
+		require.Equal(t, http.StatusOK, f.handOut(f.task, nil).Code)
+
+		_, err = f.scope.Pool.Exec(ctx, `update jobs set exclude_all_earlier_owners = true where id = $1`, f.task)
+		require.NoError(t, err)
+		requireJobError(t, f.handOut(f.task, &f.teammate), http.StatusBadRequest, "assignee_same_as_previous_review")
+
+		me := f.scope.UserID
+		_, err = f.scope.Pool.Exec(ctx, `update jobs set excluded_user_ids = array[$2::uuid] where id = $1`, f.task, me)
+		require.NoError(t, err)
+		requireJobError(t, f.handOut(f.task, &me), http.StatusBadRequest, "assignee_same_as_previous_review")
+		require.Nil(t, jobOwner(t, f.scope, f.task))
+	})
+
 	t.Run("is handed out by no one but the team's manager, and only while open or waiting", func(t *testing.T) {
 		member := newTeamTaskFixture(t).asTeamMember(t)
 		me := member.scope.UserID

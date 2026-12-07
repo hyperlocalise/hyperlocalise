@@ -1,0 +1,450 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { createHash, randomUUID } from "node:crypto";
+
+import { and, eq, inArray } from "drizzle-orm";
+
+import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { cancelledSet } from "@/lib/projects/jobs/cancel-native-job";
+import {
+  finishWorkflowTaskJob,
+  insertPreparedWorkflowTask,
+  prepareWorkflowTaskJob,
+  workflowTaskInsertError,
+  type CreateWorkflowTaskJobInput,
+  type InsertedWorkflowTask,
+  type PreparedWorkflowTask,
+} from "@/lib/projects/jobs/create-workflow-task-job";
+import {
+  createFileTranslationJob,
+  enqueueExistingFileTranslationJob,
+} from "@/lib/projects/jobs/enqueue-file-translation-job";
+import type { GenerationTrigger } from "@/lib/translation/generation-provenance";
+import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
+
+import {
+  expandJobTemplate,
+  type ExpandedJobTemplateChain,
+  type ExpandedJobTemplateStep,
+} from "./expand-job-template";
+import type { JobTemplateApplyBody, JobTemplateChain } from "./job-template-types";
+import { getJobTemplate } from "./job-templates-service";
+
+/** How many tasks are checked at once before the insert. */
+const PREPARE_CONCURRENCY = 8;
+
+export type ApplyJobTemplateInput = {
+  organizationId: string;
+  templateId: string;
+  body: JobTemplateApplyBody;
+  /** Who applied it, kept on the AI jobs. */
+  userId?: string | null;
+  apiKeyId?: string | null;
+  /** The same key and request returns the first apply's chains instead of making new ones. */
+  idempotencyKey?: string;
+  /** Starts the AI jobs of a template that begins with AI translation. */
+  jobQueue: JobQueue<TranslationJobEventData>;
+  /** Who started the AI jobs, kept in their generation provenance. */
+  trigger?: GenerationTrigger;
+  /** Only check and work out the chains; make nothing. */
+  dryRun?: boolean;
+  now?: Date;
+};
+
+export type ApplyJobTemplateResult = {
+  template: { id: string; revision: number };
+  chains: JobTemplateChain[];
+  jobCount: number;
+  /** True when the idempotency key returned an earlier apply. */
+  replayed: boolean;
+};
+
+export type ApplyJobTemplateError = {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+};
+
+/** SHA-256 of the apply request in a fixed field order, to refuse a key reused for another. */
+export function hashJobTemplateApply(templateId: string, body: JobTemplateApplyBody): string {
+  const steps = body.steps
+    ? Object.keys(body.steps)
+        .sort()
+        .map((stepId) => [stepId, body.steps![stepId].assignment])
+    : undefined;
+  const canonical = {
+    templateId,
+    projectId: body.projectId,
+    sourceFileIds: body.sourceFileIds,
+    sourceLocale: body.sourceLocale,
+    targetLocales: body.targetLocales,
+    after: body.after,
+    dueAt: body.dueAt ? new Date(body.dueAt).toISOString() : undefined,
+    branch: body.branch,
+    steps,
+    revision: body.revision,
+  };
+  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+/**
+ * Applies a job template: one chain of post-edit and proofread tasks per file and language,
+ * each after the one before, with an AI translation job per file first when the template starts
+ * with one. Every task is made in one transaction, so an apply makes all its tasks or none.
+ * Nothing reads the template afterwards: the tasks are ordinary jobs.
+ */
+export async function applyJobTemplate(
+  input: ApplyJobTemplateInput,
+): Promise<Result<ApplyJobTemplateResult, ApplyJobTemplateError>> {
+  const loaded = await getJobTemplate(input);
+  if (isErr(loaded)) return loaded;
+  const template = loaded.value;
+  if (template.archivedAt) {
+    return err({
+      code: "job_template_archived",
+      message: "This job template is archived. Restore it to apply it.",
+    });
+  }
+  if (input.body.revision !== undefined && input.body.revision !== template.revision) {
+    return err({
+      code: "job_template_revision_conflict",
+      message: "The job template changed since this was set up. Review it and try again.",
+      details: { revision: template.revision },
+    });
+  }
+
+  const requestHash = hashJobTemplateApply(template.id, input.body);
+  if (input.idempotencyKey && !input.dryRun) {
+    const replay = await findApplication(input.organizationId, input.idempotencyKey, requestHash);
+    if (replay) return replay;
+  }
+
+  const [project] = await db
+    .select({
+      sourceLocale: schema.projects.sourceLocale,
+      targetLocales: schema.projects.targetLocales,
+    })
+    .from(schema.projects)
+    .where(
+      and(
+        eq(schema.projects.id, input.body.projectId),
+        eq(schema.projects.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+  if (!project) {
+    return err({ code: "project_not_found", message: "Choose a project in this organization." });
+  }
+  const sourceLocale = input.body.sourceLocale ?? project.sourceLocale;
+  if (!sourceLocale) {
+    return err({
+      code: "job_source_locale_not_in_project",
+      message: "Set the project's source language, or say which to translate from.",
+    });
+  }
+  const targetLocales = input.body.targetLocales?.length
+    ? input.body.targetLocales
+    : (project.targetLocales ?? []);
+  const sourceFileIds = [...new Set(input.body.sourceFileIds)];
+
+  const expanded = expandJobTemplate({
+    template,
+    sourceFileIds,
+    targetLocales: [...new Set(targetLocales)],
+    after: input.body.after,
+    dueAt: input.body.dueAt ? new Date(input.body.dueAt) : undefined,
+    overrides: input.body.steps,
+    now: input.now ?? new Date(),
+    newChainId: () => `chain_${randomUUID()}`,
+  });
+  if (isErr(expanded)) return expanded;
+
+  // Check every task before making anything; each chain's first task comes after the job given.
+  type PlannedTask = { chain: ExpandedJobTemplateChain; index: number };
+  const planned: PlannedTask[] = expanded.value.chains.flatMap((chain) =>
+    chain.steps.map((_, index) => ({ chain, index })),
+  );
+  const preparedResults = await mapWithConcurrency(
+    planned,
+    PREPARE_CONCURRENCY,
+    ({ chain, index }) =>
+      prepareWorkflowTaskJob(
+        taskInput({
+          organizationId: input.organizationId,
+          projectId: input.body.projectId,
+          sourceLocale,
+          branch: input.body.branch,
+          chain,
+          step: chain.steps[index],
+          afterJobId: index === 0 ? input.body.after : undefined,
+        }),
+      ),
+  );
+  const prepared: PreparedWorkflowTask[] = [];
+  for (const [position, result] of preparedResults.entries()) {
+    if (isErr(result)) {
+      const { chain, index } = planned[position];
+      return err({
+        ...result.error,
+        details: {
+          stepId: chain.steps[index].stepId,
+          sourceFileId: chain.sourceFileId,
+          targetLocale: chain.targetLocale,
+        },
+      });
+    }
+    prepared.push(result.value);
+  }
+
+  if (input.dryRun) {
+    return ok({
+      template: { id: template.id, revision: template.revision },
+      chains: chainsOf(planned, prepared, new Map(), null),
+      jobCount: expanded.value.jobCount,
+      replayed: false,
+    });
+  }
+
+  // A template that starts with AI translation makes one AI job per file, for every language.
+  const aiJobIds = new Map<string, string>();
+  if (expanded.value.aiHead) {
+    for (const sourceFileId of sourceFileIds) {
+      const created = await createFileTranslationJob({
+        organizationId: input.organizationId,
+        projectId: input.body.projectId,
+        createdByUserId: input.userId ?? null,
+        apiKeyId: input.apiKeyId ?? null,
+        assigneeType: "agent",
+        sourceFileId,
+        sourceLocale,
+        targetLocales,
+        branchName: input.body.branch ?? null,
+        metadata: {
+          jobTemplateId: template.id,
+          jobTemplateRevision: String(template.revision),
+        },
+      });
+      if (!created.ok) {
+        await cancelUnusedJobs(input.organizationId, [...aiJobIds.values()]);
+        return err({ code: created.code, message: created.message, details: { sourceFileId } });
+      }
+      aiJobIds.set(sourceFileId, created.jobId);
+    }
+  }
+
+  // Each task comes after the one before it in its chain, or the file's AI job.
+  for (const [position, { chain, index }] of planned.entries()) {
+    const afterJobId =
+      index > 0
+        ? prepared[position - 1].jobId
+        : (aiJobIds.get(chain.sourceFileId) ?? input.body.after);
+    prepared[position] = {
+      ...prepared[position],
+      input: { ...prepared[position].input, afterJobId },
+    };
+  }
+
+  const chains = chainsOf(planned, prepared, aiJobIds, null);
+  let inserted: InsertedWorkflowTask[];
+  try {
+    inserted = await db.transaction(async (tx) => {
+      const rows: InsertedWorkflowTask[] = [];
+      for (const task of prepared) {
+        rows.push(await insertPreparedWorkflowTask(tx, task));
+      }
+      if (input.idempotencyKey) {
+        const insertedApplication = await tx
+          .insert(schema.jobTemplateApplications)
+          .values({
+            organizationId: input.organizationId,
+            templateId: template.id,
+            idempotencyKey: input.idempotencyKey,
+            requestHash,
+            result: {
+              template: { id: template.id, revision: template.revision },
+              chains: withStatuses(chains, rows, aiJobIds),
+              jobCount: expanded.value.jobCount,
+            },
+          })
+          .onConflictDoNothing()
+          .returning({ id: schema.jobTemplateApplications.id });
+        if (insertedApplication.length === 0) {
+          throw new ApplicationRaceError();
+        }
+      }
+      return rows;
+    });
+  } catch (error) {
+    await cancelUnusedJobs(input.organizationId, [...aiJobIds.values()]);
+    if (error instanceof ApplicationRaceError && input.idempotencyKey) {
+      const replay = await findApplication(input.organizationId, input.idempotencyKey, requestHash);
+      if (replay) return replay;
+    }
+    return err(workflowTaskInsertError(error));
+  }
+
+  for (const jobId of aiJobIds.values()) {
+    await enqueueExistingFileTranslationJob({
+      organizationId: input.organizationId,
+      jobId,
+      jobQueue: input.jobQueue,
+      trigger: input.trigger,
+    });
+  }
+  for (const [position, task] of prepared.entries()) {
+    await finishWorkflowTaskJob(task, inserted[position]);
+  }
+
+  return ok({
+    template: { id: template.id, revision: template.revision },
+    chains: withStatuses(chains, inserted, aiJobIds),
+    jobCount: expanded.value.jobCount,
+    replayed: false,
+  });
+}
+
+class ApplicationRaceError extends Error {}
+
+function taskInput(input: {
+  organizationId: string;
+  projectId: string;
+  sourceLocale: string;
+  branch?: string;
+  chain: ExpandedJobTemplateChain;
+  step: ExpandedJobTemplateStep;
+  afterJobId?: string;
+}): CreateWorkflowTaskJobInput {
+  const { step, chain } = input;
+  const assignment = step.assignment;
+  return {
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourceFileId: chain.sourceFileId,
+    sourceLocale: input.sourceLocale,
+    targetLocales: [chain.targetLocale],
+    step: step.step,
+    titlePrefix: step.titlePrefix,
+    dueAt: step.dueAt,
+    afterJobId: input.afterJobId,
+    metadata: step.metadata,
+    branchName: input.branch ?? null,
+    differentReviewer: step.differentReviewer,
+    ...(assignment.mode === "direct" ? { assigneeWorkosUserId: assignment.workosUserId } : {}),
+    ...(assignment.mode === "claim" || assignment.mode === "auto"
+      ? {
+          audience: {
+            mode: assignment.mode,
+            ...(assignment.mode === "auto" ? { strategy: assignment.strategy } : {}),
+            entries: assignment.audience,
+            excludeWorkosUserIds: [],
+            claimWithinHours: step.claimWithinHours,
+          },
+        }
+      : {}),
+  };
+}
+
+function chainsOf(
+  planned: { chain: ExpandedJobTemplateChain; index: number }[],
+  prepared: PreparedWorkflowTask[],
+  aiJobIds: Map<string, string>,
+  status: string | null,
+): JobTemplateChain[] {
+  const chains = new Map<string, JobTemplateChain>();
+  for (const [position, { chain, index }] of planned.entries()) {
+    let entry = chains.get(chain.chainId);
+    if (!entry) {
+      const aiJobId = aiJobIds.get(chain.sourceFileId);
+      entry = {
+        chainId: chain.chainId,
+        sourceFileId: chain.sourceFileId,
+        targetLocale: chain.targetLocale,
+        jobs: aiJobId
+          ? [{ id: aiJobId, stepId: null, kind: "translation", status: "queued", after: null }]
+          : [],
+      };
+      chains.set(chain.chainId, entry);
+    }
+    entry.jobs.push({
+      id: prepared[position].jobId,
+      stepId: chain.steps[index].stepId,
+      kind: "proofread",
+      status: status ?? "planned",
+      after: prepared[position].input.afterJobId ?? null,
+    });
+  }
+  return [...chains.values()];
+}
+
+function withStatuses(
+  chains: JobTemplateChain[],
+  inserted: InsertedWorkflowTask[],
+  aiJobIds: Map<string, string>,
+): JobTemplateChain[] {
+  const aiIds = new Set(aiJobIds.values());
+  let position = 0;
+  return chains.map((chain) => ({
+    ...chain,
+    jobs: chain.jobs.map((job) => {
+      if (aiIds.has(job.id)) return job;
+      const status = inserted[position]?.status ?? job.status;
+      position += 1;
+      return { ...job, status };
+    }),
+  }));
+}
+
+async function findApplication(
+  organizationId: string,
+  idempotencyKey: string,
+  requestHash: string,
+): Promise<Result<ApplyJobTemplateResult, ApplyJobTemplateError> | null> {
+  const [row] = await db
+    .select({
+      requestHash: schema.jobTemplateApplications.requestHash,
+      result: schema.jobTemplateApplications.result,
+    })
+    .from(schema.jobTemplateApplications)
+    .where(
+      and(
+        eq(schema.jobTemplateApplications.organizationId, organizationId),
+        eq(schema.jobTemplateApplications.idempotencyKey, idempotencyKey),
+      ),
+    )
+    .limit(1);
+  if (!row) return null;
+  if (row.requestHash !== requestHash) {
+    return err({
+      code: "idempotency_key_conflict",
+      message: "This idempotency key was already used to apply a different request.",
+    });
+  }
+  const stored = row.result as Omit<ApplyJobTemplateResult, "replayed">;
+  return ok({ ...stored, replayed: true });
+}
+
+/** Cancels AI jobs made for an apply that then failed, so they never run. */
+async function cancelUnusedJobs(organizationId: string, jobIds: string[]): Promise<void> {
+  if (jobIds.length === 0) return;
+  try {
+    await updateJobs(db, {
+      set: cancelledSet("job_template_apply_failed", "The job template could not be applied."),
+      where: and(eq(schema.jobs.organizationId, organizationId), inArray(schema.jobs.id, jobIds)),
+    });
+  } catch {
+    // Best effort: the apply's own error is what the caller needs.
+  }
+}

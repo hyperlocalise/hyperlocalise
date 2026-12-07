@@ -53,6 +53,8 @@ func nativeProjectFailure(err error) error {
 		return projectFailure(http.StatusBadRequest, "glossary_not_found", "A glossary in the template no longer exists")
 	case errors.Is(err, nativeproject.ErrGlossarySourceLocale):
 		return projectFailure(http.StatusBadRequest, "glossary_source_locale_mismatch", "Every glossary must use the project's source locale")
+	case errors.Is(err, nativeproject.ErrJobTemplateNotFound):
+		return projectFailure(http.StatusBadRequest, "job_template_not_found", "The job template does not exist or is archived")
 	case errors.Is(err, nativeproject.ErrIdentifierExhausted):
 		return projectFailure(http.StatusServiceUnavailable, "project_identifier_exhausted", "Could not allocate a unique project identifier")
 	}

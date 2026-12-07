@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -142,7 +143,13 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 			if !member(afterStatus, openingJobStatuses...) {
 				result.Status = "queued"
 			}
+			if ownerID != nil {
+				if err := refuseEarlierOwner(ctx, tx, actor.OrganizationID, *afterJobID, *ownerID, input.File.DifferentReviewer); err != nil {
+					return err
+				}
+			}
 		}
+		excludePrevious, excludeAllEarlier := differentReviewerColumns(input.File, afterJobID)
 		var assigneeType *string
 		if ownerID != nil {
 			user := "user"
@@ -151,12 +158,13 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		mode, strategy, claimWithin := taskAssignmentColumns(input, audience)
 		if _, err := tx.Exec(ctx, `INSERT INTO jobs
 				(id, organization_id, project_id, kind, status, input_payload, api_key_id, owner_user_id, assignee_type, due_at, after_job_id,
-				 assignment_mode, auto_strategy, claim_within_hours)
+				 assignment_mode, auto_strategy, claim_within_hours, exclude_after_job_owner, exclude_all_earlier_owners)
 			VALUES ($1, $2, $3, $4::job_kind, $5::job_status, $6::jsonb,
 				(SELECT k.id FROM organization_api_keys k WHERE k.id::text = $7 AND k.organization_id = $2),
-				$8, $9::job_assignee_type, $10, $11, $12::job_assignment_mode, $13::job_auto_assign_strategy, $14)`,
+				$8, $9::job_assignee_type, $10, $11, $12::job_assignment_mode, $13::job_auto_assign_strategy, $14, $15, $16)`,
 			result.ID, actor.OrganizationID, scope.ID, kind, result.Status, string(encodedPayload),
-			actor.TokenID, ownerID, assigneeType, input.DueAt, afterJobID, mode, strategy, claimWithin); err != nil {
+			actor.TokenID, ownerID, assigneeType, input.DueAt, afterJobID, mode, strategy, claimWithin,
+			excludePrevious, excludeAllEarlier); err != nil {
 			return fmt.Errorf("insert job: %w", err)
 		}
 		if err := insertTaskAudience(ctx, tx, actor.OrganizationID, result.ID, audience); err != nil {
@@ -565,4 +573,49 @@ func createdJobActivityPayload(result createdJobResult, kind, projectID string, 
 		payload["taskStep"] = taskStepStored[*input.File.Step].Step
 	}
 	return payload
+}
+
+// differentReviewerColumns are the jobs columns for a file task's differentReviewer, as
+// differentReviewerColumns in the web app's different-reviewer.ts. A task that comes after
+// nothing excludes nobody.
+func differentReviewerColumns(file *fileJobInput, afterJobID *string) (previous, allEarlier bool) {
+	if file == nil || afterJobID == nil || file.DifferentReviewer == nil {
+		return false, false
+	}
+	switch *file.DifferentReviewer {
+	case "previous":
+		return true, false
+	case "all_earlier":
+		return true, true
+	}
+	return false, false
+}
+
+// refuseEarlierOwner refuses a named owner who owns a job before the task that its
+// differentReviewer rules out: the job right before it, or any job up the chain of after_job_id,
+// at most taskaudience.MaxEarlierSteps jobs back. The same check as earlierOwnerUserIds in the web
+// app's different-reviewer.ts.
+func refuseEarlierOwner(ctx context.Context, tx pgx.Tx, organizationID, afterJobID, ownerID string, mode *string) error {
+	if mode == nil || *mode == "none" {
+		return nil
+	}
+	depth := taskaudience.MaxEarlierSteps
+	if *mode == "previous" {
+		depth = 1
+	}
+	var earlier bool
+	if err := tx.QueryRow(ctx, `WITH RECURSIVE earlier(id, depth) AS (
+			SELECT $1::text, 1
+			UNION ALL
+			SELECT ej.after_job_id, e.depth + 1 FROM jobs ej JOIN earlier e ON ej.id = e.id
+			WHERE ej.after_job_id IS NOT NULL AND e.depth < $4)
+		SELECT EXISTS (SELECT 1 FROM earlier e JOIN jobs eo ON eo.id = e.id
+			WHERE eo.organization_id = $2 AND eo.owner_user_id = $3::uuid)`,
+		afterJobID, organizationID, ownerID, depth).Scan(&earlier); err != nil {
+		return fmt.Errorf("read earlier owners: %w", err)
+	}
+	if earlier {
+		return errOwnerDidEarlierStep
+	}
+	return nil
 }

@@ -25,6 +25,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { externalTmsProviderKindEnum, projectGrantRoleEnum, projectSourceEnum } from "./enums";
+import { jobTemplates } from "./job-templates";
 import { organizations, teams, users } from "./organizations";
 import { organizationExternalTmsProviderCredentials } from "./providers";
 
@@ -72,6 +73,10 @@ export const projects = pgTable(
     description: text("description").notNull().default(""),
     // Shared project-level translation guidance injected into job execution.
     translationContext: text("translation_context").notNull().default(""),
+    // The job template the create-job dialog offers first for this project's human steps.
+    defaultJobTemplateId: uuid("default_job_template_id").references(() => jobTemplates.id, {
+      onDelete: "set null",
+    }),
     // Where this project originated from.
     source: projectSourceEnum("source").notNull().default("native"),
     // Provider kind when sourced from external TMS.

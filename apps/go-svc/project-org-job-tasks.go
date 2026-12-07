@@ -175,6 +175,16 @@ func (api *projectAPI) orgJobHandOutHandler(r *http.Request, actor projectActor)
 			return nil, 0, projectFailure(http.StatusBadRequest, "assignee_not_assignable",
 				"A team task can only be handed to a person in the team who works on jobs")
 		}
+		// Nor to someone left out of it, or who did an earlier step it asks a different reviewer for.
+		var excluded bool
+		if err := tx.QueryRow(ctx, `select `+taskaudience.ExcludedOwnerSQLFor("$2::uuid")+` from jobs j where j.id = $1`,
+			jobID, *ownerUserID).Scan(&excluded); err != nil {
+			return nil, 0, fmt.Errorf("check team task exclusions: %w", err)
+		}
+		if excluded {
+			return nil, 0, projectFailure(http.StatusBadRequest, "assignee_same_as_previous_review",
+				"This person is left out of the task or worked on an earlier step. Choose someone else.")
+		}
 	}
 
 	updated, err := updateJobsTracked(ctx, tx, actor.userID, `

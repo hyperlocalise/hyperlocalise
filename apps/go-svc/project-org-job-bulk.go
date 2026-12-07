@@ -57,6 +57,8 @@ type bulkJobRequest struct {
 	action  string
 	jobIDs  []string
 	changes bulkJobChanges
+	// cascade, with cancel, also cancels every unfinished job that comes after each one.
+	cascade bool
 }
 
 type bulkJobResult struct {
@@ -76,6 +78,7 @@ func parseBulkJobRequest(r *http.Request) (bulkJobRequest, error) {
 		Action  string                     `json:"action"`
 		JobIDs  []string                   `json:"jobIds"`
 		Changes map[string]json.RawMessage `json:"changes"`
+		Cascade bool                       `json:"cascade"`
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		var failure *projectError
@@ -90,7 +93,10 @@ func parseBulkJobRequest(r *http.Request) (bulkJobRequest, error) {
 	if len(body.JobIDs) == 0 || len(body.JobIDs) > maxBulkJobIDs {
 		return bulkJobRequest{}, invalidBulkJobAction()
 	}
-	request := bulkJobRequest{action: body.Action}
+	if body.Cascade && body.Action != "cancel" {
+		return bulkJobRequest{}, invalidBulkJobAction()
+	}
+	request := bulkJobRequest{action: body.Action, cascade: body.Cascade}
 	for _, raw := range body.JobIDs {
 		id := strings.TrimSpace(raw)
 		if id == "" || utf16Length(id) > bulkJobIDMaxLength {
@@ -169,7 +175,7 @@ func (api *projectAPI) orgJobsBulkHandler(r *http.Request, actor projectActor) (
 	case "update":
 		results, err = api.bulkUpdateJobs(ctx, actor, request.jobIDs, request.changes)
 	case "cancel":
-		results, err = api.bulkCancelJobs(ctx, actor, request.jobIDs)
+		results, err = api.bulkCancelJobs(ctx, actor, request.jobIDs, request.cascade)
 	case "delete":
 		results, err = api.bulkDeleteJobs(ctx, actor, request.jobIDs)
 	}
@@ -371,7 +377,7 @@ func (api *projectAPI) accessibleJobIDs(ctx context.Context, actor projectActor,
 
 // bulkCancelJobs cancels the jobs the member may work on through the web app, which records the
 // cancel's events and Reports progress. A job out of reach fails as not found.
-func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, jobIDs []string) ([]bulkJobResult, error) {
+func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, jobIDs []string, cascade bool) ([]bulkJobResult, error) {
 	accessible, err := api.accessibleJobIDs(ctx, actor, jobIDs)
 	if err != nil {
 		return nil, err
@@ -384,7 +390,7 @@ func (api *projectAPI) bulkCancelJobs(ctx context.Context, actor projectActor, j
 	}
 	cancelled := map[string]bulkJobResult{}
 	if len(reachable) > 0 {
-		result, _, err := callJobWorkflow(ctx, actor, "jobs_bulk_cancel", map[string]any{"jobIds": reachable})
+		result, _, err := callJobWorkflow(ctx, actor, "jobs_bulk_cancel", map[string]any{"jobIds": reachable, "cascade": cascade})
 		if err != nil {
 			return nil, err
 		}

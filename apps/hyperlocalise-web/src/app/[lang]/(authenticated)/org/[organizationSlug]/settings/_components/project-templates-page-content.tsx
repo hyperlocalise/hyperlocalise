@@ -34,8 +34,10 @@ import { TypographyP } from "@/components/ui/typography";
 import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 
+import { defaultJobTemplateSelectMessages } from "../../projects/_components/default-job-template-select.messages";
 import { ProjectTemplateDialog } from "./project-template-dialog";
 import {
   createEmptyProjectTemplateForm,
@@ -99,6 +101,11 @@ export function ProjectTemplatesPageContent({
         })),
       };
     },
+  });
+
+  const jobTemplatesQuery = useJobTemplateOptions(organizationSlug, {
+    enabled: canManage,
+    errorMessage: intl.formatMessage(defaultJobTemplateSelectMessages.loadFailed),
   });
 
   const invalidate = () =>
@@ -266,6 +273,7 @@ export function ProjectTemplatesPageContent({
         teams={resourcesQuery.data?.teams ?? []}
         memories={resourcesQuery.data?.memories ?? []}
         glossaries={resourcesQuery.data?.glossaries ?? []}
+        jobTemplates={jobTemplatesQuery.data ?? []}
         isSaving={saveTemplate.isPending}
         onOpenChange={(open) => {
           if (!open) {

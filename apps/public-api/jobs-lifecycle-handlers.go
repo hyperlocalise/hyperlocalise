@@ -18,8 +18,14 @@ func (s apiServer) jobComplete(w http.ResponseWriter, r *http.Request) {
 	s.jobLifecycle(w, r, "complete job", resourceStore.completeJob)
 }
 
-// jobCancel cancels a queued, running, or waiting-for-review job, as Cancel in the app.
+// jobCancel cancels a queued, running, or waiting-for-review job, as Cancel in the app. With
+// cascade=true it also cancels every unfinished job that comes after it; without, the task that
+// comes after it opens.
 func (s apiServer) jobCancel(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("cascade") == "true" {
+		s.jobLifecycle(w, r, "cancel job", resourceStore.cancelJobWithLater)
+		return
+	}
 	s.jobLifecycle(w, r, "cancel job", resourceStore.cancelJob)
 }
 

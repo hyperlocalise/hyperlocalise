@@ -36,6 +36,9 @@ type jobTransition struct {
 	Activity string
 	// allowed reports whether a locked job can take the action.
 	allowed func(lockedJob) bool
+	// Cascade, with a cancel, also cancels every unfinished job that comes after this one, in the
+	// same transaction, so none of them opens (the web app's cancelNativeJob with cascade).
+	Cascade bool
 }
 
 // lockedJob is the state of a job a lifecycle action checks under its row lock.
@@ -96,6 +99,20 @@ var cancelJobTransition = jobTransition{
 	},
 }
 
+// cancelJobWithLaterTransition is a cancel that also cancels the jobs after the job.
+var cancelJobWithLaterTransition = func() jobTransition {
+	t := cancelJobTransition
+	t.Cascade = true
+	return t
+}()
+
+// maxCascadeDepth and maxCascadeJobs bound a cascade, as MAX_CASCADE_DEPTH and MAX_CASCADE_JOBS in
+// the web app's cancel-native-job.ts.
+const (
+	maxCascadeDepth = 50
+	maxCascadeJobs  = 500
+)
+
 // completeJob marks an open task for people done. Reviewers and managers complete any task;
 // anyone else only a task they own, as Mark done in the app.
 func (s *postgresStore) completeJob(ctx context.Context, actor principal, jobID string) (job, error) {
@@ -103,13 +120,21 @@ func (s *postgresStore) completeJob(ctx context.Context, actor principal, jobID 
 	return s.transitionJob(ctx, actor, jobID, completeJobTransition, mayFinishAnyTask)
 }
 
-// cancelJob cancels a job that is still open, as Cancel in the app.
+// cancelJob cancels a job that is still open, as Cancel in the app. A task that comes after it
+// then opens, which skips its step.
 func (s *postgresStore) cancelJob(ctx context.Context, actor principal, jobID string) (job, error) {
 	return s.transitionJob(ctx, actor, jobID, cancelJobTransition, true)
 }
 
+// cancelJobWithLater cancels a job that is still open and every unfinished job that comes after
+// it, as Cancel this and later steps in the app.
+func (s *postgresStore) cancelJobWithLater(ctx context.Context, actor principal, jobID string) (job, error) {
+	return s.transitionJob(ctx, actor, jobID, cancelJobWithLaterTransition, true)
+}
+
 func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobID string, t jobTransition, mayActOnAnyJob bool) (job, error) {
 	var updated job
+	var later []string
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		var locked lockedJob
 		err := tx.QueryRow(ctx, `SELECT j.project_id, j.kind::text, j.status::text, j.owner_user_id::text,
@@ -174,6 +199,11 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 				return err
 			}
 		}
+		if t.Cascade {
+			if later, err = cancelLaterJobs(ctx, tx, actor, jobID); err != nil {
+				return err
+			}
+		}
 		updated, err = loadJob(ctx, tx, actor, jobID)
 		return err
 	})
@@ -181,10 +211,85 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 		return job{}, err
 	}
 	// Reports never fail the action, as the web app's captureJobStatus never throws.
-	if err := captureJobStatus(ctx, s.pool, actor.OrganizationID, jobID, t.ToStatus); err != nil {
-		slog.Warn("reporting job status capture failed", "jobId", jobID, "error", err)
+	for _, id := range append([]string{jobID}, later...) {
+		if err := captureJobStatus(ctx, s.pool, actor.OrganizationID, id, t.ToStatus); err != nil {
+			slog.Warn("reporting job status capture failed", "jobId", id, "error", err)
+		}
 	}
 	return updated, nil
+}
+
+// cancelLaterJobs cancels the unfinished native jobs that come after a job, following
+// after_job_id forward, and records each one as a cancel does. It returns their ids.
+func cancelLaterJobs(ctx context.Context, tx pgx.Tx, actor principal, jobID string) ([]string, error) {
+	outcome, err := json.Marshal(map[string]string{
+		"code": "cancelled_with_earlier_step", "message": "Cancelled with a task it came after",
+	})
+	if err != nil {
+		return nil, fmt.Errorf("marshal job outcome: %w", err)
+	}
+	rows, err := tx.Query(ctx, `WITH RECURSIVE later(id, depth) AS (
+			SELECT j.id, 1 FROM jobs j WHERE j.after_job_id = $2 AND j.organization_id = $1
+			UNION
+			SELECT j.id, l.depth + 1 FROM jobs j JOIN later l ON j.after_job_id = l.id
+			WHERE l.depth < $4),
+		picked AS (
+			SELECT j.id, j.status::text AS previous FROM jobs j
+			WHERE j.id IN (SELECT DISTINCT id FROM later LIMIT $5) AND j.organization_id = $1
+				AND j.status = ANY($6::job_status[])
+				AND NOT EXISTS (SELECT 1 FROM external_job_details x WHERE x.job_id = j.id)
+			FOR UPDATE OF j)
+		UPDATE jobs j SET status = 'cancelled', last_error = NULL, outcome_payload = $3::jsonb,
+			completed_at = now(), updated_at = now(), workflow_run_id = NULL
+		FROM picked p WHERE j.id = p.id
+		RETURNING j.id, j.project_id, j.kind::text, p.previous, j.assignee_type::text,
+			COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', '')`,
+		actor.OrganizationID, jobID, outcome, maxCascadeDepth, maxCascadeJobs, cancellableJobStatuses)
+	if err != nil {
+		return nil, fmt.Errorf("cancel later jobs: %w", err)
+	}
+	type cancelled struct {
+		id, kind, previous, step string
+		projectID, assigneeType  *string
+	}
+	var jobs []cancelled
+	for rows.Next() {
+		var c cancelled
+		if err := rows.Scan(&c.id, &c.projectID, &c.kind, &c.previous, &c.assigneeType, &c.step); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("read cancelled later job: %w", err)
+		}
+		jobs = append(jobs, c)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read cancelled later jobs: %w", err)
+	}
+	ids := make([]string, 0, len(jobs))
+	for _, c := range jobs {
+		if err := insertJobChangeEvent(ctx, tx, "job.status_changed", actor.OrganizationID, c.id, c.projectID,
+			c.kind, c.previous, "cancelled", c.assigneeType); err != nil {
+			return nil, err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO job_events (job_id, organization_id, actor_user_id, type, payload)
+			VALUES ($1, $2, $3, 'job_cancelled', '{}'::jsonb)`, c.id, actor.OrganizationID, actor.UserID); err != nil {
+			return nil, fmt.Errorf("record job event: %w", err)
+		}
+		payload := map[string]any{"jobId": c.id, "kind": c.kind, "status": "cancelled"}
+		if c.projectID != nil {
+			payload["projectId"] = *c.projectID
+		}
+		if step := (lockedJob{Kind: c.kind, WorkflowTaskStep: c.step}).taskStep(); step != "" {
+			payload["taskStep"] = step
+		}
+		if err := insertActivity(ctx, tx, actor, activityEvent{
+			EventType: "job_cancelled", TargetID: c.id, TargetKind: "job", Payload: payload,
+		}); err != nil {
+			return nil, err
+		}
+		ids = append(ids, c.id)
+	}
+	return ids, nil
 }
 
 // captureJobStatus ports the web app's captureJobStatus: Reports starts for the workspace, a

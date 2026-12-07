@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { z } from "zod";
 
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
@@ -204,8 +205,11 @@ const createJobSharedFields = {
   claimWithinHours: z.number().int().min(1).max(MAX_CLAIM_WITHIN_HOURS).optional(),
   /** With assignees: claim (the default) or assign automatically. */
   assignment: taskAssignmentSchema.optional(),
-  /** With afterJobId: never give this task to whoever owns the job it comes after. */
-  differentReviewer: z.boolean().optional(),
+  /**
+   * With afterJobId: who may not have this task: nobody, whoever owns the job it comes after, or
+   * whoever owns any earlier job in its chain. `true` means `previous`.
+   */
+  differentReviewer: z.union([z.boolean(), z.enum(DIFFERENT_REVIEWER_MODES)]).optional(),
 };
 
 export const createJobBodySchema = z.discriminatedUnion("type", [

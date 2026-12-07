@@ -34,6 +34,7 @@ func (api *projectAPI) getHandler(r *http.Request, actor projectActor) (any, int
 				'identifier', project.identifier,
 				'description', project.description,
 				'translationContext', project.translation_context,
+				'defaultJobTemplateId', project.default_job_template_id,
 				'source', project.source,
 				'externalProviderKind', project.external_provider_kind,
 				'externalProjectId', project.external_project_id,

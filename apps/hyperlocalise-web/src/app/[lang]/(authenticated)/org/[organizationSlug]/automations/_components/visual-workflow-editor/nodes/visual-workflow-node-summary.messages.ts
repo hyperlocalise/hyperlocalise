@@ -443,6 +443,17 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "Icq+y8sClD",
     description: "Row label on an Assign task card",
   },
+  jobTemplateRevision: {
+    defaultMessage: "Job template, revision {revision}",
+    id: "bmSVt0ZiDr",
+    description:
+      "Subtitle on an Apply job template card; revision is the pinned template revision number",
+  },
+  chooseJobTemplate: {
+    defaultMessage: "Choose a job template",
+    id: "weyYsVp5rL",
+    description: "Subtitle on an Apply job template card before a template is chosen",
+  },
   rowDue: {
     defaultMessage: "Due",
     id: "sWmM7qHT6y",

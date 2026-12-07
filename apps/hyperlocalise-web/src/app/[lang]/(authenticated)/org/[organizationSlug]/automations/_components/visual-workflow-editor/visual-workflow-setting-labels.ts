@@ -17,6 +17,7 @@ import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
 import { decideNodeFieldsMessages as decideMessages } from "./decide-node-fields.messages";
 import { sourceUploadTriggerFieldsMessages as sourceUploadMessages } from "./source-upload-trigger-fields.messages";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
+import { applyJobTemplateFieldsMessages as jobTemplateMessages } from "./apply-job-template-fields.messages";
 import { workWhatMessages } from "./work-what.messages";
 
 const ON_ERROR = { onError: messages.onErrorLabel };
@@ -104,6 +105,17 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     assignTo: messages.createTaskAssignTo,
     rules: workWhatMessages.rulesLabel,
     split: workWhatMessages.splitLabel,
+    ...WHAT,
+    ...ON_ERROR,
+  },
+  "action.apply_job_template": {
+    templateId: jobTemplateMessages.templateLabel,
+    projectId: messages.localizationProjectId,
+    sourceFileId: messages.localizationSourceFileId,
+    targetLocales: messages.localizationTargetLocales,
+    afterJobId: messages.createTaskAfterJob,
+    dueAt: messages.taskDueAt,
+    stepAssignments: jobTemplateMessages.stepAssignmentsLabel,
     ...WHAT,
     ...ON_ERROR,
   },

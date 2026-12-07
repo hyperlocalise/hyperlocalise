@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  differentReviewerColumns,
+  earlierOwnerUserIds,
+} from "@/lib/projects/jobs/different-reviewer";
 import { randomUUID } from "node:crypto";
 
 import { and, eq, notExists, or, sql } from "drizzle-orm";
@@ -458,6 +462,22 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         ownerUserId = owner.id;
       }
 
+      // A named owner who did an earlier step would review their own work.
+      if (ownerUserId && payload.afterJobId) {
+        const earlierOwners = await earlierOwnerUserIds(db, {
+          organizationId: c.var.auth.organization.localOrganizationId,
+          afterJobId: payload.afterJobId,
+          differentReviewer: payload.differentReviewer,
+        });
+        if (earlierOwners.includes(ownerUserId)) {
+          return badRequestResponse(
+            c,
+            "assignee_same_as_previous_review",
+            "The assignee owns an earlier task this one comes after. Choose someone else.",
+          );
+        }
+      }
+
       if (payload.type === "file") {
         const sourceFile = await getStoredFileForJobScope({
           organizationId: c.var.auth.organization.localOrganizationId,
@@ -574,7 +594,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
                     claimWithinHours: payload.claimWithinHours ?? null,
                   }
                 : {}),
-              excludeAfterJobOwner: Boolean(payload.differentReviewer && payload.afterJobId),
+              ...differentReviewerColumns(payload.differentReviewer, payload.afterJobId),
             },
             returning: "all",
           });
@@ -1080,51 +1100,61 @@ export function createWorkspaceJobRoutes(options: CreateWorkspaceJobRoutesOption
 
       return c.json({ job }, 200);
     })
-    .post("/:jobId/cancel", validateWorkspaceJobParams, async (c) => {
-      if (!isJobMutationAllowed(c.var.auth.membership.role)) {
-        return projectForbiddenResponse(c);
-      }
+    .post(
+      "/:jobId/cancel",
+      validateWorkspaceJobParams,
+      // `cascade=true` also cancels every unfinished job that comes after this one; without it
+      // the next task opens, which skips this step.
+      validator("query", (value): { cascade?: "true" } =>
+        value.cascade === "true" ? { cascade: "true" } : {},
+      ),
+      async (c) => {
+        if (!isJobMutationAllowed(c.var.auth.membership.role)) {
+          return projectForbiddenResponse(c);
+        }
 
-      const params = c.req.valid("param");
-      const cancelled = await cancelNativeJob({
-        organizationId: c.var.auth.organization.localOrganizationId,
-        jobId: params.jobId,
-        actorUserId: c.var.auth.user.localUserId,
-        accessWhere: await buildAccessibleJobsWhere(c.var.auth),
-      });
+        const params = c.req.valid("param");
+        const cancelled = await cancelNativeJob({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          jobId: params.jobId,
+          actorUserId: c.var.auth.user.localUserId,
+          accessWhere: await buildAccessibleJobsWhere(c.var.auth),
+          cascade: c.req.valid("query").cascade === "true",
+        });
 
-      if (isErr(cancelled)) {
-        return cancelled.error.code === "job_action_unavailable"
-          ? conflictResponse(c, "job_action_unavailable", "Job action is not available")
-          : notFoundResponse(c, "job_not_found", "Job not found");
-      }
+        if (isErr(cancelled)) {
+          return cancelled.error.code === "job_action_unavailable"
+            ? conflictResponse(c, "job_action_unavailable", "Job action is not available")
+            : notFoundResponse(c, "job_not_found", "Job not found");
+        }
 
-      const [job] = await db
-        .select(jobWithProjectSelect)
-        .from(schema.jobs)
-        .leftJoin(
-          schema.translationJobDetails,
-          eq(schema.translationJobDetails.jobId, schema.jobs.id),
-        )
-        .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
-        .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
-        .leftJoin(
-          schema.assetManagementJobDetails,
-          eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
-        )
-        .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
-        .leftJoin(
-          schema.projects,
-          and(
-            eq(schema.projects.id, schema.jobs.projectId),
-            eq(schema.projects.organizationId, schema.jobs.organizationId),
-          ),
-        )
-        .where(and(eq(schema.jobs.id, params.jobId), await buildAccessibleJobsWhere(c.var.auth)))
-        .limit(1);
+        const [job] = await db
+          .select(jobWithProjectSelect)
+          .from(schema.jobs)
+          .leftJoin(
+            schema.translationJobDetails,
+            eq(schema.translationJobDetails.jobId, schema.jobs.id),
+          )
+          .leftJoin(schema.reviewJobDetails, eq(schema.reviewJobDetails.jobId, schema.jobs.id))
+          .leftJoin(schema.syncJobDetails, eq(schema.syncJobDetails.jobId, schema.jobs.id))
+          .leftJoin(
+            schema.assetManagementJobDetails,
+            eq(schema.assetManagementJobDetails.jobId, schema.jobs.id),
+          )
+          .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
+          .leftJoin(
+            schema.projects,
+            and(
+              eq(schema.projects.id, schema.jobs.projectId),
+              eq(schema.projects.organizationId, schema.jobs.organizationId),
+            ),
+          )
+          .where(and(eq(schema.jobs.id, params.jobId), await buildAccessibleJobsWhere(c.var.auth)))
+          .limit(1);
 
-      return c.json({ job }, 200);
-    })
+        return c.json({ job, cancelledLaterJobIds: cancelled.value.laterJobIds }, 200);
+      },
+    )
     .post(
       "/:jobId/mark-done",
       validateWorkspaceJobParams,

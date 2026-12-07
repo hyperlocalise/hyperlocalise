@@ -179,6 +179,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeCreateTranslationJob;
     case "action.create_task":
       return messages.nodeCreateTask;
+    case "action.apply_job_template":
+      return messages.nodeApplyJobTemplate;
     case "action.check_progress":
       return messages.nodeCheckProgress;
     case "action.run_qa":
@@ -292,6 +294,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeCreateTranslationJobHint;
     case "action.create_task":
       return messages.nodeCreateTaskHint;
+    case "action.apply_job_template":
+      return messages.nodeApplyJobTemplateHint;
     case "action.check_progress":
       return messages.nodeCheckProgressHint;
     case "action.run_qa":

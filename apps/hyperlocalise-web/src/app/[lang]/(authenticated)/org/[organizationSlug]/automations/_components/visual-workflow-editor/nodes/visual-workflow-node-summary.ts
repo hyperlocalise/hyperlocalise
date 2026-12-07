@@ -341,6 +341,23 @@ export function describeVisualWorkflowNode(
           },
         ],
       };
+    case "action.apply_job_template":
+      return {
+        subtitle: config.templateId
+          ? t(messages.jobTemplateRevision, { revision: config.templateRevision ?? 1 })
+          : t(messages.chooseJobTemplate),
+        rows: [
+          ...whatRows,
+          {
+            label: t(messages.rowDue),
+            value: !config.dueAt?.trim()
+              ? t(messages.noDueDate)
+              : config.dueAt.trim().startsWith("{{")
+                ? t(messages.fromEarlierStep)
+                : config.dueAt.trim(),
+          },
+        ],
+      };
     case "action.check_progress":
       return {
         subtitle: t(config.jobId.trim() ? messages.jobAndStrings : messages.strings),
