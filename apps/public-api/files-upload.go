@@ -28,6 +28,9 @@ const (
 	// fileUploadTimeout covers reading a large body from a slow client and storing it.
 	fileUploadTimeout   = 10 * time.Minute
 	maxUploadFieldBytes = 4 << 10
+	// maxUploadFilenameRunes bounds the file's name, which goes into its blob key and
+	// stored_files.filename: a longer one would push the key past the object store's limit.
+	maxUploadFilenameRunes = 255
 
 	sourceIngestActionPath = "/api/internal/iris/project-action"
 	sourceIngestTimeout    = 30 * time.Second
@@ -174,6 +177,9 @@ func readSourceUpload(r *http.Request) (sourceUpload, error) {
 	}
 	if upload.Filename = strings.TrimSpace(upload.Filename); upload.Filename == "" {
 		upload.Filename = upload.SourcePath[strings.LastIndex(upload.SourcePath, "/")+1:]
+	}
+	if !utf8.ValidString(upload.Filename) || utf8.RuneCountInString(upload.Filename) > maxUploadFilenameRunes {
+		return sourceUpload{}, errUploadInvalid
 	}
 	if upload.ContentType == "" {
 		upload.ContentType = "application/octet-stream"
