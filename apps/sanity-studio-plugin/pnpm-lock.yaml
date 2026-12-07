@@ -35,8 +35,8 @@ importers:
         specifier: ^14.0.0
         version: 14.3.4(@babel/runtime@7.29.10)(rolldown@1.3.4)(supports-color@5.5.0)(typescript@6.0.3)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@sanity/plugin-kit':
-        specifier: ^10.0.14
-        version: 10.1.1(@sanity/pkg-utils@14.3.4(@babel/runtime@7.29.10)(rolldown@1.3.4)(supports-color@5.5.0)(typescript@6.0.3)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(stylelint@17.16.0(supports-color@5.5.0)(typescript@6.0.3))
+        specifier: ^11.0.0
+        version: 11.0.0(@sanity/pkg-utils@14.3.4(@babel/runtime@7.29.10)(rolldown@1.3.4)(supports-color@5.5.0)(typescript@6.0.3)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(stylelint@17.16.0(supports-color@5.5.0)(typescript@6.0.3))
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.3
@@ -2781,9 +2781,9 @@ packages:
       oxc-transform-react:
         optional: true
 
-  '@sanity/plugin-kit@10.1.1':
-    resolution: {integrity: sha512-VnK6k8sKixB6/3hAnPQ+P/SF4CVG7y3tSXZ+B4pm/rdEDmTqJF5xGlqPNp2os9A/RgBYVfp/JauHj/kORaA36w==}
-    engines: {node: '>=24'}
+  '@sanity/plugin-kit@11.0.0':
+    resolution: {integrity: sha512-zcsoaFhIDa1RXvGge/W/nLQuWglqvu1sp2rqugRB8TPkizsQ+5NmFL4P9jutmZ8L4K/cYwHOF4H2UOcqOCRQfQ==}
+    engines: {node: '>=24.11'}
     hasBin: true
     peerDependencies:
       '@sanity/pkg-utils': ^13.0.12
@@ -5414,10 +5414,6 @@ packages:
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
-
-  source-map-js@1.2.2:
-    resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
-    engines: {node: '>=0.10.0'}
 
   source-map-js@1.2.4:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
@@ -8929,7 +8925,7 @@ snapshots:
       - vite
       - vue-tsc
 
-  '@sanity/plugin-kit@10.1.1(@sanity/pkg-utils@14.3.4(@babel/runtime@7.29.10)(rolldown@1.3.4)(supports-color@5.5.0)(typescript@6.0.3)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(stylelint@17.16.0(supports-color@5.5.0)(typescript@6.0.3))':
+  '@sanity/plugin-kit@11.0.0(@sanity/pkg-utils@14.3.4(@babel/runtime@7.29.10)(rolldown@1.3.4)(supports-color@5.5.0)(typescript@6.0.3)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(stylelint@17.16.0(supports-color@5.5.0)(typescript@6.0.3))':
     dependencies:
       '@oxlint/plugins': 1.89.0
       '@rexxars/choosealicense-list': 1.1.2
@@ -9942,7 +9938,7 @@ snapshots:
   css-tree@3.2.1:
     dependencies:
       mdn-data: 2.27.1
-      source-map-js: 1.2.2
+      source-map-js: 1.2.4
 
   css-what@6.2.2: {}
 
@@ -10553,9 +10549,9 @@ snapshots:
 
   inquirer@14.2.3:
     dependencies:
-      '@inquirer/ansi': 2.0.10
-      '@inquirer/core': 12.0.6
-      '@inquirer/prompts': 8.7.5
+      '@inquirer/ansi': 2.1.1
+      '@inquirer/core': 12.1.1
+      '@inquirer/prompts': 8.8.1
       '@inquirer/type': 4.2.0
       mute-stream: 3.0.0
       run-async: 4.0.6
@@ -10976,7 +10972,7 @@ snapshots:
       ignore-by-default: 1.0.1
       minimatch: 10.2.6
       pstree.remy: 1.1.8
-      semver: 7.8.5
+      semver: 7.8.6
       simple-update-notifier: 2.0.0
       supports-color: 5.5.0
       touch: 3.1.1
@@ -11794,7 +11790,7 @@ snapshots:
 
   simple-update-notifier@2.0.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   simple-wcswidth@1.1.2: {}
 
@@ -11817,8 +11813,6 @@ snapshots:
       is-fullwidth-code-point: 3.0.0
 
   smol-toml@1.9.1: {}
-
-  source-map-js@1.2.2: {}
 
   source-map-js@1.2.4: {}
 
