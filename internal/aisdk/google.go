@@ -380,7 +380,7 @@ func googleAnswers(questions map[string]Question, parsed googleDecisionResponse)
 		case question.Type == QuestionScore && answer.Type == string(QuestionScore):
 			answers[id] = Answer{Type: QuestionScore, Score: answer.Score, Probabilities: answer.Probabilities}
 		default:
-			return nil, invalidResponse(`Google Decisions returned an invalid answer for question "` + id + `"`)
+			return nil, invalidResponse(fmt.Sprintf("Google Decisions returned an invalid answer for question %q", id))
 		}
 	}
 	return answers, nil
