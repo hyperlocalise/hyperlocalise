@@ -140,7 +140,7 @@ func TestDecisionJudgeValidation(t *testing.T) {
 		{"llm provider", Input{EvalSetPath: "x", Judge: "decision", EvalProvider: "openai"}, "--eval-provider"},
 		{"prompt", Input{EvalSetPath: "x", Judge: "decision", EvalPrompt: "be strict"}, "--eval-prompt"},
 		{"assertion", Input{EvalSetPath: "x", Judge: "decision", Assertions: []string{"factuality"}}, "needs the LLM judge"},
-		{"rationale without decision", Input{EvalSetPath: "x", JudgeRationale: true}, "--eval-rationale"},
+		{"rationale with llm judge", Input{EvalSetPath: "x", Judge: "llm", JudgeRationale: true}, "--eval-rationale"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -152,6 +152,50 @@ func TestDecisionJudgeValidation(t *testing.T) {
 	}
 	if err := (Input{EvalSetPath: "x", Judge: "decision", Assertions: []string{"llm-rubric"}}).Validate(); err != nil {
 		t.Errorf("llm-rubric with decision: %v", err)
+	}
+}
+
+func TestRationaleAcceptedWhenDatasetSelectsDecisionJudge(t *testing.T) {
+	in := Input{EvalSetPath: "x", JudgeRationale: true}
+	if err := in.Validate(); err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	dataset := &evalset.Dataset{
+		Judge: evalset.Judge{Mode: "decision"},
+		Cases: []evalset.Case{{ID: "a", Source: "hello", TargetLocale: "fr"}},
+	}
+	svc, _, _ := recordedDecisionService(t, dataset)
+	report, err := svc.Run(context.Background(), in)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if got := report.Runs[0].JudgeResults[decisionJudgeName].Rationale; got == "" {
+		t.Errorf("rationale is empty")
+	}
+}
+
+func TestRationaleRejectedWhenDatasetUsesLLMJudge(t *testing.T) {
+	svc := newTestService()
+	svc.loadEvalset = func(string) (*evalset.Dataset, error) {
+		return &evalset.Dataset{Cases: []evalset.Case{{ID: "a", Source: "hello", TargetLocale: "fr"}}}, nil
+	}
+	_, err := svc.Run(context.Background(), Input{EvalSetPath: "x", JudgeRationale: true})
+	if err == nil || !strings.Contains(err.Error(), "--eval-rationale") {
+		t.Fatalf("err = %v, want --eval-rationale", err)
+	}
+}
+
+func TestLLMJudgeDoesNotInheritDecisionJudgeProvider(t *testing.T) {
+	dataset := &evalset.Dataset{Judge: evalset.Judge{
+		Mode: "decision", Provider: "gemini", Model: "google/gemini-decision-1",
+		Prompt: "decide", Assertions: []string{"llm-rubric"},
+	}}
+	in := normalizeEvalInput(Input{Judge: "llm"}, dataset)
+	if in.EvalPrompt != "" || len(in.Assertions) != 0 {
+		t.Errorf("normalized = %+v", in)
+	}
+	if in.EvalProvider == "gemini" || in.EvalModel == "google/gemini-decision-1" {
+		t.Errorf("inherited decision judge: %+v", in)
 	}
 }
 
