@@ -37,6 +37,11 @@ import type { VisualTaskStep } from "@/lib/visual-workflows/schema/types";
 
 import { autoAssignTask, type TaskAutoStrategy } from "./auto-assign-task";
 import { mergeNativeFileTranslationJobMetadata } from "./enqueue-file-translation-job";
+import {
+  differentReviewerColumns,
+  earlierOwnerUserIds,
+  type DifferentReviewer,
+} from "./different-reviewer";
 import { refuseVendorOwnerUnlessFileTask } from "./job-owner";
 import {
   replaceTaskAudience,
@@ -80,7 +85,7 @@ export type CreateWorkflowTaskJobInput = {
    * Never give the task to whoever owns the task it comes after, checked whenever someone is
    * given it or claims it. A named assignee who owns that task is refused.
    */
-  differentReviewer?: boolean;
+  differentReviewer?: boolean | DifferentReviewer;
 };
 
 export type WorkflowTaskAudienceEntry =
@@ -228,21 +233,16 @@ export async function createWorkflowTaskJob(
     ownerUserId = owner.id;
   }
 
-  if (input.differentReviewer && input.afterJobId && ownerUserId) {
-    const [earlier] = await db
-      .select({ ownerUserId: schema.jobs.ownerUserId })
-      .from(schema.jobs)
-      .where(
-        and(
-          eq(schema.jobs.id, input.afterJobId),
-          eq(schema.jobs.organizationId, input.organizationId),
-        ),
-      )
-      .limit(1);
-    if (earlier?.ownerUserId === ownerUserId) {
+  if (input.afterJobId && ownerUserId) {
+    const earlierOwners = await earlierOwnerUserIds(db, {
+      organizationId: input.organizationId,
+      afterJobId: input.afterJobId,
+      differentReviewer: input.differentReviewer,
+    });
+    if (earlierOwners.includes(ownerUserId)) {
       return err({
         code: "assignee_same_as_previous_review",
-        message: "The assignee owns the task this one comes after. Choose someone else.",
+        message: "The assignee owns an earlier task this one comes after. Choose someone else.",
       });
     }
   }
@@ -315,7 +315,7 @@ export async function createWorkflowTaskJob(
                 claimWithinHours: input.audience.claimWithinHours ?? null,
               }
             : {}),
-          excludeAfterJobOwner: Boolean(input.differentReviewer && input.afterJobId),
+          ...differentReviewerColumns(input.differentReviewer, input.afterJobId),
           kind: input.step === "translate" ? "translation" : "proofread",
           status,
           inputPayload: {

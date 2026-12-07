@@ -16,6 +16,11 @@ import type { KeysTranslationJobInput } from "@/api/routes/project/job.schema";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
+import {
+  MAX_EARLIER_STEPS,
+  normalizeDifferentReviewer,
+  type DifferentReviewer,
+} from "@/lib/projects/jobs/different-reviewer";
 import type { TranslationQaCheckType, TranslationQaScanScope } from "@/lib/qa/types";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 
@@ -188,6 +193,8 @@ type EarlierJob = {
   /** A job on chosen strings: it covers its strings, not every string of `fileIds`. */
   onChosenStrings: boolean;
   ownerWorkosUserId: string | null;
+  /** Owners of the jobs before this one, following `after_job_id` back (`all_earlier`). */
+  earlierOwnerWorkosUserIds: string[];
 };
 
 /** Job ids as a setting gives them: one id, several joined by commas, or a list. */
@@ -272,6 +279,7 @@ async function loadEarlierJobs(organizationId: string, jobIds: string[]): Promis
   }
   for (const row of keyFiles) addFile(row.jobId, row.fileId);
   const byId = new Map(rows.map((row) => [row.id, row]));
+  const chainOwners = await loadChainOwners(rows.map((row) => row.id));
   return jobIds.flatMap((id) => {
     const row = byId.get(id);
     if (!row) return [];
@@ -285,9 +293,38 @@ async function loadEarlierJobs(organizationId: string, jobIds: string[]): Promis
         fileIds: filesOf.get(id) ?? new Set<string>(),
         onChosenStrings: row.detailType === "keys",
         ownerWorkosUserId: row.ownerWorkosUserId ?? null,
+        earlierOwnerWorkosUserIds: chainOwners.get(id) ?? [],
       },
     ];
   });
+}
+
+/**
+ * For each job, the WorkOS ids of whoever owns a job before it, following `after_job_id` back at
+ * most `MAX_EARLIER_STEPS` jobs, as `excludedAsEarlierOwnerSql` does.
+ */
+async function loadChainOwners(jobIds: string[]): Promise<Map<string, string[]>> {
+  const owners = new Map<string, string[]>();
+  if (jobIds.length === 0) return owners;
+  const result = await db.execute<{ start_id: string; workos_user_id: string }>(sql`
+    with recursive earlier(start_id, id, depth) as (
+      select j.id, j.after_job_id, 1 from jobs j
+      where j.id = any(array[${sql.join(
+        jobIds.map((id) => sql`${id}`),
+        sql`, `,
+      )}]::text[]) and j.after_job_id is not null
+      union all
+      select e.start_id, ej.after_job_id, e.depth + 1 from jobs ej join earlier e on ej.id = e.id
+      where ej.after_job_id is not null and e.depth < ${MAX_EARLIER_STEPS}
+    )
+    select distinct e.start_id, u.workos_user_id from earlier e
+    join jobs eo on eo.id = e.id
+    join users u on u.id = eo.owner_user_id
+  `);
+  for (const row of result.rows) {
+    owners.set(row.start_id, [...(owners.get(row.start_id) ?? []), row.workos_user_id]);
+  }
+  return owners;
 }
 
 function sharesLanguage(job: EarlierJob, languages: readonly string[]): boolean {
@@ -363,13 +400,30 @@ function partsAfterEarlier(
   });
 }
 
-function earlierOwners(earlier: readonly EarlierJob[], languages: readonly string[]): string[] {
+/** Who a task of these languages may not be given, by WorkOS id, under its setting. */
+function earlierOwners(
+  earlier: readonly EarlierJob[],
+  languages: readonly string[],
+  differentReviewer: DifferentReviewer,
+): string[] {
+  if (differentReviewer === "none") return [];
   return [
     ...new Set(
       earlier
         .filter((job) => sharesLanguage(job, languages))
-        .flatMap((job) => job.ownerWorkosUserId ?? []),
+        .flatMap((job) => ownersRuledOut(job, differentReviewer)),
     ),
+  ];
+}
+
+function ownersRuledOut(
+  job: EarlierJob | undefined,
+  differentReviewer: DifferentReviewer,
+): string[] {
+  if (!job || differentReviewer === "none") return [];
+  return [
+    ...(job.ownerWorkosUserId ? [job.ownerWorkosUserId] : []),
+    ...(differentReviewer === "all_earlier" ? job.earlierOwnerWorkosUserIds : []),
   ];
 }
 
@@ -724,7 +778,7 @@ export async function runScopedCreateTaskAction(
     assignmentMode?: "direct" | "claim" | "auto" | "rules";
     assignTo?: readonly VisualTaskAudienceRow[];
     autoStrategy?: VisualAssignmentStrategy;
-    differentReviewer?: boolean;
+    differentReviewer?: boolean | DifferentReviewer;
     excludeAssigneeIds?: unknown;
     claimWithinHours?: number;
     rules?: readonly VisualAssignmentRule[];
@@ -738,6 +792,7 @@ export async function runScopedCreateTaskAction(
     return failure("missing_task_config", "Choose a project before assigning a task.");
   }
   const mode = input.assignmentMode ?? "direct";
+  const differentReviewer = normalizeDifferentReviewer(input.differentReviewer);
   const claim = mode === "claim" || mode === "auto";
   const audience = claim ? readTaskAudienceRows(input.assignTo ?? []) : { entries: [] };
   if ("error" in audience) return failure("invalid_task_audience", audience.error);
@@ -871,8 +926,8 @@ export async function runScopedCreateTaskAction(
         fallbackAssigneeIds,
         excludeAssigneeIds: [
           ...excluded,
-          // Whoever owns the task this one comes after must not be given it.
-          ...(input.differentReviewer ? earlierOwners(earlier, unit.languages) : []),
+          // Whoever owns a task this one comes after must not be given it.
+          ...earlierOwners(earlier, unit.languages, differentReviewer),
         ],
         strategy: input.rulesStrategy ?? "least_busy",
         signal: input.signal,
@@ -948,10 +1003,10 @@ export async function runScopedCreateTaskAction(
             "The assignee must be a member of this organization.",
           );
         }
-        if (owner && input.differentReviewer && after?.ownerWorkosUserId === owner.workosUserId) {
+        if (owner && ownersRuledOut(after, differentReviewer).includes(owner.workosUserId)) {
           return failure(
             "assignee_same_as_previous_review",
-            "The assignee owns the task this one comes after. Choose someone else.",
+            "The assignee owns an earlier task this one comes after. Choose someone else.",
           );
         }
         const stepKey = jobStepKey(input, partKey);

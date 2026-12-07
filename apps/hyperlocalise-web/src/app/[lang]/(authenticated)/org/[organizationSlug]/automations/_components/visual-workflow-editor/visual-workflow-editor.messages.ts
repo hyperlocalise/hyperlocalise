@@ -3023,11 +3023,28 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "zDbIamgTWH",
     description: "Select on the assign task step: how the platform picks the person it assigns",
   },
-  createTaskDifferentReviewer: {
-    defaultMessage: "Different reviewer: never give it to whoever has the task before",
-    id: "iFJHP0YVD2",
+  createTaskDifferentReviewerLabel: {
+    defaultMessage: "Different reviewer",
+    id: "jT40Rx6pvw",
     description:
-      "Checkbox on the assign task step that keeps the owner of the earlier task from getting this one",
+      "Label of the select on the assign task step that keeps owners of earlier tasks in the chain from getting this one",
+  },
+  createTaskDifferentReviewerNone: {
+    defaultMessage: "Off",
+    id: "+3sr+SSzHb",
+    description: "Different reviewer option: anyone in the audience may get the task",
+  },
+  createTaskDifferentReviewerPrevious: {
+    defaultMessage: "Not whoever has the task before",
+    id: "lQpLWJg1ir",
+    description:
+      "Different reviewer option: the owner of the task this one comes after may not get it",
+  },
+  createTaskDifferentReviewerAllEarlier: {
+    defaultMessage: "Nobody who worked on an earlier step",
+    id: "SFxOeazVYY",
+    description:
+      "Different reviewer option: the owners of every earlier task in the chain may not get it",
   },
   createTaskClaimRoles: {
     defaultMessage: "Only these roles",

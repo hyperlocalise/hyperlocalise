@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { createHash } from "node:crypto";
+import type { DifferentReviewer } from "@/lib/projects/jobs/different-reviewer";
 
 import { and, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
@@ -391,7 +392,7 @@ export async function runCreateTaskAction(
     assignmentMode?: "direct" | "claim" | "auto";
     assignTo?: readonly VisualTaskAudienceRow[];
     autoStrategy?: VisualAssignmentStrategy;
-    differentReviewer?: boolean;
+    differentReviewer?: boolean | DifferentReviewer;
     excludeAssigneeIds?: unknown;
     claimWithinHours?: number;
   },

@@ -325,7 +325,12 @@ function tepOnUpload(options: VisualWorkflowTemplateOptions) {
           assignmentMode: "claim",
           // The person picks the team before publishing.
           assignTo: [{ id: "team", kind: "team", value: "" }],
-          ...(index === 0 ? {} : { differentReviewer: true }),
+          // The editor is not the translator; the proofreader is neither of them.
+          ...(index === 0
+            ? {}
+            : {
+                differentReviewer: index === 1 ? ("previous" as const) : ("all_earlier" as const),
+              }),
           title: "",
           afterJobId:
             index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobIds }}`,

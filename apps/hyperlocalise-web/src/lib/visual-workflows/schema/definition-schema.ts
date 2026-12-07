@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { z } from "zod";
+import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 
 import {
   refineVisualDecideConfig,
@@ -562,7 +563,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
       .max(50)
       .optional(),
     autoStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
-    differentReviewer: z.boolean().optional(),
+    differentReviewer: z.union([z.boolean(), z.enum(DIFFERENT_REVIEWER_MODES)]).optional(),
     excludeAssigneeIds: z.string().trim().max(1024).optional(),
     claimWithinHours: z
       .number()

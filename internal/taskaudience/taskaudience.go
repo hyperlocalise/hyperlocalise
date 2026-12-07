@@ -45,8 +45,8 @@ func EligibleOwnerSQL(userArg int) string {
 
 // EligibleOwnerSQLFor matches a task (aliased j) the user expression may own: in its audience,
 // directly or through a team they are in now, with a role the entry allows; an active member
-// whose role works on jobs; not left out of the task, nor the owner of the task before it when
-// the task asks for a different reviewer; and, for a translate task, someone who can open its
+// whose role works on jobs; not left out of the task, nor the owner of an earlier task when
+// the task asks for a different reviewer (excludedAsEarlierOwnerSQL); and, for a translate task, someone who can open its
 // project and is not a vendor. The same rule as eligibilitySql in task-audience.ts.
 func EligibleOwnerSQLFor(userExpr string) string {
 	return fmt.Sprintf(`exists (
@@ -63,8 +63,7 @@ func EligibleOwnerSQLFor(userExpr string) string {
                   and tam.workos_membership_id <> 'replacing'
                   and tam.workos_membership_id not like 'replacing:%%'
                   and not (%[1]s = any(j.excluded_user_ids))
-                  and not (j.exclude_after_job_owner and exists (
-                      select 1 from jobs tpj where tpj.id = j.after_job_id and tpj.owner_user_id = %[1]s))
+                  and not `+excludedAsEarlierOwnerSQL("%[1]s")+`
                   and (not (%[3]s or %[4]s) or (
                       not exists (
                           select 1 from team_memberships tvm join teams tvt on tvt.id = tvm.team_id
@@ -135,3 +134,34 @@ const JSONSQL = `coalesce((
                 left join teams tat on tat.id = tae.team_id
                 where tae.job_id = j.id
             ), '[]'::jsonb)`
+
+// MaxEarlierSteps is how far back exclude_all_earlier_owners looks: a job template has at most 10
+// steps. The same as MAX_EARLIER_STEPS in different-reviewer.ts.
+const MaxEarlierSteps = 10
+
+// excludedAsEarlierOwnerSQL is true when the user expression owns a job before the task (aliased
+// j) that the task's different-reviewer setting rules out: the job right before it with
+// exclude_after_job_owner, or any job reached by following after_job_id back with
+// exclude_all_earlier_owners. The same rule as excludedAsEarlierOwnerSql in different-reviewer.ts.
+// EligibleOwnerSQLFor passes "%[1]s" and fills it in with its own Sprintf.
+func excludedAsEarlierOwnerSQL(userExpr string) string {
+	return fmt.Sprintf(`(
+                      (j.exclude_after_job_owner and not j.exclude_all_earlier_owners and exists (
+                          select 1 from jobs tpj where tpj.id = j.after_job_id and tpj.owner_user_id = %[1]s))
+                      or (j.exclude_all_earlier_owners and exists (
+                          with recursive earlier(id, depth) as (
+                              select j.after_job_id, 1
+                              union all
+                              select ej.after_job_id, e.depth + 1 from jobs ej join earlier e on ej.id = e.id
+                              where ej.after_job_id is not null and e.depth < %[2]d)
+                          select 1 from earlier e join jobs eo on eo.id = e.id where eo.owner_user_id = %[1]s)))`,
+		userExpr, MaxEarlierSteps)
+}
+
+// ExcludedOwnerSQLFor is true when the user expression may never own the task (aliased j): left
+// out by excluded_user_ids, or the owner of an earlier job its different-reviewer setting rules
+// out. Used where a task is given to a named person outside its audience rule, such as a vendor
+// manager's hand-out. The same rule as excludedOwnerSql in different-reviewer.ts.
+func ExcludedOwnerSQLFor(userExpr string) string {
+	return fmt.Sprintf(`(%[1]s = any(j.excluded_user_ids) or %[2]s)`, userExpr, excludedAsEarlierOwnerSQL(userExpr))
+}

@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  differentReviewerColumns,
+  earlierOwnerUserIds,
+} from "@/lib/projects/jobs/different-reviewer";
 import { randomUUID } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
@@ -170,6 +174,7 @@ const TASK_STEP_STORED: Record<PublicTaskStep, { step: string; titlePrefix: stri
 function fileJobInputPayload({
   step,
   after: _after,
+  differentReviewer: _differentReviewer,
   ...input
 }: Extract<CreatePublicJobBody, { type: "file" }>["fileInput"]) {
   return step
@@ -549,6 +554,22 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
           ownerUserId = owner.id;
         }
 
+        // A named owner who did an earlier step would review their own work.
+        if (ownerUserId && payload.type === "file" && payload.fileInput.after) {
+          const earlierOwners = await earlierOwnerUserIds(db, {
+            organizationId,
+            afterJobId: payload.fileInput.after,
+            differentReviewer: payload.fileInput.differentReviewer,
+          });
+          if (earlierOwners.includes(ownerUserId)) {
+            return badRequestResponse(
+              c,
+              "assignee_same_as_previous_review",
+              "The owner owns an earlier task this one comes after. Choose someone else.",
+            );
+          }
+        }
+
         if (payload.type === "file") {
           const sourceFile = await getStoredFileForJobScope({
             organizationId,
@@ -638,6 +659,10 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                 assigneeType: ownerUserId ? "user" : null,
                 dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
                 afterJobId: afterJobId ?? null,
+                ...differentReviewerColumns(
+                  payload.type === "file" ? payload.fileInput.differentReviewer : undefined,
+                  afterJobId,
+                ),
                 ...(audience
                   ? {
                       assignmentMode,

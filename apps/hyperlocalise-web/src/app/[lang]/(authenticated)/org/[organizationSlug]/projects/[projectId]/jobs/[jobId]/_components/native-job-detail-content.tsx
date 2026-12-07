@@ -277,6 +277,7 @@ export function NativeJobDetailContent({
     mutationFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].cancel.$post({
         param: { organizationSlug, jobId },
+        query: {},
       });
 
       if (!response.ok) {

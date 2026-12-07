@@ -22,6 +22,7 @@ import {
   REPLACING_WORKOS_MEMBERSHIP_ID_PREFIX,
 } from "@/lib/workos/constants";
 
+import { excludedAsEarlierOwnerSql } from "./different-reviewer";
 import { openFileTaskWhere } from "./open-file-task";
 
 /**
@@ -87,8 +88,8 @@ function stringsTaskSql(job: SQL): SQL {
  *
  * - in the audience, directly or through a team they are in now, with a role the entry allows;
  * - an active member whose role works on jobs;
- * - not left out of the task, and not the owner of the task before it when the task asks for a
- *   different reviewer;
+ * - not left out of the task, and not the owner of an earlier task when the task asks for a
+ *   different reviewer (`different-reviewer.ts`);
  * - for a translate task or a task on chosen strings, someone who can work in its project (a role that sees every project,
  *   the project's team, or a project access grant that lets them edit) and not a vendor: a translate task is worked on through the project.
  *   A post-edit or proofread task's owner reaches it through the task itself (`task-access.ts`),
@@ -107,9 +108,7 @@ function eligibilitySql(input: { job: SQL; user: SQL }): SQL {
     and tam.workos_membership_id <> ${REPLACING_WORKOS_MEMBERSHIP_ID}
     and tam.workos_membership_id not like ${`${REPLACING_WORKOS_MEMBERSHIP_ID_PREFIX}%`}
     and not (${user} = any(${job}.excluded_user_ids))
-    and not (${job}.exclude_after_job_owner and exists (
-      select 1 from jobs tpj where tpj.id = ${job}.after_job_id and tpj.owner_user_id = ${user}
-    ))
+    and not ${excludedAsEarlierOwnerSql({ job, user })}
     and (not (${translateTaskSql(job)} or ${stringsTaskSql(job)}) or (
       not exists (
         select 1 from team_memberships tvm join teams tvt on tvt.id = tvm.team_id

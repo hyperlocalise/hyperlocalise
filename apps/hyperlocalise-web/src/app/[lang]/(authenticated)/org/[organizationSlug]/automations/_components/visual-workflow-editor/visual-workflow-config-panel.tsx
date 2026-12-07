@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  normalizeDifferentReviewer,
+  type DifferentReviewer,
+} from "@/lib/projects/jobs/different-reviewer";
 import { useQuery } from "@tanstack/react-query";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -3544,13 +3548,31 @@ export function VisualWorkflowConfigPanel({
               </>
             ) : null}
             {config.step !== "translate" ? (
-              <CheckboxField
+              <SelectField
                 id="vw-create-task-different-reviewer"
-                label={intl.formatMessage(messages.createTaskDifferentReviewer)}
-                checked={config.differentReviewer === true}
-                onCheckedChange={(checked) =>
-                  onChangeConfig({ ...config, differentReviewer: checked || undefined })
-                }
+                label={intl.formatMessage(messages.createTaskDifferentReviewerLabel)}
+                value={normalizeDifferentReviewer(config.differentReviewer)}
+                items={[
+                  {
+                    value: "none",
+                    label: intl.formatMessage(messages.createTaskDifferentReviewerNone),
+                  },
+                  {
+                    value: "previous",
+                    label: intl.formatMessage(messages.createTaskDifferentReviewerPrevious),
+                  },
+                  {
+                    value: "all_earlier",
+                    label: intl.formatMessage(messages.createTaskDifferentReviewerAllEarlier),
+                  },
+                ]}
+                onValueChange={(value) => {
+                  const mode = normalizeDifferentReviewer(value as DifferentReviewer | null);
+                  onChangeConfig({
+                    ...config,
+                    differentReviewer: mode === "none" ? undefined : mode,
+                  });
+                }}
               />
             ) : null}
             {config.assignmentMode === "claim" ||

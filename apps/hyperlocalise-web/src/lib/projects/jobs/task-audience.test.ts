@@ -706,6 +706,65 @@ describe("different reviewer", () => {
       true,
     );
   });
+
+  it("with only the previous step ruled out, lets someone from two steps back claim it", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const cal = await t.member("reviewer");
+    const translate = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+    const edit = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ben,
+      assigneeType: "user",
+      afterJobId: translate,
+    });
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben, cal]) }], {
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+    });
+
+    expect(
+      (await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).sort(),
+    ).toEqual([ana, cal].sort());
+  });
+
+  it("with every earlier step ruled out, lets nobody who worked on the chain claim it", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const cal = await t.member("reviewer");
+    const translate = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+    // An AI step with no owner sits between them and is skipped.
+    const machine = await t.task([], { assignmentMode: "direct", afterJobId: translate });
+    const edit = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ben,
+      assigneeType: "user",
+      afterJobId: machine,
+    });
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben, cal]) }], {
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+      excludeAllEarlierOwners: true,
+    });
+
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual([
+      cal,
+    ]);
+    const refused = await claimTask({ organizationId: t.organizationId, jobId, userId: ana });
+    expect(isErr(refused) && refused.error).toEqual({ code: "not_in_task_audience" });
+  });
 });
 
 describe("managers", () => {

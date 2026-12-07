@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { createHash } from "node:crypto";
 
 import { z } from "zod";
@@ -116,10 +117,16 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
         step: z.enum(PUBLIC_TASK_STEPS).optional(),
         // The job a task comes after: it waits until that job is marked done or cancelled.
         after: z.string().trim().min(1).max(128).optional(),
+        // With after: who may not own the task (`different-reviewer.ts`).
+        differentReviewer: z.enum(DIFFERENT_REVIEWER_MODES).optional(),
       })
       .refine((input) => input.after === undefined || input.step !== undefined, {
         message: "after is for a task with a step",
         path: ["after"],
+      })
+      .refine((input) => input.differentReviewer === undefined || input.after !== undefined, {
+        message: "differentReviewer is for a task that comes after another job",
+        path: ["differentReviewer"],
       }),
   }),
   z.object({
@@ -243,6 +250,7 @@ export function hashPublicJobRequest(payload: CreatePublicJobBody) {
               branch: payload.fileInput.branch,
               step: payload.fileInput.step,
               after: payload.fileInput.after,
+              differentReviewer: payload.fileInput.differentReviewer,
             },
           };
 

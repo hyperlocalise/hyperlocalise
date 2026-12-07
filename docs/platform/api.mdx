@@ -279,10 +279,13 @@ To set up a file's steps in one go, create the post-edit task, then the proofrea
     "sourceLocale": "en-US",
     "targetLocales": ["fr-FR"],
     "step": "proofread",
-    "after": "job_..."
+    "after": "job_...",
+    "differentReviewer": "all_earlier"
   }
 }
 ```
+
+With `after`, `differentReviewer` keeps people who worked on earlier steps from owning the task: `previous` rules out whoever owns the job right before it, and `all_earlier` rules out whoever owns any job before it in the chain (up to 10 jobs back), so a proofreader is neither the editor nor the translator. It's checked whenever someone could become the owner: on claim, when the task is given out automatically, and when a vendor team's manager hands it on. A named `ownerEmail` who did a ruled-out step is refused. Leave it out, or send `none`, to rule out nobody.
 
 To give a file task to several people and teams instead of one owner, send `assignees` in place of `ownerEmail`. Each entry is a person by `email` or a team by `teamId`, optionally narrowed to some workspace `roles` (`admin`, `localization_manager`, `developer`, `reviewer`, `translator`). By default the first of them to [claim](/platform/translation/jobs#tasks-anyone-in-a-group-can-claim) it owns it. With `assignment.mode` set to `auto`, Hyperlocalise gives it to one of them when it opens: the least busy (`least_busy`, the default), each in turn (`round_robin`) or the first who can take it (`first`). `assignment.claimWithinHours` tells whoever made the task when nobody has it after that many hours.
 
@@ -370,6 +373,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
 | 400 | `after_job_not_found` | `after` names no job in the same project |
+| 400 | `assignee_same_as_previous_review` | `ownerEmail` owns an earlier job that `differentReviewer` rules out |
 | 503 | `job_queue_unavailable` | The job was created but not enqueued. Retry with the same key |
 
 ### Complete a task for people

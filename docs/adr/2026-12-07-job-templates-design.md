@@ -188,21 +188,21 @@ The dialog gets **Human steps**: *None* (AI only, as today), a job template, or 
 
 ### Different reviewer: every earlier step
 
-A proofreader should be independent of everyone who worked on the text before, not only the editor (ISO 17100 asks for revision by a second person). `jobs.exclude_after_job_owner` (boolean) becomes `jobs.exclude_earlier_owners`, an enum:
+A proofreader should be independent of everyone who worked on the text before, not only the editor (ISO 17100 asks for revision by a second person). The setting has three values:
 
-| Value | Who may not own the task |
-|---|---|
-| `none` | Nobody beyond `excluded_user_ids` |
-| `previous` | The owner of the job named by `after_job_id` (the old `true`) |
-| `all_earlier` | The owner of every job reached by following `after_job_id` back, at most 10 jobs. Jobs with no person as owner (AI jobs) are skipped. |
+| Value | Who may not own the task | Columns |
+|---|---|---|
+| `none` | Nobody beyond `excluded_user_ids` | both false |
+| `previous` | The owner of the job named by `after_job_id` | `exclude_after_job_owner` |
+| `all_earlier` | The owner of every job reached by following `after_job_id` back, at most 10 jobs. Jobs with no person as owner (AI jobs) are skipped. | `exclude_after_job_owner` and the new `exclude_all_earlier_owners` |
 
-The migration maps `true` to `previous` and `false` to `none`.
+A second boolean column, rather than turning `exclude_after_job_owner` into an enum, keeps every existing row correct with no data migration, and code that only reads the old column still excludes at least the previous owner.
 
 **Checked when it matters, not when the task is made.** Earlier owners are often unknown when a chain is created: a claim task gets its owner days later. The set is worked out each time someone could become the owner: on claim, on auto-assign when the task opens, on a vendor manager's hand-out, and on a direct reassign. The same SQL is used for the list of tasks a person may claim. Both the web app and go-svc have a copy, kept in step like the other task-access rules.
 
 If nobody in the audience is left once these people are taken out, the task stays unclaimed and the existing "nobody claimed it" notice fires. It is never given to an excluded person.
 
-On **Assign task**, **Different reviewer** becomes a select (*Off*, *Not the previous step's owner*, *Nobody from earlier steps*). Saved `differentReviewer: true` reads as `previous`. The public API takes `fileInput.differentReviewer` with the same three values.
+On **Assign task**, **Different reviewer** becomes a select (*Off*, *Not the previous step's owner*, *Nobody from earlier steps*). Saved `differentReviewer: true` reads as `previous`. The public API takes `fileInput.differentReviewer` with the same three values. The rule lives in `different-reviewer.ts` and in `internal/taskaudience` (`excludedAsEarlierOwnerSQL`, `ExcludedOwnerSQLFor`).
 
 ### Skipping a step or cancelling the rest
 

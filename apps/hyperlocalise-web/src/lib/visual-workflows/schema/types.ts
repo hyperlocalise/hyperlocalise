@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Edge, Node } from "@xyflow/react";
+import type { DifferentReviewer } from "@/lib/projects/jobs/different-reviewer";
 
 import type { LlmProvider } from "@/lib/database/types";
 import type { EmailProviderSlug } from "@/lib/email/constants";
@@ -465,8 +466,12 @@ export type VisualNodeConfig =
       assignTo?: VisualTaskAudienceRow[];
       /** With `auto`: how the person is picked; least busy when empty. */
       autoStrategy?: VisualAssignmentStrategy;
-      /** Never give the task to whoever owns the task it comes after (`afterJobId`). */
-      differentReviewer?: boolean;
+      /**
+       * Who may not have the task: nobody, whoever owns the task it comes after (`afterJobId`), or
+       * whoever owns any earlier task in its chain. `true`, saved by older versions, means
+       * `previous` (`different-reviewer.ts`).
+       */
+      differentReviewer?: boolean | DifferentReviewer;
       /** Comma-separated WorkOS user ids or templates of people never given the task. */
       excludeAssigneeIds?: string;
       /** With `claim`: tell the workflow's owner if nobody claimed the task this long after it opened. */

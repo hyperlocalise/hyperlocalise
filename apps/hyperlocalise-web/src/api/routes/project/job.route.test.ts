@@ -1798,6 +1798,7 @@ describe("project job create", () => {
       ":jobId"
     ].cancel.$post(
       {
+        query: {},
         param: {
           organizationSlug: identity.organization.slug ?? "missing-slug",
           jobId: created.job.id,
@@ -1975,6 +1976,7 @@ describe("project job create", () => {
       ":jobId"
     ].cancel.$post(
       {
+        query: {},
         param: {
           organizationSlug: identity.organization.slug ?? "missing-slug",
           jobId: providerJob!.id,

@@ -81,6 +81,14 @@ func TestJobCreateRequestHashMatchesPlatform(t *testing.T) {
 				Step: strPtr("proofread"), After: strPtr("job_1"),
 			},
 		}, "c2c25d6925d2bc09e1ff2251ed107374f5b08a1fed874499c787a4753de662c6"},
+		{"file task with a different reviewer", jobCreate{
+			Type: "file", ProjectID: "proj_1",
+			File: &fileJobInput{
+				SourceFileID: "file_1", FileFormat: "json", SourceLocale: "en",
+				TargetLocales: []string{"fr", "de"}, Branch: strPtr("release/1"),
+				Step: strPtr("proofread"), After: strPtr("job_1"), DifferentReviewer: strPtr("all_earlier"),
+			},
+		}, "09c5bfce742a9c0c2fcb4ec39dbc175c6f45a288cbf9c00499309a6cf408c3c3"},
 		{"file task with assignees", jobCreate{
 			Type: "file", ProjectID: "proj_1",
 			Assignees: []jobAssignee{
@@ -148,6 +156,8 @@ func TestJobCreateRoutes(t *testing.T) {
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"translate"}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"after":"job_1"}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"proofread","after":" "}}`,
+			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"proofread","differentReviewer":"previous"}}`,
+			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"proofread","after":"job_1","differentReviewer":"always"}}`,
 			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"]}}`,
 			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"],"tags":["b"]}}`,
 			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"stringIds":["nope"]}}`,

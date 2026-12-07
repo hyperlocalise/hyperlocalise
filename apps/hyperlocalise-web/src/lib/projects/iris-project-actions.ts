@@ -913,9 +913,10 @@ async function jobAction(
       jobId,
       actorUserId: userId,
       accessWhere,
+      cascade: payload.cascade === true,
     });
     if (isErr(cancelled)) return fail(409, cancelled.error.code, "Job action is not available");
-    return ok({ id: jobId, action });
+    return ok({ id: jobId, action, cancelledLaterJobIds: cancelled.value.laterJobIds });
   }
   if (action === "assign" || action === "due") {
     let ownerWorkosUserId: string | null | undefined;
