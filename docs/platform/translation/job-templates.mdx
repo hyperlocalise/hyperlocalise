@@ -46,7 +46,7 @@ Each save makes a new revision. If someone else saved the template since you ope
 
 ## Apply a template
 
-- **Create job dialog**: under **Human steps**, choose a template. If it has steps marked **Choose when applying**, say who does them. The preview shows how many chains and jobs it will make. A template that starts with AI translation makes the AI jobs itself. With any other template, the dialog makes its job as usual, and each chain comes after it.
+- **Create job dialog**: under **Human steps**, choose a template. If it has steps marked **Choose when applying**, say who does them. The preview shows how many chains and jobs it will make. The project's default job template is chosen for you. Set it under the project's settings, or in the project template it was made from: a new project copies its template's default. A template that starts with AI translation makes the AI jobs itself. With any other template, the dialog makes its job as usual, and each chain comes after it.
 - **Visual workflows**: the **Apply job template** step. See [Visual workflows](/platform/visual-workflows).
 - **API**: `POST /v1/job-templates/{templateId}/apply`. See the [API reference](/platform/api#job-templates).
 
