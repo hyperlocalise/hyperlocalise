@@ -49,6 +49,25 @@ export function buildVisualWorkflowSourceUploadIdempotencyKey(input: {
   ].join(":");
 }
 
+/**
+ * One run per workflow for the versions of a batch claimed together. Files that arrive under the
+ * same batch id later go into another claim, which keeps their run distinct. The key leaves out
+ * the workflow's definition version and the versions themselves, so a claim retried after the
+ * workflow was published again, or after new files joined the batch, keeps its key.
+ */
+export function buildVisualWorkflowSourceBatchIdempotencyKey(input: {
+  visualWorkflowId: string;
+  batchId: string;
+  claimId: string;
+}): string {
+  return [
+    "visual-workflow:source-batch",
+    input.visualWorkflowId,
+    input.batchId,
+    input.claimId,
+  ].join(":");
+}
+
 export function buildVisualWorkflowWebhookIdempotencyKey(input: {
   visualWorkflowId: string;
   definitionVersion: number;

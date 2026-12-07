@@ -1,0 +1,423 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  GitBranchIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TypographyP } from "@/components/ui/typography";
+import { readApiResponseError } from "@/lib/api-error";
+import { apiClient } from "@/lib/api-client-instance";
+
+import {
+  chatRepositorySelectionKey,
+  type ChatRepository,
+  type ChatRepositoryProvider,
+} from "../../../../_components/chat-repository";
+import { listConnectedRepositories } from "../../../../_components/connected-repositories";
+import { RepositoryProviderIcon } from "../../../../_components/repository-provider-icon";
+import { projectRepositoriesPanelMessages as messages } from "./project-repositories-panel.messages";
+import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+
+/** Matches the server's limit. */
+const MAX_PROJECT_REPOSITORIES = 10;
+
+const PROVIDER_ORDER: ChatRepositoryProvider[] = ["github", "gitlab", "bitbucket"];
+
+type DraftRepository = {
+  provider: ChatRepositoryProvider;
+  fullName: string;
+  label: string;
+  pathHint: string;
+};
+
+function draftKey(repository: { provider: ChatRepositoryProvider; fullName: string }) {
+  return chatRepositorySelectionKey(repository.provider, repository.fullName);
+}
+
+function sameDraft(left: DraftRepository[], right: DraftRepository[]) {
+  return (
+    left.length === right.length &&
+    left.every(
+      (repository, index) =>
+        draftKey(repository) === draftKey(right[index]!) &&
+        repository.label.trim() === right[index]!.label.trim() &&
+        repository.pathHint.trim() === right[index]!.pathHint.trim(),
+    )
+  );
+}
+
+export function projectRepositoriesQueryKey(organizationSlug: string, projectId: string) {
+  return ["project-repositories", organizationSlug, projectId] as const;
+}
+
+export function ProjectRepositoriesPanel({
+  organizationSlug,
+  projectId,
+  canManage,
+  onDirtyChange,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  canManage: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [draft, setDraft] = useState<DraftRepository[] | null>(null);
+
+  const projectRepositoriesQuery = useQuery({
+    queryKey: projectRepositoriesQueryKey(organizationSlug, projectId),
+    queryFn: async () => {
+      const response = await apiClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].repositories.$get({ param: { organizationSlug, projectId } });
+      if (response.status !== 200) {
+        throw await readApiResponseError(response, intl.formatMessage(messages.loadFailed));
+      }
+      return (await response.json()).projectRepositories;
+    },
+  });
+
+  const connectedRepositoriesQuery = useQuery({
+    queryKey: ["chat-repositories", organizationSlug],
+    queryFn: () => listConnectedRepositories(apiClient, organizationSlug),
+  });
+
+  const saved = useMemo<DraftRepository[]>(() => {
+    const data = projectRepositoriesQuery.data;
+    if (!data || data.source !== "project") {
+      return [];
+    }
+    return data.repositories.map((repository) => ({
+      provider: repository.provider,
+      fullName: repository.fullName,
+      label: repository.label ?? "",
+      pathHint: repository.pathHint ?? "",
+    }));
+  }, [projectRepositoriesQuery.data]);
+
+  const rows = draft ?? saved;
+  const dirty = draft !== null && !sameDraft(draft, saved);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (repositories: DraftRepository[]) => {
+      const response = await apiClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].repositories.$put({
+        param: { organizationSlug, projectId },
+        json: {
+          repositories: repositories.map((repository) => ({
+            provider: repository.provider,
+            fullName: repository.fullName,
+            label: repository.label.trim() || null,
+            pathHint: repository.pathHint.trim() || null,
+          })),
+        },
+      });
+      if (response.status !== 200) {
+        throw await readApiResponseError(response, intl.formatMessage(messages.saveFailed));
+      }
+      return (await response.json()).projectRepositories;
+    },
+    onSuccess: (projectRepositories) => {
+      queryClient.setQueryData(
+        projectRepositoriesQueryKey(organizationSlug, projectId),
+        projectRepositories,
+      );
+      setDraft(null);
+      toast.success(intl.formatMessage(messages.saved));
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+    },
+  });
+
+  const linkedKeys = new Set(rows.map(draftKey));
+  const addable = (connectedRepositoriesQuery.data ?? []).filter(
+    (repository) => !linkedKeys.has(repository.selectionKey),
+  );
+  const atLimit = rows.length >= MAX_PROJECT_REPOSITORIES;
+  const editable = canManage && projectRepositoriesQuery.data?.editable !== false;
+
+  function update(next: DraftRepository[]) {
+    setDraft(next);
+  }
+
+  function addRepository(repository: ChatRepository) {
+    update([
+      ...rows,
+      { provider: repository.provider, fullName: repository.fullName, label: "", pathHint: "" },
+    ]);
+    setPickerOpen(false);
+  }
+
+  function move(index: number, offset: -1 | 1) {
+    const next = [...rows];
+    const target = index + offset;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target]!, next[index]!];
+    update(next);
+  }
+
+  function patch(index: number, change: Partial<DraftRepository>) {
+    update(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...change } : row)));
+  }
+
+  const workspaceFallback =
+    projectRepositoriesQuery.data?.source === "workspace"
+      ? projectRepositoriesQuery.data.repositories
+      : [];
+
+  return (
+    <section className="space-y-5">
+      <ProjectSettingsSectionHeading
+        icon={GitBranchIcon}
+        tone="spruce"
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+        actions={
+          editable ? (
+            <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={atLimit || connectedRepositoriesQuery.isLoading}
+                  />
+                }
+              >
+                <PlusIcon className="size-4" />
+                <FormattedMessage {...messages.addRepository} />
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-0" sideOffset={4}>
+                <Command>
+                  <CommandInput placeholder={intl.formatMessage(messages.searchRepositories)} />
+                  <CommandList>
+                    <CommandEmpty>
+                      {connectedRepositoriesQuery.isError ? (
+                        <FormattedMessage {...messages.repositoriesUnavailable} />
+                      ) : (
+                        <FormattedMessage {...messages.noMoreRepositories} />
+                      )}
+                    </CommandEmpty>
+                    {PROVIDER_ORDER.map((provider) => {
+                      const items = addable.filter(
+                        (repository) => repository.provider === provider,
+                      );
+                      if (items.length === 0) return null;
+                      return (
+                        <CommandGroup key={provider}>
+                          {items.map((repository) => (
+                            <CommandItem
+                              key={repository.selectionKey}
+                              value={repository.selectionKey}
+                              onSelect={() => addRepository(repository)}
+                            >
+                              <RepositoryProviderIcon
+                                provider={repository.provider}
+                                className="size-4"
+                              />
+                              <span className="min-w-0 flex-1 truncate">{repository.fullName}</span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      );
+                    })}
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          ) : null
+        }
+      />
+
+      {projectRepositoriesQuery.isLoading ? (
+        <div className="space-y-2">
+          <Skeleton className="h-16 w-full rounded-lg" />
+          <Skeleton className="h-16 w-full rounded-lg" />
+        </div>
+      ) : projectRepositoriesQuery.isError ? (
+        <TypographyP className="text-sm text-destructive">
+          <FormattedMessage {...messages.loadFailed} />
+        </TypographyP>
+      ) : rows.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border p-5 text-sm">
+          <p className="font-medium text-foreground">
+            <FormattedMessage {...messages.emptyTitle} />
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            {workspaceFallback.length > 0 ? (
+              <FormattedMessage
+                {...messages.emptyWorkspaceFallback}
+                values={{
+                  count: workspaceFallback.length,
+                  repositories: workspaceFallback
+                    .slice(0, 3)
+                    .map((repository) => repository.fullName)
+                    .join(", "),
+                }}
+              />
+            ) : (
+              <FormattedMessage {...messages.emptyNoFallback} />
+            )}
+          </p>
+        </div>
+      ) : (
+        <ol className="space-y-2">
+          {rows.map((repository, index) => (
+            <li
+              key={draftKey(repository)}
+              className="rounded-lg border border-border bg-background p-3"
+            >
+              <div className="flex items-center gap-2">
+                <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
+                  {index + 1}
+                </span>
+                <RepositoryProviderIcon
+                  provider={repository.provider}
+                  className="size-4 shrink-0"
+                />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {repository.fullName}
+                </span>
+                {index === 0 ? (
+                  <Badge variant="outline" className="font-normal">
+                    <FormattedMessage {...messages.searchedFirst} />
+                  </Badge>
+                ) : null}
+                {editable ? (
+                  <div className="flex shrink-0 items-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={index === 0}
+                      aria-label={intl.formatMessage(messages.moveUp, {
+                        repository: repository.fullName,
+                      })}
+                      onClick={() => move(index, -1)}
+                    >
+                      <ArrowUpIcon className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={index === rows.length - 1}
+                      aria-label={intl.formatMessage(messages.moveDown, {
+                        repository: repository.fullName,
+                      })}
+                      onClick={() => move(index, 1)}
+                    >
+                      <ArrowDownIcon className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={intl.formatMessage(messages.remove, {
+                        repository: repository.fullName,
+                      })}
+                      onClick={() => update(rows.filter((_, rowIndex) => rowIndex !== index))}
+                    >
+                      <TrashIcon className="size-4" />
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+              <div className="mt-2 grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                <Input
+                  value={repository.label}
+                  maxLength={40}
+                  disabled={!editable}
+                  placeholder={intl.formatMessage(messages.labelPlaceholder)}
+                  aria-label={intl.formatMessage(messages.labelAria, {
+                    repository: repository.fullName,
+                  })}
+                  onChange={(event) => patch(index, { label: event.currentTarget.value })}
+                />
+                <Input
+                  value={repository.pathHint}
+                  maxLength={255}
+                  disabled={!editable}
+                  placeholder={intl.formatMessage(messages.pathHintPlaceholder)}
+                  aria-label={intl.formatMessage(messages.pathHintAria, {
+                    repository: repository.fullName,
+                  })}
+                  onChange={(event) => patch(index, { pathHint: event.currentTarget.value })}
+                />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {rows.length > 0 ? (
+        <TypographyP className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.orderHelp} />
+        </TypographyP>
+      ) : null}
+
+      {editable && dirty ? (
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={saveMutation.isPending}
+            onClick={() => setDraft(null)}
+          >
+            <FormattedMessage {...messages.discard} />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={saveMutation.isPending}
+            onClick={() => saveMutation.mutate(rows)}
+          >
+            <FormattedMessage {...messages.save} />
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

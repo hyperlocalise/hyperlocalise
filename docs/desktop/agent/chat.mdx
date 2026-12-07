@@ -1,0 +1,138 @@
+---
+title: "Chat with Iris"
+description: "Use the Iris agent to localise creatives, report on projects, triage QA, and manage glossaries, from a panel that's open on every screen."
+---
+
+The Iris agent is the app's own assistant. It can localise images and videos, write subtitles and dubs, check every market's layout, report on projects and jobs, triage QA, and add glossary terms. It works on any screen, and keeps working while you do something else.
+
+## Open the agent panel
+
+Click the Iris button at the top of the sidebar rail, or press <kbd>⌘</kbd> <kbd>L</kbd>. The button shows a spinner while a thread is working, and a dot when something needs you.
+
+| Shortcut | Action |
+| --- | --- |
+| <kbd>⌘</kbd> <kbd>L</kbd> | Show or hide Iris |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>L</kbd> | New thread. In the editor, press it from inside the prompt box. |
+| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>L</kbd> | Open the threads list |
+
+Drag the panel's edge to resize it. Double-click the edge to go back to the default width.
+
+The panel header has, from left to right: **Threads**, the thread's title, **Settle** (when the thread is done), the follow button, **New thread**, **Panel options**, and **Hide Iris**.
+
+## Send a message
+
+Type in the prompt box and press <kbd>Return</kbd>. Press <kbd>⇧</kbd> <kbd>Return</kbd> for a new line.
+
+- **Attach files.** Select **Add files**, or drop or paste files and folders into the panel.
+- **Reuse a prompt.** Press <kbd>↑</kbd> in an empty prompt box to step back through earlier prompts.
+- **Suggested prompts.** After a Claude or Codex turn, a predicted next message may appear in the empty box. Press <kbd>Tab</kbd> to use it, or <kbd>Esc</kbd> to dismiss it. Turn this on or off in **Panel options** → **Suggest next prompt**.
+- **Commands.** Type <kbd>/</kbd> for `/new` (new thread), `/clear` (new thread with no history), `/compact` (summarise the conversation to free up context), `/stop`, and `/resume`.
+
+## Point at what you mean
+
+Iris doesn't see your screen with every message unless you add it. Add context from the prompt box:
+
+- **Add _screen_** sends the screen you're on with your message, such as a project's QA tab or the creative in the editor.
+- **Add at _time_** sends the current point in the video.
+
+Then "this", "here", and "these" refer to what you added.
+
+## Choose an agent and model
+
+Click the model picker in the prompt box.
+
+- The rail on the left lists **Starred models** and each chat agent. Agents that aren't ready are dimmed.
+- Search with **Search models…**. Press <kbd>⌘</kbd> <kbd>1</kbd> to <kbd>⌘</kbd> <kbd>6</kbd> to pick one of the first six models.
+- Star the models you use most.
+- Choose a **Reasoning** level, or leave it on **Default**.
+- **Provider settings** opens **Settings** → **MCP & CLI**.
+
+Iris chats through an agent installed on your Mac: Claude Code, Codex, Cursor, OpenCode, or Antigravity. On a paid plan you can choose **Hyperlocalise AI Iris**, with nothing to install. If an agent isn't set up, select it to see **Set up _agent_** or **Sign in to _agent_**, copy each command into Terminal, then select **Check again**. See [Connect coding agents](/desktop/agent/connect-agents#chat-inside-iris).
+
+## Choose how much Iris can do on its own
+
+Open the model picker and choose a mode from **Permissions** at the bottom:
+
+| Mode | What it does |
+| --- | --- |
+| **Supervised** | Asks before commands and edits. |
+| **Auto-accept edits** | Edits freely, asks before commands. |
+| **Auto** | Asks only about what looks risky. |
+| **Full access** | Never asks. This is the default. |
+
+Not every agent offers every mode. Claude Code and Hyperlocalise AI Iris offer all four. Codex offers Supervised, Auto, and Full access. Cursor, OpenCode, and Antigravity run in Full access only. Modes an agent can't offer show **Not available with this agent**.
+
+When a chat's mode isn't the default, the prompt box shows a **Permissions** chip.
+
+When Iris asks, an approval card appears. Select **Allow**, **Allow for this chat**, or **Deny**.
+
+<Note>
+  Projects, jobs, glossaries, and other workspace data are shared with your team. Iris is told to ask before changing anything you didn't ask for, but only **Supervised** and **Auto-accept edits** make it stop for your approval. Use one of them when you want to approve each change.
+</Note>
+
+## Steer a running turn
+
+- Select **Stop**, or type `/stop`, to end the turn.
+- Send a follow-up while Iris is working to queue it. Each queued message shows **Queued**, with **Edit**, **Send now** (stops the current turn and sends it), and **Remove queued message**. Press <kbd>⌘</kbd> <kbd>Return</kbd> to stop the turn and send your draft now.
+- If queued messages are **Paused**, select **Resume queued messages**, or press <kbd>Return</kbd> in the empty box.
+
+## Rewind
+
+Hover over one of your messages and select **Edit from here**, then:
+
+- **Rewind the chat** goes back to that message. Files stay as they are.
+- **Rewind chat and files** also undoes the edits made since. It's unavailable when no checkpoint was kept.
+
+On Iris's replies, select **Copy** or **Retry**.
+
+## Answer questions
+
+When Iris needs a decision, a question card appears with options, or **Other** for your own answer. Select **Submit**, or **Skip**. Cards with several questions have **Back** and **Next**. The thread moves to the top of your list until you answer.
+
+## Follow results
+
+Iris links what it made or found in its replies, such as a creative, a project, or its QA tab. Click a link to go there.
+
+The eye button in the panel header controls whether Iris can move your screen:
+
+- **Follow: Iris can move the screen**. Iris takes you to the result.
+- **Not following: Iris leaves Show links**. The thread shows **Iris has something to show you on _screen_** with a **Show** button.
+
+Generation jobs that Iris starts, such as images, clips, and voice-overs, appear in the thread and keep running after the turn ends. When a batch finishes, Iris sums up what's ready, what failed, and what's still running.
+
+## Manage threads
+
+Each conversation is a thread. A thread works on one creative at a time; threads that aren't linked to a creative show **Workspace**. Several threads can run side by side.
+
+Select **Threads** to see them all, grouped as **Needs you**, **Working**, **Pinned**, **Recent**, **Snoozed**, **Settled**, and **Outside agents**. Search by thread title or creative name.
+
+Open a thread's menu to:
+
+- **Pin** or **Unpin** it.
+- **Settle** it when it's done, or **Move back to inbox**.
+- Snooze it until **Later today**, **Tomorrow morning**, or **Next week**, or **Wake now**.
+- **Rename**, **Mark as unread**, **Copy conversation**, or **Delete** it. Deleting a running thread stops its agent.
+
+A thread that needs you always comes back to the top, even if it was snoozed or settled.
+
+## Panel options
+
+**Panel options** (…) has:
+
+- **Suggest next prompt**: one extra request per turn on the agent's plan.
+- **Name threads with AI**: one small request per new thread.
+- **Tool calls in chat**: **Show all**, **Hide successful**, **Hide all**, or **Zen** (only your prompt and the final reply).
+
+## Usage and limits
+
+The usage ring in the prompt box shows **Plan usage limits**: your workspace's **AI usage** and the agent's own usage windows. Select **See all** for **Settings** → **AI usage**. On the Free plan, an **Upgrade plan** button replaces the ring.
+
+When the agent reaches its limit, a **Usage limit reached** banner offers **Resume at reset** (continues automatically when the window refills) and **Snooze until reset**.
+
+## Example prompts
+
+- "Localise this ad for France, Germany, and Japan, then check every market's layout."
+- "Add Spanish and Portuguese subtitles to this video."
+- "How is the Spring launch project going? What's blocked and what's waiting for review?"
+- "Triage the open QA findings on this project."
+- "Add 'Hyperlocalise' to the glossary and keep it untranslated in every locale."

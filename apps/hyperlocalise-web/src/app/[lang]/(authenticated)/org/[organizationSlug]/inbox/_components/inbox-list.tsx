@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { createElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChatCircleIcon, CheckCircleIcon, FunnelIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon, FunnelIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
@@ -39,8 +39,18 @@ import { cn } from "@/lib/primitives/cn";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
+  INBOX_TONE_CLASS_NAMES,
   type InboxListItemVisual,
 } from "./inbox-list-item-visuals";
+import {
+  groupInboxIndexItems,
+  sectionInboxRows,
+  stripTitleLocaleSuffix,
+  type InboxListRow,
+  type InboxListSectionId,
+} from "./inbox-list-grouping";
+import { getInboxJobDue } from "./inbox-job-due";
+import { InboxLocaleChip } from "./inbox-locale-chip";
 import {
   DEFAULT_INBOX_LIST_FILTERS,
   filterInboxIndexItems,
@@ -483,6 +493,8 @@ export const InboxList = memo(function InboxList({
     [conversations, notifications],
   );
   const items = useMemo(() => filterInboxIndexItems(allItems, filters), [allItems, filters]);
+  const sections = useMemo(() => sectionInboxRows(groupInboxIndexItems(items)), [items]);
+  useInboxListKeyboardNavigation({ sections, selection });
   const filtersActive = isInboxListFiltersActive(filters);
   const isComposingNew = selection?.kind === "new";
   const showMarkAllRead = unreadNotificationCount > 0 && onMarkAllRead;
@@ -555,30 +567,42 @@ export const InboxList = memo(function InboxList({
         ) : (
           <div className="flex flex-col gap-1">
             {isComposingNew ? <NewRequestListItem /> : null}
-            {items.map((item) =>
-              item.kind === "conversation" ? (
-                <ConversationListItem
-                  key={`conversation:${item.conversation.id}`}
-                  conversation={item.conversation}
-                  currentUser={currentUser}
-                  isSelected={
-                    selection?.kind === "conversation" && selection.id === item.conversation.id
-                  }
-                  href={itemHref?.({ kind: "conversation", id: item.conversation.id })}
-                  onSelect={(id) => onSelectItem({ kind: "conversation", id })}
-                />
-              ) : (
-                <NotificationListItem
-                  key={`notification:${item.notification.id}`}
-                  notification={item.notification}
-                  isSelected={
-                    selection?.kind === "notification" && selection.id === item.notification.id
-                  }
-                  href={itemHref?.({ kind: "notification", id: item.notification.id })}
-                  onSelect={(id) => onSelectItem({ kind: "notification", id })}
-                />
-              ),
-            )}
+            {sections.map((section) => (
+              <div
+                key={section.id}
+                role="group"
+                aria-labelledby={`inbox-section-${section.id}`}
+                className="flex flex-col gap-0.5"
+              >
+                <InboxListSectionHeading id={section.id} count={section.rows.length} />
+                {section.rows.map((row) =>
+                  row.kind === "conversation" ? (
+                    <ConversationListItem
+                      key={`conversation:${row.conversation.id}`}
+                      conversation={row.conversation}
+                      currentUser={currentUser}
+                      isSelected={
+                        selection?.kind === "conversation" && selection.id === row.conversation.id
+                      }
+                      href={itemHref?.({ kind: "conversation", id: row.conversation.id })}
+                      onSelect={(id) => onSelectItem({ kind: "conversation", id })}
+                    />
+                  ) : (
+                    <NotificationListItem
+                      key={`notification:${row.notification.id}`}
+                      row={row}
+                      isSelected={
+                        selection?.kind === "notification" &&
+                        (selection.id === row.notification.id ||
+                          row.earlier.some((earlier) => earlier.id === selection.id))
+                      }
+                      href={itemHref?.({ kind: "notification", id: row.notification.id })}
+                      onSelect={(id) => onSelectItem({ kind: "notification", id })}
+                    />
+                  ),
+                )}
+              </div>
+            ))}
             {hasMoreNotifications ? (
               <InboxLoadMoreNotifications
                 disabled={isLoadingMoreNotifications}
@@ -591,6 +615,112 @@ export const InboxList = memo(function InboxList({
     </section>
   );
 });
+
+const sectionHeadingMessage: Record<InboxListSectionId, MessageDescriptor> = {
+  attention: inboxListMessages.sectionAttention,
+  today: inboxListMessages.sectionToday,
+  yesterday: inboxListMessages.sectionYesterday,
+  earlier: inboxListMessages.sectionEarlier,
+};
+
+function InboxListSectionHeading({ id, count }: { id: InboxListSectionId; count: number }) {
+  return (
+    <div
+      id={`inbox-section-${id}`}
+      className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-muted-foreground first:pt-1"
+    >
+      <span className="font-medium">
+        <FormattedMessage {...sectionHeadingMessage[id]} />
+      </span>
+      <span className="tabular-nums">{count}</span>
+    </div>
+  );
+}
+
+function rowSelection(row: InboxListRow): InboxListItemSelection {
+  return row.kind === "conversation"
+    ? { kind: "conversation", id: row.conversation.id }
+    : { kind: "notification", id: row.notification.id };
+}
+
+function rowContainsSelection(row: InboxListRow, selection: InboxSelection): boolean {
+  if (!selection || selection.kind === "new") {
+    return false;
+  }
+  if (row.kind === "conversation") {
+    return selection.kind === "conversation" && selection.id === row.conversation.id;
+  }
+  return (
+    selection.kind === "notification" &&
+    (selection.id === row.notification.id ||
+      row.earlier.some((earlier) => earlier.id === selection.id))
+  );
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return (
+    target.isContentEditable ||
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT"
+  );
+}
+
+/**
+ * j / k (or Alt with the down / up arrows) move to the next or previous row. The row is clicked, so
+ * it navigates and selects exactly as a pointer click does.
+ */
+function useInboxListKeyboardNavigation({
+  sections,
+  selection,
+}: {
+  sections: { rows: InboxListRow[] }[];
+  selection: InboxSelection;
+}) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.defaultPrevented ||
+        isTypingTarget(event.target)
+      ) {
+        return;
+      }
+      const isNext = event.key === "j" || (event.altKey && event.key === "ArrowDown");
+      const isPrevious = event.key === "k" || (event.altKey && event.key === "ArrowUp");
+      if (!isNext && !isPrevious) {
+        return;
+      }
+      const rows = sections.flatMap((section) => section.rows);
+      if (rows.length === 0) {
+        return;
+      }
+      const current = rows.findIndex((row) => rowContainsSelection(row, selection));
+      const nextIndex =
+        current === -1 ? 0 : Math.min(rows.length - 1, Math.max(0, current + (isNext ? 1 : -1)));
+      if (nextIndex === current) {
+        return;
+      }
+      const next = rowSelection(rows[nextIndex]!);
+      const element = document.querySelector<HTMLElement>(
+        `[data-inbox-row="${next.kind}:${next.id}"]`,
+      );
+      if (!element) {
+        return;
+      }
+      event.preventDefault();
+      element.click();
+      element.focus({ preventScroll: true });
+      element.scrollIntoView({ block: "nearest" });
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sections, selection]);
+}
 
 function InboxLoadMoreNotifications({
   disabled,
@@ -617,11 +747,29 @@ function InboxLoadMoreNotifications({
 
 function listItemClassName(isSelected: boolean, isUnread = false) {
   return cn(
-    "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
+    "relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
     isSelected
       ? "bg-accent text-foreground"
       : "text-foreground hover:bg-subtle hover:text-foreground",
-    isUnread && !isSelected && "bg-subtle",
+    // A bar on the leading edge marks unread rows; the filled background is kept for the selected row.
+    isUnread &&
+      "before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary",
+  );
+}
+
+/** A tinted circle with the type icon, for notifications no person caused (deadlines, QA, automations). */
+function InboxListItemToneAvatar({ visual }: { visual: InboxListItemVisual }) {
+  return (
+    <span
+      role="img"
+      aria-label={visual.typeIconLabel}
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-full",
+        INBOX_TONE_CLASS_NAMES[visual.tone].tile,
+      )}
+    >
+      {createElement(visual.typeIcon, { size: 16, weight: "bold", className: "shrink-0" })}
+    </span>
   );
 }
 
@@ -636,12 +784,18 @@ function InboxListItemAvatar({
     <div className="relative shrink-0">
       <Avatar className="bg-muted">{children}</Avatar>
       <span
-        className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-sm ring-2 ring-background"
+        className={cn(
+          "absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full ring-2 ring-background",
+          visual.tone === "neutral"
+            ? "bg-card shadow-sm"
+            : INBOX_TONE_CLASS_NAMES[visual.tone].tile,
+        )}
         aria-label={visual.typeIconLabel}
       >
         {createElement(visual.typeIcon, {
-          size: 12,
-          className: cn("shrink-0", visual.badgeClassName),
+          size: 11,
+          weight: "bold",
+          className: cn("shrink-0", visual.tone === "neutral" && visual.badgeClassName),
         })}
       </span>
     </div>
@@ -651,16 +805,26 @@ function InboxListItemAvatar({
 function InboxListItemContent({
   title,
   subtitle,
+  subtitleClassName,
+  chips,
+  footer,
   timestamp,
   titleWeight = "regular",
   showMeta = true,
+  isUnread = false,
 }: {
   title: ReactNode;
   subtitle: ReactNode;
+  subtitleClassName?: string;
+  /** Small pills shown before the subtitle, such as the task's languages. */
+  chips?: ReactNode;
+  footer?: ReactNode;
   timestamp: string;
   titleWeight?: "regular" | "bold";
   showMeta?: boolean;
+  isUnread?: boolean;
 }) {
+  const intl = useIntl();
   return (
     <div className="min-w-0">
       <div className="flex items-start justify-between gap-2">
@@ -668,15 +832,39 @@ function InboxListItemContent({
           {title}
         </TypographySmall>
         {showMeta && timestamp ? (
-          <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
             {timestamp}
+            {isUnread ? (
+              <span
+                role="img"
+                aria-label={intl.formatMessage(inboxListMessages.unreadLabel)}
+                className="size-1.5 rounded-full bg-primary"
+              />
+            ) : null}
           </span>
         ) : null}
       </div>
-      <TypographyMuted className="mt-0.5" lineClamp={1}>
-        {subtitle}
-      </TypographyMuted>
+      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+        {chips}
+        <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
+          {subtitle}
+        </TypographyMuted>
+      </div>
+      {footer}
     </div>
+  );
+}
+
+function InboxListChip({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full px-1.5 py-px text-[11px] leading-4 font-medium whitespace-nowrap",
+        className ?? INBOX_TONE_CLASS_NAMES.neutral.chip,
+      )}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -686,6 +874,7 @@ const NewRequestListItem = memo(function NewRequestListItem() {
     typeIcon: UnicornIcon,
     typeIconLabel: intl.formatMessage(inboxListMessages.newRequestTitle),
     badgeClassName: "text-primary",
+    tone: "neutral",
   };
 
   return (
@@ -775,6 +964,7 @@ const ConversationListItem = memo(function ConversationListItem({
     <Link
       href={href}
       aria-current={isSelected ? "page" : undefined}
+      data-inbox-row={`conversation:${conversation.id}`}
       onNavigate={() => onSelect(conversation.id)}
       className={className}
     >
@@ -784,6 +974,7 @@ const ConversationListItem = memo(function ConversationListItem({
     <button
       type="button"
       aria-current={isSelected ? "page" : undefined}
+      data-inbox-row={`conversation:${conversation.id}`}
       onClick={() => onSelect(conversation.id)}
       className={className}
     >
@@ -794,41 +985,83 @@ const ConversationListItem = memo(function ConversationListItem({
 
 const NotificationListItem = memo(function NotificationListItem({
   href,
-  notification,
+  row,
   isSelected,
   onSelect,
 }: {
   href?: string;
-  notification: InboxIssueNotification;
+  row: Extract<InboxListRow, { kind: "notification" }>;
   isSelected: boolean;
   onSelect: (notificationId: string) => void;
 }) {
   const intl = useIntl();
+  const { notification, earlier, isUnread } = row;
   const actorName =
     notification.actor?.displayName || intl.formatMessage(inboxNotificationsMessages.someone);
   const secondary = notificationPreviewText(notification, actorName, intl);
-  const isUnread = !notification.readAt;
   const avatarLabel = actorName.slice(0, 1).toUpperCase() || "?";
   const visual = getNotificationListItemVisual(notification.type, intl);
+  const locales = notification.jobId
+    ? (notification.payload.targetLocales ?? [])
+    : notification.payload.targetLocale
+      ? [notification.payload.targetLocale]
+      : [];
+  const title = notification.jobId
+    ? stripTitleLocaleSuffix(notification.payload.issueTitle, locales)
+    : notification.payload.issueTitle;
+  // Due-soon and overdue rows already say when the task is due in their subtitle.
+  const due =
+    notification.jobId &&
+    notification.type !== "job_due_soon" &&
+    notification.type !== "job_overdue"
+      ? getInboxJobDue(notification.payload.dueAt, intl)
+      : null;
+
   const content = (
     <>
-      <InboxListItemAvatar visual={visual}>
-        {notification.actor?.avatarUrl ? (
-          <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />
-        ) : null}
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {notification.qaRunId || (notification.jobId && !notification.actor) ? (
-            <CheckCircleIcon className="size-4" />
-          ) : (
-            avatarLabel
-          )}
-        </AvatarFallback>
-      </InboxListItemAvatar>
+      {notification.actor ? (
+        <InboxListItemAvatar visual={visual}>
+          {notification.actor.avatarUrl ? (
+            <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />
+          ) : null}
+          <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
+            {avatarLabel}
+          </AvatarFallback>
+        </InboxListItemAvatar>
+      ) : (
+        <InboxListItemToneAvatar visual={visual} />
+      )}
       <InboxListItemContent
-        title={notification.payload.issueTitle}
+        title={title}
         subtitle={secondary}
+        chips={
+          locales.length > 0 || due ? (
+            <>
+              {locales.slice(0, 2).map((locale) => (
+                <InboxLocaleChip key={locale} locale={locale} />
+              ))}
+              {locales.length > 2 ? <InboxListChip>+{locales.length - 2}</InboxListChip> : null}
+              {due ? (
+                <InboxListChip className={INBOX_TONE_CLASS_NAMES[due.tone].chip}>
+                  {due.label}
+                </InboxListChip>
+              ) : null}
+            </>
+          ) : null
+        }
+        footer={
+          earlier.length > 0 ? (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              <FormattedMessage
+                {...inboxListMessages.earlierUpdates}
+                values={{ count: earlier.length }}
+              />
+            </p>
+          ) : null
+        }
         timestamp={formatRelativeTime(notification.createdAt, intl)}
         titleWeight={isUnread ? "bold" : "regular"}
+        isUnread={isUnread}
       />
     </>
   );
@@ -840,6 +1073,7 @@ const NotificationListItem = memo(function NotificationListItem({
       href={href}
       aria-current={isSelected ? "page" : undefined}
       data-unread={isUnread ? "true" : undefined}
+      data-inbox-row={`notification:${notification.id}`}
       onNavigate={() => onSelect(notification.id)}
       className={className}
     >
@@ -850,6 +1084,7 @@ const NotificationListItem = memo(function NotificationListItem({
       type="button"
       aria-current={isSelected ? "page" : undefined}
       data-unread={isUnread ? "true" : undefined}
+      data-inbox-row={`notification:${notification.id}`}
       onClick={() => onSelect(notification.id)}
       className={className}
     >

@@ -45,8 +45,13 @@ import {
   useInvalidateCatSegmentTarget,
   useSyncCatSegmentTargetAfterSave,
 } from "./use-content-editor-segment-target";
+import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
+import {
+  qaHistoryQueryKey,
+  qaHistoryQueryKeyRoot,
+} from "../qa-history/content-editor-qa-history-model";
 
 const INLINE_QUEUE_REFRESH_DELAY_MS = 750;
 
@@ -284,6 +289,8 @@ export function useContentEditorMutations(input: {
       coalesceQueueRefresh?: boolean;
       /** Saves one translation variant: only these occurrences, identified by one of them. */
       variant?: { sourcePath: string; occurrenceIds: string[] };
+      /** The save gate's outcome, recorded by go-svc on the new revision. */
+      qa?: TranslationSaveQaReport;
     }) => {
       const segment = input.contentEditorFile?.segments.find(
         (entry) => entry.externalStringId === mutationInput.externalStringId,
@@ -316,6 +323,7 @@ export function useContentEditorMutations(input: {
               text: mutationInput.text,
               approve: mutationInput.approve,
               ...(group ? { group } : {}),
+              ...(mutationInput.qa ? { qa: mutationInput.qa } : {}),
             },
             catOptions,
           );
@@ -369,7 +377,22 @@ export function useContentEditorMutations(input: {
       const segment = input.contentEditorFile?.segments.find(
         (entry) => entry.externalStringId === variables.externalStringId,
       );
-      if (resolveGroupSave(input.groupScope, segment, variables.variant)) {
+      const groupSave = resolveGroupSave(input.groupScope, segment, variables.variant);
+      // The new revision and its save check belong in the QA history; a group save writes
+      // several strings, so it refreshes every history in the project.
+      void queryClient
+        .invalidateQueries({
+          queryKey: groupSave
+            ? qaHistoryQueryKeyRoot(input.organizationSlug, input.projectId)
+            : qaHistoryQueryKey(
+                input.organizationSlug,
+                input.projectId,
+                variables.externalStringId,
+                variables.targetLocale ?? input.targetLocale,
+              ),
+        })
+        .catch(() => undefined);
+      if (groupSave) {
         // Other occurrences may be open in any layout; refresh every cached target and variant list.
         // Wait for the queue too: its `divergentLocales` gates single-target saves, so a stale row
         // would block Approve right after Apply to all made the copies agree.

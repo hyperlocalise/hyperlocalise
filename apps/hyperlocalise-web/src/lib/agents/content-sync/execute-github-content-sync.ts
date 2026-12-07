@@ -10,11 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 
 import { canPushToGitHubRepository } from "@/lib/agents/repository-write-gate";
 import { db, schema } from "@/lib/database/client";
-import { uploadRepositorySourceFilesFromSandbox } from "@/lib/file-storage/upload-repository-source-files";
+import {
+  uploadRepositorySourceFilesFromSandbox,
+  type UploadRepositorySourceFileResult,
+} from "@/lib/file-storage/upload-repository-source-files";
+import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
+import { dispatchSourceBatchWhenSyncStored } from "@/lib/visual-workflows/dispatch/source-batch";
 import {
   inferSupportedSourceUploadFormat,
   inferSupportedTranslationFileFormat,
@@ -34,7 +39,7 @@ import { createLogger } from "@/lib/log";
 import {
   createGithubRepositoryAutomationSandbox,
   resolveDefaultBranchHeadSha,
-  stopGithubRepositoryAutomationSandbox,
+  disposeGithubRepositoryAutomationSandbox,
 } from "@/lib/agents/github/github-repository-automation-sandbox";
 import {
   commitPushAndCreatePullTranslationsPullRequest,
@@ -52,6 +57,10 @@ import { rewriteContentSyncProviderPath, rewriteContentSyncSourcePath } from "./
 import type { ContentSyncConfig } from "./content-sync-types";
 
 const logger = createLogger("content-sync-github");
+
+/** How long a run waits for the files it stored to be read before its workflows start. */
+const INGEST_WAIT_TIMEOUT_MS = 120_000;
+const UNREAD_LOOKUP_CHUNK = 500;
 
 export type ContentSyncSummary = {
   pulled: { uploaded: number; skipped: number; failed: number };
@@ -170,6 +179,9 @@ export async function executeGithubContentSync(input: {
       commitSha: head.sha,
       workflowRunId: input.runId,
       uploadSurface: "content_sync",
+      // A sync lists the whole folder at every commit, so a file is stored again only when its
+      // bytes changed, as the GitLab and Bitbucket syncs do.
+      skipUnchanged: "content",
       rewriteSourcePath: (sandboxPath) =>
         rewriteContentSyncSourcePath({
           sandboxPath,
@@ -187,6 +199,23 @@ export async function executeGithubContentSync(input: {
       } else {
         pulled.skipped += 1;
       }
+    }
+
+    // An unchanged file is not stored again, so nothing else would retry a read that failed.
+    await requeueUnreadUnchangedFiles({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      results: fileResults,
+    });
+
+    if (pulled.uploaded > 0) {
+      // Workflows that run once per sync start when this run's files have been read.
+      await dispatchSourceBatchWhenSyncStored({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        runId: input.runId,
+        waitTimeoutMs: INGEST_WAIT_TIMEOUT_MS,
+      });
     }
 
     if (pulled.failed > 0) {
@@ -229,7 +258,65 @@ export async function executeGithubContentSync(input: {
     });
   } finally {
     if (sandboxId) {
-      await stopGithubRepositoryAutomationSandbox(sandboxId);
+      await disposeGithubRepositoryAutomationSandbox(sandboxId);
+    }
+  }
+}
+
+/**
+ * Queues the ingest again for files this run left as they were whose latest version was never
+ * read or failed to read. Best effort: a file that cannot be queued is tried again next run.
+ */
+async function requeueUnreadUnchangedFiles(input: {
+  organizationId: string;
+  projectId: string;
+  results: UploadRepositorySourceFileResult[];
+}): Promise<void> {
+  const unchanged = new Map<string, { path: string; storedFileId: string }>();
+  for (const result of input.results) {
+    if (
+      result.outcome === "skipped" &&
+      result.reason === "unchanged" &&
+      result.sourceFileVersionId &&
+      result.storedFileId
+    ) {
+      unchanged.set(result.sourceFileVersionId, {
+        path: result.path,
+        storedFileId: result.storedFileId,
+      });
+    }
+  }
+  const versionIds = [...unchanged.keys()];
+  for (let start = 0; start < versionIds.length; start += UNREAD_LOOKUP_CHUNK) {
+    try {
+      const unread = await db
+        .select({ id: schema.repositorySourceFileVersions.id })
+        .from(schema.repositorySourceFileVersions)
+        .where(
+          and(
+            eq(schema.repositorySourceFileVersions.organizationId, input.organizationId),
+            inArray(
+              schema.repositorySourceFileVersions.id,
+              versionIds.slice(start, start + UNREAD_LOOKUP_CHUNK),
+            ),
+            inArray(schema.repositorySourceFileVersions.ingestState, ["pending", "failed"]),
+          ),
+        );
+      for (const { id } of unread) {
+        const file = unchanged.get(id)!;
+        await enqueueSourceFileIngestAfterUpload({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          storedFileId: file.storedFileId,
+          sourceFileVersionId: id,
+          sourcePath: file.path,
+        });
+      }
+    } catch (error) {
+      logger.warn(
+        { projectId: input.projectId, err: error },
+        "github content sync could not queue an ingest again",
+      );
     }
   }
 }

@@ -1726,3 +1726,94 @@ llm:
 		t.Fatal("schema missing cloud_path")
 	}
 }
+
+func TestLoadQAAICheckConfig(t *testing.T) {
+	path := writeConfigFileNamed(t, "i18n.yml", `
+locales:
+  source: en-US
+  targets:
+    - fr-FR
+buckets:
+  ui:
+    files:
+      - from: a.json
+        to: b.json
+llm:
+  profiles:
+    default:
+      provider: openai
+      model: x
+qa:
+  ai:
+    provider: gemini
+    model: google/gemini-decision-1
+    checks: [mistranslation, quality]
+    severity: error
+    thresholds:
+      mistranslation: 0.8
+      quality: 0.6
+`)
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	ai := cfg.QA.AI
+	if ai == nil || ai.Provider != "gemini" || ai.Severity != "error" || ai.Thresholds["quality"] != 0.6 || len(ai.Checks) != 2 {
+		t.Fatalf("qa.ai = %#v", ai)
+	}
+}
+
+func TestValidateRejectsInvalidQAAICheckConfig(t *testing.T) {
+	base := func(ai *AICheckConfig) I18NConfig {
+		return I18NConfig{
+			Locales: LocaleConfig{Source: "en-US", Targets: []string{"fr-FR"}},
+			Buckets: map[string]BucketConfig{
+				"ui": {Files: []BucketFileMapping{{From: "a.json", To: "b.json"}}},
+			},
+			LLM: LLMConfig{Profiles: map[string]LLMProfile{"default": {Provider: "openai", Model: "x"}}},
+			QA:  &QAConfig{AI: ai},
+		}
+	}
+	cases := map[string]*AICheckConfig{
+		"provider":          {Provider: "openai"},
+		"severity":          {Severity: "info"},
+		"check":             {Checks: []string{"grammar"}},
+		"threshold name":    {Thresholds: map[string]float64{"grammar": 0.5}},
+		"threshold range":   {Thresholds: map[string]float64{"omission": 1.5}},
+		"threshold not > 0": {Thresholds: map[string]float64{"omission": 0}},
+	}
+	for name, ai := range cases {
+		t.Run(name, func(t *testing.T) {
+			cfg := base(ai)
+			if err := cfg.Validate(); err == nil {
+				t.Fatal("expected Validate to fail")
+			}
+		})
+	}
+	cfg := base(&AICheckConfig{Provider: "auto", Thresholds: map[string]float64{"untranslated": 1}})
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("valid qa.ai: %v", err)
+	}
+}
+
+func TestHyperlocalisePublicAPIBaseURLDefaults(t *testing.T) {
+	tests := []struct {
+		name string
+		in   HyperlocaliseConfig
+		want string
+	}{
+		{name: "unset api base url", in: HyperlocaliseConfig{}, want: DefaultHyperlocalisePublicAPIBaseURL},
+		{name: "default api base url", in: HyperlocaliseConfig{APIBaseURL: "https://hyperlocalise.com/api/"}, want: DefaultHyperlocalisePublicAPIBaseURL},
+		{name: "other api host keeps uploading there", in: HyperlocaliseConfig{APIBaseURL: "http://localhost:3000/api"}, want: "http://localhost:3000/api"},
+		{name: "explicit public api base url", in: HyperlocaliseConfig{PublicAPIBaseURL: "https://staging-public-api.hyperlocalise.com"}, want: "https://staging-public-api.hyperlocalise.com"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := tt.in
+			cfg.applyDefaults()
+			if cfg.PublicAPIBaseURL != tt.want {
+				t.Fatalf("PublicAPIBaseURL = %q, want %q", cfg.PublicAPIBaseURL, tt.want)
+			}
+		})
+	}
+}

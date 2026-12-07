@@ -17,8 +17,12 @@ source-file import settings and a project's content sync, round-trips
 bilingual files, downloads stored source and translated files from Vercel Blob, downloads a
 source file rendered in a language (through the web app), creates jobs, updates jobs one at a time or in bulk, completes and cancels jobs, exports
 glossaries, imports and exports glossaries and translation memories, registers job-change
-webhook endpoints, and reads the Reports page's reports. Job creation records the job only: it does not
-start AI translation for string or file jobs. File uploads continue to use the existing platform API.
+webhook endpoints, and reads the Reports page's reports. It uploads source files to native
+projects itself: the bytes go to the workspace's Vercel Blob store and the stored file, version, and
+activity rows are written here, then the web app is asked, server to server, to queue the import
+workflow that turns the file into strings. Creating an AI translation job (a string job, or a file
+job without a step) is forwarded to the web app's own `POST /api/v1/jobs` with the caller's token,
+which reserves usage for it and starts it. Tasks for people are recorded here.
 
 ## Run locally
 
@@ -29,11 +33,11 @@ export PORT=8081
 export DATABASE_URL=postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
 # Optional. Required to expose Queries resources for entitled workspaces.
 # export AUTUMN_API_KEY=am_sk_test_...
-# Required for file downloads. Same Vercel Blob store and access as the web app.
+# Required for file downloads and uploads. Same Vercel Blob store and access as the web app.
 # export BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
 # export FILE_STORAGE_ACCESS=private
-# Required to create or rotate webhook endpoints, and for translation downloads (rendered by
-# the web app). Same values as go-svc.
+# Required to create or rotate webhook endpoints, for translation downloads and AI translation
+# jobs (handled by the web app), and to queue a file upload's import. Same values as go-svc.
 # export HYPERLOCALISE_WEB_INTERNAL_URL=http://localhost:3000
 # export WORKOS_COOKIE_PASSWORD=this-is-a-test-cookie-password-at-least-32-characters
 go run ./apps/public-api

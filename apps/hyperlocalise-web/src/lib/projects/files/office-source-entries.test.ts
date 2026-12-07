@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
-import { db } from "@/lib/database/client";
+import { db, schema } from "@/lib/database/client";
 import { createStoredFile } from "@/lib/file-storage/records";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 import { applyDocxTranslations, DOCX_CONTENT_TYPE } from "@/lib/translation/ooxml/docx-document";
@@ -26,6 +26,7 @@ import { applyPptxTranslations, PPTX_CONTENT_TYPE } from "@/lib/translation/ooxm
 import { multilingualXlsxFixture } from "@/lib/translation/xlsx/xlsx-workbook.fixture";
 import { XLSX_CONTENT_TYPE } from "@/lib/translation/xlsx/xlsx-workbook";
 
+import { defaultRepositorySourceFileImportSettings } from "./source-file-import-settings-schema";
 import {
   loadProjectOfficeSourceEntries,
   loadProjectOfficeTargetEntries,
@@ -129,6 +130,62 @@ describe("office source entries", () => {
       throw new Error(`expected target entries, got ${entries.error.code}`);
     }
     expect(entries.value).toEqual({ "home.title": "Accueil" });
+  });
+
+  it("reads Excel import settings from the named version branch, not main", async () => {
+    const stored = await fixture.createStoredProjectFixture();
+    const sourcePath = "copy/strings.xlsx";
+    const storedFile = await createStoredFile({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      role: "source",
+      sourceKind: "repository_file",
+      filename: "strings.xlsx",
+      contentType: XLSX_CONTENT_TYPE,
+      content: multilingualXlsxFixture(),
+      metadata: { sourcePath },
+    });
+    await db.insert(schema.repositorySourceFiles).values([
+      {
+        organizationId: stored.organization.id,
+        projectId: stored.project.id,
+        sourcePath,
+        branchName: "main",
+      },
+      {
+        organizationId: stored.organization.id,
+        projectId: stored.project.id,
+        sourcePath,
+        branchName: "feature-checkout",
+        importSettings: {
+          ...defaultRepositorySourceFileImportSettings(),
+          excel: { firstLineContainsHeader: false, columns: {} },
+        },
+      },
+    ]);
+
+    const main = await loadProjectOfficeTargetEntries({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      storedFileId: storedFile.id,
+      sourcePath,
+      targetLocale: "fr-FR",
+    });
+    const clone = await loadProjectOfficeTargetEntries({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      storedFileId: storedFile.id,
+      sourcePath,
+      targetLocale: "fr-FR",
+      branchName: "feature-checkout",
+    });
+
+    expect(isOk(main) && isOk(clone)).toBe(true);
+    if (!isOk(main) || !isOk(clone)) {
+      throw new Error("expected target entries on main and the version branch");
+    }
+    expect(main.value).toEqual({ "home.title": "Accueil" });
+    expect(clone.value).toEqual({ Key: "French", "home.title": "Accueil" });
   });
 
   it.each([

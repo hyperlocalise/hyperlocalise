@@ -33,6 +33,7 @@ import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branc
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
 import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
+import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   getRepositorySourceFileImportSettings,
   updateRepositorySourceFileImportSettings,
@@ -278,6 +279,7 @@ export async function runIrisProjectAction(
     case "job_action":
     case "qa_start":
     case "import_queries":
+    case "queue_source_ingest":
       break;
     default:
       return fail(400, "unknown_project_action", "Unknown project action");
@@ -322,9 +324,57 @@ export async function runIrisProjectAction(
       return qaStart(organizationId, userId, projectId, deps);
     case "import_queries":
       return importQueries(organizationId, userId, projectId, payload);
+    case "queue_source_ingest":
+      return queueSourceIngest(organizationId, projectId, payload);
     default:
       return fail(400, "unknown_project_action", "Unknown project action");
   }
+}
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Queues the import of a source file version a caller already stored and recorded: the public
+ * API service writes an upload to blob storage and the database itself, and the import workflow
+ * runs here.
+ */
+async function queueSourceIngest(
+  organizationId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const sourceFileVersionId = asString(payload.sourceFileVersionId);
+  if (!uuidPattern.test(sourceFileVersionId)) {
+    return fail(400, "invalid_request_body", "A source file version is required");
+  }
+  const [version] = await db
+    .select({
+      id: schema.repositorySourceFileVersions.id,
+      storedFileId: schema.repositorySourceFileVersions.storedFileId,
+      sourcePath: schema.repositorySourceFileVersions.sourcePath,
+      sourceHash: schema.repositorySourceFileVersions.sourceHash,
+    })
+    .from(schema.repositorySourceFileVersions)
+    .where(
+      and(
+        eq(schema.repositorySourceFileVersions.id, sourceFileVersionId),
+        eq(schema.repositorySourceFileVersions.organizationId, organizationId),
+        eq(schema.repositorySourceFileVersions.projectId, projectId),
+      ),
+    )
+    .limit(1);
+  if (!version) {
+    return fail(404, "source_file_version_not_found", "Source file version not found");
+  }
+  const queued = await enqueueSourceFileIngestAfterUpload({
+    organizationId,
+    projectId,
+    storedFileId: version.storedFileId,
+    sourceFileVersionId: version.id,
+    sourcePath: version.sourcePath,
+    sourceHash: version.sourceHash,
+  });
+  return ok({ sourceFileVersionId: version.id, workflowRunIds: queued.workflowRunIds }, 202);
 }
 
 async function upload(
@@ -913,9 +963,10 @@ async function jobAction(
       jobId,
       actorUserId: userId,
       accessWhere,
+      cascade: payload.cascade === true,
     });
     if (isErr(cancelled)) return fail(409, cancelled.error.code, "Job action is not available");
-    return ok({ id: jobId, action });
+    return ok({ id: jobId, action, cancelledLaterJobIds: cancelled.value.laterJobIds });
   }
   if (action === "assign" || action === "due") {
     let ownerWorkosUserId: string | null | undefined;
@@ -1115,6 +1166,7 @@ async function qaStart(
     organizationId,
     projectId,
     trigger: "manual",
+    source: "agent",
     createdByUserId: userId,
     queue: deps.qaQueue,
   });

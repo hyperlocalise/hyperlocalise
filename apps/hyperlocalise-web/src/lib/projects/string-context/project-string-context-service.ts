@@ -14,11 +14,35 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { and, eq, inArray } from "drizzle-orm";
 
+import type { RepositoryAgentBitbucketContext } from "@/lib/agent-contracts/bitbucket-repository-task";
+import type { RepositoryAgentGitLabContext } from "@/lib/agent-contracts/gitlab-repository-task";
 import {
   buildRepositoryGitHubContextInstructions,
   resolveWebProjectRepositoryGitHubContext,
   type RepositoryGitHubContextResolution,
 } from "@/lib/agents/repository-context";
+import { createBitbucketRepositorySandbox } from "@/lib/bitbucket/bitbucket-repository-sandbox";
+import {
+  buildRepositoryBitbucketContextInstructions,
+  resolveBitbucketRepositoryContext,
+} from "@/lib/bitbucket/repository-context";
+import { createGitlabRepositorySandbox } from "@/lib/gitlab/gitlab-repository-sandbox";
+import {
+  buildRepositoryGitLabContextInstructions,
+  resolveGitLabProjectContext,
+} from "@/lib/gitlab/repository-context";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+import {
+  projectRepositoryService,
+  rankProjectRepositoriesForPath,
+} from "@/lib/projects/repositories/project-repository-service";
+import {
+  dedupeRepositoryRefs,
+  repositoryCacheName,
+  repositoryRefFromCacheName,
+  repositoryRefKey,
+  type RepositoryRef,
+} from "@/lib/repositories/repository-ref";
 import { runSubagent } from "@/lib/agent-runtime/subagents/run-subagent";
 import {
   reserveAgentRuntimeUsage,
@@ -61,17 +85,107 @@ export type StringContextBatchItem = {
 };
 
 export type StringContextBatchResult = {
-  repositoryFullName: string;
+  /** Cache names of the repositories searched, in search order. */
+  repositoryFullNames: string[];
+  /** Keys found in at least one repository. */
   found: string[];
+  /** Keys no searched repository had. */
   notFound: string[];
 };
+
+/** A repository String Context may search, with the name people know it by. */
+export type StringContextCandidate = {
+  repository: RepositoryRef;
+  label: string | null;
+};
+
+export type StringContextRepositoryResult = {
+  provider: RepositoryRef["provider"];
+  fullName: string;
+  label: string | null;
+  status: "found" | "not_found" | "failed";
+  summary: string | null;
+  cached: boolean;
+};
+
+export type StringContextLookupValue = {
+  /** Markdown for every repository that found the string, one section each when there are several. */
+  summary: string;
+  cached: boolean;
+  results: StringContextRepositoryResult[];
+};
+
+/** Most repositories one fresh lookup runs the repository agent on. */
+export const MAX_STRING_CONTEXT_AGENT_REPOSITORIES = 3;
+/** Most GitHub repositories one lookup ranks with code search, which allows ~10 requests a minute. */
+export const MAX_CODE_SEARCH_RANKING_REPOSITORIES = 6;
+const CODE_SEARCH_RANKING_CONCURRENCY = 2;
+
+/** Longest a lookup waits on GitHub code search to rank repositories before running agents. */
+const CODE_SEARCH_RANKING_TIMEOUT_MS = 4_000;
+
+type OpenedRepositorySandbox = {
+  sandboxId: string;
+  instructions: string;
+  githubContext: ResolvedRepositoryGitHubContext | null;
+  gitlabContext: RepositoryAgentGitLabContext | null;
+  bitbucketContext: RepositoryAgentBitbucketContext | null;
+};
+
+function candidateHeading(candidate: {
+  repository: { fullName: string };
+  label: string | null;
+}): string {
+  return candidate.label
+    ? `${candidate.label} · ${candidate.repository.fullName}`
+    : candidate.repository.fullName;
+}
+
+/**
+ * One summary for the repositories that found a string: the summary itself for one repository,
+ * a section per repository for several, and an empty string for none.
+ */
+export function composeStringContextSummary(
+  found: { repository: RepositoryRef; label: string | null; summary: string }[],
+): string {
+  const answered = found.filter((entry) => entry.summary.trim());
+  if (answered.length === 0) {
+    return "";
+  }
+  if (answered.length === 1) {
+    return answered[0].summary.trim();
+  }
+  return answered
+    .map((entry) => `#### ${candidateHeading(entry)}\n\n${entry.summary.trim()}`)
+    .join("\n\n");
+}
+
+/**
+ * What a lookup shows when no repository found the string: which repositories were searched,
+ * with each one's note on what it looked at, so the answer is never blank.
+ */
+export function describeNotFound(results: StringContextRepositoryResult[]): string {
+  const searched = results.filter((result) => result.status === "not_found");
+  if (searched.length === 0) {
+    return "";
+  }
+  return [
+    `No evidence for this string was found in ${searched
+      .map((result) => candidateHeading({ repository: result, label: result.label }))
+      .join(", ")}.`,
+    ...searched.flatMap((result) =>
+      result.summary
+        ? [`- ${candidateHeading({ repository: result, label: result.label })}: ${result.summary}`]
+        : [],
+    ),
+  ].join("\n");
+}
 
 /** Longest summary the table accepts (`summary_length_check`). */
 const MAX_SUMMARY_LENGTH = 16_384;
 
 export type ProjectFileStringContextError =
   | { code: "repository_not_enabled"; message: string }
-  | { code: "repository_context_ambiguous"; message: string }
   | { code: "repository_access_failed"; message: string }
   | { code: "agent_failed"; message: string };
 
@@ -218,6 +332,11 @@ export class ProjectStringContextService extends ProjectServiceBase {
     return row.summary;
   }
 
+  /**
+   * Saved context for strings of one file, keyed by string key, for the strings whose context
+   * still matches their source text. `repositories` limits and orders the repositories read;
+   * a string several repositories answered gets one section per repository.
+   */
   async listCached(input: {
     organizationId: string;
     projectId: string;
@@ -225,10 +344,44 @@ export class ProjectStringContextService extends ProjectServiceBase {
     sourcePath: string;
     stringKeys: string[];
     preferredRepositoryFullName?: string | null;
+    repositories?: StringContextCandidate[] | null;
     sourceTextByKey: ReadonlyMap<string, string>;
   }): Promise<Map<string, string>> {
+    const records = await this.listCachedRecords(input);
+    const summaries = new Map<string, string>();
+    for (const [stringKey, matches] of records) {
+      const summary = composeStringContextSummary(
+        matches.map((match) => ({
+          repository: repositoryRefFromCacheName(match.repositoryFullName),
+          label: match.label,
+          summary: match.summary,
+        })),
+      );
+      if (summary) {
+        summaries.set(stringKey, summary);
+      }
+    }
+    return summaries;
+  }
+
+  private async listCachedRecords(input: {
+    organizationId: string;
+    projectId: string;
+    branchName?: string | null;
+    sourcePath: string;
+    stringKeys: string[];
+    preferredRepositoryFullName?: string | null;
+    repositories?: StringContextCandidate[] | null;
+    sourceTextByKey: ReadonlyMap<string, string>;
+  }): Promise<
+    Map<string, (ProjectFileStringRepositoryContextRecord & { label: string | null })[]>
+  > {
+    const matchesByKey = new Map<
+      string,
+      (ProjectFileStringRepositoryContextRecord & { label: string | null })[]
+    >();
     if (input.stringKeys.length === 0) {
-      return new Map();
+      return matchesByKey;
     }
 
     const log = this.log.child({
@@ -242,6 +395,15 @@ export class ProjectStringContextService extends ProjectServiceBase {
     for (const [stringKey, sourceText] of input.sourceTextByKey) {
       sourceTextHashByKey.set(stringKey, this.hashSourceText(sourceText));
     }
+
+    const scope = input.repositories?.length
+      ? input.repositories.map((candidate) => ({
+          name: repositoryCacheName(candidate.repository),
+          label: candidate.label,
+        }))
+      : null;
+    const scopeOrder = new Map(scope?.map((entry, index) => [entry.name, index]) ?? []);
+    const labelByName = new Map(scope?.map((entry) => [entry.name, entry.label]) ?? []);
 
     const rows = await this.database
       .select({
@@ -263,53 +425,54 @@ export class ProjectStringContextService extends ProjectServiceBase {
           eq(schema.projectFileStringRepositoryContexts.sourcePath, input.sourcePath),
           inArray(schema.projectFileStringRepositoryContexts.stringKey, input.stringKeys),
           eq(schema.projectFileStringRepositoryContexts.status, "found"),
+          ...(scope
+            ? [
+                inArray(
+                  schema.projectFileStringRepositoryContexts.repositoryFullName,
+                  scope.map((entry) => entry.name),
+                ),
+              ]
+            : []),
         ),
       );
 
-    const matchesByKey = new Map<string, ProjectFileStringRepositoryContextRecord[]>();
     for (const row of rows) {
       const sourceTextHash = sourceTextHashByKey.get(row.stringKey);
-      if (!sourceTextHash) {
+      if (!sourceTextHash || row.sourceTextHash !== sourceTextHash || !row.summary.trim()) {
         continue;
       }
-
-      if (row.sourceTextHash !== sourceTextHash) {
-        continue;
-      }
-
       const existing = matchesByKey.get(row.stringKey) ?? [];
-      existing.push(row);
+      existing.push({ ...row, label: labelByName.get(row.repositoryFullName) ?? null });
       matchesByKey.set(row.stringKey, existing);
     }
 
-    const summaries = new Map<string, string>();
     for (const [stringKey, matches] of matchesByKey) {
       const preferred = input.preferredRepositoryFullName
         ? matches.find((match) => match.repositoryFullName === input.preferredRepositoryFullName)
         : undefined;
-      const selected =
-        preferred ??
-        [...matches].sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())[0];
-      if (selected) {
-        summaries.set(stringKey, selected.summary);
+      if (preferred) {
+        matchesByKey.set(stringKey, [preferred]);
+        continue;
       }
+      matches.sort((left, right) =>
+        scope
+          ? (scopeOrder.get(left.repositoryFullName) ?? 0) -
+            (scopeOrder.get(right.repositoryFullName) ?? 0)
+          : right.updatedAt.getTime() - left.updatedAt.getTime(),
+      );
     }
 
     log.debug(
-      {
-        rowCount: rows.length,
-        matchedKeyCount: summaries.size,
-      },
+      { rowCount: rows.length, matchedKeyCount: matchesByKey.size },
       "listed cached project file string contexts",
     );
-
-    return summaries;
+    return matchesByKey;
   }
 
   /**
    * Saved repository context for strings across files, keyed by `stringContextKey`, for the
-   * strings whose context still matches their source text. When several repositories answered
-   * for a string, the most recent answer wins.
+   * strings whose context still matches their source text. A string several repositories
+   * answered gets one section per repository, most recent first.
    */
   async listCachedForStrings(input: {
     organizationId: string;
@@ -332,6 +495,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
         branchName: contexts.branchName,
         sourcePath: contexts.sourcePath,
         stringKey: contexts.stringKey,
+        repositoryFullName: contexts.repositoryFullName,
         sourceTextHash: contexts.sourceTextHash,
         summary: contexts.summary,
         updatedAt: contexts.updatedAt,
@@ -348,17 +512,28 @@ export class ProjectStringContextService extends ProjectServiceBase {
         ),
       );
 
-    const updatedAtByString = new Map<string, number>();
+    const rowsByString = new Map<string, typeof rows>();
     for (const row of rows) {
       const id = stringContextKey(row.branchName, row.sourcePath, row.stringKey);
       if (hashByString.get(id) !== row.sourceTextHash || !row.summary.trim()) {
         continue;
       }
-      const updatedAt = row.updatedAt.getTime();
-      if (updatedAt >= (updatedAtByString.get(id) ?? -Infinity)) {
-        updatedAtByString.set(id, updatedAt);
-        summaries.set(id, row.summary);
-      }
+      const existing = rowsByString.get(id) ?? [];
+      existing.push(row);
+      rowsByString.set(id, existing);
+    }
+    for (const [id, matches] of rowsByString) {
+      matches.sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime());
+      summaries.set(
+        id,
+        composeStringContextSummary(
+          matches.map((match) => ({
+            repository: repositoryRefFromCacheName(match.repositoryFullName),
+            label: null,
+            summary: match.summary,
+          })),
+        ),
+      );
     }
     return summaries;
   }
@@ -426,59 +601,211 @@ export class ProjectStringContextService extends ProjectServiceBase {
     );
   }
 
+  /**
+   * The repositories to search for a string, in search order: the ones the caller named, or the
+   * project's linked repositories ranked by path hint, or the workspace's enabled GitHub
+   * repositories when the project links none.
+   */
+  async resolveCandidates(input: {
+    organizationId: string;
+    projectId: string | null;
+    sourcePath: string;
+    repositories?: RepositoryRef[] | null;
+    repositoryFullName?: string | null;
+  }): Promise<Result<StringContextCandidate[], ProjectFileStringContextError>> {
+    const scope = await projectRepositoryService.resolveScope({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+    });
+    const labelByKey = new Map(
+      scope.repositories.map((repository) => [repositoryRefKey(repository), repository.label]),
+    );
+
+    const named = dedupeRepositoryRefs([
+      ...(input.repositories ?? []),
+      ...(input.repositoryFullName
+        ? [{ provider: "github" as const, fullName: input.repositoryFullName }]
+        : []),
+    ]);
+    if (named.length > 0) {
+      return ok(
+        named.map((repository) => ({
+          repository,
+          label: labelByKey.get(repositoryRefKey(repository)) ?? null,
+        })),
+      );
+    }
+
+    const ranked = rankProjectRepositoriesForPath(scope.repositories, input.sourcePath);
+    if (ranked.length === 0) {
+      return err({
+        code: "repository_not_enabled",
+        message:
+          "Link a code repository to this project, or enable a GitHub repository in Agent → GitHub, before looking up string context.",
+      });
+    }
+    return ok(
+      ranked.map((repository) => ({
+        repository: { provider: repository.provider, fullName: repository.fullName },
+        label: repository.label,
+      })),
+    );
+  }
+
+  /**
+   * The repository a single-repository caller should use: the named one, or the first candidate.
+   * Kept for callers that predate multi-repository lookups.
+   */
   async resolveRepositoryFullName(input: {
     organizationId: string;
+    projectId?: string | null;
     repositoryFullName: string | null;
   }): Promise<Result<string, ProjectFileStringContextError>> {
     if (input.repositoryFullName) {
       return ok(input.repositoryFullName);
     }
+    const candidates = await this.resolveCandidates({
+      organizationId: input.organizationId,
+      projectId: input.projectId ?? null,
+      sourcePath: "",
+    });
+    if (isErr(candidates)) {
+      return candidates;
+    }
+    return ok(repositoryCacheName(candidates.value[0].repository));
+  }
 
-    const repositories = await this.database
-      .select({ fullName: schema.githubInstallationRepositories.fullName })
-      .from(schema.githubInstallationRepositories)
+  /** Cached rows (found and not found) for one string across `candidates`, by cache name. */
+  private async listCachedStatuses(input: {
+    organizationId: string;
+    projectId: string;
+    branchName?: string | null;
+    sourcePath: string;
+    stringKey: string;
+    sourceText: string;
+    candidates: StringContextCandidate[];
+  }): Promise<Map<string, { status: ProjectFileStringContextStatus; summary: string }>> {
+    const statuses = new Map<string, { status: ProjectFileStringContextStatus; summary: string }>();
+    if (input.candidates.length === 0) {
+      return statuses;
+    }
+    const sourceTextHash = this.hashSourceText(input.sourceText);
+    const contexts = schema.projectFileStringRepositoryContexts;
+    const rows = await this.database
+      .select({
+        repositoryFullName: contexts.repositoryFullName,
+        status: contexts.status,
+        summary: contexts.summary,
+        sourceTextHash: contexts.sourceTextHash,
+      })
+      .from(contexts)
       .where(
         and(
-          eq(schema.githubInstallationRepositories.organizationId, input.organizationId),
-          eq(schema.githubInstallationRepositories.enabled, true),
-          eq(schema.githubInstallationRepositories.archived, false),
+          eq(contexts.organizationId, input.organizationId),
+          eq(contexts.projectId, input.projectId),
+          eq(contexts.branchName, input.branchName || DEFAULT_PROJECT_BRANCH_NAME),
+          eq(contexts.sourcePath, input.sourcePath),
+          eq(contexts.stringKey, input.stringKey),
+          inArray(
+            contexts.repositoryFullName,
+            input.candidates.map((candidate) => repositoryCacheName(candidate.repository)),
+          ),
         ),
-      )
-      .limit(2);
-
-    if (repositories.length === 0) {
-      return err({
-        code: "repository_not_enabled",
-        message: "Enable one GitHub repository in Agent → GitHub before looking up string context.",
-      });
+      );
+    for (const row of rows) {
+      if (row.sourceTextHash !== sourceTextHash) {
+        continue;
+      }
+      const status: ProjectFileStringContextStatus =
+        row.status === "found" && row.summary.trim() ? "found" : "not_found";
+      statuses.set(row.repositoryFullName, { status, summary: row.summary });
     }
+    return statuses;
+  }
 
-    if (repositories.length > 1) {
-      return err({
-        code: "repository_context_ambiguous",
-        message:
-          "More than one GitHub repository is enabled. Disable the extra repositories or specify the repository before looking up string context.",
-      });
+  /**
+   * Puts GitHub repositories whose code search finds the key ahead of the rest. Only used when
+   * there are more repositories than one lookup searches; any failure keeps the given order.
+   */
+  private async rankByCodeSearch(input: {
+    organizationId: string;
+    candidates: StringContextCandidate[];
+    stringKey: string;
+    log: Logger;
+  }): Promise<StringContextCandidate[]> {
+    // Cap the searches: a project with no linked repositories falls back to every workspace repo.
+    const github = input.candidates
+      .filter((candidate) => candidate.repository.provider === "github")
+      .slice(0, MAX_CODE_SEARCH_RANKING_REPOSITORIES);
+    if (github.length === 0 || !/^[\w.\-/:@]{2,200}$/.test(input.stringKey)) {
+      return input.candidates;
     }
-
-    return ok(repositories[0].fullName);
+    try {
+      const [installation] = await this.database
+        .select({ githubInstallationId: schema.githubInstallations.githubInstallationId })
+        .from(schema.githubInstallations)
+        .where(eq(schema.githubInstallations.organizationId, input.organizationId))
+        .limit(1);
+      if (!installation) {
+        return input.candidates;
+      }
+      const { getInstallationOctokit } = await import("@/lib/agents/github/app");
+      const octokit = await getInstallationOctokit(installation.githubInstallationId);
+      const hits = new Set<string>();
+      // Code search allows few requests a minute and only ranks: one deadline for all of it.
+      const signal = AbortSignal.timeout(CODE_SEARCH_RANKING_TIMEOUT_MS);
+      await mapWithConcurrency(github, CODE_SEARCH_RANKING_CONCURRENCY, async (candidate) => {
+        if (signal.aborted) {
+          return;
+        }
+        try {
+          const response = await octokit.rest.search.code({
+            q: `"${input.stringKey}" repo:${candidate.repository.fullName}`,
+            per_page: 1,
+            request: { signal },
+          });
+          if (response.data.total_count > 0) {
+            hits.add(repositoryRefKey(candidate.repository));
+          }
+        } catch {
+          // Unindexed repositories and rate limits leave the repository where it was.
+        }
+      });
+      if (hits.size === 0) {
+        return input.candidates;
+      }
+      return [
+        ...input.candidates.filter((candidate) => hits.has(repositoryRefKey(candidate.repository))),
+        ...input.candidates.filter(
+          (candidate) => !hits.has(repositoryRefKey(candidate.repository)),
+        ),
+      ];
+    } catch (error) {
+      input.log.debug(
+        { err: serializeErrorForLog(error) },
+        "string context code search ranking skipped",
+      );
+      return input.candidates;
+    }
   }
 
   async lookup(input: {
     organizationId: string;
     projectId: string;
     repositoryFullName: string | null;
+    repositories?: RepositoryRef[] | null;
     branchName?: string | null;
     sourcePath: string;
     key: string;
     text: string;
     context: string | null;
     localUserId: string;
+    workosUserId?: string | null;
     membershipRole: OrganizationMembershipRole;
     displayName: string | null;
     email: string | null;
     forceRefresh?: boolean;
-  }): Promise<Result<{ summary: string; cached: boolean }, ProjectFileStringContextError>> {
+  }): Promise<Result<StringContextLookupValue, ProjectFileStringContextError>> {
     const log = this.log.child({
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -487,51 +814,205 @@ export class ProjectStringContextService extends ProjectServiceBase {
     });
     log.debug("project file string context lookup started");
 
-    const repositoryResult = await this.resolveRepositoryFullName({
+    const candidatesResult = await this.resolveCandidates({
       organizationId: input.organizationId,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+      repositories: input.repositories,
       repositoryFullName: input.repositoryFullName,
     });
-    if (isErr(repositoryResult)) {
+    if (isErr(candidatesResult)) {
       log.warn(
-        { code: repositoryResult.error.code },
+        { code: candidatesResult.error.code },
         "project file string context repository resolution failed",
       );
-      return repositoryResult;
+      return candidatesResult;
+    }
+    const candidates = candidatesResult.value;
+
+    const cached = await this.listCachedStatuses({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      branchName: input.branchName,
+      sourcePath: input.sourcePath,
+      stringKey: input.key,
+      sourceText: input.text,
+      candidates,
+    });
+    const cachedResults = candidates.flatMap((candidate): StringContextRepositoryResult[] => {
+      const entry = cached.get(repositoryCacheName(candidate.repository));
+      return entry
+        ? [
+            {
+              provider: candidate.repository.provider,
+              fullName: candidate.repository.fullName,
+              label: candidate.label,
+              status: entry.status,
+              summary: entry.summary.trim() || null,
+              cached: true,
+            },
+          ]
+        : [];
+    });
+
+    if (!input.forceRefresh && cachedResults.some((result) => result.status === "found")) {
+      log.info(
+        { cached: true, repositoryCount: candidates.length },
+        "project file string context lookup completed",
+      );
+      return ok(this.buildLookupValue(cachedResults, true));
     }
 
-    const repositoryFullName = repositoryResult.value;
-
-    if (!input.forceRefresh) {
-      const cachedSummary = await this.getCached({
+    let pending = input.forceRefresh
+      ? candidates
+      : candidates.filter((candidate) => !cached.has(repositoryCacheName(candidate.repository)));
+    if (pending.length === 0) {
+      log.info({ cached: true }, "project file string context lookup found nothing in cache");
+      return ok(this.buildLookupValue(cachedResults, true));
+    }
+    if (pending.length > MAX_STRING_CONTEXT_AGENT_REPOSITORIES) {
+      pending = await this.rankByCodeSearch({
         organizationId: input.organizationId,
-        projectId: input.projectId,
-        branchName: input.branchName,
-        sourcePath: input.sourcePath,
+        candidates: pending,
         stringKey: input.key,
-        repositoryFullName,
-        sourceText: input.text,
+        log,
       });
+    }
+    pending = pending.slice(0, MAX_STRING_CONTEXT_AGENT_REPOSITORIES);
+    const multiRepository = candidates.length > 1;
 
-      if (cachedSummary) {
-        log.info({ cached: true }, "project file string context lookup completed");
-        return ok({ summary: cachedSummary, cached: true });
+    log.info(
+      { cached: false, repositoryCount: pending.length },
+      "project file string context cache miss; running repository agent",
+    );
+
+    const outcomes = await mapWithConcurrency(pending, pending.length, (candidate) =>
+      this.lookupInRepository({ ...input, candidate, multiRepository, log }),
+    );
+
+    const freshResults: StringContextRepositoryResult[] = outcomes.map((outcome, index) => {
+      const candidate = pending[index];
+      const base = {
+        provider: candidate.repository.provider,
+        fullName: candidate.repository.fullName,
+        label: candidate.label,
+        cached: false,
+      };
+      if (isErr(outcome)) {
+        return { ...base, status: "failed", summary: null };
       }
-    } else {
-      log.debug({ forceRefresh: true }, "project file string context cache bypassed");
+      return {
+        ...base,
+        status: outcome.value.status,
+        summary: outcome.value.summary.trim() || null,
+      };
+    });
+
+    if (freshResults.every((result) => result.status === "failed")) {
+      const firstError = outcomes.find(isErr);
+      return firstError ?? err({ code: "agent_failed", message: "Failed to look up context." });
     }
 
-    log.info({ cached: false }, "project file string context cache miss; running repository agent");
+    const freshKeys = new Set(
+      freshResults.map((result) =>
+        repositoryRefKey({ provider: result.provider, fullName: result.fullName }),
+      ),
+    );
+    const merged = [
+      ...freshResults,
+      ...cachedResults.filter(
+        (result) =>
+          !freshKeys.has(
+            repositoryRefKey({ provider: result.provider, fullName: result.fullName }),
+          ),
+      ),
+    ];
+    const order = new Map(
+      candidates.map((candidate, index) => [repositoryRefKey(candidate.repository), index]),
+    );
+    merged.sort(
+      (left, right) =>
+        (order.get(repositoryRefKey({ provider: left.provider, fullName: left.fullName })) ?? 0) -
+        (order.get(repositoryRefKey({ provider: right.provider, fullName: right.fullName })) ?? 0),
+    );
 
+    const value = this.buildLookupValue(merged, false);
+    if (!multiRepository && !value.summary) {
+      return err({
+        code: "agent_failed",
+        message: "The repository agent did not return any context for this string.",
+      });
+    }
+    log.info(
+      {
+        cached: false,
+        foundCount: merged.filter((result) => result.status === "found").length,
+        summaryLength: value.summary.length,
+      },
+      "project file string context lookup completed",
+    );
+    return ok(value);
+  }
+
+  private buildLookupValue(
+    results: StringContextRepositoryResult[],
+    cached: boolean,
+  ): StringContextLookupValue {
+    const found = composeStringContextSummary(
+      results.flatMap((result) =>
+        result.status === "found" && result.summary
+          ? [
+              {
+                repository: { provider: result.provider, fullName: result.fullName },
+                label: result.label,
+                summary: result.summary,
+              },
+            ]
+          : [],
+      ),
+    );
+    return { summary: found || describeNotFound(results), cached, results };
+  }
+
+  /**
+   * Runs the repository agent for one string in one repository and saves its answer. With
+   * several repositories the agent may answer "not found", which is saved so the repository is
+   * not searched again until the text changes.
+   */
+  private async lookupInRepository(input: {
+    organizationId: string;
+    projectId: string;
+    branchName?: string | null;
+    sourcePath: string;
+    key: string;
+    text: string;
+    context: string | null;
+    localUserId: string;
+    workosUserId?: string | null;
+    membershipRole: OrganizationMembershipRole;
+    displayName: string | null;
+    email: string | null;
+    candidate: StringContextCandidate;
+    multiRepository: boolean;
+    log: Logger;
+  }): Promise<
+    Result<
+      { status: ProjectFileStringContextStatus; summary: string },
+      ProjectFileStringContextError
+    >
+  > {
+    const log = input.log.child({ provider: input.candidate.repository.provider });
+    const repositoryName = repositoryCacheName(input.candidate.repository);
     const opened = await this.openRepositorySandbox({
       organizationId: input.organizationId,
-      repositoryFullName,
+      repository: input.candidate.repository,
+      workosUserId: input.workosUserId ?? null,
       log,
     });
     if (isErr(opened)) {
       return opened;
     }
-    const { githubContext } = opened.value;
-    const sandboxId: string | null = opened.value.sandboxId;
+    const { sandboxId } = opened.value;
 
     const conversationId = `project-file-context:${randomUUID()}`;
     const sourceTextHash = this.hashSourceText(input.text);
@@ -539,7 +1020,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       [
         input.organizationId,
         input.projectId,
-        repositoryFullName,
+        repositoryName,
         input.sourcePath,
         input.key,
         sourceTextHash,
@@ -568,24 +1049,38 @@ export class ProjectStringContextService extends ProjectServiceBase {
         role: input.membershipRole,
       },
       sandboxId,
-      githubContext,
+      githubContext: opened.value.githubContext,
+      gitlabContext: opened.value.gitlabContext,
+      bitbucketContext: opened.value.bitbucketContext,
     };
-
     ensureAgentSession(toolContext);
     log.debug(
       { conversationId, sandboxId },
       "project file string context repository agent starting",
     );
 
-    const instructions = [
-      buildRepositoryGitHubContextInstructions(githubContext),
-      buildFindContextSkillInstructions({
-        sourcePath: input.sourcePath,
-        stringKey: input.key,
-        sourceText: input.text,
-        contextNote: input.context,
-      }),
-    ].join("\n\n");
+    const item: StringContextBatchItem = {
+      stringKey: input.key,
+      sourceText: input.text,
+      contextNote: input.context,
+    };
+    const instructions = (
+      input.multiRepository
+        ? [
+            opened.value.instructions,
+            buildFindContextSkillInstructions({ sourcePath: input.sourcePath }),
+            buildBatchFindContextRequest([item]),
+          ]
+        : [
+            opened.value.instructions,
+            buildFindContextSkillInstructions({
+              sourcePath: input.sourcePath,
+              stringKey: input.key,
+              sourceText: input.text,
+              contextNote: input.context,
+            }),
+          ]
+    ).join("\n\n");
 
     try {
       await reserveAgentRuntimeUsage({
@@ -605,22 +1100,31 @@ export class ProjectStringContextService extends ProjectServiceBase {
         { usageSource: "project_file_string_context_lookup" },
       );
 
-      const summary = result.text.trim();
-      if (!summary) {
-        await trackSucceededAgentRuntimeUsage({
-          organizationId: input.organizationId,
-          operationKey: usageOperationKey,
-          dimensions: usageDimensions,
-        });
+      await trackSucceededAgentRuntimeUsage({
+        organizationId: input.organizationId,
+        operationKey: usageOperationKey,
+        dimensions: usageDimensions,
+      });
 
-        log.warn(
-          { code: "agent_failed" },
-          "project file string context agent returned empty summary",
-        );
-        return err({
-          code: "agent_failed",
-          message: "The repository agent did not return any context for this string.",
-        });
+      let status: ProjectFileStringContextStatus;
+      let summary: string;
+      if (input.multiRepository) {
+        const answer = parseBatchFindContextAnswer(result.text, 1).get(0);
+        status = answer && answer.status === "found" && answer.summary ? "found" : "not_found";
+        summary = (answer?.summary ?? "").slice(0, MAX_SUMMARY_LENGTH);
+      } else {
+        summary = result.text.trim().slice(0, MAX_SUMMARY_LENGTH);
+        if (!summary) {
+          log.warn(
+            { code: "agent_failed" },
+            "project file string context agent returned empty summary",
+          );
+          return err({
+            code: "agent_failed",
+            message: "The repository agent did not return any context for this string.",
+          });
+        }
+        status = "found";
       }
 
       await this.save({
@@ -629,23 +1133,13 @@ export class ProjectStringContextService extends ProjectServiceBase {
         branchName: input.branchName,
         sourcePath: input.sourcePath,
         stringKey: input.key,
-        repositoryFullName,
+        repositoryFullName: repositoryName,
         sourceText: input.text,
         summary,
+        status,
         createdByUserId: input.localUserId,
       });
-
-      await trackSucceededAgentRuntimeUsage({
-        organizationId: input.organizationId,
-        operationKey: usageOperationKey,
-        dimensions: usageDimensions,
-      });
-
-      log.info(
-        { cached: false, summaryLength: summary.length },
-        "project file string context lookup completed",
-      );
-      return ok({ summary, cached: false });
+      return ok({ status, summary });
     } catch (error) {
       log.error(
         { code: "agent_failed", err: serializeErrorForLog(error) },
@@ -656,27 +1150,99 @@ export class ProjectStringContextService extends ProjectServiceBase {
         message: "Failed to look up repository context. Try again in a moment.",
       });
     } finally {
-      if (sandboxId) {
-        await stopRepositorySandbox(sandboxId).catch(() => undefined);
-      }
+      await stopRepositorySandbox(sandboxId).catch(() => undefined);
     }
   }
 
-  /** Resolves the repository's GitHub access and clones it into a sandbox the caller must stop. */
+  /** Resolves access to the repository on its provider and clones it into a sandbox the caller must stop. */
   private async openRepositorySandbox(input: {
     organizationId: string;
-    repositoryFullName: string;
+    repository: RepositoryRef;
+    workosUserId: string | null;
     log: Logger;
-  }): Promise<
-    Result<
-      { githubContext: ResolvedRepositoryGitHubContext; sandboxId: string },
-      ProjectFileStringContextError
-    >
-  > {
-    const { log } = input;
+  }): Promise<Result<OpenedRepositorySandbox, ProjectFileStringContextError>> {
+    const { log, repository } = input;
+    const none = { githubContext: null, gitlabContext: null, bitbucketContext: null };
+
+    if (repository.provider === "gitlab") {
+      const gitlabContext = await resolveGitLabProjectContext({
+        localOrganizationId: input.organizationId,
+        workosUserId: input.workosUserId,
+        pathWithNamespace: repository.fullName,
+      });
+      if (!gitlabContext) {
+        log.warn({ code: "repository_not_enabled" }, "string context gitlab context unresolved");
+        return err({
+          code: "repository_not_enabled",
+          message:
+            "GitLab could not open this project. Check the GitLab connection under Integrations.",
+        });
+      }
+      try {
+        const sandboxId = await createGitlabRepositorySandbox({
+          localOrganizationId: input.organizationId,
+          workosUserId: input.workosUserId,
+          gitlabContext,
+        });
+        return ok({
+          ...none,
+          sandboxId,
+          gitlabContext,
+          instructions: buildRepositoryGitLabContextInstructions(gitlabContext),
+        });
+      } catch (error) {
+        log.warn(
+          { code: "repository_access_failed", err: serializeErrorForLog(error) },
+          "string context gitlab sandbox creation failed",
+        );
+        return err({
+          code: "repository_access_failed",
+          message:
+            "Hyperlocalise could not clone this GitLab project. Check the GitLab connection.",
+        });
+      }
+    }
+
+    if (repository.provider === "bitbucket") {
+      const bitbucketContext = await resolveBitbucketRepositoryContext({
+        localOrganizationId: input.organizationId,
+        repositoryFullName: repository.fullName,
+      });
+      if (!bitbucketContext) {
+        log.warn({ code: "repository_not_enabled" }, "string context bitbucket context unresolved");
+        return err({
+          code: "repository_not_enabled",
+          message:
+            "Bitbucket could not open this repository. Check the Bitbucket connection under Integrations.",
+        });
+      }
+      try {
+        const sandboxId = await createBitbucketRepositorySandbox({
+          localOrganizationId: input.organizationId,
+          bitbucketContext,
+        });
+        return ok({
+          ...none,
+          sandboxId,
+          bitbucketContext,
+          instructions: buildRepositoryBitbucketContextInstructions(bitbucketContext),
+        });
+      } catch (error) {
+        log.warn(
+          { code: "repository_access_failed", err: serializeErrorForLog(error) },
+          "string context bitbucket sandbox creation failed",
+        );
+        return err({
+          code: "repository_access_failed",
+          message:
+            "Hyperlocalise could not clone this Bitbucket repository. Check the Bitbucket connection.",
+        });
+      }
+    }
+
     const resolution = await resolveWebProjectRepositoryGitHubContext({
       organizationId: input.organizationId,
-      repositoryFullName: input.repositoryFullName,
+      repositoryFullName: repository.fullName,
     });
 
     if (resolution.status === "unresolved") {
@@ -705,7 +1271,12 @@ export class ProjectStringContextService extends ProjectServiceBase {
     const githubContext = resolution.context;
     try {
       const sandboxId = await createRepositorySandbox(githubContext);
-      return ok({ githubContext, sandboxId });
+      return ok({
+        ...none,
+        sandboxId,
+        githubContext,
+        instructions: buildRepositoryGitHubContextInstructions(githubContext),
+      });
     } catch (error) {
       log.warn(
         { code: "repository_access_failed", err: serializeErrorForLog(error) },
@@ -720,10 +1291,11 @@ export class ProjectStringContextService extends ProjectServiceBase {
   }
 
   /**
-   * Looks up repository context for several strings of one file with one sandbox and one agent
-   * run, and saves a row for every string: `found` with the agent's summary, or `not_found` when
-   * the agent found nothing or left the string out. Used by the Find string context workflow step,
-   * which has no signed-in user, so rows carry the run instead of a creator.
+   * Looks up repository context for several strings of one file and saves a row for every string
+   * and repository searched: `found` with the agent's summary, or `not_found`. Each repository
+   * gets one sandbox and one agent run; later repositories only search the strings earlier ones
+   * did not find. Used by the Find string context workflow step, which has no signed-in user, so
+   * rows carry the run instead of a creator.
    */
   async lookupBatch(input: {
     organizationId: string;
@@ -731,6 +1303,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
     branchName: string;
     sourcePath: string;
     repositoryFullName: string | null;
+    repositories?: RepositoryRef[] | null;
     items: StringContextBatchItem[];
     visualWorkflowRunId: string | null;
     usageOperationKey: string;
@@ -743,22 +1316,91 @@ export class ProjectStringContextService extends ProjectServiceBase {
       keyCount: input.items.length,
     });
 
-    const repositoryResult = await this.resolveRepositoryFullName({
+    const candidatesResult = await this.resolveCandidates({
       organizationId: input.organizationId,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+      repositories: input.repositories,
       repositoryFullName: input.repositoryFullName,
     });
-    if (isErr(repositoryResult)) {
-      return repositoryResult;
+    if (isErr(candidatesResult)) {
+      return candidatesResult;
     }
-    const repositoryFullName = repositoryResult.value;
+    const candidates = candidatesResult.value.slice(0, MAX_STRING_CONTEXT_AGENT_REPOSITORIES);
+    const repositoryFullNames = candidates.map((candidate) =>
+      repositoryCacheName(candidate.repository),
+    );
     if (input.items.length === 0) {
-      return ok({ repositoryFullName, found: [], notFound: [] });
+      return ok({ repositoryFullNames, found: [], notFound: [] });
     }
 
-    if (input.signal?.aborted) {
-      return err({ code: "agent_failed", message: "The lookup was cancelled before it started." });
+    const found = new Set<string>();
+    let remaining = input.items;
+    let lastError: ProjectFileStringContextError | null = null;
+    let succeededRuns = 0;
+    for (const [index, candidate] of candidates.entries()) {
+      if (remaining.length === 0) break;
+      if (input.signal?.aborted) {
+        if (succeededRuns === 0) {
+          return err({
+            code: "agent_failed",
+            message: "The lookup was cancelled before it started.",
+          });
+        }
+        break;
+      }
+      const result = await this.lookupBatchInRepository({
+        ...input,
+        candidate,
+        items: remaining,
+        usageOperationKey:
+          index === 0 ? input.usageOperationKey : `${input.usageOperationKey}:${index}`,
+        log,
+      });
+      if (isErr(result)) {
+        lastError = result.error;
+        continue;
+      }
+      succeededRuns += 1;
+      for (const key of result.value) found.add(key);
+      remaining = remaining.filter((item) => !found.has(item.stringKey));
     }
 
+    if (succeededRuns === 0 && lastError) {
+      return err(lastError);
+    }
+    const foundKeys = input.items
+      .filter((item) => found.has(item.stringKey))
+      .map((item) => item.stringKey);
+    const notFound = input.items
+      .filter((item) => !found.has(item.stringKey))
+      .map((item) => item.stringKey);
+    log.info(
+      {
+        foundCount: foundKeys.length,
+        notFoundCount: notFound.length,
+        repositoryCount: succeededRuns,
+      },
+      "project file string context batch lookup completed",
+    );
+    return ok({ repositoryFullNames, found: foundKeys, notFound });
+  }
+
+  /** One repository's batch run; returns the keys it found. */
+  private async lookupBatchInRepository(input: {
+    organizationId: string;
+    projectId: string;
+    branchName: string;
+    sourcePath: string;
+    candidate: StringContextCandidate;
+    items: StringContextBatchItem[];
+    visualWorkflowRunId: string | null;
+    usageOperationKey: string;
+    signal?: AbortSignal;
+    log: Logger;
+  }): Promise<Result<string[], ProjectFileStringContextError>> {
+    const log = input.log.child({ provider: input.candidate.repository.provider });
+    const repositoryName = repositoryCacheName(input.candidate.repository);
     const usageDimensions = {
       surface: "visual_workflow",
       agent_surface: "visual_workflow_string_context",
@@ -766,13 +1408,14 @@ export class ProjectStringContextService extends ProjectServiceBase {
     };
     const opened = await this.openRepositorySandbox({
       organizationId: input.organizationId,
-      repositoryFullName,
+      repository: input.candidate.repository,
+      workosUserId: null,
       log,
     });
     if (isErr(opened)) {
       return opened;
     }
-    const { githubContext, sandboxId } = opened.value;
+    const { sandboxId } = opened.value;
 
     const toolContext: ToolContext = {
       conversationId: `visual-workflow-string-context:${randomUUID()}`,
@@ -790,7 +1433,9 @@ export class ProjectStringContextService extends ProjectServiceBase {
         role: "member",
       },
       sandboxId,
-      githubContext,
+      githubContext: opened.value.githubContext,
+      gitlabContext: opened.value.gitlabContext,
+      bitbucketContext: opened.value.bitbucketContext,
     };
     ensureAgentSession(toolContext);
 
@@ -808,7 +1453,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
           toolContext,
           task: `Find repository context for ${input.items.length} localization keys from "${input.sourcePath}".`,
           instructions: [
-            buildRepositoryGitHubContextInstructions(githubContext),
+            opened.value.instructions,
             buildFindContextSkillInstructions({ sourcePath: input.sourcePath }),
             buildBatchFindContextRequest(input.items),
           ].join("\n\n"),
@@ -819,7 +1464,6 @@ export class ProjectStringContextService extends ProjectServiceBase {
 
       const answers = parseBatchFindContextAnswer(result.text, input.items.length);
       const found: string[] = [];
-      const notFound: string[] = [];
       for (const [index, item] of input.items.entries()) {
         if (input.signal?.aborted) break;
         const answer = answers.get(index);
@@ -831,14 +1475,14 @@ export class ProjectStringContextService extends ProjectServiceBase {
           branchName: input.branchName,
           sourcePath: input.sourcePath,
           stringKey: item.stringKey,
-          repositoryFullName,
+          repositoryFullName: repositoryName,
           sourceText: item.sourceText,
           summary: (answer?.summary ?? "").slice(0, MAX_SUMMARY_LENGTH),
           status,
           visualWorkflowRunId: input.visualWorkflowRunId,
           createdByUserId: null,
         });
-        (status === "found" ? found : notFound).push(item.stringKey);
+        if (status === "found") found.push(item.stringKey);
       }
 
       await trackSucceededAgentRuntimeUsage({
@@ -846,11 +1490,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
         operationKey: input.usageOperationKey,
         dimensions: usageDimensions,
       });
-      log.info(
-        { foundCount: found.length, notFoundCount: notFound.length },
-        "project file string context batch lookup completed",
-      );
-      return ok({ repositoryFullName, found, notFound });
+      return ok(found);
     } catch (error) {
       log.error(
         { code: "agent_failed", err: serializeErrorForLog(error) },
@@ -869,11 +1509,17 @@ export class ProjectStringContextService extends ProjectServiceBase {
     organizationId: string;
     projectId: string;
     repositoryFullName: string | null;
+    repositories?: RepositoryRef[] | null;
     branchName?: string | null;
     sourcePath: string;
     key: string;
     text: string;
-  }): Promise<Result<{ summary: string | null; cached: true }, ProjectFileStringContextError>> {
+  }): Promise<
+    Result<
+      { summary: string | null; cached: true; results: StringContextRepositoryResult[] },
+      ProjectFileStringContextError
+    >
+  > {
     const log = this.log.child({
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -881,27 +1527,48 @@ export class ProjectStringContextService extends ProjectServiceBase {
     });
     log.debug("project file string cached context lookup started");
 
-    const summaries = await this.listCached({
+    // A named repository reads its own rows; otherwise the scope limits and orders the rows read.
+    const candidates = input.repositoryFullName
+      ? null
+      : await this.resolveCandidates({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: input.sourcePath,
+          repositories: input.repositories,
+        });
+    const scope = candidates && !isErr(candidates) ? candidates.value : null;
+
+    const records = await this.listCachedRecords({
       organizationId: input.organizationId,
       projectId: input.projectId,
       branchName: input.branchName,
       sourcePath: input.sourcePath,
       stringKeys: [input.key],
       preferredRepositoryFullName: input.repositoryFullName,
+      repositories: scope,
       sourceTextByKey: new Map([[input.key, input.text]]),
     });
-
-    const summary = summaries.get(input.key) ?? null;
+    const results: StringContextRepositoryResult[] = (records.get(input.key) ?? []).map(
+      (record) => {
+        const repository = repositoryRefFromCacheName(record.repositoryFullName);
+        return {
+          provider: repository.provider,
+          fullName: repository.fullName,
+          label: record.label,
+          status: "found",
+          summary: record.summary,
+          cached: true,
+        };
+      },
+    );
+    const summary = this.buildLookupValue(results, true).summary || null;
 
     log.debug(
-      {
-        cached: summary !== null,
-        summaryLength: summary?.length ?? 0,
-      },
+      { cached: summary !== null, summaryLength: summary?.length ?? 0 },
       "project file string cached context lookup completed",
     );
 
-    return ok({ summary, cached: true });
+    return ok({ summary, cached: true, results });
   }
 }
 
@@ -929,6 +1596,10 @@ export const saveProjectFileStringRepositoryContext = (
 export const resolveProjectFileStringRepositoryFullName = (
   input: Parameters<ProjectStringContextService["resolveRepositoryFullName"]>[0],
 ) => projectStringContextService.resolveRepositoryFullName(input);
+
+export const resolveProjectFileStringContextCandidates = (
+  input: Parameters<ProjectStringContextService["resolveCandidates"]>[0],
+) => projectStringContextService.resolveCandidates(input);
 
 export const lookupProjectFileStringRepositoryContext = (
   input: Parameters<ProjectStringContextService["lookup"]>[0],

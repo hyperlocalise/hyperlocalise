@@ -1,0 +1,1 @@
+ALTER TABLE "jobs" ADD COLUMN "exclude_all_earlier_owners" boolean DEFAULT false NOT NULL;

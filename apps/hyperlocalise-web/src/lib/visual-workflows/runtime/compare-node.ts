@@ -221,12 +221,10 @@ export function executeCompare(input: {
     case "greater_than_or_equal":
     case "less_than":
     case "less_than_or_equal": {
-      if (
-        !(
-          (typeof left === "number" && typeof right === "number") ||
-          (typeof left === "string" && typeof right === "string")
-        )
-      )
+      const sameOrderableType =
+        (typeof left === "number" && typeof right === "number") ||
+        (typeof left === "string" && typeof right === "string");
+      if (!sameOrderableType)
         return invalidComparison("Ordering requires two strings or two numbers of the same type.");
       const order =
         typeof left === "string" && typeof right === "string"

@@ -20,11 +20,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
 import type { ChatRepository, ChatRepositoryProvider } from "../../_components/chat-repository";
-import {
-  toChatRepositoryFromBitbucket,
-  toChatRepositoryFromGithub,
-  toChatRepositoryFromGitlab,
-} from "../../_components/chat-repository";
+import { listConnectedRepositories } from "../../_components/connected-repositories";
 import type { Conversation, ConversationMessage, LinkedJob } from "./inbox-types";
 
 export type InboxChatRepository = ChatRepository;
@@ -33,6 +29,8 @@ export type ChatComposerSendOptions = {
   projectId?: string;
   repositoryFullName?: string;
   repositoryProvider?: ChatRepositoryProvider;
+  /** Every selected repository as `provider:fullName`, the main one first. */
+  repositoryKeys?: string[];
 };
 
 export type SendConversationMessageInput = {
@@ -149,53 +147,7 @@ export function createInboxApi(
     },
 
     async listChatRepositories(organizationSlug) {
-      const githubRequest = client.api.orgs[":organizationSlug"]["github-installation"][
-        "repositories"
-      ].$get({
-        param: { organizationSlug },
-        query: {},
-      });
-      const gitlabRequest = client.api.orgs[":organizationSlug"].gitlab.projects.$get({
-        param: { organizationSlug },
-      });
-      const bitbucketRequest = client.api.orgs[":organizationSlug"].bitbucket.repositories.$get({
-        param: { organizationSlug },
-      });
-      const [githubResponse, gitlabResponse, bitbucketResponse] = await Promise.all([
-        githubRequest,
-        gitlabRequest,
-        bitbucketRequest,
-      ]);
-
-      if (
-        githubResponse.status !== 200 &&
-        gitlabResponse.status !== 200 &&
-        bitbucketResponse.status !== 200
-      ) {
-        throw await readApiResponseError(githubResponse, "Failed to load repositories");
-      }
-
-      const repositories: InboxChatRepository[] = [];
-      if (githubResponse.status === 200) {
-        const body = await githubResponse.json();
-        repositories.push(
-          ...body.repositories
-            .filter((repository) => repository.enabled && !repository.archived)
-            .map(toChatRepositoryFromGithub),
-        );
-      }
-      if (gitlabResponse.status === 200) {
-        const body = await gitlabResponse.json();
-        repositories.push(
-          ...body.projects.filter((project) => !project.archived).map(toChatRepositoryFromGitlab),
-        );
-      }
-      if (bitbucketResponse.status === 200) {
-        const body = await bitbucketResponse.json();
-        repositories.push(...body.repositories.map(toChatRepositoryFromBitbucket));
-      }
-
-      return repositories;
+      return listConnectedRepositories(client, organizationSlug);
     },
 
     async createConversation(organizationSlug, input) {
@@ -206,6 +158,9 @@ export function createInboxApi(
           ...(input.projectId ? { projectId: input.projectId } : {}),
           ...(input.repositoryFullName ? { repositoryFullName: input.repositoryFullName } : {}),
           ...(input.repositoryProvider ? { repositoryProvider: input.repositoryProvider } : {}),
+          ...(input.repositoryKeys && input.repositoryKeys.length > 1
+            ? { repositories: JSON.stringify(input.repositoryKeys) }
+            : {}),
           ...(input.files.length > 0 ? { files: input.files } : {}),
         },
       } as never);
@@ -227,6 +182,9 @@ export function createInboxApi(
           ...(input.projectId ? { projectId: input.projectId } : {}),
           ...(input.repositoryFullName ? { repositoryFullName: input.repositoryFullName } : {}),
           ...(input.repositoryProvider ? { repositoryProvider: input.repositoryProvider } : {}),
+          ...(input.repositoryKeys && input.repositoryKeys.length > 1
+            ? { repositories: JSON.stringify(input.repositoryKeys) }
+            : {}),
           ...(input.files.length > 0 ? { files: input.files } : {}),
         },
       } as never);

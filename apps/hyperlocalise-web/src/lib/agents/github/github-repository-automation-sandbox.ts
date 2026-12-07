@@ -12,7 +12,7 @@
  */
 import {
   createVercelSandboxWorkspace,
-  stopWorkspace,
+  disposeWorkspace,
 } from "@/lib/agent-runtime/workspaces/vercel-sandbox-runtime";
 import { getInstallationOctokit } from "@/lib/agents/github/app";
 import { prepareSandbox, runSandboxCommand } from "@/lib/translation/sandbox";
@@ -48,8 +48,9 @@ export async function createGithubRepositoryAutomationSandbox(input: {
   return workspace.id;
 }
 
-export async function stopGithubRepositoryAutomationSandbox(sandboxId: string): Promise<void> {
-  await stopWorkspace(sandboxId);
+/** Deletes the sandbox and its snapshots once the job is done with it. */
+export async function disposeGithubRepositoryAutomationSandbox(sandboxId: string): Promise<void> {
+  await disposeWorkspace(sandboxId);
 }
 
 export async function checkoutCommitInSandbox(sandboxId: string, commitSha: string): Promise<void> {

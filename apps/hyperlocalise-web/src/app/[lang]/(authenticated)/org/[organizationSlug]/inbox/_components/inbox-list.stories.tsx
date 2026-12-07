@@ -17,6 +17,7 @@ import {
   conversationsFixture,
   currentUserFixture,
   issueNotificationsFixture,
+  taskNotificationsFixture,
 } from "./inbox.fixture";
 import { InboxList } from "./inbox-list";
 
@@ -78,6 +79,26 @@ export const WithIssueNotifications: Story = {
     await expect(canvas.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
     await expect(canvas.getByText("Can you review the CTA wording?")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Mark all as read" })).toBeInTheDocument();
+  },
+};
+
+export const TaskNotifications: Story = {
+  args: {
+    conversations: [],
+    notifications: taskNotificationsFixture,
+    unreadNotificationCount: 3,
+    selection: { kind: "notification", id: "notification_task_ja_review" },
+  },
+  play: async ({ canvas }) => {
+    // Unread overdue tasks are pinned under "Needs attention".
+    const attention = canvas.getByRole("group", { name: /Needs attention/ });
+    await expect(within(attention).getAllByRole("link")).toHaveLength(2);
+    // The German task's four notifications collapse into one row.
+    await expect(canvas.getByText("3 earlier updates")).toBeInTheDocument();
+    // The locale moves from the title into a chip.
+    await expect(canvas.getAllByText("Post-edit page-1-0-1.json")).toHaveLength(2);
+    await expect(canvas.getByText(/de-DE/)).toBeInTheDocument();
+    await expect(canvas.getAllByRole("img", { name: "Unread" })).toHaveLength(3);
   },
 };
 

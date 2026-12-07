@@ -14,7 +14,7 @@
  */
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -53,7 +53,6 @@ import {
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
 import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
-import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
@@ -84,15 +83,7 @@ import type {
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 
 import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
-import {
-  contentEditorFileRepositoryPreferenceKey,
-  readCatFileRepositoryPreference,
-  writeCatFileRepositoryPreference,
-} from "../../jobs/[jobId]/strings/_components/job-content-editor-repository-preference";
-import {
-  canLookupFreshCatRepositoryContext,
-  selectJobContentEditorRepository,
-} from "../../jobs/[jobId]/strings/_components/select-job-content-editor-repository";
+import { useContentEditorRepositoryScope } from "../../jobs/[jobId]/strings/_components/use-content-editor-repository-scope";
 import {
   fetchProjectFiles,
   fetchProjectHiddenFileIds,
@@ -105,16 +96,6 @@ import {
 } from "./project-files-tree-panel";
 import { ContentEditorFileProgressSync } from "./content-editor-file-progress-sync";
 import { projectFileCatPageContentMessages as messages } from "./project-file-content-editor-page-content.messages";
-
-type ProjectFileContentEditorGithubRepository = {
-  fullName: string;
-  enabled: boolean;
-  archived: boolean;
-};
-
-function githubInstallationRepositoriesQueryKey(organizationSlug: string) {
-  return ["github-installation-repositories", organizationSlug] as const;
-}
 
 export function ProjectFileContentEditorPageContent(
   props: ComponentProps<typeof ProjectFileContentEditorPageContentInner>,
@@ -237,28 +218,6 @@ function ProjectFileContentEditorPageContentInner({
     enabled: hasFileReference && Boolean(parseProviderProjectId(projectId)),
   });
 
-  const repositoriesQuery = useQuery({
-    queryKey: githubInstallationRepositoriesQueryKey(organizationSlug),
-    enabled: hasFileReference,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["github-installation"][
-        "repositories"
-      ].$get({
-        param: { organizationSlug },
-        query: {},
-      });
-
-      if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.loadRepositoriesFailed));
-      }
-
-      const body = (await response.json()) as {
-        repositories: ProjectFileContentEditorGithubRepository[];
-      };
-      return body.repositories;
-    },
-  });
-
   const contentEditorFiles = useMemo(
     () =>
       markHiddenProjectFiles(
@@ -307,41 +266,13 @@ function ProjectFileContentEditorPageContentInner({
     router,
   ]);
 
-  const enabledRepositoryFullNames = useMemo(
-    () =>
-      (repositoriesQuery.data ?? [])
-        .filter((repository) => repository.enabled && !repository.archived)
-        .map((repository) => repository.fullName),
-    [repositoriesQuery.data],
-  );
-
   const repositoryPreferencePath = allFiles ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH : sourcePath;
-  const repositoryPreferenceKey = repositoryPreferencePath
-    ? contentEditorFileRepositoryPreferenceKey(
-        organizationSlug,
-        projectId,
-        repositoryPreferencePath,
-      )
-    : null;
-
-  const [repositoryOverride, setRepositoryOverride] = useState<string | null>(null);
-
-  useEffect(() => {
-    setRepositoryOverride(null);
-  }, [repositoryPreferenceKey]);
-
-  const autoSelectedRepositoryFullName = useMemo(() => {
-    if (!repositoryPreferenceKey) {
-      return null;
-    }
-
-    return selectJobContentEditorRepository({
-      enabledRepositoryFullNames,
-      savedRepositoryFullName: readCatFileRepositoryPreference(repositoryPreferenceKey),
-    });
-  }, [enabledRepositoryFullNames, repositoryPreferenceKey]);
-
-  const selectedRepositoryFullName = repositoryOverride ?? autoSelectedRepositoryFullName;
+  const repositoryScope = useContentEditorRepositoryScope({
+    organizationSlug,
+    projectId,
+    enabled: hasFileReference,
+    preferencePath: repositoryPreferencePath ?? null,
+  });
   useAppShellSidebar({
     forceCollapsed: hasFileReference,
     preferredOpen: hasFileReference ? false : null,
@@ -626,21 +557,8 @@ function ProjectFileContentEditorPageContentInner({
     });
   };
 
-  const handleRepositoryChange = (
-    nextRepositoryFullName: string,
-    destinationSourcePath?: string,
-  ) => {
-    const preferencePath =
-      destinationSourcePath ?? (allFiles ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH : sourcePath);
-    if (!preferencePath) {
-      return;
-    }
-
-    writeCatFileRepositoryPreference(
-      contentEditorFileRepositoryPreferenceKey(organizationSlug, projectId, preferencePath),
-      nextRepositoryFullName,
-    );
-    setRepositoryOverride(nextRepositoryFullName);
+  const handleRepositoryChange = (nextValue: string, destinationSourcePath?: string) => {
+    repositoryScope.chooseRepository(nextValue, destinationSourcePath);
   };
 
   const handleLocaleChange = (nextLocale: string, segmentKey?: string) => {
@@ -700,21 +618,13 @@ function ProjectFileContentEditorPageContentInner({
     onLocaleChange: handleLocaleChange,
     onRepositoryChange: handleRepositoryChange,
   };
-  const repositoryBanner =
-    repositoriesQuery.isError ||
-    (enabledRepositoryFullNames.length > 1 && !selectedRepositoryFullName) ? (
-      <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
-        {repositoriesQuery.isError ? (
-          <TypographyP size="xsmall" tone="subtle">
-            <FormattedMessage {...messages.repositoriesLoadFailed} />
-          </TypographyP>
-        ) : (
-          <TypographyP size="xsmall" tone="subtle">
-            <FormattedMessage {...messages.selectRepositoryForContext} />
-          </TypographyP>
-        )}
-      </div>
-    ) : null;
+  const repositoryBanner = repositoryScope.isError ? (
+    <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+      <TypographyP size="xsmall" tone="subtle">
+        <FormattedMessage {...messages.repositoriesLoadFailed} />
+      </TypographyP>
+    </div>
+  ) : null;
 
   return (
     <ContentEditorPageRoot
@@ -733,8 +643,8 @@ function ProjectFileContentEditorPageContentInner({
         canUseAllFiles,
         targetLocale,
         targetLocales: workspaceTargetLocales,
-        repositoryFullNames: enabledRepositoryFullNames,
-        selectedRepositoryFullName,
+        repositoryFullNames: repositoryScope.selectValues,
+        selectedRepositoryFullName: repositoryScope.selectedValue,
         activitySourcePath: resolvedSourcePath,
         organizationSlug,
         projectId,
@@ -928,11 +838,8 @@ function ProjectFileContentEditorPageContentInner({
         targetLocales={workspaceTargetLocales}
         onOpenTranslationLocale={handleLocaleChange}
         highlightLocale={highlightLocale}
-        repositoryFullName={selectedRepositoryFullName}
-        canLookupFreshContext={canLookupFreshCatRepositoryContext(
-          enabledRepositoryFullNames,
-          selectedRepositoryFullName,
-        )}
+        repositoryScope={repositoryScope.lookupScope}
+        canLookupFreshContext={repositoryScope.canLookupFreshContext}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}

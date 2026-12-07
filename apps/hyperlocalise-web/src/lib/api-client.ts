@@ -54,8 +54,19 @@ function createOrgSlugClient(origin: string) {
 
   return {
     ...pickClientPaths(inbox, ["conversations", "workflow-approvals"]),
-    ...pickClientPaths(knowledge, ["glossaries", "knowledge-memory", "translation-memories"]),
-    ...pickClientPaths(projects, ["projects", "jobs", "files", "automations", "visual-workflows"]),
+    ...pickClientPaths(knowledge, ["glossaries", "translation-memories"]),
+    ...pickClientPaths(projects, [
+      "projects",
+      "jobs",
+      "files",
+      "automations",
+      "visual-workflows",
+      "visual-workflow-slack-channels",
+      "visual-workflow-batches",
+      "visual-workflow-scope",
+      "language-groups",
+      "job-templates",
+    ]),
     ...pickClientPaths(tms, [
       "external-tms-provider-credential",
       "tms-provider",
@@ -71,7 +82,6 @@ function createOrgSlugClient(origin: string) {
       "semrush-connections",
       "zernio-connections",
       "ahrefs-connections",
-      "pipes",
       "braze",
       "loops",
       "customer-io",

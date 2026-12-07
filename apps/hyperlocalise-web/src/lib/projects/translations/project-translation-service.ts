@@ -519,6 +519,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
           type: entry.type,
           maxLength: entry.maxLength,
           sourceFileVersionId: input.sourceFileVersionId ?? null,
+          // A new string is changed by the version that adds it.
+          sourceChangedVersionId: input.sourceFileVersionId ?? null,
         })),
       )
       .onConflictDoUpdate({
@@ -535,6 +537,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
           type: sql`excluded.type`,
           maxLength: sql`coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength})`,
           sourceFileVersionId: sql`excluded.source_file_version_id`,
+          // Moves only when this import changes the source text; an unchanged string keeps the
+          // version that last changed it, and so does an import that names no version.
+          sourceChangedVersionId: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text then coalesce(excluded.source_changed_version_id, ${schema.projectTranslationKeys.sourceChangedVersionId}) else ${schema.projectTranslationKeys.sourceChangedVersionId} end`,
           // Settling an unchanged file revisits keys without changing them; those keep their time.
           updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from excluded.context or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
         },

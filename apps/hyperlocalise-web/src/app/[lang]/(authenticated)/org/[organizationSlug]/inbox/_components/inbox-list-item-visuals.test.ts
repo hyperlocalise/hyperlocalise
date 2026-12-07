@@ -63,4 +63,11 @@ describe("getNotificationListItemVisual", () => {
       "QA scan failed",
     );
   });
+
+  it("draws overdue tasks in red and due-soon tasks in amber", () => {
+    expect(getNotificationListItemVisual("job_overdue", intl).tone).toBe("red");
+    expect(getNotificationListItemVisual("job_due_soon", intl).tone).toBe("amber");
+    expect(getNotificationListItemVisual("job_ready_for_review", intl).tone).toBe("green");
+    expect(getNotificationListItemVisual("job_assigned", intl).tone).toBe("blue");
+  });
 });

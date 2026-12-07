@@ -25,10 +25,12 @@ import type { AppAuthContext } from "@/lib/workos/app-auth";
 import { createWorkosIdentify } from "./identify-workos-context";
 import { workosAdapter } from "./workos-adapter";
 import {
+  WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_DOMAINS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_VISUAL_MOCK_FLAG,
   type WorkosFlagEntities,
   type WorkspaceFeatureFlagState,
@@ -68,6 +70,20 @@ export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_HYPERLAB_FLAG,
   defaultValue: false,
   description: "Hyperlab experiments and feature flags for customer applications.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceDecideMediaFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_DECIDE_MEDIA_FLAG,
+  defaultValue: false,
+  description: "Image and video inputs on the visual workflow Decide step (Gemini Decision 1).",
+  adapter: workosAdapter(),
+});
+
+export const workspaceQeVisualContextFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
+  defaultValue: false,
+  description: "Send bound screenshots with the QA scan's quality estimate to Gemini Decision 1.",
   adapter: workosAdapter(),
 });
 
@@ -215,6 +231,44 @@ export async function resolveWorkspaceKnowledgeFlag(input: {
   } catch {
     return false;
   }
+}
+
+/**
+ * Reads a WorkOS flag for an organization alone, for work with no signed-in user such as
+ * workflow runs and QA scans. False when the flag or the organization cannot be read.
+ */
+export async function resolveOrganizationWorkspaceFlag(
+  workspaceFlag: Flag<boolean, WorkosFlagEntities>,
+  input: { organizationId: string },
+): Promise<boolean> {
+  try {
+    const [organization] = await db
+      .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, input.organizationId))
+      .limit(1);
+    if (!organization) return false;
+    const enabled = await workspaceFlag.run({
+      identify: { organization: { id: organization.workosOrganizationId } },
+    });
+    return enabled === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a workflow run may send image and video inputs to a decision model. */
+export async function resolveWorkspaceDecideMediaFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  return resolveOrganizationWorkspaceFlag(workspaceDecideMediaFlag, input);
+}
+
+/** Whether a QA scan may send bound screenshots with its quality estimate. */
+export async function resolveWorkspaceQeVisualContextFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  return resolveOrganizationWorkspaceFlag(workspaceQeVisualContextFlag, input);
 }
 
 export async function getWorkspaceFeatureFlagEnabled(

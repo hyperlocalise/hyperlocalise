@@ -131,19 +131,19 @@ describe("ContentEditorFileTreePicker repository selection", () => {
         selectedSourcePath={homeFile.sourcePath}
         onSelectFile={onSelectFile}
         onSelectAllFiles={vi.fn()}
-        repositoryFullNames={["acme/web", "acme/docs"]}
-        selectedRepositoryFullName="acme/web"
+        repositoryFullNames={["__all__", "github:acme/web", "github:acme/docs"]}
+        selectedRepositoryFullName="github:acme/web"
         onRepositoryChange={onRepositoryChange}
       />,
     );
 
     const user = await openSourceFileDialog();
-    await user.click(screen.getByLabelText("GitHub repository"));
+    await user.click(screen.getByLabelText("Code repositories for string context"));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     await user.click(screen.getByRole("button", { name: "pricing.json" }));
     await user.click(screen.getByRole("button", { name: "Open file" }));
 
-    expect(onRepositoryChange).toHaveBeenCalledWith("acme/docs", pricingFile.sourcePath);
+    expect(onRepositoryChange).toHaveBeenCalledWith("github:acme/docs", pricingFile.sourcePath);
     expect(onSelectFile).toHaveBeenCalledWith(pricingFile.sourcePath);
     expect(onRepositoryChange.mock.invocationCallOrder[0]).toBeLessThan(
       onSelectFile.mock.invocationCallOrder[0]!,
@@ -161,20 +161,20 @@ describe("ContentEditorFileTreePicker repository selection", () => {
         selectedSourcePath={homeFile.sourcePath}
         onSelectFile={onSelectFile}
         onSelectAllFiles={onSelectAllFiles}
-        repositoryFullNames={["acme/web", "acme/docs"]}
-        selectedRepositoryFullName="acme/web"
+        repositoryFullNames={["__all__", "github:acme/web", "github:acme/docs"]}
+        selectedRepositoryFullName="github:acme/web"
         onRepositoryChange={onRepositoryChange}
       />,
     );
 
     const user = await openSourceFileDialog();
-    await user.click(screen.getByLabelText("GitHub repository"));
+    await user.click(screen.getByLabelText("Code repositories for string context"));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     await user.click(screen.getByRole("button", { name: "All Files" }));
     await user.click(screen.getByRole("button", { name: "Open file" }));
 
     expect(onRepositoryChange).toHaveBeenCalledWith(
-      "acme/docs",
+      "github:acme/docs",
       CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
     );
     expect(onSelectAllFiles).toHaveBeenCalledOnce();
@@ -190,18 +190,18 @@ describe("ContentEditorFileTreePicker repository selection", () => {
         files={[homeFile, pricingFile]}
         selectedSourcePath={homeFile.sourcePath}
         onSelectFile={onSelectFile}
-        repositoryFullNames={["acme/web", "acme/docs"]}
-        selectedRepositoryFullName="acme/web"
+        repositoryFullNames={["__all__", "github:acme/web", "github:acme/docs"]}
+        selectedRepositoryFullName="github:acme/web"
         onRepositoryChange={onRepositoryChange}
       />,
     );
 
     const user = await openSourceFileDialog();
-    await user.click(screen.getByLabelText("GitHub repository"));
+    await user.click(screen.getByLabelText("Code repositories for string context"));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     await user.click(screen.getByRole("button", { name: "Activate pricing.json" }));
 
-    expect(onRepositoryChange).toHaveBeenCalledWith("acme/docs", pricingFile.sourcePath);
+    expect(onRepositoryChange).toHaveBeenCalledWith("github:acme/docs", pricingFile.sourcePath);
     expect(onSelectFile).toHaveBeenCalledWith(pricingFile.sourcePath);
   });
 });

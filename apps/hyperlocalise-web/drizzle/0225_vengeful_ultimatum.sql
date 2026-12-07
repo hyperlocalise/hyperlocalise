@@ -1,0 +1,1 @@
+CREATE INDEX "idx_repository_source_file_versions_batch_created" ON "repository_source_file_versions" USING btree ("created_at") WHERE "repository_source_file_versions"."workflow_run_id" is not null;

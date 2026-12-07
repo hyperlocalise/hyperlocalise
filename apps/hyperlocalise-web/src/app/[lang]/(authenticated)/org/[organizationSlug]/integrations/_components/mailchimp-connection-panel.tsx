@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import { MAILCHIMP_PIPES_SLUG } from "@/lib/mailchimp/constants";
 
@@ -30,8 +30,6 @@ import { IntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
 import { mailchimpConnectionPanelMessages } from "./mailchimp-connection-panel.messages";
-
-const api = createApiClient();
 
 const MAILCHIMP_OAUTH_WINDOW_NAME = "hyperlocalise-mailchimp-oauth";
 const MAILCHIMP_OAUTH_WINDOW_WIDTH = 520;
@@ -81,6 +79,7 @@ export function MailchimpConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const authWindowRef = useRef<Window | null>(null);
   const statusQuery = usePipesStatus(organizationSlug, MAILCHIMP_PIPES_SLUG, expanded);
@@ -95,23 +94,20 @@ export function MailchimpConnectionPanel({
 
   const connect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"][
-        "authorize-url"
-      ].$get({
-        param: { organizationSlug, provider: MAILCHIMP_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      let url = "";
+      try {
+        ({ url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, MAILCHIMP_PIPES_SLUG));
+      } catch {
         throw new Error(
           intl.formatMessage(mailchimpConnectionPanelMessages.authorizeUrlFailedToast),
         );
       }
-      const body = await response.json();
-      if (!("url" in body) || typeof body.url !== "string" || body.url.length === 0) {
+      if (!url) {
         throw new Error(
           intl.formatMessage(mailchimpConnectionPanelMessages.authorizeUrlFailedToast),
         );
       }
-      return body.url;
+      return url;
     },
     onSuccess: (url) => {
       const popup = authWindowRef.current;
@@ -139,10 +135,9 @@ export function MailchimpConnectionPanel({
 
   const disconnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$delete({
-        param: { organizationSlug, provider: MAILCHIMP_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        await goSvcClient.pipes.disconnect(organizationSlug, MAILCHIMP_PIPES_SLUG);
+      } catch {
         throw new Error(intl.formatMessage(mailchimpConnectionPanelMessages.disconnectFailed));
       }
     },

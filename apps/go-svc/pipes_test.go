@@ -514,3 +514,39 @@ func TestPipesGoogleDriveWriteRequiresCapability(t *testing.T) {
 	rec := pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/pipes/google-drive/folders"), `{"folderId":"root"}`)
 	requirePipesError(t, rec, http.StatusForbidden, "forbidden")
 }
+
+// The web app's integration rows ask go-svc about every provider in
+// apps/hyperlocalise-web/src/lib/pipes/providers.ts, so each one must be accepted here.
+func TestPipesProviderSlugsMatchWebProviders(t *testing.T) {
+	webProviders := []string{
+		"ahrefs", "atlassian", "bitbucket", "braze", "customer-io", "gitlab", "google-drive",
+		"google-search-console", "hubspot", "intercom", "iterable", "linear", "loops", "mailchimp",
+		"notion", "resend", "sanity", "sendgrid", "similarweb", "storyblok", "webflow",
+	}
+	for _, provider := range webProviders {
+		require.Truef(t, isPipesProviderSlug(provider), "provider %q is missing from pipesProviderSlugs", provider)
+	}
+	require.Len(t, pipesProviderSlugs, len(webProviders))
+}
+
+func TestPipesReturnToPrefersAllowedBrowserOrigin(t *testing.T) {
+	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "https://hyperlocalise.com/")
+	newRequest := func(origin string) *http.Request {
+		r := httptest.NewRequest(http.MethodGet, "https://api.hyperlocalise.com/v1/orgs/acme/pipes/hubspot/authorize-url", nil)
+		r.SetPathValue("organizationSlug", "acme")
+		if origin != "" {
+			r.Header.Set("Origin", origin)
+		}
+		return r
+	}
+
+	require.Equal(t,
+		"http://localhost:3000/org/acme/integrations?pipesCallback=hubspot",
+		pipesReturnTo(newRequest("http://localhost:3000"), pipesActor{}, "hubspot"))
+	require.Equal(t,
+		"https://hyperlocalise.com/org/acme/integrations?pipesCallback=hubspot",
+		pipesReturnTo(newRequest(""), pipesActor{}, "hubspot"))
+	require.Equal(t,
+		"https://hyperlocalise.com/org/acme/integrations?pipesCallback=hubspot",
+		pipesReturnTo(newRequest("https://evil.example"), pipesActor{}, "hubspot"))
+}

@@ -24,6 +24,10 @@
         "href": "/"
       },
       {
+        "label": "Desktop app",
+        "href": "/desktop"
+      },
+      {
         "label": "API",
         "href": "/api"
       },
@@ -55,6 +59,10 @@
           {
             "label": "Pricing",
             "href": "https://www.hyperlocalise.com/en/pricing"
+          },
+          {
+            "label": "Desktop app",
+            "href": "/desktop"
           },
           {
             "label": "API",
@@ -105,7 +113,7 @@
     }
   },
   "search": {
-    "prompt": "Search Platform, CLI, and API docs"
+    "prompt": "Search Platform, Desktop app, CLI, and API docs"
   },
   "api": {
     "playground": {
@@ -168,6 +176,7 @@
                       "platform/cat",
                       "platform/translation/merge-strings",
                       "platform/translation/jobs",
+                      "platform/translation/job-templates",
                       "platform/translation/issues"
                     ],
                     "expanded": false
@@ -219,6 +228,7 @@
                       "platform/automation/create-automation",
                       "platform/automation/content-sync",
                       "platform/visual-workflows",
+                      "platform/automation/decide",
                       "platform/guides/workflow-data-and-retries",
                       "platform/help/automations"
                     ],
@@ -331,6 +341,61 @@
                     ],
                     "expanded": false
                   }
+                ]
+              }
+            ]
+          },
+          {
+            "product": "Desktop app",
+            "description": "Localise images, video, voice, and audio for every market with Iris for Mac.",
+            "icon": "desktop",
+            "groups": [
+              {
+                "group": "Desktop app guide",
+                "pages": [
+                  {
+                    "group": "Getting started",
+                    "pages": [
+                      "desktop/index",
+                      "desktop/getting-started/install",
+                      "desktop/getting-started/tour"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Localise",
+                    "pages": [
+                      "desktop/localise/images",
+                      "desktop/localise/videos",
+                      "desktop/localise/subtitles-and-dubbing",
+                      "desktop/localise/menu-bar"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Creatives",
+                    "pages": [
+                      "desktop/creatives/manage",
+                      "desktop/creatives/editor",
+                      "desktop/creatives/export"
+                    ],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Agents",
+                    "pages": ["desktop/agent/chat", "desktop/agent/connect-agents"],
+                    "expanded": true
+                  },
+                  {
+                    "group": "Workspace",
+                    "pages": [
+                      "desktop/workspace/localisation",
+                      "desktop/workspace/knowledge",
+                      "desktop/workspace/settings"
+                    ],
+                    "expanded": true
+                  },
+                  "desktop/troubleshooting"
                 ]
               }
             ]
@@ -649,7 +714,7 @@
                       "contributing/canva-app-oauth",
                       "contributing/figma-plugin-oauth",
                       "contributing/google-drive-oauth",
-                      "contributing/sanity-studio-plugin-oauth",
+                      "contributing/sanity-studio-plugin",
                       "contributing/lambda-deploy",
                       "contributing/release-maintenance"
                     ],
@@ -914,6 +979,10 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/contributing/sanity-studio-plugin-oauth",
+      "destination": "/contributing/sanity-studio-plugin"
+    },
     {
       "source": "/getting-started/:slug*",
       "destination": "/cli/getting-started/:slug*"

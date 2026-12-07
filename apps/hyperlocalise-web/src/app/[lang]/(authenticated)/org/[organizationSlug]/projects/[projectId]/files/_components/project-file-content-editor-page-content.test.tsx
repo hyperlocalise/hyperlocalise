@@ -36,7 +36,7 @@ const {
   repositoriesGetMock: vi.fn(),
   ProjectFileContentEditorWorkspaceMock: vi.fn(
     ({
-      repositoryFullName,
+      repositoryScope,
       sourcePath,
       targetLocale,
       targetLocales,
@@ -44,7 +44,7 @@ const {
       initialQueueSort,
       initialSearch,
     }: {
-      repositoryFullName?: string | null;
+      repositoryScope?: { provider: string; fullName: string }[] | null;
       sourcePath: string;
       targetLocale: string;
       targetLocales?: string[];
@@ -57,7 +57,7 @@ const {
     }) => (
       <div
         data-testid="content-editor-workspace"
-        data-repo={repositoryFullName ?? ""}
+        data-repo={(repositoryScope ?? []).map((repository) => repository.fullName).join(",")}
         data-source-path={sourcePath}
         data-target-locale={targetLocale}
         data-target-locales={(targetLocales ?? []).join(",")}
@@ -135,9 +135,11 @@ vi.mock("@/lib/api-client-instance", () => ({
     api: {
       orgs: {
         ":organizationSlug": {
-          "github-installation": {
-            repositories: {
-              $get: (...args: unknown[]) => repositoriesGetMock(...args),
+          projects: {
+            ":projectId": {
+              repositories: {
+                $get: (...args: unknown[]) => repositoriesGetMock(...args),
+              },
             },
           },
         },
@@ -148,7 +150,7 @@ vi.mock("@/lib/api-client-instance", () => ({
 
 vi.mock("@/components/content-editor/project-file/project-file-content-editor-workspace", () => ({
   ProjectFileContentEditorWorkspace: (props: {
-    repositoryFullName?: string | null;
+    repositoryScope?: { provider: string; fullName: string }[] | null;
     sourcePath: string;
     targetLocale: string;
     targetLocales?: string[];
@@ -212,7 +214,22 @@ function mockRepositories(
 ) {
   repositoriesGetMock.mockResolvedValue({
     ok: true,
-    json: async () => ({ repositories }),
+    status: 200,
+    json: async () => ({
+      projectRepositories: {
+        source: "workspace",
+        editable: true,
+        repositories: repositories
+          .filter((repository) => repository.enabled && !repository.archived)
+          .map((repository, position) => ({
+            provider: "github",
+            fullName: repository.fullName,
+            label: null,
+            pathHint: null,
+            position,
+          })),
+      },
+    }),
   });
 }
 
@@ -493,7 +510,7 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
       expect(screen.getByLabelText("Target locale")).toBeInTheDocument();
       expect(screen.getByLabelText("Source file")).toBeInTheDocument();
     });
-    expect(screen.getByLabelText("GitHub repository")).toBeInTheDocument();
+    expect(screen.getByLabelText("Code repositories for string context")).toBeInTheDocument();
   });
 
   it("passes a saved repository preference into the CAT workspace", async () => {
@@ -565,7 +582,7 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
     ).toBeInTheDocument();
   });
 
-  it("prompts for a repository when multiple GitHub repos are enabled and none is selected", async () => {
+  it("searches every repository when several are linked and none is saved", async () => {
     render(
       <ContentEditorTestProviders>
         <ProjectFileContentEditorPageContent
@@ -578,11 +595,9 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByText(
-          "Choose a GitHub repository in the source file picker to look up string context.",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Code repositories for string context")).toHaveTextContent(
+        "All repositories (2)",
+      );
     });
     expect(screen.getByTestId("content-editor-workspace")).toHaveAttribute("data-repo", "");
   });
@@ -607,14 +622,9 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
         "acme/web",
       );
     });
-    expect(
-      screen.queryByText(
-        "Choose a GitHub repository in the source file picker to look up string context.",
-      ),
-    ).not.toBeInTheDocument();
   });
 
-  it("shows the saved GitHub repository when viewing All Files", async () => {
+  it("shows the saved repository when viewing All Files", async () => {
     localStorage.setItem("job-content-editor-repository:acme:proj_1:*", "acme/docs");
 
     render(
@@ -641,7 +651,9 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
       );
     });
     expect(screen.getByRole("button", { name: "All Files" })).toBeInTheDocument();
-    expect(screen.getByLabelText("GitHub repository")).toHaveTextContent("acme/docs");
+    expect(screen.getByLabelText("Code repositories for string context")).toHaveTextContent(
+      "acme/docs",
+    );
   });
 
   it("auto-selects the only enabled repository when viewing All Files", async () => {
@@ -666,7 +678,7 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
         "acme/web",
       );
     });
-    expect(screen.queryByLabelText("GitHub repository")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Code repositories for string context")).not.toBeInTheDocument();
   });
 
   it("saves the chosen repository under the destination file preference key", async () => {
@@ -684,15 +696,15 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
       </ContentEditorTestProviders>,
     );
 
-    await user.click(await screen.findByLabelText("GitHub repository"));
+    await user.click(await screen.findByLabelText("Code repositories for string context"));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     await user.click(screen.getByRole("button", { name: "pricing.json" }));
 
     expect(
       localStorage.getItem("job-content-editor-repository:acme:proj_1:marketing/pricing.json"),
-    ).toBe("acme/docs");
+    ).toBe("github:acme/docs");
     expect(localStorage.getItem("job-content-editor-repository:acme:proj_1:en-US.json")).toBe(
-      "acme/docs",
+      "github:acme/docs",
     );
   });
 });

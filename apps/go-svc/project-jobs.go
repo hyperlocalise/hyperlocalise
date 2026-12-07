@@ -258,6 +258,9 @@ type jobRecord struct {
 	Audience json.RawMessage `json:"audience"`
 	// Set on a job's own page: whether the reader may claim the task now.
 	ClaimableByMe *bool `json:"claimableByMe,omitempty"`
+	// Set on a job's own page: how many unfinished jobs come right after this one, so Cancel can
+	// offer to skip this step or cancel the later steps too.
+	LaterOpenJobCount *int `json:"laterOpenJobCount,omitempty"`
 	// Set on a job's own page: the file the job is on, as the editor names it.
 	TaskFile *jobTaskFile `json:"taskFile,omitempty"`
 	jobSourceFileDisplay
@@ -691,6 +694,14 @@ func (api *projectAPI) orgJobDetailHandler(r *http.Request, actor projectActor) 
 		}
 		jobs[0].ClaimableByMe = &claimable
 	}
+	var later int
+	if err := api.pool.QueryRow(r.Context(), `select count(*) from jobs j
+        where j.organization_id = $1 and j.after_job_id = $2
+            and j.status in ('queued', 'running', 'waiting_for_review')`,
+		actor.organizationID, jobID).Scan(&later); err != nil {
+		return nil, 0, fmt.Errorf("count later jobs: %w", err)
+	}
+	jobs[0].LaterOpenJobCount = &later
 	if actor.isVendor() {
 		redactJobForVendor(&jobs[0])
 	}

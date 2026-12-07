@@ -423,4 +423,14 @@ export const createJobDialogMessages = defineMessages({
     description:
       "Second line of a team choice in the reviewer picker: the translator of the job is never given its review",
   },
+  humanStepsIncomplete: {
+    defaultMessage: "Say who does each step of the job template.",
+    id: "qw137ynhVa",
+    description: "Error when a job template step chosen at create time has no assignment yet",
+  },
+  applyTemplateFailed: {
+    defaultMessage: "Couldn't apply the job template.",
+    id: "x9JCwLaSkM",
+    description: "Fallback error when applying a job template from the create job dialog fails",
+  },
 });

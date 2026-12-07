@@ -24,7 +24,7 @@ import { createUseBitbucketRepositoryTool } from "./use_bitbucket_repository";
 const mocks = vi.hoisted(() => ({
   loadBitbucketRepositoryContext: vi.fn(),
   createBitbucketRepositorySandbox: vi.fn(),
-  stopBitbucketRepositorySandbox: vi.fn(),
+  disposeBitbucketRepositorySandbox: vi.fn(),
   toolLoopGenerate: vi.fn(),
   withAgentRuntimeUsageMetering: vi.fn(),
   composeBitbucketRepoInstructions: vi.fn((..._args: unknown[]) => "instructions"),
@@ -42,8 +42,8 @@ vi.mock("@/lib/bitbucket/repository-context", () => ({
 vi.mock("@/lib/bitbucket/bitbucket-repository-sandbox", () => ({
   createBitbucketRepositorySandbox: (...args: unknown[]) =>
     mocks.createBitbucketRepositorySandbox(...args),
-  stopBitbucketRepositorySandbox: (...args: unknown[]) =>
-    mocks.stopBitbucketRepositorySandbox(...args),
+  disposeBitbucketRepositorySandbox: (...args: unknown[]) =>
+    mocks.disposeBitbucketRepositorySandbox(...args),
 }));
 
 vi.mock("ai", async (importOriginal) => {
@@ -163,7 +163,7 @@ describe("createUseBitbucketRepositoryTool", () => {
     vi.clearAllMocks();
     mocks.loadBitbucketRepositoryContext.mockResolvedValue(ok(bitbucketContext));
     mocks.createBitbucketRepositorySandbox.mockResolvedValue("sbx-bitbucket-1");
-    mocks.stopBitbucketRepositorySandbox.mockResolvedValue(undefined);
+    mocks.disposeBitbucketRepositorySandbox.mockResolvedValue(undefined);
     mocks.toolLoopGenerate.mockResolvedValue({ text: "Bitbucket digest ready" });
     mocks.withAgentRuntimeUsageMetering.mockImplementation(
       async (input: { run: () => Promise<unknown> }) => input.run(),
@@ -232,7 +232,7 @@ describe("createUseBitbucketRepositoryTool", () => {
     });
     expect(current.terminalStatus).toBe("succeeded");
     expect(current.stepResults.use_bitbucket_repository).toEqual(payload);
-    expect(mocks.stopBitbucketRepositorySandbox).toHaveBeenCalledWith("sbx-bitbucket-1");
+    expect(mocks.disposeBitbucketRepositorySandbox).toHaveBeenCalledWith("sbx-bitbucket-1");
   });
 
   it("marks the session failed and still stops the sandbox when the agent throws", async () => {
@@ -245,6 +245,6 @@ describe("createUseBitbucketRepositoryTool", () => {
 
     expect(current.terminalStatus).toBe("failed");
     expect(current.terminalError).toBe("agent_timeout");
-    expect(mocks.stopBitbucketRepositorySandbox).toHaveBeenCalledWith("sbx-bitbucket-1");
+    expect(mocks.disposeBitbucketRepositorySandbox).toHaveBeenCalledWith("sbx-bitbucket-1");
   });
 });

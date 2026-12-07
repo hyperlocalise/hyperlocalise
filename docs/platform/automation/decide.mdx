@@ -1,0 +1,94 @@
+---
+title: "Decide step"
+description: "Answer Yes/No, Choice or Score questions about text, images and video in a visual workflow, and branch on the answer."
+---
+
+Use **Decide** when a workflow needs a judgement before it continues. For example: is this a legal string, is this image ready to publish, how urgent is this request?
+
+A decision model reads the step's inputs and answers each question with a typed answer and a probability. You do not need to write a prompt or parse the result. One question can branch the workflow: each answer gets its own output, and answers the model is not confident enough about go to **Uncertain**.
+
+## Add a Decide step
+
+1. In a visual workflow, add **Decide** from the **AI** group.
+2. Under **Inputs**, add what the model should read.
+3. Under **Questions**, add one or more questions.
+4. Under **Branch on**, pick the question whose answer chooses the next step, or leave **Don't branch**.
+5. Connect each output to the step that should run next.
+
+## Inputs
+
+Each input has a name, a type and a value. The model reads the inputs in order, and your questions can refer to them by name.
+
+| Type | Value |
+| --- | --- |
+| **Text** | Text you type, a field of an earlier step such as `{{ nodes.file_read.content }}`, or a wire from an earlier step. Objects and lists are sent as JSON. |
+| **Image or video** | A stored file, such as `{{ trigger.sourceFileId }}` on a **Source upload** trigger or the file from a **File read** step. Images can be PNG, JPEG, WebP or GIF up to 5 MB. Videos can be MP4, WebM or MOV up to 20 MB. |
+
+Inputs with no value are skipped. The step needs at least one input with a value.
+
+<Note>
+Image and video inputs are not on by default. Ask [support](/platform/help/contact-support) to turn them on for your workspace.
+</Note>
+
+## Questions
+
+Each question has an **Answer name**, a type and **Instructions**. The answer name becomes the output path: later steps read the answer as `answers.<answer name>`. Answer names use lowercase letters, digits and `_`.
+
+| Type | Use it for | You set |
+| --- | --- | --- |
+| **Yes/No** | A judgement with two outcomes, such as "Is this image ready to publish?" | **Counts as Yes** and **Counts as No**, to say what each answer means. |
+| **Choice** | Picking one of several options, such as UI, marketing or legal copy. | Two to twelve **Options**, each with a name and a description. |
+| **Score** | Placing the input on an ordered scale, such as how urgent a request is. | Two to eleven **Levels**, lowest first. The first level scores 0. |
+
+Each question needs **Instructions**. A Yes/No question can rely on **Counts as Yes** or **Counts as No** instead.
+
+## Branch on an answer
+
+When **Branch on** names a Yes/No or Choice question, the step gets one output per answer and an **Uncertain** output:
+
+- A Yes/No question has **yes**, **no** and **uncertain** outputs.
+- A Choice question has one output per option, plus **uncertain**.
+
+A Score question cannot branch. Use its `score` output in a **Compare** step instead.
+
+### Confidence thresholds
+
+A threshold is the least probability an answer needs to take its own output. Below it, the run takes **Uncertain**, so a person can check the cases the model is unsure about.
+
+- On a Yes/No question, set **Yes needs at least** and **No needs at least**, from 0.5 to 1. Blank means 0.5, so the more likely answer always wins.
+- On a Choice question, set a threshold per option, from 0 to 1. Blank means the option always takes its answer.
+
+For example, with **Yes needs at least** set to 0.8, an answer of Yes with probability 0.72 goes to **Uncertain**.
+
+## Outputs
+
+| Output | What it holds |
+| --- | --- |
+| `answers.<name>.choice` | The answer to a Yes/No question (`yes` or `no`) or a Choice question (the option's name). |
+| `answers.<name>.value` | A Yes/No answer as `true` or `false`. |
+| `answers.<name>.score` | A Score answer: the level, counting from 0. |
+| `answers.<name>.probability` | The model's probability for that answer, from 0 to 1. Always set for Yes/No; set for Choice and Score when the model gives one. |
+| `decision` | The output the run took, such as `yes`, `marketing` or `uncertain`. Set when the step branches. |
+| `uncertain` | `true` when the run took **Uncertain**. Set when the step branches. |
+
+## When the step fails
+
+The step fails when an input cannot be read, a file is too large or of the wrong type, the model declines to answer a question, or the model does not answer within 10 minutes. Choose what happens under **If this step fails**, as for other steps. With **Continue workflow**, a branching step takes **Uncertain**.
+
+## Templates
+
+Two templates on **Automations → New automation** start with a Decide step:
+
+| Template | What it does |
+| --- | --- |
+| **Route files by content type** | **Source upload** → **File read** → **Decide** whether the file is UI, marketing or legal copy. UI copy goes to **AI translate**. Marketing, legal and uncertain files each post to Slack. |
+| **Approve images before publish** | **Source upload** → **Decide** whether the image is ready to publish, with Yes and No each needing 0.8. Each of **yes**, **no** and **uncertain** posts to Slack. Needs image inputs turned on for the workspace. |
+
+## Usage
+
+Each run of the step counts toward your workspace's AI usage, like the **AI Agent** step. In a test run, the step does not call the model: it answers Yes, the first option or the top score, each with probability 0.9, unless you set its output on the **Test** tab.
+
+## Related guides
+
+- [Visual workflows](/platform/visual-workflows)
+- [Build reliable branches and retries](/platform/guides/workflow-data-and-retries)

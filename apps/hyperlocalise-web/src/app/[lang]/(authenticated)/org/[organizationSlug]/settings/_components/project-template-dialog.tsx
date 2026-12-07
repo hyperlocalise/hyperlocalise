@@ -40,7 +40,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApprovedTranslationsOnSourceChange } from "@/lib/go-svc/go-svc-client.types";
+import type { JobTemplateOption } from "@/lib/projects/job-templates/use-job-template-options";
 
+import { DefaultJobTemplateSelect } from "../../projects/_components/default-job-template-select";
 import {
   ProjectSourceLocalePicker,
   ProjectTargetLocalesPicker,
@@ -66,6 +68,7 @@ export function ProjectTemplateDialog({
   teams,
   memories,
   glossaries,
+  jobTemplates = [],
   isSaving,
   onOpenChange,
   onSubmit,
@@ -76,6 +79,8 @@ export function ProjectTemplateDialog({
   teams: readonly ProjectTemplateResourceOption[];
   memories: readonly ProjectTemplateResourceOption[];
   glossaries: readonly ProjectTemplateGlossaryOption[];
+  /** Active job templates for the default job template select. */
+  jobTemplates?: readonly JobTemplateOption[];
   isSaving: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: ProjectTemplateFormValues) => void;
@@ -227,6 +232,14 @@ export function ProjectTemplateDialog({
                 </SelectContent>
               </Select>
             </Field>
+
+            <DefaultJobTemplateSelect
+              value={values.defaultJobTemplateId}
+              options={jobTemplates}
+              disabled={isSaving}
+              description={<FormattedMessage {...messages.defaultJobTemplateHint} />}
+              onChange={(defaultJobTemplateId) => update({ defaultJobTemplateId })}
+            />
 
             <ResourcePicker
               legend={intl.formatMessage(messages.memoriesLabel)}

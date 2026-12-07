@@ -65,9 +65,14 @@ func TestTokenize(t *testing.T) {
 			want: []string{"well-known", "really"},
 		},
 		{
-			name: "soft hyphen is a boundary, not word-internal",
-			in:   "wor\u00ADd",
-			want: []string{"wor", "d"},
+			name: "soft hyphen is a hyphenation hint and is dropped from the word",
+			in:   "Donau\u00ADdampf\u00ADschiff wor\u00ADd",
+			want: []string{"Donaudampfschiff", "word"},
+		},
+		{
+			name: "zero-width joiners stay inside the word",
+			in:   "\u0915\u094D\u200D\u0937 x",
+			want: []string{"\u0915\u094D\u200D\u0937", "x"},
 		},
 
 		{
@@ -93,9 +98,29 @@ func TestTokenize(t *testing.T) {
 		},
 
 		{
-			name: "malformed ICU falls back to opaque scanning of the whole string",
+			name: "malformed ICU still drops plural scaffolding",
 			in:   "Hello {name, you have {count, plural, one {item} other {items}}",
-			want: []string{"Hello", "name", "you", "have", "count", "plural", "one", "item", "other", "items"},
+			want: []string{"Hello", "name", "you", "have", "item", "items"},
+		},
+		{
+			name: "i18next double brace variables are not checked",
+			in:   "You have {{ count }} items and {{count, number}} credits, {{name}}",
+			want: []string{"You", "have", "items", "and", "credits"},
+		},
+		{
+			name: "i18next variables mixed with an ICU plural",
+			in:   "Hi {{name}}, {count, plural, one {# item} other {# items}}",
+			want: []string{"Hi", "item", "items"},
+		},
+		{
+			name: "selectordinal suffixes after pound are not checked as words",
+			in:   "You finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+			want: []string{"You", "finished"},
+		},
+		{
+			name: "laravel colon placeholders are skipped, prose colons are not",
+			in:   "Hello :name, Note:this and Time: now",
+			want: []string{"Hello", "Note", "this", "and", "Time", "now"},
 		},
 
 		{
@@ -173,9 +198,9 @@ func TestTokenize(t *testing.T) {
 			want: []string{"Order", "costs"},
 		},
 		{
-			name: "digit-adjacent product names keep their letter prefix",
-			in:   "Web3 and GPT4 are popular, iPhone15 too",
-			want: []string{"Web", "and", "GPT", "are", "popular", "iPhone", "too"},
+			name: "letters glued to digits are codes, not words",
+			in:   "Web3 and GPT4 are popular, iPhone15 too, 3rd and 21st place, 2fa",
+			want: []string{"and", "are", "popular", "too", "and", "place"},
 		},
 		{
 			name: "hyphenated disease name keeps its letter prefix",
@@ -188,9 +213,9 @@ func TestTokenize(t *testing.T) {
 			want: []string{"the", "SKU", "is", "out", "of", "stock"},
 		},
 		{
-			name: "underscore is never word-forming",
-			in:   "user_id2 and user_id",
-			want: []string{"user", "id", "and", "user", "id"},
+			name: "underscore identifiers are skipped whole",
+			in:   "user_id2 and user_id or _private",
+			want: []string{"and", "or"},
 		},
 		{
 			name: "canonical UUID is skipped wholesale, not fragmented",

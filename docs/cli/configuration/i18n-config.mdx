@@ -499,7 +499,8 @@ MT execution has no automatic fallback to an LLM profile on failure, batches req
 
 - `project_id` (required unless `project_id_env` is set): Hyperlocalise project ID.
 - `project_id_env` (optional): environment variable that contains the project ID.
-- `api_base_url` (optional): API base URL. Defaults to `https://hyperlocalise.com/api`.
+- `api_base_url` (optional): API base URL. Defaults to `https://hyperlocalise.com/api`. `sync pull` downloads from it.
+- `public_api_base_url` (optional): where `sync push` uploads source files. Defaults to `https://public-api.hyperlocalise.com` when `api_base_url` is the default, and to `api_base_url` otherwise. Uploads to a project connected to another TMS go to `api_base_url`.
 - `api_key_env` (optional): environment variable that contains the API key. Defaults to `HYPERLOCALISE_API_KEY`.
 - `timeout_seconds` (optional): HTTP timeout for sync API calls. Defaults to `1200`.
 
@@ -600,6 +601,31 @@ qa:
 ```
 
 A relative path is resolved from the directory that contains the config file. The JSON file must be policy version `1`. See [validate](/cli/commands/validate) for the file shape, severities, glossary terms, and accepted spelling words.
+
+### AI checks
+
+`qa.ai` configures [`check --ai`](/cli/commands/check#ai-checks). Every field is optional, and the `--ai-*` flags override them.
+
+```yaml
+qa:
+  ai:
+    provider: auto                    # auto, gemini or gateway
+    model: google/gemini-decision-1   # or typesafe-ai/jev (gateway only)
+    severity: warning                 # severity of AI findings: warning or error
+    checks: [mistranslation, omission, untranslated, quality]
+    thresholds:
+      mistranslation: 0.8             # report at P(yes) >= 0.8
+      untranslated: 0.9
+      quality: 0.5                    # report a 0-1 quality score below 0.5
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `provider` | `auto` | `gemini` uses `GEMINI_API_KEY`, `gateway` uses `AI_GATEWAY_API_KEY`. `auto` prefers `GEMINI_API_KEY` for Google models |
+| `model` | `google/gemini-decision-1` | Decision model |
+| `severity` | `warning` | Severity of every AI finding |
+| `checks` | all | Any of `mistranslation`, `omission`, `wrong_term`, `untranslated`, `tone_mismatch`, `quality` |
+| `thresholds` | `0.75`, and `0.5` for `quality` | Per-check probability threshold in (0, 1]. For `quality`, the lowest acceptable score |
 
 ## Generate a starter
 

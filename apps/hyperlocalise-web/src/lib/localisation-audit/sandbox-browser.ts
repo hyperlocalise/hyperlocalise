@@ -77,8 +77,10 @@ async function readSandboxText(sandbox: Sandbox, filePath: string): Promise<stri
 }
 
 export async function createAuditBrowserSession(): Promise<HtmlPageRenderer> {
+  // One session only, so keep no filesystem: stopping it then saves no snapshot.
   const sandbox = await createConfiguredVercelSandbox({
     timeout: AUDIT_BROWSER_SANDBOX_TIMEOUT_MS,
+    persistent: false,
   });
 
   const prepare = await sandbox.runCommand({

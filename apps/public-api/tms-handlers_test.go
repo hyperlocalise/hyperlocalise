@@ -28,6 +28,7 @@ type fakeTMSStore struct {
 	fakeParityStore
 	fakeJobCreateStore
 	fakeFileStore
+	fakeSourceUploadStore
 	fakeFigmaStore
 	fakeBranchStore
 	tmsErr           error

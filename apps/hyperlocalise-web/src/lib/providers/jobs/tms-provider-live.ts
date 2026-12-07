@@ -658,6 +658,7 @@ function buildLiveProviderProject(input: {
     issueNumberSeq: 0,
     description: "",
     translationContext: "",
+    defaultJobTemplateId: null,
     source: "external_tms",
     externalProviderKind: input.providerKind,
     externalProviderCredentialId: input.credentialId,

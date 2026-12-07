@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 
@@ -30,8 +30,6 @@ import { IntegrationLogo } from "./integration-logo";
 import { IntegrationRow } from "./integration-row";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
-
-const api = createApiClient();
 
 const HUBSPOT_OAUTH_WINDOW_NAME = "hyperlocalise-hubspot-oauth";
 const HUBSPOT_OAUTH_WINDOW_WIDTH = 520;
@@ -81,6 +79,7 @@ export function HubspotConnectionPanel({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const authWindowRef = useRef<Window | null>(null);
   const statusQuery = usePipesStatus(organizationSlug, HUBSPOT_PIPES_SLUG, expanded);
@@ -95,19 +94,16 @@ export function HubspotConnectionPanel({
 
   const connect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"][
-        "authorize-url"
-      ].$get({
-        param: { organizationSlug, provider: HUBSPOT_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      let url = "";
+      try {
+        ({ url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, HUBSPOT_PIPES_SLUG));
+      } catch {
         throw new Error(intl.formatMessage(hubspotConnectionPanelMessages.authorizeUrlFailedToast));
       }
-      const body = await response.json();
-      if (!("url" in body) || typeof body.url !== "string" || body.url.length === 0) {
+      if (!url) {
         throw new Error(intl.formatMessage(hubspotConnectionPanelMessages.authorizeUrlFailedToast));
       }
-      return body.url;
+      return url;
     },
     onSuccess: (url) => {
       const popup = authWindowRef.current;
@@ -135,10 +131,9 @@ export function HubspotConnectionPanel({
 
   const disconnect = useMutation({
     mutationFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$delete({
-        param: { organizationSlug, provider: HUBSPOT_PIPES_SLUG },
-      });
-      if (!response.ok) {
+      try {
+        await goSvcClient.pipes.disconnect(organizationSlug, HUBSPOT_PIPES_SLUG);
+      } catch {
         throw new Error(intl.formatMessage(hubspotConnectionPanelMessages.disconnectFailed));
       }
     },

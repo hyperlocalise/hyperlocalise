@@ -113,6 +113,11 @@ describe("activity log contract", () => {
       "string_segment_locked",
       "string_segment_unlocked",
       "string_segment_commented",
+      "string_segment_qa_finding_ignored",
+      "string_segment_qa_finding_reopened",
+      "string_segment_qa_error_marked",
+      "string_segment_qa_error_removed",
+      "string_segment_qa_finding_reclassified",
     ]);
     expect(DICTIONARY_ACTIVITY_EVENT_TYPES).toEqual([
       "dictionary_created",

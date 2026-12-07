@@ -71,9 +71,7 @@ import type { AppType } from "@/api/typed-app";
 import { createApiKeyTestFixture } from "@/api/routes/api-key/api-key.fixture";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { createSanityConnection } from "@/lib/sanity/connections";
-import { issueSanityOauthTokens } from "@/lib/sanity/oauth";
 import { db, schema } from "@/lib/database/client";
-import { env } from "@/lib/env";
 
 const client = testClient<AppType>(createApp());
 const apiKeyFixture = createApiKeyTestFixture();
@@ -103,17 +101,9 @@ function sanityDocumentFields() {
   };
 }
 
-async function accessTokenHeaders(input: {
-  connectionId: string;
-  userId: string;
-  organizationId: string;
-}) {
-  const tokens = await issueSanityOauthTokens({ ...input, studioOrigin: STUDIO_ORIGIN });
-  if (!tokens) {
-    throw new Error("sanity oauth token issue failed");
-  }
+function apiKeyHeaders(plainKey: string) {
   return {
-    "X-Hyperlocalise-Access-Token": tokens.accessToken,
+    "X-Hyperlocalise-Api-Key": plainKey,
     Origin: STUDIO_ORIGIN,
   };
 }
@@ -136,14 +126,7 @@ describe("sanityIntegrationRoutes", () => {
   it("returns health without auth", async () => {
     const response = await client.api.integrations.sanity.health.$get();
     expect(response.status).toBe(200);
-    const sanityOauthConfigured = Boolean(env.SANITY_OAUTH_CLIENT_ID);
-    await expect(response.json()).resolves.toEqual({
-      ok: true,
-      sanityOauthConfigured,
-      ...(sanityOauthConfigured && env.SANITY_OAUTH_CLIENT_ID
-        ? { sanityOauthClientId: env.SANITY_OAUTH_CLIENT_ID }
-        : {}),
-    });
+    await expect(response.json()).resolves.toEqual({ ok: true });
   });
 
   it("allows any Studio origin without credentials", async () => {
@@ -156,7 +139,7 @@ describe("sanityIntegrationRoutes", () => {
       expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
       expect(preflight.headers.get("Access-Control-Allow-Credentials")).toBeNull();
       expect(preflight.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain(
-        "x-hyperlocalise-access-token",
+        "x-hyperlocalise-api-key",
       );
     }
 
@@ -280,70 +263,13 @@ describe("sanityIntegrationRoutes", () => {
     await expect(response.json()).resolves.toMatchObject({ error: "sanity_connection_disabled" });
   });
 
-  it("rejects unknown access tokens", async () => {
-    const response = await client.api.integrations.sanity.session.$get(undefined, {
-      headers: {
-        Origin: STUDIO_ORIGIN,
-        "X-Hyperlocalise-Access-Token": "hl_sanity_at_unknown_token_value",
-      },
-    });
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({ error: "sanity_access_token_invalid" });
-  });
-
-  it("rejects session requests without a matching Studio origin", async () => {
-    const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
-    await apiKeyFixture.authHeadersFor(identity);
-    const auth = globalThis.__testApiAuthContext!;
-    const organizationId = auth.organization.localOrganizationId;
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
-      name: "Sanity origin key",
-    });
-    const created = await createSanityConnection({
-      organizationId,
-      userId: auth.user.localUserId,
-      displayName: "Sanity origin",
-      apiKeyId: apiKey.id,
-    });
-    const tokens = await issueSanityOauthTokens({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-      studioOrigin: STUDIO_ORIGIN,
-    });
-    if (!tokens) {
-      throw new Error("sanity oauth token issue failed");
-    }
-
-    const missingOrigin = await client.api.integrations.sanity.session.$get(undefined, {
-      headers: {
-        "X-Hyperlocalise-Access-Token": tokens.accessToken,
-      },
-    });
-    expect(missingOrigin.status).toBe(403);
-    await expect(missingOrigin.json()).resolves.toMatchObject({
-      error: "sanity_studio_origin_mismatch",
-    });
-
-    const mismatch = await client.api.integrations.sanity.session.$get(undefined, {
-      headers: {
-        Origin: "https://acme.sanity.studio",
-        "X-Hyperlocalise-Access-Token": tokens.accessToken,
-      },
-    });
-    expect(mismatch.status).toBe(403);
-    await expect(mismatch.json()).resolves.toMatchObject({
-      error: "sanity_studio_origin_mismatch",
-    });
-  });
-
   it("returns the workspace session and lists accessible projects", async () => {
     const identity = apiKeyFixture.createWorkosIdentityWithRole("admin");
     await apiKeyFixture.authHeadersFor(identity);
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity session key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
@@ -356,11 +282,7 @@ describe("sanityIntegrationRoutes", () => {
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     const response = await client.api.integrations.sanity.session.$get(undefined, {
       headers: integrationHeaders,
@@ -380,21 +302,17 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity revoked key",
     });
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity revoked",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     await db
       .update(schema.organizationApiKeys)
@@ -407,7 +325,7 @@ describe("sanityIntegrationRoutes", () => {
 
     expect(response.status).toBe(401);
     const body = await response.json();
-    expect(body).toMatchObject({ error: "sanity_api_key_not_found" });
+    expect(body).toMatchObject({ error: "sanity_api_key_invalid" });
   });
 
   it("rejects session when the backing API key is missing required permissions", async () => {
@@ -416,21 +334,17 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity scoped key",
     });
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity scoped",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     await db
       .update(schema.organizationApiKeys)
@@ -453,7 +367,7 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity unbound key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
@@ -461,18 +375,14 @@ describe("sanityIntegrationRoutes", () => {
       project: { id: string; name: string };
     };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity unbound",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     const response = await client.api.integrations.sanity.session.$get(undefined, {
       headers: integrationHeaders,
@@ -493,24 +403,20 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity collect key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
     const projectBody = (await projectResponse.json()) as { project: { id: string } };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity collect",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     mocks.collectSanityPageMock.mockResolvedValue({
       projectId: projectBody.project.id,
@@ -554,24 +460,20 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity import key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
     const projectBody = (await projectResponse.json()) as { project: { id: string } };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity import",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     mocks.importSanityPluginTargetTranslationsMock.mockResolvedValue({
       matched: 1,
@@ -619,24 +521,20 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity locales key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
     const projectBody = (await projectResponse.json()) as { project: { id: string } };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity locales",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     mocks.listSanityPageLocaleStatusesMock.mockResolvedValue({
       locales: [
@@ -690,24 +588,20 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity jobs key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
     const projectBody = (await projectResponse.json()) as { project: { id: string } };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity jobs",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     mocks.getAccessibleSanityProjectMock.mockResolvedValue({
       id: projectBody.project.id,
@@ -762,24 +656,20 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity generate key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
     const projectBody = (await projectResponse.json()) as { project: { id: string } };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity generate",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     mocks.getAccessibleSanityProjectMock.mockResolvedValue({
       id: projectBody.project.id,
@@ -835,22 +725,18 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity unbound jobs key",
     });
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity unbound jobs",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     const response = await client.api.integrations.sanity.jobs.$post(
       {
@@ -874,24 +760,20 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity pull key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
     const projectBody = (await projectResponse.json()) as { project: { id: string } };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity pull",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     mocks.pullSanityPageLocaleContentMock.mockResolvedValue({
       kind: "job",
@@ -930,24 +812,20 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity source pull key",
     });
     const projectResponse = await projectFixture.createProjectViaApi(identity);
     const projectBody = (await projectResponse.json()) as { project: { id: string } };
 
-    const created = await createSanityConnection({
+    await createSanityConnection({
       organizationId,
       userId: auth.user.localUserId,
       displayName: "Sanity source pull",
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     mocks.pullSanityPageLocaleContentMock.mockResolvedValue({
       kind: "source",
@@ -989,7 +867,7 @@ describe("sanityIntegrationRoutes", () => {
     const auth = globalThis.__testApiAuthContext!;
     const organizationId = auth.organization.localOrganizationId;
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity usage key",
     });
     await projectFixture.createProjectViaApi(identity);
@@ -1001,11 +879,7 @@ describe("sanityIntegrationRoutes", () => {
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     const [untouched] = await db
       .select({ lastUsedAt: schema.sanityConnections.lastUsedAt })
@@ -1031,7 +905,7 @@ describe("sanityIntegrationRoutes", () => {
     const organizationId = auth.organization.localOrganizationId;
     const organizationSlug = identity.organization.slug ?? "missing-slug";
 
-    const { apiKey } = await apiKeyFixture.createOwnedApiKey(identity, {
+    const { apiKey, plainKey } = await apiKeyFixture.createOwnedApiKey(identity, {
       name: "Sanity disabled key",
     });
     await projectFixture.createProjectViaApi(identity);
@@ -1043,11 +917,7 @@ describe("sanityIntegrationRoutes", () => {
       apiKeyId: apiKey.id,
     });
 
-    const integrationHeaders = await accessTokenHeaders({
-      connectionId: created.connection.id,
-      userId: auth.user.localUserId,
-      organizationId,
-    });
+    const integrationHeaders = apiKeyHeaders(plainKey);
 
     const disableResponse = await client.api.orgs[":organizationSlug"]["sanity-connections"][
       ":connectionId"

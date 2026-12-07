@@ -49,6 +49,8 @@ type projectResponseBody struct {
 		SourceLocale       *string  `json:"sourceLocale"`
 		TargetLocales      []string `json:"targetLocales"`
 		OpenJobCount       int      `json:"openJobCount"`
+		// DefaultJobTemplateID is the job template the create-job dialog preselects.
+		DefaultJobTemplateID *string `json:"defaultJobTemplateId"`
 	} `json:"project"`
 }
 

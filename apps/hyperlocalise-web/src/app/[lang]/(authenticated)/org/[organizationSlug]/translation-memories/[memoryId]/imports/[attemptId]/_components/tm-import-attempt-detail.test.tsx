@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import type { ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,8 +26,9 @@ import {
   TmInterchangeFailureDetails,
 } from "./tm-import-attempt-detail";
 
-const { getAttemptMock, queueImportMock, memoryGetMock } = vi.hoisted(() => ({
+const { getAttemptMock, queueImportMock, memoryGetMock, reportMock } = vi.hoisted(() => ({
   getAttemptMock: vi.fn(),
+  reportMock: vi.fn(),
   queueImportMock: vi.fn(async () => ({ attemptId: "attempt-1", status: "queued" })),
   memoryGetMock: vi.fn(async () => ({ memory: { name: "Product TM", status: "active" } })),
 }));
@@ -37,7 +38,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       memory: {
         get: memoryGetMock,
-        importAttempts: { get: getAttemptMock },
+        importAttempts: { get: getAttemptMock, report: reportMock },
         entries: { queueImport: queueImportMock },
       },
     },
@@ -280,6 +281,39 @@ describe("TmImportAttemptDetail import actions", () => {
 
     expect(await screen.findByRole("link", { name: "View affected entries" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Import entries" })).not.toBeInTheDocument();
+  });
+});
+
+describe("TmImportAttemptDetail report download", () => {
+  beforeEach(() => {
+    memoryGetMock.mockResolvedValue({ memory: { name: "Product TM", status: "active" } });
+  });
+
+  it("downloads the JSON report through go-svc", async () => {
+    getAttemptMock.mockResolvedValue(importAttemptResponse("completed"));
+    reportMock.mockResolvedValue({
+      blob: new Blob(["{}"], { type: "application/json" }),
+      contentType: "application/json",
+      filename: "report.json",
+      extension: "json",
+      warningCount: 0,
+    });
+    const createObjectURL = vi.fn(() => "blob:report");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderDetail();
+
+    const button = await screen.findByRole("button", { name: "Download JSON report" });
+    fireEvent.click(button);
+
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(reportMock).toHaveBeenCalledWith("acme", "memory-1", "attempt-1");
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:report");
+    expect(screen.queryByRole("link", { name: "Download JSON report" })).not.toBeInTheDocument();
+    click.mockRestore();
+    vi.unstubAllGlobals();
   });
 });
 

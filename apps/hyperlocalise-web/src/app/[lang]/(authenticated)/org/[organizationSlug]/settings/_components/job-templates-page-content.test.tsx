@@ -1,0 +1,242 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { IntlProvider } from "react-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { JobTemplatesPageContent } from "./job-templates-page-content";
+
+const mocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  create: vi.fn(),
+  get: vi.fn(),
+  patch: vi.fn(),
+  archive: vi.fn(),
+  restore: vi.fn(),
+  members: vi.fn(),
+  teams: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock("@/lib/api-client-instance", () => ({
+  apiClient: {
+    api: {
+      orgs: {
+        ":organizationSlug": {
+          "job-templates": {
+            $get: mocks.list,
+            $post: mocks.create,
+            ":templateId": {
+              $get: mocks.get,
+              $patch: mocks.patch,
+              archive: { $post: mocks.archive },
+              restore: { $post: mocks.restore },
+            },
+          },
+        },
+      },
+    },
+  },
+}));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: { member: { list: mocks.members }, team: { list: mocks.teams } },
+    loading: false,
+  }),
+}));
+
+vi.mock("sonner", () => ({
+  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+}));
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const mtpe = {
+  id: "8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  name: "MTPE (post-edit, proofread)",
+  description: "Our default",
+  revision: 3,
+  head: "ai_translate",
+  steps: [
+    { id: "pe", step: "post_edit", assignment: { mode: "at_apply" }, differentReviewer: "none" },
+    {
+      id: "pr",
+      step: "proofread",
+      title: "Final check",
+      assignment: { mode: "at_apply" },
+      differentReviewer: "all_earlier",
+    },
+  ],
+  archivedAt: null,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+};
+
+function renderPage(canManage: boolean) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <IntlProvider locale="en" messages={{}}>
+        <JobTemplatesPageContent organizationSlug="acme" canManage={canManage} />
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe("JobTemplatesPageContent", () => {
+  beforeEach(() => {
+    mocks.list.mockImplementation(async () => jsonResponse({ jobTemplates: [mtpe] }));
+    mocks.members.mockResolvedValue({
+      members: [
+        {
+          workosUserId: "user_mina",
+          displayName: "Mina Chen",
+          email: "mina@example.com",
+          status: "active",
+        },
+      ],
+    });
+    mocks.teams.mockResolvedValue({ teams: [] });
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("lists templates with their steps, and is read-only for members", async () => {
+    const user = userEvent.setup();
+    renderPage(false);
+
+    expect(await screen.findByText("MTPE (post-edit, proofread)")).toBeInTheDocument();
+    const steps = screen.getByRole("list", { name: "Steps" });
+    expect(steps).toHaveTextContent("Starts with AI translation");
+    expect(steps).toHaveTextContent("Post-edit");
+    expect(steps).toHaveTextContent("Final check");
+    expect(screen.getByText("Revision 3")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New template" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "View" }));
+    const dialog = await screen.findByRole("dialog", { name: "Job template" });
+    expect(within(dialog).getByLabelText("Name")).toBeDisabled();
+    expect(within(dialog).queryByRole("button", { name: "Save template" })).not.toBeInTheDocument();
+  });
+
+  it("makes a template from the TEP starting point", async () => {
+    mocks.create.mockImplementation(async () =>
+      jsonResponse({ jobTemplate: { ...mtpe, id: "new" } }, 201),
+    );
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "New template" }));
+    const dialog = await screen.findByRole("dialog", { name: "New job template" });
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("MTPE (post-edit, proofread)");
+    await user.click(within(dialog).getByRole("button", { name: /TEP/ }));
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("TEP (edit, proofread)");
+    expect(
+      within(dialog).getByRole("switch", { name: "Start with AI translation" }),
+    ).not.toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create.mock.calls[0]?.[0]).toEqual({
+      param: { organizationSlug: "acme" },
+      json: {
+        name: "TEP (edit, proofread)",
+        description: "",
+        head: "none",
+        steps: [
+          {
+            id: "pe",
+            step: "post_edit",
+            assignment: { mode: "at_apply" },
+            differentReviewer: "none",
+          },
+          {
+            id: "pr",
+            step: "proofread",
+            assignment: { mode: "at_apply" },
+            differentReviewer: "all_earlier",
+          },
+        ],
+      },
+    });
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Job template saved"));
+  });
+
+  it("reorders steps and reloads the template after a revision conflict", async () => {
+    mocks.patch.mockImplementation(async () =>
+      jsonResponse(
+        {
+          error: "job_template_revision_conflict",
+          message: "The job template changed.",
+          details: { revision: 4 },
+        },
+        409,
+      ),
+    );
+    mocks.get.mockImplementation(async () =>
+      jsonResponse({ jobTemplate: { ...mtpe, name: "MTPE v4", revision: 4 } }),
+    );
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit job template" });
+    await user.click(within(dialog).getByRole("button", { name: "Move step 2 up" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+    const body = mocks.patch.mock.calls[0]?.[0].json;
+    expect(body.expectedRevision).toBe(3);
+    expect(body.steps.map((step: { id: string }) => step.id)).toEqual(["pr", "pe"]);
+    expect(body.steps[0].differentReviewer).toBe("none");
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Someone else saved this template",
+    );
+    await waitFor(() => expect(within(dialog).getByLabelText("Name")).toHaveValue("MTPE v4"));
+    expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
+  it("archives a template", async () => {
+    mocks.archive.mockImplementation(async () =>
+      jsonResponse({ jobTemplate: { ...mtpe, archivedAt: "2026-12-07T00:00:00.000Z" } }),
+    );
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "Archive" }));
+    await waitFor(() =>
+      expect(mocks.archive).toHaveBeenCalledWith({
+        param: { organizationSlug: "acme", templateId: mtpe.id },
+      }),
+    );
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Job template archived"));
+  });
+});

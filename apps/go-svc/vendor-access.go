@@ -311,6 +311,8 @@ func redactJobForVendor(job *jobWithProjectRecord) {
 	job.CreatedByUserID = nil
 	// Who else may claim the task is the workspace's business.
 	job.Audience = json.RawMessage(`[]`)
+	// Vendors cannot cancel, and the rest of the chain is the workspace's business.
+	job.LaterOpenJobCount = nil
 	job.OutcomeKind = nil
 	job.OutcomePayload = nil
 	job.LastError = nil

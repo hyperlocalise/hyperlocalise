@@ -72,9 +72,11 @@ type hyperlocalisePullReport struct {
 }
 
 type hyperlocaliseAPIClient struct {
-	baseURL    string
-	apiKey     string
-	httpClient *http.Client
+	baseURL string
+	// uploadBaseURL is the public API, where push uploads source files. Empty uses baseURL.
+	uploadBaseURL string
+	apiKey        string
+	httpClient    *http.Client
 }
 
 type hyperlocaliseAPIError struct {
@@ -89,6 +91,19 @@ func (e *hyperlocaliseAPIError) Error() string {
 func isHyperlocaliseNotFound(err error) bool {
 	var apiErr *hyperlocaliseAPIError
 	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
+}
+
+// isHyperlocaliseProjectNotNative reports the public API's refusal of an upload to a project
+// linked to another TMS.
+func isHyperlocaliseProjectNotNative(err error) bool {
+	var apiErr *hyperlocaliseAPIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusConflict {
+		return false
+	}
+	var body struct {
+		Error string `json:"error"`
+	}
+	return json.Unmarshal([]byte(apiErr.Body), &body) == nil && body.Error == "project_not_native"
 }
 
 type hyperlocaliseUploadFileResponse struct {
@@ -129,6 +144,13 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 	if err := hyperlocaliseapi.ValidateAPIBaseURL(apiBaseURL); err != nil {
 		return nil, err
 	}
+	uploadBaseURL := strings.TrimRight(strings.TrimSpace(cfg.Hyperlocalise.PublicAPIBaseURL), "/")
+	if uploadBaseURL == "" {
+		uploadBaseURL = apiBaseURL
+	}
+	if err := hyperlocaliseapi.ValidateAPIBaseURL(uploadBaseURL); err != nil {
+		return nil, fmt.Errorf("public_api_base_url: %w", err)
+	}
 	configRoot, err := config.ConfigDirectory(configPath)
 	if err != nil {
 		return nil, fmt.Errorf("resolve hyperlocalise config directory: %w", err)
@@ -141,9 +163,10 @@ func newHyperlocaliseSyncRuntime(configPath string) (*hyperlocaliseSyncRuntime, 
 		apiBaseURL: apiBaseURL,
 		apiKey:     apiKey,
 		client: &hyperlocaliseAPIClient{
-			baseURL:    apiBaseURL,
-			apiKey:     apiKey,
-			httpClient: &http.Client{Timeout: timeout},
+			baseURL:       apiBaseURL,
+			uploadBaseURL: uploadBaseURL,
+			apiKey:        apiKey,
+			httpClient:    &http.Client{Timeout: timeout},
 		},
 	}, nil
 }
@@ -624,7 +647,17 @@ func (c *hyperlocaliseAPIClient) uploadFile(ctx context.Context, projectID, conf
 	}
 
 	var response hyperlocaliseUploadFileResponse
-	if err := c.doJSON(ctx, http.MethodPost, "/v1/files", writer.FormDataContentType(), &body, &response); err != nil {
+	uploadBaseURL := c.uploadBaseURL
+	if uploadBaseURL == "" {
+		uploadBaseURL = c.baseURL
+	}
+	err = c.doJSONAt(ctx, uploadBaseURL, http.MethodPost, "/v1/files", writer.FormDataContentType(), bytes.NewReader(body.Bytes()), &response)
+	if isHyperlocaliseProjectNotNative(err) && uploadBaseURL != c.baseURL {
+		// The public API takes uploads for native projects only; the web app's API also takes
+		// them for projects linked to another TMS.
+		err = c.doJSON(ctx, http.MethodPost, "/v1/files", writer.FormDataContentType(), bytes.NewReader(body.Bytes()), &response)
+	}
+	if err != nil {
 		return "", err
 	}
 	if strings.TrimSpace(response.File.ID) == "" {
@@ -708,7 +741,11 @@ func (c *hyperlocaliseAPIClient) downloadFileVariant(ctx context.Context, projec
 }
 
 func (c *hyperlocaliseAPIClient) doJSON(ctx context.Context, method, path, contentType string, body io.Reader, out any) error {
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, body)
+	return c.doJSONAt(ctx, c.baseURL, method, path, contentType, body, out)
+}
+
+func (c *hyperlocaliseAPIClient) doJSONAt(ctx context.Context, baseURL, method, path, contentType string, body io.Reader, out any) error {
+	req, err := http.NewRequestWithContext(ctx, method, baseURL+path, body)
 	if err != nil {
 		return err
 	}

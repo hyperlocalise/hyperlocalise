@@ -12,13 +12,14 @@ var (
 )
 
 func scanEntity(fragment string, start int) (decoded string, end int, ok bool) {
-	if candidate := namedEntityPattern.FindString(fragment[start:]); candidate != "" {
+	window := scanWindow(fragment, start, maxEntityScanBytes)
+	if candidate := namedEntityPattern.FindString(window); candidate != "" {
 		if decoded, ok := decodeWholeNamedEntity(candidate); ok {
 			return decoded, start + len(candidate), true
 		}
 		return "", 0, false
 	}
-	if candidate := numericEntityPattern.FindString(fragment[start:]); candidate != "" {
+	if candidate := numericEntityPattern.FindString(window); candidate != "" {
 		decoded := html.UnescapeString(candidate)
 		if decoded == candidate {
 			return "", 0, false

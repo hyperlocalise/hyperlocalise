@@ -12,7 +12,7 @@
  */
 import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feature-access";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type { JobChangeEventRecord } from "@/lib/job-change-events/job-change-events-contract";
@@ -28,6 +28,14 @@ import {
   buildVisualWorkflowSourceUploadIdempotencyKey,
   buildVisualWorkflowWebhookIdempotencyKey,
 } from "./dispatch/idempotency";
+import {
+  buildSourceUploadTriggerPayload,
+  loadSourceBatchVersions,
+  readSourceUploadProjectFields,
+  sourceUploadTriggerFile,
+  sourceUploadTriggerStartsPerBatch,
+  type SourceUploadTriggerPayload,
+} from "./dispatch/source-upload-payload";
 import {
   getVisualWorkflowTriggerNode,
   visualWorkflowShouldDispatchOnGithubPullRequest,
@@ -58,7 +66,7 @@ const logger = createLogger("visual-workflow-dispatch");
 
 const ACTIVE_WORKFLOW_PAGE_SIZE = 100;
 
-async function listAllActiveVisualWorkflows(
+export async function listAllActiveVisualWorkflows(
   organizationId: string,
 ): Promise<VisualWorkflowRecord[]> {
   const workflows: VisualWorkflowRecord[] = [];
@@ -112,7 +120,7 @@ function executionQueue(input?: VisualWorkflowExecutionQueue) {
   return input ?? createVisualWorkflowExecutionQueue();
 }
 
-async function dispatchVisualWorkflowRun(input: {
+export async function dispatchVisualWorkflowRun(input: {
   workflow: VisualWorkflowRecord;
   triggerSource: VisualWorkflowRunTriggerSource;
   idempotencyKey: string;
@@ -349,6 +357,10 @@ export async function dispatchVisualWorkflowsForGithubPullRequest(input: {
   return results;
 }
 
+/**
+ * Starts the workflows that run once per file. A workflow set to run once per sync or upload is
+ * left to `dispatchVisualWorkflowsForSourceBatch`.
+ */
 export async function dispatchVisualWorkflowsForSourceUpload(input: {
   organizationId: string;
   projectId: string;
@@ -358,17 +370,22 @@ export async function dispatchVisualWorkflowsForSourceUpload(input: {
   queue?: VisualWorkflowExecutionQueue;
 }): Promise<VisualWorkflowDispatchResult[]> {
   const activeWorkflows = (await listAllActiveVisualWorkflows(input.organizationId)).filter(
-    (workflow) =>
-      getVisualWorkflowTriggerNode(workflow.definition)?.type === "trigger.source_upload",
+    (workflow) => {
+      const trigger = getVisualWorkflowTriggerNode(workflow.definition);
+      return (
+        trigger?.config.kind === "trigger.source_upload" &&
+        !sourceUploadTriggerStartsPerBatch(trigger.config)
+      );
+    },
   );
   if (activeWorkflows.length === 0) return [];
 
-  const upload = await readSourceUploadFields(input);
+  const payload = await readSourceUploadPayload(input);
   const workflows = activeWorkflows.filter((workflow) =>
     visualWorkflowShouldDispatchOnSourceUpload(workflow, {
       projectId: input.projectId,
-      sourcePath: upload.sourcePath,
-      isNewFile: upload.isNewFile,
+      sourcePath: payload.sourcePath,
+      isNewFile: payload.isNewFile,
     }),
   );
 
@@ -384,11 +401,7 @@ export async function dispatchVisualWorkflowsForSourceUpload(input: {
           definitionVersion: workflow.definitionVersion,
           sourceFileId: input.sourceFileId,
         }),
-        inputSnapshot: {
-          projectId: input.projectId,
-          sourceFileId: input.sourceFileId,
-          ...upload,
-        },
+        inputSnapshot: payload,
         queue: input.queue,
       });
       results.push(result);
@@ -408,86 +421,46 @@ export async function dispatchVisualWorkflowsForSourceUpload(input: {
 }
 
 /**
- * What a Source upload run is told about the file beyond its id: where it sits, whether this is
+ * What a run for one file is told: the file as a batch of one, where it sits, whether this is
  * its first upload, and the project's languages, so later steps can loop over them.
  */
-async function readSourceUploadFields(input: {
+async function readSourceUploadPayload(input: {
   organizationId: string;
   projectId: string;
+  sourceFileId: string;
   sourceFileVersionId?: string;
   sourcePath?: string;
-}) {
-  const [project] = await db
-    .select({
-      sourceLocale: schema.projects.sourceLocale,
-      targetLocales: schema.projects.targetLocales,
-    })
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.organizationId, input.organizationId),
-        eq(schema.projects.id, input.projectId),
-      ),
-    )
-    .limit(1);
-
-  let branchName = "main";
-  let sourcePath = input.sourcePath ?? "";
-  let isNewFile = true;
-  if (input.sourceFileVersionId) {
-    const [version] = await db
-      .select({
-        repositorySourceFileId: schema.repositorySourceFileVersions.repositorySourceFileId,
-        createdAt: schema.repositorySourceFileVersions.createdAt,
-        sourcePath: schema.repositorySourceFileVersions.sourcePath,
-        branchName: schema.repositorySourceFiles.branchName,
+}): Promise<SourceUploadTriggerPayload> {
+  const project = await readSourceUploadProjectFields(input);
+  const [version] = input.sourceFileVersionId
+    ? await loadSourceBatchVersions({
+        organizationId: input.organizationId,
+        versionIds: [input.sourceFileVersionId],
+        batchRunId: null,
       })
-      .from(schema.repositorySourceFileVersions)
-      .innerJoin(
-        schema.repositorySourceFiles,
-        eq(
-          schema.repositorySourceFiles.id,
-          schema.repositorySourceFileVersions.repositorySourceFileId,
-        ),
-      )
-      .where(
-        and(
-          eq(schema.repositorySourceFileVersions.organizationId, input.organizationId),
-          eq(schema.repositorySourceFileVersions.id, input.sourceFileVersionId),
-        ),
-      )
-      .limit(1);
-    if (version) {
-      branchName = version.branchName;
-      sourcePath ||= version.sourcePath;
-      const [earlier] = await db
-        .select({ id: schema.repositorySourceFileVersions.id })
-        .from(schema.repositorySourceFileVersions)
-        .where(
-          and(
-            eq(
-              schema.repositorySourceFileVersions.repositorySourceFileId,
-              version.repositorySourceFileId,
-            ),
-            lt(schema.repositorySourceFileVersions.createdAt, version.createdAt),
-          ),
-        )
-        .limit(1);
-      isNewFile = !earlier;
-    }
-  }
+    : [];
 
-  const fileName = sourcePath.split("/").pop() ?? "";
-  const extensionAt = fileName.lastIndexOf(".");
-  return {
-    sourcePath,
-    fileName,
-    fileExtension: extensionAt > 0 ? fileName.slice(extensionAt + 1).toLowerCase() : "",
-    branchName,
-    isNewFile,
-    ...(project?.sourceLocale ? { sourceLocale: project.sourceLocale } : {}),
-    targetLocales: project?.targetLocales ?? [],
-  };
+  return buildSourceUploadTriggerPayload({
+    projectId: input.projectId,
+    batch: {
+      id: version?.workflowRunId ?? version?.versionId ?? input.sourceFileId,
+      source: version?.uploadSurface ?? null,
+      commit: version?.commitSha ?? null,
+      branch: version?.branchName ?? "main",
+      startRun: "file",
+      claimId: null,
+    },
+    files: [
+      sourceUploadTriggerFile({
+        sourceFileId: input.sourceFileId,
+        sourceFileVersionId: version?.versionId ?? "",
+        repositorySourceFileId: version?.repositorySourceFileId ?? "",
+        path: input.sourcePath || (version?.sourcePath ?? ""),
+        isNew: version?.isNew ?? true,
+      }),
+    ],
+    project,
+  });
 }
 
 /**

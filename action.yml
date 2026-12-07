@@ -39,6 +39,15 @@ inputs:
   prefix-id:
     description: "For check mode, pass --prefix-id so source keys stripped by extract/pack --prefix-id are compared against packed target ids."
     default: "false"
+  ai-check:
+    description: "For check mode, pass --ai to also run decision-model checks per key (mistranslation, omission, wrong_term, untranslated, tone_mismatch, quality). Set GEMINI_API_KEY or AI_GATEWAY_API_KEY in the job env. Combine with github-diff to check changed keys only."
+    default: "false"
+  ai-provider:
+    description: "With ai-check, the decision provider: 'auto', 'gemini' or 'gateway'. Empty uses qa.ai.provider from the i18n config, then auto."
+    default: ""
+  ai-model:
+    description: "With ai-check, the decision model, for example 'google/gemini-decision-1' or 'typesafe-ai/jev'. Empty uses qa.ai.model from the i18n config, then google/gemini-decision-1."
+    default: ""
   summary-format:
     description: "Control the GitHub job summary verbosity. Supported values: 'compact' and 'detailed'."
     default: compact
@@ -81,6 +90,9 @@ runs:
         CHECK: ${{ inputs.check }}
         GITHUB_DIFF: ${{ inputs.github-diff }}
         PREFIX_ID: ${{ inputs.prefix-id }}
+        AI_CHECK: ${{ inputs.ai-check }}
+        AI_PROVIDER: ${{ inputs.ai-provider }}
+        AI_MODEL: ${{ inputs.ai-model }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         SEVERITY_THRESHOLD: ${{ inputs.severity-threshold }}
       run: |
@@ -115,6 +127,24 @@ runs:
         fi
         if [[ "${PREFIX_ID}" == "true" && "${CHECK}" != "check" ]]; then
           echo "prefix-id is only supported when check is 'check'." >&2
+          exit 1
+        fi
+        if [[ "${AI_CHECK}" != "true" && "${AI_CHECK}" != "false" ]]; then
+          echo "Unsupported ai-check value: ${AI_CHECK}" >&2
+          echo "Supported values are 'true' and 'false'." >&2
+          exit 1
+        fi
+        if [[ "${AI_CHECK}" == "true" && "${CHECK}" != "check" ]]; then
+          echo "ai-check is only supported when check is 'check'." >&2
+          exit 1
+        fi
+        if [[ "${AI_CHECK}" != "true" && ( -n "${AI_PROVIDER}" || -n "${AI_MODEL}" ) ]]; then
+          echo "ai-provider and ai-model require ai-check: true." >&2
+          exit 1
+        fi
+        if [[ -n "${AI_PROVIDER}" && "${AI_PROVIDER}" != "auto" && "${AI_PROVIDER}" != "gemini" && "${AI_PROVIDER}" != "gateway" ]]; then
+          echo "Unsupported ai-provider: ${AI_PROVIDER}" >&2
+          echo "Supported values are 'auto', 'gemini' and 'gateway'." >&2
           exit 1
         fi
 
@@ -187,6 +217,9 @@ runs:
         GITHUB_DIFF: ${{ inputs.github-diff }}
         GITHUB_DIFF_PATH: ${{ steps.prepare.outputs.github-diff-path }}
         PREFIX_ID: ${{ inputs.prefix-id }}
+        AI_CHECK: ${{ inputs.ai-check }}
+        AI_PROVIDER: ${{ inputs.ai-provider }}
+        AI_MODEL: ${{ inputs.ai-model }}
         WORKING_DIRECTORY: ${{ inputs.working-directory }}
         REPORT_PATH: ${{ steps.prepare.outputs.report-path }}
       run: |
@@ -202,6 +235,15 @@ runs:
           fi
           if [[ "${PREFIX_ID}" == "true" ]]; then
             args+=(--prefix-id)
+          fi
+          if [[ "${AI_CHECK}" == "true" ]]; then
+            args+=(--ai)
+            if [[ -n "${AI_PROVIDER}" ]]; then
+              args+=(--ai-provider "${AI_PROVIDER}")
+            fi
+            if [[ -n "${AI_MODEL}" ]]; then
+              args+=(--ai-model "${AI_MODEL}")
+            fi
           fi
         fi
         if [[ -n "${CONFIG_PATH}" ]]; then

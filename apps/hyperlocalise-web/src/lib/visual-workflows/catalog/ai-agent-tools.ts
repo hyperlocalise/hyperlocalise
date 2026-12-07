@@ -40,6 +40,29 @@ const SKILL_TOOL_TO_AGENT_TOOL: Partial<Record<WorkspaceAutomationSkillTool, Vis
     use_github_repository: "github_repository",
   };
 
+/**
+ * Tools that may not be turned on together. A step that reads a private repository never gets
+ * `fetch`, so untrusted text cannot tell the agent to send repository content to a URL. This
+ * matches the agent registry, which never gives `fetch` to a session with a repository sandbox.
+ */
+const VISUAL_AI_AGENT_EXCLUSIVE_TOOLS: Partial<Record<VisualAiAgentToolId, VisualAiAgentToolId>> = {
+  github_repository: "fetch_url",
+  fetch_url: "github_repository",
+};
+
+/** The tool that cannot be on alongside `tool`, if any. */
+export function visualAiAgentToolConflict(tool: VisualAiAgentToolId): VisualAiAgentToolId | null {
+  return VISUAL_AI_AGENT_EXCLUSIVE_TOOLS[tool] ?? null;
+}
+
+/** True when `tools` turns on two tools that may not run together. */
+export function hasConflictingVisualAiAgentTools(tools: readonly VisualAiAgentToolId[]): boolean {
+  return tools.some((tool) => {
+    const conflict = visualAiAgentToolConflict(tool);
+    return conflict !== null && tools.includes(conflict);
+  });
+}
+
 export function isVisualAiAgentToolId(value: unknown): value is VisualAiAgentToolId {
   return (
     typeof value === "string" && (VISUAL_AI_AGENT_TOOL_IDS as readonly string[]).includes(value)

@@ -25,7 +25,7 @@ function createBrazeConnectionMswHandlers(input?: {
   const connected = input?.connected ?? false;
   const restEndpoint = input?.restEndpoint ?? (connected ? "iad-03" : null);
   return [
-    http.get("/api/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
+    http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
       HttpResponse.json({
         pipe: {
           provider: params.provider,

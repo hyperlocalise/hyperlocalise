@@ -30,6 +30,16 @@ const mocks = vi.hoisted(() => ({
   enqueueJobFailedActivity: vi.fn(async () => undefined),
   enqueueJobRetriedActivity: vi.fn(async () => undefined),
   enqueueJobUpdatedActivity: vi.fn(async () => undefined),
+  enqueueSourceFileIngestAfterUpload: vi.fn(async () => ({
+    enqueued: true as const,
+    workflowRunIds: ["run_1"],
+  })),
+}));
+
+vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/files/source-file-ingest")>()),
+  enqueueSourceFileIngestAfterUpload: (...args: unknown[]) =>
+    mocks.enqueueSourceFileIngestAfterUpload(...(args as [])),
 }));
 
 vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
@@ -404,5 +414,110 @@ describe("runIrisProjectAction job_action activity", () => {
 
     expect(result.status).toBe(409);
     expect(mocks.enqueueJobFailedActivity).not.toHaveBeenCalled();
+  });
+});
+
+describe("runIrisProjectAction queue_source_ingest", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await fixture.cleanup();
+  });
+
+  async function seedVersion(seeded: Awaited<ReturnType<typeof seedNativeProject>>) {
+    const storedFileId = `file_${randomUUID()}`;
+    await db.insert(schema.storedFiles).values({
+      id: storedFileId,
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      createdByUserId: seeded.user.id,
+      role: "source",
+      sourceKind: "repository_file",
+      storageProvider: "vercel_blob",
+      storageKey: `organizations/o/projects/p/files/${storedFileId}/en.json`,
+      storageUrl: "https://blob.example/en.json",
+      filename: "en.json",
+      contentType: "application/json",
+      byteSize: 2,
+      sha256: "abc",
+    });
+    const [sourceFile] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({
+        organizationId: seeded.organization.id,
+        projectId: seeded.project.id,
+        sourcePath: "locales/en.json",
+      })
+      .returning();
+    const [version] = await db
+      .insert(schema.repositorySourceFileVersions)
+      .values({
+        repositorySourceFileId: sourceFile!.id,
+        organizationId: seeded.organization.id,
+        projectId: seeded.project.id,
+        sourcePath: "locales/en.json",
+        storedFileId,
+        sourceHash: "sha256:1",
+        uploadSurface: "public_api",
+      })
+      .returning();
+    return { storedFileId, versionId: version!.id };
+  }
+
+  it("queues the import of a stored source file version", async () => {
+    const seeded = await seedNativeProject();
+    const { storedFileId, versionId } = await seedVersion(seeded);
+
+    const result = await runIrisProjectAction(
+      "queue_source_ingest",
+      {
+        organizationId: seeded.organization.id,
+        userId: seeded.user.id,
+        projectId: seeded.project.id,
+        sourceFileVersionId: versionId,
+      },
+      unusedDeps,
+    );
+
+    expect(result.status).toBe(202);
+    expect(result.body).toEqual({
+      result: { sourceFileVersionId: versionId, workflowRunIds: ["run_1"] },
+    });
+    expect(mocks.enqueueSourceFileIngestAfterUpload).toHaveBeenCalledWith({
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      storedFileId,
+      sourceFileVersionId: versionId,
+      sourcePath: "locales/en.json",
+      sourceHash: "sha256:1",
+    });
+  });
+
+  it("refuses a version of another project or a malformed id", async () => {
+    const seeded = await seedNativeProject();
+    const other = await seedNativeProject();
+    const { versionId } = await seedVersion(other);
+    const payload = {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      projectId: seeded.project.id,
+    };
+
+    const missing = await runIrisProjectAction(
+      "queue_source_ingest",
+      { ...payload, sourceFileVersionId: versionId },
+      unusedDeps,
+    );
+    expect(missing.status).toBe(404);
+
+    const malformed = await runIrisProjectAction(
+      "queue_source_ingest",
+      { ...payload, sourceFileVersionId: "nope" },
+      unusedDeps,
+    );
+    expect(malformed.status).toBe(400);
+    expect(mocks.enqueueSourceFileIngestAfterUpload).not.toHaveBeenCalled();
   });
 });

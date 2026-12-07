@@ -1,0 +1,91 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+"use client";
+
+import { StackIcon } from "@phosphor-icons/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
+
+import { DefaultJobTemplateSelect } from "../../../_components/default-job-template-select";
+import { defaultJobTemplateSelectMessages } from "../../../_components/default-job-template-select.messages";
+import { translationProjectQueryKey } from "../../_components/project-page-shell";
+import { projectDefaultJobTemplateSettingsMessages as messages } from "./project-default-job-template-settings.messages";
+import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+
+/** Picks the native project's default job template; each change saves right away. */
+export function ProjectDefaultJobTemplateSettings({
+  organizationSlug,
+  projectId,
+  defaultJobTemplateId,
+}: {
+  organizationSlug: string;
+  projectId: string;
+  defaultJobTemplateId: string | null;
+}) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const jobTemplatesQuery = useJobTemplateOptions(organizationSlug, {
+    errorMessage: intl.formatMessage(defaultJobTemplateSelectMessages.loadFailed),
+  });
+
+  const save = useMutation({
+    mutationFn: async (next: string | null) => {
+      try {
+        return await goSvcClient.project.update(organizationSlug, projectId, {
+          defaultJobTemplateId: next,
+        });
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
+          cause: error,
+        });
+      }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: translationProjectQueryKey(organizationSlug, projectId),
+      });
+      toast.success(intl.formatMessage(messages.saved));
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  const value = save.isPending ? (save.variables ?? null) : defaultJobTemplateId;
+
+  return (
+    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+      <ProjectSettingsSectionHeading
+        icon={StackIcon}
+        tone="spruce"
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+      />
+      <DefaultJobTemplateSelect
+        value={value}
+        options={jobTemplatesQuery.data ?? []}
+        disabled={save.isPending || jobTemplatesQuery.isPending}
+        error={jobTemplatesQuery.isError ? jobTemplatesQuery.error.message : undefined}
+        onChange={(next) => {
+          if (next !== defaultJobTemplateId) {
+            save.mutate(next);
+          }
+        }}
+      />
+    </section>
+  );
+}

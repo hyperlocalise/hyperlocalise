@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { NODE_CONTRACTS, getWorkflowOutputFields } from "../catalog/node-contracts";
+import { createVisualDecideMockOutput } from "../schema/decide-config";
 import type { CanonicalVisualWorkflowNode } from "../schema/types";
 import { executeLogicVisualWorkflowNode } from "./execute-logic-node";
 import type { VisualWorkflowInterpreterExecuteNode } from "./interpreter";
@@ -79,7 +80,12 @@ export function createMockWorkflowExecutor(
         },
       };
     }
-    const output = structuredClone(outputs[node.id] ?? NODE_CONTRACTS[node.type].mock);
+    const output = structuredClone(
+      outputs[node.id] ??
+        (node.config.kind === "ai.decide"
+          ? createVisualDecideMockOutput(node.config)
+          : NODE_CONTRACTS[node.type].mock),
+    );
     if (!outputs[node.id] && !node.type.startsWith("trigger.")) {
       output.simulated = true;
     }
@@ -89,7 +95,8 @@ export function createMockWorkflowExecutor(
     return {
       ok: true,
       output,
-      ...(node.type === "flow.human_approval" && typeof output.decision === "string"
+      ...((node.type === "flow.human_approval" || node.type === "ai.decide") &&
+      typeof output.decision === "string"
         ? { switchCase: output.decision }
         : {}),
     };

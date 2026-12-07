@@ -128,6 +128,13 @@ export async function dispatchSourceUploadAutomations(input: {
       sourcePath: input.sourcePath,
       sourceHash: input.sourceHash,
     });
+    // Meant for that automation alone, so no workflow is told, now or by the batch sweep.
+    const { markSourceVersionBatchDispatched } =
+      await import("@/lib/visual-workflows/dispatch/source-batch");
+    await markSourceVersionBatchDispatched({
+      organizationId: input.organizationId,
+      sourceFileVersionId: input.sourceFileVersionId,
+    });
     return;
   }
 
@@ -148,6 +155,16 @@ export async function dispatchSourceUploadAutomations(input: {
     sourceFileId: input.sourceFileId,
     sourceFileVersionId: input.sourceFileVersionId,
     sourcePath: input.sourcePath,
+  });
+
+  // Workflows that run once per sync or upload: a version stored on its own starts them now,
+  // one stored with others waits for its batch.
+  const { dispatchSourceBatchForIngestedVersion } =
+    await import("@/lib/visual-workflows/dispatch/source-batch");
+  await dispatchSourceBatchForIngestedVersion({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourceFileVersionId: input.sourceFileVersionId,
   });
 }
 

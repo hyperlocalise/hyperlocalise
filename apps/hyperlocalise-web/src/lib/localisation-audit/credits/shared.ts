@@ -329,17 +329,65 @@ export function textHasGregorianCalendarSignals(text: string): boolean {
   return GREGORIAN_ARABIC_MONTH_RE.test(text) || GREGORIAN_LATIN_DATE_RE.test(text);
 }
 
+/**
+ * Languages commonly written in more than one script, such as Serbian in Cyrillic
+ * and Latin. Without an explicit script subtag (`sr-Latn`) their script is unknown.
+ */
+const DUAL_SCRIPT_LANGUAGES = new Set(["sr", "bs", "kk", "mn", "uz", "az", "ku"]);
+
+/**
+ * ISO 15924 script of a locale (`Latn`, `Cyrl`, `Deva`), from an explicit subtag or the
+ * likely script for its language. Null when the runtime cannot tell, or the language
+ * is commonly written in more than one script.
+ */
+export function localeScript(locale: string): string | null {
+  try {
+    const parsed = new Intl.Locale(formatBcp47Locale(locale));
+    if (!parsed.script && DUAL_SCRIPT_LANGUAGES.has(parsed.language)) return null;
+    return parsed.maximize().script ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function isLatinScriptLanguage(locale: string): boolean {
+  const script = localeScript(locale);
+  if (script) return script === "Latn";
   const language = languageOf(locale);
   return (
     !isRtlLanguage(language) &&
     !isCjkLanguage(language) &&
-    language !== "ru" &&
-    language !== "uk" &&
-    language !== "bg" &&
-    language !== "el" &&
-    language !== "th"
+    !["ru", "uk", "bg", "el", "th"].includes(language)
   );
+}
+
+const SCRIPT_TO_DOMINANT: Record<string, DominantScript> = {
+  Cyrl: "cyrillic",
+  Grek: "greek",
+  Arab: "arabic",
+  Hebr: "hebrew",
+  Thai: "thai",
+  Hans: "cjk",
+  Hant: "cjk",
+  Hani: "cjk",
+  Jpan: "cjk",
+  Kore: "cjk",
+};
+
+/**
+ * The script bucket a non-Latin locale's copy should fall into, as `dominantScript`
+ * reports it. Scripts without their own bucket (Devanagari, Georgian) are `other`.
+ * Null for Latin-script locales and locales whose script is unknown.
+ */
+export function expectedNonLatinScript(locale: string): DominantScript | null {
+  if (isLatinScriptLanguage(locale)) return null;
+  const script = localeScript(locale);
+  if (script) return SCRIPT_TO_DOMINANT[script] ?? "other";
+  if (isCjkLanguage(locale)) return "cjk";
+  if (isRtlLanguage(locale)) return languageOf(locale) === "he" ? "hebrew" : "arabic";
+  if (languageOf(locale) === "th") return "thai";
+  if (languageOf(locale) === "el") return "greek";
+  return "cyrillic";
 }
 
 export function clampScore(value: number): number {
@@ -440,6 +488,51 @@ export function isPlausibleCtaCopy(text: string): boolean {
   return /\p{L}/u.test(trimmed);
 }
 
+/** English display name for a language subtag, e.g. `fr` → `French`. Falls back to the code. */
+export function languageDisplayName(locale: string): string {
+  const language = languageOf(locale);
+  return LANGUAGE_DISPLAY_NAMES?.of(language) ?? language;
+}
+
+let languageNameLabels: ReadonlySet<string> | null = null;
+
+/** Language names in English and in the language itself (endonyms), lowercased. */
+function knownLanguageNameLabels(): ReadonlySet<string> {
+  if (languageNameLabels) return languageNameLabels;
+  const labels = new Set<string>(ENGLISH_LANGUAGE_NAME_TO_CODE.keys());
+  if (typeof Intl !== "undefined" && "DisplayNames" in Intl) {
+    for (const code of new Set(ENGLISH_LANGUAGE_NAME_TO_CODE.values())) {
+      try {
+        const endonym = new Intl.DisplayNames([code], { type: "language", fallback: "none" }).of(
+          code,
+        );
+        if (endonym) labels.add(endonym.trim().toLowerCase());
+      } catch {
+        // skip languages the runtime cannot name
+      }
+    }
+  }
+  languageNameLabels = labels;
+  return labels;
+}
+
+/**
+ * Whether a link or button label is a language name, as language switchers show them:
+ * `Français`, `Deutsch (DE)`, `English - US`, `日本語`. These stay identical on every
+ * locale by design, so they are not untranslated copy.
+ */
+export function isLanguageNameLabel(text: string): boolean {
+  const normalized = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s*[([].*$/u, "")
+    .replace(/\s+[-–—|/·]\s+.*$/u, "")
+    .trim()
+    .toLowerCase();
+  if (!normalized) return false;
+  return knownLanguageNameLabels().has(normalized);
+}
+
 export function looksPrimarilyEnglish(text: string): boolean {
   const sample = text.slice(0, 800);
   if (sample.length < 40) return false;
@@ -456,8 +549,30 @@ export function looksPrimarilyEnglish(text: string): boolean {
   return latin > 20 && latin > nonAscii * 3;
 }
 
-export type DominantScript = "latin" | "cjk" | "arabic" | "cyrillic" | "thai" | "hebrew" | "other";
+export type DominantScript =
+  | "latin"
+  | "cjk"
+  | "arabic"
+  | "cyrillic"
+  | "greek"
+  | "thai"
+  | "hebrew"
+  | "other";
 
+const SCRIPT_BUCKETS: Array<[DominantScript, RegExp]> = [
+  ["latin", /\p{Script=Latin}/u],
+  ["cjk", /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u],
+  ["arabic", /\p{Script=Arabic}/u],
+  ["cyrillic", /\p{Script=Cyrillic}/u],
+  ["greek", /\p{Script=Greek}/u],
+  ["thai", /\p{Script=Thai}/u],
+  ["hebrew", /\p{Script=Hebrew}/u],
+];
+
+/**
+ * The script with the most letters in the first 800 characters. Letters of scripts
+ * without a bucket (Devanagari, Georgian) count as `other`. Text without letters is `other`.
+ */
 export function dominantScript(text: string): DominantScript {
   const sample = text.slice(0, 800);
   const counts: Record<DominantScript, number> = {
@@ -465,35 +580,21 @@ export function dominantScript(text: string): DominantScript {
     cjk: 0,
     arabic: 0,
     cyrillic: 0,
+    greek: 0,
     thai: 0,
     hebrew: 0,
     other: 0,
   };
   for (const char of sample) {
-    const code = char.codePointAt(0) ?? 0;
-    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
-      counts.latin += 1;
-    } else if (code >= 0x4e00 && code <= 0x9fff) {
-      counts.cjk += 1;
-    } else if (code >= 0x3040 && code <= 0x30ff) {
-      counts.cjk += 1;
-    } else if (code >= 0xac00 && code <= 0xd7af) {
-      counts.cjk += 1;
-    } else if (code >= 0x0600 && code <= 0x06ff) {
-      counts.arabic += 1;
-    } else if (code >= 0x0590 && code <= 0x05ff) {
-      counts.hebrew += 1;
-    } else if (code >= 0x0400 && code <= 0x04ff) {
-      counts.cyrillic += 1;
-    } else if (code >= 0x0e00 && code <= 0x0e7f) {
-      counts.thai += 1;
-    }
+    if (!/\p{L}/u.test(char)) continue;
+    const bucket = SCRIPT_BUCKETS.find(([, pattern]) => pattern.test(char))?.[0] ?? "other";
+    counts[bucket] += 1;
   }
-  return (
-    (Object.entries(counts) as Array<[DominantScript, number]>).toSorted(
-      (a, b) => b[1] - a[1],
-    )[0]?.[0] ?? "other"
-  );
+  let best: DominantScript = "other";
+  for (const [script, count] of Object.entries(counts) as Array<[DominantScript, number]>) {
+    if (count > counts[best]) best = script;
+  }
+  return best;
 }
 
 /**

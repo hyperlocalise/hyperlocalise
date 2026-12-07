@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -33,6 +35,7 @@ var (
 	errIdempotencyKeyReused     = errors.New("idempotency key reused with a different request")
 	errKeyJobNoStrings          = errors.New("no strings match the key job selection")
 	errAfterJobNotFound         = errors.New("the job to come after is not in the project")
+	errOwnerDidEarlierStep      = errors.New("the owner owns an earlier task this one comes after")
 )
 
 // taskStepStored is how a file task's step is saved and titled, as the web app's
@@ -170,7 +173,14 @@ type fileJobInput struct {
 	Step *string `json:"step,omitempty"`
 	// After is the job a task comes after: it waits until that job is marked done or cancelled.
 	After *string `json:"after,omitempty"`
+	// DifferentReviewer, with After, is who may not own the task: none, previous (whoever owns the
+	// job right before it) or all_earlier (whoever owns any job before it in the chain).
+	DifferentReviewer *string `json:"differentReviewer,omitempty"`
 }
+
+// differentReviewerModes are the values of fileInput.differentReviewer, as DIFFERENT_REVIEWER_MODES
+// in the web app's different-reviewer.ts.
+var differentReviewerModes = map[string]struct{}{"none": {}, "previous": {}, "all_earlier": {}}
 
 type keysJobInput struct {
 	SourceLocale        string            `json:"sourceLocale"`
@@ -363,6 +373,11 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 			}
 			input.After = &after
 		}
+		if input.DifferentReviewer != nil {
+			if _, known := differentReviewerModes[*input.DifferentReviewer]; !known || input.After == nil {
+				return jobCreate{}, false
+			}
+		}
 		out.File = &input
 	case "keys":
 		if b.KeysInput == nil {
@@ -548,14 +563,27 @@ func validIdempotencyKey(key string) bool {
 	return true
 }
 
-// createJob records a job, as the platform's POST /api/v1/jobs does, without starting it.
+// startsTranslation reports whether a job is AI translation work: a string job, or a file job
+// without a step. Key jobs and file jobs with a step are tasks for people.
+func (j jobCreate) startsTranslation() bool {
+	return j.Type == "string" || (j.Type == "file" && j.File.Step == nil)
+}
+
+// createJob creates a job, as the platform's POST /api/v1/jobs does. This service records tasks
+// for people itself. AI translation jobs go to the platform's route (see platform.go), which also
+// reserves their usage and starts them; it takes the same body and Idempotency-Key, hashed the same
+// way, and answers with the same shape.
 func (s apiServer) createJob(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.authenticateWithStore(w, r, "jobs:write")
 	if !ok {
 		return
 	}
+	raw, ok := readBodyLimit(w, r, maxJobCreateBodyBytes)
+	if !ok {
+		return
+	}
 	var body jobCreateBody
-	if !decodeJSONBodyLimit(w, r, &body, 1<<20) {
+	if !decodeJSONBodyLimit(w, r, &body, maxJobCreateBodyBytes) {
 		return
 	}
 	input, valid := body.check()
@@ -569,12 +597,19 @@ func (s apiServer) createJob(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid_idempotency_key", "Idempotency-Key must be 1 to 255 printable ASCII characters")
 			return
 		}
+		if input.startsTranslation() {
+			s.createTranslationJob(w, r, raw, keys[0])
+			return
+		}
 		hash, err := input.requestHash()
 		if err != nil {
 			writeStoreError(w, err, "hash job request")
 			return
 		}
 		idempotency = &jobIdempotency{Key: keys[0], RequestHash: hash}
+	} else if input.startsTranslation() {
+		s.createTranslationJob(w, r, raw, "")
+		return
 	}
 	created, replayed, err := s.store.createJob(r.Context(), p, input, idempotency)
 	if err != nil {
@@ -589,6 +624,61 @@ func (s apiServer) createJob(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, status, struct {
 		Job createdJobResult `json:"job"`
 	}{created})
+}
+
+const (
+	jobCreatePath         = "/api/v1/jobs"
+	maxJobCreateBodyBytes = 1 << 20
+)
+
+// jobCreateHeaders are the platform response headers passed back to the caller.
+var jobCreateHeaders = []string{"Content-Type", "Idempotent-Replayed", "Retry-After"}
+
+// createTranslationJob sends a checked AI translation job to the platform, which records it and
+// queues it to start.
+func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, body []byte, idempotencyKey string) {
+	if s.platform == nil {
+		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
+		return
+	}
+	req, err := s.platform.newRequest(r, http.MethodPost, jobCreatePath, bytes.NewReader(body))
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	if idempotencyKey != "" {
+		req.Header.Set("Idempotency-Key", idempotencyKey)
+	}
+	resp, err := s.platform.http.Do(req)
+	if err != nil {
+		slog.Warn("create translation job request failed", "error", err)
+		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
+		return
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if !platformAnswered(resp) {
+		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
+		return
+	}
+	relayPlatformResponse(w, resp, jobCreateHeaders)
+}
+
+// readBodyLimit reads the whole body, at most limit bytes, and puts it back for the decoder.
+func readBodyLimit(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Request body is too large")
+			return nil, false
+		}
+		writeError(w, http.StatusBadRequest, "invalid_body", "Request body must be a valid JSON object")
+		return nil, false
+	}
+	r.Body = io.NopCloser(bytes.NewReader(raw))
+	return raw, true
 }
 
 func writeJobCreateError(w http.ResponseWriter, err error) {
@@ -625,6 +715,8 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, "vendor_owner_not_allowed", vendorOwnerNotAllowedMessage)
 	case errors.Is(err, errIdempotencyKeyReused):
 		writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different request")
+	case errors.Is(err, errOwnerDidEarlierStep):
+		writeError(w, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner owns an earlier task this one comes after. Choose someone else.")
 	case errors.Is(err, errAfterJobNotFound):
 		writeError(w, http.StatusBadRequest, "after_job_not_found", "after must be a job in the same project")
 	case errors.Is(err, errKeyJobNoStrings):

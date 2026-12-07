@@ -17,6 +17,7 @@ import type { RepositoryAgentGitLabContext } from "@/lib/agent-contracts/gitlab-
 import type { RepositoryAgentGitHubContext } from "@/lib/agent-contracts/repository-task";
 import { stopRepositorySandbox } from "@/lib/agent-runtime/workspaces/repository-sandbox";
 import { db, schema } from "@/lib/database/client";
+import type { RepositoryRef } from "@/lib/repositories/repository-ref";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 
 const logger = createLogger("conversation-repository-session");
@@ -32,6 +33,10 @@ export type ConversationRepositorySandboxSession = {
    * workspace's shared Bitbucket connection. The name predates the later forms.
    */
   credentialOwnerWorkosUserId?: string;
+  /** `provider:fullName` keys of the other repositories this sandbox has tried to clone. */
+  additionalRepositoryKeys?: string[];
+  /** The ones of those that could not be cloned. */
+  failedAdditionalRepositoryKeys?: string[];
 };
 
 export type ConversationRepositorySession = {
@@ -39,6 +44,8 @@ export type ConversationRepositorySession = {
   repositoryGitLabContext?: RepositoryAgentGitLabContext;
   repositoryBitbucketContext?: RepositoryAgentBitbucketContext;
   repositorySandboxSession?: ConversationRepositorySandboxSession;
+  /** Repositories the user selected besides the main one, cloned next to it in the sandbox. */
+  additionalRepositories?: RepositoryRef[];
 };
 
 export function getRepositoryContextKey(context: RepositoryAgentGitHubContext): string {

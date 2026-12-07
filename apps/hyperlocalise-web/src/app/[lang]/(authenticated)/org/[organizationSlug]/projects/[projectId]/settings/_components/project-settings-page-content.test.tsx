@@ -119,6 +119,10 @@ vi.mock("./project-content-editor-behavior-settings", () => ({
   ProjectContentEditorBehaviorSettings: () => null,
 }));
 
+vi.mock("./project-default-job-template-settings", () => ({
+  ProjectDefaultJobTemplateSettings: () => null,
+}));
+
 vi.mock("./project-issue-columns-settings", () => ({
   ProjectIssueColumnsSettings: () => null,
 }));

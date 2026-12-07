@@ -22,7 +22,6 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "connectCanva",
   "connectCanvaOauth",
   "connectFigmaOauth",
-  "connectSanityOauth",
   "dashboard",
   "dictionaries",
   "dictionaryDetail",
@@ -92,6 +91,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "settingsWebhooks",
   "settingsCdn",
   "settingsProjectTemplates",
+  "settingsJobTemplates",
   "settingsBilling",
   "settingsLinkedDomains",
   "settingsMembers",
@@ -218,18 +218,6 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Finish connecting the Figma plugin.",
       id: "rI1EK4tB8M",
       description: "Document description for the Figma OAuth consent page",
-    },
-  },
-  connectSanityOauth: {
-    title: {
-      defaultMessage: "Sanity Studio authorization",
-      id: "sJ2FL5uC9N",
-      description: "Document title for the Sanity Studio OAuth consent page",
-    },
-    description: {
-      defaultMessage: "Finish connecting the Sanity Studio plugin.",
-      id: "tK3GM6vD0O",
-      description: "Document description for the Sanity Studio OAuth consent page",
     },
   },
   dashboard: {
@@ -1059,6 +1047,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Saved starting points for new projects.",
       id: "nf3vGVeAOD",
       description: "Document description for workspace project template settings",
+    },
+  },
+  settingsJobTemplates: {
+    title: {
+      defaultMessage: "Job templates",
+      id: "1QFY7tZeqY",
+      description: "Document title for workspace job template settings",
+    },
+    description: {
+      defaultMessage: "Saved chains of post-edit and proofread steps.",
+      id: "c8X7irLpbY",
+      description: "Document description for workspace job template settings",
     },
   },
   settingsBilling: {

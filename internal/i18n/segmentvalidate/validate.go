@@ -131,7 +131,7 @@ func validateExtraPlaceholderMultiset(source, translated string) error {
 		return nil
 	}
 	expected := extractExtraPlaceholders(source)
-	got := extractExtraPlaceholders(translated)
+	got := withoutUnmatchedQtPlaceholders(expected, extractExtraPlaceholders(translated))
 	if len(expected) == 0 && len(got) == 0 {
 		return nil
 	}

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import {
+  AlarmIcon,
   WarningIcon,
   BriefcaseIcon,
   CalendarIcon,
@@ -44,12 +45,46 @@ const inboxBadgeIconAmber = "text-amber-900 dark:text-amber-700";
 const inboxBadgeIconGreen = "text-green-900 dark:text-green-900";
 const inboxBadgeIconNeutral = "text-foreground";
 const inboxBadgeIconPrimary = "text-primary";
+const inboxBadgeIconRed = "text-red-900";
+
+/** The colour family a list item's type is drawn in, shared by the list and the detail panel. */
+export type InboxTone = "blue" | "purple" | "amber" | "green" | "red" | "neutral";
+
+/** Tinted surfaces for each tone: `tile` for icon squares and avatars, `chip` for small pills. */
+export const INBOX_TONE_CLASS_NAMES: Record<
+  InboxTone,
+  { tile: string; chip: string; text: string }
+> = {
+  blue: {
+    tile: "bg-blue-200 text-blue-900",
+    chip: "bg-blue-100 text-blue-900",
+    text: "text-blue-900",
+  },
+  purple: {
+    tile: "bg-purple-200 text-purple-900",
+    chip: "bg-purple-100 text-purple-900",
+    text: "text-purple-900",
+  },
+  amber: {
+    tile: "bg-amber-200 text-amber-900",
+    chip: "bg-amber-100 text-amber-900",
+    text: "text-amber-900",
+  },
+  green: {
+    tile: "bg-green-200 text-green-900",
+    chip: "bg-green-100 text-green-900",
+    text: "text-green-900",
+  },
+  red: { tile: "bg-red-200 text-red-900", chip: "bg-red-100 text-red-900", text: "text-red-900" },
+  neutral: { tile: "bg-muted text-foreground", chip: "bg-muted text-muted-foreground", text: "" },
+};
 
 export type InboxListItemVisual = {
   typeIcon: Icon;
   typeIconLabel: string;
   /** Tailwind color classes applied directly to the badge icon. */
   badgeClassName: string;
+  tone: InboxTone;
 };
 
 export function getConversationListItemVisual(
@@ -64,36 +99,42 @@ export function getConversationListItemVisual(
         typeIcon: ChatCircleIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
       };
     case "web_chat":
       return {
         typeIcon: ChatTextIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconPurple,
+        tone: "purple",
       };
     case "email_agent":
       return {
         typeIcon: EnvelopeIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "github_agent":
       return {
         typeIcon: CodeIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconNeutral,
+        tone: "neutral",
       };
     case "slack_agent":
       return {
         typeIcon: SlackLogoIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
       };
     case "workflow_approval":
       return {
         typeIcon: UserCheckIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconPrimary,
+        tone: "blue",
       };
     default:
       return assertNever(source);
@@ -110,84 +151,98 @@ export function getNotificationListItemVisual(
         typeIcon: UserIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.assignedType),
         badgeClassName: inboxBadgeIconPrimary,
+        tone: "blue",
       };
     case "mentioned":
       return {
         typeIcon: ChatTextIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.mentionedType),
         badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
       };
     case "comment":
       return {
         typeIcon: ChatTextIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.commentType),
         badgeClassName: inboxBadgeIconNeutral,
+        tone: "neutral",
       };
     case "status_changed":
       return {
         typeIcon: FlagIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.statusChangedType),
         badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "assignee_changed":
       return {
         typeIcon: UsersIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.assigneeChangedType),
         badgeClassName: inboxBadgeIconPurple,
+        tone: "purple",
       };
     case "qa_errors_increased":
       return {
         typeIcon: WarningIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.qaErrorsIncreasedType),
         badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "qa_scan_failed":
       return {
         typeIcon: WarningIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.qaScanFailedType),
-        badgeClassName: inboxBadgeIconAmber,
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
       };
     case "job_assigned":
       return {
         typeIcon: BriefcaseIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobAssignedType),
         badgeClassName: inboxBadgeIconPrimary,
+        tone: "blue",
       };
     case "job_ready_for_review":
       return {
         typeIcon: EyeIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType),
         badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
       };
     case "job_opened":
       return {
         typeIcon: PlayIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOpenedType),
         badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
       };
     case "job_available":
       return {
         typeIcon: UsersIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobAvailableType),
         badgeClassName: inboxBadgeIconPurple,
+        tone: "purple",
       };
     case "job_unclaimed":
       return {
         typeIcon: WarningIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType),
         badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "job_due_soon":
       return {
         typeIcon: CalendarIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueSoonType),
         badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "job_overdue":
       return {
-        typeIcon: CalendarIcon,
+        typeIcon: AlarmIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOverdueType),
-        badgeClassName: inboxBadgeIconAmber,
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
       };
     default:
       return assertNever(type);

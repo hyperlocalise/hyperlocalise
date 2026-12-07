@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { mockAudit } from "evlog";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -29,6 +29,7 @@ import {
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { clearReplacingWorkosMembershipSentinel } from "@/api/test-cleanup";
 import { db, schema } from "@/lib/database/client";
+import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 import {
   ACCESS_TOKEN_AUDIT_ACTIONS,
@@ -285,6 +286,93 @@ describe("removePendingOrganizationMembershipForInvite", () => {
     expect(deleted).toBe(1);
   });
 
+  it("removes the invitee's project grants and team memberships so a re-invite starts clean", async () => {
+    const ownerIdentity = createWorkosIdentity();
+    const inviteeIdentity = createWorkosIdentity();
+    const owner = await syncWorkosIdentity(db, ownerIdentity);
+    // A real account with its own workspace, so the users row survives the revoke.
+    const invitee = await syncWorkosIdentity(db, inviteeIdentity);
+    const organizationId = owner.organization.id;
+
+    const insertPendingInvite = () =>
+      db.insert(schema.organizationMemberships).values({
+        organizationId,
+        userId: invitee.user.id,
+        role: "member",
+        workosMembershipId: null,
+      });
+    const insertProject = async (projectOrganizationId: string, createdByUserId: string) => {
+      const projectId = `project_${randomUUID()}`;
+      await db.insert(schema.projects).values({
+        id: projectId,
+        identifier: uniqueTestProjectIdentifier(),
+        organizationId: projectOrganizationId,
+        teamId: null,
+        createdByUserId,
+        name: "Granted Project",
+        description: "",
+        translationContext: "",
+        source: "native",
+        sourceLocale: "en",
+        targetLocales: ["fr"],
+      });
+      return projectId;
+    };
+
+    await insertPendingInvite();
+    const projectId = await insertProject(organizationId, owner.user.id);
+    const ownProjectId = await insertProject(invitee.organization.id, invitee.user.id);
+    await db.insert(schema.projectAccessGrants).values([
+      { organizationId, projectId, userId: invitee.user.id },
+      { organizationId, projectId, userId: owner.user.id },
+      { organizationId: invitee.organization.id, projectId: ownProjectId, userId: invitee.user.id },
+    ]);
+    const [team] = await db
+      .insert(schema.teams)
+      .values({ organizationId, name: "Invite Team", slug: `invite-${randomUUID()}` })
+      .returning({ id: schema.teams.id });
+    await db.insert(schema.teamMemberships).values([
+      { teamId: team!.id, userId: invitee.user.id, role: "member" },
+      { teamId: team!.id, userId: owner.user.id, role: "member" },
+    ]);
+
+    const deleted = await removePendingOrganizationMembershipForInvite(db, {
+      workosOrganizationId: ownerIdentity.organization.workosOrganizationId,
+      email: inviteeIdentity.user.email,
+    });
+    expect(deleted).toBe(1);
+
+    const grantsFor = (userId: string) =>
+      db
+        .select({ projectId: schema.projectAccessGrants.projectId })
+        .from(schema.projectAccessGrants)
+        .where(eq(schema.projectAccessGrants.userId, userId));
+    const teamMembersOf = () =>
+      db
+        .select({ userId: schema.teamMemberships.userId })
+        .from(schema.teamMemberships)
+        .where(eq(schema.teamMemberships.teamId, team!.id));
+
+    // Access in the invitee's own workspace is untouched.
+    expect(await grantsFor(invitee.user.id)).toEqual([{ projectId: ownProjectId }]);
+    expect(await grantsFor(owner.user.id)).toEqual([{ projectId }]);
+    expect(await teamMembersOf()).toEqual([{ userId: owner.user.id }]);
+
+    // Re-inviting must not bring the earlier access back.
+    await insertPendingInvite();
+    expect(await grantsFor(invitee.user.id)).toEqual([{ projectId: ownProjectId }]);
+    expect(await teamMembersOf()).toEqual([{ userId: owner.user.id }]);
+
+    await db
+      .delete(schema.organizationMemberships)
+      .where(
+        and(
+          eq(schema.organizationMemberships.organizationId, organizationId),
+          eq(schema.organizationMemberships.userId, invitee.user.id),
+        ),
+      );
+  });
+
   it("records member_invite_revoked for each revoked pending invite", async () => {
     const ownerIdentity = createWorkosIdentity();
     const owner = await syncWorkosIdentity(db, ownerIdentity);
@@ -346,11 +434,11 @@ describe("revokeOrganizationMembershipAccess", () => {
     expect(result).toEqual({
       organizationMembershipsDeleted: 0,
       teamMembershipsDeleted: 0,
+      projectAccessGrantsDeleted: 0,
       mcpSessionsDeleted: 0,
       apiKeysRevoked: 0,
       figmaOauthTokensRevoked: 0,
       canvaOauthTokensRevoked: 0,
-      sanityOauthTokensRevoked: 0,
     });
   });
 
@@ -361,33 +449,34 @@ describe("revokeOrganizationMembershipAccess", () => {
       .insert(schema.organizationApiKeys)
       .values({
         organizationId: synced.organization.id,
-        name: "Sanity leftover PAT",
-        keyHash: `hash_sanity_${randomUUID()}`,
-        keyPrefix: "hl_sanity",
+        name: "Figma leftover PAT",
+        keyHash: `hash_figma_${randomUUID()}`,
+        keyPrefix: "hl_figma",
         createdByUserId: synced.user.id,
       })
       .returning({ id: schema.organizationApiKeys.id });
-    const [sanityConnection] = await db
-      .insert(schema.sanityConnections)
+    const [figmaConnection] = await db
+      .insert(schema.figmaConnections)
       .values({
         organizationId: synced.organization.id,
         apiKeyId: apiKey!.id,
-        displayName: "Leftover Sanity",
+        displayName: "Leftover Figma",
+        connectionTokenHash: `figma_conn_gone_${randomUUID()}`,
+        connectionTokenPrefix: "hl_figma",
       })
-      .returning({ id: schema.sanityConnections.id });
-    const [sanityToken] = await db
-      .insert(schema.sanityOauthTokens)
+      .returning({ id: schema.figmaConnections.id });
+    const [figmaToken] = await db
+      .insert(schema.figmaOauthTokens)
       .values({
-        connectionId: sanityConnection!.id,
+        connectionId: figmaConnection!.id,
         userId: synced.user.id,
         organizationId: synced.organization.id,
-        studioOrigin: "https://studio.example",
-        accessTokenHash: `sanity_at_gone_${randomUUID()}`,
-        refreshTokenHash: `sanity_rt_gone_${randomUUID()}`,
+        accessTokenHash: `figma_at_gone_${randomUUID()}`,
+        refreshTokenHash: `figma_rt_gone_${randomUUID()}`,
         accessTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
         refreshTokenExpiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
       })
-      .returning({ id: schema.sanityOauthTokens.id });
+      .returning({ id: schema.figmaOauthTokens.id });
 
     await db
       .delete(schema.organizationMemberships)
@@ -400,11 +489,11 @@ describe("revokeOrganizationMembershipAccess", () => {
     });
 
     expect(result.organizationMembershipsDeleted).toBe(0);
-    expect(result.sanityOauthTokensRevoked).toBe(1);
+    expect(result.figmaOauthTokensRevoked).toBe(1);
     const [after] = await db
-      .select({ revokedAt: schema.sanityOauthTokens.revokedAt })
-      .from(schema.sanityOauthTokens)
-      .where(eq(schema.sanityOauthTokens.id, sanityToken!.id))
+      .select({ revokedAt: schema.figmaOauthTokens.revokedAt })
+      .from(schema.figmaOauthTokens)
+      .where(eq(schema.figmaOauthTokens.id, figmaToken!.id))
       .limit(1);
     expect(after?.revokedAt).not.toBeNull();
   });
@@ -562,6 +651,51 @@ describe("revokeOrganizationMembershipAccess", () => {
     );
   });
 
+  it("deletes the departing member's personal project grants in this workspace", async () => {
+    const ownerIdentity = createWorkosIdentity();
+    const departingIdentity = createWorkosIdentityForOrganization(
+      ownerIdentity.organization,
+      "member",
+    );
+    const owner = await syncWorkosIdentity(db, ownerIdentity);
+    const departing = await syncWorkosIdentity(db, departingIdentity);
+    const organizationId = departing.organization.id;
+
+    const projectId = `project_${randomUUID()}`;
+    await db.insert(schema.projects).values({
+      id: projectId,
+      identifier: uniqueTestProjectIdentifier(),
+      organizationId,
+      teamId: null,
+      createdByUserId: owner.user.id,
+      name: "Granted Project",
+      description: "",
+      translationContext: "",
+      source: "native",
+      sourceLocale: "en",
+      targetLocales: ["fr"],
+    });
+    await db.insert(schema.projectAccessGrants).values([
+      { organizationId, projectId, userId: departing.user.id },
+      { organizationId, projectId, userId: owner.user.id },
+    ]);
+
+    // The WorkOS webhook and reconcile both revoke through this function.
+    const result = await revokeOrganizationMembershipAccess(db, {
+      workosMembershipId: departingIdentity.membership.workosMembershipId,
+      workosOrganizationId: ownerIdentity.organization.workosOrganizationId,
+      workosUserId: departingIdentity.user.workosUserId,
+    });
+
+    expect(result.organizationMembershipsDeleted).toBe(1);
+    expect(result.projectAccessGrantsDeleted).toBe(1);
+    const remaining = await db
+      .select({ userId: schema.projectAccessGrants.userId })
+      .from(schema.projectAccessGrants)
+      .where(eq(schema.projectAccessGrants.projectId, projectId));
+    expect(remaining).toEqual([{ userId: owner.user.id }]);
+  });
+
   it("revokes the departing member's Figma and Canva OAuth tokens", async () => {
     const ownerIdentity = createWorkosIdentity();
     const departingIdentity = createWorkosIdentityForOrganization(
@@ -612,15 +746,6 @@ describe("revokeOrganizationMembershipAccess", () => {
       })
       .returning({ id: schema.canvaConnections.id });
 
-    const [sanityConnection] = await db
-      .insert(schema.sanityConnections)
-      .values({
-        organizationId: departing.organization.id,
-        apiKeyId: apiKey!.id,
-        displayName: "Org Sanity",
-      })
-      .returning({ id: schema.sanityConnections.id });
-
     const [ownerFigmaToken] = await db
       .insert(schema.figmaOauthTokens)
       .values({
@@ -660,20 +785,6 @@ describe("revokeOrganizationMembershipAccess", () => {
       })
       .returning({ id: schema.canvaOauthTokens.id });
 
-    const [departingSanityToken] = await db
-      .insert(schema.sanityOauthTokens)
-      .values({
-        connectionId: sanityConnection!.id,
-        userId: departing.user.id,
-        organizationId: departing.organization.id,
-        studioOrigin: "https://studio.example",
-        accessTokenHash: `sanity_at_leaving_${randomUUID()}`,
-        refreshTokenHash: `sanity_rt_leaving_${randomUUID()}`,
-        accessTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
-        refreshTokenExpiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
-      })
-      .returning({ id: schema.sanityOauthTokens.id });
-
     const alreadyRevokedAt = new Date("2026-01-01T00:00:00.000Z");
     const [alreadyRevokedFigmaToken] = await db
       .insert(schema.figmaOauthTokens)
@@ -701,7 +812,6 @@ describe("revokeOrganizationMembershipAccess", () => {
     expect(result.organizationMembershipsDeleted).toBe(1);
     expect(result.figmaOauthTokensRevoked).toBe(1);
     expect(result.canvaOauthTokensRevoked).toBe(1);
-    expect(result.sanityOauthTokensRevoked).toBe(1);
 
     const [ownerFigmaAfter] = await db
       .select({ revokedAt: schema.figmaOauthTokens.revokedAt })
@@ -718,11 +828,6 @@ describe("revokeOrganizationMembershipAccess", () => {
       .from(schema.canvaOauthTokens)
       .where(eq(schema.canvaOauthTokens.id, departingCanvaToken!.id))
       .limit(1);
-    const [departingSanityAfter] = await db
-      .select({ revokedAt: schema.sanityOauthTokens.revokedAt })
-      .from(schema.sanityOauthTokens)
-      .where(eq(schema.sanityOauthTokens.id, departingSanityToken!.id))
-      .limit(1);
     const [alreadyRevokedAfter] = await db
       .select({ revokedAt: schema.figmaOauthTokens.revokedAt })
       .from(schema.figmaOauthTokens)
@@ -732,7 +837,6 @@ describe("revokeOrganizationMembershipAccess", () => {
     expect(ownerFigmaAfter?.revokedAt).toBeNull();
     expect(departingFigmaAfter?.revokedAt).not.toBeNull();
     expect(departingCanvaAfter?.revokedAt).not.toBeNull();
-    expect(departingSanityAfter?.revokedAt).not.toBeNull();
     expect(alreadyRevokedAfter?.revokedAt?.toISOString()).toBe(
       alreadyRevokedFigmaToken!.revokedAt!.toISOString(),
     );

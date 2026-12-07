@@ -15,6 +15,7 @@ import type {
   CanonicalVisualWorkflowNode,
   VisualCatalogType,
   VisualNodeConfig,
+  VisualWorkScope,
   VisualWorkflowV3Definition,
   VisualWorkflowV3Edge,
 } from "../schema/types";
@@ -32,6 +33,8 @@ export const VISUAL_WORKFLOW_TEMPLATE_IDS = [
   "mtpe-on-upload",
   "tep-on-upload",
   "review-done-qa",
+  "route-by-content-type",
+  "approve-image-before-publish",
 ] as const;
 
 export type VisualWorkflowTemplateId = (typeof VISUAL_WORKFLOW_TEMPLATE_IDS)[number];
@@ -52,6 +55,7 @@ const COLUMN_WIDTH = 320;
 const ROW_HEIGHT = 180;
 const WAIT_POLL_INTERVAL_MS = 60_000;
 const WAIT_TIMEOUT_MS = 90 * 60_000;
+const GATHER_MINUTES = 5;
 
 type TemplateNode = {
   id: string;
@@ -116,7 +120,13 @@ function sourceUploadTrigger(options: VisualWorkflowTemplateOptions): TemplateNo
 
 function notifySlack(id: string, message: string, at: TemplateNode["at"]): TemplateNode {
   // The channel is the person's to pick; publish lists it until they do.
-  return { id, type: "action.notify_slack", config: { channelId: "", message }, at };
+  // Runs close together (a sync of many files in a per-file workflow) post one message.
+  return {
+    id,
+    type: "action.notify_slack",
+    config: { channelId: "", message, send: { mode: "gather", minutes: GATHER_MINUTES } },
+    at,
+  };
 }
 
 /** Run QA on the file and languages of one job, the work this run produced or reviewed. */
@@ -203,124 +213,142 @@ function aiTranslateOnUpload(options: VisualWorkflowTemplateOptions) {
   );
 }
 
-/** Translate each new file with AI, then give each language to a post-editor. */
+/** A trigger that starts one run for everything a sync or upload brought, not one for each file. */
+function sourceBatchTrigger(options: VisualWorkflowTemplateOptions): TemplateNode {
+  return {
+    id: "trigger",
+    type: "trigger.source_upload",
+    config: {
+      ...(options.projectId ? { projectId: options.projectId } : {}),
+      startRun: "batch",
+      skipUnchanged: true,
+    },
+    at: [0, 0],
+  };
+}
+
+/** Every file of the run, in every language of the project. */
+const ARRIVED_FILES: VisualWorkScope = {
+  files: { mode: "trigger" },
+  languages: { mode: "project" },
+  strings: { state: "all" },
+};
+
+/** One line for each task: its language and how many files it covers. */
+const TASK_LINES =
+  "{{#each nodes.create_task.tasks limit=10}}• {{ item.language }}: {{ item.fileCount }} files{{/each}}";
+
+/**
+ * Translate what a sync or upload brought with AI, then give each language to a post-editor. Four
+ * steps in a line: the files, languages and people are settings of the steps, not branches.
+ */
 function mtpeOnUpload(options: VisualWorkflowTemplateOptions) {
   return buildDefinition(
     "MTPE: AI translation, then post-edit",
     [
-      sourceUploadTrigger(options),
+      sourceBatchTrigger(options),
       {
         id: "machine_translate",
         type: "action.machine_translate",
         config: {
           projectId: "{{ trigger.projectId }}",
-          sourceFileId: "{{ trigger.sourceFileId }}",
+          sourceFileId: "",
           targetLocales: "",
           useTranslationMemory: true,
+          scope: ARRIVED_FILES,
         },
         at: [1, 0],
-      },
-      {
-        id: "for_each",
-        type: "logic.for_each",
-        config: { collection: "{{ nodes.machine_translate.targetLocales }}" },
-        bodyNodeIds: ["pick_assignee", "create_task"],
-        at: [2, 0],
-      },
-      {
-        id: "pick_assignee",
-        type: "action.pick_assignee",
-        config: {
-          locale: "{{ nodes.for_each.item }}",
-          jobType: "edit",
-        },
-        at: [3, 1],
       },
       {
         id: "create_task",
         type: "action.create_task",
         config: {
           projectId: "{{ trigger.projectId }}",
-          sourceFileId: "{{ trigger.sourceFileId }}",
-          targetLocales: "{{ nodes.for_each.item }}",
+          sourceFileId: "",
+          targetLocales: "",
+          scope: ARRIVED_FILES,
+          split: "language",
           step: "edit",
-          assigneeWorkosUserId: "{{ nodes.pick_assignee.assigneeId }}",
-          title: "Post-edit {{ trigger.fileName }} ({{ nodes.for_each.item }})",
-          afterJobId: "{{ nodes.machine_translate.jobId }}",
+          assigneeWorkosUserId: "",
+          // The person says who post-edits which languages before publishing.
+          assignmentMode: "rules",
+          rules: [],
+          fallbackAssigneeIds: [],
+          title: "",
+          afterJobId: "{{ nodes.machine_translate.jobIds }}",
           dueInHours: POST_EDIT_DUE_IN_HOURS,
         },
-        at: [4, 1],
+        at: [2, 0],
       },
       notifySlack(
         "notify_slack",
-        "{{ trigger.sourcePath }} is being translated with AI. {{ nodes.for_each.count }} post-edit tasks are assigned and open when it is done.",
+        `{{ trigger.count }} files are being translated with AI. {{ nodes.create_task.count }} post-edit tasks open when it is done:\n${TASK_LINES}`,
         [3, 0],
       ),
     ],
     [
       ["trigger", "machine_translate"],
-      ["machine_translate", "for_each"],
-      ["for_each", "pick_assignee", "each"],
-      ["pick_assignee", "create_task"],
-      ["for_each", "notify_slack", "done"],
+      ["machine_translate", "create_task"],
+      ["create_task", "notify_slack"],
     ],
   );
 }
 
 /**
- * For each language of each new file, translate, edit and proofread it with people. Each task goes
- * to a team, and the first of them to claim it does it; the editor and the proofreader are never
- * whoever had the task before.
+ * Translate, edit and proofread what a sync or upload brought, with people. Five steps in a line.
+ * Each task goes to a team, and the first of them to claim it does it; the editor and the
+ * proofreader are never whoever had the task before. Each step's tasks open when the task before
+ * them, for the same file and language, is done.
  */
 function tepOnUpload(options: VisualWorkflowTemplateOptions) {
   const steps = [
-    { suffix: "", step: "translate", label: "Translate" },
-    { suffix: "_2", step: "edit", label: "Edit" },
-    { suffix: "_3", step: "proofread", label: "Proofread" },
+    { suffix: "", step: "translate" },
+    { suffix: "_2", step: "edit" },
+    { suffix: "_3", step: "proofread" },
   ] as const;
 
   return buildDefinition(
     "TEP: translate, edit, proofread",
     [
-      sourceUploadTrigger(options),
-      {
-        id: "for_each",
-        type: "logic.for_each",
-        config: { collection: "{{ trigger.targetLocales }}" },
-        bodyNodeIds: steps.map(({ suffix }) => `create_task${suffix}`),
-        at: [1, 0],
-      },
-      ...steps.map(({ suffix, step, label }, index): TemplateNode => ({
+      sourceBatchTrigger(options),
+      ...steps.map(({ suffix, step }, index): TemplateNode => ({
         id: `create_task${suffix}`,
         type: "action.create_task",
         config: {
           projectId: "{{ trigger.projectId }}",
-          sourceFileId: "{{ trigger.sourceFileId }}",
-          targetLocales: "{{ nodes.for_each.item }}",
+          sourceFileId: "",
+          targetLocales: "",
+          scope: ARRIVED_FILES,
+          split: "language",
           step,
           assigneeWorkosUserId: "",
           assignmentMode: "claim",
           // The person picks the team before publishing.
           assignTo: [{ id: "team", kind: "team", value: "" }],
-          ...(index === 0 ? {} : { differentReviewer: true }),
-          title: `${label} {{ trigger.fileName }} ({{ nodes.for_each.item }})`,
-          afterJobId: index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobId }}`,
+          // The editor is not the translator; the proofreader is neither of them.
+          ...(index === 0
+            ? {}
+            : {
+                differentReviewer: index === 1 ? ("previous" as const) : ("all_earlier" as const),
+              }),
+          title: "",
+          afterJobId:
+            index === 0 ? "" : `{{ nodes.create_task${steps[index - 1]!.suffix}.jobIds }}`,
           dueInHours: TEP_STEP_DUE_IN_HOURS,
         },
-        at: [2 + index, 1],
+        at: [1 + index, 0],
       })),
       notifySlack(
         "notify_slack",
-        "{{ trigger.sourcePath }} is ready for translation. Translate, edit and proofread tasks are open to claim for {{ nodes.for_each.count }} languages.",
-        [2, 0],
+        `{{ trigger.count }} files are ready for translation. Translate, edit and proofread tasks are open to claim:\n${TASK_LINES}`,
+        [4, 0],
       ),
     ],
     [
-      ["trigger", "for_each"],
-      ["for_each", "create_task", "each"],
+      ["trigger", "create_task"],
       ["create_task", "create_task_2"],
       ["create_task_2", "create_task_3"],
-      ["for_each", "notify_slack", "done"],
+      ["create_task_3", "notify_slack"],
     ],
   );
 }
@@ -495,6 +523,176 @@ function aiTranslateQaGate(options: VisualWorkflowTemplateOptions) {
   );
 }
 
+/** Fixed ids so a template builds the same definition every time. */
+const ROUTE_PATH_INPUT_ID = "8f0c2a4e-5b1d-4c3a-9e7f-1a2b3c4d5e01";
+const ROUTE_CONTENT_INPUT_ID = "8f0c2a4e-5b1d-4c3a-9e7f-1a2b3c4d5e02";
+const APPROVE_IMAGE_INPUT_ID = "8f0c2a4e-5b1d-4c3a-9e7f-1a2b3c4d5e03";
+const DECIDE_THRESHOLD = 0.7;
+
+/**
+ * Read each new source file, let a decision model say whether it is UI, marketing or legal
+ * copy, and route it: UI goes straight to AI translation, marketing and legal are flagged for
+ * the right people, and files the model is unsure about are flagged for a person to sort.
+ */
+function routeByContentType(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Route source files by content type",
+    [
+      sourceUploadTrigger(options),
+      {
+        id: "file_read",
+        type: "action.file_read",
+        config: { fileId: "{{ trigger.sourceFileId }}", encoding: "utf-8" },
+        at: [1, 0],
+      },
+      {
+        id: "decide",
+        type: "ai.decide",
+        config: {
+          inputs: [
+            {
+              id: ROUTE_PATH_INPUT_ID,
+              name: "File path",
+              type: "text",
+              value: "{{ trigger.sourcePath }}",
+            },
+            {
+              id: ROUTE_CONTENT_INPUT_ID,
+              name: "Source strings",
+              type: "text",
+              value: "{{ nodes.file_read.content }}",
+            },
+          ],
+          questions: [
+            {
+              id: "content_type",
+              type: "choice",
+              instructions:
+                "What kind of copy are the source strings? Use the file path and the strings themselves.",
+              options: [
+                {
+                  id: "ui",
+                  description:
+                    "Product interface text: buttons, labels, menus, errors and short system messages.",
+                  threshold: DECIDE_THRESHOLD,
+                },
+                {
+                  id: "marketing",
+                  description:
+                    "Marketing copy: headlines, campaigns, landing pages and emails meant to persuade.",
+                  threshold: DECIDE_THRESHOLD,
+                },
+                {
+                  id: "legal",
+                  description:
+                    "Legal text: terms, privacy policies, consent, disclaimers and contracts.",
+                  threshold: DECIDE_THRESHOLD,
+                },
+              ],
+            },
+          ],
+          branchOn: "content_type",
+        },
+        at: [2, 0],
+      },
+      {
+        id: "machine_translate",
+        type: "action.machine_translate",
+        config: {
+          projectId: "{{ trigger.projectId }}",
+          sourceFileId: "{{ trigger.sourceFileId }}",
+          targetLocales: "",
+          useTranslationMemory: true,
+        },
+        at: [3, 0],
+      },
+      notifySlack(
+        "notify_slack",
+        "{{ trigger.sourcePath }} is marketing copy. Brief a transcreator before it is translated.",
+        [3, 1],
+      ),
+      notifySlack(
+        "notify_slack_2",
+        "{{ trigger.sourcePath }} is legal text. Send it to the legal translation vendor.",
+        [3, 2],
+      ),
+      notifySlack(
+        "notify_slack_3",
+        "Could not tell what kind of copy {{ trigger.sourcePath }} is. Decide how to translate it.",
+        [3, 3],
+      ),
+    ],
+    [
+      ["trigger", "file_read"],
+      ["file_read", "decide"],
+      ["decide", "machine_translate", "ui"],
+      ["decide", "notify_slack", "marketing"],
+      ["decide", "notify_slack_2", "legal"],
+      ["decide", "notify_slack_3", "uncertain"],
+    ],
+  );
+}
+
+/**
+ * Check each new image before it ships: a decision model looks at it and says whether it is
+ * ready, and only a confident Yes is reported as approved. Image inputs need the workspace's
+ * image and video inputs turned on.
+ */
+function approveImageBeforePublish(options: VisualWorkflowTemplateOptions) {
+  return buildDefinition(
+    "Approve images before publish",
+    [
+      sourceUploadTrigger(options),
+      {
+        id: "decide",
+        type: "ai.decide",
+        config: {
+          inputs: [
+            {
+              id: APPROVE_IMAGE_INPUT_ID,
+              name: "Image",
+              type: "media",
+              value: "{{ trigger.sourceFileId }}",
+            },
+          ],
+          questions: [
+            {
+              id: "approved",
+              type: "boolean",
+              instructions: "Is this image ready to publish?",
+              trueCriteria:
+                "All text is legible, spelled correctly and fits its space; nothing is cut off or overlapping; no placeholder or untranslated text remains.",
+              falseCriteria:
+                "Any text is clipped, overlapping, misspelled, unreadable, still a placeholder, or in the wrong language.",
+              yesThreshold: 0.8,
+              noThreshold: 0.8,
+            },
+          ],
+          branchOn: "approved",
+        },
+        at: [1, 0],
+      },
+      notifySlack("notify_slack", "{{ trigger.sourcePath }} passed the image check.", [2, 0]),
+      notifySlack(
+        "notify_slack_2",
+        "{{ trigger.sourcePath }} failed the image check. Fix it before it is published.",
+        [2, 1],
+      ),
+      notifySlack(
+        "notify_slack_3",
+        "The image check is unsure about {{ trigger.sourcePath }}. Look at it before it is published.",
+        [2, 2],
+      ),
+    ],
+    [
+      ["trigger", "decide"],
+      ["decide", "notify_slack", "yes"],
+      ["decide", "notify_slack_2", "no"],
+      ["decide", "notify_slack_3", "uncertain"],
+    ],
+  );
+}
+
 const TEMPLATE_BUILDERS: Record<
   VisualWorkflowTemplateId,
   (options: VisualWorkflowTemplateOptions) => VisualWorkflowV3Definition
@@ -504,6 +702,8 @@ const TEMPLATE_BUILDERS: Record<
   "tep-on-upload": tepOnUpload,
   "review-done-qa": reviewDoneQa,
   "ai-translate-qa-gate": aiTranslateQaGate,
+  "route-by-content-type": routeByContentType,
+  "approve-image-before-publish": approveImageBeforePublish,
 };
 
 export function buildVisualWorkflowTemplate(

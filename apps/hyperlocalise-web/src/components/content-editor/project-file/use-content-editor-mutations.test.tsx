@@ -231,6 +231,33 @@ describe("useContentEditorMutations", () => {
     );
   });
 
+  it("refreshes the saved string's QA history in the saved language", async () => {
+    contentEditorTranslationsPostMock.mockResolvedValue(
+      jsonResponse({ translation: createCatTranslation() }),
+    );
+    const queryClient = createMutationTestQueryClient();
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    const { result } = renderCatMutations(undefined, undefined, queryClient);
+
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-1",
+        text: "Hallo",
+        targetLocale: "de",
+      });
+    });
+
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: [
+        "cat-qa-segment-history",
+        contentEditorApiTestContext.organizationSlug,
+        contentEditorApiTestContext.projectId,
+        "segment-1",
+        "de",
+      ],
+    });
+  });
+
   it("saves an inline cell to its language and only reconciles that target cache", async () => {
     const translation = createCatTranslation();
     contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));

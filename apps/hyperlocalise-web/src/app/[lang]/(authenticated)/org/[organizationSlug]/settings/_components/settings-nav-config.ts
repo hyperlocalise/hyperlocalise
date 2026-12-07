@@ -17,6 +17,7 @@ import { stripAppLocalePrefix } from "@/components/app-shell/navigation-config";
 export const settingsNavItemIds = [
   "general",
   "project-templates",
+  "job-templates",
   "activity-logs",
   "members",
   "integrations",
@@ -64,6 +65,11 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
       {
         id: "project-templates",
         href: "project-templates",
+        requiredCapability: "projects:read",
+      },
+      {
+        id: "job-templates",
+        href: "job-templates",
         requiredCapability: "projects:read",
       },
       {
@@ -191,6 +197,10 @@ export function resolveActiveSettingsNavItem(
 
   if (normalizedPath.startsWith(`${settingsRoot}/project-templates`)) {
     return "project-templates";
+  }
+
+  if (normalizedPath.startsWith(`${settingsRoot}/job-templates`)) {
+    return "job-templates";
   }
 
   if (normalizedPath.startsWith(`${settingsRoot}/billing`)) {

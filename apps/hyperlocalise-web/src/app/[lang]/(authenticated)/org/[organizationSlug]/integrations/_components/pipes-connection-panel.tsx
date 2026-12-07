@@ -18,9 +18,8 @@ import { Pipes, WorkOsWidgets } from "@workos-inc/widgets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
-import type { PipesProviderAvailability } from "@/lib/pipes/availability";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 import type { PipesConnectionStatus } from "@/lib/pipes/types";
 
@@ -32,32 +31,20 @@ import { SimpleBrandIcon } from "./simple-brand-icon";
 import "@radix-ui/themes/styles.css";
 import "@workos-inc/widgets/styles.css";
 
-const api = createApiClient();
-
 export function usePipesProviderAvailability(
   organizationSlug: string,
   provider: PipesProviderSlug,
 ) {
+  const { client: goSvcClient } = useGoSvcClient();
   return useQuery({
     queryKey: ["pipes", "availability", organizationSlug, provider],
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].availability.$get(
-        {
-          param: { organizationSlug, provider },
-        },
-      );
-      if (!response.ok) {
+      try {
+        const { availability } = await goSvcClient.pipes.availability(organizationSlug, provider);
+        return availability;
+      } catch {
         throw new Error("Failed to load Pipes availability");
       }
-      const body = await response.json();
-      if (
-        !("availability" in body) ||
-        typeof body.availability !== "object" ||
-        !body.availability
-      ) {
-        throw new Error("Failed to load Pipes availability");
-      }
-      return body.availability as PipesProviderAvailability;
     },
     staleTime: 60_000,
   });
@@ -75,21 +62,20 @@ export function usePipesStatus(
     [intl, provider],
   );
   const providerName = summary?.name ?? provider;
+  const { client: goSvcClient } = useGoSvcClient();
 
   return useQuery({
     queryKey: ["pipes", organizationSlug, provider],
     enabled,
     queryFn: async () => {
-      const response = await api.api.orgs[":organizationSlug"].pipes[":provider"].$get({
-        param: { organizationSlug, provider },
-      });
-      if (!response.ok) {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, provider);
+        return pipe as PipesConnectionStatus;
+      } catch {
         throw new Error(
           intl.formatMessage(pipesConnectionPanelMessages.fetchFailed, { providerName }),
         );
       }
-      const body = await response.json();
-      return body.pipe as PipesConnectionStatus;
     },
     refetchInterval: refetchWhileOpen ? 5_000 : false,
   });

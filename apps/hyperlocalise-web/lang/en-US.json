@@ -291,6 +291,10 @@
     "defaultMessage": "Clear filters",
     "description": "Button that clears translation memory entry filters"
   },
+  "+H2O/wOUUr": {
+    "defaultMessage": "Options",
+    "description": "Label of a Decide Choice question's options"
+  },
   "+HCaUIpawr": {
     "defaultMessage": "Outside any project",
     "description": "Costs row: AI charged with no project, such as chat with no project"
@@ -354,6 +358,10 @@
   "+Ly8vgMQC1": {
     "defaultMessage": "Run now",
     "description": "Shortcut label for running a saved automation"
+  },
+  "+M39qekeaB": {
+    "defaultMessage": "{list} (first {limit, number})",
+    "description": "Second part of the pill that opens a list block; list is the list's name and limit is how many items the message shows"
   },
   "+M3Cw0Pn31": {
     "defaultMessage": "—",
@@ -655,6 +663,10 @@
     "defaultMessage": "Resolved by {name}",
     "description": "Badge on a resolved string comment thread naming who resolved it"
   },
+  "+ee5qiIGot": {
+    "defaultMessage": "All repositories ({count})",
+    "description": "CAT repository select option that searches every repository of the project"
+  },
   "+ek/FknpQJ": {
     "defaultMessage": "Campaign",
     "description": "Flow template pill for campaign"
@@ -823,6 +835,10 @@
     "defaultMessage": "Run your whole localisation programme from one place",
     "description": "localisation-operations use case page: hero › headline"
   },
+  "+qjb75f4Q4": {
+    "defaultMessage": "After {step} is done",
+    "description": "Choice: the tasks open when an earlier step's work is done; step is its name"
+  },
   "+qqz/QE1GR": {
     "defaultMessage": "Save",
     "description": "Button label to save a native segment max length"
@@ -902,6 +918,10 @@
   "+ufsbqnrz9": {
     "defaultMessage": "Agent Activity",
     "description": "Heading for the agent run history list"
+  },
+  "+v0qWp+3IF": {
+    "defaultMessage": "Files searched here first, e.g. ios/**, *.strings",
+    "description": "Placeholder of the path pattern field of a linked repository"
   },
   "+vOb5y92d4": {
     "defaultMessage": "This space has no translation languages yet. Add them in Storyblok under Settings → Internationalization.",
@@ -1135,6 +1155,10 @@
     "defaultMessage": "Glossaries, as TBX",
     "description": "Smartling alternative page: keep list item"
   },
+  "/8f9bRUowJ": {
+    "defaultMessage": "Resolved",
+    "description": "Badge on a QA issue a later scan no longer found"
+  },
   "/8fHPQltQc": {
     "defaultMessage": "Bring the right context back when needed.",
     "description": "Knowledge hero signal card description"
@@ -1303,6 +1327,10 @@
     "defaultMessage": "A full TMS like Lokalise, plus repo-aware AI, market research, compliance checks and native creative localisation.",
     "description": "Compare index card summary for Hyperlocalise vs Lokalise"
   },
+  "/LDSK/IFaK": {
+    "defaultMessage": "Code repositories couldn't be saved.",
+    "description": "Error toast when saving the project's code repositories failed"
+  },
   "/LUmtjuJsT": {
     "defaultMessage": "Yes. Schedule a daily Automation to check product copy and live pages against the connected guideline files. Reviewers see the flags in the morning.",
     "description": "Guidelines FAQ answer about daily Automations audits"
@@ -1390,6 +1418,10 @@
   "/R/xwR7ZOR": {
     "defaultMessage": "Project",
     "description": "Label for the translation memory project filter"
+  },
+  "/R6vSjjHTl": {
+    "defaultMessage": "Branch on",
+    "description": "Label of the picker for the Decide question that chooses the output"
   },
   "/RGHw4Nz6E": {
     "defaultMessage": "About this flag",
@@ -1567,6 +1599,10 @@
     "defaultMessage": "Enable all",
     "description": "Button label to enable all GitHub repositories"
   },
+  "/cziZ9LK+W": {
+    "defaultMessage": "Clear selection",
+    "description": "Menu action that removes every selected repository"
+  },
   "/d+wPdnt+s": {
     "defaultMessage": "Translation quality",
     "description": "Compare page title of a DeepL strength"
@@ -1683,6 +1719,10 @@
     "defaultMessage": "Issue template settings saved",
     "description": "Toast after issue template settings save successfully"
   },
+  "/n8/QC+poR": {
+    "defaultMessage": "Due in {duration}",
+    "description": "Inbox row chip with a task's due date, for example Due in 3h"
+  },
   "/n8sH/HNlJ": {
     "defaultMessage": "Read a GitHub repository",
     "description": "AI agent tool: read a GitHub repository"
@@ -1702,6 +1742,10 @@
   "/o1j6afCQe": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the project dialog footer"
+  },
+  "/oHhuhl9y+": {
+    "defaultMessage": "A language group",
+    "description": "Choice of languages for a workflow step: a named set of languages kept for the workspace"
   },
   "/pI1EhKEvM": {
     "defaultMessage": "Iris is coming to more platforms",
@@ -2123,10 +2167,6 @@
     "defaultMessage": "Your release scripts",
     "description": "Smartling alternative page: keep list item"
   },
-  "0Ec7pW0RQ5": {
-    "defaultMessage": "GitHub repository",
-    "description": "Visible label for the GitHub repository select in the CAT source file dialog"
-  },
   "0EcPa1ikHA": {
     "defaultMessage": "Show details panel",
     "description": "Tooltip for the button that expands the collapsed CAT segment details panel"
@@ -2230,6 +2270,10 @@
   "0LbxmzSNhE": {
     "defaultMessage": "Location",
     "description": "Label for the Tourfinder case study location metadata field"
+  },
+  "0LpwRJra2i": {
+    "defaultMessage": "Tasks open as soon as this step makes them.",
+    "description": "Explains tasks opening straight away"
   },
   "0LvMzIgqHs": {
     "defaultMessage": "75%",
@@ -2607,6 +2651,10 @@
     "defaultMessage": "{scanned} of {total}",
     "description": "Workspace QA count of scanned projects out of all native projects"
   },
+  "0eTuz29a0T": {
+    "defaultMessage": "Value",
+    "description": "Label of the box holding the value files or languages are read from"
+  },
   "0eU/dl/Oha": {
     "defaultMessage": "Save",
     "description": "Save Semrush connection button"
@@ -2682,6 +2730,10 @@
   "0lByDvasg5": {
     "defaultMessage": "Queue banner for translation reviews that still need human approval.",
     "description": "Looked-up context for the QA warning segment"
+  },
+  "0lTub2lnOZ": {
+    "defaultMessage": "Project languages",
+    "description": "Label of the list of the project's languages to tick"
   },
   "0lx5E4LTqS": {
     "defaultMessage": "Queries",
@@ -3259,6 +3311,10 @@
     "defaultMessage": "—",
     "description": "Placeholder shown when a job property value is empty"
   },
+  "1RkWx0VkWv": {
+    "defaultMessage": "From",
+    "description": "Label for the person whose action caused the inbox task notification"
+  },
   "1SCGSV+4tg": {
     "defaultMessage": "Google Search Console",
     "description": "Google Search Console integration name on the integrations page"
@@ -3410,6 +3466,10 @@
   "1Z9saVoMiV": {
     "defaultMessage": "Webflow push queued",
     "description": "Toast after a Webflow push automation run is queued"
+  },
+  "1Zkgee35U4": {
+    "defaultMessage": "A probability from 0.5 to 1. Answers below it go to Uncertain. Leave blank for 0.5.",
+    "description": "Help under Decide Yes/No threshold boxes"
   },
   "1a4PTsw9D7": {
     "defaultMessage": "Your team just has to ask.",
@@ -3654,6 +3714,10 @@
   "1pSPEgUxyQ": {
     "defaultMessage": "Authorize Hyperlocalise to access your GitLab group or namespace from workspace Integrations.",
     "description": "GitLab setup step description"
+  },
+  "1qIDkDqupF": {
+    "defaultMessage": "Only these",
+    "description": "Choice of languages for a workflow step: only the languages picked below"
   },
   "1qL0M/R6/C": {
     "defaultMessage": "Type",
@@ -4187,6 +4251,10 @@
     "defaultMessage": "Position",
     "description": "Search Console average position metric label"
   },
+  "2K42AvZOhL": {
+    "defaultMessage": "Route files by content type",
+    "description": "Title of the workflow template that routes source files as UI, marketing or legal copy"
+  },
   "2L6MEhuN0z": {
     "defaultMessage": "Available plans",
     "description": "Available plans card title on billing settings"
@@ -4363,6 +4431,14 @@
     "defaultMessage": "See the UI context",
     "description": "AI feature capability title: visual context"
   },
+  "2Ysv3BpiX8": {
+    "defaultMessage": "Add",
+    "description": "Button that adds the typed language code"
+  },
+  "2YvDMu9eUZ": {
+    "defaultMessage": "(empty)",
+    "description": "Shown in place of an empty translation in the QA history"
+  },
   "2Z3HVQXs5m": {
     "defaultMessage": "Activity",
     "description": "Overview section label for recent jobs and automation runs"
@@ -4467,6 +4543,10 @@
     "defaultMessage": "Inbox",
     "description": "App shell breadcrumb title for the inbox page"
   },
+  "2fIP5kqf0x": {
+    "defaultMessage": "Yesterday",
+    "description": "Inbox list section heading for items from yesterday"
+  },
   "2fPK5TW6va": {
     "defaultMessage": "Issue {current} of {total}",
     "description": "Which of the workflow's validation issues is shown, above the issue. {current} and {total} are numbers"
@@ -4538,6 +4618,10 @@
   "2lPB6SLWPB": {
     "defaultMessage": "Trusted by teams going global early",
     "description": "Heading for the startups page social proof section"
+  },
+  "2lbDMyBZBj": {
+    "defaultMessage": "{step} › {list}",
+    "description": "Heading of a list in the Insert list menu; step is the workflow step's name and list is the list's name, such as 'Source upload › files'"
   },
   "2lyiINtqCm": {
     "defaultMessage": "Screenshots",
@@ -5039,6 +5123,10 @@
     "defaultMessage": "QA failure",
     "description": "Label for the QA failure issue template"
   },
+  "3JNY/AI2IE": {
+    "defaultMessage": "Earlier version",
+    "description": "Label on an older translation version in the QA history"
+  },
   "3JeOjErgcx": {
     "defaultMessage": "Hyperlocalise",
     "description": "Label on the Hyperlocalise pricing card"
@@ -5079,10 +5167,6 @@
     "defaultMessage": "Speaker notes, slide {number}",
     "description": "Group heading for paragraphs in PowerPoint speaker notes"
   },
-  "3Na7+Ls1qd": {
-    "defaultMessage": "Deny",
-    "description": "Deny Sanity OAuth access"
-  },
   "3NiEPa2gwT": {
     "defaultMessage": "the project",
     "description": "What an undo step changed, used in 'Undo {change}' and 'Undid {change}'"
@@ -5090,6 +5174,10 @@
   "3NyprC4I6O": {
     "defaultMessage": "Expand ideas",
     "description": "Submit seed keywords"
+  },
+  "3ODu+moqV6": {
+    "defaultMessage": "Before recorded versions",
+    "description": "Heading for QA scans that ran before the oldest translation version on record"
   },
   "3OiHsyvr2W": {
     "defaultMessage": "Do we replace Semrush?",
@@ -5122,6 +5210,10 @@
   "3PWsvMVfTw": {
     "defaultMessage": "Add object input",
     "description": "Add a Merge Objects input"
+  },
+  "3QQCUtg+VD": {
+    "defaultMessage": "{field} of the list item this line is for",
+    "description": "Tooltip of the pill that reads a field of the current item inside a list block; field is the field's name"
   },
   "3QmQFMO6jX": {
     "defaultMessage": "Languages",
@@ -5395,9 +5487,17 @@
     "defaultMessage": "Team members",
     "description": "Accessible label for the team members section"
   },
+  "3icMeiN0TS": {
+    "defaultMessage": "Option {index} least probability",
+    "description": "Accessible label of a Decide option's confidence threshold"
+  },
   "3iwjDXakJS": {
     "defaultMessage": "Know what translation is costing before the invoice arrives",
     "description": "Feature teaser early access title for reports"
+  },
+  "3j5ZAo53+F": {
+    "defaultMessage": "Who gets which tasks",
+    "description": "Label of the rule table of an Assign task step"
   },
   "3jHsl1C8Cv": {
     "defaultMessage": "Choose which mapped documents to write as Sanity drafts. This does not publish.",
@@ -5462,6 +5562,10 @@
   "3pH+V4sVcw": {
     "defaultMessage": "Keep Braze copies that teammates edited after the last push.",
     "description": "Explains the selected automation keeps newer Braze copies"
+  },
+  "3pLB1R1klv": {
+    "defaultMessage": "Repositories where this project's strings are used. String Context and chat search them in this order.",
+    "description": "Description of the code repositories settings section"
   },
   "3paNHiKLtX": {
     "defaultMessage": "Languages",
@@ -5546,6 +5650,10 @@
   "3u+0/ub7YY": {
     "defaultMessage": "Run context later",
     "description": "Placeholder for an enrichment custom column cell"
+  },
+  "3u6jxIcDTW": {
+    "defaultMessage": "Remove option {index}",
+    "description": "Accessible label of the button that removes a Decide option"
   },
   "3u8x1hrri6": {
     "defaultMessage": "Allow pop-ups to connect Google Drive.",
@@ -5667,6 +5775,10 @@
     "defaultMessage": "Loading jobs",
     "description": "Accessible label while a My Jobs tab is loading"
   },
+  "4+MncTItFU": {
+    "defaultMessage": "Checks passed on save",
+    "description": "A translation version passed the QA checks when it was saved"
+  },
   "4+YLajE++n": {
     "defaultMessage": "Read file",
     "description": "Catalog title for the stored file read node"
@@ -5750,6 +5862,10 @@
   "44KTDhmt0k": {
     "defaultMessage": "Split long string values into smaller segments before translation using SRX 2.0 rules. Saving re-imports strings from the latest file version.",
     "description": "Intro text for segmentation settings dialog"
+  },
+  "44PL+BFLfQ": {
+    "defaultMessage": "Edit {name}",
+    "description": "Accessible label of the button that opens a language group for editing"
   },
   "44pqWnLnX7": {
     "defaultMessage": "Open chat",
@@ -6095,6 +6211,10 @@
     "defaultMessage": "Description (optional)",
     "description": "Label of the new task's description"
   },
+  "4QaYODaa1p": {
+    "defaultMessage": "End of list",
+    "description": "The pill that closes a list block in a message"
+  },
   "4Qb5sAFHM8": {
     "defaultMessage": "Pull translations to GitHub",
     "description": "Label for the pull translations workflow toggle"
@@ -6110,6 +6230,10 @@
   "4RalXO39D+": {
     "defaultMessage": "QA scan stopped",
     "description": "QA scan heading when a member stopped the scan"
+  },
+  "4RkgEG18eS": {
+    "defaultMessage": "Use this project's repositories ({count})",
+    "description": "Menu action that selects every repository linked to the current project"
   },
   "4T/AtweOC2": {
     "defaultMessage": "Filters",
@@ -6175,6 +6299,10 @@
     "defaultMessage": "The assistant set up this automation",
     "description": "Summary line above the form after the assistant's first change on a new automation"
   },
+  "4XI3OOjA/o": {
+    "defaultMessage": "Language groups",
+    "description": "Title of the dialog that manages language groups"
+  },
   "4XqMqp0YDz": {
     "defaultMessage": "Weight for {dimension} errors",
     "description": "Accessible label for the input that sets one MQM dimension's weight"
@@ -6226,6 +6354,10 @@
   "4Zj9YBFUdj": {
     "defaultMessage": "Placeholders",
     "description": "Text template placeholders section label"
+  },
+  "4aFf6tJRr4": {
+    "defaultMessage": "Who gets a task that no rule covers. With nobody here, such a task stops the run.",
+    "description": "Hint for the people who get tasks no rule covers"
   },
   "4aTkFyER33": {
     "defaultMessage": "Search source or target text",
@@ -6562,6 +6694,10 @@
   "4wkRisAVBi": {
     "defaultMessage": "Who should see the test. Japan only, paid plans, or a traffic source.",
     "description": "Home card body for audiences"
+  },
+  "4wkegMEInv": {
+    "defaultMessage": "Route",
+    "description": "Step in a featured workflow's flow: the work goes down a different path per answer"
   },
   "4wrSufGtmm": {
     "defaultMessage": "proofread",
@@ -6971,6 +7107,10 @@
     "defaultMessage": "Move value {index} down",
     "description": "Move a Coalesce input later"
   },
+  "5IZxInMMzn": {
+    "defaultMessage": "{count, plural, =0 {Makes no tasks right now} one {Makes # task} other {Makes # tasks}}",
+    "description": "How many tasks the step would make of what it covers now"
+  },
   "5IldWcgBYw": {
     "defaultMessage": "Which file formats and frameworks do you support?",
     "description": "Homepage FAQ question 4"
@@ -6982,6 +7122,14 @@
   "5JuIidjZAu": {
     "defaultMessage": "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Iris. Already on Crowdin? Connect it instead of migrating.",
     "description": "Compare page short answer paragraph for Hyperlocalise vs Crowdin"
+  },
+  "5JwruBQJwX": {
+    "defaultMessage": "Files I pick",
+    "description": "Choice of files for a workflow step"
+  },
+  "5KEi/sAQt0": {
+    "defaultMessage": "Something else",
+    "description": "Choice: the tasks wait for a job named by a typed value"
   },
   "5KFGFIDy3m": {
     "defaultMessage": "We'll connect or import a real project, copy over your memory and glossary, and show what changes for your next market launch.",
@@ -7147,6 +7295,10 @@
     "defaultMessage": "Filter, map, reduce, or find values in an ordered collection.",
     "description": "Catalog description for the array transform node"
   },
+  "5WdwBCrlW+": {
+    "defaultMessage": "Named sets of languages, such as Tier 1, shared by everyone in the workspace.",
+    "description": "Description of the dialog that manages language groups"
+  },
   "5Wfh7kerri": {
     "defaultMessage": "Autumn is not configured in this environment. Add a sandbox AUTUMN_API_KEY to enable billing for this workspace.",
     "description": "Explanation when Autumn billing is not configured"
@@ -7270,6 +7422,10 @@
   "5ceCmWpjs6": {
     "defaultMessage": "Wire actions",
     "description": "Accessible name of the toolbar on the selected wire of the workflow canvas"
+  },
+  "5d8W/Tjh3E": {
+    "defaultMessage": "Translation job: {count, plural, one {# issue} other {# issues}}",
+    "description": "A translation job wrote this version and its checks reported issues"
   },
   "5dSB/hCLGx": {
     "defaultMessage": "the assistant's changes",
@@ -7487,6 +7643,10 @@
     "defaultMessage": "Apply the same files in the studio. Automate the checks in your workflows.",
     "description": "Body for the Guidelines connected-products section"
   },
+  "5sOj7ewPzh": {
+    "defaultMessage": "Proofread",
+    "description": "First word of the sentence saying what a proofreading task step works on"
+  },
   "5tFadU6T26": {
     "defaultMessage": "Does Content Studio include translation memory and glossaries?",
     "description": "Content Studio FAQ question about TM and glossaries"
@@ -7663,6 +7823,10 @@
     "defaultMessage": "Unable to load entries",
     "description": "Fallback error when translation memory entries fail to load"
   },
+  "62tRomIhNx": {
+    "defaultMessage": "One message per {minutes, number} min",
+    "description": "On a Slack or email step's card: messages of runs within this many minutes go out as one"
+  },
   "62tnCnPj3s": {
     "defaultMessage": "List prices change often, so here's how each product meters usage. Check {competitor}'s pricing page for current numbers.",
     "description": "Intro for the pricing model section. {competitor} is the product"
@@ -7722,6 +7886,10 @@
   "67WAInF3FG": {
     "defaultMessage": "Could not queue Sanity push",
     "description": "Toast when queuing an Sanity push automation run fails"
+  },
+  "682nZzZ5lJ": {
+    "defaultMessage": "Counted when the workflow runs, because part of this comes from an earlier step's value.",
+    "description": "Shown in place of the count when it cannot be known before a run"
   },
   "68ZSvMDw6F": {
     "defaultMessage": "No change",
@@ -7843,6 +8011,10 @@
     "defaultMessage": "Automation Semrush steps",
     "description": "AI feature: an automation's Semrush step"
   },
+  "6I7PLSwdg+": {
+    "defaultMessage": "Insert a list into {label}",
+    "description": "Accessible name of the button that puts a list from an earlier workflow step, such as the files of a sync, into a message; {label} is the setting"
+  },
   "6IYfhafec6": {
     "defaultMessage": "name@company.com",
     "description": "Placeholder for the invite member email field"
@@ -7930,6 +8102,10 @@
   "6P1yaulLzF": {
     "defaultMessage": "Average monthly searches",
     "description": "Keyword research screen: volumeHelp"
+  },
+  "6PCPWsyj7U": {
+    "defaultMessage": "What should the model decide? Refer to inputs by name.",
+    "description": "Placeholder of a Decide question's instructions"
   },
   "6PFnjoc6zP": {
     "defaultMessage": "Editor panel failed to load",
@@ -8019,6 +8195,10 @@
     "defaultMessage": "Any billing",
     "description": "Filter label for every billing type on the pricing page"
   },
+  "6WivSePJSg": {
+    "defaultMessage": "QA Error Marked",
+    "description": "Activity log event type label for a reviewer marking an error on a string"
+  },
   "6Wo0GmkOW8": {
     "defaultMessage": "This is a playground. Add a step, edit a prompt, press test. Refresh the page and it resets. Nothing is saved.",
     "description": "Visual workflow playground section description"
@@ -8031,6 +8211,10 @@
     "defaultMessage": "Rule-based QA plus QPS, an AI score for each segment based on MQM.",
     "description": "Compare table Phrase cell for quality checks and scoring"
   },
+  "6XnKlFy5vL": {
+    "defaultMessage": "Manage groups",
+    "description": "Button that opens the dialog to create, rename, change and delete language groups"
+  },
   "6YovIP6EMt": {
     "defaultMessage": "Full findings",
     "description": "Heading for the full findings list on a localisation audit result"
@@ -8042,6 +8226,10 @@
   "6ZyNhsk6BY": {
     "defaultMessage": "Hyperlocalise helps teams launch product content globally with market nuance, translation, and first-class human review.",
     "description": "Supporting copy under the company page headline"
+  },
+  "6aBL3Iw5vv": {
+    "defaultMessage": "Choose from your Slack channels",
+    "description": "Button under the typed Slack channel box that swaps it for the list of the workspace's channels"
   },
   "6aJpnN3sMC": {
     "defaultMessage": "Source",
@@ -8114,6 +8302,10 @@
   "6eixEzMWy3": {
     "defaultMessage": "Add input",
     "description": "Add concatenate input segment button"
+  },
+  "6eizQfvnLu": {
+    "defaultMessage": "Try with a past sync",
+    "description": "Button on a Source upload trigger's Test tab that lists the project's recent syncs and uploads, to use the files of one as the test data"
   },
   "6euABf86mn": {
     "defaultMessage": "No target locale is available for this task file.",
@@ -8231,6 +8423,10 @@
     "defaultMessage": "Failed to load in-context preview",
     "description": "Fallback error when in-context visual preview fails to load"
   },
+  "6oRycZVSw3": {
+    "defaultMessage": "Yes needs at least",
+    "description": "Label of the least probability for the Yes output"
+  },
   "6ofd3aj3i1": {
     "defaultMessage": "Localize an image",
     "description": "Suggested prompt chip to localize an attached image via a file translation job"
@@ -8331,6 +8527,10 @@
     "defaultMessage": "Creator user ID",
     "description": "Placeholder for the creator user ID filter"
   },
+  "6vmup/6hVw": {
+    "defaultMessage": "New group",
+    "description": "Heading of the form that creates a language group"
+  },
   "6vuu+WtLzC": {
     "defaultMessage": "Translators and reviewers",
     "description": "Lokalise alternative page: keep list item"
@@ -8422,6 +8622,10 @@
   "7/ImBfxqFe": {
     "defaultMessage": "Skipped",
     "description": "Badge on a sample data step that could not run, such as guidelines on a plan without them"
+  },
+  "7/qXuV5mKe": {
+    "defaultMessage": "Option {index} name",
+    "description": "Accessible label of a Decide option's name, which is also its output"
   },
   "70HN/E4IbW": {
     "defaultMessage": "A new onboarding step ships in nine languages on Friday",
@@ -8530,6 +8734,10 @@
   "76ceuC+znN": {
     "defaultMessage": "Hide the jobs for {title}",
     "description": "Accessible label to collapse a My Jobs row that folds several locale jobs"
+  },
+  "76qiqXLBf6": {
+    "defaultMessage": "Counted on the project's latest sync or upload.",
+    "description": "Note under the count when the step works on the files that started the run"
   },
   "76uDSBNqg0": {
     "defaultMessage": "true",
@@ -8847,6 +9055,10 @@
     "defaultMessage": "Mute the launch film",
     "description": "Accessible label for turning the Iris launch film sound off"
   },
+  "7PjRc5d2yo": {
+    "defaultMessage": "A file or a list of files that an earlier step gives.",
+    "description": "Hint under the choice to read the files from a value"
+  },
   "7QQUiWq0U1": {
     "defaultMessage": "Content Management API token",
     "description": "Label for the Contentful Management API token field"
@@ -8870,6 +9082,10 @@
   "7RXGOrYinp": {
     "defaultMessage": "Sync",
     "description": "Label for the workspace files sync state filter"
+  },
+  "7SGV5ecsMm": {
+    "defaultMessage": "{count, plural, =0 {Makes no tasks right now} one {Makes up to # task} other {Makes up to # tasks}}",
+    "description": "How many tasks the step would make at most, when a file without chosen strings gets no task"
   },
   "7SMbe2XYbL": {
     "defaultMessage": "The local variant lifts completed checkouts. The team keeps it in Japan.",
@@ -8943,6 +9159,10 @@
     "defaultMessage": "API keys",
     "description": "Home card title for API keys"
   },
+  "7XY7ep7znt": {
+    "defaultMessage": "Input {index} type",
+    "description": "Accessible label of an input's type picker on the Decide step"
+  },
   "7XbiZ5DXrd": {
     "defaultMessage": "With Hyperlocalise",
     "description": "Column heading for how work happens with Hyperlocalise"
@@ -8958,6 +9178,10 @@
   "7YA8COINzJ": {
     "defaultMessage": "Project {projectId}",
     "description": "External project id shown in a translation memory row source detail"
+  },
+  "7YAxyNolfZ": {
+    "defaultMessage": "A single task for all of it.",
+    "description": "Explains one task for everything"
   },
   "7YJ3F1AQei": {
     "defaultMessage": "This takes back everything the assistant changed in that turn, including anything you edited since. Redo brings it back.",
@@ -9006,6 +9230,10 @@
   "7bsA3fdcWa": {
     "defaultMessage": "Applies only to this translation and check. Changes to the text or check will require review again.",
     "description": "QA review: ignoreHelp"
+  },
+  "7c60mrKYL1": {
+    "defaultMessage": "A private channel is listed once the Hyperlocalise app has been added to it in Slack.",
+    "description": "Help at the foot of the Slack channel picker's list"
   },
   "7cAruGXVhH": {
     "defaultMessage": "Culture and SEO are sold as services",
@@ -9202,6 +9430,10 @@
   "7rANseAJ23": {
     "defaultMessage": "Save to provider",
     "description": "Primary CAT action label when saving translations back to a TMS provider"
+  },
+  "7rC21JTCsD": {
+    "defaultMessage": "Vendors get one task for each file.",
+    "description": "Note under how an Assign task step divides work: a task for a vendor team or person is opened once per file"
   },
   "7rZjSz8b+7": {
     "defaultMessage": "Your agent writes UI copy with no idea of your glossary or tone.",
@@ -9591,6 +9823,10 @@
     "defaultMessage": "Issue {identifier}",
     "description": "QA review: linkedIssue"
   },
+  "8FTjmvTiu5": {
+    "defaultMessage": "Group name",
+    "description": "Label of a language group's name box"
+  },
   "8Fdhfjv0NO": {
     "defaultMessage": "Search source files",
     "description": "Accessible label for the source-file search input"
@@ -9686,6 +9922,10 @@
   "8Ktyj8rNhr": {
     "defaultMessage": "Built-in",
     "description": "Dropdown section label for built-in automation tools"
+  },
+  "8KyIN20F1O": {
+    "defaultMessage": "Code repository",
+    "description": "Visible label for the code repository select in the CAT source file dialog"
   },
   "8L0EFFuXJa": {
     "defaultMessage": "{count} jobs created",
@@ -9935,6 +10175,10 @@
     "defaultMessage": "No file",
     "description": "Option to clear the issue source path"
   },
+  "8azGD+iXFH": {
+    "defaultMessage": "All of them, each time the step runs.",
+    "description": "Hint under the choice of every file in the project"
+  },
   "8bHw8mNhtI": {
     "defaultMessage": "Disconnect",
     "description": "Button that removes the Storyblok connection"
@@ -10006,6 +10250,10 @@
   "8f+Z7j++lV": {
     "defaultMessage": "Source",
     "description": "Tag next to the source locale in the multilingual table header"
+  },
+  "8f1+j2eSB7": {
+    "defaultMessage": "Text, or a field of an earlier step",
+    "description": "Placeholder of a Decide text input's value"
   },
   "8fEAeumr3B": {
     "defaultMessage": "Bring your own models",
@@ -10215,6 +10463,10 @@
     "defaultMessage": "Send email",
     "description": "Menu item and tool title for email notifications"
   },
+  "8rp9jhOphi": {
+    "defaultMessage": "One task for",
+    "description": "Label of the choice of how an Assign task step divides its work into tasks, and of that row on the step's card"
+  },
   "8rtHkzEE94": {
     "defaultMessage": "Check copy against your glossary and guidelines before it is written.",
     "description": "localisation-for-ai-coding-agents use case page: capabilities › items › #4 › body"
@@ -10274,6 +10526,10 @@
   "8vYRLImWYG": {
     "defaultMessage": "Registration:",
     "description": "Label prefix for webhook registration status"
+  },
+  "8vnLlQQAZp": {
+    "defaultMessage": "Delete {name}",
+    "description": "Accessible label of the button that deletes a language group"
   },
   "8w1VI67lB8": {
     "defaultMessage": "Always-on value",
@@ -10587,6 +10843,10 @@
     "defaultMessage": "No glossaries match your search. <clear>Clear search</clear>",
     "description": "Empty search state for glossaries, with a clear-search action"
   },
+  "9HgH2eyOWT": {
+    "defaultMessage": "Strings: {value}",
+    "description": "Accessible name of the button in the What sentence that opens the strings choices; value is the current choice"
+  },
   "9Hmj8F68fv": {
     "defaultMessage": "Keep policy in SharePoint",
     "description": "Proof point 3 title for the Guidelines product page"
@@ -10723,6 +10983,10 @@
     "defaultMessage": "Skipped",
     "description": "CAT segment status label for skipped segments"
   },
+  "9QCTpuVC0H": {
+    "defaultMessage": "all languages",
+    "description": "Languages row on a workflow step's card: every target language of the project"
+  },
   "9QLXCOIwOa": {
     "defaultMessage": "API keys",
     "description": "API keys settings page heading"
@@ -10743,6 +11007,10 @@
     "defaultMessage": "The meaning differs from the source: wrong, added, missing or untranslated.",
     "description": "Explains the MQM accuracy dimension to a reviewer"
   },
+  "9RTFKwhA6E": {
+    "defaultMessage": "{source} found {count, plural, one {# issue} other {# issues}}",
+    "description": "A QA scan found issues on the string. {source} is the scan's name"
+  },
   "9RTjpQWqfc": {
     "defaultMessage": "Cancel",
     "description": "Multilingual table shortcut: Escape discards the edit"
@@ -10754,6 +11022,10 @@
   "9RkSMcYnN2": {
     "defaultMessage": "File context",
     "description": "Accessible label for file-attached context markdown content"
+  },
+  "9RqdLor+Em": {
+    "defaultMessage": "Pattern {number}",
+    "description": "Accessible label of one path pattern input"
   },
   "9RzqUudO7g": {
     "defaultMessage": "{requestedLocale} is not a target locale for this file. Showing {targetLocale} instead.",
@@ -10934,6 +11206,10 @@
   "9eTZCMtxjg": {
     "defaultMessage": "Whole folder",
     "description": "Shown beside a checked folder: every file in it, now and later, is included"
+  },
+  "9ecsIPjr69": {
+    "defaultMessage": "Save repositories",
+    "description": "Button that saves the project's code repositories"
   },
   "9ewv+9iYs3": {
     "defaultMessage": "The translation model returned an error. Retrying usually works.",
@@ -11211,6 +11487,10 @@
     "defaultMessage": "That project's default branch is protected, so files cannot be sent to it.",
     "description": "Shown when a send is refused because the chosen project's default branch, which sends are written to, is protected"
   },
+  "9wJy7Vqub6": {
+    "defaultMessage": "Tier 1",
+    "description": "Example name in the new language group box"
+  },
   "9wRo7aY8DU": {
     "defaultMessage": "View Queries",
     "description": "Link from overview Queries to the issues page"
@@ -11234,6 +11514,10 @@
   "9yRXgOt/A2": {
     "defaultMessage": "Only spaces",
     "description": "QA review: whitespace_only"
+  },
+  "9ycwhrLmVl": {
+    "defaultMessage": "Keeps a run's updates together. The first message of a run starts the thread.",
+    "description": "Help under the Reply in the thread checkbox of a Slack step"
   },
   "9yja2gkowg": {
     "defaultMessage": "English (United States)",
@@ -11326,6 +11610,10 @@
   "A122otHF9H": {
     "defaultMessage": "{card} · {sources}",
     "description": "Rate card cell: a rate card's name, then why that card applies to the row, such as Agency B · budget"
+  },
+  "A1NGqX49Pe": {
+    "defaultMessage": "{count, plural, one {# word} other {# words}}",
+    "description": "How many source words a step's What covers in the project right now"
   },
   "A1e35JfKUW": {
     "defaultMessage": "Add agent-native QA and review on top of Smartling translations.",
@@ -11615,6 +11903,10 @@
     "defaultMessage": "Unable to load the style guide.",
     "description": "Error state when the content editor style guide fails to load"
   },
+  "AJu6NyO9XP": {
+    "defaultMessage": "Group",
+    "description": "Label of the language group picker"
+  },
   "AK+FWYZO89": {
     "defaultMessage": "MCP server connection saved.",
     "description": "Toast when MCP server connection is saved"
@@ -11622,6 +11914,10 @@
   "AKQBeZQELL": {
     "defaultMessage": "Hyperlocalise plans include the TMS, guidelines and quality scoring. AI usage draws down a monthly credit at the rate of whichever model you pick, and the Hyperlocalise Growth plan includes unlimited seats.",
     "description": "Transifex alternative page: how Hyperlocalise pricing works"
+  },
+  "AKhKSgCizl": {
+    "defaultMessage": "Count",
+    "description": "First word of the sentence saying what a progress-counting step works on"
   },
   "AKtzAy5jSx": {
     "defaultMessage": "Route",
@@ -11914,6 +12210,10 @@
   "AekiFgAUvh": {
     "defaultMessage": "Hyperlocalise is an agentic localisation platform and translation management system (TMS) for international growth. We translate your websites and apps with your translation memory and glossaries, transcreate ads, images and video for local cultures with Iris, and check content against each market's rules with Guidelines.",
     "description": "Homepage FAQ answer 1"
+  },
+  "AfECUvEm1S": {
+    "defaultMessage": "This group no longer exists. Choose another.",
+    "description": "Shown when the step's language group was deleted"
   },
   "AfQNtHreD6": {
     "defaultMessage": "How you will use it",
@@ -12483,6 +12783,14 @@
     "defaultMessage": "Events",
     "description": "Label for GitHub events on trigger node"
   },
+  "BFpnCLNbSC": {
+    "defaultMessage": "Later steps read this answer as answers.{id}.",
+    "description": "Help under a Decide question's answer name"
+  },
+  "BGHVRHDf59": {
+    "defaultMessage": "Delete group",
+    "description": "Button that confirms deleting a language group"
+  },
   "BGPNfgj46o": {
     "defaultMessage": "Translators ask what a string means, and the AI reads your GitHub, GitLab or Bitbucket repository to explain where and how it's used.",
     "description": "Compare page description of the code-aware AI strength on TMS pages"
@@ -12714,6 +13022,10 @@
   "BXS2nvRpU+": {
     "defaultMessage": "Clear selection",
     "description": "Keyword research screen: clearSelection"
+  },
+  "BYdxdkYV0g": {
+    "defaultMessage": "Answer Yes/No, Choice or Score questions about text, images or video, and branch on the answer.",
+    "description": "Catalog description for the Decide node"
   },
   "BZrGSz+oOV": {
     "defaultMessage": "Workspace default model",
@@ -12971,6 +13283,10 @@
     "defaultMessage": "No other projects use this source locale.",
     "description": "Empty assign-project menu when no matching projects remain"
   },
+  "BqIFnLBGoF": {
+    "defaultMessage": "Add a language code",
+    "description": "Label of the box where a language code is typed"
+  },
   "BqOC/IyewM": {
     "defaultMessage": "Two headline variants created",
     "description": "Hyperlab workflow step label"
@@ -12986,6 +13302,10 @@
   "Br6xvTqZXv": {
     "defaultMessage": "{trigger} → {tools}",
     "description": "One-line summary of an agent automation in the list: what starts it, then the tools it uses"
+  },
+  "BrJgtngocL": {
+    "defaultMessage": "Files",
+    "description": "Title of the list of choices for which files a workflow step works on, and label of that part on the step's card"
   },
   "BrXfVaiNs0": {
     "defaultMessage": "Workspace subscription plan",
@@ -13222,6 +13542,10 @@
   "C3tn66TqXh": {
     "defaultMessage": "Paste a JSON object of header names to values",
     "description": "Placeholder for MCP custom headers JSON field"
+  },
+  "C3vRXkQ4sO": {
+    "defaultMessage": "fr, de, ja",
+    "description": "Example language codes in a language group's languages box"
   },
   "C3zzzmQ5mX": {
     "defaultMessage": "Long text",
@@ -13755,6 +14079,10 @@
     "defaultMessage": "This section could not be shown",
     "description": "Title when one localisation audit report section fails to render"
   },
+  "CfRIFCC8tw": {
+    "defaultMessage": "Add pattern",
+    "description": "Button that adds a path pattern"
+  },
   "Cfwqtf2yZL": {
     "defaultMessage": "Informational",
     "description": "Informational keyword intent"
@@ -13762,6 +14090,10 @@
   "Cg5t+6gTPd": {
     "defaultMessage": "shared a project",
     "description": "Activity log action for project shared"
+  },
+  "CgCOHiCpC1": {
+    "defaultMessage": "The same files as an earlier step",
+    "description": "Choice of files for a workflow step"
   },
   "CgZg6J6M/Y": {
     "defaultMessage": "Change the day, time or note, or delete the entry.",
@@ -14055,6 +14387,10 @@
     "defaultMessage": "Recent scans",
     "description": "Project QA run history heading"
   },
+  "CyAnZjuuAx": {
+    "defaultMessage": "Daily scan",
+    "description": "Name of a QA scan that ran on the project's schedule"
+  },
   "CyLUFnbRQ7": {
     "defaultMessage": "Assignees",
     "description": "Row label for assigned users on a provider job"
@@ -14271,6 +14607,10 @@
     "defaultMessage": "Target keeps the required placeholders and ICU structure.",
     "description": "CAT format check pass message when placeholders and ICU match the source"
   },
+  "DC4C5UQhuw": {
+    "defaultMessage": "{title} ({detail})",
+    "description": "An earlier step named with a detail that tells it apart, such as Assign task (Post-edit)"
+  },
   "DCJppnaACE": {
     "defaultMessage": "Provider idempotency header (optional)",
     "description": "HTTP provider supported idempotency header name"
@@ -14322,10 +14662,6 @@
   "DFttZyW/g2": {
     "defaultMessage": "{actor} replied on string {key}",
     "description": "Inbox notification preview for a reply in a string comment thread the reader is in"
-  },
-  "DGOZoSSMRz": {
-    "defaultMessage": "Only enabled repository",
-    "description": "Repository option on the find string context step that uses the workspace's one enabled GitHub repository"
   },
   "DGiD4orSjR": {
     "defaultMessage": "Connect to",
@@ -14403,6 +14739,10 @@
     "defaultMessage": "Choose a row to narrow the tab to it.",
     "description": "Subtitle of the AI usage table"
   },
+  "DK6hsvFzB3": {
+    "defaultMessage": "Move {repository} down",
+    "description": "Accessible label of the button that moves a repository later in the search order"
+  },
   "DKDir1VZcA": {
     "defaultMessage": "Bring requests, vendors, reviewers, AI models, and your TMS into one workflow. See what is in flight, what is blocked, and who owns it, without replacing the tools your team relies on.",
     "description": "localisation-operations use case page: hero › body"
@@ -14458,6 +14798,10 @@
   "DNGDl5v9Mv": {
     "defaultMessage": "Showing findings for {title}",
     "description": "Shown when the deep audit findings list is filtered to one check"
+  },
+  "DNYFp3QkTY": {
+    "defaultMessage": "{count, plural, =0 {No files picked} one {# file picked} other {# files picked}}",
+    "description": "Count of hand-picked files under the list"
   },
   "DNiUebuhkV": {
     "defaultMessage": "Hide API key",
@@ -14723,6 +15067,10 @@
     "defaultMessage": "Connect GitLab in Integrations to sync from GitLab.",
     "description": "Shown in the project Sync panel when GitLab is chosen and the workspace has no GitLab connection"
   },
+  "Dj/uCwk9R4": {
+    "defaultMessage": "Choose the earlier step to see how much this covers.",
+    "description": "Shown in place of the count when the earlier step whose files are used is missing"
+  },
   "DjOiF+FSvx": {
     "defaultMessage": "Look up strings that already have context",
     "description": "Checkbox on the find string context step that looks every string up again instead of only new or changed ones"
@@ -14730,6 +15078,10 @@
   "DjXHKF/eLm": {
     "defaultMessage": "No endpoints yet",
     "description": "Title shown when the workspace has no webhook endpoints"
+  },
+  "Djc0OdsdFd": {
+    "defaultMessage": "Choose a project first, in this step's settings or in the projectId box below.",
+    "description": "Shown in place of the list of recent syncs and uploads while no project is chosen; projectId is the name of a box on the same tab"
   },
   "Djomzt48ax": {
     "defaultMessage": "Choose a person",
@@ -14746,6 +15098,10 @@
   "DkO/CnntHD": {
     "defaultMessage": "API key",
     "description": "Label for the Customer.io App API key field"
+  },
+  "DklD5SW2SF": {
+    "defaultMessage": "One task for every file in every language.",
+    "description": "Explains one task per file and language"
   },
   "DkpXUR9fM4": {
     "defaultMessage": "Files failed to load.",
@@ -14802,6 +15158,10 @@
   "Doht/xtgVL": {
     "defaultMessage": "{count, plural, one {# glossary match} other {# glossary matches}}",
     "description": "Count of glossary matches used in an agent run"
+  },
+  "Dos0TfZsKL": {
+    "defaultMessage": "Unread",
+    "description": "Screen reader label for the unread dot on an inbox row"
   },
   "Dp1kVgZalR": {
     "defaultMessage": "No project has one of this project's languages as its source language.",
@@ -14966,10 +15326,6 @@
   "Dzv9fpgY9X": {
     "defaultMessage": "Translated {translated}% · Approved {approved}% · {total, plural, one {# string} other {# strings}}",
     "description": "Tooltip for the translated and approved percentages shown next to a file in the files tree"
-  },
-  "E+8Fn+px7Y": {
-    "defaultMessage": "Sanity is requesting access to upload documents, start translation jobs, and write locales through this Hyperlocalise workspace.",
-    "description": "Description for the Sanity OAuth consent page"
   },
   "E+E8CAWOEz": {
     "defaultMessage": "Nested retry regions are not supported.",
@@ -15231,6 +15587,10 @@
     "defaultMessage": "Remove returned output {index}",
     "description": "Remove Return output button"
   },
+  "EI3TRsGSGW": {
+    "defaultMessage": "Something in this line cannot be used. Check the earlier step and the patterns.",
+    "description": "Error under the What sentence when the workflow check rejects it"
+  },
   "EIF7eE+7GJ": {
     "defaultMessage": "Run a pinned version of a reusable workflow.",
     "description": "Visual workflow Call Workflow node picker hint"
@@ -15374,6 +15734,10 @@
   "EOpyg02xLN": {
     "defaultMessage": "Loading issue",
     "description": "Aria label while issue detail loads in the inbox panel"
+  },
+  "EPAz92zH9i": {
+    "defaultMessage": "Search repositories",
+    "description": "Placeholder of the search box in the repository picker"
   },
   "EPsHeWEBk/": {
     "defaultMessage": "Phrase Strings connected",
@@ -15586,6 +15950,10 @@
   "Eakafmv8Gv": {
     "defaultMessage": "Connect Crowdin, Lokalise, Phrase, or Smartling.",
     "description": "Dashboard integration description when no TMS provider is connected"
+  },
+  "EamZ9kXP5L": {
+    "defaultMessage": "Main",
+    "description": "Tag on the first selected repository, which the agent opens as its main checkout"
   },
   "EaqWpTaaGg": {
     "defaultMessage": "This score uses an earlier scoring method. Run the audit again to compare it with current reports.",
@@ -15883,6 +16251,10 @@
     "defaultMessage": "Export subtitles",
     "description": "Export action in the video format mock"
   },
+  "EuBEfajh9X": {
+    "defaultMessage": "Every file in the project",
+    "description": "Choice of files for a workflow step"
+  },
   "EuDRqs/vI3": {
     "defaultMessage": "Does not equal",
     "description": "Not equal operator"
@@ -15898,6 +16270,10 @@
   "EvWiYXo1fn": {
     "defaultMessage": "Agents check drafts against your market notes and legal documents before they're approved, and Iris handles the images, video and voice.",
     "description": "Compare page step description for using Hyperlocalise on top of a TMS"
+  },
+  "EvmkKUBQ9x": {
+    "defaultMessage": "{count, plural, one {# picked file is no longer in the project.} other {# picked files are no longer in the project.}}",
+    "description": "Note that some picked files no longer exist"
   },
   "EvosppVkdU": {
     "defaultMessage": "Studio plugin, dataset imports, and locale draft writeback.",
@@ -15950,6 +16326,10 @@
   "Ezb+ybHywo": {
     "defaultMessage": "Strong, built for software teams",
     "description": "Lokalise alternative page: comparison row 1, Lokalise cell"
+  },
+  "F+/nb4SxRd": {
+    "defaultMessage": "Choose a channel",
+    "description": "Placeholder of the Slack channel picker of a workflow step while none is chosen"
   },
   "F+43ZMkvwH": {
     "defaultMessage": "master",
@@ -16335,6 +16715,10 @@
     "defaultMessage": "Something else",
     "description": "Option to type a custom audience attribute"
   },
+  "FJcx9FT7l6": {
+    "defaultMessage": "Workflow scan",
+    "description": "Name of a QA scan started by a workflow"
+  },
   "FJh620HSgn": {
     "defaultMessage": "Draft preview",
     "description": "Guideline mock UI draft preview section label"
@@ -16506,6 +16890,10 @@
   "FVe674aA/n": {
     "defaultMessage": "Heidi Health",
     "description": "Alt text for the Heidi Health logo on the startups page"
+  },
+  "FVpwTK3q+z": {
+    "defaultMessage": "Channel",
+    "description": "Label of the Slack channel picker of a Send Slack message workflow step"
   },
   "FWMLraU4B2": {
     "defaultMessage": "Can I use my preferred AI models?",
@@ -16971,6 +17359,14 @@
     "defaultMessage": "Won’t fix",
     "description": "Issue Sheet status option when an issue will not be fixed"
   },
+  "G0MT32zaC8": {
+    "defaultMessage": "all languages except a group",
+    "description": "Languages part of the What sentence when the left-out group is not chosen yet or was deleted"
+  },
+  "G0aHUcanC4": {
+    "defaultMessage": "Reply in the thread of this run's first message",
+    "description": "Checkbox of a Slack step: the message is posted as a reply under the first Slack message the same run sent to the channel"
+  },
   "G1T9+1x7MC": {
     "defaultMessage": "{actor} related this to {relatedIssue}",
     "description": "Activity line when a related-issue relationship is added"
@@ -17159,6 +17555,10 @@
     "defaultMessage": "Run History",
     "description": "Tab label for automation run history"
   },
+  "GF4fi0yywp": {
+    "defaultMessage": "Once for each sync or upload",
+    "description": "Source upload trigger option: files that arrive together in one sync or upload start one run"
+  },
   "GFW3iHWNfM": {
     "defaultMessage": "Preview could not be loaded.",
     "description": "Empty state when the Lottie animation preview fails to load"
@@ -17186,6 +17586,10 @@
   "GIDnN6ezS4": {
     "defaultMessage": "Additional image instructions",
     "description": "Image viewer: additionalInstructions"
+  },
+  "GILUuurR/X": {
+    "defaultMessage": "QA Issue Ignored",
+    "description": "Activity log event type label for ignoring a QA issue on a string"
   },
   "GIxSgtFW2B": {
     "defaultMessage": "Found the web app project",
@@ -17267,9 +17671,17 @@
     "defaultMessage": "GitLab reports this connection's role on this repository as below Developer, so syncs pull but may not be able to send merge requests. Give its token's user or group the Developer role to send.",
     "description": "Shown under the repository picker when the GitLab connection's role on the chosen project is below Developer"
   },
+  "GOvzS5+7fZ": {
+    "defaultMessage": "With all of these tags",
+    "description": "Label of the box of tags a string must carry"
+  },
   "GPVQvHzJlc": {
     "defaultMessage": "Slack",
     "description": "Card subtitle of a Notify Slack step"
+  },
+  "GPeqfxfqIH": {
+    "defaultMessage": "Removed a marked QA error",
+    "description": "Activity action"
   },
   "GQ3FfBxpE4": {
     "defaultMessage": "Which Bitbucket does this work with?",
@@ -17494,6 +17906,14 @@
   "GfTIKGl45Q": {
     "defaultMessage": "You choose the channel or thread that owns the launch. Hyperlocalise can post review requests, status updates, and blockers there instead of a separate inbox.",
     "description": "Slack integration FAQ answer about channels"
+  },
+  "GfTgHXIayD": {
+    "defaultMessage": "For each task, the first rule that covers its languages gives it to one of its people.",
+    "description": "Hint above the rule table of an Assign task step"
+  },
+  "Gfs5V3M5Qe": {
+    "defaultMessage": "Reopened a QA issue",
+    "description": "Activity action"
   },
   "GftyFc6QcS": {
     "defaultMessage": "{count, plural, one {This permanently deletes # selected entry.} other {This permanently deletes # selected entries.}}",
@@ -17910,6 +18330,10 @@
   "H0k47esZhc": {
     "defaultMessage": "Message syntax could not be parsed.",
     "description": "Fallback error when ICU message syntax parsing fails"
+  },
+  "H0nnE1kfer": {
+    "defaultMessage": "Cancel",
+    "description": "Button that leaves a language group unchanged"
   },
   "H0uToXEgCk": {
     "defaultMessage": "What you gain",
@@ -18479,6 +18903,10 @@
     "defaultMessage": "Sync now",
     "description": "Button that starts a project sync at once"
   },
+  "Hh7TqgTQPo": {
+    "defaultMessage": "Once for each sync or upload",
+    "description": "Subtitle of a source upload trigger card that starts one run for all the files of a sync or upload"
+  },
   "HhB3zV2KR/": {
     "defaultMessage": "Web chat",
     "description": "AI channel: the public web chat"
@@ -18502,6 +18930,10 @@
   "HibnIUGWYj": {
     "defaultMessage": "Choose a project to see which of its files match.",
     "description": "Shown under the Source upload filter while the trigger watches every project"
+  },
+  "HiwlF1TTQ0": {
+    "defaultMessage": "Inputs",
+    "description": "Label of the Decide step's list of inputs the model reads"
   },
   "HjDd1APjzG": {
     "defaultMessage": "Browse all docs",
@@ -18534,6 +18966,10 @@
   "HljRytS7qm": {
     "defaultMessage": "You do not have permission to view billing for this workspace.",
     "description": "Error when the user cannot read billing"
+  },
+  "HlpJ6kuiEh": {
+    "defaultMessage": "Use {source}, {files}, {when}",
+    "description": "Accessible name of a row in the list of recent syncs and uploads; source is where the files came from, files is how many, when is the date and time"
   },
   "Hlv8AAHxdT": {
     "defaultMessage": "the name",
@@ -18755,6 +19191,10 @@
     "defaultMessage": "Compare demand",
     "description": "market-entry use case page: scenario › events › #2 › title"
   },
+  "HyuLtWWO89": {
+    "defaultMessage": "Languages: {value}",
+    "description": "Accessible name of the button in the What sentence that opens the languages choices; value is the current choice"
+  },
   "HyuWK4KQyx": {
     "defaultMessage": "Claude Code",
     "description": "localisation-for-ai-coding-agents use case page: guide › steps › #4 › visual › title"
@@ -18762,6 +19202,10 @@
   "HzMhwpgFt2": {
     "defaultMessage": "changed linked domain markets",
     "description": "Action for a linked domain market change activity"
+  },
+  "HzcZnMR0ZB": {
+    "defaultMessage": "Find a list",
+    "description": "Search box of the menu that lists the lists earlier workflow steps give"
   },
   "HzfHGExF2v": {
     "defaultMessage": "{actor} · {date}",
@@ -18979,6 +19423,10 @@
     "defaultMessage": "Rename",
     "description": "Button to rename an issue column"
   },
+  "IH9e8INw8I": {
+    "defaultMessage": "Due",
+    "description": "Label for the due date row in the inbox task notification panel"
+  },
   "IHBwfKh9mW": {
     "defaultMessage": "Lokalise Alternative: Launch Markets, Not Just Keys | Hyperlocalise",
     "description": "Lokalise alternative page: meta title"
@@ -19087,6 +19535,10 @@
     "defaultMessage": "Retry",
     "description": "Button to retry loading one glossary source"
   },
+  "IPjG9EWFvQ": {
+    "defaultMessage": "No repositories linked yet",
+    "description": "Title of the empty state of the code repositories section"
+  },
   "IQixzKZ9+D": {
     "defaultMessage": "Could not send the invitation.",
     "description": "Error inviting someone to the vendor team"
@@ -19094,6 +19546,10 @@
   "IR5pE8HjYQ": {
     "defaultMessage": "App",
     "description": "AI channel: the Hyperlocalise app"
+  },
+  "IRMd8QiDhD": {
+    "defaultMessage": "reclassified a QA issue on a string",
+    "description": "Action for an activity of changing a QA issue's category or severity"
   },
   "IRQWT9S62n": {
     "defaultMessage": "The workspace's saved GitLab token can't be read. Save the connection again in Integrations.",
@@ -19187,6 +19643,10 @@
     "defaultMessage": "Search tasks",
     "description": "Placeholder of the task search box"
   },
+  "IZp2vXWu6P": {
+    "defaultMessage": "Picked automatically",
+    "description": "Assignee row on an Assign task card when a person is picked from a group"
+  },
   "IZpDsIW2Wt": {
     "defaultMessage": "Rate (USD)",
     "description": "Column heading: the rate"
@@ -19222,6 +19682,10 @@
   "IbH+KBJEVh": {
     "defaultMessage": "e.g. Preserve heading styles and leave company names untranslated.",
     "description": "Placeholder for AI prompt when generating a translated Word file in CAT file view"
+  },
+  "IbqAT3Lhf6": {
+    "defaultMessage": "Nothing matches this filter in the loaded history.",
+    "description": "Shown when the QA history filter hides every loaded event"
   },
   "Ic0GDPpTRm": {
     "defaultMessage": "Translation context must be 20,000 characters or fewer.",
@@ -19350,6 +19814,10 @@
   "IlhKG5f3r5": {
     "defaultMessage": "Audit details",
     "description": "Accessible label for the expanded activity audit panel"
+  },
+  "Iljoh0nVcY": {
+    "defaultMessage": "Approve images before publish",
+    "description": "Title of the workflow template that checks each new image before it ships"
   },
   "Ilx4ITrXQ9": {
     "defaultMessage": "Proposal review saved",
@@ -19547,6 +20015,10 @@
     "defaultMessage": "Hide API key",
     "description": "Aria label for hiding the Loops API key field"
   },
+  "IwPiFLkyJ3": {
+    "defaultMessage": "No language groups yet.",
+    "description": "Shown when the workspace has no language group"
+  },
   "IwWn3c1LU2": {
     "defaultMessage": "Queued",
     "description": "Progress step label when a localisation audit is queued"
@@ -19614,6 +20086,10 @@
   "IzkwmsbNvz": {
     "defaultMessage": "Could not extract this frame. Pause the original video and try again, or add text manually.",
     "description": "Video refinement workspace: extractError"
+  },
+  "IztpA9+7qn": {
+    "defaultMessage": "Questions",
+    "description": "Label of the Decide step's list of questions"
   },
   "J+mL/U+ckh": {
     "defaultMessage": "Rework headlines and calls to action for each market instead of going word for word.",
@@ -19695,6 +20171,10 @@
     "defaultMessage": "Type",
     "description": "Label for the issue list type filter"
   },
+  "J4a+RB/Cle": {
+    "defaultMessage": "For each of",
+    "description": "First part of the pill that opens a list block in a message, when the step that gives the list is not known"
+  },
   "J5QEeAEILc": {
     "defaultMessage": "Workflows",
     "description": "Section heading for automation workflow toggles"
@@ -19758,6 +20238,10 @@
   "J9Nh4r/Fsj": {
     "defaultMessage": "Load more",
     "description": "Button to load older issue notifications in the inbox list"
+  },
+  "J9ZEndoCqq": {
+    "defaultMessage": "files I pick",
+    "description": "Files part of the What sentence when no file is picked yet"
   },
   "J9zjZFCoFh": {
     "defaultMessage": "How it works",
@@ -20075,6 +20559,10 @@
     "defaultMessage": "Public scores, side by side. Check yours to see where you stand.",
     "description": "Supporting copy for the public localisation audit leaderboard"
   },
+  "JT8GuMsHzG": {
+    "defaultMessage": "Reason: {reason}",
+    "description": "Why a reviewer ignored a QA issue"
+  },
   "JT98XXBcys": {
     "defaultMessage": "Guideline",
     "description": "Label for a guideline violation in the editor QA list"
@@ -20090,6 +20578,10 @@
   "JUWqOD5PWj": {
     "defaultMessage": "Enable this repository to configure translation automation.",
     "description": "Hint shown when repository automation cannot be configured because repo is disabled"
+  },
+  "JUd9Wc4aKV": {
+    "defaultMessage": "+{count} more",
+    "description": "Count of further projects that link a GitHub repository, after the first three"
   },
   "JUfajjODRg": {
     "defaultMessage": "Selected",
@@ -20419,6 +20911,10 @@
     "defaultMessage": "Then run {command} to authenticate.",
     "description": "Next step after adding the Hyperlocalise MCP server in Claude"
   },
+  "JvdNRo2uB6": {
+    "defaultMessage": "strings not approved yet",
+    "description": "Strings part of the What sentence: strings whose translation is not approved in a chosen language"
+  },
   "JvhN7hS1FF": {
     "defaultMessage": "{count, plural, one {# concept match} other {# concept matches}}",
     "description": "Screen reader text for the glossary concept match count badge on the footer button"
@@ -20455,9 +20951,17 @@
     "defaultMessage": "Ready",
     "description": "Status badge for a guideline document that is ready to use"
   },
+  "JxOTRn1rJN": {
+    "defaultMessage": "No other connected repositories",
+    "description": "Repository picker message when every connected repository is already linked"
+  },
   "JxY8wqGfw1": {
     "defaultMessage": "API key",
     "description": "HTTP node api key auth option"
+  },
+  "JxceCPG1vx": {
+    "defaultMessage": "{source} could not check this string",
+    "description": "A QA scan ran out of time or failed on this string"
   },
   "JyAN3jZyUj": {
     "defaultMessage": "Task pricing by step",
@@ -20614,6 +21118,10 @@
   "K4rbhysR0U": {
     "defaultMessage": "Additional prompt",
     "description": "Label for the shared Auto-review additional prompt"
+  },
+  "K4uHyf08n7": {
+    "defaultMessage": "File patterns for {repository}",
+    "description": "Accessible label of the path pattern field of a linked repository"
   },
   "K4wccALyDT": {
     "defaultMessage": "Spring campaign",
@@ -20798,6 +21306,10 @@
   "KJHAVDuUjG": {
     "defaultMessage": "Priority: {value}",
     "description": "Active issue filter chip showing the selected priority"
+  },
+  "KJXCeiUIPk": {
+    "defaultMessage": "the same files as {step}",
+    "description": "Files part of the What sentence: the files an earlier step worked on; step is that step's name"
   },
   "KK2cDYuWaG": {
     "defaultMessage": "Week 1",
@@ -21155,6 +21667,10 @@
     "defaultMessage": "Search segments by key, source text, or translation",
     "description": "Accessible label for CAT queue search input"
   },
+  "KkXzaHBvFD": {
+    "defaultMessage": "A value from an earlier step",
+    "description": "Choice of files or languages for a workflow step: read them from a value another step gives"
+  },
   "KkhTTpy6pl": {
     "defaultMessage": "No files yet. PDF, Word, markdown, CSV, JSON, and text are supported.",
     "description": "Empty state for automation knowledge files"
@@ -21215,6 +21731,10 @@
     "defaultMessage": "Tool",
     "description": "Fallback tool name when the tool type cannot be derived"
   },
+  "KqN6JNicdp": {
+    "defaultMessage": "Work on several files or languages",
+    "description": "Button that replaces a step's single file and language boxes with the What line"
+  },
   "KqiLqEGTTZ": {
     "defaultMessage": "Verify your email address to see invitations to other workspaces, then reload this page.",
     "description": "Shown on the workspace picker to someone whose email address is not verified, since invitations are hidden"
@@ -21235,6 +21755,10 @@
     "defaultMessage": "Connect to browse Lokalise projects, tasks, glossaries, and translation memories with user OAuth.",
     "description": "Lokalise TMS integration description on the integrations page"
   },
+  "KsaY/BD7Su": {
+    "defaultMessage": "No needs at least",
+    "description": "Label of the least probability for the No output"
+  },
   "KssKLf+Kx8": {
     "defaultMessage": "Target by country, language, or both, with rules your team can read.",
     "description": "market-experimentation use case page: capabilities › items › #3 › body"
@@ -21246,6 +21770,10 @@
   "KvSUf5nrEM": {
     "defaultMessage": "Open design {name}",
     "description": "Accessible label of the link to the string's design; {name} is the Figma file name or the site's address"
+  },
+  "KvlKO8Lr8f": {
+    "defaultMessage": "all strings",
+    "description": "Strings part of the What sentence: every string of the files"
   },
   "KvvNmXAgiN": {
     "defaultMessage": "Reads your legal docs and checks drafts",
@@ -21270,10 +21798,6 @@
   "Kx/HoZ+1yJ": {
     "defaultMessage": "Enter a job title.",
     "description": "Validation error when creating a job without a title"
-  },
-  "Kx1E4UHhnr": {
-    "defaultMessage": "Workspace connection",
-    "description": "Label for the Sanity connection picker on the OAuth consent page"
   },
   "KxBxzMbBct": {
     "defaultMessage": "You target the content types that need localisation. The rest of the space stays untouched.",
@@ -21623,6 +22147,10 @@
     "defaultMessage": "Files",
     "description": "Group label for selectable project files"
   },
+  "LH5msJ4Q/t": {
+    "defaultMessage": "{verb} {files} in {languages}, {strings}",
+    "description": "Sentence saying what a workflow step works on; verb is Post-edit, Proofread or Count, the other parts are buttons such as 'the files that started this run', 'all project languages', 'all strings'"
+  },
   "LHGEza5UBX": {
     "defaultMessage": "Stop editing source text here?",
     "description": "Disable source text editing confirmation title"
@@ -21658,6 +22186,10 @@
   "LJ6zecrDM9": {
     "defaultMessage": "Load more files",
     "description": "Button to load the next page of source files in the automation picker"
+  },
+  "LJBz734c1i": {
+    "defaultMessage": "Repository",
+    "description": "Placeholder for the CAT repository select when empty"
   },
   "LJMSAlSEpI": {
     "defaultMessage": "Use a test flag when you want to try versions. Use an always-on setting for a value the site should always read.",
@@ -21806,6 +22338,10 @@
   "LSOvRPa3l7": {
     "defaultMessage": "Extracting segments…",
     "description": "Empty CAT queue while source-file ingest is still extracting keys"
+  },
+  "LSQbs4v00E": {
+    "defaultMessage": "Add the repositories that use this project's strings so translators get context on where each string appears.",
+    "description": "Empty state text when the project links no repositories and the workspace has none enabled"
   },
   "LSlfg5k13a": {
     "defaultMessage": "Checks ICU arguments, plurals, and selects only. Double braces and nesting such as $t(key) are treated as plain text.",
@@ -22075,6 +22611,10 @@
     "defaultMessage": "Add condition:",
     "description": "Label before buttons that add a condition to a Pick assignee rule"
   },
+  "LkRbVZfzF+": {
+    "defaultMessage": "Marked a QA error",
+    "description": "Activity action"
+  },
   "Lkk5mrUKMb": {
     "defaultMessage": "Check progress",
     "description": "Catalog title for the translation progress node"
@@ -22090,6 +22630,10 @@
   "Llo60/JvXZ": {
     "defaultMessage": "Your live site",
     "description": "Eyebrow for the Domains live page section"
+  },
+  "Lm00vE6Vxy": {
+    "defaultMessage": "Could not save the group. Try again.",
+    "description": "Error when a language group cannot be saved or deleted"
   },
   "Lm4tSgDdPG": {
     "defaultMessage": "No integrations match your search.",
@@ -22163,6 +22707,14 @@
     "defaultMessage": "Connect a provider",
     "description": "Secondary empty-state action to connect a TMS provider"
   },
+  "LqGWx+Lma4": {
+    "defaultMessage": "strings not translated yet",
+    "description": "Strings part of the What sentence: strings with no translation in a chosen language"
+  },
+  "LqZQR90AqD": {
+    "defaultMessage": "uncertain",
+    "description": "Label on the Uncertain output handle of a Decide node, taken when the answer is below the confidence threshold"
+  },
   "LqefsWsyri": {
     "defaultMessage": "Open team",
     "description": "Menu item to open a team detail page"
@@ -22206,6 +22758,10 @@
   "LuFN9l3rCk": {
     "defaultMessage": "TMS included",
     "description": "Chip on the Hyperlocalise pricing card"
+  },
+  "LuYfLgBICh": {
+    "defaultMessage": "Reviews",
+    "description": "QA history filter option that shows ignored issues and saves past warnings"
   },
   "LuycP96soI": {
     "defaultMessage": "Could not start domain setup.",
@@ -22382,6 +22938,10 @@
   "M40zw/nsoU": {
     "defaultMessage": "This report could not be loaded.",
     "description": "Error shown when a section of the Reports page fails to load"
+  },
+  "M4DDEywS2J": {
+    "defaultMessage": "What the sync or upload brought in.",
+    "description": "Hint under the choice of the files that started the run"
   },
   "M4Yv0ZhXGX": {
     "defaultMessage": "Marketing site / Hero / CTA",
@@ -22867,6 +23427,10 @@
     "defaultMessage": "{enabledCount} of {totalCount} repositories enabled.",
     "description": "Summary of enabled vs total GitHub repositories"
   },
+  "Ma/HEJiCR5": {
+    "defaultMessage": "Try again",
+    "description": "Button that reloads the QA history after an error"
+  },
   "Ma7ERYjIOT": {
     "defaultMessage": "Disconnect",
     "description": "Button that disconnects Bitbucket from the workspace"
@@ -23027,6 +23591,10 @@
     "defaultMessage": "Spring campaign · hero banner",
     "description": "marketing-localisation use case page: hero › visual › primary › title"
   },
+  "Mn5FxhdXFD": {
+    "defaultMessage": "Post-edit",
+    "description": "First word of the sentence saying what a post-editing task step works on"
+  },
   "MnKPIBoR66": {
     "defaultMessage": "Only admins, localization managers, and managers of the owning team can change who has access.",
     "description": "Shown when the viewer cannot manage project access"
@@ -23050,6 +23618,10 @@
   "MoLG2DoOuG": {
     "defaultMessage": "Project templates",
     "description": "Settings nav item for saved project templates"
+  },
+  "MoSUCDzFp1": {
+    "defaultMessage": "This pattern cannot be used.",
+    "description": "Error under a path pattern that is too long or malformed"
   },
   "Mod2wvXZ5N": {
     "defaultMessage": "Contentful entry translation",
@@ -23194,6 +23766,10 @@
   "MwxM6cb/1r": {
     "defaultMessage": "Priority",
     "description": "Label for issue priority field"
+  },
+  "MxN67K2wEy": {
+    "defaultMessage": "Start task",
+    "description": "Primary button in the inbox panel that opens a task assigned to the reader"
   },
   "MxRBhpGKS4": {
     "defaultMessage": "{count, plural, one {and # invalid row.} other {and # invalid rows.}}",
@@ -23354,6 +23930,10 @@
   "N7RNJ3cA5Q": {
     "defaultMessage": "Memory and glossaries moved for you",
     "description": "Bullet on the migration offer banner"
+  },
+  "N7TZf54mfg": {
+    "defaultMessage": "By rules",
+    "description": "Assignee row on an Assign task card when rules choose who"
   },
   "N7Y/6FnTVv": {
     "defaultMessage": "Remove List issues tool",
@@ -23671,6 +24251,10 @@
     "defaultMessage": "Enable check run",
     "description": "Label for enabling GitHub status checks"
   },
+  "NPhtlCA+dz": {
+    "defaultMessage": "Files: {value}",
+    "description": "Accessible name of the button in the What sentence that opens the files choices; value is the current choice"
+  },
   "NPxj2A77E6": {
     "defaultMessage": "No guidelines for this project",
     "description": "Title when a project view has no applicable guideline documents"
@@ -23959,6 +24543,10 @@
     "defaultMessage": "Failed to update tags",
     "description": "Fallback error when adding or removing tags on native strings fails"
   },
+  "NhI46ZfDT+": {
+    "defaultMessage": "One task per file covers every chosen language.",
+    "description": "Explains one task per file"
+  },
   "NhoTfXzaHI": {
     "defaultMessage": "Project",
     "description": "Fallback project name when the project title is missing"
@@ -24179,10 +24767,6 @@
     "defaultMessage": "updated a job",
     "description": "Action for job detail changes"
   },
-  "NwpD5HVupn": {
-    "defaultMessage": "Only enabled repository works when the workspace has one GitHub repository turned on.",
-    "description": "Help text under the repository setting of the find string context step"
-  },
   "Nx+ZrjUtj2": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the remove member dialog"
@@ -24202,6 +24786,10 @@
   "NxZ1+uFfVi": {
     "defaultMessage": "Rankings and AI mentions climb. The same playbook is queued for Japan.",
     "description": "market-entry use case page: scenario › events › #4 › body"
+  },
+  "NxiJon5OaM": {
+    "defaultMessage": "Redirecting…",
+    "description": "Button label while the Sanity sign-in page loads"
   },
   "NyPxv6K9eG": {
     "defaultMessage": "This Canva authorization request is missing or expired. Start again from Canva.",
@@ -24338,10 +24926,6 @@
   "O7B5and18u": {
     "defaultMessage": "Reload layers",
     "description": "Image viewer: reload"
-  },
-  "O8GZ8KEQlv": {
-    "defaultMessage": "Connect Sanity to Hyperlocalise",
-    "description": "Title for the Sanity OAuth consent page"
   },
   "O8QpBLhNQX": {
     "defaultMessage": "Keep {competitor} as the system of record",
@@ -24562,6 +25146,10 @@
   "OPbww1wvuh": {
     "defaultMessage": "Team settings",
     "description": "Segment context label for team settings strings in the CAT mock"
+  },
+  "OPieuYmBdZ": {
+    "defaultMessage": "Finish choosing to see how much this covers.",
+    "description": "Shown in place of the count while a part has nothing chosen"
   },
   "OPipBev5tl": {
     "defaultMessage": "Bring requests, vendors, reviewers, AI models, and your TMS into one workflow. See what is in flight, what is blocked, and who owns it across every locale.",
@@ -24827,6 +25415,10 @@
     "defaultMessage": "Audiences",
     "description": "Home card title for audiences"
   },
+  "OfK6rLST33": {
+    "defaultMessage": "No earlier step has a What line yet.",
+    "description": "Shown when no earlier step can be picked for the same files as an earlier step"
+  },
   "OfMapgDkzn": {
     "defaultMessage": "See what each market searches for, where you rank, and how AI assistants answer about you, then feed those terms into your glossary.",
     "description": "Crowdin alternative page: gain card body"
@@ -24895,6 +25487,10 @@
     "defaultMessage": "Hyperlocalise updated the Contentful webhook configuration.",
     "description": "Toast description when an existing Contentful webhook is updated"
   },
+  "OigtBNK2jd": {
+    "defaultMessage": "{actor}, {date}",
+    "description": "Who wrote a translation version and when, in the QA history"
+  },
   "Oipi2K2qqU": {
     "defaultMessage": "Remove {locale}",
     "description": "Accessible label for removing a selected target locale chip"
@@ -24914,6 +25510,14 @@
   "Ol/CLajqiN": {
     "defaultMessage": "Succeeded",
     "description": "Status of a project sync run that finished without errors"
+  },
+  "Ol1X7bMnB+": {
+    "defaultMessage": "Language",
+    "description": "Label for the target languages row in the inbox task notification panel"
+  },
+  "OlHs67Z3xr": {
+    "defaultMessage": "{count, plural, one {# file I picked} other {# files I picked}}",
+    "description": "Files part of the What sentence: files picked by hand"
   },
   "OlLKnWDUCM": {
     "defaultMessage": "Best for most domains.",
@@ -25098,6 +25702,10 @@
   "Oy/qd39Day": {
     "defaultMessage": "Page · GTM · Updated this week",
     "description": "Notion page metadata on the guidelines board"
+  },
+  "OykRIAGaMo": {
+    "defaultMessage": "Counts as No",
+    "description": "Label of what counts as No for a Decide Yes/No question"
   },
   "OzcJw6zkPj": {
     "defaultMessage": "enabled an automation",
@@ -25499,6 +26107,10 @@
     "defaultMessage": "Replay",
     "description": "Replay button label"
   },
+  "PM183GBczc": {
+    "defaultMessage": "Upload on the Files page",
+    "description": "Where a past batch of files came from: someone uploaded them on the Files page"
+  },
   "PNU13RfDla": {
     "defaultMessage": "Phrase",
     "description": "Phrase TMS integration name on the integrations page"
@@ -25546,6 +26158,10 @@
   "PR5FHHiklX": {
     "defaultMessage": "No teams are listed yet. The default team will be created automatically when you send the invitation.",
     "description": "Help text when the workspace has no teams to select during invite"
+  },
+  "PRKm+wRPu8": {
+    "defaultMessage": "Looks at each new image and decides whether its text is legible, complete and in the right language. Only a confident Yes is reported as approved; anything else is flagged before it ships.",
+    "description": "What the approve-images-before-publish workflow template does"
   },
   "PRW9ZtkzIN": {
     "defaultMessage": "18 policy files · Compliance",
@@ -25611,6 +26227,10 @@
     "defaultMessage": "Founders",
     "description": "Heading above founder cards on the company page"
   },
+  "PVe3OACSn5": {
+    "defaultMessage": "Search files",
+    "description": "Placeholder and label of the search box over the project's files"
+  },
   "PVpHHcgxIZ": {
     "defaultMessage": "{actor} changed status of {issueTitle}",
     "description": "Inbox notification preview for an issue status change"
@@ -25626,6 +26246,10 @@
   "PWg4LJvEJP": {
     "defaultMessage": "No matching files",
     "description": "Empty state when file search matches nothing"
+  },
+  "PWrbMba98B": {
+    "defaultMessage": "Type a channel ID or use a value from an earlier step",
+    "description": "Button under the Slack channel picker that swaps it for a text box, for a channel that is not listed or one an earlier workflow step gives"
   },
   "PX+2a63Sck": {
     "defaultMessage": "One free look per site. {limit} a day across all sites.",
@@ -25678,6 +26302,14 @@
   "Pb5w1LHor2": {
     "defaultMessage": "A more careful pass",
     "description": "Summary for Claude Opus on the pricing page"
+  },
+  "PbFiblHJiS": {
+    "defaultMessage": "Earlier",
+    "description": "Inbox list section heading for items older than yesterday"
+  },
+  "PbURm+SrgT": {
+    "defaultMessage": "A task that covers several files can only be claimed by people who can work in the project.",
+    "description": "Note under who an Assign task step's tasks are for, when people claim them or one is picked"
   },
   "PbhrN7MqdW": {
     "defaultMessage": "DeepL's output is widely praised for reading naturally in many language pairs.",
@@ -25743,6 +26375,10 @@
     "defaultMessage": "Copy your memory and glossaries",
     "description": "Crowdin alternative page: migration step 2 title"
   },
+  "Pfyh/SkNqD": {
+    "defaultMessage": "Save",
+    "description": "Button that saves a language group's name and languages"
+  },
   "PgR82rYXHf": {
     "defaultMessage": "A few things\nyou might ask.",
     "description": "FAQ heading on the market-entry use case page"
@@ -25807,6 +26443,10 @@
     "defaultMessage": "Steady voice-over in many languages",
     "description": "Card summary for the ElevenLabs v3 voice model on the pricing page"
   },
+  "PmuIv5ZbA3": {
+    "defaultMessage": "Remove input {index}",
+    "description": "Accessible label of the button that removes a Decide input"
+  },
   "Pn+G9vzgVQ": {
     "defaultMessage": "Properties",
     "description": "Document editor: button that edits an MDX component's text properties"
@@ -25854,6 +26494,10 @@
   "PozUnU6K5l": {
     "defaultMessage": "Ingest with automation",
     "description": "Title of the dialog for choosing which automation to ingest"
+  },
+  "PpN2LiSilc": {
+    "defaultMessage": "When a rule has several people",
+    "description": "Label of how one of a rule's people is picked"
   },
   "PpSfg17tvU": {
     "defaultMessage": "#spring-launch",
@@ -25910,6 +26554,14 @@
   "PsCe6RXT6P": {
     "defaultMessage": "Connect Contentful in Integrations before this trigger can run.",
     "description": "Description for Contentful webhook trigger when Contentful is not connected"
+  },
+  "PsUVUtJJYd": {
+    "defaultMessage": "Find a channel",
+    "description": "Search box of the Slack channel picker of a workflow step"
+  },
+  "PsfGd5WEp+": {
+    "defaultMessage": "With one of these key names",
+    "description": "Label of the box of exact key names of strings"
   },
   "PsfScgqwTN": {
     "defaultMessage": "for example {example}",
@@ -26167,6 +26819,10 @@
     "defaultMessage": "Error code",
     "description": "Box on a workflow step's Test tab for the code of the error the step fails with"
   },
+  "Q7u6bWbA/S": {
+    "defaultMessage": "legal, checkout",
+    "description": "Example tags"
+  },
   "Q8OhM5eaVm": {
     "defaultMessage": "Coding",
     "description": "Hyperlocalise Agent Coding capability name"
@@ -26174,6 +26830,10 @@
   "Q9KVI8DjeA": {
     "defaultMessage": "Every hour",
     "description": "Card subtitle of a scheduled trigger that runs hourly"
+  },
+  "QA2K/o/5LQ": {
+    "defaultMessage": "Select up to {max} repositories",
+    "description": "Heading of the chat composer repository menu"
   },
   "QAXECTgcA+": {
     "defaultMessage": "Close tab",
@@ -26246,6 +26906,10 @@
   "QFkKzM5E7a": {
     "defaultMessage": "Manage projects and technical jobs (sync, repositories); read integrations. No review approval or org admin.",
     "description": "Description of the developer role"
+  },
+  "QFtkwPxW27": {
+    "defaultMessage": "Code repositories",
+    "description": "Project settings nav item for the code repositories String Context searches"
   },
   "QFuRk2UQbi": {
     "defaultMessage": "Show {count, plural, one {# step} other {# steps}}",
@@ -26383,6 +27047,10 @@
     "defaultMessage": "{percent}% of the score",
     "description": "Share of the overall score carried by one audit dimension on the localisation audit landing page"
   },
+  "QOq9mE/65c": {
+    "defaultMessage": "Shown in your time zone. The time can move by an hour when clocks change.",
+    "description": "Help under the time picker of the daily summary option when the time zone's name is not known"
+  },
   "QPwbASMJqd": {
     "defaultMessage": "Log time",
     "description": "Title of the dialog for logging time"
@@ -26390,6 +27058,10 @@
   "QQ7mjZLpf/": {
     "defaultMessage": "See market entry",
     "description": "Link from an integration detail page to a related use case"
+  },
+  "QQVqcP+zex": {
+    "defaultMessage": "Everyone else",
+    "description": "Label of the people who get tasks no rule covers"
   },
   "QQlco7X5aK": {
     "defaultMessage": "Show charts",
@@ -26418,6 +27090,10 @@
   "QSakENaWaM": {
     "defaultMessage": "On {competitor}",
     "description": "Label for the before column. {competitor} is the product"
+  },
+  "QT8jJfgOh2": {
+    "defaultMessage": "All except a group",
+    "description": "Choice of languages for a workflow step: every project language outside a named set"
   },
   "QTycGRDsjb": {
     "defaultMessage": "Connect the key",
@@ -26455,6 +27131,10 @@
     "defaultMessage": "Wednesday",
     "description": "Wednesday option for weekly schedule"
   },
+  "QVSLWHhz95": {
+    "defaultMessage": "Remove question {index}",
+    "description": "Accessible label of the button that removes a Decide question"
+  },
   "QVYvqDfxVC": {
     "defaultMessage": "{count, plural, one {Found in # project by the latest completed scan.} other {Found across # projects by the latest completed scans.}}",
     "description": "Attention card detail on the dashboard naming how many projects have QA errors"
@@ -26470,6 +27150,10 @@
   "QW/TjWXEZ7": {
     "defaultMessage": "No FAQ schema for AI answers on /help (EN)",
     "description": "Domains mock UI sample audit issue"
+  },
+  "QWsn4bF0Vc": {
+    "defaultMessage": "Loading languages",
+    "description": "Shown while the project's languages load"
   },
   "QX8ce9HG+M": {
     "defaultMessage": "Localise Canva designs and campaign creative without rebuilding layouts, with the same review path as product copy.",
@@ -26635,6 +27319,10 @@
     "defaultMessage": "API keys",
     "description": "Client keys page title"
   },
+  "Qhd872cKzl": {
+    "defaultMessage": "Recent syncs and uploads could not be loaded. Try again.",
+    "description": "Shown when the list of a project's recent syncs and uploads fails to load"
+  },
   "QhgL5ysg0T": {
     "defaultMessage": "Hyperlocalise logo",
     "description": "Accessible alt text for the Hyperlocalise logo on the onboarding page"
@@ -26682,6 +27370,10 @@
   "QjdO7c1BCr": {
     "defaultMessage": "Iris | AI Localisation Engine for Multilingual Assets | Hyperlocalise",
     "description": "Page title for the Iris product page"
+  },
+  "Qjj8SSSguz": {
+    "defaultMessage": "{verb} {files} into {languages}, {strings}",
+    "description": "Sentence saying what a translating workflow step works on; verb is Translate, the other parts are buttons such as 'the files that started this run', 'all project languages', 'all strings'"
   },
   "Qk1QL2BxcT": {
     "defaultMessage": "AI-reviewed",
@@ -26851,6 +27543,10 @@
     "defaultMessage": "Still needed from you",
     "description": "Heading of the list of settings the person still has to choose"
   },
+  "QxBFRydDQa": {
+    "defaultMessage": "QA Error Removed",
+    "description": "Activity log event type label for removing an error a reviewer marked"
+  },
   "QxO48L3N9f": {
     "defaultMessage": "API key ID",
     "description": "Audit detail label for the actor API key ID"
@@ -26882,6 +27578,10 @@
   "QzojW3g7Ka": {
     "defaultMessage": "Reset",
     "description": "Button that clears every CAT advanced filter field"
+  },
+  "R+Wku9wPRt": {
+    "defaultMessage": "Translation job: format checks passed",
+    "description": "A translation job wrote this version and its format checks passed"
   },
   "R+eufhiwar": {
     "defaultMessage": "This match is only {matchPercent}% similar. Applying it may introduce errors. Continue?",
@@ -26922,6 +27622,10 @@
   "R1l6Bs+7Ss": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in members dialogs"
+  },
+  "R1p2hUOFJQ": {
+    "defaultMessage": "Until you add one, String Context searches the workspace's {count, plural, one {enabled GitHub repository} other {# enabled GitHub repositories}}: {repositories}.",
+    "description": "Empty state text naming the workspace GitHub repositories used when the project links none"
   },
   "R2E1/A87hi": {
     "defaultMessage": "An image is almost right but needs a cut-out or more detail.",
@@ -27019,6 +27723,10 @@
     "defaultMessage": "Yes. Localised templates can go out through Resend from the same workspace that holds translation memory and review history.",
     "description": "Resend integration FAQ answer about sending"
   },
+  "R8rotINs3O": {
+    "defaultMessage": "Start review",
+    "description": "Primary button in the inbox panel that opens a task waiting for the reader's review"
+  },
   "R93/hG2PQc": {
     "defaultMessage": "Enter each rate in US dollars, such as 0.12.",
     "description": "Error when a rate is not a valid amount"
@@ -27030,6 +27738,10 @@
   "R9ah9+0AUl": {
     "defaultMessage": "Smartling",
     "description": "TMS provider brand name for Smartling"
+  },
+  "R9qe4zRbSn": {
+    "defaultMessage": "{more, plural, =0 {files matching {pattern}} one {files matching {pattern} and # more pattern} other {files matching {pattern} and # more patterns}}",
+    "description": "Files part of the What sentence: files whose path matches a pattern; more counts the other patterns"
   },
   "RASl2I0Pxg": {
     "defaultMessage": "Work started",
@@ -27058,6 +27770,10 @@
   "RB1IMX1IND": {
     "defaultMessage": "Running",
     "description": "Status label for a running job on project overview"
+  },
+  "RBNPgWcOXf": {
+    "defaultMessage": "After {step} is done, for the same file and language.",
+    "description": "Explains waiting for an earlier step"
   },
   "RBrBoi9ilw": {
     "defaultMessage": "Link kind",
@@ -27115,9 +27831,17 @@
     "defaultMessage": "Block a sync or release until the issues that matter are fixed.",
     "description": "localisation-quality-monitoring use case page: capabilities › items › #5 › body"
   },
+  "RGyVmGZSpy": {
+    "defaultMessage": "Task",
+    "description": "Label for the task type row in the inbox task notification panel"
+  },
   "RHGI6JYY/i": {
     "defaultMessage": "Create object",
     "description": "Catalog title for the create object node"
+  },
+  "RHTe2kP0Cp": {
+    "defaultMessage": "All strings",
+    "description": "Choice of strings for a workflow step"
   },
   "RHfBrqrbnQ": {
     "defaultMessage": "Add connection",
@@ -27231,6 +27955,10 @@
     "defaultMessage": "Testing",
     "description": "market-experimentation use case page: guide › steps › #4 › visual › locales › #2 › note"
   },
+  "ROUovJ6ey1": {
+    "defaultMessage": "yes",
+    "description": "Label on the Yes output handle of a Decide node"
+  },
   "RQHyujQ0I4": {
     "defaultMessage": "Sampled {count} pages across technical, linguistic, contextual, and visual localisation credits.",
     "description": "Summary of how many pages a localisation audit sampled"
@@ -27318,6 +28046,10 @@
   "RVK2maVnBg": {
     "defaultMessage": "Branch Deleted",
     "description": "Activity log event type label for project branch deleted"
+  },
+  "RVLCkvOnxf": {
+    "defaultMessage": "the same files as an earlier step",
+    "description": "Files part of the What sentence when the earlier step is not chosen or was removed"
   },
   "RVPD+KpnUx": {
     "defaultMessage": "Hyperlocalise plans include the TMS, guidelines, quality scoring and Iris. AI usage draws down a monthly credit at model rates, and you choose your own vendors.",
@@ -27519,6 +28251,10 @@
     "defaultMessage": "Decide where {domain} should be attached after verification.",
     "description": "Project help"
   },
+  "Rhs+s5x0WV": {
+    "defaultMessage": "One per line, written exactly as in the file.",
+    "description": "Hint under the box of key names"
+  },
   "RhuyTPmrkF": {
     "defaultMessage": "Smartling suggests its human services for regulated content. Checks against your own legal documents before content ships aren't listed.",
     "description": "Smartling alternative page: reason 4 body"
@@ -27579,6 +28315,10 @@
     "defaultMessage": "Connect a Zernio API key to create ads across Meta, Google, TikTok, LinkedIn, and more.",
     "description": "Description for the Zernio integrations row"
   },
+  "Rm82WtPFx1": {
+    "defaultMessage": "Choice",
+    "description": "Decide question type: pick one of several options"
+  },
   "Rn6kkInOe/": {
     "defaultMessage": "Billing",
     "description": "App shell breadcrumb title for the billing settings page"
@@ -27630,6 +28370,10 @@
   "RpaqVDCd+1": {
     "defaultMessage": "Import and export history could not be loaded",
     "description": "Import and export history error title"
+  },
+  "Rpas+IDBow": {
+    "defaultMessage": "{count, plural, one {# question} other {# questions}}",
+    "description": "Card subtitle of a Decide step: how many questions it answers"
   },
   "RqHBJPG4cc": {
     "defaultMessage": "People in a vendor team use none of these rights in the workspace. They see only the tasks given to them, and in each task's file and languages their role decides what they can do.",
@@ -27722,6 +28466,10 @@
   "RueTypLijF": {
     "defaultMessage": "Queries",
     "description": "App shell breadcrumb title for the project Queries page"
+  },
+  "Run0L9Gk24": {
+    "defaultMessage": "Each lookup searches up to three repositories: those whose file patterns match the string's file first, then the rest in this order.",
+    "description": "Help text under the list of linked repositories explaining search order"
   },
   "RuyvQfr0dN": {
     "defaultMessage": "Loading import and export history",
@@ -27839,6 +28587,10 @@
     "defaultMessage": "To",
     "description": "Column heading: target language"
   },
+  "S3ka2oEDk6": {
+    "defaultMessage": "{count, plural, one {# language} other {# languages}}",
+    "description": "How many languages a language group holds"
+  },
   "S3lxqQnnh1": {
     "defaultMessage": "{count, plural, one {Localising # image…} other {Localising # images…}}",
     "description": "Status in the gallery footer while images are being generated"
@@ -27854,6 +28606,10 @@
   "S46qITlTKj": {
     "defaultMessage": "We did not find any language versions on the sampled pages.",
     "description": "Empty state when a localisation audit detected no locales"
+  },
+  "S4WTubKY4u": {
+    "defaultMessage": "Hourly summary",
+    "description": "On a Slack or email step's card: its messages go out together once an hour"
   },
   "S4xxkWiA+1": {
     "defaultMessage": "Tools",
@@ -27974,6 +28730,10 @@
   "SCpuKZZU0a": {
     "defaultMessage": "Gets better as you connect more",
     "description": "Compare page title of a Hyperlocalise good-to-know note on machine translation pages"
+  },
+  "SD1KslmO3Q": {
+    "defaultMessage": "Item",
+    "description": "First part of the pill that reads a field of the current item inside a list block, so the pill reads 'Item › name'"
   },
   "SD6Q8vRqh7": {
     "defaultMessage": "Select all",
@@ -28114,6 +28874,10 @@
   "SOxLTVdmv8": {
     "defaultMessage": "Push policy",
     "description": "Label for the selected automation Intercom push overwrite rule"
+  },
+  "SP042kbUfa": {
+    "defaultMessage": "Not translated yet",
+    "description": "Choice of strings for a workflow step: without a translation in a chosen language"
   },
   "SP5RujLemP": {
     "defaultMessage": "Localized image generation and regeneration for campaign assets.",
@@ -28259,6 +29023,10 @@
     "defaultMessage": "Search a phrase",
     "description": "Document editor: concordance search input placeholder"
   },
+  "SZ3HF6gNMG": {
+    "defaultMessage": "+{count}",
+    "description": "Badge after the main repository name counting the other selected repositories"
+  },
   "SZRKj9gYdJ": {
     "defaultMessage": "You were given this task",
     "description": "Vendor task update: the task was assigned to them"
@@ -28394,6 +29162,10 @@
   "SiOUPw8jfE": {
     "defaultMessage": "Guideline",
     "description": "Title for the workspace guideline management sheet"
+  },
+  "SiiThc31f0": {
+    "defaultMessage": "{count, plural, one {# earlier update} other {# earlier updates}}",
+    "description": "Inbox row note counting older notifications about the same task, collapsed under the newest"
   },
   "SipE8X0v9J": {
     "defaultMessage": "Keep translations approved",
@@ -28747,6 +29519,10 @@
     "defaultMessage": "Previous",
     "description": "Button that shows the previous page of a table"
   },
+  "T7W/kLyECv": {
+    "defaultMessage": "Each file and language",
+    "description": "How work is divided into tasks: one per file in each language"
+  },
   "T7hOj18tKO": {
     "defaultMessage": "No due date",
     "description": "Job detail due date value when none is set; click to pick one"
@@ -28899,6 +29675,10 @@
     "defaultMessage": "Content Editor view mode",
     "description": "Accessible label for the Content Editor view mode switcher"
   },
+  "TF8VVcppZi": {
+    "defaultMessage": "Issues",
+    "description": "QA history filter option that shows only scans and saves that found issues"
+  },
   "TFsFW5hVkk": {
     "defaultMessage": "Remove {condition}",
     "description": "Accessible name of the button removing a condition from a Pick assignee rule. {condition} is such as Language"
@@ -28991,6 +29771,10 @@
     "defaultMessage": "TM segments",
     "description": "Crowdin alternative page: migration step 2 visual metric label"
   },
+  "TM33Y4XXwT": {
+    "defaultMessage": "Same result in {count, plural, one {# earlier scan} other {# earlier scans}} since {date}",
+    "description": "Several QA scans in a row found the same thing; they are folded into one entry"
+  },
   "TM3Ygs57Y2": {
     "defaultMessage": "Do we replace our TMS to use GitLab?",
     "description": "GitLab integration FAQ about TMS"
@@ -29018,6 +29802,10 @@
   "TMzPcKK2V4": {
     "defaultMessage": "Upload a {format} file or an XLIFF file for this source file.",
     "description": "Error when a translated file's format cannot import into the chosen source file. {format} is the source file extension, such as .json"
+  },
+  "TMzdaQRgDC": {
+    "defaultMessage": "Languages",
+    "description": "Title of the list of choices for which languages a workflow step works on, and label of that part on the step's card"
   },
   "TN1PxXk6zi": {
     "defaultMessage": "Selected entry",
@@ -29098,6 +29886,10 @@
   "TQeg1geW9i": {
     "defaultMessage": "What you get without buying another product",
     "description": "Phrase alternative page: gains section title"
+  },
+  "TQojiQzvAn": {
+    "defaultMessage": "{count, plural, one {# language} other {# languages}}",
+    "description": "How many languages a step's What covers in the project right now"
   },
   "TR+YEQamo/": {
     "defaultMessage": "{field} reads a value that a run cannot find. Choose it from the fields of earlier steps instead.",
@@ -29711,6 +30503,10 @@
     "defaultMessage": "Up to date",
     "description": "help-center-localisation use case page: hero › visual › primary › locales › #2 › note"
   },
+  "U5kMiPS4R3": {
+    "defaultMessage": "Loading QA history…",
+    "description": "Shown while the QA history of a string loads"
+  },
   "U6XSr0QOWz": {
     "defaultMessage": "Hyperlocalise makes the same work self-serve. Domains researches search terms, rankings and AI visibility per market, the audit checks your live site, guidelines carry market notes into every draft, Iris adapts images and dubs video, and Hyperlab tests features one market at a time.",
     "description": "Compare page discussion of how Hyperlocalise handles culture, on the Smartling page"
@@ -29730,6 +30526,10 @@
   "U6z1gdRGY3": {
     "defaultMessage": "Issue templates",
     "description": "Project settings nav item for issue template assignees"
+  },
+  "U73OA4TcfM": {
+    "defaultMessage": "Authorize with Sanity",
+    "description": "Button to start connecting by signing in to Sanity"
   },
   "U75FV1Jrsm": {
     "defaultMessage": "Invitation sent",
@@ -30139,6 +30939,10 @@
     "defaultMessage": "Warning: show the issue and allow saving.",
     "description": "QA warning behavior"
   },
+  "UTpk7qdA4V": {
+    "defaultMessage": "Question type",
+    "description": "Label of a Decide question's type picker"
+  },
   "UU5/+HYaD2": {
     "defaultMessage": "Task description",
     "description": "Accessible label for the markdown description editor field"
@@ -30174,6 +30978,10 @@
   "UWtBPjqoSn": {
     "defaultMessage": "Done",
     "description": "Button to close the Issue Sheet import dialog after success"
+  },
+  "UX7eNcsoui": {
+    "defaultMessage": "Discard",
+    "description": "Button that discards unsaved repository changes"
   },
   "UXqIGtslvw": {
     "defaultMessage": "Load linked source files when you are ready to review or open them.",
@@ -30211,6 +31019,10 @@
     "defaultMessage": "Select a reusable workflow",
     "description": "Placeholder for selecting a reusable workflow"
   },
+  "UbMyvMnaK8": {
+    "defaultMessage": "languages from an earlier step's value",
+    "description": "Languages part of the What sentence: languages named by a value another step gives"
+  },
   "UbjS7TWxTi": {
     "defaultMessage": "Select a guideline",
     "description": "Placeholder for the guideline picker on a project page"
@@ -30246,10 +31058,6 @@
   "UeADOH2IXX": {
     "defaultMessage": "Iris",
     "description": "AI channel: Iris, the Hyperlocalise desktop app for creatives"
-  },
-  "UeIGZOrfgq": {
-    "defaultMessage": "This Sanity authorization request is missing or expired. Start again from Sanity.",
-    "description": "Error when the Sanity OAuth request cookie is missing"
   },
   "UeLBtvYSfh": {
     "defaultMessage": "No event types match your search.",
@@ -30366,6 +31174,10 @@
   "Ukidg4ccgS": {
     "defaultMessage": "Hide wiring",
     "description": "Canvas toggle that hides data ports and wires again"
+  },
+  "Ul2cq33KdL": {
+    "defaultMessage": "Loading files",
+    "description": "Shown while the project's files load"
   },
   "UlmKeEk9jf": {
     "defaultMessage": "Built in",
@@ -31211,6 +32023,10 @@
     "defaultMessage": "Pause demo rotation",
     "description": "Accessible label for pausing content ops tab autoplay"
   },
+  "VcwDJYdCKI": {
+    "defaultMessage": "Choose a group",
+    "description": "Placeholder of the language group picker"
+  },
   "Vd2zLJN2br": {
     "defaultMessage": "Description",
     "description": "Label for the project description field"
@@ -31246,6 +32062,10 @@
   "VeawOD8ys/": {
     "defaultMessage": "Test workflow",
     "description": "Shortcut label for testing a visual workflow"
+  },
+  "VedB3EzeDo": {
+    "defaultMessage": "Straight away",
+    "description": "Choice: the tasks open as soon as they are made"
   },
   "VfFxpBKOOP": {
     "defaultMessage": "Failed to save the Braze connection.",
@@ -31310,6 +32130,10 @@
   "Vl/WJ79qHw": {
     "defaultMessage": "Connect Resend or SendGrid in <link>Integrations</link> to use email notifications.",
     "description": "Description for email notifications when email is not enabled"
+  },
+  "VlVdWJfk8L": {
+    "defaultMessage": "{source} did not cover this string",
+    "description": "A QA scan was limited to other files or languages"
   },
   "VluH2EAHsX": {
     "defaultMessage": "Cleared the workflow's name",
@@ -31454,6 +32278,10 @@
   "VvwPsdoDVF": {
     "defaultMessage": "Read-only",
     "description": "Capability badge for live provider translation memories that cannot be edited"
+  },
+  "Vw7LfFWmh7": {
+    "defaultMessage": "{list} and {count, plural, one {# more} other {# more}}",
+    "description": "A list of language names cut short; list is the names shown, count how many are left out"
   },
   "VwFatfCrVo": {
     "defaultMessage": "All locales approved",
@@ -31707,6 +32535,10 @@
     "defaultMessage": "Channel not found or the app is not a member. For private channels, invite the Hyperlocalise app first.",
     "description": "Error when conversations.info does not resolve the channel ID"
   },
+  "WAergGK8Py": {
+    "defaultMessage": "Score {score}",
+    "description": "Accessible label of a Decide score level's description; score counts from 0"
+  },
   "WAtboHlCdj": {
     "defaultMessage": "Errors",
     "description": "Heading for import preview errors"
@@ -31807,6 +32639,10 @@
     "defaultMessage": "From pitch decks to keynotes",
     "description": "Supporting link line for the slides format panel"
   },
+  "WIUmuNJryi": {
+    "defaultMessage": "A summary every day at",
+    "description": "Send option: the messages of the day go out together at a chosen time; a time picker follows"
+  },
   "WIwcX3Fw30": {
     "defaultMessage": "Current translation",
     "description": "Description skeleton heading for the translation mistake issue template"
@@ -31875,6 +32711,10 @@
     "defaultMessage": "View rates",
     "description": "Button that opens the rate cards panel read-only"
   },
+  "WMjk/Q2RMY": {
+    "defaultMessage": "For each of {step}",
+    "description": "First part of the pill that opens a list block in a message; step is the workflow step that gives the list, so the pill reads 'For each of Source upload › files'"
+  },
   "WNLdK2aoHq": {
     "defaultMessage": "Localized versions saved in Canva",
     "description": "Canva workflow step label"
@@ -31898,6 +32738,10 @@
   "WO8ri0gDT+": {
     "defaultMessage": "Smartling enterprise localization integration | Hyperlocalise",
     "description": "Smartling integration marketing page meta title"
+  },
+  "WOn/SXADbP": {
+    "defaultMessage": "Remove pattern {number}",
+    "description": "Accessible label of the button that removes a path pattern"
   },
   "WP3ZdTEI3l": {
     "defaultMessage": "What you get that Crowdin doesn't include",
@@ -31943,6 +32787,10 @@
     "defaultMessage": "Language pattern",
     "description": "languagepattern attribute"
   },
+  "WTPy3nBjlT": {
+    "defaultMessage": "{count, plural, one {# file} other {# files}}",
+    "description": "How many files a step's What covers in the project right now"
+  },
   "WTS9c0ZlMB": {
     "defaultMessage": "Could not save notification preferences.",
     "description": "Toast when notification preferences fail to save"
@@ -31962,6 +32810,10 @@
   "WUYpu2cx7T": {
     "defaultMessage": "—",
     "description": "Placeholder when a project settings detail value is missing"
+  },
+  "WUc++/jBw+": {
+    "defaultMessage": "Time of day",
+    "description": "Label of the time picker of the A summary every day at option"
   },
   "WUqvqtUFLC": {
     "defaultMessage": "Transport",
@@ -32287,6 +33139,10 @@
     "defaultMessage": "Prefix with locale — [vi-VN] overview.docx",
     "description": "Google Drive translation output option: locale prefix"
   },
+  "WsvQq2mqav": {
+    "defaultMessage": "You get one run with all the files that arrived together, so one message or one set of tasks can cover them all.",
+    "description": "Help under the Start a run choice while Once for each sync or upload is chosen"
+  },
   "Wt0qOYiWFy": {
     "defaultMessage": "Icon",
     "description": "Icon field for a custom issue column"
@@ -32523,6 +33379,10 @@
     "defaultMessage": "Can we ask an agent to do the work?",
     "description": "Homepage FAQ question 10"
   },
+  "X7LAdeEowL": {
+    "defaultMessage": "{count, plural, one {# string} other {# strings}}",
+    "description": "How many strings a step's What covers in the project right now"
+  },
   "X7vOeOtWkz": {
     "defaultMessage": "Cancel",
     "description": "Cancel button on query delete confirmation"
@@ -32642,6 +33502,10 @@
   "XECOGv5EiW": {
     "defaultMessage": "Phrase is a capable enterprise suite for translation. But a market launch also has to fit the culture and pass legal review.",
     "description": "Compare page verdict paragraph on the Phrase page"
+  },
+  "XFKODtsXlT": {
+    "defaultMessage": "QA checks whole files, so there is no choice of strings here. With several files, it checks the whole project in these languages.",
+    "description": "Note under the What sentence of a QA step"
   },
   "XFpqPsul6Y": {
     "defaultMessage": "Changed: {fields}",
@@ -33731,6 +34595,10 @@
     "defaultMessage": "Edit source",
     "description": "Document editor: action that edits raw MDX source"
   },
+  "YNAC9ntvt2": {
+    "defaultMessage": "PNG, JPEG, WebP or GIF up to 5 MB, or MP4, WebM or MOV up to 20 MB. Image and video inputs must be turned on for the workspace.",
+    "description": "Help under a Decide image or video input"
+  },
   "YNEVk3jydD": {
     "defaultMessage": "Download filtered view",
     "description": "Title of the Content Editor filtered export dialog"
@@ -34046,6 +34914,10 @@
   "YjdAJSrtAi": {
     "defaultMessage": "Text element {index}",
     "description": "Video refinement workspace: element"
+  },
+  "Yk4lQJSX8k": {
+    "defaultMessage": "Ignored",
+    "description": "Badge on a QA issue a reviewer ignored"
   },
   "Yk5AINABeC": {
     "defaultMessage": "Native branches with merge and protect on projects.",
@@ -34471,6 +35343,10 @@
     "defaultMessage": "Reports is still counting this task's strings. They usually show within a minute.",
     "description": "Shown on a new task's Report tab until its strings have been counted"
   },
+  "ZAs8g5UH3m": {
+    "defaultMessage": "Only workspace admins can change language groups.",
+    "description": "Error when the person may not change language groups"
+  },
   "ZBPKpZ5WZT": {
     "defaultMessage": "({locale})",
     "description": "Locale code shown in parentheses next to the locale display name"
@@ -34490,6 +35366,10 @@
   "ZC65JlwD3i": {
     "defaultMessage": "Loading API keys...",
     "description": "Loading state while fetching API keys"
+  },
+  "ZCWyHAwtR1": {
+    "defaultMessage": "Choose by rules",
+    "description": "Choice of who gets an Assign task step's tasks: a rule table picks a person per task"
   },
   "ZCcOS0o7o1": {
     "defaultMessage": "View all",
@@ -34627,6 +35507,10 @@
     "defaultMessage": "Why teams switch",
     "description": "Eyebrow for the reasons section on an alternative page"
   },
+  "ZMr3TKu5D9": {
+    "defaultMessage": "Whoever claims it",
+    "description": "Assignee row on an Assign task card when people claim the tasks"
+  },
   "ZMuADiRtdx": {
     "defaultMessage": "Writing",
     "description": "Filter label for writing models on the pricing page"
@@ -34678,6 +35562,10 @@
   "ZQSArkDg/X": {
     "defaultMessage": "Unable to delete this locale from the TM",
     "description": "Fallback error when deleting a TM locale from the content editor fails"
+  },
+  "ZRUaidF2hX": {
+    "defaultMessage": "Reads each new source file and decides whether it is UI, marketing or legal copy. UI copy goes to AI translation; marketing and legal are flagged for the right people, and files it is unsure about are flagged for you to sort.",
+    "description": "What the route-by-content-type workflow template does"
   },
   "ZRW72rNvup": {
     "defaultMessage": "Translation task runs",
@@ -34939,6 +35827,10 @@
     "defaultMessage": "Glossary term needs review",
     "description": "github-release-localisation use case page: hero › visual › primary › rows › #3 › label"
   },
+  "Zih4JSsZQU": {
+    "defaultMessage": "Code repositories couldn't be loaded.",
+    "description": "Error shown when the project's code repositories failed to load"
+  },
   "Zitgadw6n2": {
     "defaultMessage": "Remove {label}",
     "description": "Accessible label for removing a text entry"
@@ -34950,6 +35842,10 @@
   "Zjsr28k65x": {
     "defaultMessage": "Dense review table with bulk approve and QA issue tracking",
     "description": "Description tooltip for the Reviewer workspace persona"
+  },
+  "Zk9gPRADrN": {
+    "defaultMessage": "Yes/No",
+    "description": "Decide question type: yes or no"
   },
   "ZkAbhQobmZ": {
     "defaultMessage": "Display name",
@@ -35155,6 +36051,10 @@
     "defaultMessage": "Yes. Resend stays the delivery layer. Hyperlocalise is where copy is localised and approved before send.",
     "description": "Resend integration FAQ answer about templates"
   },
+  "Zt16yXKiyN": {
+    "defaultMessage": "Decide",
+    "description": "Catalog title for the Decide node, which answers typed questions with a decision model"
+  },
   "ZtI4YcVk7b": {
     "defaultMessage": "Cloud Service Agreement terms that govern use of Hyperlocalise websites, docs, and services.",
     "description": "Open Graph description for the terms of service page"
@@ -35174,6 +36074,10 @@
   "ZuFoW4xAoY": {
     "defaultMessage": "Alternatives",
     "description": "Marketing footer column title for '{competitor} alternative' pages"
+  },
+  "ZuHKa0BdB1": {
+    "defaultMessage": "All",
+    "description": "QA history filter option that shows every event"
   },
   "ZuWdxYzYaK": {
     "defaultMessage": "Create glossary",
@@ -35202,6 +36106,10 @@
   "ZvFzVdCf0G": {
     "defaultMessage": "Model context usage",
     "description": "Accessible label for the circular model context usage indicator"
+  },
+  "Zw+/Vzu6nP": {
+    "defaultMessage": "Counts as Yes",
+    "description": "Label of what counts as Yes for a Decide Yes/No question"
   },
   "Zw/JCAADto": {
     "defaultMessage": "Team Deleted",
@@ -35351,6 +36259,10 @@
     "defaultMessage": "Issue creation and workflow sync for localization blockers.",
     "description": "Jira integration product description on marketing detail page"
   },
+  "a2xS95vT6s": {
+    "defaultMessage": "Start of a list: the lines up to “End of list” are repeated for each item of {reference}.",
+    "description": "Tooltip of the pill that opens a list block in a message; reference is the step and list, such as 'Source upload › files'"
+  },
   "a3n8jBbMmU": {
     "defaultMessage": "No languages match “{query}”.",
     "description": "Shown when locale search filters out every row"
@@ -35471,6 +36383,10 @@
     "defaultMessage": "Close",
     "description": "Label and tooltip for the sheet close control"
   },
+  "a9e5v/ly+w": {
+    "defaultMessage": "Remove {repository}",
+    "description": "Accessible label of the button that unlinks a repository from the project"
+  },
   "a9xpifQQ4Q": {
     "defaultMessage": "Checked missing translations and placeholders",
     "description": "Automations mock UI localisation review step 3"
@@ -35538,6 +36454,10 @@
   "aFBvwlBhSp": {
     "defaultMessage": "Collapse Sidebar",
     "description": "Label and tooltip when the sidebar is expanded and can be collapsed"
+  },
+  "aFYeq5G2on": {
+    "defaultMessage": "{verb} {files} in {languages}",
+    "description": "Sentence saying what a QA workflow step checks; verb is Check, the other parts are buttons such as 'the files that started this run' and 'all project languages'"
   },
   "aFsNlAnIlu": {
     "defaultMessage": "Every language",
@@ -35959,6 +36879,10 @@
     "defaultMessage": "Attempt",
     "description": "Retry body connection"
   },
+  "akU57XRfL0": {
+    "defaultMessage": "Add a name and at least one language code.",
+    "description": "Error when a language group has no name or no language"
+  },
   "akZiu0bh1B": {
     "defaultMessage": "Wait until a time",
     "description": "Card subtitle of a Wait step that waits until a timestamp"
@@ -35978,6 +36902,10 @@
   "alcSK9nCuh": {
     "defaultMessage": "Keep Iterable locales that teammates edited after the last push.",
     "description": "Explains the selected automation keeps newer Iterable locales"
+  },
+  "alftq7ly1E": {
+    "defaultMessage": "Remove {language}",
+    "description": "Accessible label of the button that removes a chosen language"
   },
   "ambL1h5gLQ": {
     "defaultMessage": "How do I apply?",
@@ -36123,6 +37051,10 @@
     "defaultMessage": "Remove memories tool",
     "description": "Accessible label to remove the knowledge memories tool"
   },
+  "ayH2WcXOS1": {
+    "defaultMessage": "Saved without a QA check",
+    "description": "A translation version was written without QA, for example by an import"
+  },
   "ayQm+lJH/B": {
     "defaultMessage": "{hour}:00",
     "description": "Option label for a scheduled automation hour"
@@ -36130,10 +37062,6 @@
   "ayfn8egIWN": {
     "defaultMessage": "Viewer",
     "description": "Grant role viewer"
-  },
-  "aygAD3uUfX": {
-    "defaultMessage": "Sanity",
-    "description": "Alt text for the Sanity mark on the OAuth consent page"
   },
   "ayl3/ZVjNl": {
     "defaultMessage": "Web app project",
@@ -36230,6 +37158,10 @@
   "b0hzgbcjSl": {
     "defaultMessage": "File Uploaded",
     "description": "Activity log event type label for file uploads"
+  },
+  "b1N4ocsyMK": {
+    "defaultMessage": "No files found.",
+    "description": "Shown when the project has no file, or none matches the search"
   },
   "b1TmjF1LsJ": {
     "defaultMessage": "What teams ask before moving from {competitor}. Can't find yours? Book a demo and ask us directly.",
@@ -36423,6 +37355,10 @@
     "defaultMessage": "Upgrade",
     "description": "Badge on the workflow card when the plan does not include workflows"
   },
+  "bDya8Xm5Lu": {
+    "defaultMessage": "{source} ran before this string existed",
+    "description": "A QA scan ran before the string was added"
+  },
   "bE+/1fvD7l": {
     "defaultMessage": "Case {index}",
     "description": "Placeholder for switch case value input"
@@ -36607,6 +37543,10 @@
     "defaultMessage": "Leave a comment… Use @ to mention",
     "description": "Placeholder for the issue comment markdown composer"
   },
+  "bMexSb7j+V": {
+    "defaultMessage": "Files matching patterns",
+    "description": "Choice of files for a workflow step"
+  },
   "bNgyxWyYAV": {
     "defaultMessage": "Research is scoped to a linked domain and a market. Add the TXT record, then come back to keywords, ranks, and AI mentions.",
     "description": "Empty description when a domain is still pending verification"
@@ -36663,9 +37603,17 @@
     "defaultMessage": "No recent activity",
     "description": "Shown in the Last active column for a member with no activity in the last 180 days"
   },
+  "bQqxHbCCOe": {
+    "defaultMessage": "Add option",
+    "description": "Button that adds an option to a Decide Choice question"
+  },
   "bSLGYWqIO6": {
     "defaultMessage": "DNS TXT",
     "description": "Verification method"
+  },
+  "bSO/Rw0xv6": {
+    "defaultMessage": "All project repositories searches the project's code repositories (up to three), or the workspace's enabled GitHub repositories when the project links none.",
+    "description": "Help text under the repository setting of the find string context step"
   },
   "bSZGRrVpZH": {
     "defaultMessage": "Bring source files in from a repository and send finished translations back as a pull request or merge request.",
@@ -36815,6 +37763,10 @@
     "defaultMessage": "SEO tools",
     "description": "Category label for SEO tool connections on the Integrations page"
   },
+  "bbC0Sv5Y7R": {
+    "defaultMessage": "Today",
+    "description": "Inbox list section heading for items from today"
+  },
   "bbfynfwu7y": {
     "defaultMessage": "No keywords tracked yet",
     "description": "Empty rank tracking title"
@@ -36954,6 +37906,10 @@
   "bjw9gGDYhX": {
     "defaultMessage": "Authorize Hyperlocalise to access your Canva account from workspace Integrations.",
     "description": "Canva setup step description"
+  },
+  "bkBJlgEhJ6": {
+    "defaultMessage": "Stored file, such as a File read step's file",
+    "description": "Placeholder of a Decide image or video input's value"
   },
   "bkGejUNCYB": {
     "defaultMessage": "Dates, numbers, currency, units, addresses or phone numbers in the wrong format.",
@@ -37423,6 +38379,10 @@
     "defaultMessage": "Hyperlocalise finds 214 strings across the app, help center, and campaigns that still use the old name.",
     "description": "localisation-quality-monitoring use case page: scenario › events › #2 › body"
   },
+  "cGAQmHVPcC": {
+    "defaultMessage": "Add level",
+    "description": "Button that adds a level to a Decide Score question"
+  },
   "cGEOyVkohh": {
     "defaultMessage": "Tick the strings for the new task, then choose More → Add to a task…",
     "description": "Notice above the queue when the editor was opened from the jobs page to make a task from strings"
@@ -37454,6 +38414,10 @@
   "cK7XskRaCj": {
     "defaultMessage": "Enable the workspace guideline for this organization before using it in automations.",
     "description": "Description when the workspace guideline cannot be used yet"
+  },
+  "cKOhNhLylN": {
+    "defaultMessage": "Can't be on with {tool} in the same step, so repository content stays private.",
+    "description": "Note under an AI agent step tool. {tool} is the name of the other tool that cannot be turned on at the same time"
   },
   "cKb/sPVSsm": {
     "defaultMessage": "No stack frames",
@@ -37546,6 +38510,10 @@
   "cSLAN3amsY": {
     "defaultMessage": "Documentation",
     "description": "Developer resources link title for platform getting started docs"
+  },
+  "cSdKyGk38O": {
+    "defaultMessage": "Current version",
+    "description": "Label on the newest translation version in the QA history"
   },
   "cSkIY27SIk": {
     "defaultMessage": "Trigger",
@@ -37723,6 +38691,10 @@
     "defaultMessage": "From policy libraries to pre-publish checks",
     "description": "Supporting link line for the SharePoint source panel"
   },
+  "chX0jXZR01": {
+    "defaultMessage": "Label, e.g. iOS",
+    "description": "Placeholder of the short name field of a linked repository"
+  },
   "chmu4smG5i": {
     "defaultMessage": "Glossary terms",
     "description": "Smartling alternative page: hero animation asset label"
@@ -37762,6 +38734,10 @@
   "ckyBEf9Wig": {
     "defaultMessage": "Clear results",
     "description": "market-experimentation use case page: capabilities › items › #5 › title"
+  },
+  "cl7MLtKE5q": {
+    "defaultMessage": "Each time this step runs",
+    "description": "Send option: a message goes out every time the workflow step runs"
   },
   "clCA8uRLFv": {
     "defaultMessage": "Context request",
@@ -37886,10 +38862,6 @@
   "csuMeaGNQo": {
     "defaultMessage": "Create new project",
     "description": "Project option"
-  },
-  "cszcBIv646": {
-    "defaultMessage": "Hyperlocalise",
-    "description": "Alt text for the Hyperlocalise logomark on the OAuth consent page"
   },
   "ct3IfkjjG0": {
     "defaultMessage": "Source locale",
@@ -38587,10 +39559,6 @@
     "defaultMessage": "Locales",
     "description": "Smartling alternative page: migration step 2 visual metric label"
   },
-  "dVKtjZIVrj": {
-    "defaultMessage": "GitHub repo",
-    "description": "Placeholder for the CAT header GitHub repository select when empty"
-  },
   "dVR1znH0/p": {
     "defaultMessage": "Their latest scans failed. Findings below are from earlier completed scans, when available.",
     "description": "Workspace QA stale finding explanation"
@@ -39143,6 +40111,10 @@
     "defaultMessage": "created a glossary",
     "description": "Action for a glossary creation activity"
   },
+  "e0yAQ/ZG5V": {
+    "defaultMessage": "Repositories for this conversation",
+    "description": "Accessible label for the chat composer button that picks code repositories"
+  },
   "e18M4A0kqC": {
     "defaultMessage": "Pricing",
     "description": "Marketing footer resource link label for the pricing page"
@@ -39175,9 +40147,17 @@
     "defaultMessage": "Target locale cannot match the source locale.",
     "description": "Validation error when a target locale matches the source locale"
   },
+  "e2n3a5ZHVx": {
+    "defaultMessage": "Replaces the file and language boxes with one line that can cover many files, languages and chosen strings. It starts out meaning the same as now.",
+    "description": "Hint beside the button that turns on the What line"
+  },
   "e2qtcwab5D": {
     "defaultMessage": "Feed locale-specific keyword data into content planning and translation prioritization.",
     "description": "Ahrefs capability description"
+  },
+  "e2ys+r5sgh": {
+    "defaultMessage": "Earlier step",
+    "description": "Label of the picker of the earlier step whose files this step uses"
   },
   "e39hEFri57": {
     "defaultMessage": "Workspace",
@@ -39375,6 +40355,10 @@
     "defaultMessage": "Translation memories",
     "description": "Label for the translation memories a project template attaches"
   },
+  "eECguL/9bA": {
+    "defaultMessage": "Show older",
+    "description": "Button that loads older QA history"
+  },
   "eETDpPUyD4": {
     "defaultMessage": "{count, plural, one {# file selected (max {max}).} other {# files selected (max {max}).}}",
     "description": "Count of files staged for upload with the maximum allowed"
@@ -39475,6 +40459,10 @@
     "defaultMessage": "rotated an over-the-air distribution link",
     "description": "Activity log action for ota distribution rotated"
   },
+  "eKyyNCvt1B": {
+    "defaultMessage": "Only these files, whatever started the run.",
+    "description": "Hint under the choice of hand-picked files"
+  },
   "eL6tF0+mE9": {
     "defaultMessage": "Your launches include ads, video and voice as well as product strings.",
     "description": "Compare page bullet: when to choose Hyperlocalise over a TMS"
@@ -39486,6 +40474,10 @@
   "eLo7E5V/hO": {
     "defaultMessage": "{count, plural, one {# TM match} other {# TM matches}}",
     "description": "Count of translation memory matches used in an agent run"
+  },
+  "eLpEgQ30rA": {
+    "defaultMessage": "Remove",
+    "description": "Button that drops picked files that no longer exist"
   },
   "eM7fvx+kZE": {
     "defaultMessage": "Crowdin file IDs",
@@ -39586,6 +40578,10 @@
   "eUfRa6PSO+": {
     "defaultMessage": "Role",
     "description": "Column header for membership role"
+  },
+  "eV19UWSNwx": {
+    "defaultMessage": "all project languages",
+    "description": "Languages part of the What sentence: every target language of the project"
   },
   "eV8dpp9Cb+": {
     "defaultMessage": "Cancel edit",
@@ -40127,10 +41123,6 @@
     "defaultMessage": "14:20",
     "description": "localisation-for-ai-coding-agents use case page: scenario › events › #2 › time"
   },
-  "f22yrNzzSr": {
-    "defaultMessage": "Choose a GitHub repository in the source file picker to look up string context.",
-    "description": "Banner prompting the user to pick a repository for CAT context lookup"
-  },
   "f24Kokxqli": {
     "defaultMessage": "Not handed out",
     "description": "A vendor team manager's option that gives a team task back to the team, with no person"
@@ -40322,6 +41314,10 @@
   "fEyFw7cacE": {
     "defaultMessage": "No queries linked to this string yet.",
     "description": "Empty state when the string has no linked queries"
+  },
+  "fFeYWZZy9U": {
+    "defaultMessage": "Which strings",
+    "description": "Label of the choice between all, untranslated and unapproved strings"
   },
   "fFie7livIj": {
     "defaultMessage": "Checking git history",
@@ -40651,6 +41647,10 @@
     "defaultMessage": "Looks up each string of the file in your code and saves what it is, where it shows and how to translate it. Strings that already have context for their current text are skipped. Put this step before Create translation job so the job uses the context.",
     "description": "Help text at the top of the find string context step settings"
   },
+  "fbUmmA4qqW": {
+    "defaultMessage": "Add repository",
+    "description": "Button that opens the picker to link a code repository to the project"
+  },
   "fbw3y8puRl": {
     "defaultMessage": "Unknown",
     "description": "Fallback citation trigger label when no source URL is available"
@@ -40726,6 +41726,10 @@
   "fgo8+NGFAV": {
     "defaultMessage": "Context in. Confidence out.",
     "description": "Eyebrow for the Content Studio context section"
+  },
+  "fhSZFyADdN": {
+    "defaultMessage": "Loaded, but this trigger's settings leave out every file of that sync or upload.",
+    "description": "Shown after a past sync is loaded as test data and the trigger's file filters match none of its files"
   },
   "fhU1eNTuT6": {
     "defaultMessage": "Visual",
@@ -40979,6 +41983,10 @@
     "defaultMessage": "Next",
     "description": "Button that shows the next page of deep audit findings"
   },
+  "fyHHHvPM87": {
+    "defaultMessage": "The files of that sync or upload could not be loaded. Try again.",
+    "description": "Shown when loading the files of a picked sync or upload fails"
+  },
   "fyIjUnvFG3": {
     "defaultMessage": "Thread-based coordination",
     "description": "Slack capability title"
@@ -41123,6 +42131,10 @@
     "defaultMessage": "GitHub",
     "description": "Submenu label grouping GitHub automation tools"
   },
+  "g4n8a+fMzk": {
+    "defaultMessage": "Could not count this right now.",
+    "description": "Shown when what a step covers could not be counted"
+  },
   "g4o2iQRQ/A": {
     "defaultMessage": "Add language rule set",
     "description": "Button to add another languagerule group"
@@ -41234,6 +42246,10 @@
   "gBurh4kfY8": {
     "defaultMessage": "Creative in the same workspace",
     "description": "Transifex alternative page: gain card title"
+  },
+  "gBw3bHnZ0M": {
+    "defaultMessage": "Score",
+    "description": "Decide question type: pick a level on an ordered scale"
   },
   "gC0drY84Rf": {
     "defaultMessage": "When you need quick, accurate translation of text or documents and someone on your team checks cultural and legal fit by hand.",
@@ -41354,6 +42370,10 @@
   "gInelMBn+I": {
     "defaultMessage": "Source image unavailable",
     "description": "Empty state when the CAT source image cannot be shown"
+  },
+  "gIuahWs3P3": {
+    "defaultMessage": "History",
+    "description": "Heading of the QA history section in the editor's QA tab"
   },
   "gJ4nnkkpNU": {
     "defaultMessage": "Exhausted",
@@ -41595,6 +42615,10 @@
     "defaultMessage": "Project files",
     "description": "Title of the project files list section"
   },
+  "gXixPnHO7q": {
+    "defaultMessage": "all languages except {languages}",
+    "description": "Languages part of the What sentence: every project language but the listed ones"
+  },
   "gYDO1KiuKU": {
     "defaultMessage": "Project",
     "description": "Label of the project field"
@@ -41635,9 +42659,17 @@
     "defaultMessage": "New experiment",
     "description": "market-experimentation use case page: guide › steps › #1 › visual › title"
   },
+  "gd69301znB": {
+    "defaultMessage": "Pick one to test with the files that really arrived. Steps still use test data unless you set them to run for real.",
+    "description": "Help under the heading of the list of recent syncs and uploads"
+  },
   "gdIk2cmO33": {
     "defaultMessage": "Glossary and TM access",
     "description": "Lokalise capability title"
+  },
+  "gdYD6e9HL1": {
+    "defaultMessage": "Language codes, separated by commas",
+    "description": "Label of the box listing a language group's languages"
   },
   "gdw3C6cdCL": {
     "defaultMessage": "Move the help centre to a native project, or keep everything in Crowdin and run Hyperlocalise on top. You decide with a month of evidence.",
@@ -42131,6 +43163,10 @@
     "defaultMessage": "DNS changes can take a few minutes to propagate.",
     "description": "DNS help"
   },
+  "h83wNStixe": {
+    "defaultMessage": "Only strings added or changed in this sync",
+    "description": "Checkbox narrowing a workflow step to strings its sync or upload added or changed"
+  },
   "h86SY1tHlA": {
     "defaultMessage": "Task given back. Everyone who can claim it was told",
     "description": "Toast after the reader gives a claimed task back to its group"
@@ -42158,6 +43194,10 @@
   "h9hqEywbg6": {
     "defaultMessage": "Undo {action}",
     "description": "Tooltip of the visual editor's undo button; {action} is what the step did, such as 'adding a step'"
+  },
+  "h9nmLMzyAr": {
+    "defaultMessage": "every file in the project",
+    "description": "Files row on a workflow step's card: all files of the project"
   },
   "hAjH8+r2iy": {
     "defaultMessage": "Remove member",
@@ -42251,6 +43291,10 @@
     "defaultMessage": "Task created with {count, plural, one {# string} other {# strings}}",
     "description": "Toast after a task is created from ticked strings"
   },
+  "hHmrEaRqlQ": {
+    "defaultMessage": "a language group",
+    "description": "Languages part of the What sentence when the group is not chosen yet or was deleted"
+  },
   "hI5mcHlF5p": {
     "defaultMessage": "{count, plural, one {# language has findings} other {# languages have findings}}",
     "description": "Project QA overview metric detail for languages with findings"
@@ -42307,6 +43351,10 @@
     "defaultMessage": "Access removed",
     "description": "Toast after removing a grant"
   },
+  "hMB0vwds+j": {
+    "defaultMessage": "Option {index} description",
+    "description": "Accessible label of a Decide option's description"
+  },
   "hMCKrgEEKW": {
     "defaultMessage": "No comments or activity yet. Start the discussion.",
     "description": "Empty state when an issue has no comments or activity"
@@ -42314,6 +43362,10 @@
   "hMQhlW9yb7": {
     "defaultMessage": "Messages failed to load",
     "description": "Error boundary title when the inbox messages panel crashes"
+  },
+  "hMS5zk7PY9": {
+    "defaultMessage": "Insert a list, one line for each item",
+    "description": "Tooltip of the button that puts a list from an earlier workflow step into a message"
   },
   "hMSOT7gDCB": {
     "defaultMessage": "Team Member Added",
@@ -42543,6 +43595,10 @@
     "defaultMessage": "Forbidden only",
     "description": "Forbidden-only option"
   },
+  "hbSX2yIO8N": {
+    "defaultMessage": "ignored a QA issue on a string",
+    "description": "Action for an activity of ignoring a QA issue on a string"
+  },
   "hbYZCJv/dT": {
     "defaultMessage": "Workspace default",
     "description": "Heading for the workspace default model summary panel"
@@ -42646,6 +43702,10 @@
   "hiEPeRn6WE": {
     "defaultMessage": "Add member",
     "description": "Submit button to add a member to the team"
+  },
+  "hiYjZcJoYi": {
+    "defaultMessage": "A probability from 0 to 1. Answers below it go to Uncertain. Leave blank to take every answer.",
+    "description": "Help under Decide confidence threshold boxes"
   },
   "hiq+uFZtbL": {
     "defaultMessage": "Failed to load provider glossaries ({status})",
@@ -42819,6 +43879,10 @@
     "defaultMessage": "Translate repeated text once in the editor.",
     "description": "Hint for the identical string grouping setting in a project template"
   },
+  "hvggN7KtwY": {
+    "defaultMessage": "marked an error on a string",
+    "description": "Action for an activity of a reviewer marking an error on a string"
+  },
   "hvve+jJHsJ": {
     "defaultMessage": "Failed to load the {providerName} connection.",
     "description": "Error when a WorkOS Pipes connection status cannot be loaded"
@@ -42975,6 +44039,10 @@
     "defaultMessage": "This file type has no extra import filters.",
     "description": "Shown when the selected file cannot use import filters"
   },
+  "i43mUVka9x": {
+    "defaultMessage": "Authentication method",
+    "description": "Label for the Sanity sign-in vs API token selector"
+  },
   "i4A7M/kiSy": {
     "defaultMessage": "Ready for your review",
     "description": "Vendor task update: the task reached review"
@@ -43038,6 +44106,10 @@
   "i8B+GP5gs5": {
     "defaultMessage": "Jira",
     "description": "Jira integration name on the integrations page"
+  },
+  "i8iBWo4HUa": {
+    "defaultMessage": "Strings",
+    "description": "Title of the choices for which strings a workflow step works on, and label of that part on the step's card"
   },
   "i9JekvPu3c": {
     "defaultMessage": "Pos",
@@ -43215,6 +44287,18 @@
     "defaultMessage": "Instructions for the model",
     "description": "Label for the optional AI prompt textarea in CAT file view generate dialog"
   },
+  "iKFifz58Ma": {
+    "defaultMessage": "Code repositories for string context",
+    "description": "Accessible label for the CAT repository select that scopes String Context"
+  },
+  "iKifqDxRup": {
+    "defaultMessage": "Choose a project to tick its languages, or type language codes.",
+    "description": "Shown when the project's languages are not known"
+  },
+  "iL/3xTby4e": {
+    "defaultMessage": "Reclassified a QA issue",
+    "description": "Activity action"
+  },
   "iL0uh6nGuj": {
     "defaultMessage": "Branch patterns",
     "description": "Dropdown label for branch pattern management"
@@ -43263,6 +44347,10 @@
     "defaultMessage": "Translation mistake",
     "description": "Unresolved issue submenu: translation mistake"
   },
+  "iNgS6bAP0w": {
+    "defaultMessage": "This project has no syncs or uploads yet.",
+    "description": "Shown when a project has no recent syncs or uploads to test a workflow with"
+  },
   "iNm8pHKBhN": {
     "defaultMessage": "{count, plural, one {# output} other {# outputs}}",
     "description": "Card subtitle of a Return or Sequence step"
@@ -43278,6 +44366,10 @@
   "iOJxHuvYs1": {
     "defaultMessage": "Automate the busywork",
     "description": "AI feature capability title: agent automations"
+  },
+  "iOd69CYZaQ": {
+    "defaultMessage": "Text",
+    "description": "Decide input type: text or JSON from an earlier step"
   },
   "iOizZr+BHm": {
     "defaultMessage": "Move the web app to a native project, or keep Lokalise as the system of record and run Hyperlocalise on top.",
@@ -43315,6 +44407,10 @@
     "defaultMessage": "Showing {shown} of {total}",
     "description": "Project QA findings pagination count"
   },
+  "iQb0JyWkzQ": {
+    "defaultMessage": "files from an earlier step's value",
+    "description": "Files part of the What sentence: files named by a value another step gives"
+  },
   "iR67ESPjLG": {
     "defaultMessage": "Collections",
     "description": "Label for the Webflow collections multi-select."
@@ -43330,6 +44426,10 @@
   "iRLdkcgIz1": {
     "defaultMessage": "Failed",
     "description": "Project QA scan picker result for a failed scan"
+  },
+  "iRPfOXpBlb": {
+    "defaultMessage": "QA reviews",
+    "description": "Activity filter option that shows QA issues reviewers ignored, reopened, marked or reclassified"
   },
   "iRSXECRcYZ": {
     "defaultMessage": "Localisation managers run the programme, growth teams open new markets, and developers ship the code. Find the workflow that matches your job.",
@@ -43439,10 +44539,6 @@
     "defaultMessage": "Output",
     "description": "Reports tab grouping word counts and AI usage"
   },
-  "iZS+Jl1+Sh": {
-    "defaultMessage": "Workspace",
-    "description": "Label for the workspace picker on the Sanity OAuth consent page"
-  },
   "iZaQ7K2itB": {
     "defaultMessage": "Enter URL...",
     "description": "Placeholder for the web preview URL input"
@@ -43526,6 +44622,10 @@
   "ifCgEWtzX/": {
     "defaultMessage": "Version restored.",
     "description": "Toast after an earlier version of a translation is put back"
+  },
+  "ifh21UE8JT": {
+    "defaultMessage": "Choose a project to see how much this covers.",
+    "description": "Shown in place of the count when the step has no project chosen"
   },
   "ig8RaqRv+V": {
     "defaultMessage": "Built for ongoing launches",
@@ -43619,6 +44719,10 @@
     "defaultMessage": "Started by",
     "description": "QA run trigger label"
   },
+  "imoQcHSTJn": {
+    "defaultMessage": "Only the first {limit, number} of this project's files are listed and searched.",
+    "description": "Note over the file list when the project has more files than the list loads"
+  },
   "inRpXeF/YP": {
     "defaultMessage": "Add term",
     "description": "Button to add a new glossary term"
@@ -43634,6 +44738,10 @@
   "ioDvkfLpcy": {
     "defaultMessage": "Read the copy in an image",
     "description": "Card summary for the Iris Image Text tool on the pricing page"
+  },
+  "ioSqZ8CYlo": {
+    "defaultMessage": "Add question",
+    "description": "Button that adds a question to the Decide step"
   },
   "ioTD2dZzme": {
     "defaultMessage": "Post-edit",
@@ -43727,6 +44835,10 @@
     "defaultMessage": "AI recommendation",
     "description": "CAT format check label when AI translation recommendation fails"
   },
+  "iu7w0O9PGK": {
+    "defaultMessage": "Each answer of this question gets its own output, plus Uncertain for answers below the threshold.",
+    "description": "Help under the Decide Branch on picker"
+  },
   "iu8wk5djA0": {
     "defaultMessage": "Market dos and don'ts stay on the pages your GTM team already writes.",
     "description": "Proof point 2 body for the Guidelines product page"
@@ -43750,6 +44862,10 @@
   "ivyviKAtVi": {
     "defaultMessage": "Open task",
     "description": "Tab and label for adding the ticked strings to a task that is still open"
+  },
+  "iw8svuCtRQ": {
+    "defaultMessage": "Done",
+    "description": "Button that closes the language groups dialog"
   },
   "iwCtwmxMzR": {
     "defaultMessage": "Choose which Notion pages contain style guides, glossaries, or market notes.",
@@ -43963,6 +45079,10 @@
     "defaultMessage": "Link URL",
     "description": "Label for the link URL input"
   },
+  "jBrM8whSHL": {
+    "defaultMessage": "the {group} languages",
+    "description": "Languages part of the What sentence: the languages of a named language group such as Tier 1"
+  },
   "jCBwr9gFgn": {
     "defaultMessage": "Connecting...",
     "description": "Pending label while Crowdin personal access token connection is in progress"
@@ -44134,6 +45254,10 @@
   "jPLbJdtewx": {
     "defaultMessage": "Import",
     "description": "Starts the bilingual file import"
+  },
+  "jPVRXcJx1z": {
+    "defaultMessage": "Move {repository} up",
+    "description": "Accessible label of the button that moves a repository earlier in the search order"
   },
   "jPddLz1mvi": {
     "defaultMessage": "No source files linked to this job.",
@@ -44338,6 +45462,10 @@
   "jbhJ/zSXbe": {
     "defaultMessage": "Decision due {value}",
     "description": "Deadline for deciding a workflow approval request."
+  },
+  "jcNj4fqzf9": {
+    "defaultMessage": "added or changed in this sync",
+    "description": "Addition to the strings part of the What sentence: only strings the sync or upload added or changed"
   },
   "jcSSc4wiBK": {
     "defaultMessage": "Filter",
@@ -44559,6 +45687,10 @@
     "defaultMessage": "Navigational",
     "description": "Navigational keyword intent"
   },
+  "jup3CLRrI1": {
+    "defaultMessage": "{count, plural, one {# key name} other {# key names}}",
+    "description": "Addition to the strings part of the What sentence: only strings with one of the listed key names"
+  },
   "jvDgxYw2AM": {
     "defaultMessage": "Cancel",
     "description": "Cancel the Webflow item picker"
@@ -44618,6 +45750,10 @@
   "jzcCuqtaG/": {
     "defaultMessage": "Glossaries",
     "description": "Activity log event type group for glossaries"
+  },
+  "jzeAw11WOV": {
+    "defaultMessage": "Manual scan",
+    "description": "Name of a QA scan someone started by hand"
   },
   "jzeVm2VSD7": {
     "defaultMessage": "Rules with a job type condition only match work of that type.",
@@ -44686,6 +45822,10 @@
   "k0oDzsZOu6": {
     "defaultMessage": "Settings unavailable",
     "description": "Slack agent panel title when settings failed to load"
+  },
+  "k14hoyDPaU": {
+    "defaultMessage": "History",
+    "description": "Heading above the list of every notification about the same task in the inbox panel"
   },
   "k15HfZEC8T": {
     "defaultMessage": "Expand term details",
@@ -45006,6 +46146,10 @@
   "kJE4wAhywD": {
     "defaultMessage": "Billing request failed. Try again in a moment.",
     "description": "Generic fallback error for billing requests"
+  },
+  "kJTywEmIqE": {
+    "defaultMessage": "Private channel",
+    "description": "Accessible label of the lock beside a private Slack channel in the picker"
   },
   "kKTupKEcTR": {
     "defaultMessage": "Approvals, comments, and file changes will appear here.",
@@ -45415,6 +46559,10 @@
     "defaultMessage": "Optional bounded JSON object with translation context overrides.",
     "description": "Context override help on the create translation job step"
   },
+  "kkjNUitg7P": {
+    "defaultMessage": "Repository sync",
+    "description": "Where a past batch of files came from: a sync from a Git repository"
+  },
   "kl2EbTmfas": {
     "defaultMessage": "Related scores",
     "description": "Heading for related localisation audit scores on a result page"
@@ -45599,9 +46747,17 @@
     "defaultMessage": "Could not copy. Select the run ID instead.",
     "description": "QA run ID copy failure"
   },
+  "kxZnUCIWVg": {
+    "defaultMessage": "all languages except {group}",
+    "description": "Languages part of the What sentence: every project language outside a named language group"
+  },
   "kxi2ohyZnf": {
     "defaultMessage": "—",
     "description": "Placeholder when a glossary timestamp is unavailable"
+  },
+  "kxo5VyugLb": {
+    "defaultMessage": "Input {index} name",
+    "description": "Accessible label of an input's name box on the Decide step"
   },
   "kzB29vPyzq": {
     "defaultMessage": "Overview",
@@ -45759,6 +46915,10 @@
     "defaultMessage": "Sample Search Console data for this preview domain.",
     "description": "Disclosure for prototype Search Console metrics"
   },
+  "l7N1YR40jq": {
+    "defaultMessage": "Exactly the files that step worked on.",
+    "description": "Hint under the choice of the same files as an earlier step"
+  },
   "l7fgs//RJp": {
     "defaultMessage": "added a translation",
     "description": "Action for an activity where a translation was written into an empty string"
@@ -45782,6 +46942,10 @@
   "l8ozXVAWsC": {
     "defaultMessage": "Could not save the approval decision.",
     "description": "Error shown when an approval decision cannot be saved."
+  },
+  "l93be/Tf9z": {
+    "defaultMessage": "Send",
+    "description": "Label of the choice of when a Slack or email step of a workflow sends its message: every time, or gathered into one"
   },
   "l9FFmk0ReX": {
     "defaultMessage": "No matching timezones",
@@ -46002,6 +47166,10 @@
   "lNo4qG1F4d": {
     "defaultMessage": "GPT-6 Luna",
     "description": "Label for the OpenAI GPT-6 Luna automation model"
+  },
+  "lO+pomIx4z": {
+    "defaultMessage": "What the model reads, in order. Each input has a name the questions can refer to.",
+    "description": "Help under the Decide step's inputs list"
   },
   "lO+u6H8vSf": {
     "defaultMessage": "Automation settings saved",
@@ -46327,6 +47495,10 @@
     "defaultMessage": "Connect your Crowdin workspace",
     "description": "Crowdin alternative page: migration step 1 title"
   },
+  "ljsOVZeA0o": {
+    "defaultMessage": "Add input",
+    "description": "Button that adds an input to the Decide step"
+  },
   "lkRSWA3RCX": {
     "defaultMessage": "Visual Workflow Enabled",
     "description": "Activity log event type label for enabling visual workflows"
@@ -46543,6 +47715,10 @@
     "defaultMessage": "Edit project",
     "description": "Title of the edit project dialog"
   },
+  "lyTyjNW7rc": {
+    "defaultMessage": "What",
+    "description": "Heading of the part of a workflow step's settings that says which files, languages and strings it works on"
+  },
   "lzBzhUGbTB": {
     "defaultMessage": "This file has no strings to send.",
     "description": "Shown when a file cannot be sent because it has no strings"
@@ -46690,6 +47866,10 @@
   "m58wQ0Ircc": {
     "defaultMessage": "Distribution revoked. The public URL now returns 404.",
     "description": "Success toast after revoking a CDN distribution"
+  },
+  "m5Q0gqJRfX": {
+    "defaultMessage": "Show",
+    "description": "Accessible label for the filter on the QA history list"
   },
   "m5g1uFAlkr": {
     "defaultMessage": "Guidelines from your documents",
@@ -47291,6 +48471,10 @@
     "defaultMessage": "Animated preview of a {competitor} workspace moving to Hyperlocalise",
     "description": "Accessible label for the hero animation on an alternative page"
   },
+  "mgYr499Tet": {
+    "defaultMessage": "only the languages I choose",
+    "description": "Languages part of the What sentence when no language is chosen yet"
+  },
   "mgiYpfU9jm": {
     "defaultMessage": "Text to speech",
     "description": "Hyperlocalise Agent text to speech capability name"
@@ -47446,6 +48630,10 @@
   "mq4F9HRaBq": {
     "defaultMessage": "Rule set name",
     "description": "Label for languagename attribute"
+  },
+  "mqP6p6j5+K": {
+    "defaultMessage": "Saved past QA warnings",
+    "description": "Activity note on a translation someone saved despite QA warnings"
   },
   "mqUBArUoY6": {
     "defaultMessage": "Translate your product. Adapt your creative. Clear local rules.",
@@ -47603,6 +48791,10 @@
     "defaultMessage": "Hand an API key to whoever plugs Hyperlab into your website",
     "description": "Feature teaser benefit for Hyperlab"
   },
+  "n/CydfpHvz": {
+    "defaultMessage": "Upload",
+    "description": "Where a past batch of files came from, when nothing more is known"
+  },
   "n/tSL48HZk": {
     "defaultMessage": "CSV or TMX · up to 100 MB",
     "description": "Accepted translation memory import formats"
@@ -47667,6 +48859,10 @@
     "defaultMessage": "Add case",
     "description": "Button to add a switch case"
   },
+  "n4zRbWoZc3": {
+    "defaultMessage": "Image or video",
+    "description": "Decide input type: a stored image or video file"
+  },
   "n51vqVPBWT": {
     "defaultMessage": "Drafts with context",
     "description": "github-release-localisation use case page: capabilities › items › #3 › title"
@@ -47678,6 +48874,10 @@
   "n5goMj2vzm": {
     "defaultMessage": "JSON",
     "description": "HTTP node body type json option"
+  },
+  "n6PfScgHNj": {
+    "defaultMessage": "{source} passed",
+    "description": "A QA scan found no issues on the string. {source} is the scan's name"
   },
   "n6PrI6Ofr0": {
     "defaultMessage": "Describe your source locale, targets, and file mappings in i18n.yml. Copy the sample from your project settings to start.",
@@ -47787,6 +48987,10 @@
     "defaultMessage": "Checks",
     "description": "QA settings tab listing the checks and how strict each is"
   },
+  "nCkM871/IW": {
+    "defaultMessage": "Steps that use {name} will stop until they are given other languages.",
+    "description": "Warning before a language group is deleted"
+  },
   "nCmj3mv2tP": {
     "defaultMessage": "We've reached today's limit of {limit} visitor audits. Try again tomorrow.",
     "description": "Error when the public localisation audit daily quota is exhausted"
@@ -47835,6 +49039,10 @@
     "defaultMessage": "e.g. Keep the logo visible and match the original pacing and tone.",
     "description": "Placeholder for AI prompt when generating a translated video in CAT file view"
   },
+  "nHrUiStp91": {
+    "defaultMessage": "Searched first",
+    "description": "Badge on the repository String Context searches first"
+  },
   "nIU9FaUviZ": {
     "defaultMessage": "Domains",
     "description": "Domains mock UI eyebrow label"
@@ -47863,6 +49071,10 @@
     "defaultMessage": "Access token expires {expiresAt}",
     "description": "Shows when the stored OAuth access token expires"
   },
+  "nK3xiP1Ksx": {
+    "defaultMessage": "QA Issue Reclassified",
+    "description": "Activity log event type label for changing a QA issue's category or severity"
+  },
   "nK49UEgaqE": {
     "defaultMessage": "Settings",
     "description": "Collapsible section trigger for optional project settings"
@@ -47890,6 +49102,10 @@
   "nMNoXhRMk/": {
     "defaultMessage": "Unable to remove member from team.",
     "description": "Error removing a member from a team"
+  },
+  "nNA2SiG51G": {
+    "defaultMessage": "Assigned by",
+    "description": "Label for the person who assigned the task in the inbox task notification panel"
   },
   "nNbNGs3/S5": {
     "defaultMessage": "Everything it takes to grow abroad",
@@ -47970,10 +49186,6 @@
   "nRQFI6PW+w": {
     "defaultMessage": "Edit comment…",
     "description": "Placeholder while editing an existing issue comment"
-  },
-  "nRa4VGuM7T": {
-    "defaultMessage": "GitHub repository",
-    "description": "Accessible label for the CAT header GitHub repository select"
   },
   "nS7Aou3HTb": {
     "defaultMessage": "Translation could not be loaded.",
@@ -48131,6 +49343,10 @@
     "defaultMessage": "Rewrite",
     "description": "Selected text AI action: rewrite"
   },
+  "ncXk89mIsW": {
+    "defaultMessage": "Test data now holds {count, plural, one {# file} other {# files}} from that sync or upload.",
+    "description": "Shown after the files of a past sync or upload are loaded as test data"
+  },
   "nclJzSwdH2": {
     "defaultMessage": "Medical, legal and financial presets treat changed doses, terms and amounts as severe, raise the score bar, and send results to human review.",
     "description": "Compare table Hyperlocalise cell for presets for regulated content"
@@ -48198,6 +49414,10 @@
   "nglFeiQ7o8": {
     "defaultMessage": "The localised experience has major problems that should be addressed.",
     "description": "Score interpretation for a critical localisation audit"
+  },
+  "ngmz1Uf8zn": {
+    "defaultMessage": "{count, plural, one {# file} other {# files}}",
+    "description": "How many files a past sync or upload brought, in the list of recent ones"
   },
   "ngsC5Z4K4f": {
     "defaultMessage": "Regenerate",
@@ -48327,6 +49547,10 @@
     "defaultMessage": "Connect your tools",
     "description": "Step 4 title"
   },
+  "nnEMBNd57y": {
+    "defaultMessage": "QA history could not be loaded.",
+    "description": "Error shown when the QA history of a string fails to load"
+  },
   "nnVaD4zJuo": {
     "defaultMessage": "A new workspace has its own projects, members, settings and plan. You stay a member of your other workspaces.",
     "description": "Summary on the page for creating an additional workspace, explaining what is separate"
@@ -48355,6 +49579,10 @@
     "defaultMessage": "A content sync automation already syncs this repository folder into the project. Pause it on the Automations page first.",
     "description": "Error shown when saving the project sync while an active content sync automation covers the same repository folder"
   },
+  "np79uQ9FPd": {
+    "defaultMessage": "Everything together",
+    "description": "How work is divided into tasks: a single task"
+  },
   "npZ0SJKA7k": {
     "defaultMessage": "Is the Statsig connector available?",
     "description": "Statsig integration FAQ about availability"
@@ -48370,6 +49598,10 @@
   "nqWsz/vBZ6": {
     "defaultMessage": "Who should own the connected files?",
     "description": "Guidelines FAQ question about ownership"
+  },
+  "nqfLsE5dAN": {
+    "defaultMessage": "Repositories couldn't be loaded. Check your GitHub, GitLab or Bitbucket connection.",
+    "description": "Repository picker message when connected repositories failed to load"
   },
   "nqfqbc0zeN": {
     "defaultMessage": "Failed to approve image",
@@ -48454,6 +49686,10 @@
   "nxfY9E7T+0": {
     "defaultMessage": "Optional. TMX is the interchange format for translation memories.",
     "description": "Hint under the optional translation memory upload field"
+  },
+  "nyvZeX643R": {
+    "defaultMessage": "Not approved yet",
+    "description": "Choice of strings for a workflow step: not approved in a chosen language"
   },
   "nzL3quSARW": {
     "defaultMessage": "An admin connects Bitbucket once, and scheduled syncs keep running without anyone signed in.",
@@ -48623,6 +49859,10 @@
     "defaultMessage": "By Crowdin's own worked example, a project this size fits its Pro plan at about $900 a year. Multi-step workflows, vendors and custom QA checks need Crowdin Enterprise, and dubbing or MQM scoring come from marketplace apps billed separately.",
     "description": "Crowdin alternative page: Crowdin cost in the shared pricing worked example"
   },
+  "oAO9RBj3zN": {
+    "defaultMessage": "Saved anyway past {count, plural, one {# issue} other {# issues}}",
+    "description": "Someone chose to save a translation despite QA warnings"
+  },
   "oAX6XY3avr": {
     "defaultMessage": "Deleted jobs can't be restored. Translations already saved stay in the project. Running jobs and jobs from a connected TMS are skipped.",
     "description": "Explains what deleting the selected jobs does and which are skipped"
@@ -48682,6 +49922,10 @@
   "oF3U8SKzm3": {
     "defaultMessage": "Thursday",
     "description": "Thursday option for weekly schedule"
+  },
+  "oFRNdyd0B5": {
+    "defaultMessage": "Agent scan",
+    "description": "Name of a QA scan started by an AI agent"
   },
   "oFY3PXzkxy": {
     "defaultMessage": "Our switching offer",
@@ -48750,6 +49994,10 @@
   "oJ52cXcJDI": {
     "defaultMessage": "Choose a plan below to start a subscription for this workspace.",
     "description": "Subscription card description when there is no active subscription"
+  },
+  "oJV3zqm05v": {
+    "defaultMessage": "Skip files whose content did not change",
+    "description": "Checkbox of the Source upload trigger: files uploaded again with the same content are left out of the run"
   },
   "oJhe7yX8oA": {
     "defaultMessage": "Target: {value}",
@@ -48971,6 +50219,10 @@
     "defaultMessage": "Mention the localisation bot to ask about project status, string context, or review queues.",
     "description": "Slack capability description"
   },
+  "oXCTsmNSRW": {
+    "defaultMessage": "Wait this many minutes for more",
+    "description": "Label of the number of minutes a Slack or email step waits to gather messages into one"
+  },
   "oXTxX56WPY": {
     "defaultMessage": "Launch copy to staging and notify the team when review clears.",
     "description": "Workflow description for campaign template in content ops mock"
@@ -49087,6 +50339,10 @@
     "defaultMessage": "Select a member",
     "description": "Placeholder for the member select"
   },
+  "oez3iejOSi": {
+    "defaultMessage": "{count, plural, one {# picked file is not in the files listed here. It stays picked.} other {# picked files are not in the files listed here. They stay picked.}}",
+    "description": "Note under the file list when picked files are outside the part of a large project the list loaded"
+  },
   "ofc7Dwq/rn": {
     "defaultMessage": "128 articles · 6 locales",
     "description": "help-center-localisation use case page: guide › steps › #4 › visual › subtitle"
@@ -49191,6 +50447,10 @@
     "defaultMessage": "Create a workspace connection here. Designers then sign in from Figma with OAuth.",
     "description": "Description for the Figma integrations row"
   },
+  "ojjpjWEP3U": {
+    "defaultMessage": "For each file",
+    "description": "Source upload trigger option: every file starts its own run"
+  },
   "ojkPJ+dgLU": {
     "defaultMessage": "Translators, reviewers and vendors",
     "description": "Crowdin alternative page: keep list item"
@@ -49226,6 +50486,10 @@
   "olyAMClAtW": {
     "defaultMessage": "Other",
     "description": "Chart series: every project or language outside the largest five"
+  },
+  "om14pVJzY3": {
+    "defaultMessage": "{reviewer} ignored {check}",
+    "description": "A reviewer ignored a QA issue. {check} is the check's name"
   },
   "omHOw+4o9P": {
     "defaultMessage": "Demo request: Hyperlab",
@@ -49343,6 +50607,10 @@
     "defaultMessage": "Phrase Alternative: One Platform, Not a Suite | Hyperlocalise",
     "description": "Phrase alternative page: meta title"
   },
+  "otG0gEd/4J": {
+    "defaultMessage": "tagged {tags}",
+    "description": "Addition to the strings part of the What sentence: only strings carrying these tags"
+  },
   "otJoaVZ3hZ": {
     "defaultMessage": "Owner",
     "description": "Label for the automation owner selector"
@@ -49371,9 +50639,17 @@
     "defaultMessage": "Clear. Human. Confident.",
     "description": "Brand voice example in the campaign context mock"
   },
+  "ow+oLuVNiL": {
+    "defaultMessage": "No channel with that name.",
+    "description": "Shown in the Slack channel picker when the search finds no channel"
+  },
   "ow1T0+Vk+a": {
     "defaultMessage": "Chat, translation, and coding",
     "description": "Summary for the default writing model on the pricing page"
+  },
+  "owDMwDDE8P": {
+    "defaultMessage": "Saved with {count, plural, one {# issue} other {# issues}}",
+    "description": "A translation version was saved while QA checks reported issues"
   },
   "owPtD7mb83": {
     "defaultMessage": "Word counts, memory match bands, time and AI spend, with rate cards that can pay vendors by how much they edited.",
@@ -49398,6 +50674,10 @@
   "oy2oRlNL7j": {
     "defaultMessage": "Create stored file",
     "description": "Card subtitle of a Write file step with no file name yet"
+  },
+  "oyLbmjEfd4": {
+    "defaultMessage": "No lists from earlier steps.",
+    "description": "Shown when the menu of lists from earlier workflow steps has nothing to list"
   },
   "oyUDGg0ikO": {
     "defaultMessage": "API, SDKs and a CLI. Webhooks and OTA delivery aren't listed.",
@@ -49446,6 +50726,10 @@
   "p/KcxIwaod": {
     "defaultMessage": "Saved keywords belong to the domain and market. Use them to brief translation and new local content, so pages use the words people in that market actually search for.",
     "description": "market-entry use case FAQ answer 6"
+  },
+  "p/NxNMSRFI": {
+    "defaultMessage": "Don't branch",
+    "description": "Branch on option: the Decide step has one output"
   },
   "p/PBwViDjv": {
     "defaultMessage": "Team updated",
@@ -49607,6 +50891,10 @@
     "defaultMessage": "Source & context",
     "description": "Issue list view preset for source and context issues"
   },
+  "p8kpoQg2mL": {
+    "defaultMessage": "Code repositories saved",
+    "description": "Toast after the project's code repositories were saved"
+  },
   "p97Cor56nd": {
     "defaultMessage": "Members",
     "description": "App shell breadcrumb title for the members page"
@@ -49614,6 +50902,10 @@
   "p9AD+VhLDs": {
     "defaultMessage": "Does this cover campaign images as well as copy?",
     "description": "Canva integration FAQ about images"
+  },
+  "p9pewfQLwB": {
+    "defaultMessage": "Decide",
+    "description": "Step in a featured workflow's flow: a decision model answers a question about the content"
   },
   "p9ro5GVVLh": {
     "defaultMessage": "Settings",
@@ -49735,6 +51027,10 @@
     "defaultMessage": "success",
     "description": "Label on the success output handle of a JSON parse, stringify, or validate node"
   },
+  "pIQQajJI4J": {
+    "defaultMessage": "Each language",
+    "description": "How work is divided into tasks: one per language"
+  },
   "pIhCSFb9aQ": {
     "defaultMessage": "Original",
     "description": "Badge on the gallery card that shows the source image"
@@ -49774,6 +51070,10 @@
   "pKzlTiRlHt": {
     "defaultMessage": "Members",
     "description": "Group label for assignable workspace members"
+  },
+  "pL0SEIlNPa": {
+    "defaultMessage": "removed a marked error from a string",
+    "description": "Action for an activity of removing an error a reviewer marked"
   },
   "pLGMvgbPjs": {
     "defaultMessage": "Move source files up and translations down from a laptop or CI.",
@@ -49818,6 +51118,10 @@
   "pNAbj0ztLi": {
     "defaultMessage": "Assign",
     "description": "Bulk action to assign selected issues"
+  },
+  "pNgTKumVBw": {
+    "defaultMessage": "Loading recent syncs and uploads",
+    "description": "Accessible label of the spinner while a project's recent syncs and uploads load"
   },
   "pNiuJWXzZ/": {
     "defaultMessage": "Word counts, time, and cost in one workspace view",
@@ -50243,10 +51547,6 @@
     "defaultMessage": "The repository's default branch on GitHub. A GitHub sync always reads it.",
     "description": "Help text under the read-only branch field of a GitHub project sync"
   },
-  "pm1TRAF3RM": {
-    "defaultMessage": "Redirecting…",
-    "description": "Button label while Sanity OAuth URL loads"
-  },
   "pm6XQRllKJ": {
     "defaultMessage": "Iris transcreates ad copy, banners and video for each market. For email, connect Braze, HubSpot, Mailchimp, Iterable or Customer.io and localise templates and campaigns where your team already builds them.",
     "description": "Homepage FAQ answer 13"
@@ -50430,6 +51730,10 @@
   "pxQacxRowI": {
     "defaultMessage": "Completed",
     "description": "Completed translation memory import status"
+  },
+  "pxtCiByluY": {
+    "defaultMessage": "Each file",
+    "description": "How work is divided into tasks: one per file"
   },
   "py0C/2fMk8": {
     "defaultMessage": "Failed to authorize the Figma app.",
@@ -50711,6 +52015,10 @@
     "defaultMessage": "User {userId}",
     "description": "Comment author label when only a numeric user id is available"
   },
+  "qDBKgWdvge": {
+    "defaultMessage": "Any file of the project whose path matches. One star matches within a folder, two stars across folders.",
+    "description": "Hint under the choice of files matching path patterns"
+  },
   "qDFE9/cO7s": {
     "defaultMessage": "Choice of AI model",
     "description": "Transifex alternative page: comparison row 2 label"
@@ -50726,6 +52034,10 @@
   "qF+1+dtiXr": {
     "defaultMessage": "Market research and site audits",
     "description": "Lokalise alternative page: comparison row 7 label"
+  },
+  "qF58/Q9Nco": {
+    "defaultMessage": "Remove score {score}",
+    "description": "Accessible label of the button that removes a Decide score level"
   },
   "qF8Df1EKi9": {
     "defaultMessage": "published a visual workflow",
@@ -50806,6 +52118,10 @@
   "qKKPab5pTz": {
     "defaultMessage": "{project} has {file}, added on {date} by its connection to a repository, which may put its copy back the next time it runs.",
     "description": "Before sending: the chosen project's file at this path came from its repository sync or GitHub automation"
+  },
+  "qKTdLQWKIG": {
+    "defaultMessage": "A string must pass every choice made here.",
+    "description": "Hint in the strings choices saying the choices combine"
   },
   "qKaqM1lCgl": {
     "defaultMessage": "Use OpenAI, Anthropic, Gemini, or Mistral, and switch without rework.",
@@ -51251,6 +52567,10 @@
     "defaultMessage": "Keep the Docs You Have. Put Them to Work. | Hyperlocalise",
     "description": "Page title for the Guidelines product page"
   },
+  "qr+kOPUB1M": {
+    "defaultMessage": "One message for runs close together",
+    "description": "Send option: the messages of runs that happen within a few minutes of each other go out as one"
+  },
   "qr+n6Od9jO": {
     "defaultMessage": "Cancel",
     "description": "Button that closes the leave workspace dialog without leaving"
@@ -51586,6 +52906,10 @@
   "rABy9vmP7Y": {
     "defaultMessage": "Feel local, not translated",
     "description": "Marketing homepage growth stack column title for culture"
+  },
+  "rAYrvSPEHR": {
+    "defaultMessage": "files matching patterns",
+    "description": "Files part of the What sentence when no pattern is written yet"
   },
   "rAeEoKNL9f": {
     "defaultMessage": "Resend",
@@ -52191,10 +53515,6 @@
     "defaultMessage": "Connected as {accountLogin}. {repoSummary}",
     "description": "GitHub integration description when connected with a known account login"
   },
-  "rqU5fqNTYZ": {
-    "defaultMessage": "Authorize with Sanity",
-    "description": "Button to start Sanity OAuth via WorkOS Pipes"
-  },
   "rqmhfb50Yj": {
     "defaultMessage": "{width} × {height}",
     "description": "Pixel dimensions of the image being generated, shown on the generation loading card"
@@ -52210,6 +53530,10 @@
   "rrcSt6OXke": {
     "defaultMessage": "Instructions cleared",
     "description": "Listed change of the assistant: the instructions were emptied"
+  },
+  "rrnNzFWeaq": {
+    "defaultMessage": "Used by",
+    "description": "Label before the projects that link a GitHub repository for String Context"
   },
   "rsOakqlpIU": {
     "defaultMessage": "Good to know about Hyperlocalise",
@@ -52827,6 +54151,10 @@
     "defaultMessage": "{count, plural, one {# string} other {# strings}}",
     "description": "Metric on a key job: how many strings the job holds"
   },
+  "sXdl+EjdGn": {
+    "defaultMessage": "A language or a list of languages that an earlier step gives.",
+    "description": "Hint under the choice to read the languages from a value"
+  },
   "sYHrDQ3QDx": {
     "defaultMessage": "Bring your own translators",
     "description": "Compare page title of a Hyperlocalise good-to-know note on TMS pages"
@@ -52946,6 +54274,10 @@
   "seugisaDUz": {
     "defaultMessage": "Issue ID copied",
     "description": "Toast after copying the human-readable issue ID"
+  },
+  "sfNdbTpqeZ": {
+    "defaultMessage": "Levels, lowest first",
+    "description": "Label of a Decide Score question's ordered levels"
   },
   "sfV9GS+qiL": {
     "defaultMessage": "Disconnecting…",
@@ -53114,6 +54446,10 @@
   "sqlMQdTjGd": {
     "defaultMessage": "Paid",
     "description": "Column heading: what the person's work cost"
+  },
+  "sqo08spawe": {
+    "defaultMessage": "View task to claim",
+    "description": "Primary button in the inbox panel that opens a task anyone on the team can claim"
   },
   "sqp2//GGpD": {
     "defaultMessage": "Keep localisation work visible next to the engineering tickets that block release.",
@@ -53363,6 +54699,10 @@
     "defaultMessage": "View settings",
     "description": "Link to project settings from the empty locale progress state"
   },
+  "t7YjVFIZf5": {
+    "defaultMessage": "every file in the project",
+    "description": "Files part of the What sentence: all files of the project"
+  },
   "t7gX1xbRM3": {
     "defaultMessage": "Approved content publishes to your CMS, email tool, and design files, so every market goes live on the same day.",
     "description": "marketing-localisation use case page: guide › steps › #4 › body"
@@ -53370,6 +54710,10 @@
   "t7l1acivlq": {
     "defaultMessage": "Failed to load members",
     "description": "Fallback error when organization members fail to load"
+  },
+  "t8GcWVA/kY": {
+    "defaultMessage": "A language alone, such as fr, also covers its regions.",
+    "description": "Hint under the box where a language code is typed"
   },
   "t8nxKUE6u+": {
     "defaultMessage": "Use Pro for harder drafts. Included on paid plans, and usage comes out of your monthly AI credit. Connect your own Gemini key if you want Google to bill this model instead.",
@@ -53478,6 +54822,10 @@
   "tFwg80J8SU": {
     "defaultMessage": "No Hyperlocalise projects yet. <action>Create one</action> to add translation context and job tracking.",
     "description": "Compact empty state for Hyperlocalise projects with a create action link"
+  },
+  "tG2J5cDayO": {
+    "defaultMessage": "Every file starts its own run, so a sync of 20 files starts 20 runs.",
+    "description": "Help under the Start a run choice while For each file is chosen"
   },
   "tG8dpOeDYA": {
     "defaultMessage": "Crowdin task IDs (optional)",
@@ -53795,6 +55143,10 @@
     "defaultMessage": "Compliance checks",
     "description": "Marketing homepage compliance section eyebrow naming the Guidelines product"
   },
+  "tavUVeotvU": {
+    "defaultMessage": "All project languages",
+    "description": "Choice of languages for a workflow step"
+  },
   "tb/4ObHop1": {
     "defaultMessage": "Mobile app",
     "description": "Crowdin alternative page: migration step 1 visual, sample project name"
@@ -53827,6 +55179,10 @@
     "defaultMessage": "{count, plural, one {Deleted # entry} other {Deleted # entries}}",
     "description": "Toast after deleting translation memory entries"
   },
+  "tcdT0dWEoZ": {
+    "defaultMessage": "from this run",
+    "description": "Files row on a workflow step's card: the files that started the run"
+  },
   "td+Jox9whZ": {
     "defaultMessage": "Contentful",
     "description": "Contentful integration product name on marketing detail page"
@@ -53842,6 +55198,10 @@
   "tdTgipYzUU": {
     "defaultMessage": "Important",
     "description": "Document editor: callout kind"
+  },
+  "te+FnCYnYo": {
+    "defaultMessage": "Instructions",
+    "description": "Label of a Decide question's instructions"
   },
   "te38CqnzSy": {
     "defaultMessage": "Agent run",
@@ -54110,6 +55470,10 @@
   "tx5sOiEB6m": {
     "defaultMessage": "Translate Contentful entries and write drafts back",
     "description": "Contentful integration marketing page headline"
+  },
+  "txxyAMPLMK": {
+    "defaultMessage": "QA Issue Reopened",
+    "description": "Activity log event type label for reopening an ignored QA issue"
   },
   "typi8awoP0": {
     "defaultMessage": "Disconnect",
@@ -54495,6 +55859,10 @@
     "defaultMessage": "Update password reset copy globally",
     "description": "Resend workflow example title"
   },
+  "uKDMPcz4xY": {
+    "defaultMessage": "Counting",
+    "description": "Shown while what a step covers is being counted"
+  },
   "uKarjEkmmM": {
     "defaultMessage": "Failed to load this dictionary.",
     "description": "Error when a dictionary detail page cannot load"
@@ -54510,6 +55878,10 @@
   "uM6itDTUoJ": {
     "defaultMessage": "Search emails",
     "description": "Accessible label for the Loops email search field"
+  },
+  "uMB8E/bOzy": {
+    "defaultMessage": "Recent syncs and uploads",
+    "description": "Heading of the list of a project's recent syncs and uploads on the Test tab"
   },
   "uMZ8GNZmEi": {
     "defaultMessage": "Editor with TM, glossary and validation",
@@ -54595,6 +55967,10 @@
     "defaultMessage": "Show secondary task properties",
     "description": "Accessible label when secondary job properties are collapsed"
   },
+  "uRjXIQO0hY": {
+    "defaultMessage": "Code repositories",
+    "description": "Heading of the project settings section that links code repositories"
+  },
   "uST5+aAtqk": {
     "defaultMessage": "Pattern {number}",
     "description": "Accessible label of one path pattern box; number counts from 1"
@@ -54618,10 +55994,6 @@
   "uT9Dk2E9I0": {
     "defaultMessage": "Current provider target",
     "description": "Column heading for the current TMS target text"
-  },
-  "uTZgj87WJT": {
-    "defaultMessage": "Allow access",
-    "description": "Approve Sanity OAuth access"
   },
   "uTvnPE4eRG": {
     "defaultMessage": "Review layer",
@@ -54654,6 +56026,14 @@
   "uVpYHu+SN7": {
     "defaultMessage": "Workspace managed",
     "description": "Capability badge for native workspace translation memories"
+  },
+  "uW76D6if6v": {
+    "defaultMessage": "No QA scans or checked saves for this string yet.",
+    "description": "Empty state of the QA history of a string"
+  },
+  "uWPYG/w1aC": {
+    "defaultMessage": "Opens after",
+    "description": "Label of the choice of what an Assign task step's tasks wait for"
   },
   "uWVRoUcFw2": {
     "defaultMessage": "No API keys yet",
@@ -54799,6 +56179,10 @@
     "defaultMessage": "GitLab",
     "description": "GitLab integration name on the integrations page"
   },
+  "ufk7PoWXAY": {
+    "defaultMessage": "A group with this name already exists.",
+    "description": "Error when a language group's name is already used"
+  },
   "ug0uGe25N9": {
     "defaultMessage": "Version branches",
     "description": "Phrase alternative page: comparison row 2 label"
@@ -54822,6 +56206,10 @@
   "uhRyrKXNRS": {
     "defaultMessage": "This connection's token is read-only (no api scope), so syncs pull but can't send merge requests.",
     "description": "Shown under the repository picker when the GitLab connection's token lacks the api scope"
+  },
+  "uhcXJcbyqu": {
+    "defaultMessage": "Daily summary",
+    "description": "On a Slack or email step's card: its messages go out together once a day"
   },
   "ui5MGrW8sq": {
     "defaultMessage": "One market first",
@@ -54882,6 +56270,10 @@
   "um4ID9w9pF": {
     "defaultMessage": "Local variant",
     "description": "market-experimentation use case page: guide › steps › #3 › visual › metrics › #2 › label"
+  },
+  "umALjVRpvj": {
+    "defaultMessage": "Translate",
+    "description": "First word of the sentence saying what a translation step works on"
   },
   "umK6yIapNV": {
     "defaultMessage": "Value",
@@ -55050,6 +56442,10 @@
   "uxsMsRqQek": {
     "defaultMessage": "Select target markets",
     "description": "Ahrefs setup step title"
+  },
+  "uxwrdXkar4": {
+    "defaultMessage": "One task per language holds all the files.",
+    "description": "Explains one task per language"
   },
   "uy+g3Djr//": {
     "defaultMessage": "You're entering new markets and need cultural and legal fit checked, not only translated words.",
@@ -55739,6 +57135,10 @@
     "defaultMessage": "Dictionary Imported",
     "description": "Activity log event type label for dictionary word imports"
   },
+  "ve0MhKW7TQ": {
+    "defaultMessage": "Needs attention",
+    "description": "Inbox list section heading for unread overdue tasks, pinned to the top"
+  },
   "ve3WtEiiGs": {
     "defaultMessage": "Last 3 months",
     "description": "Search Console last 3 months range"
@@ -55798,6 +57198,14 @@
   "vhieXbkbZZ": {
     "defaultMessage": "Do prices, dates, buttons, and examples make sense in each market?",
     "description": "Body of the contextual dimension on the localisation audit landing page methodology"
+  },
+  "viFDl8oTz/": {
+    "defaultMessage": "All except these",
+    "description": "Choice of languages for a workflow step: every project language but the ones picked below"
+  },
+  "vj6V+rls95": {
+    "defaultMessage": "Choose a project first to pick its files.",
+    "description": "Shown in place of the file list when the step has no project"
   },
   "vjXHRG767Q": {
     "defaultMessage": "Created {createdCount} of {totalCount} jobs, then failed: {errorMessage}",
@@ -56143,9 +57551,17 @@
     "defaultMessage": "Remove rule {number}",
     "description": "Button that removes a pick assignee rule"
   },
+  "w5bYY/1Eqo": {
+    "defaultMessage": "Ignored a QA issue",
+    "description": "Activity action"
+  },
   "w5hte8URsL": {
     "defaultMessage": "Claude Code",
     "description": "localisation-for-ai-coding-agents use case page: hero › visual › primary › title"
+  },
+  "w5rnNQhZrO": {
+    "defaultMessage": "Create group",
+    "description": "Button that creates a language group"
   },
   "w5tiCWLnlv": {
     "defaultMessage": "Australia",
@@ -56218,6 +57634,10 @@
   "wA5BTp/Pxl": {
     "defaultMessage": "Everyone",
     "description": "Option for showing activity from every actor"
+  },
+  "wAJ6LJLl98": {
+    "defaultMessage": "Label for {repository}",
+    "description": "Accessible label of the short name field of a linked repository"
   },
   "wAMANV4AVN": {
     "defaultMessage": "All sources",
@@ -56310,6 +57730,10 @@
   "wEo1jzylG4": {
     "defaultMessage": "Proofread",
     "description": "Assign task step option: a person proofreads edited translations"
+  },
+  "wEqR0mJ5/Y": {
+    "defaultMessage": "reopened a QA issue on a string",
+    "description": "Action for an activity of reopening an ignored QA issue"
   },
   "wEsY0WRe0u": {
     "defaultMessage": "Product Meaning & Intent",
@@ -56434,6 +57858,10 @@
   "wOWEjY5VIH": {
     "defaultMessage": "Glossary name updated",
     "description": "Toast after the glossary name is updated successfully"
+  },
+  "wOngNFwVsy": {
+    "defaultMessage": "Pick what each line shows. The message shows the first {limit, number} and then how many more there are.",
+    "description": "Help at the foot of the menu that puts a list into a message; limit is how many items are shown"
   },
   "wOs50wH/pI": {
     "defaultMessage": "Provider",
@@ -56638,10 +58066,6 @@
   "wdSsaQCBt9": {
     "defaultMessage": "Enter a title.",
     "description": "Validation error when the guideline title is empty"
-  },
-  "wdsH3flxH3": {
-    "defaultMessage": "Authentication method",
-    "description": "Label for Sanity OAuth vs API token selector"
   },
   "we+P5cHH+C": {
     "defaultMessage": "Use test data everywhere",
@@ -56887,6 +58311,10 @@
     "defaultMessage": "All occurrences",
     "description": "Return to group activity"
   },
+  "wuRdBJPibo": {
+    "defaultMessage": "The files that started this run",
+    "description": "Choice of files for a workflow step"
+  },
   "wuTr/wBWSH": {
     "defaultMessage": "This domain is not in the workspace catalog.",
     "description": "Description when a linked domain id is unknown"
@@ -56906,6 +58334,10 @@
   "wv8HUfa79G": {
     "defaultMessage": "Workflow activated",
     "description": "Toast when a visual workflow is activated"
+  },
+  "wvPLbr1SMW": {
+    "defaultMessage": "Add a rule with people, or add people under Everyone else.",
+    "description": "Error when choose by rules names nobody"
   },
   "wvaLTvlaJ6": {
     "defaultMessage": "Chinese (China)",
@@ -57407,6 +58839,10 @@
     "defaultMessage": "Weekly",
     "description": "Weekly schedule cadence option"
   },
+  "xMHvmvjclq": {
+    "defaultMessage": "value",
+    "description": "Second part of the pill that prints the current item of a list block itself, so the pill reads 'Item › value'"
+  },
   "xMJc83KAgR": {
     "defaultMessage": "Send work to AI, vendors, or reviewers by content type, market, and risk.",
     "description": "localisation-operations use case page: capabilities › items › #2 › body"
@@ -57447,6 +58883,10 @@
     "defaultMessage": "Intentional for this market",
     "description": "QA preset reason for ignoring a deliberate translation choice"
   },
+  "xOzGBLfdJ3": {
+    "defaultMessage": "Overdue by {duration}",
+    "description": "Inbox row chip for a task past its due date, for example Overdue by 6h"
+  },
   "xPJS2krjks": {
     "defaultMessage": "Glossary Imported",
     "description": "Activity log event type label for glossary imports"
@@ -57462,6 +58902,10 @@
   "xQDNaOICNp": {
     "defaultMessage": "All checks",
     "description": "Project QA all checks filter"
+  },
+  "xRLV6ykUsD": {
+    "defaultMessage": "Start a run",
+    "description": "Label of the choice of how many runs a sync or upload of several files starts"
   },
   "xRY53GWVL8": {
     "defaultMessage": "Status",
@@ -57514,6 +58958,10 @@
   "xUL8x7GvuT": {
     "defaultMessage": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
     "description": "Footer note counting unsaved QA setting changes"
+  },
+  "xUTDOQvy5t": {
+    "defaultMessage": "Messages from this step within {minutes, plural, one {# minute} other {# minutes}} of the first go out as one, each on its own line.",
+    "description": "Help under the minutes box of the One message for runs close together option"
   },
   "xUdbOFsZxg": {
     "defaultMessage": "Book an audit review",
@@ -57719,6 +59167,10 @@
     "defaultMessage": "See how your site travels.",
     "description": "Marketing homepage localisation audit call to action heading"
   },
+  "xheADVr5a7": {
+    "defaultMessage": "from an earlier step",
+    "description": "Files or Languages row on a workflow step's card when a value from an earlier step names them"
+  },
   "xhhMwyWDKN": {
     "defaultMessage": "Included, no Enterprise contract",
     "description": "Crowdin alternative page: comparison cell for Hyperlocalise, workflows"
@@ -57806,6 +59258,10 @@
   "xlC6DgdS/K": {
     "defaultMessage": "The ones the signed-in Phrase user can already access. Hyperlocalise does not create a parallel project tree.",
     "description": "Phrase integration FAQ answer about projects"
+  },
+  "xlIeJs7HsM": {
+    "defaultMessage": "the files that started this run",
+    "description": "Files part of the What sentence: the files of the sync or upload that started the workflow run"
   },
   "xlj1vkYPSY": {
     "defaultMessage": "Equals",
@@ -57926,6 +59382,10 @@
   "xt4r+UxQd2": {
     "defaultMessage": "Mexico · last 90 days",
     "description": "market-entry use case page: guide › steps › #4 › visual › title"
+  },
+  "xu3cFlq2mN": {
+    "defaultMessage": "Messages from this step are held and go out together once an hour.",
+    "description": "Help under the A summary every hour option"
   },
   "xuDh1i0+CJ": {
     "defaultMessage": "No matching inbox items on this page.",
@@ -58174,6 +59634,10 @@
   "y63jFiOQdg": {
     "defaultMessage": "Members & Teams",
     "description": "Settings nav item for workspace members and teams"
+  },
+  "y64N9sxYZ8": {
+    "defaultMessage": "Check",
+    "description": "First word of the sentence saying what a QA step works on"
   },
   "y6fEOvlovF": {
     "defaultMessage": "Provider",
@@ -58691,9 +60155,17 @@
     "defaultMessage": "Primary CTA",
     "description": "Segment context label for the primary CTA in the CAT mock"
   },
+  "yi8hqViSiQ": {
+    "defaultMessage": "no",
+    "description": "Label on the No output handle of a Decide node"
+  },
   "yid8b+P/VX": {
     "defaultMessage": "Product copy · app and CMS strings",
     "description": "Product check row on the daily compliance audit mock card"
+  },
+  "yj45iB+pXu": {
+    "defaultMessage": "{value} is not a language code.",
+    "description": "Error when the typed text is not a language code"
   },
   "yj4HofLXjM": {
     "defaultMessage": "No models match",
@@ -58746,6 +60218,10 @@
   "ym88cOvbnb": {
     "defaultMessage": "Locale",
     "description": "File operation locale field label"
+  },
+  "ymBHPZWfzG": {
+    "defaultMessage": "A summary every hour",
+    "description": "Send option: the messages of the last hour go out together once an hour"
   },
   "yn7Eufu4t+": {
     "defaultMessage": "Comment",
@@ -58822,6 +60298,10 @@
   "yrX0Xtyl2E": {
     "defaultMessage": "{count, plural, one {# input} other {# inputs}}",
     "description": "Card subtitle of a Merge step"
+  },
+  "yri6TDrIhH": {
+    "defaultMessage": "All project repositories",
+    "description": "Repository option on the find string context step that searches every code repository of the project"
   },
   "yruH9NStXi": {
     "defaultMessage": "{label} {count}",
@@ -59479,6 +60959,10 @@
     "defaultMessage": "QA",
     "description": "Sidebar navigation item for workspace translation QA reports"
   },
+  "zcgjVQSW6C": {
+    "defaultMessage": "Someone",
+    "description": "Stands in for a person whose name is unknown in the QA history"
+  },
   "zcsqcoanXU": {
     "defaultMessage": "Files",
     "description": "Row label on a workflow step card: which files"
@@ -59530,6 +61014,10 @@
   "zfBUiflpJx": {
     "defaultMessage": "This address does not match a page. Return home, or open your dashboard.",
     "description": "Guidance on the application 404 page"
+  },
+  "zfFFcmy/hR": {
+    "defaultMessage": "Could not load language groups.",
+    "description": "Error when language groups fail to load"
   },
   "zfKDF52Xgo": {
     "defaultMessage": "Time spent: {duration}",
@@ -59715,9 +61203,17 @@
     "defaultMessage": "Edit guideline",
     "description": "Title for the edit guideline dialog"
   },
+  "zsaTBIUrr3": {
+    "defaultMessage": "Answer name",
+    "description": "Label of a Decide question's id, used in answers.<id>"
+  },
   "zt+ZZJ431x": {
     "defaultMessage": "Iris handles images, subtitles and dubbing next to your strings.",
     "description": "Lokalise alternative page: after list item 3"
+  },
+  "ztneb9KpW5": {
+    "defaultMessage": "Shown in your time zone ({timeZone}). The time can move by an hour when clocks change.",
+    "description": "Help under the time picker of the daily summary option; timeZone is the name of the person's time zone, such as Europe/Paris"
   },
   "ztp6SALphZ": {
     "defaultMessage": "Translations approved",

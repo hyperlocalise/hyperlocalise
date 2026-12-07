@@ -51,16 +51,22 @@ vi.mock("./pipes-connection-panel", () => ({
   }),
 }));
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      pipes: {
+        disconnect: (...args: unknown[]) => mocks.disconnectDelete(...args),
+      },
+    },
+    loading: false,
+  }),
+}));
+
 vi.mock("@/lib/api-client", () => ({
   createApiClient: () => ({
     api: {
       orgs: {
         ":organizationSlug": {
-          pipes: {
-            ":provider": {
-              $delete: (...args: unknown[]) => mocks.disconnectDelete(...args),
-            },
-          },
           braze: {
             $get: (...args: unknown[]) => mocks.brazeGet(...args),
             $put: (...args: unknown[]) => mocks.brazePut(...args),
@@ -272,7 +278,7 @@ describe("BrazeConnectionPanel", () => {
       needsReauthorization: false,
       apiKeyLast4: "abcd",
     };
-    mocks.disconnectDelete.mockResolvedValue({ ok: true });
+    mocks.disconnectDelete.mockResolvedValue(undefined);
 
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
@@ -280,9 +286,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
 
     await waitFor(() => {
-      expect(mocks.disconnectDelete).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme", provider: "braze" },
-      });
+      expect(mocks.disconnectDelete).toHaveBeenCalledWith("acme", "braze");
     });
     await waitFor(() => {
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Braze disconnected.");

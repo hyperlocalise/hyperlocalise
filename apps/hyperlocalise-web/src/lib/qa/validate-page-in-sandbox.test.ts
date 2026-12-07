@@ -12,18 +12,26 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { createWorkspace } = vi.hoisted(() => ({ createWorkspace: vi.fn() }));
+const { createWorkspace, disposeWorkspace } = vi.hoisted(() => ({
+  createWorkspace: vi.fn(),
+  disposeWorkspace: vi.fn(),
+}));
 
 vi.mock("@/lib/agent-runtime/workspaces/vercel-sandbox-runtime", () => ({
-  createVercelSandboxWorkspace: createWorkspace,
+  getOrCreateEphemeralVercelSandboxWorkspace: createWorkspace,
+  disposeWorkspace,
 }));
 
 import { DEFAULT_QA_POLICY } from "./qa-policy";
 import {
   QaCliUnavailableError,
-  QaSandboxStopError,
+  qaScanSandboxName,
+  releaseQaScanSandbox,
   validateQaPageInSandbox,
 } from "./validate-page-in-sandbox";
+
+const CALL_DIR_FILE = (file: string) =>
+  new RegExp(`^\\.hyperlocalise-qa/page-[0-9a-f-]{36}/${file.replace(".", "\\.")}$`);
 
 describe("validateQaPageInSandbox", () => {
   const writeFile = vi.fn();
@@ -34,6 +42,7 @@ describe("validateQaPageInSandbox", () => {
     policy: DEFAULT_QA_POLICY,
     glossaryTerms: [],
     acceptedWordsByLocale: {},
+    sandboxName: qaScanSandboxName("run_1"),
     segments: [
       {
         id: "0",
@@ -59,27 +68,52 @@ describe("validateQaPageInSandbox", () => {
     readFile.mockResolvedValue(JSON.stringify({ results: [{ id: "0", checks: [] }] }));
   });
 
-  it("writes the captured policy and segments, then stops the sandbox", async () => {
+  it("writes the captured policy and segments, then keeps the sandbox for the next page", async () => {
     await expect(validateQaPageInSandbox(input)).resolves.toEqual([{ id: "0", checks: [] }]);
     expect(createWorkspace).toHaveBeenCalledWith({
+      name: "qa-scan-run_1",
       timeoutMs: 10 * 60 * 1000,
       imageScope: "qa",
-      sandboxOptions: { snapshotExpiration: 0, keepLastSnapshots: { count: 1 } },
     });
     expect(runCommand).toHaveBeenCalledWith("bash", [
       "-lc",
       expect.stringMatching(/fetch-dictionaries\.sh/),
     ]);
     expect(writeFile).toHaveBeenCalledWith(
-      ".hyperlocalise-qa/policy.json",
+      expect.stringMatching(CALL_DIR_FILE("policy.json")),
       expect.stringContaining('"version":1'),
     );
     expect(writeFile).toHaveBeenCalledWith(
-      ".hyperlocalise-qa/segments.json",
+      expect.stringMatching(CALL_DIR_FILE("segments.json")),
       expect.stringContaining('"sourceText":"Hello"'),
     );
-    expect(runCommand).toHaveBeenCalledWith("bash", ["-lc", "rm -rf .hyperlocalise-qa"]);
-    expect(stop).toHaveBeenCalledOnce();
+    expect(readFile).toHaveBeenCalledWith(expect.stringMatching(CALL_DIR_FILE("results.json")));
+    expect(runCommand).toHaveBeenCalledWith("bash", [
+      "-lc",
+      expect.stringMatching(/^rm -rf -- \.hyperlocalise-qa\/page-[0-9a-f-]{36}$/),
+    ]);
+    expect(stop).not.toHaveBeenCalled();
+    expect(disposeWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("gives each call its own directory, so a leftover command cannot touch another page", async () => {
+    await validateQaPageInSandbox({ ...input, logContext: { runId: "run_1", page: 3 } });
+    await validateQaPageInSandbox({ ...input, logContext: { runId: "run_1", page: 3 } });
+    const validateCommands = runCommand.mock.calls
+      .map((call) => String(call[1]?.[1] ?? ""))
+      .filter((command) => command.includes("hl validate --input-file"));
+    expect(validateCommands).toHaveLength(2);
+    const dirs = validateCommands.map(
+      (command) => /--input-file (\S+)\/segments\.json/.exec(command)?.[1],
+    );
+    expect(dirs[0]).toMatch(/^\.hyperlocalise-qa\/page-3-[0-9a-f-]{36}$/);
+    expect(dirs[1]).toMatch(/^\.hyperlocalise-qa\/page-3-[0-9a-f-]{36}$/);
+    expect(dirs[0]).not.toBe(dirs[1]);
+    expect(validateCommands[0]).toContain(`> ${dirs[0]}/results.json`);
+    const cleanups = runCommand.mock.calls
+      .map((call) => String(call[1]?.[1] ?? ""))
+      .filter((command) => command.startsWith("rm -rf"));
+    expect(cleanups).toEqual([`rm -rf -- ${dirs[0]}`, `rm -rf -- ${dirs[1]}`]);
   });
 
   it("sends guideline severity as a warning so an older CLI accepts the policy", async () => {
@@ -90,8 +124,8 @@ describe("validateQaPageInSandbox", () => {
         guideline: { enabled: true, severity: "error" },
       },
     });
-    const policyCall = writeFile.mock.calls.find(
-      (call) => call[0] === ".hyperlocalise-qa/policy.json",
+    const policyCall = writeFile.mock.calls.find((call) =>
+      String(call[0]).endsWith("/policy.json"),
     );
     const policy = JSON.parse(String(policyCall?.[1])) as {
       checks: { guideline: { enabled: boolean; severity: string } };
@@ -137,10 +171,12 @@ describe("validateQaPageInSandbox", () => {
     expect(stop).toHaveBeenCalledOnce();
   });
 
-  it("rejects when stop fails after a successful validation", async () => {
-    stop.mockRejectedValueOnce(new Error("sandbox stop failed"));
-    await expect(validateQaPageInSandbox(input)).rejects.toBeInstanceOf(QaSandboxStopError);
-    expect(stop).toHaveBeenCalledOnce();
+  it("deletes the scan's sandbox on release, and tolerates one that is already gone", async () => {
+    await releaseQaScanSandbox("run_1");
+    expect(disposeWorkspace).toHaveBeenCalledWith("qa-scan-run_1");
+
+    disposeWorkspace.mockRejectedValueOnce(new Error("not found"));
+    await expect(releaseQaScanSandbox("run_1")).resolves.toBeUndefined();
   });
 
   it("keeps the validation error when stop also fails", async () => {

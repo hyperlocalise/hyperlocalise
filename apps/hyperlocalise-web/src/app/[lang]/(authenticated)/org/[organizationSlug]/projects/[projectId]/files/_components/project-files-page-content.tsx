@@ -420,8 +420,12 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       /** Bilingual files whose translations import once their source is read. */
       translationImports: Array<{ file: File; locale: string; status: TranslationImportStatus }>;
     }) => {
+      // Files dropped together share one id, so a workflow set to run once per upload starts one
+      // run for the drop. A file on its own is its own batch and needs none.
+      const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
       for (const file of files) {
         const formData = new FormData();
+        if (uploadBatchId) formData.set("workflowRunId", uploadBatchId);
         await setProjectUploadFile(formData, {
           organizationSlug,
           projectId,

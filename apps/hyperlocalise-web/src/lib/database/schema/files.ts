@@ -209,6 +209,20 @@ export const repositorySourceFileVersions = pgTable(
     ingestError: text("ingest_error"),
     ingestedAt: timestamp("ingested_at", { withTimezone: true }),
     ingestWorkflowRunId: text("ingest_workflow_run_id"),
+    /**
+     * When a batch-mode Source upload trigger was told about this version, with the others of its
+     * `workflowRunId`. Null until then, so a sweep can find batches still waiting.
+     */
+    automationBatchDispatchedAt: timestamp("automation_batch_dispatched_at", {
+      withTimezone: true,
+    }),
+    /**
+     * The claim that took this version to start its batch's runs. A claim's versions start their
+     * runs together, under one key per workflow, so a retry of the claim starts nothing twice.
+     */
+    automationBatchClaimId: uuid("automation_batch_claim_id"),
+    /** When the claim was taken; a claim older than its lease is retried by the next caller. */
+    automationBatchClaimedAt: timestamp("automation_batch_claimed_at", { withTimezone: true }),
     /** What a repository sync's ingest could not settle on its own: see `SourceFileSyncReport`. */
     syncReport: jsonb("sync_report").$type<SourceFileSyncReport>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -225,6 +239,20 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // The sweep for batches still waiting to start their workflow runs reads recent versions
+    // of a batch that no run was started for yet.
+    index("idx_repository_source_file_versions_batch_waiting_created")
+      .on(table.createdAt)
+      .where(
+        sql`${table.automationBatchDispatchedAt} is null and ${table.workflowRunId} is not null`,
+      ),
+    // The sweep for claims whose runs did not all start, outside the batches above: versions
+    // stored on their own and late retries of old batches.
+    index("idx_repository_source_file_versions_batch_claim_waiting")
+      .on(table.automationBatchClaimedAt)
+      .where(
+        sql`${table.automationBatchDispatchedAt} is null and ${table.automationBatchClaimId} is not null`,
+      ),
     index("idx_repository_source_file_versions_api_key").on(table.uploadedByApiKeyId),
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,

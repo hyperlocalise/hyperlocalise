@@ -393,6 +393,20 @@ func (api *issueSheetAPI) attemptBulkIssueAction(ctx context.Context, r *http.Re
 }
 
 func (api *issueSheetAPI) assertAssignableAssigneeTx(ctx context.Context, tx pgx.Tx, organizationID, projectID, assigneeUserID string) error {
+	allowed, err := isAssignableProjectMember(ctx, tx, organizationID, projectID, assigneeUserID)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return issueSheetFailure(400, "assignee_not_assignable", "Assignee is not assignable to this project")
+	}
+	return nil
+}
+
+// isAssignableProjectMember reports whether a person can be given work in the project: an active
+// member, not a vendor, who can open it (a role that sees every project, the project's team, or a
+// project access grant). The web app's assertAssignableIssueAssignee.
+func isAssignableProjectMember(ctx context.Context, tx pgx.Tx, organizationID, projectID, userID string) (bool, error) {
 	var allowed bool
 	err := tx.QueryRow(ctx, `
         select exists(
@@ -415,14 +429,8 @@ func (api *issueSheetAPI) assertAssignableAssigneeTx(ctx context.Context, tx pgx
                 )
                 or `+projectGrantAccessSQL("p.id", "$2", "$1")+`
               )
-        )`, organizationID, assigneeUserID, projectID).Scan(&allowed)
-	if err != nil {
-		return err
-	}
-	if !allowed {
-		return issueSheetFailure(400, "assignee_not_assignable", "Assignee is not assignable to this project")
-	}
-	return nil
+        )`, organizationID, userID, projectID).Scan(&allowed)
+	return allowed, err
 }
 
 func insertBulkIssueActivity(ctx context.Context, tx pgx.Tx, actor issueSheetActor, target bulkIssueTarget, activityType string, payload map[string]any) error {

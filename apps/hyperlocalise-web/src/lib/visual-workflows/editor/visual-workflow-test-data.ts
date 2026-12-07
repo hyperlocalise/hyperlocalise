@@ -91,6 +91,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "action.machine_translate": true,
   "action.create_translation_job": true,
   "action.create_task": true,
+  "action.apply_job_template": true,
   "action.check_progress": true,
   "action.run_qa": true,
   "action.list_source_files": true,
@@ -106,6 +107,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "action.crowdin_create_task": true,
   "action.crowdin_check_progress": true,
   "ai.agent": true,
+  "ai.decide": true,
   "flow.call_workflow": true,
   "logic.if": false,
   "logic.switch": false,
@@ -196,7 +198,13 @@ type StepRead = TestDataRead & { readerId: string };
 
 function templateReads(template: string, triggerId: string | undefined): TestDataRead[] {
   return [...template.matchAll(TEMPLATE_PATTERN)].flatMap((match) => {
-    const segments = (match[1] ?? "")
+    // A list block, `{{#each nodes.x.tasks limit=10}}`, reads its list; `{{ item.x }}` and
+    // `{{/each}}` read nothing from a step.
+    const expression = (match[1] ?? "")
+      .trim()
+      .replace(/^#each\s+/, "")
+      .replace(/\s+limit\s*=\s*\d+\s*$/, "");
+    const segments = expression
       .split(".")
       .map((segment) => segment.trim())
       .filter(Boolean);

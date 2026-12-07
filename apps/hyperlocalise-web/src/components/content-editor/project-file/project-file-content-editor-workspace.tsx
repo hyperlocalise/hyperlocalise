@@ -150,6 +150,8 @@ import {
   saveDocumentParseBackDrafts,
 } from "./content-editor-document-parse-back";
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
+import { buildSaveQaReport } from "./content-editor-save-qa-report";
+import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorQaSaveOverride } from "./content-editor-qa-save-override-dialog";
 import { fetchCatSegmentValidation } from "./project-file-content-editor-validation";
 import {
@@ -205,7 +207,7 @@ export function ProjectFileContentEditorWorkspace({
   targetLocales,
   onOpenTranslationLocale,
   highlightLocale = null,
-  repositoryFullName = null,
+  repositoryScope = null,
   canLookupFreshContext = true,
   initialSegmentKey = null,
   initialQueueFilter = "all",
@@ -235,7 +237,8 @@ export function ProjectFileContentEditorWorkspace({
   targetLocales?: string[];
   onOpenTranslationLocale?: (locale: string, segmentKey: string) => void;
   highlightLocale?: string | null;
-  repositoryFullName?: string | null;
+  /** Repositories String Context searches; null searches the project's repositories. */
+  repositoryScope?: { provider: "github" | "gitlab" | "bitbucket"; fullName: string }[] | null;
   canLookupFreshContext?: boolean;
   initialSegmentKey?: string | null;
   initialQueueFilter?: ContentEditorQueueFilter;
@@ -881,8 +884,8 @@ export function ProjectFileContentEditorWorkspace({
     async (
       failures: readonly ContentEditorFormatCheck[],
       { allowOverride = true }: { allowOverride?: boolean } = {},
-    ) => {
-      if (failures.length === 0) return;
+    ): Promise<TranslationSaveQaReport> => {
+      if (failures.length === 0) return buildSaveQaReport([], false);
       const mustFix = failures.filter((check) => check.mustFix);
       if (mustFix.length > 0) {
         // A must-fix check has no save-anyway: only fixing the translation clears it.
@@ -892,7 +895,9 @@ export function ProjectFileContentEditorWorkspace({
           }),
         );
       }
-      if (allowOverride && (await confirmQaSaveOverride(failures))) return;
+      if (allowOverride && (await confirmQaSaveOverride(failures))) {
+        return buildSaveQaReport(failures, true);
+      }
       throw new Error(
         intl.formatMessage(projectFileCatWorkspaceMessages.qaBlockedSave, {
           checks: [...new Set(failures.map((check) => check.label))].join(", "),
@@ -910,7 +915,7 @@ export function ProjectFileContentEditorWorkspace({
       options?: { allowOverride?: boolean },
     ) => {
       const failures = await collectQaSaveFailures(segment, locale, value, formatChecks);
-      await resolveQaSaveFailures(failures, options);
+      return resolveQaSaveFailures(failures, options);
     },
     [collectQaSaveFailures, resolveQaSaveFailures],
   );
@@ -1008,10 +1013,11 @@ export function ProjectFileContentEditorWorkspace({
         return "reviewed" as const;
       }
 
+      let qa: TranslationSaveQaReport | undefined;
       if (segment) {
         assertSingleTargetSaveAllowed(segment, targetLocale);
         // Only bulk approve defers the queue refresh.
-        await assertQaSaveAllowed(segment, targetLocale, targetText, options?.formatChecks, {
+        qa = await assertQaSaveAllowed(segment, targetLocale, targetText, options?.formatChecks, {
           allowOverride: !options?.deferQueueRefresh,
         });
       }
@@ -1020,6 +1026,7 @@ export function ProjectFileContentEditorWorkspace({
         text: targetText,
         approve: isNativeProject ? true : undefined,
         deferQueueRefresh: options?.deferQueueRefresh,
+        qa,
       });
       if (translation.isApproved) {
         invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
@@ -1128,9 +1135,10 @@ export function ProjectFileContentEditorWorkspace({
       const segment = contentEditorFile.segments.find(
         (entry) => entry.externalStringId === segmentId,
       );
+      let qa: TranslationSaveQaReport | undefined;
       if (segment) {
         assertSingleTargetSaveAllowed(segment, targetLocale);
-        await assertQaSaveAllowed(segment, targetLocale, targetText, options?.formatChecks, {
+        qa = await assertQaSaveAllowed(segment, targetLocale, targetText, options?.formatChecks, {
           allowOverride: options?.allowQaOverride,
         });
       }
@@ -1138,6 +1146,7 @@ export function ProjectFileContentEditorWorkspace({
         externalStringId: segmentId,
         text: targetText,
         approve: false,
+        qa,
       });
       return "needs_review" as const;
     },
@@ -1427,11 +1436,17 @@ export function ProjectFileContentEditorWorkspace({
       const contextFallback = intl.formatMessage(
         projectFileCatWorkspaceMessages.failedToLookUpContext,
       );
-      if (options?.cachedOnly && !options.forceRefresh && isNativeProject) {
+      // go-svc answers cached lookups for one repository; several repositories go to the app,
+      // which joins their answers.
+      const singleRepository = repositoryScope?.length === 1 ? repositoryScope[0] : null;
+      if (options?.cachedOnly && !options.forceRefresh && isNativeProject && singleRepository) {
         try {
           const body = await goSvcClient.cat.stringContext(organizationSlug, projectId, {
             sourcePath,
-            ...(repositoryFullName ? { repositoryFullName } : {}),
+            repositoryFullName:
+              singleRepository.provider === "github"
+                ? singleRepository.fullName
+                : `${singleRepository.provider}:${singleRepository.fullName}`,
             ...(branch ? { branchName: branch } : {}),
             key: segment.key,
             text: segment.sourceText,
@@ -1452,7 +1467,7 @@ export function ProjectFileContentEditorWorkspace({
         param: { organizationSlug, projectId },
         json: {
           sourcePath,
-          ...(repositoryFullName ? { repositoryFullName } : {}),
+          ...(repositoryScope?.length ? { repositories: repositoryScope } : {}),
           ...(branch ? { branchName: branch } : {}),
           key: segment.key,
           text: segment.sourceText,
@@ -1476,7 +1491,7 @@ export function ProjectFileContentEditorWorkspace({
       isNativeProject,
       organizationSlug,
       projectId,
-      repositoryFullName,
+      repositoryScope,
       sourcePath,
     ],
   );
@@ -1662,13 +1677,14 @@ export function ProjectFileContentEditorWorkspace({
           );
         }
         assertSingleTargetSaveAllowed(segment, locale);
-        await assertQaSaveAllowed(segment, locale, text, formatChecks);
+        const qa = await assertQaSaveAllowed(segment, locale, text, formatChecks);
         await saveTranslation({
           externalStringId: segment.id,
           targetLocale: locale,
           text,
           approve: isNativeProject ? false : undefined,
           coalesceQueueRefresh: true,
+          qa,
         });
       },
       ...(isNativeProject && aiFeaturesAllowed && contentEditorFile?.canEditTranslations
@@ -1776,12 +1792,13 @@ export function ProjectFileContentEditorWorkspace({
           )),
         );
       }
-      await resolveQaSaveFailures(failures);
+      const qa = await resolveQaSaveFailures(failures);
       await saveTranslation({
         externalStringId: representative.id,
         targetLocale: locale,
         text,
         approve,
+        qa,
         variant: {
           sourcePath: representative.sourcePath,
           occurrenceIds: occurrences.map((occurrence) => occurrence.id),

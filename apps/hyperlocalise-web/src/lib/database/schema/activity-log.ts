@@ -55,6 +55,14 @@ export const organizationActivityEvents = pgTable(
       table.createdAt,
       table.id,
     ),
+    // One string's activity in the editor and its QA history, without scanning the org's stream.
+    index("idx_organization_activity_events_org_segment_created_at")
+      .on(table.organizationId, sql`(${table.payload}->>'segmentId')`, table.createdAt, table.id)
+      .where(sql`${table.targetKind} = 'string_segment'`),
+    // Bulk hide and lock events list every string they touched in segmentIds.
+    index("idx_organization_activity_events_segment_ids")
+      .using("gin", sql`(${table.payload}->'segmentIds')`)
+      .where(sql`${table.targetKind} = 'string_segment' and ${table.payload} ? 'segmentIds'`),
     // Last active on the Members page: one person's latest event.
     index("idx_organization_activity_events_org_actor_created_at").on(
       table.organizationId,

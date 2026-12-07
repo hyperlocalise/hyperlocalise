@@ -35,6 +35,7 @@ import { GoSvcDomainsApi } from "./go-svc-domains-api";
 import { createHyperlabGoSvcClient, type HyperlabGoSvcClient } from "./go-svc-hyperlab-client";
 import { GoSvcMemberApi } from "./go-svc-member-api";
 import { GoSvcOverviewApi } from "./go-svc-overview-api";
+import { GoSvcPipesApi } from "./go-svc-pipes-api";
 import { GoSvcPdfApi } from "./go-svc-pdf-api";
 import { GoSvcPlaintextApi } from "./go-svc-plaintext-api";
 import { GoSvcProjectApi } from "./go-svc-project-api";
@@ -69,6 +70,7 @@ export class GoSvcClient {
   readonly member: GoSvcMemberApi;
   readonly memory: GoSvcMemoryApi;
   readonly overview: GoSvcOverviewApi;
+  readonly pipes: GoSvcPipesApi;
   readonly pdf: GoSvcPdfApi;
   readonly plaintext: GoSvcPlaintextApi;
   readonly project: GoSvcProjectApi;
@@ -102,6 +104,7 @@ export class GoSvcClient {
     this.member = new GoSvcMemberApi(request);
     this.memory = new GoSvcMemoryApi(request);
     this.overview = new GoSvcOverviewApi(request);
+    this.pipes = new GoSvcPipesApi(request);
     this.pdf = new GoSvcPdfApi(request);
     this.plaintext = new GoSvcPlaintextApi(request);
     this.project = new GoSvcProjectApi(request);

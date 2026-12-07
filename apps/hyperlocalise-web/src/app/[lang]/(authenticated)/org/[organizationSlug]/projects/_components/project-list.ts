@@ -50,6 +50,7 @@ export type ApiProject = {
   lastSyncErrorAt?: string | Date | null;
   lastSyncErrorMessage?: string | null;
   openJobCount?: number;
+  defaultJobTemplateId?: string | null;
 };
 
 export type ProjectListRow = {
@@ -76,6 +77,8 @@ export type ProjectListRow = {
   lastSyncErrorAt: string | null;
   lastSyncErrorMessage: string | null;
   openJobCount: number;
+  /** The job template the create-job dialog preselects. Native projects only. */
+  defaultJobTemplateId?: string | null;
 };
 
 /**
@@ -203,5 +206,6 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     lastSyncErrorAt: formatTimestampOrNull(project.lastSyncErrorAt),
     lastSyncErrorMessage: project.lastSyncErrorMessage ?? null,
     openJobCount: project.openJobCount ?? 0,
+    defaultJobTemplateId: project.defaultJobTemplateId ?? null,
   };
 }

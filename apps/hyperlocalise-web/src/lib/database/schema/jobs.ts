@@ -124,6 +124,9 @@ export const jobs = pgTable(
     autoStrategy: jobAutoAssignStrategyEnum("auto_strategy"),
     // A different reviewer: the owner of the task this one comes after may not own this one.
     excludeAfterJobOwner: boolean("exclude_after_job_owner").notNull().default(false),
+    // A different reviewer from every earlier step: whoever owns a job reached by following
+    // after_job_id back (at most 10 jobs) may not own this one. See `different-reviewer.ts`.
+    excludeAllEarlierOwners: boolean("exclude_all_earlier_owners").notNull().default(false),
     // People who may never own this task, for example the person who edited it before review.
     excludedUserIds: uuid("excluded_user_ids")
       .array()
@@ -175,6 +178,13 @@ export const jobs = pgTable(
     index("idx_jobs_unclaimed")
       .on(table.organizationId, table.status)
       .where(sql`${table.assignmentMode} <> 'direct' AND ${table.ownerUserId} IS NULL`),
+    // Tasks a visual workflow step created, looked up by the step key's prefix within a project.
+    index("idx_jobs_project_workflow_step_key")
+      .on(
+        table.projectId,
+        sql`(${table.inputPayload} -> 'metadata' ->> 'workflowStepKey') text_pattern_ops`,
+      )
+      .where(sql`(${table.inputPayload} -> 'metadata' ->> 'workflowStepKey') IS NOT NULL`),
   ],
 );
 
@@ -212,6 +222,8 @@ export const jobAudienceEntries = pgTable(
     uniqueIndex("job_audience_entries_job_team_key")
       .on(table.jobId, table.teamId)
       .where(sql`${table.teamId} IS NOT NULL`),
+    // Audience reads, replacement and the cascade from jobs filter on job_id alone.
+    index("idx_job_audience_entries_job").on(table.jobId, table.position),
     index("idx_job_audience_entries_user")
       .on(table.userId)
       .where(sql`${table.userId} IS NOT NULL`),

@@ -84,6 +84,8 @@ export type TranslationQaFindingLike = {
   key: string;
   targetLocale: string;
   sourcePath?: string | null;
+  /** Review state of the finding. Absent on responses from before it was returned. */
+  status?: "open" | "ignored" | "resolved";
 };
 
 export function mapQaFindingToFormatCheck(
@@ -103,6 +105,11 @@ export function mapQaFindingToFormatCheck(
   };
 }
 
+/** English label for a scan check type; the check type itself when unknown. */
+export function translationQaCheckLabel(checkType: string): string {
+  return isTranslationQaCheckType(checkType) ? CHECK_LABELS[checkType] : checkType;
+}
+
 export function isTranslationQaCheckType(value: string): value is TranslationQaCheckType {
   return value in SCAN_FORMAT_CHECK_IDS;
 }
@@ -114,6 +121,11 @@ export function formatChecksFromScanFindings(
 ): ContentEditorFormatCheck[] {
   return findings.flatMap((finding) => {
     const matchesSegment = finding.translationKeyId === segment.id || finding.key === segment.key;
+    // A reviewer ignored it, or a later scan closed it: it is no longer a live issue and
+    // must not block a save.
+    if (finding.status !== undefined && finding.status !== "open") {
+      return [];
+    }
     if (
       !matchesSegment ||
       finding.targetLocale !== segment.targetLocale ||

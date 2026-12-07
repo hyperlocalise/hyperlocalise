@@ -93,4 +93,30 @@ describe("mapQaFindingToFormatCheck", () => {
       ),
     ).toEqual([]);
   });
+
+  it("keeps only open findings as live checks", () => {
+    const segment = { id: "key-1", key: "cta.save", targetLocale: "fr-FR", sourceText: "Save" };
+    const finding = {
+      checkType: "same_as_source",
+      severity: "warning" as const,
+      category: "qa",
+      message: "Target value matches source.",
+      relatedTokens: [],
+      sourceText: "Save",
+      targetText: "Save",
+      translationKeyId: "key-1",
+      key: "cta.save",
+      targetLocale: "fr-FR",
+    };
+
+    expect(
+      formatChecksFromScanFindings([{ ...finding, status: "open" as const }], segment, "Save"),
+    ).toHaveLength(1);
+    expect(
+      formatChecksFromScanFindings([{ ...finding, status: "ignored" as const }], segment, "Save"),
+    ).toEqual([]);
+    expect(
+      formatChecksFromScanFindings([{ ...finding, status: "resolved" as const }], segment, "Save"),
+    ).toEqual([]);
+  });
 });

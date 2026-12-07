@@ -130,7 +130,7 @@ function createIntegrationsGetHandlers({
     http.get("/api/orgs/:organizationSlug/gitlab/connections", () =>
       HttpResponse.json({ gitlabConnections: [] }),
     ),
-    http.get("/api/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
+    http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
       HttpResponse.json({
         pipe: {
           provider: params.provider,
@@ -140,13 +140,13 @@ function createIntegrationsGetHandlers({
         },
       }),
     ),
-    http.get("/api/orgs/:organizationSlug/pipes/:provider/authorize-url", () =>
+    http.get("*/v1/orgs/:organizationSlug/pipes/:provider/authorize-url", () =>
       HttpResponse.json({
         url: "https://api.workos.com/data-integrations/intercom/authorize-redirect",
       }),
     ),
     http.delete(
-      "/api/orgs/:organizationSlug/pipes/:provider",
+      "*/v1/orgs/:organizationSlug/pipes/:provider",
       () => new HttpResponse(null, { status: 204 }),
     ),
     http.get("/api/orgs/:organizationSlug/mcp-server-connections", () =>
@@ -277,7 +277,7 @@ export const integrationsLoadingMswHandlers = [
     await delay("infinite");
     return HttpResponse.json({ braze: null });
   }),
-  http.get("/api/orgs/:organizationSlug/pipes/:provider", async () => {
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider", async () => {
     await delay("infinite");
     return HttpResponse.json({
       pipe: {

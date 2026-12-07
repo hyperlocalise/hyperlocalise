@@ -97,11 +97,11 @@ vi.mock("@/lib/billing/agent-runtime-usage", () => ({
 }));
 
 vi.mock("@/lib/agents/github/github-repository-automation-sandbox", () => ({
-  stopGithubRepositoryAutomationSandbox: stopGithubSandboxMock,
+  disposeGithubRepositoryAutomationSandbox: stopGithubSandboxMock,
 }));
 
 vi.mock("@/lib/gitlab/gitlab-repository-sandbox", () => ({
-  stopGitlabRepositorySandbox: stopGitlabSandboxMock,
+  disposeGitlabRepositorySandbox: stopGitlabSandboxMock,
 }));
 
 vi.mock("@/lib/agents/workspace-automations", async (importOriginal) => {

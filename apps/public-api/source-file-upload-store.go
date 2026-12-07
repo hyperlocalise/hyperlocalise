@@ -1,0 +1,193 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
+	"github.com/jackc/pgx/v5"
+)
+
+// A source file upload to a native project, as the web app's uploadNativeSourceFile records one:
+// the bytes in the workspace's Vercel Blob store, a stored file, a version of the file's path on
+// the branch, and a file_uploaded activity event, in one transaction. The import that turns the
+// file into strings runs in the web app's workflow, which the handler queues afterwards.
+
+// sourceFileBlobs writes source files where the web app reads them.
+type sourceFileBlobs interface {
+	PutBlob(context.Context, objectstore.PutInput) (vercelblob.Blob, error)
+	Delete(context.Context, string) error
+}
+
+var errSourceUploadsUnavailable = errors.New("source file uploads unavailable")
+
+// sourceUpload is a checked upload request.
+type sourceUpload struct {
+	ProjectID     string
+	SourcePath    string
+	Branch        string
+	SourceHash    string
+	CommitSHA     string
+	WorkflowRunID string
+	KeepApproved  bool
+	Filename      string
+	ContentType   string
+	Content       []byte
+}
+
+// uploadedSourceFile is the web app's NativeSourceFileUploadResult file.
+type uploadedSourceFile struct {
+	ID                  string `json:"id"`
+	SourceFileVersionID string `json:"sourceFileVersionId"`
+	Filename            string `json:"filename"`
+	ContentType         string `json:"contentType"`
+	ByteSize            int    `json:"byteSize"`
+	SHA256              string `json:"sha256"`
+}
+
+// safeStoragePathPart is the web app's safePathPart. JavaScript replaces each UTF-16 code unit,
+// so a character outside the BMP becomes two underscores.
+func safeStoragePathPart(value string) string {
+	var out strings.Builder
+	for _, r := range value {
+		switch {
+		case r >= 'A' && r <= 'Z', r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '.', r == '_', r == '-':
+			out.WriteRune(r)
+		case r > 0xffff:
+			out.WriteString("__")
+		default:
+			out.WriteByte('_')
+		}
+	}
+	return out.String()
+}
+
+// sourceFileStorageKey is the web app's storageKey for a project file.
+func sourceFileStorageKey(organizationID, projectID, fileID, filename string) string {
+	return strings.Join([]string{
+		"organizations", safeStoragePathPart(organizationID),
+		"projects", safeStoragePathPart(projectID),
+		"files", fileID, safeStoragePathPart(filename),
+	}, "/")
+}
+
+func nullableText(value string) any {
+	if value == "" {
+		return nil
+	}
+	return value
+}
+
+func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, input sourceUpload) (uploadedSourceFile, error) {
+	if s.sourceBlobs == nil {
+		return uploadedSourceFile{}, errSourceUploadsUnavailable
+	}
+	digest := sha256.Sum256(input.Content)
+	sha := hex.EncodeToString(digest[:])
+	fileID := "file_" + uuid.NewString()
+	var written string
+	var result uploadedSourceFile
+	err := s.withNativeProject(ctx, actor, input.ProjectID, func(tx pgx.Tx, scope projectScope) error {
+		if err := nativeproject.EnsureDefaultBranch(ctx, tx, actor.OrganizationID, scope.ID, actor.UserID); err != nil {
+			return fmt.Errorf("ensure default branch: %w", err)
+		}
+		branch, err := nativeproject.AssertWritable(ctx, tx, scope.ID, input.Branch)
+		if err != nil {
+			return err
+		}
+		key := sourceFileStorageKey(actor.OrganizationID, scope.ID, fileID, input.Filename)
+		blob, err := s.sourceBlobs.PutBlob(ctx, objectstore.PutInput{
+			Key: key, Body: bytes.NewReader(input.Content), Size: int64(len(input.Content)),
+			ContentType: input.ContentType, IfAbsent: true,
+		})
+		if err != nil {
+			return fmt.Errorf("store source file: %w", err)
+		}
+		written = blob.Pathname
+		metadata, err := json.Marshal(map[string]any{
+			"sourcePath":    input.SourcePath,
+			"sourceHash":    nullableText(input.SourceHash),
+			"commitSha":     nullableText(input.CommitSHA),
+			"workflowRunId": nullableText(input.WorkflowRunID),
+			"uploadSurface": "public_api",
+		})
+		if err != nil {
+			return err
+		}
+		contentType := blob.ContentType
+		if contentType == "" {
+			contentType = input.ContentType
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO stored_files (
+				id, organization_id, project_id, created_by_user_id, role, source_kind,
+				storage_provider, storage_key, storage_url, download_url, filename, content_type,
+				byte_size, sha256, etag, metadata
+			) VALUES ($1, $2, $3, $4, 'source', 'repository_file', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+			fileID, actor.OrganizationID, scope.ID, actor.UserID,
+			storageProviderVercelBlob, blob.Pathname, blob.URL, nullableText(blob.DownloadURL), input.Filename, contentType,
+			len(input.Content), sha, nullableText(blob.ETag), metadata,
+		); err != nil {
+			return fmt.Errorf("insert stored source file: %w", err)
+		}
+		sourcePath := normalizeJobSourcePath(input.SourcePath)
+		var sourceFileID string
+		if err := tx.QueryRow(ctx, `INSERT INTO repository_source_files (organization_id, project_id, source_path, branch_name)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (project_id, branch_name, source_path) DO UPDATE SET updated_at = now()
+			RETURNING id::text`, actor.OrganizationID, scope.ID, sourcePath, branch).Scan(&sourceFileID); err != nil {
+			return fmt.Errorf("upsert repository source file: %w", err)
+		}
+		sourceHash := input.SourceHash
+		if sourceHash == "" {
+			sourceHash = sha
+		}
+		var versionID string
+		if err := tx.QueryRow(ctx, `INSERT INTO repository_source_file_versions (
+				repository_source_file_id, organization_id, project_id, source_path, stored_file_id, source_hash,
+				commit_sha, workflow_run_id, uploaded_by_user_id, uploaded_by_api_key_id, upload_surface,
+				keep_approved_translations
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+				(SELECT k.id FROM organization_api_keys k WHERE k.id::text = $10 AND k.organization_id = $2),
+				'public_api', $11)
+			RETURNING id::text`,
+			sourceFileID, actor.OrganizationID, scope.ID, sourcePath, fileID, sourceHash,
+			nullableText(input.CommitSHA), nullableText(input.WorkflowRunID), actor.UserID, actor.TokenID, input.KeepApproved,
+		).Scan(&versionID); err != nil {
+			return fmt.Errorf("insert source file version: %w", err)
+		}
+		event, err := fileActivityEvent("file_uploaded", scope.ID, input.SourcePath, map[string]any{
+			"storedFileId": fileID, "versionId": versionID,
+		})
+		if err != nil {
+			return err
+		}
+		if err := insertActivity(ctx, tx, actor, event); err != nil {
+			return err
+		}
+		result = uploadedSourceFile{
+			ID: fileID, SourceFileVersionID: versionID, Filename: input.Filename,
+			ContentType: contentType, ByteSize: len(input.Content), SHA256: sha,
+		}
+		return nil
+	})
+	if err != nil && written != "" {
+		// The transaction did not commit, so nothing refers to the stored bytes.
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		if deleteErr := s.sourceBlobs.Delete(cleanup, written); deleteErr != nil {
+			slog.Warn("delete unrecorded source file failed", "error", deleteErr)
+		}
+	}
+	return result, err
+}

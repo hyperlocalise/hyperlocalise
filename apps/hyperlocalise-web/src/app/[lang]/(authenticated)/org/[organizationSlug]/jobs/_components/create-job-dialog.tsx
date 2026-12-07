@@ -35,6 +35,7 @@ import {
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -73,6 +74,12 @@ import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
+import { newDraftKey } from "@/lib/projects/job-templates/job-template-assignment-draft";
+import type {
+  JobTemplateApplyBody,
+  JobTemplateRecord,
+} from "@/lib/projects/job-templates/job-template-types";
+import { jobTemplatesQueryKey } from "@/lib/projects/job-templates/job-templates-query-key";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import {
   inferSupportedTranslationFileFormat,
@@ -82,6 +89,16 @@ import { cn } from "@/lib/primitives/cn";
 
 import { createJobDialogMessages } from "./create-job-dialog.messages";
 import { CreateJobFileTree, type CreateJobFileTreeMeta } from "./create-job-file-tree";
+import {
+  buildApplyBody,
+  defaultTemplateId,
+  humanStepsAvailable,
+  humanStepsMode,
+  initialAtApplyDrafts,
+  stepOverrides,
+  totalPlannedJobCount,
+} from "./create-job-human-steps";
+import { CreateJobHumanStepsSection } from "./create-job-human-steps-section";
 import {
   fileCountsFromProgress,
   OPEN_JOB_STATUSES,
@@ -109,6 +126,11 @@ type CreateJobDialogProps = {
   projectId: string;
   sourceLocale: string;
   targetLocales: string[];
+  /**
+   * The project's default job template, preselected under Human steps. The project payload does
+   * not expose `default_job_template_id` yet, so callers pass nothing and it starts at None.
+   */
+  defaultJobTemplateId?: string | null;
   onCreated?: () => void;
 };
 
@@ -313,6 +335,7 @@ export function CreateJobDialog({
   projectId,
   sourceLocale,
   targetLocales,
+  defaultJobTemplateId,
   onCreated,
 }: CreateJobDialogProps) {
   const intl = useIntl();
@@ -332,6 +355,14 @@ export function CreateJobDialog({
   const [scope, setScope] = useState<CreateJobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
   const [reviewerIds, setReviewerIds] = useState<string[]>([]);
+  // Human steps: a job template applied with the job, and who does its "choose when applying" steps.
+  const [templateChoice, setTemplateChoice] = useState<{ id: string | null } | null>(null);
+  const [atApplyDrafts, setAtApplyDrafts] = useState<ReturnType<typeof initialAtApplyDrafts>>({});
+  const [atApplyErrors, setAtApplyErrors] = useState<
+    Record<string, "person_required" | "audience_required">
+  >({});
+  // One key per opening, so a retried submit can't apply the same template twice.
+  const [submissionKey, setSubmissionKey] = useState(newDraftKey);
 
   useEffect(() => {
     if (!open) {
@@ -347,6 +378,10 @@ export function CreateJobDialog({
     setScope("all");
     setWithReviewStep(false);
     setReviewerIds([]);
+    setTemplateChoice(null);
+    setAtApplyDrafts({});
+    setAtApplyErrors({});
+    setSubmissionKey(newDraftKey());
   }, [open, targetLocales]);
 
   const nativeFilesQuery = useQuery({
@@ -420,6 +455,40 @@ export function CreateJobDialog({
     enabled: open && !isProviderProject,
     queryFn: async () => (await goSvcClient.team.list(organizationSlug)).teams,
   });
+
+  const jobTemplatesQuery = useQuery({
+    queryKey: jobTemplatesQueryKey(organizationSlug),
+    enabled: open && !isProviderProject,
+    queryFn: async () => {
+      const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"].$get({
+        param: { organizationSlug },
+        query: {},
+      });
+      if (response.status !== 200) {
+        throw await readApiResponseError(
+          response,
+          intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
+        );
+      }
+      return (await response.json()).jobTemplates as JobTemplateRecord[];
+    },
+  });
+  const jobTemplates = useMemo(() => jobTemplatesQuery.data ?? [], [jobTemplatesQuery.data]);
+  // Until someone picks, the project's default template is chosen.
+  const selectedTemplateId = templateChoice
+    ? templateChoice.id
+    : defaultTemplateId(jobTemplates, defaultJobTemplateId);
+  const selectedTemplate =
+    jobTemplates.find((template) => template.id === selectedTemplateId) ?? null;
+  const selectedTemplateKey = selectedTemplate
+    ? `${selectedTemplate.id}:${selectedTemplate.revision}`
+    : null;
+  useEffect(() => {
+    setAtApplyDrafts(initialAtApplyDrafts(selectedTemplate));
+    setAtApplyErrors({});
+    // Reset only when another template (or revision) is chosen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTemplateKey]);
 
   const providerAssigneesQuery = useQuery({
     queryKey: ["tms-project-members", organizationSlug, projectId, "create-job"],
@@ -549,7 +618,18 @@ export function CreateJobDialog({
   const selectedOpenJobFileIds = selectedFiles
     .filter((file) => file.inOpenJob)
     .map((file) => file.id);
-  const reviewStep = !isProviderProject && kind === "translation" && withReviewStep;
+  const canUseHumanSteps = humanStepsAvailable({ isProviderProject, scope });
+  const humanStepsTemplate = canUseHumanSteps ? selectedTemplate : null;
+  const humanSteps = humanStepsMode(humanStepsTemplate);
+  const applyOnly = humanSteps === "apply_only";
+  const titleRequired = !applyOnly;
+  // A template's steps replace the single review step.
+  const reviewStep =
+    !isProviderProject && kind === "translation" && withReviewStep && humanSteps === "none";
+  const assigneeOptionsQuery = useJobTemplateAssigneeOptions(
+    organizationSlug,
+    open && Boolean(humanStepsTemplate),
+  );
   const planGroups = isProviderProject
     ? []
     : planCreateJobGroups({
@@ -558,7 +638,14 @@ export function CreateJobDialog({
         scope,
         countsByPath,
       });
-  const jobCount = plannedJobCount(planGroups, scope, reviewStep);
+  const dialogJobCount = plannedJobCount(planGroups, scope, reviewStep);
+  const humanStepFiles = selectedFiles.filter(isPlanFile);
+  const jobCount = totalPlannedJobCount({
+    template: humanStepsTemplate,
+    dialogJobCount,
+    fileCount: humanStepFiles.length,
+    localeCount: selectedLocales.length,
+  });
   const plannedStringCounts = planGroups
     .flatMap((group) => group.files)
     .map((file) => scopedStringCount(countsByPath.get(file.label), scope));
@@ -646,7 +733,7 @@ export function CreateJobDialog({
 
   const createJob = useMutation({
     mutationFn: async () => {
-      if (!title.trim()) {
+      if (titleRequired && !title.trim()) {
         throw new Error(intl.formatMessage(createJobDialogMessages.titleRequired));
       }
       if (selectedLocales.length === 0) {
@@ -706,6 +793,72 @@ export function CreateJobDialog({
       const createdIds: string[] = [];
       const trimmedDescription = description.trim();
       const dueAt = dueDate ? endOfDay(dueDate).toISOString() : undefined;
+
+      const overrides = humanStepsTemplate
+        ? stepOverrides(humanStepsTemplate, atApplyDrafts)
+        : null;
+      if (overrides && !overrides.ok) {
+        setAtApplyErrors(overrides.errors);
+        throw new Error(intl.formatMessage(createJobDialogMessages.humanStepsIncomplete));
+      }
+
+      /** Applies the template; its jobs count as created once the apply succeeds. */
+      async function applyTemplate(
+        template: JobTemplateRecord,
+        json: JobTemplateApplyBody,
+        idempotencyKey: string,
+      ) {
+        const response = await apiClient.api.orgs[":organizationSlug"]["job-templates"][
+          ":templateId"
+        ].apply.$post(
+          { param: { organizationSlug, templateId: template.id }, query: {}, json },
+          { headers: { "idempotency-key": idempotencyKey } },
+        );
+        if (response.status !== 200 && response.status !== 201) {
+          const failure = await readApiResponseError(
+            response,
+            intl.formatMessage(createJobDialogMessages.applyTemplateFailed),
+          );
+          if (createdIds.length > 0) {
+            throw new PartialCreateJobsError(
+              intl.formatMessage(createJobDialogMessages.partialCreateNative, {
+                createdCount: createdIds.length,
+                totalCount: jobCount,
+                errorMessage: failure.message,
+              }),
+              createdIds.length,
+            );
+          }
+          throw failure;
+        }
+        const { application } = await response.json();
+        for (const chain of application.chains) {
+          for (const job of chain.jobs) {
+            if (!createdIds.includes(job.id)) createdIds.push(job.id);
+          }
+        }
+      }
+
+      if (humanStepsTemplate && overrides?.ok && applyOnly) {
+        // The template's AI job per file takes the place of the dialog's own job.
+        if (humanStepFiles.length === 0) {
+          throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
+        }
+        await applyTemplate(
+          humanStepsTemplate,
+          buildApplyBody({
+            template: humanStepsTemplate,
+            projectId,
+            sourceFileIds: humanStepFiles.map((file) => file.storedFileId),
+            sourceLocale,
+            targetLocales: selectedLocales,
+            steps: overrides.steps,
+            dueAt,
+          }),
+          `create-job:${submissionKey}`,
+        );
+        return { count: createdIds.length };
+      }
       const sharedFields = {
         title: title.trim(),
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
@@ -782,6 +935,23 @@ export function CreateJobDialog({
             });
             if (reviewStep) {
               await postJob({ type: "file", ...reviewFields, afterJobId: jobId, fileInput });
+            }
+            if (humanStepsTemplate && overrides?.ok) {
+              // The template's chains for this file wait for the job just made.
+              await applyTemplate(
+                humanStepsTemplate,
+                buildApplyBody({
+                  template: humanStepsTemplate,
+                  projectId,
+                  sourceFileIds: [file.storedFileId],
+                  sourceLocale,
+                  targetLocales: selectedLocales,
+                  steps: overrides.steps,
+                  dueAt,
+                  after: jobId,
+                }),
+                `create-job:${submissionKey}:${jobId}`,
+              );
             }
           }
           continue;
@@ -867,19 +1037,20 @@ export function CreateJobDialog({
 
   const canSubmit =
     !createJob.isPending &&
-    Boolean(title.trim()) &&
+    (!titleRequired || Boolean(title.trim())) &&
     selectedLocales.length > 0 &&
     selectedFileIds.length > 0 &&
     targetLocales.length > 0 &&
     !nothingToDo;
 
-  const footerHint = !title.trim()
-    ? intl.formatMessage(createJobDialogMessages.needTitleHint)
-    : selectedFileIds.length === 0
-      ? intl.formatMessage(createJobDialogMessages.needFilesHint)
-      : selectedLocales.length === 0
-        ? intl.formatMessage(createJobDialogMessages.needLocalesHint)
-        : null;
+  const footerHint =
+    titleRequired && !title.trim()
+      ? intl.formatMessage(createJobDialogMessages.needTitleHint)
+      : selectedFileIds.length === 0
+        ? intl.formatMessage(createJobDialogMessages.needFilesHint)
+        : selectedLocales.length === 0
+          ? intl.formatMessage(createJobDialogMessages.needLocalesHint)
+          : null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -923,7 +1094,7 @@ export function CreateJobDialog({
               onChange={(event) => setTitle(event.currentTarget.value)}
               placeholder={intl.formatMessage(createJobDialogMessages.titlePlaceholder)}
               aria-label={intl.formatMessage(createJobDialogMessages.titleLabel)}
-              required
+              required={titleRequired}
               autoFocus
               maxLength={256}
               className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
@@ -1153,7 +1324,7 @@ export function CreateJobDialog({
                 </Popover>
               ) : null}
 
-              {!isProviderProject && kind === "translation" ? (
+              {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -1194,7 +1365,31 @@ export function CreateJobDialog({
               ) : null}
             </div>
 
-            {!isProviderProject && selectedAssignees.length > 1 ? (
+            {canUseHumanSteps ? (
+              <CreateJobHumanStepsSection
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                templates={jobTemplates}
+                templatesLoading={jobTemplatesQuery.isLoading}
+                templatesError={jobTemplatesQuery.isError}
+                selectedTemplate={humanStepsTemplate}
+                onSelectTemplate={(id) => setTemplateChoice({ id })}
+                drafts={atApplyDrafts}
+                onDraftsChange={(drafts) => {
+                  setAtApplyDrafts(drafts);
+                  setAtApplyErrors({});
+                }}
+                draftErrors={atApplyErrors}
+                assigneeOptions={assigneeOptionsQuery.data ?? { people: [], teams: [] }}
+                sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
+                sourceLocale={sourceLocale}
+                targetLocales={selectedLocales}
+                dueAt={dueDate ? endOfDay(dueDate).toISOString() : undefined}
+                disabled={createJob.isPending}
+              />
+            ) : null}
+
+            {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
               <p className="px-1.5 text-xs text-muted-foreground">
                 {intl.formatMessage(createJobDialogMessages.splitHint, {
                   count: selectedAssignees.length,

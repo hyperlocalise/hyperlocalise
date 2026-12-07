@@ -65,6 +65,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Give a person a translate, post-edit, or proofread task on a source file, with an optional due date or a number of hours until it is due, for MTPE and TEP steps. A post-edit or proofread task can come after an AI translate job or an earlier task: it is made at once, waits, and opens by itself when that job finishes, is marked done or is cancelled.",
   },
+  "action.apply_job_template": {
+    title: "Apply job template",
+    purpose:
+      "Apply one of the workspace's job templates: one chain of post-edit and proofread tasks per file and language, each task after the one before, all made at once or none. The template revision chosen in the editor is pinned, so a template changed since then fails the step instead of making different tasks. Gives each chain's job ids, the first and last job of every chain, and the number of jobs.",
+  },
   "action.check_progress": {
     title: "Check progress",
     purpose:
@@ -179,6 +184,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     title: "AI Agent",
     purpose:
       "Runs an agent on a prompt with optional instructions, skills and tools (web search, fetch URL, glossary, guidelines, read a GitHub repository).",
+  },
+  "ai.decide": {
+    title: "Decide",
+    purpose:
+      "Answers typed Yes/No, Choice or Score questions about text, images or video with calibrated probabilities. One Yes/No or Choice question can branch the workflow, with an Uncertain output for answers below the confidence threshold.",
   },
   "logic.for_each": { title: "Loop", purpose: "Iterate over a collection sequentially." },
   "logic.array_transform": {

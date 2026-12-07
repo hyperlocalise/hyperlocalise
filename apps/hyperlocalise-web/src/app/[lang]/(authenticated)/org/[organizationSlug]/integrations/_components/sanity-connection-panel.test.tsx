@@ -66,19 +66,23 @@ vi.mock("./pipes-connection-panel", () => ({
   }),
 }));
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      pipes: {
+        authorizeUrl: (...args: unknown[]) => mocks.authorizeGet(...args),
+        disconnect: (...args: unknown[]) => mocks.disconnectDelete(...args),
+      },
+    },
+    loading: false,
+  }),
+}));
+
 vi.mock("@/lib/api-client", () => ({
   createApiClient: () => ({
     api: {
       orgs: {
         ":organizationSlug": {
-          pipes: {
-            ":provider": {
-              $delete: (...args: unknown[]) => mocks.disconnectDelete(...args),
-              "authorize-url": {
-                $get: (...args: unknown[]) => mocks.authorizeGet(...args),
-              },
-            },
-          },
           sanity: {
             $put: (...args: unknown[]) => mocks.sanityPut(...args),
             projects: {
@@ -143,10 +147,7 @@ describe("SanityConnectionPanel", () => {
 
   it("starts the WorkOS authorize flow from Authorize with Sanity", async () => {
     mocks.authorizeGet.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        url: "https://api.workos.com/data-integrations/sanity/authorize-redirect",
-      }),
+      url: "https://api.workos.com/data-integrations/sanity/authorize-redirect",
     });
 
     renderPanel();

@@ -417,7 +417,7 @@ describe("ReplyComposerView draft sync", () => {
 
     const textarea = screen.getByRole("textbox");
     await user.type(textarea, "French follow-up");
-    await user.click(screen.getByRole("button", { name: /repository/i }));
+    await user.click(screen.getByRole("button", { name: /repositories for this conversation/i }));
     await user.click(await screen.findByText("hyperlocalise/mobile-app"));
 
     await user.click(screen.getByRole("button", { name: "Thread 2" }));

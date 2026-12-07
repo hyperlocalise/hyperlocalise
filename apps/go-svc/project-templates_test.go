@@ -22,6 +22,7 @@ type projectTemplateResponse struct {
 		ApprovedTranslationsOnSourceChange string   `json:"approvedTranslationsOnSourceChange"`
 		MemoryIDs                          []string `json:"memoryIds"`
 		GlossaryIDs                        []string `json:"glossaryIds"`
+		DefaultJobTemplateID               *string  `json:"defaultJobTemplateId"`
 	} `json:"projectTemplate"`
 }
 
@@ -225,4 +226,110 @@ func TestProjectTemplateFromProjectUpdateDelete(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, del.Code, del.Body.String())
 	get := projectMutationRequest(api, scope, http.MethodGet, path, nil)
 	require.Equal(t, http.StatusNotFound, get.Code, get.Body.String())
+}
+
+func seedJobTemplate(t *testing.T, scope *testenv.Scope, name string, archived bool) string {
+	t.Helper()
+	var id string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		insert into job_templates (organization_id, created_by_user_id, name, archived_at)
+		values ($1, $2, $3, case when $4::boolean then now() end) returning id::text`,
+		scope.OrganizationID, scope.UserID, name, archived).Scan(&id))
+	return id
+}
+
+func TestProjectTemplateDefaultJobTemplate(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	jobTemplateID := seedJobTemplate(t, scope, "TEP", false)
+	archivedID := seedJobTemplate(t, scope, "Old TEP", true)
+	other := testenv.Seed(t, testenv.Options{Role: "admin"})
+	otherID := seedJobTemplate(t, other, "Other workspace", false)
+
+	for name, id := range map[string]string{
+		"archived":        archivedID,
+		"other workspace": otherID,
+		"unknown":         "00000000-0000-0000-0000-000000000000",
+	} {
+		rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/project-templates"), map[string]any{
+			"name": "Bad " + name, "sourceLocale": "en", "targetLocales": []string{"fr"}, "defaultJobTemplateId": id,
+		})
+		require.Equal(t, http.StatusBadRequest, rec.Code, name+": "+rec.Body.String())
+		require.Contains(t, rec.Body.String(), "job_template_not_found", name)
+	}
+
+	tmpl := createTemplate(t, api, scope, map[string]any{
+		"name": "With steps", "sourceLocale": "en", "targetLocales": []string{"fr"}, "defaultJobTemplateId": jobTemplateID,
+	})
+	require.NotNil(t, tmpl.ProjectTemplate.DefaultJobTemplateID)
+	require.Equal(t, jobTemplateID, *tmpl.ProjectTemplate.DefaultJobTemplateID)
+
+	rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
+		"name": "From steps template", "templateId": tmpl.ProjectTemplate.ID,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var project projectResponseBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
+	require.NotNil(t, project.Project.DefaultJobTemplateID, "the project copies the template's default job template")
+	require.Equal(t, jobTemplateID, *project.Project.DefaultJobTemplateID)
+
+	fromProject := createTemplate(t, api, scope, map[string]any{"name": "From project", "fromProjectId": project.Project.ID})
+	require.NotNil(t, fromProject.ProjectTemplate.DefaultJobTemplateID, "a template made from a project copies it back")
+	require.Equal(t, jobTemplateID, *fromProject.ProjectTemplate.DefaultJobTemplateID)
+
+	// An archived job template stays on the project template, and saving other fields still works.
+	_, err := scope.Pool.Exec(t.Context(), `update job_templates set archived_at=now() where id=$1`, jobTemplateID)
+	require.NoError(t, err)
+	path := scope.OrgPath("/project-templates/" + tmpl.ProjectTemplate.ID)
+	rename := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"name": "Renamed"})
+	require.Equal(t, http.StatusOK, rename.Code, rename.Body.String())
+
+	clearRec := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"defaultJobTemplateId": nil})
+	require.Equal(t, http.StatusOK, clearRec.Code, clearRec.Body.String())
+	var cleared projectTemplateResponse
+	require.NoError(t, json.Unmarshal(clearRec.Body.Bytes(), &cleared))
+	require.Nil(t, cleared.ProjectTemplate.DefaultJobTemplateID)
+
+	again := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"defaultJobTemplateId": jobTemplateID})
+	require.Equal(t, http.StatusBadRequest, again.Code, "an archived job template cannot be chosen again")
+	require.Contains(t, again.Body.String(), "job_template_not_found")
+}
+
+func TestProjectDefaultJobTemplateUpdate(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	jobTemplateID := seedJobTemplate(t, scope, "MTPE", false)
+	archivedID := seedJobTemplate(t, scope, "Archived", true)
+
+	rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
+		"name": "Docs", "sourceLocale": "en", "targetLocales": []string{"fr"},
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var project projectResponseBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
+	require.Nil(t, project.Project.DefaultJobTemplateID)
+	path := scope.OrgPath("/projects/" + project.Project.ID)
+
+	bad := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"defaultJobTemplateId": archivedID})
+	require.Equal(t, http.StatusBadRequest, bad.Code, bad.Body.String())
+	require.Contains(t, bad.Body.String(), "job_template_not_found")
+
+	set := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"defaultJobTemplateId": jobTemplateID})
+	require.Equal(t, http.StatusOK, set.Code, set.Body.String())
+	var updated projectResponseBody
+	require.NoError(t, json.Unmarshal(set.Body.Bytes(), &updated))
+	require.NotNil(t, updated.Project.DefaultJobTemplateID)
+	require.Equal(t, jobTemplateID, *updated.Project.DefaultJobTemplateID)
+
+	detail := projectMutationRequest(api, scope, http.MethodGet, path, nil)
+	require.Equal(t, http.StatusOK, detail.Code, detail.Body.String())
+	require.Contains(t, detail.Body.String(), `"defaultJobTemplateId":"`+jobTemplateID+`"`)
+
+	clearRec := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"defaultJobTemplateId": nil})
+	require.Equal(t, http.StatusOK, clearRec.Code, clearRec.Body.String())
+	var cleared projectResponseBody
+	require.NoError(t, json.Unmarshal(clearRec.Body.Bytes(), &cleared))
+	require.Nil(t, cleared.Project.DefaultJobTemplateID)
 }

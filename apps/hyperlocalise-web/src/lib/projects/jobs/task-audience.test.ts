@@ -380,6 +380,101 @@ describe("task audiences", () => {
   });
 });
 
+describe("unclaimed task reminders", () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const DAY_MS = 24 * HOUR_MS;
+
+  it("keeps the claim window from when the task opened, not from its last edit", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "user", userId: ana }], {
+      claimWithinHours: 4,
+      createdAt: new Date(Date.now() - 5 * HOUR_MS),
+    });
+    // A manager edited the open task an hour ago: every event records the current status.
+    await db.insert(schema.jobChangeEvents).values({
+      organizationId: t.organizationId,
+      jobId,
+      projectId: t.projectId,
+      kind: "proofread",
+      type: "job.details_changed",
+      fromStatus: "waiting_for_review",
+      toStatus: "waiting_for_review",
+      occurredAt: new Date(Date.now() - HOUR_MS),
+    });
+
+    await runUnclaimedTaskSweep();
+    expect(await t.noticesFor(jobId)).toContainEqual({
+      type: "job_unclaimed",
+      recipientUserId: t.creatorId,
+    });
+  });
+
+  it("does not let tasks already reminded or long overdue crowd out newer ones", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const reminded = await t.task([{ kind: "user", userId: ana }], {
+      claimWithinHours: 1,
+      createdAt: new Date(Date.now() - 300 * DAY_MS),
+    });
+    await runUnclaimedTaskSweep();
+    expect(await t.noticesFor(reminded)).not.toHaveLength(0);
+
+    const longOverdue = await t.task([{ kind: "user", userId: ana }], {
+      dueAt: new Date(Date.now() - 30 * DAY_MS),
+      createdAt: new Date(Date.now() - 299 * DAY_MS),
+    });
+    const waiting = await t.task([{ kind: "user", userId: ana }], {
+      claimWithinHours: 1,
+      createdAt: new Date(Date.now() - 298 * DAY_MS),
+    });
+
+    // Two slots: the older tasks would take both if they still matched.
+    await runUnclaimedTaskSweep({ limit: 2 });
+    expect(await t.noticesFor(longOverdue)).toHaveLength(0);
+    expect(await t.noticesFor(waiting)).toContainEqual({
+      type: "job_unclaimed",
+      recipientUserId: t.creatorId,
+    });
+  });
+
+  it("does not let tasks nobody can hear about crowd out newer ones", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    // No maker, and the workspace has no localization manager: no reminder can be written.
+    const unheard = [];
+    for (const daysAgo of [400, 399]) {
+      unheard.push(
+        await t.task([{ kind: "user", userId: ana }], {
+          createdByUserId: null,
+          claimWithinHours: 1,
+          createdAt: new Date(Date.now() - daysAgo * DAY_MS),
+        }),
+      );
+    }
+    const waiting = await t.task([{ kind: "user", userId: ana }], {
+      claimWithinHours: 1,
+      createdAt: new Date(Date.now() - 398 * DAY_MS),
+    });
+
+    // Two slots: the unheard tasks would take both if they still matched.
+    await runUnclaimedTaskSweep({ limit: 2 });
+    expect(await t.noticesFor(waiting)).toContainEqual({
+      type: "job_unclaimed",
+      recipientUserId: t.creatorId,
+    });
+
+    // Once the workspace has a manager, they hear about the tasks that had nobody.
+    const manager = await t.member("localization_manager");
+    await runUnclaimedTaskSweep({ limit: 2 });
+    for (const jobId of unheard) {
+      expect(await t.noticesFor(jobId)).toEqual([
+        { type: "job_unclaimed", recipientUserId: manager },
+      ]);
+    }
+  });
+});
+
 describe("assigning automatically", () => {
   const auto = (strategy: "least_busy" | "round_robin" | "first") => ({
     assignmentMode: "auto" as const,
@@ -454,6 +549,15 @@ describe("assigning automatically", () => {
     );
     await autoAssignTask({ organizationId: t.organizationId, jobId });
     expect((await t.ownerOf(jobId))?.ownerUserId).toBe(ana);
+    // The pump has already sent out the assignment to Ana.
+    const beforeHandover = new Set(
+      (
+        await db
+          .select({ id: schema.jobChangeEvents.id })
+          .from(schema.jobChangeEvents)
+          .where(eq(schema.jobChangeEvents.jobId, jobId))
+      ).map((event) => event.id),
+    );
 
     const handedOn = await releaseTaskAndReassign({
       organizationId: t.organizationId,
@@ -461,6 +565,32 @@ describe("assigning automatically", () => {
       userId: ana,
     });
     expect(isOk(handedOn) && handedOn.value.nextOwnerUserId).toBe(ben);
+    // Ben hears once that the platform gave it to him, and nothing claims Ana assigned it.
+    const handoverEvents = await db
+      .select()
+      .from(schema.jobChangeEvents)
+      .where(
+        and(
+          eq(schema.jobChangeEvents.jobId, jobId),
+          eq(schema.jobChangeEvents.type, "job.assignee_changed"),
+        ),
+      )
+      .orderBy(schema.jobChangeEvents.occurredAt);
+    expect(handoverEvents.filter((event) => !beforeHandover.has(event.id))).toHaveLength(2);
+    for (const event of handoverEvents.filter((event) => !beforeHandover.has(event.id))) {
+      await notifyForJobChangeEvent(event);
+    }
+    const assignedToBen = await db
+      .select({ actorUserId: schema.issueNotifications.actorUserId })
+      .from(schema.issueNotifications)
+      .where(
+        and(
+          eq(schema.issueNotifications.jobId, jobId),
+          eq(schema.issueNotifications.recipientUserId, ben),
+          eq(schema.issueNotifications.type, "job_assigned"),
+        ),
+      );
+    expect(assignedToBen).toEqual([{ actorUserId: null }]);
 
     // Ben gives it back too: both have given it back, so it is open to claim.
     const back = await releaseTaskAndReassign({
@@ -575,6 +705,65 @@ describe("different reviewer", () => {
     expect(isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: ben }))).toBe(
       true,
     );
+  });
+
+  it("with only the previous step ruled out, lets someone from two steps back claim it", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const cal = await t.member("reviewer");
+    const translate = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+    const edit = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ben,
+      assigneeType: "user",
+      afterJobId: translate,
+    });
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben, cal]) }], {
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+    });
+
+    expect(
+      (await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).sort(),
+    ).toEqual([ana, cal].sort());
+  });
+
+  it("with every earlier step ruled out, lets nobody who worked on the chain claim it", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const cal = await t.member("reviewer");
+    const translate = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+    // An AI step with no owner sits between them and is skipped.
+    const machine = await t.task([], { assignmentMode: "direct", afterJobId: translate });
+    const edit = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ben,
+      assigneeType: "user",
+      afterJobId: machine,
+    });
+    const jobId = await t.task([{ kind: "team", teamId: await t.team([ana, ben, cal]) }], {
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+      excludeAllEarlierOwners: true,
+    });
+
+    expect(await listEligibleTaskOwnerIds({ organizationId: t.organizationId, jobId })).toEqual([
+      cal,
+    ]);
+    const refused = await claimTask({ organizationId: t.organizationId, jobId, userId: ana });
+    expect(isErr(refused) && refused.error).toEqual({ code: "not_in_task_audience" });
   });
 });
 

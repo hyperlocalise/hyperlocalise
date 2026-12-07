@@ -31,7 +31,6 @@ import { createCanvaIntegrationRoutes } from "./routes/canva-integration/canva-i
 import { createCanvaOauthRoutes } from "./routes/canva-oauth/canva-oauth.route";
 import { createFigmaOauthRoutes } from "./routes/figma-oauth/figma-oauth.route";
 import { createFigmaIntegrationRoutes } from "./routes/figma-integration/figma-integration.route";
-import { createSanityOauthRoutes } from "./routes/sanity-oauth/sanity-oauth.route";
 import { createSanityIntegrationRoutes } from "./routes/sanity-integration/sanity-integration.route";
 import { createContentfulWebhookRoutes } from "./routes/contentful-webhook/contentful-webhook.route";
 import { createBitbucketWebhookRoutes } from "./routes/bitbucket-webhook/bitbucket-webhook.route";
@@ -149,8 +148,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> 
     .route("/integrations/sanity", createSanityIntegrationRoutes({ ...options, jobQueue }))
     .route("/webhooks", createWebhookRoutes(options))
     .route("/oauth/canva", createCanvaOauthRoutes())
-    .route("/oauth/figma", createFigmaOauthRoutes())
-    .route("/oauth/sanity", createSanityOauthRoutes());
+    .route("/oauth/figma", createFigmaOauthRoutes());
 }
 
 export const app = createApp();
@@ -165,6 +163,13 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         jobQueue: options.jobQueue ?? createApiTranslationJobQueue(),
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
+        providerAgentTranslationQueue:
+          options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue(),
+        providerAgentQaQueue: options.providerAgentQaQueue ?? createProviderAgentQaQueue(),
+        providerAgentCommentQueue:
+          options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
+        providerAgentWritebackQueue:
+          options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())

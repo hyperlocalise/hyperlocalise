@@ -108,6 +108,24 @@ describe("translationFileImportWorkflow workbooks", () => {
     expect(ingestSteps.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });
 
+  it("passes the version branch into in-process Office extraction", async () => {
+    cliRelease.parsesOffice = true;
+
+    await translationFileImportWorkflow({
+      ...event,
+      sourcePath: "copy/legacy.xls",
+      branchName: "feature-checkout",
+    });
+    expect(importSteps.extractOfficeTranslationImportEntriesStep).toHaveBeenCalledWith({
+      organizationId: "org",
+      projectId: "project",
+      storedFileId: "stored",
+      sourcePath: "copy/legacy.xls",
+      targetLocale: "fr-FR",
+      branchName: "feature-checkout",
+    });
+  });
+
   it("reads workbooks with hl entries and the project source locale", async () => {
     cliRelease.parsesOffice = true;
 

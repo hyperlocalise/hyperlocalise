@@ -36,6 +36,12 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "Q9KVI8DjeA",
     description: "Card subtitle of a scheduled trigger that runs hourly",
   },
+  startsOncePerSync: {
+    defaultMessage: "Once for each sync or upload",
+    id: "Hh7TqgTQPo",
+    description:
+      "Subtitle of a source upload trigger card that starts one run for all the files of a sync or upload",
+  },
   startsWorkflow: {
     defaultMessage: "Starts the workflow",
     id: "jsPz/46GLH",
@@ -297,6 +303,11 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "YRcnJLQ8Fx",
     description: "Card subtitle of an AI agent step that has tools turned on",
   },
+  decideQuestions: {
+    defaultMessage: "{count, plural, one {# question} other {# questions}}",
+    id: "Rpas+IDBow",
+    description: "Card subtitle of a Decide step: how many questions it answers",
+  },
   forEachItem: {
     defaultMessage: "For each item",
     id: "CUJWqmSRrU",
@@ -431,6 +442,17 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     defaultMessage: "Assignee",
     id: "Icq+y8sClD",
     description: "Row label on an Assign task card",
+  },
+  jobTemplateRevision: {
+    defaultMessage: "Job template, revision {revision}",
+    id: "bmSVt0ZiDr",
+    description:
+      "Subtitle on an Apply job template card; revision is the pinned template revision number",
+  },
+  chooseJobTemplate: {
+    defaultMessage: "Choose a job template",
+    id: "weyYsVp5rL",
+    description: "Subtitle on an Apply job template card before a template is chosen",
   },
   rowDue: {
     defaultMessage: "Due",

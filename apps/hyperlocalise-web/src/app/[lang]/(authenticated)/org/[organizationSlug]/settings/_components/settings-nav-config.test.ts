@@ -79,6 +79,17 @@ describe("settings nav config", () => {
     expect(resolveActiveSettingsNavItem("/org/acme/settings/cdn", "acme")).toBe("cdn");
   });
 
+  it("shows job templates to every workspace member", () => {
+    const visible = filterVisibleSettingsNavGroups(settingsNavGroups, ["projects:read"]);
+
+    expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain(
+      "job-templates",
+    );
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/job-templates", "acme")).toBe(
+      "job-templates",
+    );
+  });
+
   it("builds settings destinations under the settings layout", () => {
     expect(buildSettingsItemHref("acme", "members")).toBe("/org/acme/settings/members");
     expect(buildSettingsItemHref("acme", "integrations")).toBe("/org/acme/settings/integrations");

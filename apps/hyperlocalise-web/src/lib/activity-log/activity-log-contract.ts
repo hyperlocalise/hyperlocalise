@@ -167,6 +167,11 @@ export const FILE_SEGMENT_ACTIVITY_EVENT_TYPES = [
   "string_segment_locked",
   "string_segment_unlocked",
   "string_segment_commented",
+  "string_segment_qa_finding_ignored",
+  "string_segment_qa_finding_reopened",
+  "string_segment_qa_error_marked",
+  "string_segment_qa_error_removed",
+  "string_segment_qa_finding_reclassified",
 ] as const;
 export type FileSegmentActivityEventType = (typeof FILE_SEGMENT_ACTIVITY_EVENT_TYPES)[number];
 
@@ -340,6 +345,18 @@ type StringSegmentActivityPayload = {
   segmentIds?: readonly string[];
   sourcePath: string;
   targetLocale?: string;
+};
+
+/** A QA reviewer action on one string in one locale. Ids and check types only, no text. */
+type StringSegmentQaActivityPayload = {
+  checkTypes: readonly string[];
+  fileName?: string;
+  itemCount?: number;
+  name?: string;
+  projectId: string;
+  segmentId: string;
+  sourcePath?: string;
+  targetLocale: string;
 };
 
 export type ActivityPayloadByEventType = {
@@ -629,6 +646,10 @@ export type ActivityPayloadByEventType = {
     nextStatus?: string;
     operationId?: string;
     operationMemberIds?: string[];
+    /** Failing checks the server found on save, plus those the editor reported. */
+    qaFailedCount?: number;
+    /** Set when the person saved past QA warnings. */
+    qaOverridden?: boolean;
     restoredFromRevisionId?: string;
     revisionId?: string;
     sourceRevision?: string;
@@ -643,6 +664,18 @@ export type ActivityPayloadByEventType = {
   string_segment_locked: StringSegmentActivityPayload;
   string_segment_unlocked: StringSegmentActivityPayload;
   string_segment_commented: StringSegmentActivityPayload;
+  string_segment_qa_finding_ignored: StringSegmentQaActivityPayload;
+  string_segment_qa_finding_reopened: StringSegmentQaActivityPayload;
+  string_segment_qa_error_marked: StringSegmentQaActivityPayload & {
+    mqmDimension?: string;
+    mqmSeverity?: string;
+  };
+  string_segment_qa_error_removed: StringSegmentQaActivityPayload;
+  string_segment_qa_finding_reclassified: StringSegmentQaActivityPayload & {
+    mqmDimension?: string;
+    mqmSeverity?: string;
+    reset?: boolean;
+  };
   dictionary_created: SafeResourcePayload;
   dictionary_deleted: SafeResourcePayload;
   dictionary_imported: ImportExportPayload & {
@@ -781,6 +814,11 @@ export type ActivityTargetKindByEventType = {
   string_segment_locked: "string_segment";
   string_segment_unlocked: "string_segment";
   string_segment_commented: "string_segment";
+  string_segment_qa_finding_ignored: "string_segment";
+  string_segment_qa_finding_reopened: "string_segment";
+  string_segment_qa_error_marked: "string_segment";
+  string_segment_qa_error_removed: "string_segment";
+  string_segment_qa_finding_reclassified: "string_segment";
   dictionary_created: "dictionary";
   dictionary_deleted: "dictionary";
   dictionary_imported: "dictionary";

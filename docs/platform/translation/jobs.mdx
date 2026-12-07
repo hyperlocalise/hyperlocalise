@@ -63,6 +63,13 @@ Retrying without fixing a malformed file or disconnected provider is unlikely to
 
 For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed.
 
+When other tasks wait for the job, the dialog asks what you mean:
+
+- **Skip this step** cancels only this job. The task that comes after it opens, as if this step were done.
+- **Cancel this and later steps** cancels this job and every unfinished task after it, so nothing opens. Use it when the work itself is no longer needed, for example the wrong file.
+
+Cancelling several jobs from the jobs list works the same way: tick **Also cancel the tasks that come after them** to cancel their later steps too.
+
 **Mark as failed** is a separate recovery action for active native jobs. It prevents the current workflow from later updating the job and removes it from the active queue. Use it when you have decided to abandon that attempt, rather than treating it as a refresh button.
 
 ## Finish a task for people

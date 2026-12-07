@@ -19,6 +19,7 @@ import {
   jsonb,
   timestamp,
   uniqueIndex,
+  index,
 } from "drizzle-orm/pg-core";
 import { organizations } from "./organizations";
 import { visualWorkflows } from "./visual-workflows";
@@ -103,5 +104,94 @@ export const visualWorkflowAssignmentPicks = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.workflowId, table.nodeId, table.ruleId, table.stepKey] }),
+  ],
+);
+
+/** What a gathered notification will send: a Slack channel, or an email's fields. */
+export type VisualWorkflowPendingMessageTarget =
+  | { kind: "slack"; channelId: string }
+  | {
+      kind: "email";
+      provider: string;
+      workosUserId?: string;
+      from: string;
+      recipients: string;
+      subject: string;
+    };
+
+/**
+ * A notification a step chose to hold and send with others (`VisualNotifySend`). Rows of one
+ * step that share `gatherKey` leave together as one message once `dueAt` passes; the sweep claims
+ * them with `claimedAt` and sets `sentAt` once they are sent.
+ */
+export const visualWorkflowPendingMessages = pgTable(
+  "visual_workflow_pending_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    workflowId: uuid("workflow_id")
+      .notNull()
+      .references(() => visualWorkflows.id, { onDelete: "cascade" }),
+    runId: uuid("run_id").references(() => visualWorkflowRuns.id, { onDelete: "set null" }),
+    nodeId: text("node_id").notNull(),
+    /** The step and its target, so only messages bound for the same place are joined. */
+    gatherKey: text("gather_key").notNull(),
+    /** The step run that queued it, so a retried step queues nothing twice. */
+    stepKey: text("step_key").notNull(),
+    target: jsonb("target").$type<VisualWorkflowPendingMessageTarget>().notNull(),
+    message: text("message").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    /**
+     * When a sweep took the row to send it. A row is only marked sent after its send succeeded, so
+     * a sweep that dies in between leaves a claim that lapses and the next sweep sends the row.
+     */
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("visual_workflow_pending_messages_step_key").on(table.workflowId, table.stepKey),
+    index("idx_visual_workflow_pending_messages_due").on(table.sentAt, table.dueAt),
+    index("idx_visual_workflow_pending_messages_gather").on(table.gatherKey, table.sentAt),
+  ],
+);
+
+/**
+ * The first Slack message a run posted to a channel, so later steps of the run that ask to
+ * reply in its thread can.
+ */
+export const visualWorkflowSlackThreads = pgTable(
+  "visual_workflow_slack_threads",
+  {
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => visualWorkflowRuns.id, { onDelete: "cascade" }),
+    channelId: text("channel_id").notNull(),
+    threadTs: text("thread_ts").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.runId, table.channelId] })],
+);
+
+/**
+ * A named set of languages kept for the workspace ("Tier 1", "CJK"), offered wherever a
+ * workflow step chooses languages.
+ */
+export const workspaceLanguageGroups = pgTable(
+  "workspace_language_groups",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    locales: text("locales").array().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("workspace_language_groups_org_name").on(table.organizationId, table.name),
   ],
 );

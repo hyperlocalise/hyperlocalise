@@ -442,16 +442,46 @@ export async function removePendingOrganizationMembershipForInvite(
     return 0;
   }
 
-  const revokedInvitations = await database
-    .delete(schema.organizationMemberships)
-    .where(
-      and(
-        eq(schema.organizationMemberships.organizationId, organization.id),
-        eq(schema.organizationMemberships.userId, user.id),
-        isNull(schema.organizationMemberships.workosMembershipId),
-      ),
-    )
-    .returning({ id: schema.organizationMemberships.id });
+  const revokedInvitations = await database.transaction(async (tx) => {
+    const revoked = await tx
+      .delete(schema.organizationMemberships)
+      .where(
+        and(
+          eq(schema.organizationMemberships.organizationId, organization.id),
+          eq(schema.organizationMemberships.userId, user.id),
+          isNull(schema.organizationMemberships.workosMembershipId),
+        ),
+      )
+      .returning({ id: schema.organizationMemberships.id });
+
+    if (revoked.length === 0) {
+      return revoked;
+    }
+
+    // A pending invitee can already hold personal project grants and team memberships.
+    // A real account's users row stays, so nothing cascades, and a later re-invite would
+    // bring that access back. Same cleanup as member removal.
+    await deleteTeamMembershipsAndMcpSessions(tx, {
+      organizationId: organization.id,
+      userId: user.id,
+    });
+
+    if (isInvitedPlaceholderWorkosUserId(user.workosUserId)) {
+      await tx.delete(schema.users).where(
+        and(
+          eq(schema.users.id, user.id),
+          like(schema.users.workosUserId, `${INVITED_WORKOS_USER_ID_PREFIX}%`),
+          sql`not exists (
+            select 1
+            from ${schema.organizationMemberships}
+            where ${schema.organizationMemberships.userId} = ${schema.users.id}
+          )`,
+        ),
+      );
+    }
+
+    return revoked;
+  });
 
   if (input.recordActivity) {
     await enqueueActivityLogEvents(
@@ -465,20 +495,6 @@ export async function removePendingOrganizationMembershipForInvite(
         targetId: invitation.id,
         targetKind: "invitation",
       })),
-    );
-  }
-
-  if (isInvitedPlaceholderWorkosUserId(user.workosUserId) && revokedInvitations.length > 0) {
-    await database.delete(schema.users).where(
-      and(
-        eq(schema.users.id, user.id),
-        like(schema.users.workosUserId, `${INVITED_WORKOS_USER_ID_PREFIX}%`),
-        sql`not exists (
-          select 1
-          from ${schema.organizationMemberships}
-          where ${schema.organizationMemberships.userId} = ${schema.users.id}
-        )`,
-      ),
     );
   }
 
@@ -557,11 +573,11 @@ export async function removeWorkosMembership(
 export type RevokeOrganizationMembershipAccessResult = {
   organizationMembershipsDeleted: number;
   teamMembershipsDeleted: number;
+  projectAccessGrantsDeleted: number;
   mcpSessionsDeleted: number;
   apiKeysRevoked: number;
   figmaOauthTokensRevoked: number;
   canvaOauthTokensRevoked: number;
-  sanityOauthTokensRevoked: number;
 };
 
 export type MembershipRevocationActor = {
@@ -685,7 +701,7 @@ async function revokePluginOauthTokensForUser(
 ): Promise<
   Pick<
     RevokeOrganizationMembershipAccessResult,
-    "figmaOauthTokensRevoked" | "canvaOauthTokensRevoked" | "sanityOauthTokensRevoked"
+    "figmaOauthTokensRevoked" | "canvaOauthTokensRevoked"
   >
 > {
   const now = new Date();
@@ -713,22 +729,9 @@ async function revokePluginOauthTokensForUser(
     )
     .returning({ id: schema.canvaOauthTokens.id });
 
-  const sanityRevoked = await database
-    .update(schema.sanityOauthTokens)
-    .set({ revokedAt: now })
-    .where(
-      and(
-        eq(schema.sanityOauthTokens.userId, target.userId),
-        eq(schema.sanityOauthTokens.organizationId, target.organizationId),
-        isNull(schema.sanityOauthTokens.revokedAt),
-      ),
-    )
-    .returning({ id: schema.sanityOauthTokens.id });
-
   return {
     figmaOauthTokensRevoked: figmaRevoked.length,
     canvaOauthTokensRevoked: canvaRevoked.length,
-    sanityOauthTokensRevoked: sanityRevoked.length,
   };
 }
 
@@ -736,7 +739,10 @@ async function deleteTeamMembershipsAndMcpSessions(
   database: DatabaseClient,
   target: RevocationTarget,
 ): Promise<
-  Pick<RevokeOrganizationMembershipAccessResult, "teamMembershipsDeleted" | "mcpSessionsDeleted">
+  Pick<
+    RevokeOrganizationMembershipAccessResult,
+    "teamMembershipsDeleted" | "projectAccessGrantsDeleted" | "mcpSessionsDeleted"
+  >
 > {
   const teamIds = database
     .select({ id: schema.teams.id })
@@ -752,6 +758,17 @@ async function deleteTeamMembershipsAndMcpSessions(
       ),
     );
 
+  // Personal project grants go too: the users row stays, so nothing cascades, and a later
+  // re-invite would otherwise bring the grant back. Matches go-svc member-revoke.go.
+  const projectAccessGrantsDeleted = await database
+    .delete(schema.projectAccessGrants)
+    .where(
+      and(
+        eq(schema.projectAccessGrants.userId, target.userId),
+        eq(schema.projectAccessGrants.organizationId, target.organizationId),
+      ),
+    );
+
   const mcpSessionsDeleted = await database
     .delete(schema.mcpSessions)
     .where(
@@ -763,6 +780,7 @@ async function deleteTeamMembershipsAndMcpSessions(
 
   return {
     teamMembershipsDeleted: Number(teamMembershipsDeleted.rowCount ?? 0),
+    projectAccessGrantsDeleted: Number(projectAccessGrantsDeleted.rowCount ?? 0),
     mcpSessionsDeleted: Number(mcpSessionsDeleted.rowCount ?? 0),
   };
 }
@@ -840,11 +858,11 @@ export async function revokeOrganizationMembershipAccess(
     return {
       organizationMembershipsDeleted: 0,
       teamMembershipsDeleted: 0,
+      projectAccessGrantsDeleted: 0,
       mcpSessionsDeleted: 0,
       apiKeysRevoked: 0,
       figmaOauthTokensRevoked: 0,
       canvaOauthTokensRevoked: 0,
-      sanityOauthTokensRevoked: 0,
     };
   }
 

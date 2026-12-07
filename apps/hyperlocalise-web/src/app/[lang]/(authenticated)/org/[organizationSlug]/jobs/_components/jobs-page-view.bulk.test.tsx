@@ -26,11 +26,11 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
 }));
 
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: { api: { orgs: { ":organizationSlug": { jobs: { bulk: { $post: mocks.bulk } } } } } },
-}));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: { member: { list: mocks.listMembers } }, loading: false }),
+  useGoSvcClient: () => ({
+    client: { member: { list: mocks.listMembers }, job: { bulk: mocks.bulk } },
+    loading: false,
+  }),
 }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, warning: mocks.toastWarning, error: mocks.toastError },
@@ -87,13 +87,10 @@ describe("jobs list bulk actions", () => {
 
   it("deletes the ticked jobs and keeps the ones that could not be deleted ticked", async () => {
     mocks.bulk.mockResolvedValue({
-      status: 200,
-      json: async () => ({
-        jobs: [
-          { id: "job_queued", outcome: "deleted" },
-          { id: "job_running", outcome: "failed", error: "job_action_unavailable" },
-        ],
-      }),
+      jobs: [
+        { id: "job_queued", outcome: "deleted" },
+        { id: "job_running", outcome: "failed", error: "job_action_unavailable" },
+      ],
     });
     const store = renderJobs({ canManageJobs: true });
 
@@ -108,9 +105,9 @@ describe("jobs list bulk actions", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Delete 2 jobs" }));
 
     await waitFor(() =>
-      expect(mocks.bulk).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme" },
-        json: { action: "delete", jobIds: ["job_queued", "job_running"] },
+      expect(mocks.bulk).toHaveBeenCalledWith("acme", {
+        action: "delete",
+        jobIds: ["job_queued", "job_running"],
       }),
     );
     await waitFor(() => expect(store.selectedJobIds).toEqual(["job_running"]));

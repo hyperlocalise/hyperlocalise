@@ -17,9 +17,11 @@ import { Hono } from "hono";
 import { validator } from "hono/validator";
 
 import { isIntegrationsReadAllowed } from "@/api/auth/capability-guards";
+import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
+import { projectRepositoryService } from "@/lib/projects/repositories/project-repository-service";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import {
@@ -235,8 +237,23 @@ export function createGithubInstallationRoutes() {
         .from(schema.githubInstallationRepositories)
         .where(and(...conditions))
         .orderBy(schema.githubInstallationRepositories.fullName);
+      const linkedProjects = await projectRepositoryService.listLinkedProjects({
+        organizationId,
+        provider: "github",
+        repositoryFullNames: repositories.map((repository) => repository.fullName),
+        // Integrations-read alone does not open every project: name only those the caller can see.
+        projectWhere: await buildAccessibleProjectsWhere(c.var.auth, { includeGrants: true }),
+      });
 
-      return c.json({ repositories }, 200);
+      return c.json(
+        {
+          repositories: repositories.map((repository) => ({
+            ...repository,
+            linkedProjects: linkedProjects.get(repository.fullName) ?? [],
+          })),
+        },
+        200,
+      );
     })
     .get("/repositories/:githubRepositoryId/automation-settings", async (c) => {
       if (!isWorkspaceOperatorRole(c.var.auth.membership.role)) {
@@ -478,14 +495,12 @@ export function createGithubInstallationRoutes() {
           installation_id: Number.parseInt(installation.githubInstallationId, 10),
         });
       } catch (error) {
-        if (
-          !(
-            typeof error === "object" &&
-            error !== null &&
-            "status" in error &&
-            (error.status === 404 || error.status === 410)
-          )
-        ) {
+        const installationAlreadyGone =
+          typeof error === "object" &&
+          error !== null &&
+          "status" in error &&
+          (error.status === 404 || error.status === 410);
+        if (!installationAlreadyGone) {
           console.error("GitHub installation revocation failed", error);
           return c.json({ error: "github_installation_revoke_failed" }, 502);
         }

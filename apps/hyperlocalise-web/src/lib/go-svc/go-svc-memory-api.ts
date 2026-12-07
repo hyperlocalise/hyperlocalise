@@ -18,6 +18,7 @@ import type {
   MemoryEntryDetail,
   MemoryEntryListQuery,
   MemoryEntryPage,
+  MemoryEntryReviewSummary,
   MemoryExportJob,
   MemoryImportCancelResponse,
   MemoryImportQueueResponse,
@@ -195,6 +196,37 @@ export class GoSvcMemoryEntriesApi {
     return this.request.empty(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", entryId),
       { method: "DELETE", ...options },
+    );
+  }
+
+  reviewSummary(organizationSlug: string, memoryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ reviewSummary: MemoryEntryReviewSummary }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "review-summary"),
+      options,
+    );
+  }
+
+  bulkReview(
+    organizationSlug: string,
+    memoryId: string,
+    body: { entries: { id: string; version: number }[]; reviewStatus: "approved" | "rejected" },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ bulkReview: { updated: number } }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-review"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  bulkDelete(
+    organizationSlug: string,
+    memoryId: string,
+    body: { entryIds: string[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ bulkDelete: { deleted: number } }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "bulk-delete"),
+      { method: "POST", body, ...options },
     );
   }
 

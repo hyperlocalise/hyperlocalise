@@ -20,7 +20,9 @@ const {
   stopRepositorySandboxMock,
   reserveAgentRuntimeUsageMock,
   trackSucceededAgentRuntimeUsageMock,
+  searchCodeMock,
 } = vi.hoisted(() => ({
+  searchCodeMock: vi.fn(),
   createRepositorySandboxMock: vi.fn(),
   resolveWebProjectRepositoryGitHubContextMock: vi.fn(),
   runSubagentMock: vi.fn(),
@@ -45,6 +47,10 @@ vi.mock("@/lib/agent-runtime/subagents/run-subagent", () => ({
   runSubagent: runSubagentMock,
 }));
 
+vi.mock("@/lib/agents/github/app", () => ({
+  getInstallationOctokit: vi.fn(async () => ({ rest: { search: { code: searchCodeMock } } })),
+}));
+
 vi.mock("@/lib/billing/agent-runtime-usage", () => ({
   reserveAgentRuntimeUsage: reserveAgentRuntimeUsageMock,
   trackSucceededAgentRuntimeUsage: trackSucceededAgentRuntimeUsageMock,
@@ -55,11 +61,14 @@ import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 
 import {
+  MAX_CODE_SEARCH_RANKING_REPOSITORIES,
+  MAX_STRING_CONTEXT_AGENT_REPOSITORIES,
   getCachedProjectFileStringRepositoryContext,
   listCachedProjectStringRepositoryContexts,
   lookupCachedProjectFileStringRepositoryContext,
   lookupProjectFileStringRepositoryContext,
   lookupProjectFileStringRepositoryContextBatch,
+  describeNotFound,
   parseBatchFindContextAnswer,
   saveProjectFileStringRepositoryContext,
   stringContextKey,
@@ -168,9 +177,10 @@ describe("lookupProjectFileStringRepositoryContext", () => {
     if (!result.ok) {
       throw new Error("expected cached lookup to succeed");
     }
-    expect(result.value).toEqual({
+    expect(result.value).toMatchObject({
       summary: "Cached hero headline context.",
       cached: true,
+      results: [expect.objectContaining({ status: "found", cached: true })],
     });
     expect(resolveWebProjectRepositoryGitHubContextMock).not.toHaveBeenCalled();
     expect(runSubagentMock).not.toHaveBeenCalled();
@@ -259,18 +269,34 @@ describe("lookupProjectFileStringRepositoryContext", () => {
     const firstResult = await lookupProjectFileStringRepositoryContext(input);
     const secondResult = await lookupProjectFileStringRepositoryContext(input);
 
-    expect(firstResult).toEqual({
+    expect(firstResult).toMatchObject({
       ok: true,
       value: {
         summary: "Found this key in the homepage hero.",
         cached: false,
+        results: [
+          expect.objectContaining({
+            provider: "github",
+            fullName: "hyperlocalise/explicit",
+            status: "found",
+            cached: false,
+          }),
+        ],
       },
     });
-    expect(secondResult).toEqual({
+    expect(secondResult).toMatchObject({
       ok: true,
       value: {
         summary: "Found this key in the homepage hero.",
         cached: true,
+        results: [
+          expect.objectContaining({
+            provider: "github",
+            fullName: "hyperlocalise/explicit",
+            status: "found",
+            cached: true,
+          }),
+        ],
       },
     });
     expect(runSubagentMock).toHaveBeenCalledTimes(1);
@@ -389,7 +415,7 @@ describe("lookupProjectFileStringRepositoryContext", () => {
     expect(stopRepositorySandboxMock).toHaveBeenCalledWith("sandbox-test");
   });
 
-  it("returns repository_context_ambiguous when multiple enabled repositories match", async () => {
+  it("searches every enabled repository and joins the answers by repository", async () => {
     const { organization, project, user } = await fixture.createStoredProjectFixture();
     await insertRepository({
       organizationId: organization.id,
@@ -401,6 +427,11 @@ describe("lookupProjectFileStringRepositoryContext", () => {
       githubRepositoryId: "2002",
       fullName: "hyperlocalise/second",
     });
+    runSubagentMock.mockImplementation(async (_type: string, input: { instructions: string }) => ({
+      text: input.instructions.includes("repository: hyperlocalise/first")
+        ? '<string-context id="0">**What it is:** Hero title on web.</string-context>'
+        : '<string-context id="0" status="not_found">Searched the app sources.</string-context>',
+    }));
 
     const result = await lookupProjectFileStringRepositoryContext(
       baseInput({
@@ -410,14 +441,163 @@ describe("lookupProjectFileStringRepositoryContext", () => {
       }),
     );
 
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({
-        code: "repository_context_ambiguous",
+    if (!result.ok) {
+      throw new Error("expected lookup to succeed");
+    }
+    expect(runSubagentMock).toHaveBeenCalledTimes(2);
+    expect(result.value.summary).toBe("**What it is:** Hero title on web.");
+    expect(result.value.results).toEqual([
+      expect.objectContaining({ fullName: "hyperlocalise/first", status: "found" }),
+      expect.objectContaining({ fullName: "hyperlocalise/second", status: "not_found" }),
+    ]);
+
+    const rows = await db
+      .select({
+        repositoryFullName: schema.projectFileStringRepositoryContexts.repositoryFullName,
+        status: schema.projectFileStringRepositoryContexts.status,
+      })
+      .from(schema.projectFileStringRepositoryContexts)
+      .where(eq(schema.projectFileStringRepositoryContexts.projectId, project.id));
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { repositoryFullName: "hyperlocalise/first", status: "found" },
+        { repositoryFullName: "hyperlocalise/second", status: "not_found" },
+      ]),
+    );
+
+    // The next lookup answers from the cache without another agent run.
+    runSubagentMock.mockClear();
+    const cached = await lookupProjectFileStringRepositoryContext(
+      baseInput({
+        organizationId: organization.id,
+        projectId: project.id,
+        localUserId: user.id,
       }),
-    });
-    expect(resolveWebProjectRepositoryGitHubContextMock).not.toHaveBeenCalled();
+    );
+    expect(cached.ok && cached.value.cached).toBe(true);
     expect(runSubagentMock).not.toHaveBeenCalled();
+  });
+
+  it("caps and paces code-search ranking when the workspace has many repositories", async () => {
+    const { organization, project, user } = await fixture.createStoredProjectFixture();
+    await db.insert(schema.githubInstallations).values({
+      organizationId: organization.id,
+      githubInstallationId: "12345",
+      githubAppId: "123",
+      accountLogin: "hyperlocalise",
+      accountType: "Organization",
+    });
+    const REPOSITORY_COUNT = 12;
+    for (let index = 0; index < REPOSITORY_COUNT; index++) {
+      await insertRepository({
+        organizationId: organization.id,
+        githubRepositoryId: String(3000 + index),
+        fullName: `hyperlocalise/repo-${index}`,
+      });
+    }
+    let inFlight = 0;
+    let maxInFlight = 0;
+    searchCodeMock.mockImplementation(async () => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight--;
+      return { data: { total_count: 0 } };
+    });
+
+    const result = await lookupProjectFileStringRepositoryContext(
+      baseInput({
+        organizationId: organization.id,
+        projectId: project.id,
+        localUserId: user.id,
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(searchCodeMock).toHaveBeenCalledTimes(MAX_CODE_SEARCH_RANKING_REPOSITORIES);
+    expect(maxInFlight).toBeLessThanOrEqual(2);
+    expect(runSubagentMock).toHaveBeenCalledTimes(MAX_STRING_CONTEXT_AGENT_REPOSITORIES);
+  });
+
+  it("searches the project's linked repositories, path-hint matches first, over the workspace's", async () => {
+    const { organization, project, user } = await fixture.createStoredProjectFixture();
+    await insertRepository({
+      organizationId: organization.id,
+      githubRepositoryId: "3001",
+      fullName: "hyperlocalise/workspace-only",
+    });
+    await db.insert(schema.projectRepositories).values([
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        provider: "github",
+        repositoryFullName: "hyperlocalise/web",
+        label: "Web",
+        position: 0,
+      },
+      {
+        organizationId: organization.id,
+        projectId: project.id,
+        provider: "github",
+        repositoryFullName: "hyperlocalise/locales",
+        pathHint: "locales/**",
+        position: 1,
+      },
+    ]);
+    runSubagentMock.mockResolvedValue({
+      text: '<string-context id="0">**What it is:** Found.</string-context>',
+    });
+
+    const result = await lookupProjectFileStringRepositoryContext(
+      baseInput({
+        organizationId: organization.id,
+        projectId: project.id,
+        localUserId: user.id,
+      }),
+    );
+
+    if (!result.ok) {
+      throw new Error("expected lookup to succeed");
+    }
+    expect(result.value.results.map((entry) => entry.fullName)).toEqual([
+      "hyperlocalise/locales",
+      "hyperlocalise/web",
+    ]);
+    expect(result.value.summary).toContain("#### hyperlocalise/locales");
+    expect(result.value.summary).toContain("#### Web · hyperlocalise/web");
+    expect(resolveWebProjectRepositoryGitHubContextMock).not.toHaveBeenCalledWith(
+      expect.objectContaining({ repositoryFullName: "hyperlocalise/workspace-only" }),
+    );
+  });
+
+  it("searches only the repositories the caller names", async () => {
+    const { organization, project, user } = await fixture.createStoredProjectFixture();
+    await insertRepository({
+      organizationId: organization.id,
+      githubRepositoryId: "4001",
+      fullName: "hyperlocalise/one",
+    });
+    await insertRepository({
+      organizationId: organization.id,
+      githubRepositoryId: "4002",
+      fullName: "hyperlocalise/two",
+    });
+
+    const result = await lookupProjectFileStringRepositoryContext({
+      ...baseInput({
+        organizationId: organization.id,
+        projectId: project.id,
+        localUserId: user.id,
+      }),
+      repositories: [{ provider: "github", fullName: "hyperlocalise/two" }],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(runSubagentMock).toHaveBeenCalledTimes(1);
+    expect(resolveWebProjectRepositoryGitHubContextMock).toHaveBeenCalledWith({
+      organizationId: organization.id,
+      repositoryFullName: "hyperlocalise/two",
+    });
   });
 });
 
@@ -465,9 +645,10 @@ describe("lookupCachedProjectFileStringRepositoryContext", () => {
     if (!result.ok) {
       throw new Error("expected cached lookup to succeed");
     }
-    expect(result.value).toEqual({
+    expect(result.value).toMatchObject({
       summary: "Cached hero headline context.",
       cached: true,
+      results: [expect.objectContaining({ status: "found", cached: true })],
     });
   });
 
@@ -588,7 +769,7 @@ describe("lookupProjectFileStringRepositoryContextBatch", () => {
     expect(result).toEqual({
       ok: true,
       value: {
-        repositoryFullName: "hyperlocalise/web",
+        repositoryFullNames: ["hyperlocalise/web"],
         found: ["checkout.pay"],
         notFound: ["legacy.banner", "omitted.key"],
       },
@@ -721,5 +902,44 @@ describe("listCachedProjectStringRepositoryContexts", () => {
         [stringContextKey("release", "a.json", "title"), "Release page title."],
       ]),
     );
+  });
+});
+
+describe("describeNotFound", () => {
+  it("names each searched repository and its note when none found the string", () => {
+    expect(
+      describeNotFound([
+        {
+          provider: "github",
+          fullName: "acme/web",
+          label: "Web",
+          status: "not_found",
+          summary: "Searched src/ for the key.",
+          cached: false,
+        },
+        {
+          provider: "gitlab",
+          fullName: "acme/ios",
+          label: null,
+          status: "not_found",
+          summary: null,
+          cached: true,
+        },
+        {
+          provider: "bitbucket",
+          fullName: "acme/android",
+          label: null,
+          status: "failed",
+          summary: null,
+          cached: false,
+        },
+      ]),
+    ).toBe(
+      "No evidence for this string was found in Web · acme/web, acme/ios.\n- Web · acme/web: Searched src/ for the key.",
+    );
+  });
+
+  it("says nothing when no repository answered not found", () => {
+    expect(describeNotFound([])).toBe("");
   });
 });

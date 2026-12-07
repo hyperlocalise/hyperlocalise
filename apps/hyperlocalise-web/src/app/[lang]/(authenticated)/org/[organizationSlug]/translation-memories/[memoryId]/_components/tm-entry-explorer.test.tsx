@@ -50,6 +50,9 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         entries: {
           list: (...args: unknown[]) => apiMocks.listEntries(...args),
           get: (...args: unknown[]) => apiMocks.getEntry(...args),
+          reviewSummary: (...args: unknown[]) => apiMocks.getReviewSummary(...args),
+          bulkReview: (...args: unknown[]) => apiMocks.bulkReview(...args),
+          bulkDelete: (...args: unknown[]) => apiMocks.bulkDelete(...args),
         },
       },
     },
@@ -63,32 +66,6 @@ vi.mock("next/navigation", () => ({
     push: vi.fn(),
   }),
   useSearchParams: () => new URLSearchParams(navigation.search),
-}));
-
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          "translation-memories": {
-            ":memoryId": {
-              entries: {
-                "review-summary": {
-                  $get: (...args: unknown[]) => apiMocks.getReviewSummary(...args),
-                },
-                "bulk-review": {
-                  $post: (...args: unknown[]) => apiMocks.bulkReview(...args),
-                },
-                "bulk-delete": {
-                  $post: (...args: unknown[]) => apiMocks.bulkDelete(...args),
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
 }));
 
 function createEntry(overrides?: Partial<MemoryEntryRecord>): MemoryEntryRecord {
@@ -214,8 +191,7 @@ describe("TmEntryExplorer", () => {
     apiMocks.bulkReview.mockReset();
     apiMocks.bulkDelete.mockReset();
     apiMocks.getReviewSummary.mockResolvedValue({
-      ok: true,
-      json: async () => ({ reviewSummary: { pending: 0, rejected: 0, sameAsSource: 0 } }),
+      reviewSummary: { pending: 0, rejected: 0, sameAsSource: 0 },
     });
     apiMocks.getEntry.mockImplementation(async () => createDetail(createEntry()));
     sessionStorage.clear();
@@ -508,8 +484,7 @@ describe("TmEntryExplorer", () => {
   it("shows a draft review queue and filters to drafts", async () => {
     const user = userEvent.setup();
     apiMocks.getReviewSummary.mockResolvedValue({
-      ok: true,
-      json: async () => ({ reviewSummary: { pending: 3, rejected: 1, sameAsSource: 2 } }),
+      reviewSummary: { pending: 3, rejected: 1, sameAsSource: 2 },
     });
     apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
 
@@ -536,10 +511,7 @@ describe("TmEntryExplorer", () => {
       targetText: "Guardar",
     });
     apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([draft])));
-    apiMocks.bulkReview.mockResolvedValue({
-      ok: true,
-      json: async () => ({ bulkReview: { updated: 1 } }),
-    });
+    apiMocks.bulkReview.mockResolvedValue({ bulkReview: { updated: 1 } });
 
     renderExplorer({ canReview: true, canBulkDelete: true });
 
@@ -551,12 +523,9 @@ describe("TmEntryExplorer", () => {
     await user.click(screen.getByRole("button", { name: "Approve" }));
 
     await waitFor(() => {
-      expect(apiMocks.bulkReview).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme", memoryId: "mem_1" },
-        json: {
-          entries: [{ id: draft.id, version: draft.version }],
-          reviewStatus: "approved",
-        },
+      expect(apiMocks.bulkReview).toHaveBeenCalledWith("acme", "mem_1", {
+        entries: [{ id: draft.id, version: draft.version }],
+        reviewStatus: "approved",
       });
     });
   });
@@ -570,10 +539,7 @@ describe("TmEntryExplorer", () => {
       targetText: "Guardar",
     });
     apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([draft])));
-    apiMocks.bulkDelete.mockResolvedValue({
-      ok: true,
-      json: async () => ({ bulkDelete: { deleted: 1 } }),
-    });
+    apiMocks.bulkDelete.mockResolvedValue({ bulkDelete: { deleted: 1 } });
 
     renderExplorer({ canReview: true, canBulkDelete: true });
 
@@ -591,11 +557,8 @@ describe("TmEntryExplorer", () => {
     await user.click(within(confirmDialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
-      expect(apiMocks.bulkDelete).toHaveBeenCalledWith({
-        param: { organizationSlug: "acme", memoryId: "mem_1" },
-        json: {
-          entryIds: [draft.id],
-        },
+      expect(apiMocks.bulkDelete).toHaveBeenCalledWith("acme", "mem_1", {
+        entryIds: [draft.id],
       });
     });
   });

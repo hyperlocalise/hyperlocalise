@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,17 +23,12 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TypographyP } from "@/components/ui/typography";
-import { apiClient } from "@/lib/api-client-instance";
 import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 
 import { ProjectPageShell, useProjectPageQuery } from "../../../../_components/project-page-shell";
-import {
-  contentEditorFileRepositoryPreferenceKey,
-  readCatFileRepositoryPreference,
-  writeCatFileRepositoryPreference,
-} from "./job-content-editor-repository-preference";
+import { useContentEditorRepositoryScope } from "./use-content-editor-repository-scope";
 import { selectJobContentEditorTargetLocale } from "./job-content-editor-target-locale";
 import { resolveDefaultJobContentEditorFileReference } from "./job-content-editor-default-file";
 import {
@@ -42,11 +37,7 @@ import {
   loadJobContentEditorSelectableTargetLocales,
   loadJobContentEditorTargetFile,
 } from "./load-job-content-editor-files";
-import {
-  canLookupFreshCatRepositoryContext,
-  selectJobContentEditorRepository,
-  sortJobContentEditorProviderFiles,
-} from "./select-job-content-editor-repository";
+import { sortJobContentEditorProviderFiles } from "./select-job-content-editor-repository";
 import { jobCatPageContentMessages } from "./job-content-editor-page-content.messages";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
 import { ContentEditorBrazePushButton } from "@/components/content-editor/page/content-editor-braze-push-button";
@@ -96,12 +87,6 @@ import {
   isContentEditorAllFilesSourcePath,
   serializeCatSourcePathsFilter,
 } from "@/lib/projects/content-editor-all-files";
-
-type JobContentEditorGithubRepository = {
-  fullName: string;
-  enabled: boolean;
-  archived: boolean;
-};
 
 function projectJobContentEditorTargetFileQueryKey(
   organizationSlug: string,
@@ -154,10 +139,6 @@ function projectJobContentEditorProviderFilesQueryKey(
   jobId: string,
 ) {
   return ["project-job-content-editor-provider-files", organizationSlug, projectId, jobId] as const;
-}
-
-function githubInstallationRepositoriesQueryKey(organizationSlug: string) {
-  return ["github-installation-repositories", organizationSlug] as const;
 }
 
 function stringsPageHref(input: {
@@ -487,26 +468,6 @@ export function JobContentEditorPageContent({
       }),
   });
 
-  const repositoriesQuery = useQuery({
-    queryKey: githubInstallationRepositoriesQueryKey(organizationSlug),
-    enabled: hasFileReference,
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["github-installation"][
-        "repositories"
-      ].$get({
-        param: { organizationSlug },
-        query: {},
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to load GitHub repositories");
-      }
-
-      const body = (await response.json()) as { repositories: JobContentEditorGithubRepository[] };
-      return body.repositories;
-    },
-  });
-
   const providerFiles = useMemo(
     () =>
       sortJobContentEditorProviderFiles(providerFilesQuery.data ?? []).filter(
@@ -520,76 +481,31 @@ export function JobContentEditorPageContent({
     targetFileQuery.data?.status === "found" ? (targetFileQuery.data.branch ?? null) : null;
   const isNativeFile = isNativeJob || Boolean(selectedFile && !selectedFile.provider);
 
-  const enabledRepositoryFullNames = useMemo(
-    () =>
-      (repositoriesQuery.data ?? [])
-        .filter((repository) => repository.enabled && !repository.archived)
-        .map((repository) => repository.fullName),
-    [repositoriesQuery.data],
-  );
-
   const repositoryPreferencePath = allFiles
     ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH
     : selectedFile?.sourcePath;
-  const repositoryPreferenceKey = repositoryPreferencePath
-    ? contentEditorFileRepositoryPreferenceKey(
-        organizationSlug,
-        projectId,
-        repositoryPreferencePath,
-      )
-    : null;
+  const repositoryScope = useContentEditorRepositoryScope({
+    organizationSlug,
+    projectId,
+    enabled: hasFileReference,
+    preferencePath: repositoryPreferencePath ?? null,
+  });
 
-  const [repositoryOverride, setRepositoryOverride] = useState<string | null>(null);
-
-  useEffect(() => {
-    setRepositoryOverride(null);
-  }, [repositoryPreferenceKey]);
-
-  const autoSelectedRepositoryFullName = useMemo(() => {
-    if (!repositoryPreferenceKey) {
-      return null;
-    }
-
-    return selectJobContentEditorRepository({
-      enabledRepositoryFullNames,
-      savedRepositoryFullName: readCatFileRepositoryPreference(repositoryPreferenceKey),
-    });
-  }, [enabledRepositoryFullNames, repositoryPreferenceKey]);
-
-  const selectedRepositoryFullName = repositoryOverride ?? autoSelectedRepositoryFullName;
-
-  const handleRepositoryChange = (
-    nextRepositoryFullName: string,
-    destinationSourcePath?: string,
-  ) => {
-    const preferencePath =
-      destinationSourcePath ?? (allFiles ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH : sourcePath);
-    if (!preferencePath) {
-      return;
-    }
-
-    writeCatFileRepositoryPreference(
-      contentEditorFileRepositoryPreferenceKey(organizationSlug, projectId, preferencePath),
-      nextRepositoryFullName,
+  const handleRepositoryChange = (nextValue: string, destinationSourcePath?: string) => {
+    repositoryScope.chooseRepository(
+      nextValue,
+      destinationSourcePath ??
+        (allFiles ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH : (sourcePath ?? undefined)),
     );
-    setRepositoryOverride(nextRepositoryFullName);
   };
 
-  const repositoryBanner =
-    repositoriesQuery.isError ||
-    (enabledRepositoryFullNames.length > 1 && !selectedRepositoryFullName) ? (
-      <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
-        {repositoriesQuery.isError ? (
-          <TypographyP size="xsmall" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.repositoriesLoadFailed} />
-          </TypographyP>
-        ) : (
-          <TypographyP size="xsmall" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.selectRepositoryForContext} />
-          </TypographyP>
-        )}
-      </div>
-    ) : null;
+  const repositoryBanner = repositoryScope.isError ? (
+    <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+      <TypographyP size="xsmall" tone="subtle">
+        <FormattedMessage {...jobCatPageContentMessages.repositoriesLoadFailed} />
+      </TypographyP>
+    </div>
+  ) : null;
 
   const jobTargetLocales = jobLocalesQuery.data ?? [];
   const activeTargetLocale = selectJobContentEditorTargetLocale({
@@ -865,8 +781,8 @@ export function JobContentEditorPageContent({
           canUseAllFiles,
           targetLocale: selectedTargetLocale,
           targetLocales: jobTargetLocales,
-          repositoryFullNames: enabledRepositoryFullNames,
-          selectedRepositoryFullName,
+          repositoryFullNames: repositoryScope.selectValues,
+          selectedRepositoryFullName: repositoryScope.selectedValue,
           activitySourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           organizationSlug,
           projectId,
@@ -890,11 +806,8 @@ export function JobContentEditorPageContent({
           sourcePath={CONTENT_EDITOR_ALL_FILES_SOURCE_PATH}
           targetLocale={selectedTargetLocale}
           highlightLocale={selectedTargetLocale}
-          repositoryFullName={selectedRepositoryFullName}
-          canLookupFreshContext={canLookupFreshCatRepositoryContext(
-            enabledRepositoryFullNames,
-            selectedRepositoryFullName,
-          )}
+          repositoryScope={repositoryScope.lookupScope}
+          canLookupFreshContext={repositoryScope.canLookupFreshContext}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -1006,19 +919,6 @@ export function JobContentEditorPageContent({
     );
   }
 
-  if (repositoriesQuery.isLoading) {
-    return (
-      <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-          </TypographyP>
-        </div>
-      </ProjectPageShell>
-    );
-  }
-
   if (isNativeFile) {
     if (!activeTargetLocale) {
       return (
@@ -1049,8 +949,8 @@ export function JobContentEditorPageContent({
           canUseAllFiles: false,
           targetLocale: activeTargetLocale,
           targetLocales: jobTargetLocales,
-          repositoryFullNames: enabledRepositoryFullNames,
-          selectedRepositoryFullName,
+          repositoryFullNames: repositoryScope.selectValues,
+          selectedRepositoryFullName: repositoryScope.selectedValue,
           activitySourcePath: selectedFile.sourcePath,
           organizationSlug,
           projectId,
@@ -1074,11 +974,8 @@ export function JobContentEditorPageContent({
           branch={selectedBranch}
           targetLocale={activeTargetLocale}
           highlightLocale={activeTargetLocale}
-          repositoryFullName={selectedRepositoryFullName}
-          canLookupFreshContext={canLookupFreshCatRepositoryContext(
-            enabledRepositoryFullNames,
-            selectedRepositoryFullName,
-          )}
+          repositoryScope={repositoryScope.lookupScope}
+          canLookupFreshContext={repositoryScope.canLookupFreshContext}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -1172,8 +1069,8 @@ export function JobContentEditorPageContent({
         canUseAllFiles,
         targetLocale: selectedTargetLocale,
         targetLocales: jobTargetLocales,
-        repositoryFullNames: enabledRepositoryFullNames,
-        selectedRepositoryFullName,
+        repositoryFullNames: repositoryScope.selectValues,
+        selectedRepositoryFullName: repositoryScope.selectedValue,
         activitySourcePath: selectedFile.sourcePath,
         organizationSlug,
         projectId,
@@ -1204,11 +1101,8 @@ export function JobContentEditorPageContent({
         externalResourceId={selectedFile.provider.externalResourceId}
         resourceType={selectedFile.provider.resourceType}
         targetLocale={selectedTargetLocale}
-        repositoryFullName={selectedRepositoryFullName}
-        canLookupFreshContext={canLookupFreshCatRepositoryContext(
-          enabledRepositoryFullNames,
-          selectedRepositoryFullName,
-        )}
+        repositoryScope={repositoryScope.lookupScope}
+        canLookupFreshContext={repositoryScope.canLookupFreshContext}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}

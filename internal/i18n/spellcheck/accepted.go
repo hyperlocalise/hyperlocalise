@@ -89,8 +89,27 @@ func RejectedWords(words []string, accepted AcceptedWords) []string {
 	return out
 }
 
+// apostropheFolder maps typographic apostrophes and hyphens to ASCII so a
+// word accepted as "don't" also accepts "don’t" in the text, and vice versa.
+var apostropheFolder = strings.NewReplacer(
+	"\u2019", "'",
+	"\u02BC", "'",
+	"\u2010", "-",
+	"\u2011", "-",
+)
+
+// FoldWord returns the case-, normalization- and apostrophe-insensitive key
+// used to compare words against accepted dictionary entries.
 func FoldWord(word string) string {
-	return strings.ToLower(strings.TrimSpace(word))
+	folded := strings.TrimSpace(word)
+	if !norm.NFC.IsNormalString(folded) {
+		folded = norm.NFC.String(folded)
+	}
+	folded = strings.ToLower(folded)
+	if strings.ContainsAny(folded, "\u2019\u02BC\u2010\u2011") {
+		folded = apostropheFolder.Replace(folded)
+	}
+	return folded
 }
 
 func NormalizeWord(word string) (string, bool) {

@@ -28,7 +28,7 @@ vi.mock("@/lib/api-client-instance", () => ({
       orgs: {
         ":organizationSlug": {
           projects: {
-            ":projectId": { jobs: { $post: createJob, ":jobId": { keys: { $post: vi.fn() } } } },
+            ":projectId": { jobs: { $post: createJob } },
           },
         },
       },

@@ -361,6 +361,47 @@ describe("InboxPageContent item switching", () => {
     expect(markRead).toHaveBeenCalledTimes(1);
   });
 
+  it("marks a task's notifications read a few at a time and refreshes even when one fails", async () => {
+    const base = issueNotificationsFixture[0]!;
+    const taskNotifications: InboxIssueNotification[] = Array.from({ length: 10 }, (_, index) => ({
+      ...base,
+      id: `notification_task_${index}`,
+      jobId: "job_task_001",
+      readAt: null,
+      createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+    }));
+    const notificationId = taskNotifications[0]!.id;
+    navigation.conversationId = undefined;
+    navigation.notificationId = notificationId;
+    navigation.pathname = `/org/acme/inbox/notifications/${notificationId}`;
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const markRead = vi.fn(async (_organizationSlug: string, id: string) => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      if (id === "notification_task_3") throw new Error("rate limited");
+      return { id, readAt: new Date().toISOString() };
+    });
+    const list = vi.fn(async () => ({
+      notifications: taskNotifications,
+      total: taskNotifications.length,
+    }));
+    const unreadCount = vi.fn(async () => taskNotifications.length);
+
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      { ...notificationsApi, list, markRead, unreadCount },
+    );
+
+    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(taskNotifications.length));
+    expect(maxInFlight).toBeLessThanOrEqual(4);
+    // The list and badge are refreshed although one request failed.
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(unreadCount).toHaveBeenCalledTimes(2));
+  });
+
   it("keeps a newly clicked notification selected while the route updates", async () => {
     const user = userEvent.setup();
     const firstNotificationId = issueNotificationsFixture[0]!.id;

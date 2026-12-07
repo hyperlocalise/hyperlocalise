@@ -179,6 +179,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeCreateTranslationJob;
     case "action.create_task":
       return messages.nodeCreateTask;
+    case "action.apply_job_template":
+      return messages.nodeApplyJobTemplate;
     case "action.check_progress":
       return messages.nodeCheckProgress;
     case "action.run_qa":
@@ -239,6 +241,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeSchemaValidate;
     case "ai.agent":
       return messages.nodeAi;
+    case "ai.decide":
+      return messages.nodeDecide;
     case "logic.for_each":
       return messages.nodeLoop;
     case "logic.array_transform":
@@ -290,6 +294,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeCreateTranslationJobHint;
     case "action.create_task":
       return messages.nodeCreateTaskHint;
+    case "action.apply_job_template":
+      return messages.nodeApplyJobTemplateHint;
     case "action.check_progress":
       return messages.nodeCheckProgressHint;
     case "action.run_qa":
@@ -350,6 +356,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeSchemaValidateHint;
     case "ai.agent":
       return messages.nodeAiHint;
+    case "ai.decide":
+      return messages.nodeDecideHint;
     case "logic.for_each":
       return messages.nodeLoopHint;
     case "logic.array_transform":

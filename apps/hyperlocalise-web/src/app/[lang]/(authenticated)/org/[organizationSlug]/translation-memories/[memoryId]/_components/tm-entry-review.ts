@@ -10,96 +10,77 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  MemoryEntryBulkDeleteResponse,
-  MemoryEntryBulkReviewResponse,
-  MemoryEntryReviewSummaryResponse,
-} from "@/api/routes/memory/memory.schema";
-import { readApiResponseError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { MemoryEntryReviewSummary } from "@/lib/go-svc/go-svc-client.types";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 export const TM_ENTRY_REVIEW_SUMMARY_QUERY_KEY = "translation-memory-review-summary" as const;
+
+const EMPTY_REVIEW_SUMMARY: MemoryEntryReviewSummary = { pending: 0, rejected: 0, sameAsSource: 0 };
 
 export function tmEntryReviewSummaryQueryKey(organizationSlug: string, memoryId: string) {
   return [TM_ENTRY_REVIEW_SUMMARY_QUERY_KEY, organizationSlug, memoryId] as const;
 }
 
+async function withGoSvcErrorMessage<T>(request: Promise<T>, fallbackMessage: string): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    throw new Error(goSvcErrorMessage(error, fallbackMessage), { cause: error });
+  }
+}
+
 export async function fetchTmEntryReviewSummary(input: {
+  client: GoSvcClient;
   organizationSlug: string;
   memoryId: string;
   signal?: AbortSignal;
   fallbackMessage: string;
-}): Promise<MemoryEntryReviewSummaryResponse["reviewSummary"]> {
-  const response = await apiClient.api.orgs[":organizationSlug"]["translation-memories"][
-    ":memoryId"
-  ].entries["review-summary"].$get(
-    {
-      param: {
-        organizationSlug: input.organizationSlug,
-        memoryId: input.memoryId,
-      },
-    },
-    { init: { signal: input.signal } },
-  );
-
-  if (!response.ok) {
-    throw await readApiResponseError(response, input.fallbackMessage);
+}): Promise<MemoryEntryReviewSummary> {
+  // Live provider memories have no stored entries to summarize.
+  if (parseLiveProviderMemoryId(input.memoryId)) {
+    return EMPTY_REVIEW_SUMMARY;
   }
-
-  const body = (await response.json()) as MemoryEntryReviewSummaryResponse;
+  const body = await withGoSvcErrorMessage(
+    input.client.memory.entries.reviewSummary(input.organizationSlug, input.memoryId, {
+      signal: input.signal,
+    }),
+    input.fallbackMessage,
+  );
   return body.reviewSummary;
 }
 
 export async function bulkReviewTmEntries(input: {
+  client: GoSvcClient;
   organizationSlug: string;
   memoryId: string;
   entries: { id: string; version: number }[];
   reviewStatus: "approved" | "rejected";
   fallbackMessage: string;
-}): Promise<MemoryEntryBulkReviewResponse["bulkReview"]> {
-  const response = await apiClient.api.orgs[":organizationSlug"]["translation-memories"][
-    ":memoryId"
-  ].entries["bulk-review"].$post({
-    param: {
-      organizationSlug: input.organizationSlug,
-      memoryId: input.memoryId,
-    },
-    json: {
+}): Promise<{ updated: number }> {
+  const body = await withGoSvcErrorMessage(
+    input.client.memory.entries.bulkReview(input.organizationSlug, input.memoryId, {
       entries: input.entries,
       reviewStatus: input.reviewStatus,
-    },
-  });
-
-  if (!response.ok) {
-    throw await readApiResponseError(response, input.fallbackMessage);
-  }
-
-  const body = (await response.json()) as MemoryEntryBulkReviewResponse;
+    }),
+    input.fallbackMessage,
+  );
   return body.bulkReview;
 }
 
 export async function bulkDeleteTmEntries(input: {
+  client: GoSvcClient;
   organizationSlug: string;
   memoryId: string;
   entryIds: string[];
   fallbackMessage: string;
-}): Promise<MemoryEntryBulkDeleteResponse["bulkDelete"]> {
-  const response = await apiClient.api.orgs[":organizationSlug"]["translation-memories"][
-    ":memoryId"
-  ].entries["bulk-delete"].$post({
-    param: {
-      organizationSlug: input.organizationSlug,
-      memoryId: input.memoryId,
-    },
-    json: {
+}): Promise<{ deleted: number }> {
+  const body = await withGoSvcErrorMessage(
+    input.client.memory.entries.bulkDelete(input.organizationSlug, input.memoryId, {
       entryIds: input.entryIds,
-    },
-  });
-
-  if (!response.ok) {
-    throw await readApiResponseError(response, input.fallbackMessage);
-  }
-
-  const body = (await response.json()) as MemoryEntryBulkDeleteResponse;
+    }),
+    input.fallbackMessage,
+  );
   return body.bulkDelete;
 }

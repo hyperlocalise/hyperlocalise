@@ -638,6 +638,7 @@ export function ProjectOverviewPageContent({
         projectId={projectId}
         sourceLocale={sourceLocale}
         targetLocales={targetLocales}
+        defaultJobTemplateId={projectQuery.data?.defaultJobTemplateId ?? null}
         onCreated={async () => {
           await jobsQuery.refetch();
         }}

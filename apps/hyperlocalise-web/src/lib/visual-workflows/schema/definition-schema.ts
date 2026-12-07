@@ -11,7 +11,14 @@
  * Version 2.0 or later.
  */
 import { z } from "zod";
+import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 
+import {
+  refineVisualDecideConfig,
+  VISUAL_DECIDE_LIMITS,
+  visualDecideInputSchema,
+  visualDecideQuestionSchema,
+} from "./decide-config";
 import { isValidTextPlaceholderName, parseTextTemplate } from "./text-template";
 import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
@@ -21,6 +28,7 @@ import {
   VISUAL_AI_AGENT_INSTRUCTIONS_MAX_LENGTH,
   VISUAL_AI_AGENT_SKILLS,
   VISUAL_AI_AGENT_TOOL_IDS,
+  hasConflictingVisualAiAgentTools,
   isVisualAiAgentSkillId,
   missingVisualAiAgentSkillTools,
 } from "../catalog/ai-agent-tools";
@@ -58,6 +66,63 @@ const visualTranslationModelSchema = z
   });
 
 const visualTargetLocalesSchema = z.string().trim().max(2000);
+const MAX_SCOPE_LOCALES = 200;
+const MAX_SCOPE_PICKED_FILES = 500;
+const MAX_SCOPE_TAGS = 10;
+const MAX_SCOPE_KEYS = 500;
+const scopeLocaleSchema = z.string().trim().min(1).max(32);
+
+/** What a localisation step works on; see `VisualWorkScope`. */
+export const visualWorkScopeSchema = z.object({
+  files: z.discriminatedUnion("mode", [
+    z.object({ mode: z.literal("trigger") }),
+    z.object({ mode: z.literal("step"), nodeId: z.string().trim().min(1).max(128) }),
+    z.object({
+      mode: z.literal("patterns"),
+      syntax: z.enum(["glob", "regex"]).optional(),
+      patterns: z
+        .array(z.string().max(MAX_SOURCE_PATH_PATTERN_LENGTH))
+        .max(MAX_SOURCE_PATH_PATTERNS),
+    }),
+    z.object({
+      mode: z.literal("picked"),
+      sourceFileIds: z.array(z.string().trim().min(1).max(128)).max(MAX_SCOPE_PICKED_FILES),
+    }),
+    z.object({ mode: z.literal("project") }),
+    z.object({ mode: z.literal("value"), template: z.string().max(2000) }),
+  ]),
+  languages: z.discriminatedUnion("mode", [
+    z.object({ mode: z.literal("project") }),
+    z.object({
+      mode: z.literal("only"),
+      locales: z.array(scopeLocaleSchema).max(MAX_SCOPE_LOCALES),
+    }),
+    z.object({
+      mode: z.literal("except"),
+      locales: z.array(scopeLocaleSchema).max(MAX_SCOPE_LOCALES),
+    }),
+    z.object({ mode: z.literal("group"), groupId: z.string().trim().max(64) }),
+    z.object({ mode: z.literal("except_group"), groupId: z.string().trim().max(64) }),
+    z.object({ mode: z.literal("value"), template: z.string().max(2000) }),
+  ]),
+  strings: z.object({
+    state: z.enum(["all", "untranslated", "unapproved"]),
+    changedInBatch: z.boolean().optional(),
+    tags: z.array(z.string().trim().min(1).max(64)).max(MAX_SCOPE_TAGS).optional(),
+    keys: z.array(z.string().trim().min(1).max(1000)).max(MAX_SCOPE_KEYS).optional(),
+  }),
+});
+
+export const visualWorkSplitSchema = z.enum(["language", "file", "file_and_language", "all"]);
+
+/** When a notification step sends; see `VisualNotifySend`. */
+export const visualNotifySendSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("each") }),
+  z.object({ mode: z.literal("gather"), minutes: z.number().int().min(1).max(60) }),
+  z.object({ mode: z.literal("hourly") }),
+  z.object({ mode: z.literal("daily"), hourUtc: z.number().int().min(0).max(23) }),
+]);
+
 const visualIdListSchema = z.string().trim().max(2000);
 const visualCrowdinIdSchema = z.string().trim().max(256);
 const visualDueAtSchema = z.string().trim().max(256).optional();
@@ -109,6 +174,7 @@ export const visualCatalogTypeSchema = z.enum([
   "action.machine_translate",
   "action.create_translation_job",
   "action.create_task",
+  "action.apply_job_template",
   "action.check_progress",
   "action.run_qa",
   "action.list_source_files",
@@ -137,6 +203,7 @@ export const visualCatalogTypeSchema = z.enum([
   "logic.text_template",
   "logic.concatenate",
   "ai.agent",
+  "ai.decide",
   "logic.for_each",
   "logic.array_transform",
   "logic.retry",
@@ -150,6 +217,17 @@ export const visualCatalogTypeSchema = z.enum([
   "logic.try_catch",
   "flow.call_workflow",
 ]);
+
+const visualTaskAudienceRowsSchema = z
+  .array(
+    z.object({
+      id: z.string().trim().min(1).max(64),
+      kind: z.enum(["user", "team"]),
+      value: z.string().trim().max(1024),
+      roles: z.array(z.string().trim().min(1).max(64)).max(8).optional(),
+    }),
+  )
+  .max(50);
 
 const visualMemberIdsSchema = z.array(z.string().trim().min(1).max(256)).max(50);
 
@@ -370,6 +448,8 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
       .array(z.string().max(MAX_SOURCE_PATH_PATTERN_LENGTH))
       .max(MAX_SOURCE_PATH_PATTERNS)
       .optional(),
+    startRun: z.enum(["file", "batch"]).optional(),
+    skipUnchanged: z.boolean().optional(),
   }),
   z.object({
     kind: z.literal("trigger.webhook"),
@@ -428,6 +508,8 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     // Empty until the person picks a channel; publish reports it as required.
     channelId: z.string().trim().max(64),
     message: z.string().max(4000),
+    send: visualNotifySendSchema.optional(),
+    replyInThread: z.boolean().optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -439,6 +521,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     recipients: z.string().trim().max(4000),
     subject: z.string().max(1000),
     message: z.string().max(4000),
+    send: visualNotifySendSchema.optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
@@ -446,6 +529,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
     useTranslationMemory: z.boolean().optional(),
     model: visualTranslationModelSchema.optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
@@ -467,26 +551,21 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
+    split: visualWorkSplitSchema.optional(),
+    rules: z.array(visualAssignmentRuleSchema).max(50).optional(),
+    fallbackAssigneeIds: visualMemberIdsSchema.optional(),
+    rulesStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
     step: z.enum(["translate", "edit", "proofread"]),
     assigneeWorkosUserId: z.string().trim().max(256),
     title: z.string().max(256),
     dueAt: visualDueAtSchema,
     afterJobId: z.string().trim().max(256).optional(),
     dueInHours: visualDueInHoursSchema.optional(),
-    assignmentMode: z.enum(["direct", "claim", "auto"]).optional(),
-    assignTo: z
-      .array(
-        z.object({
-          id: z.string().trim().min(1).max(64),
-          kind: z.enum(["user", "team"]),
-          value: z.string().trim().max(1024),
-          roles: z.array(z.string().trim().min(1).max(64)).max(8).optional(),
-        }),
-      )
-      .max(50)
-      .optional(),
+    assignmentMode: z.enum(["direct", "claim", "auto", "rules"]).optional(),
+    assignTo: visualTaskAudienceRowsSchema.optional(),
     autoStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
-    differentReviewer: z.boolean().optional(),
+    differentReviewer: z.union([z.boolean(), z.enum(DIFFERENT_REVIEWER_MODES)]).optional(),
     excludeAssigneeIds: z.string().trim().max(1024).optional(),
     claimWithinHours: z
       .number()
@@ -497,10 +576,35 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({
+    kind: z.literal("action.apply_job_template"),
+    // Empty until the person picks a template; publish reports it as required.
+    templateId: z.string().trim().max(128),
+    templateRevision: z.number().int().min(1).optional(),
+    projectId: z.string().trim().max(128),
+    sourceFileId: z.string().trim().max(4096),
+    targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
+    afterJobId: z.string().trim().max(256).optional(),
+    dueAt: visualDueAtSchema,
+    stepAssignments: z
+      .record(
+        z.string().regex(/^[a-z0-9_]{1,32}$/),
+        z.object({
+          assignmentMode: z.enum(["direct", "claim", "auto"]),
+          assigneeWorkosUserId: z.string().trim().max(256).optional(),
+          assignTo: visualTaskAudienceRowsSchema.optional(),
+          autoStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
+        }),
+      )
+      .optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
     kind: z.literal("action.check_progress"),
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256),
     targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
     jobId: z.string().trim().max(256),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
@@ -510,6 +614,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     projectId: z.string().trim().max(128),
     sourceFileId: z.string().trim().max(256).optional(),
     targetLocales: visualTargetLocalesSchema.optional(),
+    scope: visualWorkScopeSchema.optional(),
     jobId: z.string().trim().max(256).optional(),
     source: z.string().max(100_000).default(""),
     translation: z.string().max(100_000).default(""),
@@ -945,6 +1050,15 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     githubRef: z.string().max(500).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
+  z
+    .object({
+      kind: z.literal("ai.decide"),
+      inputs: z.array(visualDecideInputSchema).max(VISUAL_DECIDE_LIMITS.inputs),
+      questions: z.array(visualDecideQuestionSchema).min(1).max(VISUAL_DECIDE_LIMITS.questions),
+      branchOn: z.string().trim().min(1).max(VISUAL_DECIDE_LIMITS.idLength).optional(),
+      onError: visualNodeErrorBehaviorSchema.optional(),
+    })
+    .superRefine(refineVisualDecideConfig),
   z.object({
     kind: z.literal("logic.for_each"),
     collection: z.string().max(2000),
@@ -1164,6 +1278,9 @@ export const visualNodeConfigSchema = visualNodeConfigBaseSchema.superRefine((co
     const tools = config.tools ?? [];
     if (new Set(tools).size !== tools.length) {
       context.addIssue({ code: "custom", path: ["tools"], message: "ai_agent_tools_duplicate" });
+    }
+    if (hasConflictingVisualAiAgentTools(tools)) {
+      context.addIssue({ code: "custom", path: ["tools"], message: "ai_agent_tools_conflict" });
     }
     // A skill runs on its tools, so it cannot be added without them.
     if (missingVisualAiAgentSkillTools(config.skillIds ?? [], tools).length > 0) {

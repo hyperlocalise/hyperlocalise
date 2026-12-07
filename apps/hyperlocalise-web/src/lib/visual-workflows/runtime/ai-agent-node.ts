@@ -46,6 +46,7 @@ import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organiza
 
 import {
   VISUAL_AI_AGENT_STEP_LIMIT,
+  hasConflictingVisualAiAgentTools,
   missingVisualAiAgentSkillTools,
   type VisualAiAgentToolId,
 } from "../catalog/ai-agent-tools";
@@ -315,7 +316,7 @@ async function startGithubWorkspace(input: {
     timeoutMs: GITHUB_SANDBOX_TIMEOUT_MS,
   });
   const stop = () =>
-    sandbox.stopGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
+    sandbox.disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
   try {
     const allTools = repositoryAgent.buildRepositoryAgentTools(
       repositoryAgent.buildRepositoryAgentToolContext({
@@ -349,6 +350,14 @@ export async function runVisualAiAgentNode(
     return failure(
       "ai_agent_skill_tools_required",
       "A selected skill needs a tool that is not turned on for this step.",
+    );
+  }
+
+  // Checked again here, not only in the schema: a step that reads a repository never gets fetch.
+  if (hasConflictingVisualAiAgentTools(tools)) {
+    return failure(
+      "ai_agent_tools_conflict",
+      "Reading a GitHub repository and reading web pages cannot be turned on in the same step.",
     );
   }
 

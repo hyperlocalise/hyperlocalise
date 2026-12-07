@@ -31,6 +31,21 @@ export function chatRepositorySelectionKey(
   return `${provider}:${fullName}`;
 }
 
+/**
+ * Several selected repositories travel through the composer's draft as one string: their keys,
+ * one per line. A draft saved before multi-select holds a single key and reads the same way.
+ */
+export function encodeChatRepositorySelection(keys: readonly string[]): string {
+  return keys.join("\n");
+}
+
+export function decodeChatRepositorySelection(value: string | null | undefined): string[] {
+  return (value ?? "")
+    .split("\n")
+    .map((key) => key.trim())
+    .filter(Boolean);
+}
+
 export function parseChatRepositorySelectionKey(
   key: string,
 ): { provider: ChatRepositoryProvider; fullName: string } | null {

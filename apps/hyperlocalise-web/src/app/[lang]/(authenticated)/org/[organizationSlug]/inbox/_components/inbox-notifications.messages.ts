@@ -272,4 +272,51 @@ export const inboxNotificationsMessages = defineMessages({
     id: "J9Nh4r/Fsj",
     description: "Button to load older issue notifications in the inbox list",
   },
+  jobFactTask: {
+    defaultMessage: "Task",
+    id: "RGyVmGZSpy",
+    description: "Label for the task type row in the inbox task notification panel",
+  },
+  jobFactLanguages: {
+    defaultMessage: "Language",
+    id: "Ol1X7bMnB+",
+    description: "Label for the target languages row in the inbox task notification panel",
+  },
+  jobFactDue: {
+    defaultMessage: "Due",
+    id: "IH9e8INw8I",
+    description: "Label for the due date row in the inbox task notification panel",
+  },
+  jobFactAssignedBy: {
+    defaultMessage: "Assigned by",
+    id: "nNA2SiG51G",
+    description: "Label for the person who assigned the task in the inbox task notification panel",
+  },
+  jobFactTriggeredBy: {
+    defaultMessage: "From",
+    id: "1RkWx0VkWv",
+    description: "Label for the person whose action caused the inbox task notification",
+  },
+  jobHistory: {
+    defaultMessage: "History",
+    id: "k14hoyDPaU",
+    description:
+      "Heading above the list of every notification about the same task in the inbox panel",
+  },
+  startReview: {
+    defaultMessage: "Start review",
+    id: "R8rotINs3O",
+    description:
+      "Primary button in the inbox panel that opens a task waiting for the reader's review",
+  },
+  startTask: {
+    defaultMessage: "Start task",
+    id: "MxN67K2wEy",
+    description: "Primary button in the inbox panel that opens a task assigned to the reader",
+  },
+  claimTask: {
+    defaultMessage: "View task to claim",
+    id: "sqo08spawe",
+    description: "Primary button in the inbox panel that opens a task anyone on the team can claim",
+  },
 });

@@ -44,6 +44,13 @@ import {
 import { resolveWebProjectRepositoryGitHubContext } from "@/lib/agents/repository-context";
 import { resolveBitbucketRepositoryContext } from "@/lib/bitbucket/repository-context";
 import { resolveGitLabProjectContext } from "@/lib/gitlab/repository-context";
+import { MAX_CONVERSATION_REPOSITORIES } from "@/lib/agent-runtime/workspaces/additional-repositories";
+import {
+  dedupeRepositoryRefs,
+  parseRepositoryRefKey,
+  repositoryRefKey,
+  type RepositoryRef,
+} from "@/lib/repositories/repository-ref";
 import { isEncodedProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { createChatStreamRoutes } from "./chat-stream.route";
@@ -177,6 +184,7 @@ async function seedConversationRepositorySession(input: {
   repositoryGitHubContext?: RepositoryAgentGitHubContext;
   repositoryGitLabContext?: RepositoryAgentGitLabContext;
   repositoryBitbucketContext?: RepositoryAgentBitbucketContext;
+  additionalRepositories?: RepositoryRef[];
 }) {
   const repositoryContextKey = input.repositoryGitHubContext
     ? getRepositoryContextKey(input.repositoryGitHubContext)
@@ -202,6 +210,7 @@ async function seedConversationRepositorySession(input: {
         repositoryGitHubContext: input.repositoryGitHubContext,
         repositoryGitLabContext: input.repositoryGitLabContext,
         repositoryBitbucketContext: input.repositoryBitbucketContext,
+        additionalRepositories: input.additionalRepositories ?? [],
         ...(repositorySandboxSession ? { repositorySandboxSession } : {}),
       },
     });
@@ -293,6 +302,83 @@ async function resolveSelectedChatRepositoryContext(input: {
   };
 }
 
+/**
+ * Reads the composer's `repositories` field: a JSON array of `provider:fullName` keys, the main
+ * repository first. Returns null when the field is missing and "invalid" for a malformed one.
+ */
+function parseSelectedRepositories(value: string | undefined): RepositoryRef[] | null | "invalid" {
+  if (!value) {
+    return null;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return "invalid";
+  }
+  if (!Array.isArray(parsed)) {
+    return "invalid";
+  }
+  const refs: RepositoryRef[] = [];
+  for (const item of parsed) {
+    const ref = typeof item === "string" ? parseRepositoryRefKey(item) : null;
+    if (!ref || ref.fullName.length > 255) {
+      return "invalid";
+    }
+    refs.push(ref);
+  }
+  const unique = dedupeRepositoryRefs(refs);
+  return unique.length > MAX_CONVERSATION_REPOSITORIES ? "invalid" : unique;
+}
+
+/**
+ * Checks that every repository besides the main one can be opened, so the user hears about a
+ * missing one now rather than mid-answer. Returns the extra repositories, the main one left out.
+ */
+async function resolveAdditionalChatRepositories(input: {
+  organizationId: string;
+  workosUserId: string;
+  primary: RepositoryRef | null;
+  repositories: RepositoryRef[];
+}): Promise<
+  | { status: "ok"; repositories: RepositoryRef[] }
+  | { status: "unavailable"; error: SelectedRepositoryUnavailableError }
+> {
+  const primaryKey = input.primary ? repositoryRefKey(input.primary) : null;
+  const extra = input.repositories.filter(
+    (repository) => repositoryRefKey(repository) !== primaryKey,
+  );
+  // At most MAX_CONVERSATION_REPOSITORIES - 1 checks, so they run together.
+  const resolved = await Promise.all(
+    extra.map((repository) =>
+      resolveSelectedChatRepositoryContext({
+        organizationId: input.organizationId,
+        workosUserId: input.workosUserId,
+        repositoryFullName: repository.fullName,
+        repositoryProvider: repository.provider,
+      }),
+    ),
+  );
+  const unavailable = resolved.find((result) => result.status === "unavailable");
+  if (unavailable?.status === "unavailable") {
+    return unavailable;
+  }
+  return { status: "ok", repositories: extra };
+}
+
+function selectedRepositoryRef(
+  selected: Awaited<ReturnType<typeof resolveSelectedChatRepositoryContext>>,
+): RepositoryRef | null {
+  if (
+    selected.status === "github" ||
+    selected.status === "gitlab" ||
+    selected.status === "bitbucket"
+  ) {
+    return { provider: selected.status, fullName: selected.context.repositoryFullName };
+  }
+  return null;
+}
+
 function selectedRepositoryUnavailableResponse(
   c: Parameters<typeof badRequestResponse>[0],
   error: SelectedRepositoryUnavailableError,
@@ -356,6 +442,21 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
       if (!parsed.success) {
         return badRequestResponse(c, "invalid_conversation_payload");
       }
+      const selectedRepositories = parseSelectedRepositories(asString(body.repositories));
+      if (selectedRepositories === "invalid") {
+        return badRequestResponse(c, "invalid_conversation_payload");
+      }
+      const primaryRequest = parsed.data.repositoryFullName
+        ? {
+            repositoryFullName: parsed.data.repositoryFullName,
+            repositoryProvider: parsed.data.repositoryProvider,
+          }
+        : selectedRepositories?.[0]
+          ? {
+              repositoryFullName: selectedRepositories[0].fullName,
+              repositoryProvider: selectedRepositories[0].provider,
+            }
+          : {};
 
       const files = asFiles(body.files);
       if (!parsed.data.text && files.length === 0) {
@@ -390,11 +491,19 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
       const selectedRepository = await resolveSelectedChatRepositoryContext({
         organizationId: orgId,
         workosUserId: c.var.auth.user.workosUserId,
-        repositoryFullName: parsed.data.repositoryFullName,
-        repositoryProvider: parsed.data.repositoryProvider,
+        ...primaryRequest,
       });
       if (selectedRepository.status === "unavailable") {
         return selectedRepositoryUnavailableResponse(c, selectedRepository.error);
+      }
+      const additional = await resolveAdditionalChatRepositories({
+        organizationId: orgId,
+        workosUserId: c.var.auth.user.workosUserId,
+        primary: selectedRepositoryRef(selectedRepository),
+        repositories: selectedRepository.status === "none" ? [] : (selectedRepositories ?? []),
+      });
+      if (additional.status === "unavailable") {
+        return selectedRepositoryUnavailableResponse(c, additional.error);
       }
 
       const adapter = options.fileStorageAdapter ?? getFileStorageAdapter();
@@ -455,18 +564,21 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
             conversationId: createdConversation.id,
             organizationId: orgId,
             repositoryGitHubContext: selectedRepository.context,
+            additionalRepositories: additional.repositories,
           });
         } else if (selectedRepository.status === "gitlab") {
           await seedConversationRepositorySession({
             conversationId: createdConversation.id,
             organizationId: orgId,
             repositoryGitLabContext: selectedRepository.context,
+            additionalRepositories: additional.repositories,
           });
         } else if (selectedRepository.status === "bitbucket") {
           await seedConversationRepositorySession({
             conversationId: createdConversation.id,
             organizationId: orgId,
             repositoryBitbucketContext: selectedRepository.context,
+            additionalRepositories: additional.repositories,
           });
         }
 
@@ -533,13 +645,24 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
         const normalizedProjectId = normalizeProjectId(asString(body.projectId));
         const requestedProjectId =
           typeof normalizedProjectId === "string" ? normalizedProjectId : undefined;
-        const repositoryFullName = normalizeRepositoryFullName(asString(body.repositoryFullName));
+        const requestedRepositoryFullName = normalizeRepositoryFullName(
+          asString(body.repositoryFullName),
+        );
         const repositoryProviderParse = createConversationRequestSchema
           .pick({ repositoryProvider: true })
           .safeParse({ repositoryProvider: asString(body.repositoryProvider) });
-        const repositoryProvider = repositoryProviderParse.success
+        const requestedRepositoryProvider = repositoryProviderParse.success
           ? repositoryProviderParse.data.repositoryProvider
           : undefined;
+        const selectedRepositories = parseSelectedRepositories(asString(body.repositories));
+        if (selectedRepositories === "invalid") {
+          return invalidMessagePayloadResponse(c);
+        }
+        const repositoryFullName =
+          requestedRepositoryFullName ?? selectedRepositories?.[0]?.fullName;
+        const repositoryProvider = requestedRepositoryFullName
+          ? requestedRepositoryProvider
+          : selectedRepositories?.[0]?.provider;
 
         if (!text.trim() && files.length === 0) {
           return invalidMessagePayloadResponse(c);
@@ -569,6 +692,15 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
         });
         if (selectedRepository.status === "unavailable") {
           return selectedRepositoryUnavailableResponse(c, selectedRepository.error);
+        }
+        const additional = await resolveAdditionalChatRepositories({
+          organizationId: orgId,
+          workosUserId: c.var.auth.user.workosUserId,
+          primary: selectedRepositoryRef(selectedRepository),
+          repositories: selectedRepository.status === "none" ? [] : (selectedRepositories ?? []),
+        });
+        if (additional.status === "unavailable") {
+          return selectedRepositoryUnavailableResponse(c, additional.error);
         }
 
         if (requestedProjectId && requestedProjectId !== conversation.projectId) {
@@ -641,18 +773,21 @@ export function createConversationRoutes(options: CreateConversationRoutesOption
             conversationId,
             organizationId: orgId,
             repositoryGitHubContext: selectedRepository.context,
+            additionalRepositories: additional.repositories,
           });
         } else if (selectedRepository.status === "gitlab") {
           await seedConversationRepositorySession({
             conversationId,
             organizationId: orgId,
             repositoryGitLabContext: selectedRepository.context,
+            additionalRepositories: additional.repositories,
           });
         } else if (selectedRepository.status === "bitbucket") {
           await seedConversationRepositorySession({
             conversationId,
             organizationId: orgId,
             repositoryBitbucketContext: selectedRepository.context,
+            additionalRepositories: additional.repositories,
           });
         }
 

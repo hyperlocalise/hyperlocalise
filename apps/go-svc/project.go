@@ -201,6 +201,16 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	// Open to vendors for a vendor team's manager, who hands the team's tasks out.
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/assignable-owners", bindActor(api, (*projectAPI).orgJobAssignableOwnersHandler))
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/mark-done", bindActor(api, (*projectAPI).orgJobMarkDoneHandler))
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/hand-out", bindActor(api, (*projectAPI).orgJobHandOutHandler))
+	// Open to vendors: anyone eligible in a task's audience may claim it, and its owner give it back.
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/claim", bindActor(api, (*projectAPI).orgJobClaimHandler))
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/release", bindActor(api, (*projectAPI).orgJobReleaseHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
+	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
+	route("GET "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobAgentRunsHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobCreateAgentRunHandler))
+	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}/agent-runs/{agentRunId}/review", bindActor(api, (*projectAPI).orgJobReviewAgentRunHandler))
+	route("POST "+project+"/jobs/{jobId}/keys", bindActor(api, (*projectAPI).projectJobAddKeysHandler))
 }
 
 func (api *projectAPI) actorFor(ctx context.Context, claims AuthClaims, slug string, allowVendor bool) (projectActor, error) {
@@ -285,6 +295,7 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'identifier', p.identifier,
 			'description', p.description,
 			'translationContext', p.translation_context,
+			'defaultJobTemplateId', p.default_job_template_id,
 			'source', p.source,
 			'externalProviderKind', p.external_provider_kind,
 			'externalProjectId', p.external_project_id,

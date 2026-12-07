@@ -39,7 +39,7 @@ import {
   createGithubRepositoryAutomationSandbox,
   runGitDiffInSandbox,
   runGitLogInSandbox,
-  stopGithubRepositoryAutomationSandbox,
+  disposeGithubRepositoryAutomationSandbox,
 } from "./github-repository-automation-sandbox";
 
 const logger = createLogger("github-repo-automation-push-source");
@@ -271,7 +271,7 @@ export async function runGithubRepositoryAutomationPushSource(input: {
     return returnPushSourceFailed(job.id, { code: "infrastructure", message }, message);
   } finally {
     if (sandboxId) {
-      await stopGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
+      await disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
     }
   }
 }

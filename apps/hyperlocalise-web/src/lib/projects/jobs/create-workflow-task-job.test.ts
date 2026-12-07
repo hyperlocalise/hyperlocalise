@@ -266,6 +266,80 @@ describe("createWorkflowTaskJob", () => {
     expect(stored).toEqual({ excludeAfterJobOwner: true });
   });
 
+  it("refuses an every-earlier-step task for whoever did a step two back", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const file = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "locales/messages.json" },
+    });
+    const translator = await projectFixture.createLocalWorkosIdentity(
+      projectFixture.createWorkosIdentityForOrganization(identity.organization, "reviewer"),
+    );
+    const editor = await projectFixture.createLocalWorkosIdentity(
+      projectFixture.createWorkosIdentityForOrganization(identity.organization, "reviewer"),
+    );
+    const task = {
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceFileId: file.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    };
+    const translate = await createWorkflowTaskJob({
+      ...task,
+      step: "translate",
+      assigneeWorkosUserId: translator.user.workosUserId,
+    });
+    if (!isOk(translate)) throw new Error("translate task not created");
+    const edit = await createWorkflowTaskJob({
+      ...task,
+      step: "edit",
+      assigneeWorkosUserId: editor.user.workosUserId,
+      afterJobId: translate.value.jobId,
+      differentReviewer: "previous",
+    });
+    if (!isOk(edit)) throw new Error("edit task not created");
+
+    // Only the step right before is ruled out: the translator may proofread.
+    const previousOnly = await createWorkflowTaskJob({
+      ...task,
+      step: "proofread",
+      assigneeWorkosUserId: translator.user.workosUserId,
+      afterJobId: edit.value.jobId,
+      differentReviewer: "previous",
+    });
+    expect(isOk(previousOnly)).toBe(true);
+
+    const refused = await createWorkflowTaskJob({
+      ...task,
+      step: "proofread",
+      assigneeWorkosUserId: translator.user.workosUserId,
+      afterJobId: edit.value.jobId,
+      differentReviewer: "all_earlier",
+    });
+    expect(isErr(refused) && refused.error.code).toBe("assignee_same_as_previous_review");
+
+    const unassigned = await createWorkflowTaskJob({
+      ...task,
+      step: "proofread",
+      afterJobId: edit.value.jobId,
+      differentReviewer: "all_earlier",
+    });
+    if (!isOk(unassigned)) throw new Error("proofread task not created");
+    const [stored] = await db
+      .select({
+        excludeAfterJobOwner: schema.jobs.excludeAfterJobOwner,
+        excludeAllEarlierOwners: schema.jobs.excludeAllEarlierOwners,
+      })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, unassigned.value.jobId));
+    expect(stored).toEqual({ excludeAfterJobOwner: true, excludeAllEarlierOwners: true });
+  });
+
   it("creates a task while 50 AI jobs are open, and the tasks leave room for AI jobs", async () => {
     const { organization, project } = await projectFixture.createStoredProjectFixture();
     const file = await insertStoredSourceFile({

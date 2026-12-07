@@ -586,7 +586,8 @@ func TestOrgJobReadsShape(t *testing.T) {
 	require.Nil(t, detail.Job["dueAt"])
 	require.Contains(t, detail.Job, "afterJobId")
 	require.Nil(t, detail.Job["afterJobId"])
-	require.Len(t, detail.Job, 48)
+	require.Equal(t, float64(0), detail.Job["laterOpenJobCount"])
+	require.Len(t, detail.Job, 49)
 
 	requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(mirrorID)), http.StatusNotFound, "job_not_found", "Job not found")
 }

@@ -250,6 +250,18 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "mFMIBafAUJ",
     description: "Catalog description for the assign task node",
   },
+  nodeApplyJobTemplate: {
+    defaultMessage: "Apply job template",
+    id: "Au0aHBBfR/",
+    description:
+      "Catalog title for the node that applies a saved job template: a chain of post-edit and proofread tasks",
+  },
+  nodeApplyJobTemplateHint: {
+    defaultMessage:
+      "Make a saved chain of post-edit and proofread tasks for each file and language.",
+    id: "dhnrYKmoPZ",
+    description: "Catalog description for the apply job template node",
+  },
   nodeCheckProgress: {
     defaultMessage: "Check progress",
     id: "Lkk5mrUKMb",
@@ -301,15 +313,15 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   findStringContextRepositoryHint: {
     defaultMessage:
-      "Only enabled repository works when the workspace has one GitHub repository turned on.",
-    id: "NwpD5HVupn",
+      "All project repositories searches the project's code repositories (up to three), or the workspace's enabled GitHub repositories when the project links none.",
+    id: "bSO/Rw0xv6",
     description: "Help text under the repository setting of the find string context step",
   },
   findStringContextOnlyEnabledRepository: {
-    defaultMessage: "Only enabled repository",
-    id: "DGOZoSSMRz",
+    defaultMessage: "All project repositories",
+    id: "yri6TDrIhH",
     description:
-      "Repository option on the find string context step that uses the workspace's one enabled GitHub repository",
+      "Repository option on the find string context step that searches every code repository of the project",
   },
   findStringContextRefresh: {
     defaultMessage: "Look up strings that already have context",
@@ -898,6 +910,34 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "Placeholder agent step with tools.",
     id: "vQvodKQirM",
     description: "Catalog description for the AI agent stub node",
+  },
+  nodeDecide: {
+    defaultMessage: "Decide",
+    id: "Zt16yXKiyN",
+    description:
+      "Catalog title for the Decide node, which answers typed questions with a decision model",
+  },
+  nodeDecideHint: {
+    defaultMessage:
+      "Answer Yes/No, Choice or Score questions about text, images or video, and branch on the answer.",
+    id: "BYdxdkYV0g",
+    description: "Catalog description for the Decide node",
+  },
+  yesHandle: {
+    defaultMessage: "yes",
+    id: "ROUovJ6ey1",
+    description: "Label on the Yes output handle of a Decide node",
+  },
+  noHandle: {
+    defaultMessage: "no",
+    id: "yi8hqViSiQ",
+    description: "Label on the No output handle of a Decide node",
+  },
+  uncertainHandle: {
+    defaultMessage: "uncertain",
+    id: "LqZQR90AqD",
+    description:
+      "Label on the Uncertain output handle of a Decide node, taken when the answer is below the confidence threshold",
   },
   nodeLoop: {
     defaultMessage: "Loop",
@@ -2125,6 +2165,13 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "nSlUOlCKOC",
     description: "AI agent tool: open and read a URL",
   },
+  aiToolConflict: {
+    defaultMessage:
+      "Can't be on with {tool} in the same step, so repository content stays private.",
+    id: "cKOhNhLylN",
+    description:
+      "Note under an AI agent step tool. {tool} is the name of the other tool that cannot be turned on at the same time",
+  },
   aiToolFetchUrlHint: {
     defaultMessage: "Opens a public URL and reads its text.",
     id: "QVIM/OKT+p",
@@ -2988,11 +3035,28 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "zDbIamgTWH",
     description: "Select on the assign task step: how the platform picks the person it assigns",
   },
-  createTaskDifferentReviewer: {
-    defaultMessage: "Different reviewer: never give it to whoever has the task before",
-    id: "iFJHP0YVD2",
+  createTaskDifferentReviewerLabel: {
+    defaultMessage: "Different reviewer",
+    id: "jT40Rx6pvw",
     description:
-      "Checkbox on the assign task step that keeps the owner of the earlier task from getting this one",
+      "Label of the select on the assign task step that keeps owners of earlier tasks in the chain from getting this one",
+  },
+  createTaskDifferentReviewerNone: {
+    defaultMessage: "Off",
+    id: "+3sr+SSzHb",
+    description: "Different reviewer option: anyone in the audience may get the task",
+  },
+  createTaskDifferentReviewerPrevious: {
+    defaultMessage: "Not whoever has the task before",
+    id: "lQpLWJg1ir",
+    description:
+      "Different reviewer option: the owner of the task this one comes after may not get it",
+  },
+  createTaskDifferentReviewerAllEarlier: {
+    defaultMessage: "Nobody who worked on an earlier step",
+    id: "SFxOeazVYY",
+    description:
+      "Different reviewer option: the owners of every earlier task in the chain may not get it",
   },
   createTaskClaimRoles: {
     defaultMessage: "Only these roles",

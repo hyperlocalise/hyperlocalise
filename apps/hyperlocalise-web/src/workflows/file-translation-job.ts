@@ -419,12 +419,16 @@ async function recreateSandboxWithSourceStep(input: {
   timeoutMs: number;
 }) {
   "use step";
-  const { createTranslationSandbox, prepareSandbox, stopTranslationSandbox, writeFileToSandbox } =
-    await import("@/lib/translation/sandbox");
+  const {
+    createTranslationSandbox,
+    prepareSandbox,
+    disposeTranslationSandbox,
+    writeFileToSandbox,
+  } = await import("@/lib/translation/sandbox");
 
   if (input.previousSandboxId) {
     try {
-      await stopTranslationSandbox(input.previousSandboxId);
+      await disposeTranslationSandbox(input.previousSandboxId);
     } catch {
       // Best-effort cleanup of the dead sandbox.
     }
@@ -612,8 +616,8 @@ async function readOutputStep(sandboxId: string, outputFile: string, _attempt: 1
 
 async function stopSandboxStep(sandboxId: string) {
   "use step";
-  const { stopTranslationSandbox } = await import("@/lib/translation/sandbox");
-  return stopTranslationSandbox(sandboxId);
+  const { disposeTranslationSandbox } = await import("@/lib/translation/sandbox");
+  return disposeTranslationSandbox(sandboxId);
 }
 
 async function logDiagnosticsStep(

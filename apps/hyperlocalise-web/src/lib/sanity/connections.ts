@@ -17,7 +17,7 @@ import type { ApiAuthContext } from "@/api/auth/workos";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
-import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
+import { hashApiKey } from "@/lib/security/api-keys";
 
 import type {
   SanityConnectionSession,
@@ -265,84 +265,6 @@ export async function listSanityConnections(input: {
     .orderBy(desc(schema.sanityConnections.createdAt));
 
   return rows.map(serializeConnection);
-}
-
-async function createStudioPluginApiKey(input: { organizationId: string; userId: string }) {
-  const plainKey = generateApiKey();
-  const [apiKey] = await db
-    .insert(schema.organizationApiKeys)
-    .values({
-      organizationId: input.organizationId,
-      name: STUDIO_PLUGIN_CONNECTION_NAME,
-      keyHash: hashApiKey(plainKey),
-      keyPrefix: getApiKeyPrefix(plainKey),
-      permissions: [...REQUIRED_API_KEY_PERMISSIONS],
-      createdByUserId: input.userId,
-    })
-    .returning({ id: schema.organizationApiKeys.id });
-
-  if (!apiKey) {
-    throw new Error("sanity_api_key_create_failed");
-  }
-
-  return apiKey;
-}
-
-async function replaceUnusableStudioPluginConnection(input: {
-  connection: SanityConnectionSummary;
-  userId: string;
-}): Promise<SanityConnectionSummary> {
-  try {
-    await assertApiKeyUsableForSanity({
-      organizationId: input.connection.organizationId,
-      apiKeyId: input.connection.apiKeyId,
-    });
-    return input.connection;
-  } catch {
-    const apiKey = await createStudioPluginApiKey({
-      organizationId: input.connection.organizationId,
-      userId: input.userId,
-    });
-    const replaced = await updateSanityConnection({
-      organizationId: input.connection.organizationId,
-      userId: input.userId,
-      connectionId: input.connection.id,
-      apiKeyId: apiKey.id,
-    });
-    if (!replaced) {
-      throw new Error("sanity_connection_replace_failed");
-    }
-    return replaced;
-  }
-}
-
-export async function ensureSanityStudioPluginConnection(input: {
-  organizationId: string;
-  userId: string;
-  connectionId?: string;
-}): Promise<SanityConnectionSummary> {
-  const existing = await listSanityConnections({ organizationId: input.organizationId });
-  const enabled = input.connectionId
-    ? existing.find((connection) => connection.id === input.connectionId && connection.enabled)
-    : existing.find((connection) => connection.enabled);
-  if (enabled) {
-    return replaceUnusableStudioPluginConnection({
-      connection: enabled,
-      userId: input.userId,
-    });
-  }
-
-  const apiKey = await createStudioPluginApiKey({
-    organizationId: input.organizationId,
-    userId: input.userId,
-  });
-  const created = await createSanityConnection({
-    organizationId: input.organizationId,
-    userId: input.userId,
-    displayName: STUDIO_PLUGIN_CONNECTION_NAME,
-    apiKeyId: apiKey.id,
-  });
-  return created.connection;
 }
 
 export async function getSanityConnection(input: {

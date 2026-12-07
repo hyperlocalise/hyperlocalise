@@ -21,7 +21,6 @@ import { createCanvaOauthRoutes } from "./routes/canva-oauth/canva-oauth.route";
 import { createFigmaOauthRoutes } from "./routes/figma-oauth/figma-oauth.route";
 import { createFigmaIntegrationRoutes } from "./routes/figma-integration/figma-integration.route";
 import { createSanityIntegrationRoutes } from "./routes/sanity-integration/sanity-integration.route";
-import { createSanityOauthRoutes } from "./routes/sanity-oauth/sanity-oauth.route";
 import { createPublicMediaRoutes } from "./routes/public-media/public-media.route";
 import { createWebChatRoutes } from "./routes/web-chat/web-chat.route";
 import { createAutumnRoutes } from "./routes/autumn/autumn.route";
@@ -115,8 +114,7 @@ export function createTypedApp(options: CreateAppOptions = {}) {
     .route("/integrations/sanity", createSanityIntegrationRoutes({ ...options, jobQueue }))
     .route("/webhooks", createWebhookRoutes(options))
     .route("/oauth/canva", createCanvaOauthRoutes())
-    .route("/oauth/figma", createFigmaOauthRoutes())
-    .route("/oauth/sanity", createSanityOauthRoutes());
+    .route("/oauth/figma", createFigmaOauthRoutes());
 }
 
 export type AppType = ReturnType<typeof createTypedApp>;
@@ -131,6 +129,13 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         jobQueue: options.jobQueue ?? createApiTranslationJobQueue(),
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
+        providerAgentTranslationQueue:
+          options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue(),
+        providerAgentQaQueue: options.providerAgentQaQueue ?? createProviderAgentQaQueue(),
+        providerAgentCommentQueue:
+          options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
+        providerAgentWritebackQueue:
+          options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())

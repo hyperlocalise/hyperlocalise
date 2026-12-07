@@ -19,14 +19,14 @@ const {
   resolveGithubPullRequestReviewBaseShaMock,
   runGitDiffInSandboxMock,
   runGithubPullRequestReviewAgentMock,
-  stopGithubRepositoryAutomationSandboxMock,
+  disposeGithubRepositoryAutomationSandboxMock,
   upsertWorkspaceAutomationPullRequestCommentMock,
 } = vi.hoisted(() => ({
   createGithubRepositoryAutomationSandboxMock: vi.fn(),
   resolveGithubPullRequestReviewBaseShaMock: vi.fn(),
   runGitDiffInSandboxMock: vi.fn(),
   runGithubPullRequestReviewAgentMock: vi.fn(),
-  stopGithubRepositoryAutomationSandboxMock: vi.fn(),
+  disposeGithubRepositoryAutomationSandboxMock: vi.fn(),
   upsertWorkspaceAutomationPullRequestCommentMock: vi.fn(),
 }));
 
@@ -45,7 +45,7 @@ vi.mock("@/lib/agents/github/github-repository-automation-agent", () => ({
 vi.mock("@/lib/agents/github/github-repository-automation-sandbox", () => ({
   createGithubRepositoryAutomationSandbox: createGithubRepositoryAutomationSandboxMock,
   runGitDiffInSandbox: runGitDiffInSandboxMock,
-  stopGithubRepositoryAutomationSandbox: stopGithubRepositoryAutomationSandboxMock,
+  disposeGithubRepositoryAutomationSandbox: disposeGithubRepositoryAutomationSandboxMock,
 }));
 
 vi.mock("@/lib/agents/github/upsert-workspace-automation-pull-request-comment", () => ({
@@ -101,6 +101,6 @@ describe("runGithubPullRequestReviewJob", () => {
         message: "P0: missing translation.",
       }),
     );
-    expect(stopGithubRepositoryAutomationSandboxMock).toHaveBeenCalledWith("sandbox_123");
+    expect(disposeGithubRepositoryAutomationSandboxMock).toHaveBeenCalledWith("sandbox_123");
   });
 });

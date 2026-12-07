@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
@@ -354,10 +355,25 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 func (h *handler) checkSpelling(ctx context.Context, locale, text string, acceptedWords []string) ([]SpellingIssue, error) {
 	accepted := spellcheck.NewAcceptedWords(acceptedWords)
 	words := spellcheck.RejectedWords(uniqueWords(spellcheck.Tokenize(text)), accepted)
+	words = dropOverlongWords(words)
 	if len(words) == 0 {
 		return nil, nil
 	}
 	return h.spellChecker.Check(ctx, locale, words)
+}
+
+// dropOverlongWords removes tokens longer than any dictionary word (encoded
+// blobs, run-together strings). Hunspell suggestion time grows sharply with
+// word length, and such tokens are never useful spelling warnings.
+func dropOverlongWords(words []string) []string {
+	out := make([]string, 0, len(words))
+	for _, word := range words {
+		if utf8.RuneCountInString(word) > spellcheck.MaxWordLength {
+			continue
+		}
+		out = append(out, word)
+	}
+	return out
 }
 
 func (h *handler) health(w http.ResponseWriter, r *http.Request) {

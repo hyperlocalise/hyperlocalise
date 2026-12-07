@@ -49,7 +49,12 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { Button } from "@/components/ui/button";
 
-import type { ChatRepository } from "../../_components/chat-repository";
+import {
+  chatRepositorySelectionKey,
+  decodeChatRepositorySelection,
+  encodeChatRepositorySelection,
+  type ChatRepository,
+} from "../../_components/chat-repository";
 import { RepositorySelector } from "../../_components/repository-selector";
 import { ProjectSelector } from "../../_components/project-selector";
 import {
@@ -85,6 +90,8 @@ function dataUrlToFile(dataUrl: string, filename: string, mediaType?: string): F
 }
 
 type ReplyComposerViewProps = {
+  /** The selected project's linked repositories, offered as a one-click selection. */
+  projectRepositoryKeys?: string[];
   disabled: boolean;
   draft?: string;
   draftProjectId?: string;
@@ -129,10 +136,13 @@ export function ReplyComposerView({
   repositoriesIsError,
   repositoriesIsLoading,
   turnControls,
+  projectRepositoryKeys = [],
 }: ReplyComposerViewProps) {
   const intl = useIntl();
   const [replyText, setReplyText] = useState(draft);
-  const [selectedRepositoryKey, setSelectedRepositoryKey] = useState(draftRepositoryKey ?? "");
+  const [selectedRepositoryKeys, setSelectedRepositoryKeys] = useState<string[]>(() =>
+    decodeChatRepositorySelection(draftRepositoryKey),
+  );
   const [selectedProjectId, setSelectedProjectId] = useState(draftProjectId ?? "");
   const promptInputController = usePromptInputController();
   // Stable across keystrokes; the controller object itself is recreated whenever
@@ -154,7 +164,7 @@ export function ReplyComposerView({
     if (draftRepositoryKey === undefined) {
       return;
     }
-    setSelectedRepositoryKey(draftRepositoryKey);
+    setSelectedRepositoryKeys(decodeChatRepositorySelection(draftRepositoryKey));
   }, [draftRepositoryKey]);
 
   useEffect(() => {
@@ -168,19 +178,19 @@ export function ReplyComposerView({
     if (repositoriesIsLoading || repositoriesIsError) {
       return;
     }
-    if (
-      selectedRepositoryKey &&
-      !repositories.some((repository) => repository.selectionKey === selectedRepositoryKey)
-    ) {
-      setSelectedRepositoryKey("");
-      onDraftRepositoryChange?.("");
+    const available = selectedRepositoryKeys.filter((key) =>
+      repositories.some((repository) => repository.selectionKey === key),
+    );
+    if (available.length !== selectedRepositoryKeys.length) {
+      setSelectedRepositoryKeys(available);
+      onDraftRepositoryChange?.(encodeChatRepositorySelection(available));
     }
   }, [
     onDraftRepositoryChange,
     repositories,
     repositoriesIsError,
     repositoriesIsLoading,
-    selectedRepositoryKey,
+    selectedRepositoryKeys,
   ]);
 
   useEffect(() => {
@@ -193,9 +203,17 @@ export function ReplyComposerView({
     }
   }, [onDraftProjectChange, projects, projectsIsError, projectsIsLoading, selectedProjectId]);
 
-  const resolvedRepository: ChatRepository | undefined =
-    repositories.find((repository) => repository.selectionKey === selectedRepositoryKey) ??
-    (repositories.length === 1 ? repositories[0] : undefined);
+  const selectedRepositories: ChatRepository[] = selectedRepositoryKeys.flatMap((key) => {
+    const repository = repositories.find((candidate) => candidate.selectionKey === key);
+    return repository ? [repository] : [];
+  });
+  const resolvedRepositories: ChatRepository[] =
+    selectedRepositories.length > 0
+      ? selectedRepositories
+      : repositories.length === 1 && repositories[0]
+        ? [repositories[0]]
+        : [];
+  const resolvedRepository: ChatRepository | undefined = resolvedRepositories[0];
   const resolvedProjectId = resolveChatProjectSelection({
     projects,
     selectedProjectId,
@@ -222,6 +240,7 @@ export function ReplyComposerView({
       projectId: resolvedProjectId || undefined,
       repositoryFullName: resolvedRepository?.fullName,
       repositoryProvider: resolvedRepository?.provider,
+      repositoryKeys: resolvedRepositories.map((repository) => repository.selectionKey),
     });
     setReplyText("");
     onDraftChange?.("");
@@ -309,10 +328,13 @@ export function ReplyComposerView({
                 repositories={repositories}
                 repositoriesIsError={repositoriesIsError}
                 repositoriesIsLoading={repositoriesIsLoading}
-                selectedRepositoryKey={resolvedRepository?.selectionKey ?? ""}
-                onSelectRepository={(repository) => {
-                  setSelectedRepositoryKey(repository.selectionKey);
-                  onDraftRepositoryChange?.(repository.selectionKey);
+                selectedRepositoryKeys={resolvedRepositories.map(
+                  (repository) => repository.selectionKey,
+                )}
+                projectRepositoryKeys={projectRepositoryKeys}
+                onSelectedRepositoryKeysChange={(keys) => {
+                  setSelectedRepositoryKeys(keys);
+                  onDraftRepositoryChange?.(encodeChatRepositorySelection(keys));
                 }}
                 triggerStyle="prompt-input"
               />
@@ -463,6 +485,32 @@ export const ReplyComposer = memo(function ReplyComposer({
   });
   const projectsIsLoading = nativeProjectsQuery.isLoading || tmsProjectsQuery.isLoading;
   const projectsIsError = nativeProjectsQuery.isError;
+  const composerProjectId = resolveChatProjectSelection({
+    projects,
+    selectedProjectId: draftProjectId ?? "",
+    lockedProjectId: viewProps.lockedProjectId ?? null,
+    initialProjectId: viewProps.initialProjectId ?? null,
+  });
+  const projectRepositoriesQuery = useQuery({
+    queryKey: ["project-repositories", organizationSlug, composerProjectId, "chat-keys"],
+    enabled: Boolean(composerProjectId),
+    queryFn: async () => {
+      const response = await apiClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].repositories.$get({
+        param: { organizationSlug, projectId: composerProjectId },
+      });
+      if (response.status !== 200) {
+        return [];
+      }
+      const body = await response.json();
+      return body.projectRepositories.source === "project"
+        ? body.projectRepositories.repositories.map((repository) =>
+            chatRepositorySelectionKey(repository.provider, repository.fullName),
+          )
+        : [];
+    },
+  });
 
   return (
     <PromptInputProvider initialInput={draft ?? ""}>
@@ -473,6 +521,7 @@ export const ReplyComposer = memo(function ReplyComposer({
         draftRepositoryKey={draftRepositoryKey}
         onDraftProjectChange={onDraftProjectChange}
         onDraftRepositoryChange={onDraftRepositoryChange}
+        projectRepositoryKeys={projectRepositoriesQuery.data ?? []}
         projects={projects}
         projectsIsError={projectsIsError}
         projectsIsLoading={projectsIsLoading}

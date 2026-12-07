@@ -50,7 +50,8 @@ const AI_CALL_SITES: Record<string, string> = {
   "lib/agents/image-text-extraction.ts": "agent run and tokens",
   "lib/agents/slack/image-attachments.ts": "not billed yet (Slack image request reading)",
   "lib/agents/video-generation.ts": "agent run and video units",
-  "lib/ai/evaluate.ts": "not billed: no callers",
+  "lib/ai/decide.ts":
+    "AI credit tokens, in lib/visual-workflows/runtime/decide-node.ts (visual workflow Decide step)",
   "lib/engine-setup/extract-engine-signals.ts":
     "not billed yet (engine setup wizard; capped at ENGINE_SETUP_DAILY_RUN_LIMIT runs per org per day)",
   "lib/localisation-audit/company-profile.ts": "not billed: public website audit, no workspace",
@@ -77,6 +78,7 @@ const AI_FUNCTIONS = [
   "experimental_generateVideo",
   "experimental_generateSpeech",
   "experimental_transcribe",
+  "experimental_decide",
   "experimental_evaluate",
   "ToolLoopAgent",
   "WorkflowAgent",

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { visualDecideBranchHandles } from "../schema/decide-config";
 import type { VisualCatalogType, VisualNodeConfig } from "../schema/types";
 
 export type VisualWorkflowHandleSource = {
@@ -59,6 +60,12 @@ export function getAllowedExecutionSourceHandles(
   if (node.type === "logic.try_catch") {
     return ["try", "success", "catch", "finally"];
   }
+  if (node.config.kind === "ai.decide") {
+    const branches = visualDecideBranchHandles(node.config);
+    if (branches) {
+      return [...branches, ...(node.config.onError === "branch" ? (["error"] as const) : [])];
+    }
+  }
   return [
     null,
     "success",
@@ -103,6 +110,9 @@ export function getPrimaryExecutionSourceHandle(node: VisualWorkflowHandleSource
   }
   if (node.type === "logic.try_catch") {
     return "try";
+  }
+  if (node.config.kind === "ai.decide") {
+    return visualDecideBranchHandles(node.config)?.[0] ?? null;
   }
   return null;
 }

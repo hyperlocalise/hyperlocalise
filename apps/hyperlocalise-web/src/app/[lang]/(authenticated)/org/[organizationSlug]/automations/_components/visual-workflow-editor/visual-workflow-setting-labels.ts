@@ -14,10 +14,15 @@ import type { MessageDescriptor } from "react-intl";
 
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
 
+import { decideNodeFieldsMessages as decideMessages } from "./decide-node-fields.messages";
 import { sourceUploadTriggerFieldsMessages as sourceUploadMessages } from "./source-upload-trigger-fields.messages";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
+import { applyJobTemplateFieldsMessages as jobTemplateMessages } from "./apply-job-template-fields.messages";
+import { workWhatMessages } from "./work-what.messages";
 
 const ON_ERROR = { onError: messages.onErrorLabel };
+/** The What line of a work step, which the workflow's check names by its stored key. */
+const WHAT = { scope: workWhatMessages.whatLabel };
 
 /** Each step type's settings, by key, under the labels the settings panel shows them with. */
 const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDescriptor>>> = {
@@ -73,6 +78,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     sourceFileId: messages.localizationSourceFileId,
     targetLocales: messages.localizationTargetLocales,
     useTranslationMemory: messages.machineTranslateUseMemory,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.create_translation_job": {
@@ -96,6 +102,21 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     dueAt: messages.taskDueAt,
     dueInHours: messages.taskDueInHours,
     afterJobId: messages.createTaskAfterJob,
+    assignTo: messages.createTaskAssignTo,
+    rules: workWhatMessages.rulesLabel,
+    split: workWhatMessages.splitLabel,
+    ...WHAT,
+    ...ON_ERROR,
+  },
+  "action.apply_job_template": {
+    templateId: jobTemplateMessages.templateLabel,
+    projectId: messages.localizationProjectId,
+    sourceFileId: messages.localizationSourceFileId,
+    targetLocales: messages.localizationTargetLocales,
+    afterJobId: messages.createTaskAfterJob,
+    dueAt: messages.taskDueAt,
+    stepAssignments: jobTemplateMessages.stepAssignmentsLabel,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.check_progress": {
@@ -103,6 +124,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     sourceFileId: messages.localizationSourceFileIdOptional,
     targetLocales: messages.localizationTargetLocales,
     jobId: messages.checkProgressJobId,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.run_qa": {
@@ -119,6 +141,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     projectPolicies: messages.runQaProjectPolicies,
     glossaryReferences: messages.runQaGlossaryReferences,
     translationMemoryReferences: messages.runQaMemoryReferences,
+    ...WHAT,
     ...ON_ERROR,
   },
   "action.list_review_work": {
@@ -254,6 +277,12 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     tools: messages.aiTools,
     githubInstallationRepositoryId: messages.githubRepository,
     githubRef: messages.aiGithubRef,
+    ...ON_ERROR,
+  },
+  "ai.decide": {
+    inputs: decideMessages.inputsLabel,
+    questions: decideMessages.questionsLabel,
+    branchOn: decideMessages.branchOnLabel,
     ...ON_ERROR,
   },
   "logic.for_each": { collection: messages.forEachCollection },

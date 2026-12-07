@@ -9,10 +9,7 @@ import (
 
 const probabilityTolerance = 1e-6
 
-func validateEvaluateInput(state any, questions map[string]Question) error {
-	if !isInput(state) {
-		return invalidArgument("state must be a JSON-compatible string, object, or array")
-	}
+func validateQuestions(questions map[string]Question) error {
 	if len(questions) == 0 {
 		return invalidArgument("questions must be a nonempty question map")
 	}
@@ -81,7 +78,7 @@ func validateCriteriaValues(id string, values any) error {
 	return nil
 }
 
-func validateEvaluateAnswers(questions map[string]Question, answers map[string]Answer, rounding *Rounding) error {
+func validateAnswers(questions map[string]Question, answers map[string]Answer, rounding *Rounding) error {
 	probabilityError, err := roundingError(rounding, true)
 	if err != nil {
 		return err
@@ -92,16 +89,19 @@ func validateEvaluateAnswers(questions map[string]Question, answers map[string]A
 	}
 
 	if len(answers) != len(questions) {
-		return invalidResponse("evaluation must return exactly one answer for every question")
+		return invalidResponse("decision must return exactly one answer for every question")
 	}
 	for id := range questions {
 		if _, ok := answers[id]; !ok {
-			return invalidResponse("evaluation must return exactly one answer for every question")
+			return invalidResponse("decision must return exactly one answer for every question")
 		}
 	}
 
 	for id, question := range questions {
 		answer := answers[id]
+		if answer.Refused() {
+			continue
+		}
 		if answer.Type != question.Type {
 			return invalidResponse(`question "` + id + `" returned an answer with the wrong type`)
 		}
@@ -194,7 +194,7 @@ func roundingError(rounding *Rounding, probability bool) (float64, error) {
 		return 0, nil
 	}
 	if *decimals < 0 || *decimals > 15 {
-		return 0, invalidResponse("evaluation rounding decimals must be integers between 0 and 15")
+		return 0, invalidResponse("decision rounding decimals must be integers between 0 and 15")
 	}
 	return 0.5 * math.Pow10(-*decimals), nil
 }

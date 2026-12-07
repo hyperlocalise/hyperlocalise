@@ -1,0 +1,1 @@
+CREATE INDEX "idx_repository_source_file_versions_batch_claim_waiting" ON "repository_source_file_versions" USING btree ("automation_batch_claimed_at") WHERE "repository_source_file_versions"."automation_batch_dispatched_at" is null and "repository_source_file_versions"."automation_batch_claim_id" is not null;

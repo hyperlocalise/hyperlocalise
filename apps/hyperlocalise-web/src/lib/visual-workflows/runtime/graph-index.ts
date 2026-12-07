@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { isTriggerType } from "../catalog/node-catalog";
+import { VISUAL_DECIDE_UNCERTAIN_HANDLE } from "../schema/decide-config";
 import type {
   CanonicalVisualWorkflowEdge,
   CanonicalVisualWorkflowNode,
@@ -143,6 +144,20 @@ export function selectNextEdges(input: {
   ) {
     const handle = input.switchCase ?? "success";
     return input.outgoing.filter((edge) => edge.sourceHandle === handle);
+  }
+
+  // A branching Decide node names its handle. One that does not branch leaves by success; a
+  // branching one with no answer (it failed and continued) takes Uncertain, never every branch.
+  if (input.nodeType === "ai.decide") {
+    if (input.switchCase) {
+      return input.outgoing.filter((edge) => edge.sourceHandle === input.switchCase);
+    }
+    const success = input.outgoing.filter(
+      (edge) => edge.sourceHandle === null || edge.sourceHandle === "success",
+    );
+    return success.length > 0
+      ? success
+      : input.outgoing.filter((edge) => edge.sourceHandle === VISUAL_DECIDE_UNCERTAIN_HANDLE);
   }
 
   if (input.nodeType === "logic.if") {

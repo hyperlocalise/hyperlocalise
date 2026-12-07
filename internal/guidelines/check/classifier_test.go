@@ -16,7 +16,7 @@ func TestEvaluateClassifierPostsBooleanQuestions(t *testing.T) {
 	var gotBody map[string]any
 	var gotModel string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Equal(t, "/evaluation-model", r.URL.Path)
+		require.Equal(t, "/decision-model", r.URL.Path)
 		require.Equal(t, "Bearer vck_test", r.Header.Get("Authorization"))
 		gotModel = r.Header.Get("ai-model-id")
 		raw, err := io.ReadAll(r.Body)
@@ -51,6 +51,30 @@ func TestEvaluateClassifierPostsBooleanQuestions(t *testing.T) {
 	questions := gotBody["questions"].(map[string]any)
 	require.Equal(t, "boolean", questions["s1_P1"].(map[string]any)["type"])
 	require.Equal(t, "Does s1 violate P1?", questions["s1_P1"].(map[string]any)["instructions"])
+
+	stateParts := gotBody["stateParts"].([]any)
+	require.Len(t, stateParts, 1)
+	statePart := stateParts[0].(map[string]any)
+	require.Equal(t, "json", statePart["type"])
+	require.Equal(t, "fr-FR", statePart["value"].(map[string]any)["targetLocale"])
+}
+
+func TestEvaluateClassifierTreatsRefusalAsNoFinding(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"answers":{"s1_P1":{"type":"refusal"},"s1_P2":{"type":"boolean","probability":0.9}}}`))
+	}))
+	t.Cleanup(server.Close)
+	client, err := aisdk.NewClient(aisdk.WithBaseURL(server.URL), aisdk.WithAPIKey("vck_test"))
+	require.NoError(t, err)
+
+	probabilities, err := NewEvaluateClassifier(client, aisdk.GeminiDecisionModelID).Classify(context.Background(), "state", map[string]BooleanQuestion{
+		"s1_P1": {Instructions: "Does s1 violate P1?"},
+		"s1_P2": {Instructions: "Does s1 violate P2?"},
+	})
+	require.NoError(t, err)
+	require.NotContains(t, probabilities, "s1_P1")
+	require.InDelta(t, 0.9, probabilities["s1_P2"], 0.0001)
 }
 
 func TestEvaluateClassifierSkipsEmptyQuestionsAndRejectsWrongAnswerTypes(t *testing.T) {

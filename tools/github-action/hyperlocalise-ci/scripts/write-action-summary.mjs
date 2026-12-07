@@ -245,6 +245,9 @@ function formatFindingMessage(finding) {
   if (finding?.key) {
     context.push(`key=${finding.key}`)
   }
+  if (typeof finding?.probability === 'number') {
+    context.push(`p=${finding.probability.toFixed(2)}`)
+  }
   if (context.length > 0) {
     parts.push(context.join(' '))
   }
@@ -404,6 +407,9 @@ function formatFindingBullet(finding) {
   }
   if (finding?.key) {
     parts.push(`key=${finding.key}`)
+  }
+  if (typeof finding?.probability === 'number') {
+    parts.push(`p=${finding.probability.toFixed(2)}`)
   }
   return parts.join(' | ')
 }

@@ -20,6 +20,7 @@ const {
   getSlackConnectorTeamIdMock,
   initializeMock,
   postChannelMessageMock,
+  postMessageMock,
   withBotTokenMock,
 } = vi.hoisted(() => ({
   chatConstructorMock: vi.fn(),
@@ -28,7 +29,8 @@ const {
   getInstallationMock: vi.fn(),
   getSlackConnectorTeamIdMock: vi.fn(),
   initializeMock: vi.fn(),
-  postChannelMessageMock: vi.fn(async () => undefined),
+  postChannelMessageMock: vi.fn(async (): Promise<unknown> => undefined),
+  postMessageMock: vi.fn(async (): Promise<unknown> => undefined),
   withBotTokenMock: vi.fn(async <T>(_token: string, fn: () => T) => fn()),
 }));
 
@@ -68,6 +70,7 @@ vi.mock("chat", () => ({
         adapterName,
         getInstallation: getInstallationMock,
         postChannelMessage: postChannelMessageMock,
+        postMessage: postMessageMock,
         withBotToken: withBotTokenMock,
       };
     }
@@ -108,6 +111,39 @@ describe("postSlackChannelMessage", () => {
     withBotTokenMock.mockImplementation(async <T>(_token: string, fn: () => T) => fn());
     postChannelMessageMock.mockResolvedValue(undefined);
     initializeMock.mockResolvedValue(undefined);
+  });
+
+  it("returns the ts of the message it posted to the channel", async () => {
+    postChannelMessageMock.mockResolvedValueOnce({
+      id: "1700000000.000100",
+      threadId: "slack:C123:1700000000.000100",
+      raw: { ts: "1700000000.000100" },
+    });
+    const { postSlackChannelMessage } = await loadPostSlackChannelMessage();
+
+    await expect(
+      postSlackChannelMessage({ organizationId: "org-1", channelId: "C123", text: "hello" }),
+    ).resolves.toEqual({ ts: "1700000000.000100" });
+    expect(postChannelMessageMock).toHaveBeenCalledWith("slack:C123", { markdown: "hello" });
+    expect(postMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("posts a reply in the thread it is given", async () => {
+    postMessageMock.mockResolvedValueOnce({ id: "1700000000.000200", raw: {} });
+    const { postSlackChannelMessage } = await loadPostSlackChannelMessage();
+
+    await expect(
+      postSlackChannelMessage({
+        organizationId: "org-1",
+        channelId: "C123",
+        text: "reply",
+        threadTs: "1700000000.000100",
+      }),
+    ).resolves.toEqual({ ts: "1700000000.000200" });
+    expect(postMessageMock).toHaveBeenCalledWith("slack:C123:1700000000.000100", {
+      markdown: "reply",
+    });
+    expect(postChannelMessageMock).not.toHaveBeenCalled();
   });
 
   it("shares initialization across concurrent callers before posting messages", async () => {

@@ -869,7 +869,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	require.Equal(t, []string{
 		"issue-org-bulk.go", "issue-org-notify.go", "issue-sheet-access.go", "issue-sheet-issues.go",
 		"member-handlers.go", "organization-actor.go", "project-access.go", "project-grants.go",
-		"project-jobs.go", "team-handlers.go", "vendor-access.go", "vendor-team-members.go",
+		"project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
+		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
 	// to accept a vendor.
@@ -924,8 +925,14 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/translations",
 		"POST cat/visual-context",
 		"POST m/leave",
+		// Claim a task given to a group the vendor is in, or give back one they claimed
+		// (project-org-job-tasks.go).
+		"POST orgRoutePrefix/jobs/{jobId}/claim",
+		// A vendor team's manager handing a task of the team to a person in it.
+		"POST orgRoutePrefix/jobs/{jobId}/hand-out",
 		// Finish an open task job the vendor owns (web mark-done parity).
 		"POST orgRoutePrefix/jobs/{jobId}/mark-done",
+		"POST orgRoutePrefix/jobs/{jobId}/release",
 		// A vendor team's manager inviting a translator or reviewer into their team.
 		"POST vendorTeamMembers",
 	}, opened, "the routes a vendor may call")

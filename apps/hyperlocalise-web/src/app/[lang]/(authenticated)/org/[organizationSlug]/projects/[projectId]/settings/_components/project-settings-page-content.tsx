@@ -70,6 +70,8 @@ import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
 import { ProjectContentSyncPanel } from "./project-content-sync-panel";
+import { ProjectDefaultJobTemplateSettings } from "./project-default-job-template-settings";
+import { ProjectRepositoriesPanel } from "./project-repositories-panel";
 import { ProjectSettingsNav, type ProjectSettingsNavItemId } from "./project-settings-nav";
 import { projectSettingsPageContentMessages } from "./project-settings-page-content.messages";
 import { ProjectPeoplePanel } from "./project-people-panel";
@@ -278,6 +280,7 @@ export function ProjectSettingsPageContent({
   );
   const [issueTemplatesDirty, setIssueTemplatesDirty] = useState(false);
   const [syncDirty, setSyncDirty] = useState(false);
+  const [repositoriesDirty, setRepositoriesDirty] = useState(false);
   const valuesRef = useRef(values);
   const baselineRef = useRef(baseline);
   const pendingSectionsRef = useRef(pendingSections);
@@ -463,7 +466,12 @@ export function ProjectSettingsPageContent({
     projectSettingsSectionIsDirty("locales", values, baseline);
   // One guard for the page: only one can be active at a time.
   const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(
-    generalDirty || styleGuideDirty || localesDirty || issueTemplatesDirty || syncDirty,
+    generalDirty ||
+      styleGuideDirty ||
+      localesDirty ||
+      issueTemplatesDirty ||
+      syncDirty ||
+      repositoriesDirty,
   );
 
   if (projectQuery.isLoading || !values || !baseline) {
@@ -498,6 +506,7 @@ export function ProjectSettingsPageContent({
   ]);
   if (metadataEditable) {
     visibleNavItems.add("style-guide");
+    visibleNavItems.add("repositories");
     visibleNavItems.add("sync");
     visibleNavItems.add("cli");
     visibleNavItems.add("cdn");
@@ -513,6 +522,7 @@ export function ProjectSettingsPageContent({
   if (localesDirty) dirtyNavItems.add("locales");
   if (issueTemplatesDirty) dirtyNavItems.add("issue-templates");
   if (syncDirty) dirtyNavItems.add("sync");
+  if (repositoriesDirty) dirtyNavItems.add("repositories");
   const activeNavItem = [...visibleNavItems].find((item) => item === requestedNavItem) ?? "general";
 
   function selectNavItem(item: ProjectSettingsNavItemId) {
@@ -620,6 +630,13 @@ export function ProjectSettingsPageContent({
                   />
                 </form>
               </section>
+              {metadataEditable ? (
+                <ProjectDefaultJobTemplateSettings
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  defaultJobTemplateId={project.defaultJobTemplateId ?? null}
+                />
+              ) : null}
               <ProjectSourceDetails project={project} />
             </>
           ) : null}
@@ -761,6 +778,17 @@ export function ProjectSettingsPageContent({
               projectId={projectId}
               canManage={canManageCatBehavior}
             />
+          ) : null}
+
+          {metadataEditable ? (
+            <div hidden={activeNavItem !== "repositories"}>
+              <ProjectRepositoriesPanel
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                canManage={canManageSync}
+                onDirtyChange={setRepositoriesDirty}
+              />
+            </div>
           ) : null}
 
           {metadataEditable ? (

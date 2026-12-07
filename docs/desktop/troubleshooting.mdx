@@ -1,0 +1,115 @@
+---
+title: "Troubleshooting"
+description: "Fix common problems with installing and signing in to Iris, the agent, MCP, the iris CLI, localising, and exporting."
+---
+
+## Install and sign in
+
+### There's no Windows or Linux download
+
+Iris is Mac only for now. To localise text, websites, and apps from any browser, use [Hyperlocalise Platform](/index).
+
+### Which build do I need?
+
+Apple silicon Macs (M1 and later) use the main **Download for Mac** button on [hyperlocalise.com/iris](https://www.hyperlocalise.com/iris). For an Intel Mac, open the menu beside it and choose **Intel Mac**. To check your Mac, open the Apple menu → **About This Mac** and look at **Chip** or **Processor**.
+
+### Sign-in doesn't finish
+
+Iris signs you in through your browser. If you closed the page or it didn't open, select **Open the page again**. Finish signing in, then return to Iris.
+
+If Iris says your workspace was made but it couldn't open it yet, select **Try again**.
+
+## The agent
+
+### "No chat agent on this machine yet"
+
+The agent panel needs a chat agent.
+
+1. Open the model picker in the agent panel and select an agent in the left rail.
+2. Copy each command under **Set up _agent_** and run it in Terminal.
+3. Select **Check again**.
+
+On a paid plan, choose **Hyperlocalise AI Iris** instead. See [Connect coding agents](/desktop/agent/connect-agents#set-up-an-agent).
+
+### An agent "isn't responding" or needs sign-in
+
+Open the model picker and select the agent. Follow the steps, such as signing in again from Terminal, then select **Check again**.
+
+### "Usage limit reached"
+
+Your chat agent's plan has run out. Select **Resume at reset** to continue automatically when it refills, or switch to another agent or model.
+
+If your workspace's AI credit has run out, top it up with **Open billing portal** in **Settings** → **AI usage** on a paid plan, or upgrade from the Free plan. See [AI usage and billing](/desktop/workspace/settings#ai-usage-and-billing).
+
+### A permissions mode is greyed out
+
+It shows **Not available with this agent**. Cursor, OpenCode, and Antigravity run in **Full access** only. Choose Claude Code, Codex, or Hyperlocalise AI Iris to approve changes. See [Choose how much Iris can do on its own](/desktop/agent/chat#choose-how-much-iris-can-do-on-its-own).
+
+### Iris changed something without asking
+
+**Full access** is the default and never asks. Switch the chat to **Supervised** or **Auto-accept edits** in the model picker's **Permissions** menu.
+
+## MCP and the iris CLI
+
+### My coding agent can't see Iris
+
+- Make sure Iris is open. The MCP server runs only while the app is running.
+- In **Settings** → **MCP & CLI**, check that the agent's switch is on. Some agents are under **Show _N_ more agents**.
+- Restart the agent after connecting it.
+- For other clients, add `http://127.0.0.1:4747/mcp` as a Streamable HTTP server.
+
+### `iris: command not found`
+
+Open **Settings** → **MCP & CLI** and select **Install** under **CLI**. Enter your administrator password when macOS asks, then open a new Terminal window. If you cancel the password prompt, nothing is installed.
+
+If the button reads **Installed** and says another file was found at the path, Iris left that file alone. Remove it and install again.
+
+### "Hyperlocalise is not running"
+
+The CLI talks to the app. Open Iris, then run the command again.
+
+## Localising
+
+### "This video has no translatable copy yet."
+
+The video's text isn't in messages yet. Ask the agent: "Move the on-screen copy into messages so it can be translated." For a finished video with no Iris source, ask the agent to recreate it first. See [Localise a video](/desktop/localise/videos#before-you-start).
+
+### A market's text doesn't fit
+
+For an image, select the market's page, select **Find text**, and edit the box. Watch for **Needs about _N_% of the space** in **Checks**. Shorten the copy, or tick **Keep it on one line**. See [Fix text on the image](/desktop/localise/images#fix-text-on-the-image).
+
+For a video, shorten the translation in the Language view, or ask the agent to fix overflowing text in every market.
+
+### A market says "Outdated"
+
+The original design changed after that version was made. Select **Update** on the page, or **Update _N_ outdated** for all of them.
+
+### A batch update skipped a market
+
+Markets you edited by hand are skipped so your edits aren't lost. To replace your edits, select **Regenerate** on that market's page.
+
+### Guidelines are locked
+
+Guidelines need a paid plan. See [AI usage and billing](/desktop/workspace/settings#ai-usage-and-billing).
+
+### QA settings are read-only
+
+Only admins, localization managers, and developers can change QA settings.
+
+### Iris can't use the microphone
+
+To record a brand voice, allow Iris in **System Settings** → **Privacy & Security** → **Microphone**, then try again.
+
+## Files and exports
+
+### Files go missing or a creative won't save
+
+Move the creative out of iCloud Drive, Google Drive, Dropbox, OneDrive, or Box. Sync services can lock or replace files while Iris works on them. Change where new creatives go in **Settings** → **General** → **Storage**.
+
+### An export fails or stops
+
+Check the notification for the reason, then export again. A stopped export can't be resumed. To check a piece without a full render, ask the agent for a preview first.
+
+## Contact support
+
+Open **Settings** → **Help**, copy your **User id**, and select **Email support**. Describe what you tried and include your user id.

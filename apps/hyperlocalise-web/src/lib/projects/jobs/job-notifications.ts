@@ -68,10 +68,12 @@ function isOpenStatus(status: string): boolean {
  * the job for themselves. A job reaching review tells its owner; a task that waited for an earlier
  * one tells its owner it is open, so they can start. Agent jobs, finished jobs and
  * workspace-level jobs tell nobody. The event id is in the dedupe key, so a replayed event is a
- * no-op while assigning someone again later notifies them again.
+ * no-op while assigning someone again later notifies them again. An unassignment (no assignee on
+ * the event) tells nobody.
  */
 export function decideJobChangeNotification(
-  event: Pick<JobChangeEventRecord, "id" | "type" | "fromStatus" | "toStatus" | "actorUserId">,
+  event: Pick<JobChangeEventRecord, "id" | "type" | "fromStatus" | "toStatus" | "actorUserId"> &
+    Partial<Pick<JobChangeEventRecord, "assigneeType">>,
   job: JobNotificationSnapshot,
 ): JobNotificationDecision | null {
   if (!job.projectId || !job.ownerUserId || !isOpenStatus(job.status)) {
@@ -79,6 +81,9 @@ export function decideJobChangeNotification(
   }
 
   if (event.type === "job.created" || event.type === "job.assignee_changed") {
+    // Taking the owner off tells nobody. The job's current owner may be whoever it went to next
+    // (an `auto` task given back), and that assignment is its own event.
+    if (event.type === "job.assignee_changed" && event.assigneeType === null) return null;
     if (job.assigneeType === "agent") return null;
     const actorUserId =
       event.actorUserId ?? (event.type === "job.created" ? job.createdByUserId : null);
@@ -350,10 +355,19 @@ const MAX_UNCLAIMED_MANAGER_RECIPIENTS = 50;
  * the second.
  */
 export function decideUnclaimedTaskReminder(
-  job: { id: string; dueAt: Date | null; claimWithinHours: number | null; openedAt: Date | null },
+  job: {
+    id: string;
+    dueAt: Date | null;
+    claimWithinHours: number | null;
+    openedAt: Date | null;
+    /** The `due_soon` reminder for the current due date has been sent. */
+    dueReminderSent?: boolean;
+    /** The `claim_window` reminder has been sent. */
+    claimWindowReminderSent?: boolean;
+  },
   now: Date,
 ): { reason: "claim_window" | "due_soon"; dedupeKey: string } | null {
-  if (job.dueAt) {
+  if (job.dueAt && !job.dueReminderSent) {
     const dueMs = job.dueAt.getTime();
     if (
       dueMs <= now.getTime() + JOB_DUE_SOON_WINDOW_MS &&
@@ -362,7 +376,7 @@ export function decideUnclaimedTaskReminder(
       return { reason: "due_soon", dedupeKey: `job_unclaimed:due:${job.id}:${dueMs}` };
     }
   }
-  if (job.claimWithinHours && job.openedAt) {
+  if (job.claimWithinHours && job.openedAt && !job.claimWindowReminderSent) {
     if (job.openedAt.getTime() + job.claimWithinHours * HOUR_MS <= now.getTime()) {
       return { reason: "claim_window", dedupeKey: `job_unclaimed:window:${job.id}` };
     }
@@ -380,6 +394,18 @@ const taskMakerUserIdSql = sql<string | null>`coalesce("jobs"."created_by_user_i
   where vw.organization_id = "jobs"."organization_id"
     and vw.id::text = "jobs"."input_payload" -> 'metadata' ->> 'visualWorkflowId'
 ))`;
+
+/**
+ * Whether the task's workspace has a localization manager `listLocalizationManagerIds` would
+ * find, for a query on `jobs`. Keep the two in step.
+ */
+const jobHasLocalizationManagerSql = sql<boolean>`exists (
+  select 1 from organization_memberships lm
+  where lm.organization_id = "jobs"."organization_id"
+    and lm.role = 'localization_manager'
+    and coalesce(lm.workos_membership_id, '') <> ''
+    and not ${vendorTeamMemberSql(sql`lm.user_id`, sql`lm.organization_id`)}
+)`;
 
 /** The people among `userIds` who have not turned off notices about tasks they can claim. */
 async function withAvailableTaskNotices(
@@ -505,22 +531,53 @@ export async function notifyTaskNobodyCouldTake(input: {
 export async function runUnclaimedTaskSweep(input?: {
   now?: Date;
   database?: DatabaseClient;
+  /** How many tasks one run looks at; defaults to `DUE_SWEEP_LIMIT`. */
+  limit?: number;
 }): Promise<{ considered: number; notified: number }> {
   const now = input?.now ?? new Date();
   const database = input?.database ?? db;
 
   // When the task opened: its last move to waiting_for_review, or its creation if it was made open.
-  const openedAt = sql<Date | null>`coalesce((
+  // Every event records the job's status, so only creation and real status moves count: editing an
+  // open task must not restart its claim window.
+  const openedAtSql = sql`coalesce((
     select max(e.occurred_at) from job_change_events e
-    where e.job_id = "jobs"."id" and e.to_status = 'waiting_for_review'
-  ), "jobs"."created_at")`.mapWith((value: string | Date | null) =>
+    where e.job_id = "jobs"."id"
+      and e.to_status = 'waiting_for_review'
+      and e.type in ('job.created', 'job.status_changed')
+      and e.from_status is distinct from 'waiting_for_review'
+  ), "jobs"."created_at")`;
+  const openedAt = sql<Date | null>`${openedAtSql}`.mapWith((value: string | Date | null) =>
     value ? new Date(value) : null,
+  );
+  // Reminders already sent leave the sweep, so old tasks cannot fill it and starve newer ones.
+  // The keys match `decideUnclaimedTaskReminder`; JavaScript due dates carry whole milliseconds.
+  const reminderSent = (dedupeKey: ReturnType<typeof sql>) =>
+    sql<boolean>`exists (
+      select 1 from issue_notifications n
+      where n.job_id = "jobs"."id" and n.type = 'job_unclaimed' and n.dedupe_key = ${dedupeKey}
+    )`;
+  const dueReminderSent = reminderSent(
+    sql`'job_unclaimed:due:' || "jobs"."id" || ':' || floor(extract(epoch from "jobs"."due_at") * 1000)::bigint::text`,
+  );
+  const claimWindowReminderSent = reminderSent(sql`'job_unclaimed:window:' || "jobs"."id"`);
+  const dueSoonPending = and(
+    lte(schema.jobs.dueAt, new Date(now.getTime() + JOB_DUE_SOON_WINDOW_MS)),
+    gte(schema.jobs.dueAt, new Date(now.getTime() - JOB_OVERDUE_LOOKBACK_MS)),
+    sql`not ${dueReminderSent}`,
+  );
+  const claimWindowPending = and(
+    isNotNull(schema.jobs.claimWithinHours),
+    sql`${openedAtSql} + ${schema.jobs.claimWithinHours} * interval '1 hour' <= ${now.toISOString()}::timestamptz`,
+    sql`not ${claimWindowReminderSent}`,
   );
   const jobs = await database
     .select({
       ...jobSnapshotColumns,
       claimWithinHours: schema.jobs.claimWithinHours,
       openedAt,
+      dueReminderSent,
+      claimWindowReminderSent,
       recipientUserId: taskMakerUserIdSql,
     })
     .from(schema.jobs)
@@ -529,14 +586,14 @@ export async function runUnclaimedTaskSweep(input?: {
         sql`${schema.jobs.assignmentMode} = 'claim' and ${schema.jobs.ownerUserId} is null`,
         eq(schema.jobs.status, "waiting_for_review"),
         isNotNull(schema.jobs.projectId),
-        or(
-          isNotNull(schema.jobs.claimWithinHours),
-          lte(schema.jobs.dueAt, new Date(now.getTime() + JOB_DUE_SOON_WINDOW_MS)),
-        ),
+        or(dueSoonPending, claimWindowPending),
+        // A task nobody can hear about writes no reminder, so it would never leave the sweep and
+        // would starve newer tasks. It comes back once it has a maker or the workspace a manager.
+        or(sql`${taskMakerUserIdSql} is not null`, jobHasLocalizationManagerSql),
       ),
     )
     .orderBy(schema.jobs.createdAt)
-    .limit(DUE_SWEEP_LIMIT);
+    .limit(input?.limit ?? DUE_SWEEP_LIMIT);
 
   const managersByOrganization = new Map<string, string[]>();
   async function localizationManagers(organizationId: string) {

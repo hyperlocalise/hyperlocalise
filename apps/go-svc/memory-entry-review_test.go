@@ -1,0 +1,250 @@
+package main
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/stretchr/testify/require"
+)
+
+const memoryUnitSecondEntryID = "77777777-7777-4777-8777-777777777777"
+
+func memoryUnitReferenceOnly() memoryRecord {
+	mode := "reference_only"
+	return memoryRecord{ID: memoryUnitMemoryID, Source: "external_tms", Status: "active", CapabilityMode: &mode}
+}
+
+func TestMemoryCapabilitiesFor(t *testing.T) {
+	native := memoryCapabilitiesFor(memoryUnitActor("reviewer"), memoryUnitNative())
+	require.True(t, native["review"].Allowed)
+	require.False(t, native["bulk_mutation"].Allowed)
+	require.Equal(t, "unauthorized", *native["bulk_mutation"].Reason)
+
+	synced := memoryCapabilitiesFor(memoryUnitActor("admin"), memoryRecord{Source: "external_tms", Status: "active"})
+	require.Equal(t, "read_only", *synced["review"].Reason)
+	require.True(t, synced["search"].Allowed)
+
+	reference := memoryCapabilitiesFor(memoryUnitActor("admin"), memoryUnitReferenceOnly())
+	require.Equal(t, "unsupported", *reference["search"].Reason)
+	require.Equal(t, "read_only", *reference["bulk_mutation"].Reason)
+	require.True(t, reference["export"].Allowed)
+
+	archived := memoryUnitNative()
+	archived.Status = "archived"
+	require.Equal(t, "archived", *memoryCapabilitiesFor(memoryUnitActor("admin"), archived)["review"].Reason)
+}
+
+func TestMemoryEntryReviewSummaryHandler(t *testing.T) {
+	pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{3, 1, 2}}}}
+	value, status, err := (&memoryAPI{pool: pool}).memoryEntryReviewSummaryHandler(memoryUnitRequest(http.MethodGet, ""), memoryUnitActor("viewer"), memoryUnitNative())
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, memoryEntryReviewSummary{Pending: 3, Rejected: 1, SameAsSource: 2}, value.(map[string]any)["reviewSummary"])
+	requireScriptDone(t, pool)
+
+	boom := errors.New("boom")
+	pool = &scriptPool{steps: []dbStep{{op: opQueryRow, err: boom}}}
+	_, _, err = (&memoryAPI{pool: pool}).memoryEntryReviewSummaryHandler(memoryUnitRequest(http.MethodGet, ""), memoryUnitActor("viewer"), memoryUnitNative())
+	require.ErrorIs(t, err, boom)
+}
+
+func TestBulkReviewMemoryEntriesHandler(t *testing.T) {
+	review := func(pool *scriptPool, role string, m memoryRecord, body string) (any, int, error) {
+		return (&memoryAPI{pool: pool}).bulkReviewMemoryEntriesHandler(memoryUnitRequest(http.MethodPost, body), memoryUnitActor(role), m)
+	}
+	validBody := `{"entries":[{"id":"` + memoryUnitEntryID + `","version":2},{"id":"` + strings.ToUpper(memoryUnitEntryID) + `","version":9},{"id":"` + memoryUnitSecondEntryID + `","version":1}],"reviewStatus":"approved"}`
+
+	t.Run("denied capabilities", func(t *testing.T) {
+		details := requireMemoryFailure(t, func() error { _, _, err := review(&scriptPool{}, "viewer", memoryUnitNative(), validBody); return err }(), http.StatusForbidden, "memory_action_unauthorized")
+		require.Equal(t, map[string]any{"action": "review"}, details)
+
+		_, _, err := review(&scriptPool{}, "admin", memoryUnitReferenceOnly(), validBody)
+		requireMemoryFailure(t, err, http.StatusForbidden, "memory_action_read_only")
+
+		archived := memoryUnitNative()
+		archived.Status = "archived"
+		_, _, err = review(&scriptPool{}, "admin", archived, validBody)
+		requireMemoryFailure(t, err, http.StatusForbidden, "memory_action_archived")
+	})
+
+	for name, body := range map[string]string{
+		"empty":          `{"entries":[],"reviewStatus":"approved"}`,
+		"bad status":     `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}],"reviewStatus":"pending"}`,
+		"bad id":         `{"entries":[{"id":"nope","version":1}],"reviewStatus":"approved"}`,
+		"bad version":    `{"entries":[{"id":"` + memoryUnitEntryID + `","version":0}],"reviewStatus":"approved"}`,
+		"missing status": `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}]}`,
+		"too many":       `{"entries":[` + strings.TrimSuffix(strings.Repeat(`{"id":"`+memoryUnitEntryID+`","version":1},`, memoryEntryBulkLimit+1), ",") + `],"reviewStatus":"approved"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool := &scriptPool{}
+			_, _, err := review(pool, "reviewer", memoryUnitNative(), body)
+			requireMemoryFailure(t, err, http.StatusBadRequest, "invalid_memory_payload")
+			requireScriptDone(t, pool)
+		})
+	}
+
+	t.Run("stale version", func(t *testing.T) {
+		pool := &scriptPool{steps: []dbStep{
+			{op: opBegin},
+			{op: opQuery, table: [][]any{{memoryUnitEntryID, 3}, {memoryUnitSecondEntryID, 1}}},
+		}}
+		_, _, err := review(pool, "reviewer", memoryUnitNative(), validBody)
+		requireMemoryFailure(t, err, http.StatusConflict, "stale_memory_entry")
+		requireScriptDone(t, pool)
+	})
+
+	t.Run("missing entry is stale", func(t *testing.T) {
+		pool := &scriptPool{steps: []dbStep{
+			{op: opBegin},
+			{op: opQuery, table: [][]any{{memoryUnitEntryID, 2}}},
+		}}
+		_, _, err := review(pool, "reviewer", memoryUnitNative(), validBody)
+		requireMemoryFailure(t, err, http.StatusConflict, "stale_memory_entry")
+		requireScriptDone(t, pool)
+	})
+
+	t.Run("approves the selection", func(t *testing.T) {
+		pool := &scriptPool{steps: []dbStep{
+			{op: opBegin},
+			{op: opQuery, table: [][]any{{memoryUnitEntryID, 2}, {memoryUnitSecondEntryID, 1}}},
+			{op: opQueryRow, scan: []any{2}},
+		}}
+		value, status, err := review(pool, "reviewer", memoryUnitNative(), validBody)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, map[string]int{"updated": 2}, value.(map[string]any)["bulkReview"])
+		requireScriptDone(t, pool)
+	})
+
+	boom := errors.New("boom")
+	for name, steps := range map[string][]dbStep{
+		"begin":  {{op: opBegin, err: boom}},
+		"select": {{op: opBegin}, {op: opQuery, err: boom}},
+		"rows":   {{op: opBegin}, {op: opQuery, rowsErr: boom}},
+		"update": {{op: opBegin}, {op: opQuery, table: [][]any{{memoryUnitEntryID, 2}, {memoryUnitSecondEntryID, 1}}}, {op: opQueryRow, err: boom}},
+	} {
+		t.Run(name+" fails", func(t *testing.T) {
+			pool := &scriptPool{steps: steps}
+			_, _, err := review(pool, "admin", memoryUnitNative(), validBody)
+			require.ErrorIs(t, err, boom)
+			requireScriptDone(t, pool)
+		})
+	}
+}
+
+func TestBulkDeleteMemoryEntriesHandler(t *testing.T) {
+	remove := func(pool *scriptPool, role string, m memoryRecord, body string) (any, int, error) {
+		return (&memoryAPI{pool: pool}).bulkDeleteMemoryEntriesHandler(memoryUnitRequest(http.MethodPost, body), memoryUnitActor(role), m)
+	}
+	validBody := `{"entryIds":["` + memoryUnitEntryID + `","` + memoryUnitEntryID + `","` + memoryUnitSecondEntryID + `"]}`
+
+	details := requireMemoryFailure(t, func() error {
+		_, _, err := remove(&scriptPool{}, "reviewer", memoryUnitNative(), validBody)
+		return err
+	}(), http.StatusForbidden, "memory_action_unauthorized")
+	require.Equal(t, map[string]any{"action": "bulk_mutation"}, details)
+
+	_, _, err := remove(&scriptPool{}, "admin", memoryRecord{ID: memoryUnitMemoryID, Source: "external_tms", Status: "active"}, validBody)
+	requireMemoryFailure(t, err, http.StatusForbidden, "memory_action_read_only")
+
+	for name, body := range map[string]string{
+		"empty":   `{"entryIds":[]}`,
+		"bad id":  `{"entryIds":["nope"]}`,
+		"null":    `{"entryIds":null}`,
+		"missing": `{}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := remove(&scriptPool{}, "admin", memoryUnitNative(), body)
+			requireMemoryFailure(t, err, http.StatusBadRequest, "invalid_memory_payload")
+		})
+	}
+
+	pool := &scriptPool{steps: []dbStep{{op: opExec, tag: pgconn.NewCommandTag("DELETE 2")}}}
+	value, status, err := remove(pool, "admin", memoryUnitNative(), validBody)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, map[string]int64{"deleted": 2}, value.(map[string]any)["bulkDelete"])
+	requireScriptDone(t, pool)
+
+	boom := errors.New("boom")
+	pool = &scriptPool{steps: []dbStep{{op: opExec, err: boom}}}
+	_, _, err = remove(pool, "admin", memoryUnitNative(), validBody)
+	require.ErrorIs(t, err, boom)
+}
+
+func TestUniqueMemoryEntryIDsKeepsFirstOccurrence(t *testing.T) {
+	ids, err := uniqueMemoryEntryIDs([]string{strings.ToUpper(memoryUnitEntryID), memoryUnitEntryID, memoryUnitSecondEntryID})
+	require.NoError(t, err)
+	require.Equal(t, []string{memoryUnitEntryID, memoryUnitSecondEntryID}, ids)
+
+	selection, err := uniqueMemoryEntryBulkSelection([]memoryEntryBulkSelection{{ID: memoryUnitEntryID, Version: 2}, {ID: memoryUnitEntryID, Version: 5}})
+	require.NoError(t, err)
+	require.Equal(t, []memoryEntryBulkSelection{{ID: memoryUnitEntryID, Version: 2}}, selection)
+}
+
+func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Product TM")
+	first := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Hello", "Bonjour")
+	second := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "OK", "OK")
+	third := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Bye", "Au revoir")
+	base := scope.OrgPath("/translation-memories/" + id + "/entries")
+	// Entries default to approved; start them as drafts awaiting review.
+	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status='pending' where memory_id=$1`, id)
+	require.NoError(t, err)
+
+	summary := memoryRequest(api, scope, "GET", base+"/review-summary", "")
+	require.Equal(t, 200, summary.Code, summary.Body.String())
+	require.JSONEq(t, `{"reviewSummary":{"pending":3,"rejected":0,"sameAsSource":1}}`, summary.Body.String())
+
+	stale := memoryRequest(api, scope, "POST", base+"/bulk-review", `{"entries":[{"id":"`+first+`","version":2}],"reviewStatus":"approved"}`)
+	require.Equal(t, 409, stale.Code, stale.Body.String())
+	require.Contains(t, stale.Body.String(), "stale_memory_entry")
+
+	reviewed := memoryRequest(api, scope, "POST", base+"/bulk-review", `{"entries":[{"id":"`+first+`","version":1},{"id":"`+second+`","version":1}],"reviewStatus":"rejected"}`)
+	require.Equal(t, 200, reviewed.Code, reviewed.Body.String())
+	require.JSONEq(t, `{"bulkReview":{"updated":2}}`, reviewed.Body.String())
+
+	var status string
+	var version int
+	var reviewer *string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select review_status::text, version, reviewed_by_user_id::text from memory_entries where id=$1`, first).Scan(&status, &version, &reviewer))
+	require.Equal(t, "rejected", status)
+	require.Equal(t, 2, version)
+	require.NotNil(t, reviewer)
+	require.Equal(t, scope.UserID, *reviewer)
+	var events int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entry_events where memory_id=$1 and event_type='reviewed' and attributes->>'reviewStatus'='rejected'`, id).Scan(&events))
+	require.Equal(t, 2, events)
+
+	summary = memoryRequest(api, scope, "GET", base+"/review-summary", "")
+	require.JSONEq(t, `{"reviewSummary":{"pending":1,"rejected":2,"sameAsSource":1}}`, summary.Body.String())
+
+	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+second+`","`+third+`","`+uuid.NewString()+`"]}`)
+	require.Equal(t, 200, deleted.Code, deleted.Body.String())
+	require.JSONEq(t, `{"bulkDelete":{"deleted":2}}`, deleted.Body.String())
+
+	_, err = scope.Pool.Exec(t.Context(), `update memories set source='external_tms' where id=$1`, id)
+	require.NoError(t, err)
+	readOnly := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+first+`"]}`)
+	require.Equal(t, 403, readOnly.Code, readOnly.Body.String())
+	require.JSONEq(t, `{"error":"memory_action_read_only","message":"This translation memory is read-only","details":{"action":"bulk_mutation"}}`, readOnly.Body.String())
+}
+
+func TestMemoryEntryReviewRoutesReviewerIntegration(t *testing.T) {
+	api, scope := memoryTestAPI(t, "reviewer")
+	id := scope.MustMemory(t, "", "Product TM")
+	entry := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Hello", "Bonjour")
+	base := scope.OrgPath("/translation-memories/" + id + "/entries")
+
+	reviewed := memoryRequest(api, scope, "POST", base+"/bulk-review", `{"entries":[{"id":"`+entry+`","version":1}],"reviewStatus":"approved"}`)
+	require.Equal(t, 200, reviewed.Code, reviewed.Body.String())
+
+	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+entry+`"]}`)
+	require.Equal(t, 403, deleted.Code, deleted.Body.String())
+	require.Contains(t, deleted.Body.String(), "memory_action_unauthorized")
+}

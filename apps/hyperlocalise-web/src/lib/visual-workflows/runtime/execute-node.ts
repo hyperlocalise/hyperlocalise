@@ -15,10 +15,6 @@ import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-cont
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
-import {
-  runWorkspaceAutomationEmailNotificationTool,
-  runWorkspaceAutomationSlackNotificationTool,
-} from "@/lib/agents/workspace-automation/notification-tools";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
 import type { CanonicalVisualWorkflowNode } from "../schema/types";
@@ -49,7 +45,16 @@ import {
   runQaChecksAction,
   runUpdateJobAction,
 } from "./localization-actions";
+import { runApplyJobTemplateAction } from "./job-template-actions";
+import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
+import { implicitBatchWorkScope } from "./implicit-batch-scope";
+import {
+  runScopedCheckProgressAction,
+  runScopedCreateTaskAction,
+  runScopedMachineTranslateAction,
+  runScopedQaChecksAction,
+} from "./scoped-localization-actions";
 
 export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
@@ -71,6 +76,11 @@ export async function executeVisualWorkflowNode(input: {
   const { node, context } = input;
   const text = (value: string) =>
     input.inputsResolved ? value : resolveVisualWorkflowTemplate(value, context);
+  // Text a person reads: a list prints joined by ", " (see `workflowSettingTemplateOptions`).
+  const humanText = (value: string) =>
+    input.inputsResolved
+      ? value
+      : resolveVisualWorkflowTemplate(value, context, { arrays: "joined" });
   // A wired list setting holds the earlier step's array, not text.
   const list = (value: unknown) => (typeof value === "string" ? text(value) : value);
   const logicResult = executeLogicVisualWorkflowNode({
@@ -223,16 +233,32 @@ export async function executeVisualWorkflowNode(input: {
         };
       }
     }
-    case "action.machine_translate":
+    case "action.machine_translate": {
+      const targetLocales = list(node.config.targetLocales);
+      const scope =
+        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      if (scope) {
+        return runScopedMachineTranslateAction({
+          organizationId: input.organizationId,
+          idempotencyKey: input.idempotencyKey,
+          projectId: text(node.config.projectId).trim(),
+          scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          useTranslationMemory: node.config.useTranslationMemory !== false,
+          model: node.config.model,
+        });
+      }
       return runMachineTranslateAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
-        targetLocales: list(node.config.targetLocales),
+        targetLocales,
         useTranslationMemory: node.config.useTranslationMemory !== false,
         model: node.config.model,
       });
+    }
     case "action.create_translation_job":
       return runCreateTranslationJobAction({
         organizationId: input.organizationId,
@@ -247,14 +273,53 @@ export async function executeVisualWorkflowNode(input: {
         contextOverrides: node.config.contextOverrides,
         signal: input.signal,
       });
-    case "action.create_task":
+    case "action.create_task": {
+      const targetLocales = list(node.config.targetLocales);
+      const configuredScope = node.config.scope;
+      const scope =
+        configuredScope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      if (scope) {
+        return runScopedCreateTaskAction({
+          organizationId: input.organizationId,
+          idempotencyKey: input.idempotencyKey,
+          visualWorkflowId: input.visualWorkflowId,
+          projectId: text(node.config.projectId).trim(),
+          scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          // A step that still names one file keeps one task per file, not one per language.
+          split: configuredScope ? node.config.split : (node.config.split ?? "file"),
+          step: node.config.step,
+          assigneeWorkosUserId: text(node.config.assigneeWorkosUserId).trim(),
+          title: text(node.config.title),
+          dueAt: text(node.config.dueAt ?? ""),
+          dueInHours: node.config.dueInHours,
+          afterJobId: text(node.config.afterJobId ?? "").trim(),
+          nodeId: node.id,
+          // Rules pick a person for each task of a written scope; a step on one file keeps one assignee.
+          assignmentMode: configuredScope
+            ? (node.config.assignmentMode ?? "direct")
+            : node.config.assignmentMode === "rules"
+              ? "direct"
+              : (node.config.assignmentMode ?? "direct"),
+          assignTo: node.config.assignTo ?? [],
+          autoStrategy: node.config.autoStrategy,
+          differentReviewer: node.config.differentReviewer,
+          excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
+          claimWithinHours: node.config.claimWithinHours,
+          rules: node.config.rules,
+          fallbackAssigneeIds: node.config.fallbackAssigneeIds,
+          rulesStrategy: node.config.rulesStrategy,
+          signal: input.signal,
+        });
+      }
       return runCreateTaskAction({
         organizationId: input.organizationId,
         idempotencyKey: input.idempotencyKey,
         visualWorkflowId: input.visualWorkflowId,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
-        targetLocales: list(node.config.targetLocales),
+        targetLocales,
         step: node.config.step,
         assigneeWorkosUserId: text(node.config.assigneeWorkosUserId).trim(),
         title: text(node.config.title),
@@ -262,28 +327,101 @@ export async function executeVisualWorkflowNode(input: {
         dueInHours: node.config.dueInHours,
         afterJobId: text(node.config.afterJobId ?? "").trim(),
         nodeId: node.id,
-        assignmentMode: node.config.assignmentMode ?? "direct",
+        // Rules pick a person for each task of a scope; a step on one file keeps one assignee.
+        assignmentMode:
+          node.config.assignmentMode === "rules"
+            ? "direct"
+            : (node.config.assignmentMode ?? "direct"),
         assignTo: node.config.assignTo ?? [],
         autoStrategy: node.config.autoStrategy,
         differentReviewer: node.config.differentReviewer,
         excludeAssigneeIds: list(node.config.excludeAssigneeIds ?? ""),
         claimWithinHours: node.config.claimWithinHours,
       });
-    case "action.check_progress":
+    }
+    case "action.apply_job_template": {
+      const targetLocales = list(node.config.targetLocales);
+      const scope =
+        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      const stepAssignments = node.config.stepAssignments
+        ? Object.fromEntries(
+            Object.entries(node.config.stepAssignments).map(([stepId, row]) => [
+              stepId,
+              {
+                ...row,
+                assigneeWorkosUserId: text(row.assigneeWorkosUserId ?? ""),
+                assignTo: (row.assignTo ?? []).map((entry) => ({
+                  ...entry,
+                  value: text(entry.value),
+                })),
+              },
+            ]),
+          )
+        : undefined;
+      return runApplyJobTemplateAction({
+        organizationId: input.organizationId,
+        idempotencyKey: input.idempotencyKey,
+        templateId: node.config.templateId,
+        templateRevision: node.config.templateRevision,
+        projectId: text(node.config.projectId).trim(),
+        sourceFileIds: list(node.config.sourceFileId),
+        targetLocales,
+        scope,
+        trigger: context.trigger,
+        nodes: context.nodes,
+        afterJobId: list(node.config.afterJobId ?? ""),
+        dueAt: text(node.config.dueAt ?? ""),
+        stepAssignments,
+      });
+    }
+    case "action.check_progress": {
+      const targetLocales = list(node.config.targetLocales);
+      const scope =
+        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+      if (scope) {
+        return runScopedCheckProgressAction({
+          organizationId: input.organizationId,
+          projectId: text(node.config.projectId).trim(),
+          scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          jobId: text(node.config.jobId).trim(),
+        });
+      }
       return runCheckProgressAction({
         organizationId: input.organizationId,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId).trim(),
-        targetLocales: list(node.config.targetLocales),
+        targetLocales,
         jobId: text(node.config.jobId).trim(),
       });
-    case "action.run_qa":
+    }
+    case "action.run_qa": {
+      const targetLocales = list(node.config.targetLocales ?? "");
+      const scope =
+        node.config.mode === "inline"
+          ? undefined
+          : (node.config.scope ??
+            implicitBatchWorkScope({ trigger: context.trigger, targetLocales }));
+      if (scope) {
+        return runScopedQaChecksAction({
+          organizationId: input.organizationId,
+          visualWorkflowRunId: input.visualWorkflowRunId ?? null,
+          projectId: text(node.config.projectId).trim(),
+          scope,
+          trigger: context.trigger,
+          nodes: context.nodes,
+          selectedChecks: node.config.selectedChecks,
+          signal: input.signal,
+        });
+      }
       return runQaChecksAction({
         organizationId: input.organizationId,
+        visualWorkflowRunId: input.visualWorkflowRunId ?? null,
         mode: node.config.mode,
         projectId: text(node.config.projectId).trim(),
         sourceFileId: text(node.config.sourceFileId ?? "").trim(),
-        targetLocales: list(node.config.targetLocales ?? ""),
+        targetLocales,
         jobId: text(node.config.jobId ?? "").trim(),
         source: text(node.config.source ?? ""),
         translation: text(node.config.translation ?? ""),
@@ -295,6 +433,7 @@ export async function executeVisualWorkflowNode(input: {
         selectedChecks: node.config.selectedChecks,
         signal: input.signal,
       });
+    }
     case "action.list_source_files":
       return runListSourceFilesAction({
         organizationId: input.organizationId,
@@ -480,124 +619,33 @@ export async function executeVisualWorkflowNode(input: {
 
       return { ok: true, output: result.value };
     }
-    case "action.notify_slack": {
-      const channelId = text(node.config.channelId).trim();
-      const message = text(node.config.message).trim();
-      if (!channelId) {
-        return {
-          ok: false,
-          error: { code: "missing_channel", message: "Slack channel ID is required." },
-        };
-      }
-      if (!message) {
-        return {
-          ok: false,
-          error: { code: "missing_message", message: "Slack message is required." },
-        };
-      }
-
-      const result = await runWorkspaceAutomationSlackNotificationTool({
+    case "action.notify_slack":
+      return runNotifySlackAction({
         organizationId: input.organizationId,
-        channelId,
-        message,
+        visualWorkflowId: input.visualWorkflowId,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        nodeId: node.id,
+        idempotencyKey: input.idempotencyKey,
+        channelId: text(node.config.channelId).trim(),
+        message: humanText(node.config.message).trim(),
+        send: node.config.send,
+        replyInThread: node.config.replyInThread,
       });
-
-      if (!result.ok) {
-        return {
-          ok: false,
-          error: {
-            code: result.error.code,
-            message: result.error.message,
-          },
-        };
-      }
-
-      return {
-        ok: true,
-        output: {
-          sent: true,
-          channelId,
-        },
-      };
-    }
-    case "action.notify_email": {
-      const from = text(node.config.from).trim();
-      const recipientsRaw = text(node.config.recipients).trim();
-      const subject = text(node.config.subject).trim();
-      const message = text(node.config.message).trim();
-      const workosUserId = node.config.workosUserId?.trim();
-
-      if (!workosUserId) {
-        return {
-          ok: false,
-          error: {
-            code: "email_provider_not_connected",
-            message:
-              "Reconnect the email provider in Integrations and save the workflow before sending email.",
-          },
-        };
-      }
-      if (!z.email().safeParse(from).success) {
-        return {
-          ok: false,
-          error: { code: "missing_from", message: "Sender email address is required." },
-        };
-      }
-      const recipients = recipientsRaw
-        .split(/[\n,;]+/)
-        .map((entry) => entry.trim())
-        .filter(Boolean);
-      if (
-        recipients.length === 0 ||
-        recipients.some((recipient) => !z.email().safeParse(recipient).success)
-      ) {
-        return {
-          ok: false,
-          error: { code: "missing_recipients", message: "At least one recipient is required." },
-        };
-      }
-      if (!subject) {
-        return {
-          ok: false,
-          error: { code: "missing_subject", message: "Email subject is required." },
-        };
-      }
-      if (!message) {
-        return {
-          ok: false,
-          error: { code: "missing_message", message: "Email message is required." },
-        };
-      }
-
-      const result = await runWorkspaceAutomationEmailNotificationTool({
+    case "action.notify_email":
+      return runNotifyEmailAction({
         organizationId: input.organizationId,
+        visualWorkflowId: input.visualWorkflowId,
+        visualWorkflowRunId: input.visualWorkflowRunId,
+        nodeId: node.id,
+        idempotencyKey: input.idempotencyKey,
         provider: node.config.provider,
-        workosUserId,
-        from,
-        recipients,
-        subject,
-        message,
+        workosUserId: node.config.workosUserId,
+        from: text(node.config.from).trim(),
+        recipients: text(node.config.recipients).trim(),
+        subject: humanText(node.config.subject).trim(),
+        message: humanText(node.config.message).trim(),
+        send: node.config.send,
       });
-
-      if (!result.ok) {
-        return {
-          ok: false,
-          error: {
-            code: result.error.code,
-            message: result.error.message,
-          },
-        };
-      }
-
-      return {
-        ok: true,
-        output: {
-          sent: true,
-          provider: node.config.provider,
-          recipientCount: recipients.length,
-        },
-      };
-    }
     case "ai.agent": {
       const prompt = text(node.config.prompt).trim();
       if (!prompt) {
@@ -630,6 +678,34 @@ export async function executeVisualWorkflowNode(input: {
         githubInstallationRepositoryId: node.config.githubInstallationRepositoryId ?? "",
         githubRef: text(node.config.githubRef ?? ""),
         outputFields: node.outputFields ?? [],
+        signal: input.signal,
+      });
+    }
+    case "ai.decide": {
+      const aiFeatures = await ensureAiFeaturesAllowed({
+        organizationId: input.organizationId,
+      });
+      if (isErr(aiFeatures)) {
+        return {
+          ok: false,
+          error: { code: aiFeatures.error.code, message: aiFeatures.error.message },
+        };
+      }
+      const { runVisualDecideNode } = await import("./decide-node");
+      // Durable runs resolve each input's template before the step (see bindings.ts).
+      const config = input.inputsResolved
+        ? node.config
+        : {
+            ...node.config,
+            inputs: node.config.inputs.map((decideInput) => ({
+              ...decideInput,
+              value: text(decideInput.value),
+            })),
+          };
+      return runVisualDecideNode({
+        organizationId: input.organizationId,
+        visualWorkflowId: input.visualWorkflowId,
+        config: config as typeof config & Record<string, unknown>,
         signal: input.signal,
       });
     }

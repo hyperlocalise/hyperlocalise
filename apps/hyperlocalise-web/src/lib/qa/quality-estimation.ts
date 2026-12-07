@@ -37,8 +37,11 @@ import { QA_DOMAIN_PROFILES, type QaDomain } from "./quality-domains";
  * the project's threshold with no marked error gets one finding for the whole segment.
  */
 
-/** Bump when the prompt or scale changes, so stored estimates are recomputed. */
-export const QUALITY_ESTIMATOR_VERSION = 2;
+/**
+ * Bump when the prompt or scale changes, so stored estimates are recomputed. 3: a decision model
+ * scores every segment and this estimator only explains flagged ones (quality-estimate-pipeline).
+ */
+export const QUALITY_ESTIMATOR_VERSION = 3;
 /** Errors kept per segment; the model is asked for the most serious ones first. */
 export const QE_MAX_ERRORS_PER_SEGMENT = 5;
 const QE_EXPLANATION_LIMIT = 300;

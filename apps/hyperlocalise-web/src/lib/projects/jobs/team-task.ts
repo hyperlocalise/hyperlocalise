@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { excludedOwnerSql } from "./different-reviewer";
 import { and, eq, exists, inArray, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
@@ -122,7 +123,8 @@ export async function isAssignableVendorTeam(input: {
 
 export type HandOutTeamTaskError =
   | { code: "job_not_found" }
-  | { code: "assignee_not_assignable"; message: string };
+  | { code: "assignee_not_assignable"; message: string }
+  | { code: "assignee_same_as_previous_review"; message: string };
 
 /**
  * A team manager hands a task of their team to a person in the team, whose role must work on
@@ -198,6 +200,24 @@ export async function handOutTeamTask(input: {
         return err({
           code: "assignee_not_assignable" as const,
           message: "A team task can only be handed to a person in the team who works on jobs",
+        });
+      }
+      // Nor to someone left out of it, or who did an earlier step it asks a different reviewer for.
+      const [excluded] = await tx
+        .select({ id: schema.jobs.id })
+        .from(schema.jobs)
+        .where(
+          and(
+            eq(schema.jobs.id, input.jobId),
+            excludedOwnerSql({ job: sql`"jobs"`, user: sql`${input.ownerUserId}::uuid` }),
+          ),
+        )
+        .limit(1);
+      if (excluded) {
+        return err({
+          code: "assignee_same_as_previous_review" as const,
+          message:
+            "This person is left out of the task or worked on an earlier step. Choose someone else.",
         });
       }
     }

@@ -27,6 +27,7 @@ type SlackPostableMessage = string | { markdown: string };
 type SlackOutboundAdapter = {
   getInstallation: (teamId: string) => Promise<{ botToken?: string } | null>;
   postChannelMessage: (channelId: string, message: SlackPostableMessage) => Promise<unknown>;
+  postMessage: (threadId: string, message: SlackPostableMessage) => Promise<unknown>;
   withBotToken: <T>(token: string, fn: () => T, options?: { installationId?: string }) => T;
 };
 
@@ -70,11 +71,25 @@ function toCanonicalSlackChannelId(channelId: string) {
   return channelId.startsWith("slack:") ? channelId : `slack:${channelId}`;
 }
 
+/** The Slack `ts` of a posted message, which is also the id of the thread it starts. */
+function readPostedMessageTs(posted: unknown): string | null {
+  if (typeof posted !== "object" || posted === null) return null;
+  const raw = (posted as { raw?: unknown }).raw;
+  if (typeof raw === "object" && raw !== null) {
+    const ts = (raw as { ts?: unknown }).ts;
+    if (typeof ts === "string" && ts) return ts;
+  }
+  const id = (posted as { id?: unknown }).id;
+  return typeof id === "string" && id ? id : null;
+}
+
 export async function postSlackChannelMessage(input: {
   organizationId: string;
   channelId: string;
   text: string;
-}): Promise<void> {
+  /** Post as a reply in the thread this message `ts` started. */
+  threadTs?: string;
+}): Promise<{ ts: string | null }> {
   const connector = await findSlackConnectorForOrganization(input.organizationId);
   const teamId = getSlackConnectorTeamId(connector);
   if (!teamId) {
@@ -89,11 +104,30 @@ export async function postSlackChannelMessage(input: {
   }
 
   const channelId = toCanonicalSlackChannelId(input.channelId);
+  const threadTs = input.threadTs?.trim();
   // Chat SDK: bare strings post as plain Slack `text` (no markdown). Use
   // `{ markdown }` so Slack renders via `markdown_text`.
-  await adapter.withBotToken(
+  const posted = await adapter.withBotToken(
     installation.botToken,
-    () => adapter.postChannelMessage(channelId, { markdown: input.text }),
+    () =>
+      threadTs
+        ? adapter.postMessage(`${channelId}:${threadTs}`, { markdown: input.text })
+        : adapter.postChannelMessage(channelId, { markdown: input.text }),
     { installationId: teamId },
   );
+  return { ts: readPostedMessageTs(posted) };
+}
+
+/** The bot token of the workspace's Slack connection, or null when Slack is not connected. */
+export async function getSlackBotTokenForOrganization(
+  organizationId: string,
+): Promise<string | null> {
+  const connector = await findSlackConnectorForOrganization(organizationId);
+  const teamId = getSlackConnectorTeamId(connector);
+  if (!teamId) return null;
+
+  const chat = await getSlackChat();
+  const adapter = chat.getAdapter("slack") as unknown as SlackOutboundAdapter;
+  const installation = await adapter.getInstallation(teamId);
+  return installation?.botToken ?? null;
 }

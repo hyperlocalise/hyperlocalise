@@ -1,0 +1,256 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import "dotenv/config";
+
+import { eq, sql } from "drizzle-orm";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
+import { db, schema } from "@/lib/database/client";
+import { isErr, isOk } from "@/lib/primitives/result/results";
+import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
+
+import { applyJobTemplate } from "./apply-job-template";
+import { createJobTemplate } from "./job-templates-service";
+
+vi.mock("@/lib/reporting/task-analysis-start", () => ({
+  startTaskAnalysis: vi.fn(async () => undefined),
+}));
+vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
+  enqueueJobCreatedActivity: vi.fn(async () => undefined),
+}));
+
+const projectFixture = createProjectTestFixture();
+const jobQueue: JobQueue<TranslationJobEventData> = {
+  enqueue: vi.fn(async () => ({ ids: [] })),
+};
+
+beforeAll(async () => {
+  await db.$client.query("select 1");
+});
+
+afterEach(async () => {
+  await projectFixture.cleanup();
+});
+
+async function setup() {
+  const { identity, organization, project, user } =
+    await projectFixture.createStoredProjectFixture();
+  await db
+    .update(schema.projects)
+    .set({ targetLocales: ["fr-FR", "de-DE"] })
+    .where(eq(schema.projects.id, project.id));
+  const file = await insertStoredSourceFile({
+    organizationId: organization.id,
+    projectId: project.id,
+    filename: "messages.json",
+    contentType: "application/json",
+    sourceKind: "repository_file",
+    metadata: { sourcePath: "locales/messages.json" },
+  });
+  const editor = await projectFixture.createLocalWorkosIdentity(
+    projectFixture.createWorkosIdentityForOrganization(identity.organization, "reviewer"),
+  );
+  const proofreader = await projectFixture.createLocalWorkosIdentity(
+    projectFixture.createWorkosIdentityForOrganization(identity.organization, "reviewer"),
+  );
+  const created = await createJobTemplate({
+    organizationId: organization.id,
+    userId: user.id,
+    body: {
+      name: "TEP",
+      description: "",
+      head: "none",
+      steps: [
+        {
+          id: "pe",
+          step: "post_edit",
+          assignment: { mode: "direct", workosUserId: editor.user.workosUserId },
+          dueInHours: 24,
+        },
+        {
+          id: "pr",
+          step: "proofread",
+          title: "Final read",
+          assignment: { mode: "at_apply" },
+          differentReviewer: "all_earlier",
+        },
+      ],
+    },
+  });
+  if (!isOk(created)) throw new Error("template not created");
+  return { organization, project, user, file, editor, proofreader, template: created.value };
+}
+
+async function templateJobs(templateId: string) {
+  return db
+    .select({
+      id: schema.jobs.id,
+      status: schema.jobs.status,
+      afterJobId: schema.jobs.afterJobId,
+      ownerUserId: schema.jobs.ownerUserId,
+      excludeAfterJobOwner: schema.jobs.excludeAfterJobOwner,
+      excludeAllEarlierOwners: schema.jobs.excludeAllEarlierOwners,
+      inputPayload: schema.jobs.inputPayload,
+    })
+    .from(schema.jobs)
+    .where(sql`${schema.jobs.inputPayload}->'metadata'->>'jobTemplateId' = ${templateId}`)
+    .orderBy(schema.jobs.createdAt);
+}
+
+describe("applyJobTemplate", () => {
+  it("makes one chain per language, each step after the one before", async () => {
+    const { organization, project, user, file, editor, proofreader, template } = await setup();
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      body: {
+        projectId: project.id,
+        sourceFileIds: [file.id],
+        steps: {
+          pr: { assignment: { mode: "direct", workosUserId: proofreader.user.workosUserId } },
+        },
+      },
+    });
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value.jobCount).toBe(4);
+    expect(result.value.chains.map((chain) => chain.targetLocale)).toEqual(["fr-FR", "de-DE"]);
+    for (const chain of result.value.chains) {
+      const [edit, proofread] = chain.jobs;
+      expect(edit).toMatchObject({ stepId: "pe", status: "waiting_for_review", after: null });
+      expect(proofread).toMatchObject({ stepId: "pr", status: "queued", after: edit.id });
+    }
+
+    const jobs = await templateJobs(template.id);
+    expect(jobs).toHaveLength(4);
+    const byId = new Map(jobs.map((job) => [job.id, job]));
+    const [chain] = result.value.chains;
+    const edit = byId.get(chain.jobs[0].id)!;
+    const proofread = byId.get(chain.jobs[1].id)!;
+    expect(edit.ownerUserId).toBe(editor.user.id);
+    expect(proofread).toMatchObject({
+      ownerUserId: proofreader.user.id,
+      afterJobId: edit.id,
+      excludeAfterJobOwner: true,
+      excludeAllEarlierOwners: true,
+    });
+    const metadata = (proofread.inputPayload as { metadata: Record<string, string> }).metadata;
+    expect(metadata).toMatchObject({
+      jobTemplateId: template.id,
+      jobTemplateRevision: "1",
+      jobTemplateStepId: "pr",
+      jobChainId: chain.chainId,
+      title: expect.stringMatching(/^Final read: messages\.json/),
+    });
+    expect((proofread.inputPayload as { targetLocales: string[] }).targetLocales).toEqual([
+      "fr-FR",
+    ]);
+  });
+
+  it("returns the first apply again for the same idempotency key", async () => {
+    const { organization, project, user, file, template } = await setup();
+    const apply = (targetLocales: string[]) =>
+      applyJobTemplate({
+        organizationId: organization.id,
+        templateId: template.id,
+        userId: user.id,
+        jobQueue,
+        idempotencyKey: "run_1:step_1",
+        body: {
+          projectId: project.id,
+          sourceFileIds: [file.id],
+          targetLocales,
+          steps: { pr: { assignment: { mode: "unassigned" } } },
+        },
+      });
+    const first = await apply(["fr-FR"]);
+    const second = await apply(["fr-FR"]);
+    expect(isOk(first) && first.value.replayed).toBe(false);
+    expect(isOk(second) && second.value.replayed).toBe(true);
+    expect(isOk(second) && isOk(first) && second.value.chains).toEqual(
+      isOk(first) && first.value.chains,
+    );
+    expect(await templateJobs(template.id)).toHaveLength(2);
+
+    const different = await apply(["de-DE"]);
+    expect(isErr(different) && different.error.code).toBe("idempotency_key_conflict");
+  });
+
+  it("makes nothing when a task cannot be made", async () => {
+    const { organization, project, user, file, editor, template } = await setup();
+    const sameAsEditor = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      body: {
+        projectId: project.id,
+        sourceFileIds: [file.id],
+        steps: { pr: { assignment: { mode: "direct", workosUserId: editor.user.workosUserId } } },
+      },
+    });
+    expect(isErr(sameAsEditor) && sameAsEditor.error.code).toBe("job_template_same_assignee");
+
+    // The first task's insert fails inside the transaction: none of the four is kept.
+    const missingAfter = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      body: {
+        projectId: project.id,
+        sourceFileIds: [file.id],
+        after: "job_missing",
+        steps: { pr: { assignment: { mode: "unassigned" } } },
+      },
+    });
+    expect(isErr(missingAfter) && missingAfter.error.code).toBe("after_job_not_found");
+    expect(await templateJobs(template.id)).toHaveLength(0);
+  });
+
+  it("checks without making anything on a dry run, and refuses a stale revision", async () => {
+    const { organization, project, user, file, template } = await setup();
+    const body = {
+      projectId: project.id,
+      sourceFileIds: [file.id],
+      steps: { pr: { assignment: { mode: "unassigned" as const } } },
+    };
+    const dryRun = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      dryRun: true,
+      body,
+    });
+    expect(isOk(dryRun) && dryRun.value.chains[0].jobs.map((job) => job.status)).toEqual([
+      "planned",
+      "planned",
+    ]);
+    expect(await templateJobs(template.id)).toHaveLength(0);
+
+    const stale = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      body: { ...body, revision: 2 },
+    });
+    expect(isErr(stale) && stale.error.code).toBe("job_template_revision_conflict");
+  });
+});
