@@ -11,14 +11,15 @@ import (
 	"time"
 )
 
-type evaluateRequestBody struct {
-	State           any            `json:"state"`
+type decideRequestBody struct {
+	StateParts      []StatePart    `json:"stateParts"`
 	Questions       map[string]any `json:"questions"`
 	ProviderOptions map[string]any `json:"providerOptions,omitempty"`
 }
 
-type evaluateResponseBody struct {
+type decideResponseBody struct {
 	Answers  map[string]Answer `json:"answers"`
+	Model    string            `json:"model"`
 	Rounding *Rounding         `json:"rounding"`
 	Usage    *struct {
 		InputTokens  *int `json:"inputTokens"`
@@ -28,18 +29,33 @@ type evaluateResponseBody struct {
 	ProviderMetadata map[string]any `json:"providerMetadata"`
 }
 
-// ExperimentalEvaluate calls an evaluation model through AI Gateway.
-// It mirrors AI SDK experimental_evaluate. The default model is Jev.
-func ExperimentalEvaluate(ctx context.Context, req EvaluateRequest) (*EvaluateResult, error) {
+// ExperimentalDecide calls a decision model through AI Gateway with a client
+// built from AI_GATEWAY_API_KEY and AI_GATEWAY_EVALUATE_BASE_URL. It mirrors
+// AI SDK experimental_decide. The default model is Jev.
+func ExperimentalDecide(ctx context.Context, req DecideRequest) (*DecideResult, error) {
 	client, err := NewClient()
 	if err != nil {
 		return nil, err
 	}
-	return client.ExperimentalEvaluate(ctx, req)
+	return client.ExperimentalDecide(ctx, req)
 }
 
-// ExperimentalEvaluate evaluates named questions against one shared state.
+// ExperimentalEvaluate is the former name of ExperimentalDecide.
+//
+// Deprecated: Use ExperimentalDecide.
+func ExperimentalEvaluate(ctx context.Context, req EvaluateRequest) (*EvaluateResult, error) {
+	return ExperimentalDecide(ctx, req)
+}
+
+// ExperimentalEvaluate is the former name of Client.ExperimentalDecide.
+//
+// Deprecated: Use Client.ExperimentalDecide.
 func (c *Client) ExperimentalEvaluate(ctx context.Context, req EvaluateRequest) (*EvaluateResult, error) {
+	return c.ExperimentalDecide(ctx, req)
+}
+
+// ExperimentalDecide answers named questions against one shared state.
+func (c *Client) ExperimentalDecide(ctx context.Context, req DecideRequest) (*DecideResult, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -48,18 +64,22 @@ func (c *Client) ExperimentalEvaluate(ctx context.Context, req EvaluateRequest) 
 	if modelID == "" {
 		modelID = JevModelID
 	}
-	if err := validateEvaluateInput(req.State, req.Questions); err != nil {
+	if err := validateQuestions(req.Questions); err != nil {
+		return nil, err
+	}
+	parts, err := normalizeState(req.State)
+	if err != nil {
 		return nil, err
 	}
 
-	body := evaluateRequestBody{
-		State:           req.State,
+	body := decideRequestBody{
+		StateParts:      parts,
 		Questions:       encodeQuestions(req.Questions),
 		ProviderOptions: req.ProviderOptions,
 	}
 	payload, err := json.Marshal(body)
 	if err != nil {
-		return nil, fmt.Errorf("aisdk: marshal evaluate request: %w", err)
+		return nil, fmt.Errorf("aisdk: marshal decide request: %w", err)
 	}
 
 	maxRetries := c.maxRetries
@@ -74,7 +94,7 @@ func (c *Client) ExperimentalEvaluate(ctx context.Context, req EvaluateRequest) 
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		result, err := c.doEvaluate(ctx, modelID, req.Questions, payload, req.Headers)
+		result, err := c.doDecide(ctx, modelID, req.Questions, payload, req.Headers)
 		if err == nil {
 			return result, nil
 		}
@@ -86,10 +106,10 @@ func (c *Client) ExperimentalEvaluate(ctx context.Context, req EvaluateRequest) 
 	return nil, formatRetryError(lastErr, attempt)
 }
 
-func (c *Client) doEvaluate(ctx context.Context, modelID string, questions map[string]Question, payload []byte, extraHeaders map[string]string) (*EvaluateResult, error) {
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.evaluateURL(), bytes.NewReader(payload))
+func (c *Client) doDecide(ctx context.Context, modelID string, questions map[string]Question, payload []byte, extraHeaders map[string]string) (*DecideResult, error) {
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.decideURL(), bytes.NewReader(payload))
 	if err != nil {
-		return nil, fmt.Errorf("aisdk: build evaluate request: %w", err)
+		return nil, fmt.Errorf("aisdk: build decide request: %w", err)
 	}
 	httpReq.Header = c.requestHeaders(modelID, extraHeaders)
 
@@ -101,17 +121,17 @@ func (c *Client) doEvaluate(ctx context.Context, modelID string, questions map[s
 
 	responseBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("aisdk: read evaluate response: %w", err)
+		return nil, fmt.Errorf("aisdk: read decide response: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, httpError(resp.StatusCode, string(responseBody))
 	}
 
-	var parsed evaluateResponseBody
+	var parsed decideResponseBody
 	if err := json.Unmarshal(responseBody, &parsed); err != nil {
 		return nil, invalidResponse("AI Gateway returned invalid JSON")
 	}
-	if err := validateEvaluateAnswers(questions, parsed.Answers, parsed.Rounding); err != nil {
+	if err := validateAnswers(questions, parsed.Answers, parsed.Rounding); err != nil {
 		return nil, err
 	}
 
@@ -135,7 +155,14 @@ func (c *Client) doEvaluate(ctx context.Context, modelID string, questions map[s
 	var raw any
 	_ = json.Unmarshal(responseBody, &raw)
 
-	return &EvaluateResult{
+	// With a Gateway conditional fallback the response names the model that
+	// produced the answers, which may differ from the requested model.
+	answeredBy := strings.TrimSpace(parsed.Model)
+	if answeredBy == "" {
+		answeredBy = modelID
+	}
+
+	return &DecideResult{
 		Answers:          parsed.Answers,
 		Usage:            usage,
 		Warnings:         parsed.Warnings,
@@ -143,7 +170,7 @@ func (c *Client) doEvaluate(ctx context.Context, modelID string, questions map[s
 		ProviderMetadata: parsed.ProviderMetadata,
 		Response: ResponseMeta{
 			Timestamp: time.Now(),
-			ModelID:   modelID,
+			ModelID:   answeredBy,
 			Headers:   headers,
 			Body:      raw,
 		},

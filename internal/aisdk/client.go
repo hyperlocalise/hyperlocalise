@@ -14,13 +14,13 @@ const (
 	defaultEvaluateBaseEnv = "AI_GATEWAY_EVALUATE_BASE_URL"
 	defaultRequestTimeout  = 30 * time.Second
 	defaultMaxRetries      = 2
-	evaluatePath           = "/evaluation-model"
+	decidePath             = "/decision-model"
 	gatewayProtocolVersion = "0.0.1"
-	evaluationSpecVersion  = "4"
-	userAgent              = "hyperlocalise-aisdk ai/7.0.105 ai-sdk/gateway/4.0.85"
+	decisionSpecVersion    = "4"
+	userAgent              = "hyperlocalise-aisdk ai/7.0.188 ai-sdk/gateway/4.0.163"
 )
 
-// Client calls AI Gateway evaluation models using the AI SDK v4 protocol.
+// Client calls AI Gateway decision models using the AI SDK v4 protocol.
 type Client struct {
 	baseURL    string
 	apiKey     string
@@ -32,7 +32,7 @@ type Client struct {
 // Option configures a Client.
 type Option func(*Client)
 
-// WithBaseURL sets the Gateway evaluation base URL, including the /v4/ai
+// WithBaseURL sets the Gateway decision base URL, including the /v4/ai
 // prefix. Defaults to https://ai-gateway.vercel.sh/v4/ai.
 func WithBaseURL(baseURL string) Option {
 	return func(c *Client) {
@@ -68,7 +68,7 @@ func WithHeaders(headers map[string]string) Option {
 	}
 }
 
-// NewClient constructs an evaluation client. Missing API key and base URL
+// NewClient constructs a decision client. Missing API key and base URL
 // fall back to AI_GATEWAY_API_KEY and AI_GATEWAY_EVALUATE_BASE_URL.
 func NewClient(opts ...Option) (*Client, error) {
 	client := &Client{
@@ -98,8 +98,8 @@ func NewClient(opts ...Option) (*Client, error) {
 	return client, nil
 }
 
-func (c *Client) evaluateURL() string {
-	return c.baseURL + evaluatePath
+func (c *Client) decideURL() string {
+	return c.baseURL + decidePath
 }
 
 func (c *Client) requestHeaders(modelID string, extra map[string]string) http.Header {
@@ -109,7 +109,7 @@ func (c *Client) requestHeaders(modelID string, extra map[string]string) http.He
 	headers.Set("User-Agent", userAgent)
 	headers.Set("ai-gateway-protocol-version", gatewayProtocolVersion)
 	headers.Set("ai-gateway-auth-method", "api-key")
-	headers.Set("ai-evaluation-model-specification-version", evaluationSpecVersion)
+	headers.Set("ai-decision-model-specification-version", decisionSpecVersion)
 	headers.Set("ai-model-id", modelID)
 	for key, value := range c.headers {
 		if strings.TrimSpace(key) == "" {

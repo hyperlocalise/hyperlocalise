@@ -2,10 +2,16 @@ package aisdk
 
 import "time"
 
-// JevModelID is TypeSafe AI's Jev evaluation model on AI Gateway.
-const JevModelID = "typesafe-ai/jev"
+const (
+	// JevModelID is TypeSafe AI's Jev decision model on AI Gateway. Text and
+	// JSON state only.
+	JevModelID = "typesafe-ai/jev"
+	// GeminiDecisionModelID is Google's Gemini Decision 1 model on AI Gateway.
+	// It accepts image state parts in addition to text and JSON.
+	GeminiDecisionModelID = "google/gemini-decision-1"
+)
 
-// QuestionType is a typed evaluation question kind.
+// QuestionType is a typed decision question kind.
 type QuestionType string
 
 const (
@@ -14,7 +20,11 @@ const (
 	QuestionScore   QuestionType = "score"
 )
 
-// Question is one named decision about the shared evaluation state.
+// AnswerRefusal is the answer type a model returns when it declines to
+// answer a question. It is valid for any question type and carries no value.
+const AnswerRefusal QuestionType = "refusal"
+
+// Question is one named decision about the shared state.
 type Question struct {
 	Type         QuestionType `json:"type"`
 	Instructions any          `json:"instructions"`
@@ -58,11 +68,12 @@ func ScoreQuestion(instructions any, levels []any) Question {
 	}
 }
 
-// EvaluateRequest is the experimental evaluate call payload.
-type EvaluateRequest struct {
-	// Model is an AI Gateway evaluation model ID. Defaults to JevModelID.
+// DecideRequest is the experimental decide call payload.
+type DecideRequest struct {
+	// Model is an AI Gateway decision model ID. Defaults to JevModelID.
 	Model string
-	// State is the shared string, object, or array to evaluate.
+	// State is the shared input: a string, a JSON-compatible object or array,
+	// or ordered []StatePart (text, JSON, and inline files).
 	State any
 	// Questions is a nonempty map of named decisions.
 	Questions map[string]Question
@@ -76,9 +87,15 @@ type EvaluateRequest struct {
 	MaxRetries *int
 }
 
-// Answer is one typed evaluation answer. Fields are populated by type:
+// EvaluateRequest is the former name of DecideRequest.
+//
+// Deprecated: Use DecideRequest.
+type EvaluateRequest = DecideRequest
+
+// Answer is one typed decision answer. Fields are populated by type:
 // Choice uses Choice and optional Probabilities, Score uses Score and optional
-// Probabilities, Boolean uses Probability.
+// Probabilities, Boolean uses Probability. A refusal (Type AnswerRefusal)
+// carries no value.
 type Answer struct {
 	Type          QuestionType       `json:"type"`
 	Choice        string             `json:"choice,omitempty"`
@@ -118,8 +135,8 @@ type ResponseMeta struct {
 	Body      any               `json:"body,omitempty"`
 }
 
-// EvaluateResult is the experimental evaluate response.
-type EvaluateResult struct {
+// DecideResult is the experimental decide response.
+type DecideResult struct {
 	Answers          map[string]Answer `json:"answers"`
 	Usage            Usage             `json:"usage"`
 	Warnings         []Warning         `json:"warnings"`
@@ -128,9 +145,65 @@ type EvaluateResult struct {
 	Response         ResponseMeta      `json:"response"`
 }
 
+// EvaluateResult is the former name of DecideResult.
+//
+// Deprecated: Use DecideResult.
+type EvaluateResult = DecideResult
+
+// Refused reports whether the model declined to answer.
+func (a Answer) Refused() bool {
+	return a.Type == AnswerRefusal
+}
+
+// Confidence derives a provider-neutral confidence from the answer itself:
+// the selected option's probability for Choice, the most likely level's
+// probability for Score, and max(P(true), P(false)) for Boolean. It returns
+// false when the answer carries no distribution or is a refusal.
+func (a Answer) Confidence() (float64, bool) {
+	switch a.Type {
+	case QuestionBoolean:
+		if a.Probability == nil || !isProbability(*a.Probability) {
+			return 0, false
+		}
+		return max(*a.Probability, 1-*a.Probability), true
+	case QuestionChoice:
+		probability, ok := a.Probabilities[a.Choice]
+		return probability, ok
+	case QuestionScore:
+		if len(a.Probabilities) == 0 {
+			return 0, false
+		}
+		best := 0.0
+		for _, probability := range a.Probabilities {
+			best = max(best, probability)
+		}
+		return best, true
+	default:
+		return 0, false
+	}
+}
+
+// Confidence returns the confidence for one question. It prefers the
+// answer's own distribution (Answer.Confidence) and falls back to provider
+// metadata, such as Jev's providerMetadata.typesafe.confidence.
+func (r *DecideResult) Confidence(questionID string) (float64, bool) {
+	if r == nil {
+		return 0, false
+	}
+	answer, ok := r.Answers[questionID]
+	if !ok || answer.Refused() {
+		return 0, false
+	}
+	if confidence, ok := answer.Confidence(); ok {
+		return confidence, true
+	}
+	confidence, ok := r.TypeSafeConfidence()[questionID]
+	return confidence, ok
+}
+
 // TypeSafeConfidence returns Jev's Choice/Score confidence map when present
 // at providerMetadata.typesafe.confidence.
-func (r *EvaluateResult) TypeSafeConfidence() map[string]float64 {
+func (r *DecideResult) TypeSafeConfidence() map[string]float64 {
 	if r == nil {
 		return nil
 	}

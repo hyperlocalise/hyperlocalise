@@ -11,18 +11,25 @@ import (
 	"time"
 )
 
-func TestExperimentalEvaluateSendsGatewayProtocolAndParsesJevAnswers(t *testing.T) {
+// capturedBody is the decision request body as the Gateway receives it.
+type capturedBody struct {
+	StateParts      []map[string]any `json:"stateParts"`
+	Questions       map[string]any   `json:"questions"`
+	ProviderOptions map[string]any   `json:"providerOptions"`
+}
+
+func TestExperimentalDecideSendsGatewayProtocolAndParsesJevAnswers(t *testing.T) {
 	var gotPath string
 	var gotAuth string
 	var gotModel string
 	var gotSpec string
-	var gotBody evaluateRequestBody
+	var gotBody capturedBody
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		gotAuth = r.Header.Get("Authorization")
 		gotModel = r.Header.Get("ai-model-id")
-		gotSpec = r.Header.Get("ai-evaluation-model-specification-version")
+		gotSpec = r.Header.Get("ai-decision-model-specification-version")
 
 		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
 			t.Errorf("decode request: %v", err)
@@ -56,7 +63,7 @@ func TestExperimentalEvaluateSendsGatewayProtocolAndParsesJevAnswers(t *testing.
 		t.Fatalf("NewClient: %v", err)
 	}
 
-	result, err := client.ExperimentalEvaluate(context.Background(), EvaluateRequest{
+	result, err := client.ExperimentalDecide(context.Background(), DecideRequest{
 		State: "The support agent issued a full refund to the customer.",
 		Questions: map[string]Question{
 			"refunded": BooleanQuestion("Was a refund issued?", nil),
@@ -71,11 +78,11 @@ func TestExperimentalEvaluateSendsGatewayProtocolAndParsesJevAnswers(t *testing.
 		},
 	})
 	if err != nil {
-		t.Fatalf("ExperimentalEvaluate: %v", err)
+		t.Fatalf("ExperimentalDecide: %v", err)
 	}
 
-	if gotPath != "/evaluation-model" {
-		t.Fatalf("path = %q, want /evaluation-model", gotPath)
+	if gotPath != "/decision-model" {
+		t.Fatalf("path = %q, want /decision-model", gotPath)
 	}
 	if gotAuth != "Bearer vck_test_key" {
 		t.Fatalf("Authorization = %q", gotAuth)
@@ -86,8 +93,10 @@ func TestExperimentalEvaluateSendsGatewayProtocolAndParsesJevAnswers(t *testing.
 	if gotSpec != "4" {
 		t.Fatalf("specification version = %q, want 4", gotSpec)
 	}
-	if gotBody.State != "The support agent issued a full refund to the customer." {
-		t.Fatalf("state = %#v", gotBody.State)
+	if len(gotBody.StateParts) != 1 ||
+		gotBody.StateParts[0]["type"] != "text" ||
+		gotBody.StateParts[0]["text"] != "The support agent issued a full refund to the customer." {
+		t.Fatalf("stateParts = %#v, want one text part", gotBody.StateParts)
 	}
 	if gotBody.ProviderOptions["gateway"] == nil {
 		t.Fatal("expected gateway provider options")
@@ -114,7 +123,7 @@ func TestExperimentalEvaluateSendsGatewayProtocolAndParsesJevAnswers(t *testing.
 	}
 }
 
-func TestExperimentalEvaluateValidatesInput(t *testing.T) {
+func TestExperimentalDecideValidatesInput(t *testing.T) {
 	client, err := NewClient(WithBaseURL("http://unused"), WithAPIKey("vck_test_key"))
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
@@ -122,12 +131,12 @@ func TestExperimentalEvaluateValidatesInput(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		req     EvaluateRequest
+		req     DecideRequest
 		wantErr string
 	}{
 		{
 			name: "empty questions",
-			req: EvaluateRequest{
+			req: DecideRequest{
 				State:     "hello",
 				Questions: map[string]Question{},
 			},
@@ -135,17 +144,17 @@ func TestExperimentalEvaluateValidatesInput(t *testing.T) {
 		},
 		{
 			name: "invalid state",
-			req: EvaluateRequest{
+			req: DecideRequest{
 				State: 123,
 				Questions: map[string]Question{
 					"ok": BooleanQuestion("yes?", nil),
 				},
 			},
-			wantErr: "state must be a JSON-compatible",
+			wantErr: "state must be a string",
 		},
 		{
 			name: "choice without criteria",
-			req: EvaluateRequest{
+			req: DecideRequest{
 				State: "hello",
 				Questions: map[string]Question{
 					"route": {Type: QuestionChoice, Instructions: "pick"},
@@ -155,7 +164,7 @@ func TestExperimentalEvaluateValidatesInput(t *testing.T) {
 		},
 		{
 			name: "score with one level",
-			req: EvaluateRequest{
+			req: DecideRequest{
 				State: "hello",
 				Questions: map[string]Question{
 					"quality": ScoreQuestion("rate", []any{"low"}),
@@ -165,7 +174,7 @@ func TestExperimentalEvaluateValidatesInput(t *testing.T) {
 		},
 		{
 			name: "unknown question type",
-			req: EvaluateRequest{
+			req: DecideRequest{
 				State: "hello",
 				Questions: map[string]Question{
 					"weird": {Type: "multilabel", Instructions: "nope"},
@@ -177,7 +186,7 @@ func TestExperimentalEvaluateValidatesInput(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.ExperimentalEvaluate(context.Background(), tt.req)
+			_, err := client.ExperimentalDecide(context.Background(), tt.req)
 			if err == nil {
 				t.Fatal("expected error")
 			}
@@ -188,7 +197,7 @@ func TestExperimentalEvaluateValidatesInput(t *testing.T) {
 	}
 }
 
-func TestExperimentalEvaluateRejectsInvalidAnswers(t *testing.T) {
+func TestExperimentalDecideRejectsInvalidAnswers(t *testing.T) {
 	tests := []struct {
 		name    string
 		body    string
@@ -223,7 +232,7 @@ func TestExperimentalEvaluateRejectsInvalidAnswers(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewClient: %v", err)
 			}
-			_, err = client.ExperimentalEvaluate(context.Background(), EvaluateRequest{
+			_, err = client.ExperimentalDecide(context.Background(), DecideRequest{
 				State: "The support agent issued a full refund.",
 				Questions: map[string]Question{
 					"refunded": BooleanQuestion("Was a refund issued?", nil),
@@ -239,7 +248,7 @@ func TestExperimentalEvaluateRejectsInvalidAnswers(t *testing.T) {
 	}
 }
 
-func TestExperimentalEvaluateRetriesTransientUpstreamErrors(t *testing.T) {
+func TestExperimentalDecideRetriesTransientUpstreamErrors(t *testing.T) {
 	attempts := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		attempts++
@@ -258,7 +267,7 @@ func TestExperimentalEvaluateRetriesTransientUpstreamErrors(t *testing.T) {
 		t.Fatalf("NewClient: %v", err)
 	}
 
-	result, err := client.ExperimentalEvaluate(context.Background(), EvaluateRequest{
+	result, err := client.ExperimentalDecide(context.Background(), DecideRequest{
 		State: "The build failed with exit code 1.",
 		Questions: map[string]Question{
 			"refunded": BooleanQuestion("Did the build succeed?", &BooleanCriteria{
@@ -268,7 +277,7 @@ func TestExperimentalEvaluateRetriesTransientUpstreamErrors(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("ExperimentalEvaluate: %v", err)
+		t.Fatalf("ExperimentalDecide: %v", err)
 	}
 	if attempts != 3 {
 		t.Fatalf("attempts = %d, want 3", attempts)
@@ -278,7 +287,7 @@ func TestExperimentalEvaluateRetriesTransientUpstreamErrors(t *testing.T) {
 	}
 }
 
-func TestExperimentalEvaluateDoesNotRetryClientErrors(t *testing.T) {
+func TestExperimentalDecideDoesNotRetryClientErrors(t *testing.T) {
 	attempts := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		attempts++
@@ -292,7 +301,7 @@ func TestExperimentalEvaluateDoesNotRetryClientErrors(t *testing.T) {
 		t.Fatalf("NewClient: %v", err)
 	}
 
-	_, err = client.ExperimentalEvaluate(context.Background(), EvaluateRequest{
+	_, err = client.ExperimentalDecide(context.Background(), DecideRequest{
 		Model: "not-a-real-model",
 		State: "hello",
 		Questions: map[string]Question{
@@ -313,7 +322,7 @@ func TestExperimentalEvaluateDoesNotRetryClientErrors(t *testing.T) {
 	}
 }
 
-func TestExperimentalEvaluateAcceptsStructStateAndInstructions(t *testing.T) {
+func TestExperimentalDecideAcceptsStructStateAndInstructions(t *testing.T) {
 	type ticket struct {
 		Order  string `json:"order"`
 		Status string `json:"status"`
@@ -322,7 +331,7 @@ func TestExperimentalEvaluateAcceptsStructStateAndInstructions(t *testing.T) {
 		Question string `json:"question"`
 	}
 
-	var gotBody evaluateRequestBody
+	var gotBody capturedBody
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
 			t.Errorf("decode request: %v", err)
@@ -338,19 +347,22 @@ func TestExperimentalEvaluateAcceptsStructStateAndInstructions(t *testing.T) {
 	}
 
 	state := ticket{Order: "A-1", Status: "refunded"}
-	_, err = client.ExperimentalEvaluate(context.Background(), EvaluateRequest{
+	_, err = client.ExperimentalDecide(context.Background(), DecideRequest{
 		State: &state,
 		Questions: map[string]Question{
 			"refunded": BooleanQuestion(prompt{Question: "Was a refund issued?"}, nil),
 		},
 	})
 	if err != nil {
-		t.Fatalf("ExperimentalEvaluate: %v", err)
+		t.Fatalf("ExperimentalDecide: %v", err)
 	}
 
-	stateObject, ok := gotBody.State.(map[string]any)
+	if len(gotBody.StateParts) != 1 || gotBody.StateParts[0]["type"] != "json" {
+		t.Fatalf("stateParts = %#v, want one json part", gotBody.StateParts)
+	}
+	stateObject, ok := gotBody.StateParts[0]["value"].(map[string]any)
 	if !ok {
-		t.Fatalf("state = %#v, want JSON object", gotBody.State)
+		t.Fatalf("state value = %#v, want JSON object", gotBody.StateParts[0]["value"])
 	}
 	if stateObject["order"] != "A-1" || stateObject["status"] != "refunded" {
 		t.Fatalf("state = %#v", stateObject)
@@ -380,9 +392,9 @@ func TestClientOptionsApplyHTTPClientAndHeaders(t *testing.T) {
 	}
 }
 
-func TestExperimentalEvaluateRequiresAPIKey(t *testing.T) {
+func TestExperimentalDecideRequiresAPIKey(t *testing.T) {
 	t.Setenv(defaultAPIKeyEnv, "")
-	_, err := ExperimentalEvaluate(context.Background(), EvaluateRequest{})
+	_, err := ExperimentalDecide(context.Background(), DecideRequest{})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -424,7 +436,7 @@ func TestScoreWeightedMeanValidation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	_, err = client.ExperimentalEvaluate(context.Background(), EvaluateRequest{
+	_, err = client.ExperimentalDecide(context.Background(), DecideRequest{
 		State: "The PR adds tests.",
 		Questions: map[string]Question{
 			"quality": ScoreQuestion("Rate the PR.", []any{"poor", "good"}),
