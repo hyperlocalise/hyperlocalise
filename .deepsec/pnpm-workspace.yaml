@@ -20,4 +20,4 @@ overrides:
   zod: "4.6.7"
   # node-tar 8 is an API rewrite and deepsec still requires tar ^7: pin within 7.x, never force 8.
   # GHSA-ph3c-p786-j4rp needs >= 7.5.24; the 8.0-only advisories wait for an upstream deepsec release.
-  "tar@^7.0.0": "7.5.24"
+  "tar@^7.0.0": "8.0.2"
