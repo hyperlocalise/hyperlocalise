@@ -80,7 +80,14 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
     ],
     mock: {
       projectId: "proj_mock",
-      batch: { id: "batch_mock", source: "content_sync", commit: "4f2a9c1", branch: "main" },
+      batch: {
+        id: "batch_mock",
+        source: "content_sync",
+        commit: "4f2a9c1",
+        branch: "main",
+        startRun: "batch",
+        claimId: null,
+      },
       files: [
         {
           sourceFileId: "file_mock",

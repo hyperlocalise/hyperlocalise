@@ -35,6 +35,13 @@ export type SourceUploadTriggerBatch = {
   source: string | null;
   commit: string | null;
   branch: string;
+  /** Whether the run is for one file or for a whole batch (`file` when the payload is older). */
+  startRun: "file" | "batch";
+  /**
+   * The claim whose files a per-batch run is for. Files of the batch that arrived later get
+   * their own claim and run. Null for a per-file run and for a try against a past batch.
+   */
+  claimId: string | null;
 };
 
 /** What a Source upload run is started with, whether it is for one file or for a batch. */
@@ -220,6 +227,8 @@ export function sourceUploadTriggerStartsPerBatch(
 export function buildSourceBatchTriggerPayload(input: {
   projectId: string;
   batchId: string;
+  /** The claim the run is started for; null when trying a workflow against a past batch. */
+  claimId: string | null;
   /** Every version to describe: read ones become files, failed ones are named. */
   versions: SourceBatchVersion[];
   project: SourceUploadProjectFields;
@@ -266,6 +275,8 @@ export function buildSourceBatchTriggerPayload(input: {
       source: head?.uploadSurface ?? null,
       commit: newestFirst.find((version) => version.commitSha)?.commitSha ?? null,
       branch: head?.branchName ?? "main",
+      startRun: "batch",
+      claimId: input.claimId,
     },
     files: kept.map((version) =>
       sourceUploadTriggerFile({

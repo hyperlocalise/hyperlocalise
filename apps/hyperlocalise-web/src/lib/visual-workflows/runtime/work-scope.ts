@@ -345,7 +345,10 @@ async function resolveLanguages(
 /**
  * The file versions of the trigger's sync or upload, which `changedInBatch` compares with. The
  * payload names only the newest version of each file, but a file stored twice in one batch has
- * strings changed only by its earlier version, so every version of the batch's listed files counts.
+ * strings changed only by its earlier version. So a per-batch run also counts the other versions
+ * of its listed files in the same claim; versions an earlier claim held had a run of their own.
+ * A try against a past batch has no claim and counts every version of the batch. A per-file run
+ * counts only its listed version: the file's earlier versions had runs of their own.
  */
 async function triggerVersionIds(input: ResolveWorkScopeInput): Promise<string[]> {
   const trigger = input.trigger ?? {};
@@ -353,11 +356,15 @@ async function triggerVersionIds(input: ResolveWorkScopeInput): Promise<string[]
   const listed = files.map((file) => readString(file.sourceFileVersionId));
   const versionIds = [...new Set(listed)].filter((id) => UUID_PATTERN.test(id));
   if (versionIds.length > 0) {
-    const batchId = isRecord(trigger.batch) ? readString(trigger.batch.id) : "";
+    const batch = isRecord(trigger.batch) ? trigger.batch : {};
+    if (readString(batch.startRun) !== "batch") return versionIds;
+    const batchId = readString(batch.id);
+    const claimId = readString(batch.claimId);
     const fileIds = [
       ...new Set(files.map((file) => readString(file.repositorySourceFileId))),
     ].filter((id) => UUID_PATTERN.test(id));
     if (!batchId || fileIds.length === 0) return versionIds;
+    if (claimId && !UUID_PATTERN.test(claimId)) return versionIds;
     const versions = schema.repositorySourceFileVersions;
     const rows = await db
       .select({ id: versions.id })
@@ -368,6 +375,7 @@ async function triggerVersionIds(input: ResolveWorkScopeInput): Promise<string[]
           eq(versions.projectId, input.projectId),
           eq(versions.workflowRunId, batchId),
           inUuidArray(versions.repositorySourceFileId, fileIds),
+          claimId ? eq(versions.automationBatchClaimId, claimId) : undefined,
         ),
       );
     return [...new Set([...versionIds, ...rows.map((row) => row.id)])];

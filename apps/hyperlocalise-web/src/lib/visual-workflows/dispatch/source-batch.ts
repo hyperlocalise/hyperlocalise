@@ -280,6 +280,7 @@ export async function dispatchVisualWorkflowsForSourceBatch(input: {
     const payload = buildSourceBatchTriggerPayload({
       projectId: input.projectId,
       batchId: input.batchId,
+      claimId,
       versions: batchVersions,
       project,
       trigger,
@@ -658,6 +659,7 @@ export async function readSourceBatchTriggerData(input: {
   return buildSourceBatchTriggerPayload({
     projectId: input.projectId,
     batchId: input.batchId,
+    claimId: null,
     versions: await loadSourceBatchVersions({
       organizationId: input.organizationId,
       versionIds: rows.map((row) => row.id),

@@ -233,7 +233,14 @@ describe("source batch dispatch", () => {
     );
     expect(runs[0]?.payload).toEqual({
       projectId: scope.projectId,
-      batch: { id: runId, source: "content_sync", commit: "abc123", branch: "main" },
+      batch: {
+        id: runId,
+        source: "content_sync",
+        commit: "abc123",
+        branch: "main",
+        startRun: "batch",
+        claimId: claims[0]!.claimId,
+      },
       files: [
         {
           sourceFileId: app.storedFileId,
@@ -600,7 +607,14 @@ describe("source batch dispatch", () => {
       expect(runs).toHaveLength(1);
       expect(runs[0]?.payload).toEqual({
         projectId: scope.projectId,
-        batch: { id: runId, source: "files_page", commit: null, branch: "main" },
+        batch: {
+          id: runId,
+          source: "files_page",
+          commit: null,
+          branch: "main",
+          startRun: "file",
+          claimId: null,
+        },
         files: [
           {
             sourceFileId: version.storedFileId,
@@ -941,7 +955,14 @@ describe("source batches for trying a workflow", () => {
 
     const everything = await readSourceBatchTriggerData({ ...scope, batchId: syncId });
     expect(everything).toMatchObject({
-      batch: { id: syncId, source: "content_sync", commit: "abc123", branch: "main" },
+      batch: {
+        id: syncId,
+        source: "content_sync",
+        commit: "abc123",
+        branch: "main",
+        startRun: "batch",
+        claimId: null,
+      },
       count: 2,
       failedFiles: [{ path: "docs/guide.md", reason: "could not parse" }],
     });
