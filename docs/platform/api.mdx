@@ -555,6 +555,98 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/jobs/$JOB_ID/anal
   -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
+## Job templates
+
+A [job template](/platform/translation/job-templates) is a saved chain of post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
+
+### List and read templates
+
+`GET /v1/job-templates` and `GET /v1/job-templates/{templateId}`
+
+Permission: `jobs:read`
+
+```json
+{
+  "jobTemplate": {
+    "id": "6f1c…",
+    "name": "TEP",
+    "revision": 3,
+    "head": "none",
+    "steps": [
+      { "id": "pe", "step": "post_edit", "assignment": { "mode": "at_apply" }, "dueInHours": 48 },
+      { "id": "pr", "step": "proofread", "assignment": { "mode": "claim", "audience": [{ "kind": "team", "teamId": "…" }] }, "differentReviewer": "all_earlier" }
+    ],
+    "archivedAt": null
+  }
+}
+```
+
+The list leaves out archived templates.
+
+### Apply a template
+
+`POST /v1/job-templates/{templateId}/apply`
+
+Permission: `jobs:write`
+
+```json
+{
+  "projectId": "project_...",
+  "sourceFileIds": ["file_..."],
+  "targetLocales": ["fr-FR", "de-DE"],
+  "dueAt": "2026-12-20T17:00:00Z",
+  "steps": {
+    "pe": { "assignment": { "mode": "direct", "workosUserId": "user_..." } }
+  }
+}
+```
+
+| Field | Notes |
+|---|---|
+| `sourceLocale` | Defaults to the project's source language |
+| `targetLocales` | Defaults to every target language of the project |
+| `after` | A job every chain's first task comes after. Not with a template that starts with AI translation. |
+| `dueAt` | Due date of each chain's last step. Earlier steps use their `dueInHours`. |
+| `branch` | The branch the tasks work on |
+| `steps` | Who does a step this time, by step id. Required for a step whose assignment is `at_apply`. |
+| `revision` | Apply only if the template is still at this revision |
+
+Assignments are `{ "mode": "direct", "workosUserId" }`, `{ "mode": "claim", "audience" }`, `{ "mode": "auto", "audience", "strategy" }` or `{ "mode": "unassigned" }`. An audience row is `{ "kind": "user", "workosUserId" }` or `{ "kind": "team", "teamId" }`, with optional `roles`.
+
+```json
+{
+  "application": {
+    "template": { "id": "6f1c…", "revision": 3 },
+    "jobCount": 4,
+    "chains": [
+      {
+        "chainId": "chain_…",
+        "sourceFileId": "file_...",
+        "targetLocale": "fr-FR",
+        "jobs": [
+          { "id": "job_pe", "stepId": "pe", "kind": "proofread", "status": "waiting_for_review", "after": null },
+          { "id": "job_pr", "stepId": "pr", "kind": "proofread", "status": "queued", "after": "job_pe" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The call makes every job or none. Add `?dryRun=true` to check the request and see the chains without making them. Send an `Idempotency-Key` header to retry safely: the same key and body return the first apply's chains with `Idempotent-Replayed: true`.
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `job_template_assignment_required` | A step marked `at_apply` has no assignment in `steps` |
+| 400 | `job_template_same_assignee` | The same person is named for a step that rules them out |
+| 400 | `job_template_too_many_jobs` | The apply would make more than 500 jobs |
+| 400 | `assignee_not_found`, `invalid_task_audience` | Someone named is not a member, or a team is not the workspace's |
+| 404 | `job_template_not_found`, `project_not_found`, `source_file_not_found`, `after_job_not_found` | |
+| 409 | `job_template_revision_conflict` | The template is not at `revision`; `details.revision` is the current one |
+| 409 | `job_template_archived` | The template is archived |
+| 409 | `idempotency_key_conflict` | The key was used for a different request |
+| 429 | `organization_job_budget_exceeded` | The workspace made too many jobs this hour |
+
 ## Translation memories
 
 TMX import and export use the same host as job reads:

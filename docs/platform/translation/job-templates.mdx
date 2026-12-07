@@ -1,0 +1,74 @@
+---
+title: "Job templates"
+sidebarTitle: "Job templates"
+description: "Save a chain of post-edit and proofread steps once, then apply it to files and languages in one go."
+---
+
+A job template is a saved chain of human steps, such as post-edit and then proofread. Each step says who does it, when it is due, and who may not do it. Applying a template makes ordinary jobs, one per step for each file and language. Each job comes after the one before it in its chain.
+
+A template is a recipe. Nothing reads it once the jobs are made: editing a template never changes jobs already made, and you work on those jobs the same way as any other task.
+
+## Make a template
+
+Open **Settings → Job templates** and choose **New template**. Start from scratch or from one of these:
+
+- **MTPE**: AI translation, then a post-edit step, then a proofread step.
+- **TEP**: a post-edit step and then a proofread step on a translation you already have.
+
+For each template, set:
+
+- **Name** and **Description**.
+- **Start with AI translation**: applying the template also makes one AI translation job per file, and the first step comes after it.
+- **Steps**: 1 to 10, in order. Each step is **Post-edit** or **Proofread**.
+
+For each step, set:
+
+- **Title**: what goes before the file name in the task's title. Leave it empty to use "Post-edit" or "Proofread".
+- **Assign to**:
+  - **A person**: one workspace member.
+  - **First to claim**: people and teams, including vendor teams. The first of them to claim the task owns it.
+  - **Assign automatically**: one of the people and teams, picked when the task opens. The pick goes to whoever is least busy, takes turns, or goes to the first in the list.
+  - **Nobody yet**: a manager gives the task out later.
+  - **Ask when applied**: whoever applies the template must say who does the step. Use this when the people change on every order.
+- **Due in (hours)**: counted from when the template is applied.
+- **Different reviewer**:
+  - **Off**.
+  - **Not whoever has the task before**.
+  - **Nobody who worked on an earlier step**.
+
+  This is checked whenever someone could become the task's owner: when it is claimed, given out automatically, handed out by a vendor manager or reassigned.
+- **Claim within (hours)**: with **First to claim**, tells the managers if nobody claimed the task this long after it opened.
+
+Only members who can manage the workspace can change templates. Everyone can read them, and anyone who can create jobs can apply them.
+
+Each save makes a new revision. If someone else saved the template since you opened it, your save is refused: reload the template and make your change again. Archive a template you no longer use. It can't be applied any more, but stays readable for the jobs it made.
+
+## Apply a template
+
+- **Create job dialog**: under **Human steps**, choose a template. If it has steps marked **Ask when applied**, say who does them. The preview shows how many chains and jobs it will make. A project's default job template is chosen for you; set it in the project template the project was made from.
+- **Visual workflows**: the **Apply job template** step. See [Visual workflows](/platform/visual-workflows).
+- **API**: `POST /v1/job-templates/{templateId}/apply`. See the [API reference](/platform/api#job-templates).
+
+An apply makes one chain per file and language. Each chain is:
+
+1. The file's AI translation job, if the template starts with AI translation. One AI job covers every language of a file.
+2. One task per step, each after the one before.
+
+An apply makes all of its jobs or none of them. If a check fails, nothing is made. For example, a language isn't in the project, someone is no longer a member, or the workspace has made too many jobs this hour. One apply makes at most 500 jobs.
+
+A later task waits until the task before it is marked done or cancelled. Cancelling a task in a chain asks whether to **Skip this step**, which opens the next task, or to **Cancel this and later steps**.
+
+Each job records its template, the template's revision, its step and its chain (`jobTemplateId`, `jobTemplateRevision`, `jobTemplateStepId`, `jobChainId` in its metadata). Use these to find a chain's jobs, or to start a workflow from **Job changed** for one step.
+
+## Coming from Phrase TMS
+
+Hyperlocalise has no workflow steps inside a job. Each step is its own job, and a template makes the chain for you.
+
+| You did in Phrase | Do in Hyperlocalise |
+| --- | --- |
+| `GET /workflowSteps` to learn the steps | Steps are part of your job template: `GET /v1/job-templates/{id}` returns `steps[]`. There is no global list of steps. |
+| Create a job, then `applyTemplate/{id}/assignProviders` | `POST /v1/job-templates/{id}/apply` makes the jobs and assigns them in one call. |
+| `assignProviders/forJobParts` with different providers per language | Apply once per language with `targetLocales` and `steps.<id>.assignment`, or use a **Pick assignee** step in a visual workflow. |
+| A vendor as a provider | A vendor team in the step's assignees, with **First to claim** or **Assign automatically**. |
+| Workflow step status | Each step is a job with its own status. Find a chain's jobs by `jobChainId`. |
+| Automation when a step completes | A visual workflow started by **Job changed**, filtered on the step. |

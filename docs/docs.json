@@ -176,6 +176,7 @@
                       "platform/cat",
                       "platform/translation/merge-strings",
                       "platform/translation/jobs",
+                      "platform/translation/job-templates",
                       "platform/translation/issues"
                     ],
                     "expanded": false

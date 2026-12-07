@@ -34,7 +34,7 @@ What's missing is a way to **save the chain once and reuse it**. Today each API 
 |---|---|
 | Workflow steps (Translation, Revision, …) | The template's ordered `steps`, each `post_edit` or `proofread`. They live in the template, not as a separate API resource. |
 | Provider template (`applyTemplate/assignProviders`) | Each step's `assignment`: people, teams or vendor teams, and how one of them gets the task. |
-| Assign providers to job parts | Applying the template to a scope (files × languages). Each file and language gets its own chain, and the step's assignment rules can pick people by language. |
+| Assign providers to job parts | Applying the template to a scope (files × languages). Each file and language gets its own chain, and an apply can name different people per language. |
 
 ## Principles
 
@@ -80,24 +80,20 @@ type JobTemplateStep = {
 
 /** Pulled out of action.create_task's config so the template and the node share one type. */
 type TaskAssignmentPolicy =
-    | { mode: "direct"; userId: string }
+    | { mode: "direct"; workosUserId: string }
     | { mode: "claim"; audience: TaskAudienceRow[] }
     | { mode: "auto"; audience: TaskAudienceRow[]; strategy: "least_busy" | "round_robin" | "first" }
-    | {
-          mode: "rules";
-          rules: AssignmentRule[]; // matched per task on locale and step, as in Pick assignee
-          fallback: TaskAudienceRow[];
-          strategy: "least_busy" | "round_robin" | "first";
-      }
+    /** Nobody yet: a manager gives the task out later. */
+    | { mode: "unassigned" }
     /** Filled in when the template is applied, from the request or the workflow. */
     | { mode: "at_apply" };
 ```
 
-`steps` is jsonb rather than a child table because a template is always read, saved and versioned as a whole. Because jsonb can't hold foreign keys, people and teams are checked **when a template is saved and again when it is applied**. A deleted team or departed member makes apply fail with `assignee_unavailable`, naming the step. The settings list flags templates with that problem.
+`steps` is jsonb rather than a child table because a template is always read, saved and versioned as a whole. Because jsonb can't hold foreign keys, people and teams are checked **when a template is saved and again when it is applied**. A deleted team or departed member makes apply fail with `assignee_not_found` or `invalid_task_audience`, with `details.stepId` naming the step. The settings list flags templates with that problem.
 
 **Vendors.** A vendor team is a `team` row in an audience, as it is today. Every step is a post-edit or proofread task on one file, which is exactly what vendor access allows (`fileTaskSQL` in `apps/go-svc/vendor-access.go`). No new access rule is needed. Translate steps are left out on purpose: a translate task can't wait and can't go to a vendor.
 
-**`at_apply`** keeps a template reusable when the people change every time. For example, an agency template where the account manager picks the vendor per order. Applying such a template must supply that step's assignment, or apply fails with `assignment_required`.
+**`at_apply`** keeps a template reusable when the people change every time. For example, an agency template where the account manager picks the vendor per order. Applying such a template must supply that step's assignment, or apply fails with `job_template_assignment_required`.
 
 ### Applying a template
 
@@ -134,10 +130,10 @@ Idempotency-Key: …
 
 Rules:
 
-- **One chain per file and language.** That matches how tasks are split today, and lets a `rules` assignment pick a French reviewer for the French chain. A chain for several languages at once can come later as `split: "file"`. It needs a task on one file and many languages, which vendor access allows but rules matching does not.
+- **One chain per file and language.** That matches how tasks are split today, and lets a per-language override pick a French reviewer for the French chain. A chain for several languages at once can come later as `split: "file"`. It needs a task on one file and many languages, which vendor access allows.
 - **All or nothing.** Every job in every chain is created in **one transaction**. If a check fails (locale, budget, assignee, `after` not found), nothing is created. This is the main thing apply adds over N calls to `POST /v1/jobs`, which can leave half a chain behind.
 - **Idempotency** works like `POST /v1/jobs`: same key and same body returns the same chains, and the same key with a different body gets 409.
-- **Limits:** at most 10 steps, and files × languages × (steps + head) ≤ 500 jobs per apply. Larger requests get `apply_too_large`.
+- **Limits:** at most 10 steps, and files × languages × (steps + head) ≤ 500 jobs per apply. Larger requests get `job_template_too_many_jobs`.
 - **Recorded on each job** in `input_payload.metadata`: `jobTemplateId`, `jobTemplateRevision`, `jobTemplateStepId` and `jobChainId` (one uuid per chain). Reports and the job list can group by these. No new columns on `jobs`.
 - **Cancelling.** See [Skipping a step or cancelling the rest](#skipping-a-step-or-cancelling-the-rest). `after` keeps one meaning: the next task opens when the job before it is done or cancelled.
 
@@ -147,8 +143,7 @@ The plain `POST /api/v1/jobs` with `step` and `after` stays as it is. It is the 
 
 - **Expansion** (template + scope + overrides → ordered list of task-create inputs) is a pure function in `apps/hyperlocalise-web/src/lib/projects/job-templates/expand-job-template.ts`. It has no I/O, so it's easy to test with table-driven tests.
 - **Creation** reuses the transaction that Hono `POST /api/v1/jobs` already uses for file tasks: locale checks, budget, audience entries and `after` status. It is extended to take a list of inputs in one transaction. Once `after` points at a job created earlier in the same transaction, it is checked against that list instead of the database.
-- `apps/public-api/jobs-create.go` mirrors job creation, so the Go apply handler mirrors expansion too. Shared golden fixtures under `testdata/job-templates/` (template + request → expected jobs) are run by both the Vitest and the Go tests to keep the two in step, following the repo's "keep in step" pattern.
-- Template CRUD for the settings page goes on go-svc `/v1/orgs/{slug}/job-templates`, used from the browser through `GoSvcClient` like project templates (`go-svc-project-template-api.ts`). Apply over the public API goes in the same place `POST /v1/jobs` is served.
+- Template CRUD and apply are Hono routes in the web app (see [As built](#as-built)). Apply makes jobs, which needs the web app's queues, so it lives where `POST /api/v1/jobs` does.
 
 ### Visual workflows
 
@@ -184,7 +179,7 @@ The shipped workflow templates **MTPE** and **TEP** change to use **Apply job te
 
 ### Create-job dialog
 
-The dialog gets **Human steps**: *None* (AI only, as today), a job template, or *Custom*, which edits the steps inline and offers **Save as template**. Below that is a preview of the chains ("2 files × 3 languages → 6 chains, 18 jobs"), with each step's assignees resolved per language when `rules` are used. Submitting calls apply.
+The dialog gets **Human steps**: *None* (AI only, as today), a job template, or *Custom*, which edits the steps inline and offers **Save as template**. Below that is a preview of the chains ("2 files × 3 languages → 6 chains, 18 jobs"), from a dry run of apply. Submitting calls apply.
 
 ### Different reviewer: every earlier step
 
@@ -220,10 +215,21 @@ Goes in `docs/platform/translation/job-templates.mdx`, with a table:
 |---|---|
 | `GET /workflowSteps` to learn the steps | Steps are part of your job template (`GET /v1/job-templates/{id}` → `steps[]`). There's no global step list. |
 | Create a job, then `applyTemplate/{id}/assignProviders` | `POST /v1/job-templates/{id}/apply`: creates the jobs and assigns them in one call |
-| `assignProviders/forJobParts` with different providers per language | A `rules` assignment on the step (locale → people or team), or `steps.<id>.assignment` overrides per apply call |
+| `assignProviders/forJobParts` with different providers per language | One apply call per language with `targetLocales` and `steps.<id>.assignment` overrides, or a **Pick assignee** step wired into the workflow node |
 | Vendor as a provider | A vendor team in the step's audience, with claim or auto |
 | Workflow step status | Each step is its own job. Read the chain's jobs by `jobChainId`. |
 | Automation on step completion | Visual workflow from **Job changed**, filtered on `jobTemplateStepId` |
+
+## As built
+
+The first implementation differs from the design above in these ways:
+
+- **No `rules` assignment mode.** Choosing people per language stays in visual workflows (**Pick assignee**) or in per-apply overrides. A template step can be `unassigned` instead, for a manager to give out later.
+- **CRUD and apply are on Hono, not go-svc and public-api Go.** Routes: `/api/orgs/{slug}/job-templates` (list, create, read, edit with `expectedRevision`, archive, restore, apply) and `/api/v1/job-templates` (list, read, apply; scopes `jobs:read` and `jobs:write`). Apply makes jobs, which needs the web app's queues, like `POST /api/v1/jobs`. There is one expansion, so no Go copy and no golden fixtures.
+- **Apply** takes `?dryRun=true` for previews, and `revision` to refuse a template that changed (`job_template_revision_conflict`). The response is `{ application: { template, chains, jobCount } }`. Each chain carries `chainId`. `Idempotent-Replayed: true` marks a replay.
+- **The creation transaction** is split into `prepareWorkflowTaskJob` (checks, no writes), `insertPreparedWorkflowTask` (in a caller's transaction) and `finishWorkflowTaskJob` (activity, auto-assign, Reports) in `create-workflow-task-job.ts`. Apply prepares every task, inserts all of them in one transaction, then finishes each one. An AI head job is made per file before the transaction, enqueued after commit, and cancelled if the transaction fails.
+- **No seeded templates.** **Settings → Job templates** offers MTPE and TEP as starting points when you create a template. This keeps per-workspace rows out of signup.
+- **`POST /v1/job-templates/default/apply` is not built.** The project's default is preselected in the create-job dialog only.
 
 ## Alternatives considered
 
