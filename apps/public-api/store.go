@@ -138,6 +138,7 @@ type resourceStore interface {
 	missingStringKeys(context.Context, principal, string, []string) ([]string, error)
 	bulkUpdateJobs(context.Context, principal, []string, jobPatch) ([]job, error)
 	createJob(context.Context, principal, jobCreate, *jobIdempotency) (createdJobResult, bool, error)
+	uploadSourceFile(context.Context, principal, sourceUpload) (uploadedSourceFile, error)
 	openStoredFile(context.Context, principal, string) (storedFileDownload, error)
 	completeJob(context.Context, principal, string) (job, error)
 	cancelJob(context.Context, principal, string) (job, error)
@@ -185,6 +186,8 @@ type postgresStore struct {
 	// fileStores reads stored files by stored_files.storage_provider; downloads of a provider
 	// with no store return file_storage_unavailable.
 	fileStores map[string]objectstore.Store
+	// sourceBlobs stores uploaded source files where the web app reads them; nil refuses uploads.
+	sourceBlobs sourceFileBlobs
 	// webhookSecrets mints encrypted signing secrets from the web app. Create and rotate
 	// return webhook_secret_encryption_failed when it is nil.
 	webhookSecrets webhookSecretMinter

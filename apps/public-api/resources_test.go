@@ -140,7 +140,8 @@ func TestOpenAPIDocumentCoversImplementedResources(t *testing.T) {
 		require.Contains(t, document.Paths[path], "get")
 	}
 	for path, method := range map[string]string{
-		"/v1/projects/{projectId}/strings":                                  "post",
+		"/v1/projects/{projectId}/strings": "post",
+		"/v1/files":                        "post",
 		"/v1/projects/{projectId}/branches/{branchName}/merge":              "post",
 		"/v1/projects/{projectId}/strings/{stringId}":                       "patch",
 		"/v1/projects/{projectId}/strings/{stringId}/translations/{locale}": "put",

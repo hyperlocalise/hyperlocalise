@@ -1670,6 +1670,74 @@ paths:
         "422": { $ref: "#/components/responses/BadRequest" }
         "500": { $ref: "#/components/responses/Unavailable" }
         "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/files:
+    post:
+      operationId: uploadFile
+      tags: [Jobs]
+      summary: Upload a source file
+      description: >-
+        Requires `files:write`. Uploads a source file to a native project: it is stored, recorded as
+        a new version of `sourcePath` on the branch, and its strings are imported in the background
+        (watch the file's import with `GET /v1/projects/{projectId}/source-files`). Use the returned
+        `file.id` as a file job's `fileInput.sourceFileId`. The file must be 25 MiB or smaller
+        (`413 file_upload_too_large`) and its `sourcePath` must end in a supported extension
+        (`400 unsupported_file`). A project linked to another TMS returns `409 project_not_native`;
+        a protected branch `409 protected_branch`, and a branch the project does not have
+        `404 branch_not_found`. `sourceLocale` and `format` are accepted and ignored. Returns
+        `503 file_upload_unavailable` when file storage is not configured.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [projectId, sourcePath, file]
+              properties:
+                projectId: { type: string, minLength: 1, maxLength: 128 }
+                sourcePath:
+                  type: string
+                  minLength: 1
+                  maxLength: 2048
+                  description: The file's path in the project, such as `locales/en.json`. Its extension picks the format.
+                file: { type: string, format: binary }
+                sourceLocale: { type: string, maxLength: 32, description: Accepted and ignored. }
+                format: { type: string, maxLength: 64, description: Accepted and ignored. }
+                branch: { type: string, minLength: 1, maxLength: 256, description: Native version branch. Omitted uses `main`. }
+                keepApproved:
+                  type: string
+                  enum: ["true", "false"]
+                  description: Keep approved translations of strings whose source text changed.
+                sourceHash: { type: string, minLength: 1, maxLength: 256 }
+                commitSha: { type: string, minLength: 1, maxLength: 256 }
+                workflowRunId: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        "201":
+          description: The uploaded file.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [file]
+                properties:
+                  file:
+                    type: object
+                    required: [id, sourceFileVersionId, filename, contentType, byteSize, sha256, destination]
+                    properties:
+                      id: { type: string }
+                      sourceFileVersionId: { type: string }
+                      filename: { type: string }
+                      contentType: { type: string }
+                      byteSize: { type: integer }
+                      sha256: { type: string }
+                      destination: { type: string, enum: [native] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/files/{fileId}/download:
     parameters:
       - name: fileId
@@ -2351,13 +2419,18 @@ paths:
       description: >-
         Requires `jobs:write`. Takes the same body and checks as `POST /api/v1/jobs` on the files and
         jobs host. A `keys` job is a task for people on a native project's strings. It starts as
-        `waiting_for_review` and is ready to work in the editor. A `string` or `file` job is recorded
-        as `queued`. This API does not start AI translation for it. A `file` job with
+        `waiting_for_review` and is ready to work in the editor. A `string` job, or a `file` job
+        without `fileInput.step`, is AI translation: it is created by `POST /api/v1/jobs`, which
+        reserves its usage and starts it, so it returns `queued` and moves on to `running` and
+        `succeeded` (poll `GET /v1/jobs/{jobId}` or register a webhook). Its errors are that
+        route's, passed through, and `503 job_queue_unavailable` when the job cannot be queued.
+        Upload a file job's source with `POST /v1/files` first. A `file` job with
         `fileInput.step` is a task for a person on that file instead: it starts as
         `waiting_for_review`, or as `queued` when `fileInput.after` names a job of the same project
         that is not yet `succeeded` or `cancelled`, and opens when that job is
-        (`400 after_job_not_found` when no such job is in the project). A task created here is not
-        analysed for Reports until work is saved in it; one created with `POST /api/v1/jobs` is.
+        (`400 after_job_not_found` when no such job is in the project). A task for people created
+        here is not analysed for Reports until work is saved in it; one created with
+        `POST /api/v1/jobs` is.
         Languages must be enabled on the project. A file job's `fileFormat` must match its source
         file's name (`400 source_file_format_mismatch` gives `details.expectedFileFormat`). A
         workspace holds at most 50 open jobs, not counting tasks for people (`keys` jobs and file
@@ -4382,7 +4455,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     PayloadTooLarge:
-      description: The request body exceeds 256 KiB (16 MiB for a strings batch, 25 MiB for a bilingual file or a memory or glossary import).
+      description: The request body exceeds 256 KiB (16 MiB for a strings batch, 25 MiB for an uploaded file, a bilingual file, or a memory or glossary import).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

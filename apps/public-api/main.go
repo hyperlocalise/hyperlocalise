@@ -79,16 +79,20 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("configure Vercel Blob: %w", err)
 	}
+	options := []handlerOption{
+		withReports(newPostgresReports(pool)), withPostgresConsumers(pool), withPlatform(newPlatformClientFromEnv()),
+		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
+	}
 	if blobs != nil {
 		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}
+		store.sourceBlobs = blobs
 	} else {
-		slog.Warn("file downloads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
+		slog.Warn("file downloads and uploads disabled", "reason", "BLOB_READ_WRITE_TOKEN not configured")
 	}
 	store.webhookSecrets = newWebhookSecretMinterFromEnv()
 	server := &http.Server{
-		Addr: ":" + port,
-		Handler: newHandlerWithOutbound(auth, store, nil, withReports(newPostgresReports(pool)), withPostgresConsumers(pool),
-			withTranslationsRenderer(newTranslationsRendererFromEnv())),
+		Addr:              ":" + port,
+		Handler:           newHandlerWithOutbound(auth, store, nil, options...),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
