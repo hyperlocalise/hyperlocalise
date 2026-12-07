@@ -143,6 +143,9 @@ func TestFileUploadRoute(t *testing.T) {
 			"bad keepApproved":   {map[string]string{"projectId": "p", "sourcePath": "en.json", "keepApproved": "yes"}, "en.json", "{}"},
 			"long branch":        {map[string]string{"projectId": "p", "sourcePath": "en.json", "branch": strings.Repeat("b", 257)}, "en.json", "{}"},
 			"unsupported format": {map[string]string{"projectId": "p", "sourcePath": "notes.exe"}, "notes.exe", "x"},
+			"long filename":      {valid, strings.Repeat("a", maxUploadFilenameRunes) + ".json", "{}"},
+			"non-UTF-8 filename": {valid, "en\xff.json", "{}"},
+			"long path basename": {map[string]string{"projectId": "p", "sourcePath": strings.Repeat("a", maxUploadFilenameRunes) + ".json"}, " ", "{}"},
 		} {
 			store := &fakeResourceStore{}
 			body, contentType := uploadForm(t, form.fields, form.filename, form.content)
@@ -150,6 +153,15 @@ func TestFileUploadRoute(t *testing.T) {
 			require.Equal(t, http.StatusBadRequest, w.Code, name)
 			require.False(t, store.uploaded, name)
 		}
+	})
+
+	t.Run("accepts a filename at the length limit", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		filename := strings.Repeat("é", maxUploadFilenameRunes-5) + ".json"
+		body, contentType := uploadForm(t, valid, filename, "{}")
+		w := post(handler(resourcePrincipal(writeScopes...), store, &fakeIngestQueue{}), body, contentType)
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.Equal(t, filename, store.uploadInput.Filename)
 	})
 
 	t.Run("refuses a file over 25 MiB", func(t *testing.T) {
