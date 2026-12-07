@@ -588,7 +588,7 @@ importers:
         version: 1.65.2
       posthog-js:
         specifier: ^1.447.14
-        version: 1.457.5(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1)
+        version: 1.457.6(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1)
       posthog-node:
         specifier: ^6.0.5
         version: 6.4.2(@opentelemetry/api@1.9.1)(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rxjs@7.8.2)
@@ -8821,8 +8821,8 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
-  posthog-js@1.457.5:
-    resolution: {integrity: sha512-zTWllzIcELFSLvdTN2HKPv7zQr4VP+pm9tImD9neip02rRdP29dDw418lHvwybRuEBuUu3m0i4zkRGz5taOmtw==}
+  posthog-js@1.457.6:
+    resolution: {integrity: sha512-2AXsqVVfiv0BZdlB1JZF+o4KUpQ1k818+DY1FUsO9FtDyvuRsXijP1g+O+bpO6McZP+cyOX2GrZSdsf329qXkw==}
     peerDependencies:
       '@types/react': '>=16.8.0'
       react: '>=16.8.0'
@@ -18645,7 +18645,7 @@ snapshots:
     dependencies:
       xtend: 4.0.2
 
-  posthog-js@1.457.5(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1):
+  posthog-js@1.457.6(@types/react@19.3.3)(preact-render-to-string@6.6.5)(react@19.3.1):
     dependencies:
       '@posthog/browser-common': 0.15.5(preact-render-to-string@6.6.5)
       '@posthog/core': 1.71.5
