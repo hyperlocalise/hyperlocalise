@@ -16,6 +16,7 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
+import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { cancelledSet } from "@/lib/projects/jobs/cancel-native-job";
@@ -42,6 +43,8 @@ import {
 } from "./expand-job-template";
 import type { JobTemplateApplyBody, JobTemplateChain } from "./job-template-types";
 import { getJobTemplate } from "./job-templates-service";
+
+const logger = createLogger("apply-job-template");
 
 /** How many tasks are checked at once before the insert. */
 const PREPARE_CONCURRENCY = 8;
@@ -296,24 +299,41 @@ export async function applyJobTemplate(
     return err(workflowTaskInsertError(error));
   }
 
+  // An AI job that cannot start is cancelled, so the tasks after it open without machine
+  // translation instead of waiting for a job nothing will run.
+  const aiStatuses = new Map<string, string>();
   for (const jobId of aiJobIds.values()) {
-    await enqueueExistingFileTranslationJob({
+    const enqueued = await enqueueExistingFileTranslationJob({
       organizationId: input.organizationId,
       jobId,
       jobQueue: input.jobQueue,
       trigger: input.trigger,
     });
+    if (enqueued.ok) continue;
+    logger.warn(
+      { jobId, templateId: template.id, code: enqueued.code },
+      "job template AI job could not start; cancelling it so its tasks open",
+    );
+    const cancelled = await cancelJobs(input.organizationId, [jobId], {
+      code: "job_template_ai_translation_not_started",
+      message: "AI translation could not start, so the tasks after it opened without it.",
+    });
+    aiStatuses.set(jobId, cancelled ? "cancelled" : "failed");
   }
   for (const [position, task] of prepared.entries()) {
     await finishWorkflowTaskJob(task, inserted[position]);
   }
 
-  return ok({
+  const result: ApplyJobTemplateResult = {
     template: { id: template.id, revision: template.revision },
-    chains: withStatuses(chains, inserted, aiJobIds),
+    chains: withStatuses(chains, inserted, aiJobIds, aiStatuses),
     jobCount: expanded.value.jobCount,
     replayed: false,
-  });
+  };
+  if (input.idempotencyKey && aiStatuses.size > 0) {
+    await storeApplicationResult(input.organizationId, input.idempotencyKey, result);
+  }
+  return ok(result);
 }
 
 class ApplicationRaceError extends Error {}
@@ -393,13 +413,14 @@ function withStatuses(
   chains: JobTemplateChain[],
   inserted: InsertedWorkflowTask[],
   aiJobIds: Map<string, string>,
+  aiStatuses: Map<string, string> = new Map(),
 ): JobTemplateChain[] {
   const aiIds = new Set(aiJobIds.values());
   let position = 0;
   return chains.map((chain) => ({
     ...chain,
     jobs: chain.jobs.map((job) => {
-      if (aiIds.has(job.id)) return job;
+      if (aiIds.has(job.id)) return { ...job, status: aiStatuses.get(job.id) ?? job.status };
       const status = inserted[position]?.status ?? job.status;
       position += 1;
       return { ...job, status };
@@ -438,13 +459,55 @@ async function findApplication(
 
 /** Cancels AI jobs made for an apply that then failed, so they never run. */
 async function cancelUnusedJobs(organizationId: string, jobIds: string[]): Promise<void> {
-  if (jobIds.length === 0) return;
+  await cancelJobs(organizationId, jobIds, {
+    code: "job_template_apply_failed",
+    message: "The job template could not be applied.",
+  });
+}
+
+/** Cancels the jobs; true when the update went through. Best effort: never throws. */
+async function cancelJobs(
+  organizationId: string,
+  jobIds: string[],
+  reason: { code: string; message: string },
+): Promise<boolean> {
+  if (jobIds.length === 0) return true;
   try {
     await updateJobs(db, {
-      set: cancelledSet("job_template_apply_failed", "The job template could not be applied."),
+      set: cancelledSet(reason.code, reason.message),
       where: and(eq(schema.jobs.organizationId, organizationId), inArray(schema.jobs.id, jobIds)),
     });
-  } catch {
-    // Best effort: the apply's own error is what the caller needs.
+    return true;
+  } catch (error) {
+    logger.warn(
+      { jobIds, code: reason.code, error: error instanceof Error ? error.name : "unknown" },
+      "job template could not cancel jobs",
+    );
+    return false;
+  }
+}
+
+/** Replaces the stored result, so a retry with the same key replays the jobs' real statuses. */
+async function storeApplicationResult(
+  organizationId: string,
+  idempotencyKey: string,
+  result: ApplyJobTemplateResult,
+): Promise<void> {
+  const { replayed: _replayed, ...stored } = result;
+  try {
+    await db
+      .update(schema.jobTemplateApplications)
+      .set({ result: stored })
+      .where(
+        and(
+          eq(schema.jobTemplateApplications.organizationId, organizationId),
+          eq(schema.jobTemplateApplications.idempotencyKey, idempotencyKey),
+        ),
+      );
+  } catch (error) {
+    logger.warn(
+      { templateId: result.template.id, error: error instanceof Error ? error.name : "unknown" },
+      "job template could not update the stored apply result",
+    );
   }
 }
