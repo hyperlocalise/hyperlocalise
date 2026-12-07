@@ -44,6 +44,7 @@ export type VisualCatalogType =
   | "action.machine_translate"
   | "action.create_translation_job"
   | "action.create_task"
+  | "action.apply_job_template"
   | "action.check_progress"
   | "action.run_qa"
   | "action.list_source_files"
@@ -229,6 +230,20 @@ export type VisualNotifySend =
 
 /** Whether a Source upload trigger starts one run per file or one per sync or upload. */
 export type VisualSourceUploadStartRun = "file" | "batch";
+
+/**
+ * Who does one step of a job template on a run of **Apply job template**: the same **Assign to**
+ * settings as **Assign task**. A person may be a template, such as Pick assignee's `assigneeId`.
+ */
+export type VisualJobTemplateStepAssignment = {
+  assignmentMode: "direct" | "claim" | "auto";
+  /** With `direct`: a WorkOS user id or a template. */
+  assigneeWorkosUserId?: string;
+  /** With `claim` or `auto`: the people and teams the task is for. */
+  assignTo?: VisualTaskAudienceRow[];
+  /** With `auto`: how the person is picked; least busy when empty. */
+  autoStrategy?: VisualAssignmentStrategy;
+};
 
 /** One row of Pick assignee's rule table. An empty condition matches any value. */
 export type VisualAssignmentRule = {
@@ -476,6 +491,30 @@ export type VisualNodeConfig =
       excludeAssigneeIds?: string;
       /** With `claim`: tell the workflow's owner if nobody claimed the task this long after it opened. */
       claimWithinHours?: number;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.apply_job_template";
+      /** The workspace job template to apply; empty until one is chosen. */
+      templateId: string;
+      /**
+       * The template's revision when it was chosen. A run passes it along, so a template changed
+       * since then fails with `job_template_revision_conflict` instead of making other steps.
+       */
+      templateRevision?: number;
+      projectId: string;
+      /** One file id, several separated by commas, or a template giving a list of them. */
+      sourceFileId: string;
+      /** Comma-separated locales; empty means every target locale of the project. */
+      targetLocales: string;
+      /** What the chains cover; replaces `sourceFileId` and `targetLocales` when set. */
+      scope?: VisualWorkScope;
+      /** A job id or a template; every chain waits until that job is done or cancelled. */
+      afterJobId?: string;
+      /** ISO date, a period such as `+3d`, or a template: the due date of each chain's last step. */
+      dueAt?: string;
+      /** Per template step id: who does it on this run. Required for an `at_apply` step. */
+      stepAssignments?: Record<string, VisualJobTemplateStepAssignment>;
       onError?: VisualNodeErrorBehavior;
     }
   | {

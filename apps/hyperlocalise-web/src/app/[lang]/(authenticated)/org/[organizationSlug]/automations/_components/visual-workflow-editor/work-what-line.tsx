@@ -1051,7 +1051,7 @@ export function WorkWhatLine({
       filesQuery.data?.files.find((file) => file.sourceFileId === sourceFileId)?.path,
   };
   const setScope = (next: VisualWorkScope) => onChangeConfig({ ...config, scope: next });
-  const wholeFiles = config.kind === "action.run_qa";
+  const wholeFiles = config.kind === "action.run_qa" || config.kind === "action.apply_job_template";
   const filesLabel = describeFiles(intl, scope.files, lookups);
   const languagesLabel = describeLanguages(intl, scope.languages, lookups);
   const stringsLabel = describeStrings(intl, scope.strings);
@@ -1158,7 +1158,7 @@ export function WorkWhatLine({
           fromTrigger={scope.files.mode === "trigger"}
         />
       ) : null}
-      {wholeFiles ? (
+      {config.kind === "action.run_qa" ? (
         <p className="text-xs text-muted-foreground">
           <FormattedMessage {...messages.qaWholeFilesNote} />
         </p>

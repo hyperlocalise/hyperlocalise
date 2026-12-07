@@ -872,6 +872,34 @@ export function VisualWorkflowEditor({
     [commit],
   );
 
+  /** The id a step added by an editor action takes, clear of every id the workflow still knows. */
+  const nextEditorNodeId = useCallback(
+    (type: VisualCatalogType, taken: readonly Pick<VisualWorkflowRfNode, "id">[]) => {
+      const current = graphRef.current;
+      return nextVisualWorkflowNodeId(
+        type,
+        taken,
+        reservedVisualWorkflowNodeIds({
+          nodes: current.nodes,
+          edges: current.edges,
+          setup: testSetupRef.current,
+          seenNodeIds: seenNodeIdsRef.current,
+        }),
+      );
+    },
+    [],
+  );
+
+  /** Swaps steps for others in one undo step, as Expand into steps and Save as job template do. */
+  const replaceGraph = useCallback(
+    (next: { nodes: VisualWorkflowRfNode[]; edges: VisualWorkflowRfEdge[] }, selectId: string) => {
+      commit({ ...graphRef.current, nodes: next.nodes, edges: next.edges });
+      setSelectedNodeId(selectId);
+      setPanelMode("config");
+    },
+    [commit],
+  );
+
   const duplicateSelection = useCallback(() => {
     const selectedIds = new Set(
       graphRef.current.nodes.filter((node) => node.selected).map((node) => node.id),
@@ -1553,6 +1581,8 @@ export function VisualWorkflowEditor({
                   requestedTab={requestedTab}
                   onDisconnectInput={onDisconnectInput}
                   onPointStep={setPointedNodeId}
+                  onReplaceGraph={replaceGraph}
+                  nextNodeId={nextEditorNodeId}
                 />
               ) : (
                 <>

@@ -250,6 +250,18 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "mFMIBafAUJ",
     description: "Catalog description for the assign task node",
   },
+  nodeApplyJobTemplate: {
+    defaultMessage: "Apply job template",
+    id: "Au0aHBBfR/",
+    description:
+      "Catalog title for the node that applies a saved job template: a chain of post-edit and proofread tasks",
+  },
+  nodeApplyJobTemplateHint: {
+    defaultMessage:
+      "Make a saved chain of post-edit and proofread tasks for each file and language.",
+    id: "dhnrYKmoPZ",
+    description: "Catalog description for the apply job template node",
+  },
   nodeCheckProgress: {
     defaultMessage: "Check progress",
     id: "Lkk5mrUKMb",

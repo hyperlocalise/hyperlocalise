@@ -174,6 +174,7 @@ export const visualCatalogTypeSchema = z.enum([
   "action.machine_translate",
   "action.create_translation_job",
   "action.create_task",
+  "action.apply_job_template",
   "action.check_progress",
   "action.run_qa",
   "action.list_source_files",
@@ -216,6 +217,17 @@ export const visualCatalogTypeSchema = z.enum([
   "logic.try_catch",
   "flow.call_workflow",
 ]);
+
+const visualTaskAudienceRowsSchema = z
+  .array(
+    z.object({
+      id: z.string().trim().min(1).max(64),
+      kind: z.enum(["user", "team"]),
+      value: z.string().trim().max(1024),
+      roles: z.array(z.string().trim().min(1).max(64)).max(8).optional(),
+    }),
+  )
+  .max(50);
 
 const visualMemberIdsSchema = z.array(z.string().trim().min(1).max(256)).max(50);
 
@@ -551,17 +563,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     afterJobId: z.string().trim().max(256).optional(),
     dueInHours: visualDueInHoursSchema.optional(),
     assignmentMode: z.enum(["direct", "claim", "auto", "rules"]).optional(),
-    assignTo: z
-      .array(
-        z.object({
-          id: z.string().trim().min(1).max(64),
-          kind: z.enum(["user", "team"]),
-          value: z.string().trim().max(1024),
-          roles: z.array(z.string().trim().min(1).max(64)).max(8).optional(),
-        }),
-      )
-      .max(50)
-      .optional(),
+    assignTo: visualTaskAudienceRowsSchema.optional(),
     autoStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
     differentReviewer: z.union([z.boolean(), z.enum(DIFFERENT_REVIEWER_MODES)]).optional(),
     excludeAssigneeIds: z.string().trim().max(1024).optional(),
@@ -570,6 +572,30 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
       .int()
       .min(1)
       .max(24 * 30)
+      .optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.apply_job_template"),
+    // Empty until the person picks a template; publish reports it as required.
+    templateId: z.string().trim().max(128),
+    templateRevision: z.number().int().min(1).optional(),
+    projectId: z.string().trim().max(128),
+    sourceFileId: z.string().trim().max(4096),
+    targetLocales: visualTargetLocalesSchema,
+    scope: visualWorkScopeSchema.optional(),
+    afterJobId: z.string().trim().max(256).optional(),
+    dueAt: visualDueAtSchema,
+    stepAssignments: z
+      .record(
+        z.string().regex(/^[a-z0-9_]{1,32}$/),
+        z.object({
+          assignmentMode: z.enum(["direct", "claim", "auto"]),
+          assigneeWorkosUserId: z.string().trim().max(256).optional(),
+          assignTo: visualTaskAudienceRowsSchema.optional(),
+          autoStrategy: z.enum(["first", "round_robin", "least_busy"]).optional(),
+        }),
+      )
       .optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),

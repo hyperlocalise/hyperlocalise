@@ -37,6 +37,7 @@ export type WorkStepConfig = Extract<
     kind:
       | "action.machine_translate"
       | "action.create_task"
+      | "action.apply_job_template"
       | "action.check_progress"
       | "action.run_qa";
   }
@@ -61,6 +62,7 @@ export function isWorkStepConfig(config: VisualNodeConfig): config is WorkStepCo
   return (
     config.kind === "action.machine_translate" ||
     config.kind === "action.create_task" ||
+    config.kind === "action.apply_job_template" ||
     config.kind === "action.check_progress" ||
     config.kind === "action.run_qa"
   );
@@ -400,6 +402,8 @@ export function workStepVerb(intl: IntlShape, config: WorkStepConfig): string {
             ? messages.verbPostEdit
             : messages.verbProofread,
       );
+    case "action.apply_job_template":
+      return intl.formatMessage(messages.verbApplyTemplate);
     case "action.check_progress":
       return intl.formatMessage(messages.verbCount);
     case "action.run_qa":
@@ -468,8 +472,12 @@ export function describeWorkWhatRows(
         ((languages.mode === "group" || languages.mode === "except_group") && !languages.groupId),
     },
   ];
-  // Run QA checks whole files, so its strings part says nothing.
-  if (config.kind !== "action.run_qa" && narrowsStrings(strings)) {
+  // Run QA and job templates work on whole files, so their strings part says nothing.
+  if (
+    config.kind !== "action.run_qa" &&
+    config.kind !== "action.apply_job_template" &&
+    narrowsStrings(strings)
+  ) {
     rows.push({
       label: intl.formatMessage(messages.stringsTitle),
       value: sentenceCase(

@@ -13,6 +13,7 @@
 import type {
   CanonicalVisualWorkflowNode,
   VisualKeyValuePair,
+  VisualJobTemplateStepAssignment,
   VisualTaskAudienceRow,
   WorkflowBinding,
 } from "../schema/types";
@@ -179,6 +180,39 @@ export function resolveWorkflowNodeInputs(
       ...row,
       value: resolveVisualWorkflowTemplate(row.value, context),
     }));
+  }
+  if (
+    node.type === "action.apply_job_template" &&
+    config.stepAssignments &&
+    typeof config.stepAssignments === "object"
+  ) {
+    // Who does each step may be a template, such as Pick assignee's output.
+    config.stepAssignments = Object.fromEntries(
+      Object.entries(config.stepAssignments as Record<string, VisualJobTemplateStepAssignment>).map(
+        ([stepId, row]) => [
+          stepId,
+          {
+            ...row,
+            ...(row.assigneeWorkosUserId !== undefined
+              ? {
+                  assigneeWorkosUserId: resolveVisualWorkflowTemplate(
+                    row.assigneeWorkosUserId,
+                    context,
+                  ),
+                }
+              : {}),
+            ...(row.assignTo
+              ? {
+                  assignTo: row.assignTo.map((entry) => ({
+                    ...entry,
+                    value: resolveVisualWorkflowTemplate(entry.value, context),
+                  })),
+                }
+              : {}),
+          },
+        ],
+      ),
+    );
   }
   return { ...node, config: config as CanonicalVisualWorkflowNode["config"] };
 }

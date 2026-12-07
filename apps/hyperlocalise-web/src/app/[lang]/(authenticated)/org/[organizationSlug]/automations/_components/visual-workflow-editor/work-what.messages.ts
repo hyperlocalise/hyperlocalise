@@ -65,6 +65,12 @@ export const workWhatMessages = defineMessages({
     id: "y64N9sxYZ8",
     description: "First word of the sentence saying what a QA step works on",
   },
+  verbApplyTemplate: {
+    defaultMessage: "Make the template's tasks for",
+    id: "GMIfBmIlbV",
+    description:
+      "First words of the sentence saying what an Apply job template step works on, followed by the files and languages",
+  },
   filesTitle: {
     defaultMessage: "Files",
     id: "BrJgtngocL",

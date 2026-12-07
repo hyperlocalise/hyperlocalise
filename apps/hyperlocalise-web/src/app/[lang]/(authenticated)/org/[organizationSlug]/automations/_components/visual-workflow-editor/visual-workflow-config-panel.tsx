@@ -107,6 +107,7 @@ import type {
   VisualAssignmentRule,
   VisualAssigneeSource,
   VisualAssignmentStrategy,
+  VisualJobTemplateStepAssignment,
   VisualTaskAudienceRow,
   VisualArrayTransformOperation,
   VisualCatalogType,
@@ -174,6 +175,22 @@ import {
   type VisualWorkflowProjectOption,
 } from "./visual-workflow-resource-options";
 import { getVisualWorkflowWebhookUrl } from "../visual-workflows-api";
+import { isErr } from "@/lib/primitives/result/results";
+import type {
+  JobTemplateRecord,
+  JobTemplateStep,
+} from "@/lib/projects/job-templates/job-template-types";
+import {
+  expandJobTemplateNode,
+  findTaskChainAround,
+  readTaskChainAsJobTemplate,
+  replaceTaskChainWithApplyNode,
+  type NextNodeId,
+  type TaskChainError,
+  type TaskChainTemplate,
+} from "@/lib/visual-workflows/editor/job-template-conversion";
+import { applyJobTemplateFieldsMessages as jobTemplateMessages } from "./apply-job-template-fields.messages";
+import { useCreateJobTemplate, useJobTemplateOptions } from "./job-template-options";
 import { deriveReusableWorkflowContract } from "@/lib/visual-workflows/validation/subworkflow-validation";
 import {
   JOB_CHANGE_EVENT_TYPES,
@@ -228,6 +245,8 @@ export function VisualWorkflowConfigPanel({
   requestedTab,
   onDisconnectInput,
   onPointStep,
+  onReplaceGraph,
+  nextNodeId,
 }: {
   node: VisualWorkflowRfNode;
   organizationSlug?: string;
@@ -264,6 +283,13 @@ export function VisualWorkflowConfigPanel({
   onDisconnectInput?: (portId: string) => void;
   /** Called with the step a value under the pointer comes from, and with null when it leaves. */
   onPointStep?: (nodeId: string | null) => void;
+  /** Swaps steps for others in one undo step, then selects `selectId`. */
+  onReplaceGraph?: (
+    graph: { nodes: VisualWorkflowRfNode[]; edges: VisualWorkflowRfEdge[] },
+    selectId: string,
+  ) => void;
+  /** The id a step added by an editor action takes. */
+  nextNodeId?: NextNodeId;
 }) {
   const intl = useIntl();
   const { config } = node.data;
@@ -2914,6 +2940,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.machine_translate" ||
         config.kind === "action.create_translation_job" ||
         config.kind === "action.create_task" ||
+        config.kind === "action.apply_job_template" ||
         config.kind === "action.check_progress" ||
         config.kind === "action.run_qa" ||
         config.kind === "action.list_source_files" ||
@@ -3360,6 +3387,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {(config.kind === "action.machine_translate" ||
           config.kind === "action.create_task" ||
+          config.kind === "action.apply_job_template" ||
           config.kind === "action.check_progress" ||
           (config.kind === "action.run_qa" && config.mode !== "inline")) &&
         !config.scope ? (
@@ -3611,6 +3639,37 @@ export function VisualWorkflowConfigPanel({
               onChange={(value) => onChangeConfig({ ...config, title: value })}
             />
           </>
+        ) : null}
+        {config.kind === "action.apply_job_template" ? (
+          <ApplyJobTemplateFields
+            key={`job-template-${node.id}`}
+            node={node}
+            config={config}
+            nodes={nodes}
+            edges={edges}
+            organizationSlug={organizationSlug}
+            members={resources.members}
+            teams={resources.taskTeams}
+            connectedInputProps={connectedInputProps}
+            invalidFields={invalidFields}
+            onChangeConfig={onChangeConfig}
+            onReplaceGraph={onReplaceGraph}
+            nextNodeId={nextNodeId}
+          />
+        ) : null}
+        {config.kind === "action.create_task" &&
+        config.step !== "translate" &&
+        onReplaceGraph &&
+        nextNodeId ? (
+          <SaveTaskChainAsTemplate
+            key={`save-template-${node.id}`}
+            node={node}
+            nodes={nodes}
+            edges={edges}
+            organizationSlug={organizationSlug}
+            onReplaceGraph={onReplaceGraph}
+            nextNodeId={nextNodeId}
+          />
         ) : null}
         {config.kind === "action.check_progress" ? (
           <TextField
@@ -6822,4 +6881,459 @@ function errorBehaviorMessage(behavior: VisualNodeErrorBehavior) {
     case "branch":
       return messages.onErrorBranch;
   }
+}
+
+type ApplyJobTemplateConfig = Extract<VisualNodeConfig, { kind: "action.apply_job_template" }>;
+
+function jobTemplateStepName(intl: IntlShape, step: JobTemplateStep): string {
+  return (
+    step.title ||
+    intl.formatMessage(
+      step.step === "post_edit"
+        ? jobTemplateMessages.stepPostEdit
+        : jobTemplateMessages.stepProofread,
+    )
+  );
+}
+
+const JOB_TEMPLATE_WHO = {
+  direct: jobTemplateMessages.stepWhoDirect,
+  claim: jobTemplateMessages.stepWhoClaim,
+  auto: jobTemplateMessages.stepWhoAuto,
+  unassigned: jobTemplateMessages.stepWhoUnassigned,
+  at_apply: jobTemplateMessages.stepWhoAtApply,
+} as const;
+
+function jobTemplateStepSummary(intl: IntlShape, step: JobTemplateStep): string {
+  return [
+    intl.formatMessage(JOB_TEMPLATE_WHO[step.assignment.mode]),
+    ...(step.dueInHours
+      ? [intl.formatMessage(jobTemplateMessages.stepDueIn, { hours: step.dueInHours })]
+      : []),
+    ...(step.differentReviewer && step.differentReviewer !== "none"
+      ? [intl.formatMessage(jobTemplateMessages.stepDifferentReviewer)]
+      : []),
+  ].join(" · ");
+}
+
+type ReplaceGraph = (
+  graph: { nodes: VisualWorkflowRfNode[]; edges: VisualWorkflowRfEdge[] },
+  selectId: string,
+) => void;
+
+/**
+ * Settings of Apply job template: the template, pinned at the revision picked; its steps, read
+ * only; who does each step the template leaves to the workflow; when every chain starts and when
+ * its last step is due. Expand into steps swaps the step for the Assign task steps it stands for.
+ */
+function ApplyJobTemplateFields({
+  node,
+  config,
+  nodes,
+  edges,
+  organizationSlug,
+  members,
+  teams,
+  connectedInputProps,
+  invalidFields,
+  onChangeConfig,
+  onReplaceGraph,
+  nextNodeId,
+}: {
+  node: VisualWorkflowRfNode;
+  config: ApplyJobTemplateConfig;
+  nodes: readonly VisualWorkflowRfNode[];
+  edges: readonly VisualWorkflowRfEdge[];
+  organizationSlug?: string;
+  members: readonly VisualWorkflowMemberOption[];
+  teams: readonly { id: string; label: string }[];
+  connectedInputProps: (portId: string) => { port: BoundPort; invalid: boolean };
+  invalidFields: ReadonlySet<string>;
+  onChangeConfig: (config: VisualNodeConfig) => void;
+  onReplaceGraph?: ReplaceGraph;
+  nextNodeId?: NextNodeId;
+}) {
+  const intl = useIntl();
+  const templatesQuery = useJobTemplateOptions(organizationSlug);
+  const templates = templatesQuery.data ?? [];
+  const template = templates.find((entry) => entry.id === config.templateId);
+  const choices = templates.filter((entry) => !entry.archivedAt || entry.id === config.templateId);
+  const pinned = config.templateRevision;
+  const pick = (picked: JobTemplateRecord) => {
+    const stepIds = new Set(picked.steps.map((step) => step.id));
+    const stepAssignments = Object.fromEntries(
+      Object.entries(config.stepAssignments ?? {}).filter(([stepId]) => stepIds.has(stepId)),
+    );
+    const { stepAssignments: _previous, ...rest } = config;
+    onChangeConfig({
+      ...rest,
+      templateId: picked.id,
+      templateRevision: picked.revision,
+      ...(Object.keys(stepAssignments).length ? { stepAssignments } : {}),
+    });
+  };
+  const setStepAssignment = (stepId: string, row: VisualJobTemplateStepAssignment) =>
+    onChangeConfig({
+      ...config,
+      stepAssignments: { ...config.stepAssignments, [stepId]: row },
+    });
+
+  return (
+    <>
+      <SelectField
+        id="vw-apply-job-template"
+        label={intl.formatMessage(jobTemplateMessages.templateLabel)}
+        placeholder={intl.formatMessage(jobTemplateMessages.templatePlaceholder)}
+        value={config.templateId}
+        invalid={invalidFields.has("templateId")}
+        items={choices.map((entry) => ({ value: entry.id, label: entry.name }))}
+        onValueChange={(value) => {
+          const picked = templates.find((entry) => entry.id === value);
+          if (picked) pick(picked);
+        }}
+      />
+      {templatesQuery.isSuccess && templates.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...jobTemplateMessages.templateNone} />
+        </p>
+      ) : null}
+      {template?.archivedAt ? (
+        <p role="alert" className="text-xs text-destructive">
+          <FormattedMessage {...jobTemplateMessages.templateArchived} />
+        </p>
+      ) : null}
+      {template && pinned !== undefined && pinned !== template.revision ? (
+        <div className="grid gap-1.5 rounded-md border border-border p-2">
+          <p className="text-xs">
+            <FormattedMessage
+              {...jobTemplateMessages.templateChanged}
+              values={{ pinned, current: template.revision }}
+            />
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            onClick={() => pick(template)}
+          >
+            <FormattedMessage
+              {...jobTemplateMessages.useRevision}
+              values={{ revision: template.revision }}
+            />
+          </Button>
+        </div>
+      ) : null}
+      {template ? (
+        <section className="grid gap-1.5" aria-labelledby="vw-apply-job-template-steps">
+          <h3 id="vw-apply-job-template-steps" className="text-sm font-medium">
+            <FormattedMessage {...jobTemplateMessages.stepsLabel} />
+          </h3>
+          <ol className="grid gap-1 rounded-md border border-border p-2 text-xs">
+            {template.steps.map((step, index) => (
+              <li key={step.id} className="flex flex-wrap gap-x-2">
+                <span className="font-medium">
+                  {index + 1}. {jobTemplateStepName(intl, step)}
+                </span>
+                <span className="text-muted-foreground">{jobTemplateStepSummary(intl, step)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+      {template?.steps
+        .filter((step) => step.assignment.mode === "at_apply")
+        .map((step) => {
+          const row: VisualJobTemplateStepAssignment = config.stepAssignments?.[step.id] ?? {
+            assignmentMode: "direct",
+            assigneeWorkosUserId: "",
+          };
+          return (
+            <section
+              key={step.id}
+              className={cn(
+                "grid gap-2 rounded-md border p-2",
+                invalidFields.has("stepAssignments") && "border-destructive",
+              )}
+            >
+              <h3 className="text-sm font-medium">
+                <FormattedMessage
+                  {...jobTemplateMessages.assignStepLabel}
+                  values={{ step: jobTemplateStepName(intl, step) }}
+                />
+              </h3>
+              <SelectField
+                id={`vw-apply-job-template-mode-${step.id}`}
+                label={intl.formatMessage(messages.createTaskMode)}
+                value={row.assignmentMode}
+                items={[
+                  { value: "direct", label: intl.formatMessage(messages.createTaskModeDirect) },
+                  { value: "claim", label: intl.formatMessage(messages.createTaskModeClaim) },
+                  { value: "auto", label: intl.formatMessage(messages.createTaskModeAuto) },
+                ]}
+                onValueChange={(value) => {
+                  if (value === "direct" || value === "claim" || value === "auto") {
+                    setStepAssignment(step.id, { ...row, assignmentMode: value });
+                  }
+                }}
+              />
+              {row.assignmentMode === "direct" ? (
+                <SelectField
+                  id={`vw-apply-job-template-assignee-${step.id}`}
+                  label={intl.formatMessage(messages.createTaskAssignee)}
+                  value={row.assigneeWorkosUserId ?? ""}
+                  items={[
+                    ...members.map((member) => ({
+                      value: member.workosUserId,
+                      label: member.label,
+                    })),
+                    // A person from an earlier step, or someone who has since left, stays visible.
+                    ...(row.assigneeWorkosUserId &&
+                    !members.some((member) => member.workosUserId === row.assigneeWorkosUserId)
+                      ? [{ value: row.assigneeWorkosUserId, label: row.assigneeWorkosUserId }]
+                      : []),
+                  ]}
+                  onValueChange={(value) => {
+                    if (value) setStepAssignment(step.id, { ...row, assigneeWorkosUserId: value });
+                  }}
+                />
+              ) : (
+                <>
+                  <TaskAudienceRowsField
+                    rows={row.assignTo ?? []}
+                    members={members}
+                    teams={teams}
+                    onChange={(assignTo) => setStepAssignment(step.id, { ...row, assignTo })}
+                  />
+                  {row.assignmentMode === "auto" ? (
+                    <SelectField
+                      id={`vw-apply-job-template-strategy-${step.id}`}
+                      label={intl.formatMessage(messages.createTaskAutoStrategy)}
+                      value={row.autoStrategy ?? "least_busy"}
+                      items={STRATEGY_CHOICES.map((choice) => ({
+                        value: choice.value,
+                        label: intl.formatMessage(choice.label),
+                      }))}
+                      onValueChange={(value) => {
+                        const choice = STRATEGY_CHOICES.find((entry) => entry.value === value);
+                        if (choice) {
+                          setStepAssignment(step.id, { ...row, autoStrategy: choice.value });
+                        }
+                      }}
+                    />
+                  ) : null}
+                </>
+              )}
+            </section>
+          );
+        })}
+      <TextField
+        id="vw-apply-job-template-after"
+        label={intl.formatMessage(messages.createTaskAfterJob)}
+        description={intl.formatMessage(jobTemplateMessages.afterJobHint)}
+        value={config.afterJobId ?? ""}
+        {...connectedInputProps("afterJobId")}
+        onChange={(value) => onChangeConfig({ ...config, afterJobId: value })}
+        placeholder="{{ nodes.machine_translate.jobId }}"
+      />
+      <TextField
+        id="vw-apply-job-template-due"
+        label={intl.formatMessage(messages.taskDueAt)}
+        description={intl.formatMessage(jobTemplateMessages.dueAtHint)}
+        value={config.dueAt ?? ""}
+        {...connectedInputProps("dueAt")}
+        onChange={(value) => onChangeConfig({ ...config, dueAt: value })}
+        placeholder="+5d"
+      />
+      {template && onReplaceGraph && nextNodeId ? (
+        <div className="grid gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            onClick={() => {
+              const expanded = expandJobTemplateNode({
+                nodes,
+                edges,
+                nodeId: node.id,
+                template,
+                nextId: nextNodeId,
+              });
+              if (isErr(expanded)) return;
+              onReplaceGraph(expanded.value, expanded.value.createdIds[0] ?? node.id);
+            }}
+          >
+            <FormattedMessage {...jobTemplateMessages.expandButton} />
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            <FormattedMessage {...jobTemplateMessages.expandHint} />
+          </p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function taskChainErrorMessage(intl: IntlShape, error: TaskChainError): string {
+  switch (error.code) {
+    case "empty_selection":
+    case "not_a_task":
+      return intl.formatMessage(jobTemplateMessages.reasonNotATask);
+    case "too_many_steps":
+      return intl.formatMessage(jobTemplateMessages.reasonTooMany, { limit: error.limit });
+    case "translate_step":
+      return intl.formatMessage(jobTemplateMessages.reasonTranslate);
+    case "rules_assignment":
+      return intl.formatMessage(jobTemplateMessages.reasonRules);
+    case "excluded_people":
+      return intl.formatMessage(jobTemplateMessages.reasonExcluded);
+    case "due_date_on_earlier_step":
+      return intl.formatMessage(jobTemplateMessages.reasonDueDate);
+    case "different_work":
+      return intl.formatMessage(jobTemplateMessages.reasonDifferentWork);
+    case "not_a_straight_run":
+      return intl.formatMessage(jobTemplateMessages.reasonNotStraight);
+    case "not_after_previous":
+      return intl.formatMessage(jobTemplateMessages.reasonNotAfter);
+  }
+}
+
+/**
+ * Save as job template on an Assign task step: saves it and the post-edit and proofread tasks
+ * chained with it as a new job template, then offers to put one Apply job template step in their
+ * place.
+ */
+function SaveTaskChainAsTemplate({
+  node,
+  nodes,
+  edges,
+  organizationSlug,
+  onReplaceGraph,
+  nextNodeId,
+}: {
+  node: VisualWorkflowRfNode;
+  nodes: readonly VisualWorkflowRfNode[];
+  edges: readonly VisualWorkflowRfEdge[];
+  organizationSlug?: string;
+  onReplaceGraph: ReplaceGraph;
+  nextNodeId: NextNodeId;
+}) {
+  const intl = useIntl();
+  const createJobTemplate = useCreateJobTemplate(organizationSlug);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{
+    template: JobTemplateRecord;
+    chain: TaskChainTemplate;
+  } | null>(null);
+  const chainIds = findTaskChainAround({ nodes, edges, nodeId: node.id });
+  const chain = readTaskChainAsJobTemplate({ nodes, edges, selectedIds: chainIds });
+
+  if (saved) {
+    return (
+      <div className="grid gap-1.5 rounded-md border border-border p-2">
+        <p className="text-xs">
+          <FormattedMessage
+            {...jobTemplateMessages.savedTemplate}
+            values={{ name: saved.template.name }}
+          />
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => {
+            const replaced = replaceTaskChainWithApplyNode({
+              nodes,
+              edges,
+              chain: saved.chain,
+              template: { id: saved.template.id, revision: saved.template.revision },
+              nextId: nextNodeId,
+            });
+            onReplaceGraph(replaced, replaced.nodeId);
+          }}
+        >
+          <FormattedMessage {...jobTemplateMessages.replaceWithTemplate} />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-1.5">
+      {open ? (
+        <form
+          className="grid gap-2 rounded-md border border-border p-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (isErr(chain) || !name.trim() || saving) return;
+            setSaving(true);
+            setFailure(null);
+            void createJobTemplate({
+              name: name.trim(),
+              description: "",
+              head: "none",
+              steps: chain.value.steps,
+            }).then((result) => {
+              setSaving(false);
+              if (result.ok) {
+                setSaved({ template: result.jobTemplate, chain: chain.value });
+              } else {
+                setFailure(result.message ?? result.error);
+              }
+            });
+          }}
+        >
+          <TextField
+            id={`vw-save-job-template-name-${node.id}`}
+            label={intl.formatMessage(jobTemplateMessages.templateNameLabel)}
+            value={name}
+            autoFocus
+            onChange={setName}
+          />
+          {failure ? (
+            <p role="alert" className="text-xs text-destructive">
+              <FormattedMessage {...jobTemplateMessages.saveFailed} values={{ reason: failure }} />
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={saving || !name.trim()}>
+              <FormattedMessage {...jobTemplateMessages.saveTemplate} />
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+              <FormattedMessage {...jobTemplateMessages.cancel} />
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          disabled={isErr(chain)}
+          onClick={() => setOpen(true)}
+        >
+          <FormattedMessage {...jobTemplateMessages.saveAsTemplateButton} />
+        </Button>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {isErr(chain) ? (
+          <FormattedMessage
+            {...jobTemplateMessages.chainBlocked}
+            values={{ reason: taskChainErrorMessage(intl, chain.error) }}
+          />
+        ) : (
+          <FormattedMessage
+            {...jobTemplateMessages.saveAsTemplateHint}
+            values={{ count: chain.value.nodeIds.length }}
+          />
+        )}
+      </p>
+    </div>
+  );
 }

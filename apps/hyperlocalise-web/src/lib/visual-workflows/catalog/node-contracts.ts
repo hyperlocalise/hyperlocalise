@@ -311,6 +311,44 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
       count: 1,
     },
   },
+  "action.apply_job_template": {
+    inputs: [
+      field("projectId"),
+      field("sourceFileId", "unknown"),
+      field("targetLocales", "unknown", false),
+      field("afterJobId", "string", false),
+      field("dueAt", "string", false),
+    ],
+    outputs: [
+      // One per file and language: its jobs in order.
+      output("chains", "array"),
+      output("firstJobIds", "array"),
+      output("lastJobIds", "array"),
+      output("jobCount", "number"),
+      output("templateRevision", "number"),
+      output("work", "object", true),
+    ],
+    // A template of two steps, post-edit then proofread, applied to one file in one language.
+    mock: {
+      chains: [
+        {
+          chainId: "chain_mock",
+          sourceFileId: "file_mock_1",
+          targetLocale: "fr-FR",
+          jobIds: ["job_mock_post_edit", "job_mock_proofread"],
+          jobs: [
+            { jobId: "job_mock_post_edit", stepId: "pe", status: "queued" },
+            { jobId: "job_mock_proofread", stepId: "pr", status: "queued" },
+          ],
+        },
+      ],
+      firstJobIds: ["job_mock_post_edit"],
+      lastJobIds: ["job_mock_proofread"],
+      jobCount: 2,
+      templateRevision: 1,
+      work: MOCK_WORK,
+    },
+  },
   "action.check_progress": {
     inputs: [
       field("projectId"),
@@ -1066,6 +1104,7 @@ export function nodeHasWorkScope(node: Pick<CanonicalVisualWorkflowNode, "config
   return (
     (node.config.kind === "action.machine_translate" ||
       node.config.kind === "action.create_task" ||
+      node.config.kind === "action.apply_job_template" ||
       node.config.kind === "action.check_progress" ||
       node.config.kind === "action.run_qa") &&
     node.config.scope !== undefined &&

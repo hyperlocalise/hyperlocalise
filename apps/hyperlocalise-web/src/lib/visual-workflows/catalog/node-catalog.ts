@@ -38,6 +38,7 @@ import {
   UserSwitchIcon,
   UsersThreeIcon,
   TextTIcon,
+  StackIcon,
 } from "@phosphor-icons/react/ssr";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -141,6 +142,12 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "localization",
     enabled: true,
     icon: UserCheckIcon,
+  },
+  {
+    type: "action.apply_job_template",
+    category: "localization",
+    enabled: true,
+    icon: StackIcon,
   },
   {
     type: "action.check_progress",
@@ -490,6 +497,17 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         step: "edit",
         assigneeWorkosUserId: "",
         title: "",
+        dueAt: "",
+        onError: "stop",
+      };
+    case "action.apply_job_template":
+      return {
+        kind: "action.apply_job_template",
+        templateId: "",
+        projectId: "",
+        sourceFileId: "",
+        targetLocales: "",
+        afterJobId: "",
         dueAt: "",
         onError: "stop",
       };
@@ -901,6 +919,8 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
         : config.step === "edit"
           ? "Post-edit"
           : "Proofread";
+    case "action.apply_job_template":
+      return config.templateId ? "Job template" : "Select job template";
     case "action.check_progress":
       return config.jobId.trim() ? "Job and strings" : "Strings";
     case "action.run_qa":
