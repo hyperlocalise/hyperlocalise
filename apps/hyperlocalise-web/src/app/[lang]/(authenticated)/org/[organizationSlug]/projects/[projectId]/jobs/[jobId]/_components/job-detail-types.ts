@@ -58,6 +58,8 @@ export type JobDetailRecord = {
   linkedJobId: string | null;
   /** The job a task comes after; while that job is unfinished the task waits as queued. */
   afterJobId?: string | null;
+  /** On a job's own page: how many unfinished jobs come right after it. */
+  laterOpenJobCount?: number;
   /**
    * `claim`: anyone eligible in `audience` takes the task; `auto`: the platform gives it to one of
    * them when it opens (`task-audience.ts`).

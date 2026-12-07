@@ -132,6 +132,30 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "+sh3FsSzlz",
     description: "Dismiss button in the cancel job confirmation dialog",
   },
+  cancelChainedJobDescription: {
+    defaultMessage:
+      "{count, plural, one {# task comes} other {# tasks come}} after this one. Skip this step to open the next task now, or cancel the later steps too.",
+    id: "V2Ckg/TKQI",
+    description:
+      "Description in the cancel dialog of a job that other tasks wait for, explaining the two choices",
+  },
+  skipThisStep: {
+    defaultMessage: "Skip this step",
+    id: "EvICI4/D6x",
+    description:
+      "Button in the cancel dialog that cancels only this job, so the task after it opens",
+  },
+  cancelWithLaterSteps: {
+    defaultMessage: "Cancel this and later steps",
+    id: "3xK4NyNLjG",
+    description:
+      "Button in the cancel dialog that cancels this job and every unfinished task after it",
+  },
+  cancelledWithLaterSteps: {
+    defaultMessage: "Job cancelled, with {count, plural, one {# later task} other {# later tasks}}",
+    id: "nCVc1+288U",
+    description: "Toast after cancelling a job and the tasks that came after it",
+  },
   cancelling: {
     defaultMessage: "Cancelling…",
     id: "h1D+z3ez58",

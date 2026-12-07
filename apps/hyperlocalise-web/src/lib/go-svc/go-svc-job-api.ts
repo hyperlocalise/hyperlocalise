@@ -35,7 +35,7 @@ export type GoSvcBulkJobActionBody =
         dueAt?: string | null;
       };
     }
-  | { action: "cancel"; jobIds: string[] }
+  | { action: "cancel"; jobIds: string[]; cascade?: boolean }
   | { action: "delete"; jobIds: string[] };
 
 export type GoSvcBulkJobActionResult = {

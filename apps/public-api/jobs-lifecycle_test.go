@@ -26,6 +26,11 @@ func (s *fakeJobLifecycleStore) cancelJob(_ context.Context, _ principal, jobID 
 	return job{ID: jobID, Kind: "translation", Status: "cancelled"}, s.lifecycleErr
 }
 
+func (s *fakeJobLifecycleStore) cancelJobWithLater(_ context.Context, _ principal, jobID string) (job, error) {
+	s.lifecycleAction, s.lifecycleJobID = "cancel_with_later", jobID
+	return job{ID: jobID, Kind: "translation", Status: "cancelled"}, s.lifecycleErr
+}
+
 func (s *fakeJobLifecycleStore) claimJob(_ context.Context, _ principal, jobID string) (job, error) {
 	s.lifecycleAction, s.lifecycleJobID = "claim", jobID
 	return job{ID: jobID, Kind: "proofread", Status: "waiting_for_review", Claimed: true}, s.lifecycleErr
@@ -229,6 +234,42 @@ func TestJobLifecycleDatabase(t *testing.T) {
 
 		_, err = f.store.cancelJob(ctx, f.actor, jobID)
 		require.ErrorIs(t, err, errJobActionUnavailable)
+	})
+
+	t.Run("cancel with later steps cancels the unfinished jobs after it", func(t *testing.T) {
+		machine := insertJob(t, "translation", "running", `{}`, nil)
+		edit := insertJob(t, "proofread", "queued", `{"workflowTaskStep":"edit"}`, nil)
+		proofread := insertJob(t, "proofread", "queued", `{"workflowTaskStep":"proofread"}`, nil)
+		finished := insertJob(t, "proofread", "succeeded", `{}`, nil)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, edit, machine)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, proofread, edit)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, finished, machine)
+
+		cancelled, err := f.store.cancelJobWithLater(ctx, f.actor, machine)
+		require.NoError(t, err)
+		require.Equal(t, "cancelled", cancelled.Status)
+		for _, id := range []string{edit, proofread} {
+			status, outcome, completed := statusOf(t, id)
+			require.Equal(t, "cancelled", status, id)
+			require.Equal(t, "cancelled_with_earlier_step", outcome["code"], id)
+			require.True(t, completed, id)
+			require.Equal(t, [][2]string{{"queued", "cancelled"}}, changeEvents(t, id))
+			require.Equal(t, []string{"job_cancelled"}, jobEvents(t, id))
+		}
+		var status string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT status::text FROM jobs WHERE id = $1`, finished).Scan(&status))
+		require.Equal(t, "succeeded", status)
+	})
+
+	t.Run("plain cancel leaves the jobs after it waiting, to open", func(t *testing.T) {
+		machine := insertJob(t, "translation", "running", `{}`, nil)
+		edit := insertJob(t, "proofread", "queued", `{"workflowTaskStep":"edit"}`, nil)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, edit, machine)
+		_, err := f.store.cancelJob(ctx, f.actor, machine)
+		require.NoError(t, err)
+		var status string
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT status::text FROM jobs WHERE id = $1`, edit).Scan(&status))
+		require.Equal(t, "queued", status)
 	})
 
 	t.Run("cancel refuses provider jobs", func(t *testing.T) {

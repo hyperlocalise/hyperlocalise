@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const jobsBulkActionBarMessages = defineMessages({
+  cancelLaterSteps: {
+    defaultMessage: "Also cancel the tasks that come after them",
+    id: "XZxeIIyr6v",
+    description:
+      "Checkbox in the bulk cancel dialog: cancel every unfinished task that waits for a ticked job, instead of opening it",
+  },
   toolbarAria: {
     defaultMessage: "Actions for selected jobs",
     id: "9HDq11xOdC",

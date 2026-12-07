@@ -43,7 +43,9 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -52,7 +54,7 @@ import { jobsBulkActionBarMessages as messages } from "./jobs-bulk-action-bar.me
 
 type BulkAction =
   | { action: "update"; changes: { ownerWorkosUserId?: string | null; dueAt?: string | null } }
-  | { action: "cancel" }
+  | { action: "cancel"; cascade?: boolean }
   | { action: "delete" };
 
 type ConfirmKind = "cancel" | "delete";
@@ -90,6 +92,8 @@ export function JobsBulkActionBar({
   const [dueOpen, setDueOpen] = useState(false);
   const [dueDraft, setDueDraft] = useState("");
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
+  // Cancel also cancels every unfinished task that comes after each ticked job.
+  const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
   const count = selectedJobIds.length;
 
   const membersQuery = useQuery({
@@ -313,6 +317,19 @@ export function JobsBulkActionBar({
                   : messages.cancelDescription)}
               />
             </AlertDialogDescription>
+            {confirm === "cancel" ? (
+              <div className="flex items-center gap-2 pt-2">
+                <Checkbox
+                  id="jobs-bulk-cancel-later-steps"
+                  checked={cancelLaterSteps}
+                  disabled={isPending}
+                  onCheckedChange={(value) => setCancelLaterSteps(value === true)}
+                />
+                <Label htmlFor="jobs-bulk-cancel-later-steps">
+                  <FormattedMessage {...messages.cancelLaterSteps} />
+                </Label>
+              </div>
+            ) : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>
@@ -322,7 +339,11 @@ export function JobsBulkActionBar({
               variant="destructive"
               disabled={isPending}
               onClick={() => {
-                if (confirm) runBulkAction.mutate({ action: confirm });
+                if (confirm === "cancel") {
+                  runBulkAction.mutate({ action: "cancel", cascade: cancelLaterSteps });
+                } else if (confirm) {
+                  runBulkAction.mutate({ action: confirm });
+                }
               }}
             >
               {confirm === "delete" ? (

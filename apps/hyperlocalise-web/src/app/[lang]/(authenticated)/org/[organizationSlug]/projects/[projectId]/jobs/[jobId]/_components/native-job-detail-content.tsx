@@ -274,10 +274,10 @@ export function NativeJobDetailContent({
   });
 
   const cancelJob = useMutation({
-    mutationFn: async () => {
+    mutationFn: async ({ cascade }: { cascade: boolean }) => {
       const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].cancel.$post({
         param: { organizationSlug, jobId },
-        query: {},
+        query: cascade ? { cascade: "true" } : {},
       });
 
       if (!response.ok) {
@@ -286,14 +286,23 @@ export function NativeJobDetailContent({
         );
       }
 
-      const body = (await response.json()) as { job: JobDetailRecord };
-      return body.job;
+      const body = (await response.json()) as {
+        job: JobDetailRecord;
+        cancelledLaterJobIds?: string[];
+      };
+      return body;
     },
-    onSuccess: async (updatedJob) => {
-      queryClient.setQueryData(jobQueryKey, updatedJob);
+    onSuccess: async ({ job: updatedJob, cancelledLaterJobIds = [] }) => {
+      queryClient.setQueryData(jobQueryKey, { ...updatedJob, laterOpenJobCount: 0 });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       setCancelDialogOpen(false);
-      toast.success(intl.formatMessage(messages.jobCancelled));
+      toast.success(
+        cancelledLaterJobIds.length > 0
+          ? intl.formatMessage(messages.cancelledWithLaterSteps, {
+              count: cancelledLaterJobIds.length,
+            })
+          : intl.formatMessage(messages.jobCancelled),
+      );
     },
     onError: (error) => {
       toast.error(
@@ -603,6 +612,7 @@ export function NativeJobDetailContent({
           },
         ]
       : editableProperties;
+  const laterOpenJobCount = job?.laterOpenJobCount ?? 0;
   const properties = job?.afterJobId
     ? [
         ...withAudience,
@@ -985,25 +995,56 @@ export function NativeJobDetailContent({
               <FormattedMessage {...messages.cancelJobTitle} />
             </AlertDialogTitle>
             <AlertDialogDescription>
-              <FormattedMessage {...messages.cancelJobDescription} />
+              {laterOpenJobCount > 0 ? (
+                <FormattedMessage
+                  {...messages.cancelChainedJobDescription}
+                  values={{ count: laterOpenJobCount }}
+                />
+              ) : (
+                <FormattedMessage {...messages.cancelJobDescription} />
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={cancelJob.isPending}>
               <FormattedMessage {...messages.keepJob} />
             </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={cancelJob.isPending}
-              onClick={() => cancelJob.mutate()}
-            >
-              <XCircleIcon data-icon="inline-start" />
-              {cancelJob.isPending ? (
-                <FormattedMessage {...messages.cancelling} />
-              ) : (
-                <FormattedMessage {...messages.cancelJob} />
-              )}
-            </Button>
+            {laterOpenJobCount > 0 ? (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={cancelJob.isPending}
+                  onClick={() => cancelJob.mutate({ cascade: false })}
+                >
+                  <FormattedMessage {...messages.skipThisStep} />
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={cancelJob.isPending}
+                  onClick={() => cancelJob.mutate({ cascade: true })}
+                >
+                  <XCircleIcon data-icon="inline-start" />
+                  {cancelJob.isPending ? (
+                    <FormattedMessage {...messages.cancelling} />
+                  ) : (
+                    <FormattedMessage {...messages.cancelWithLaterSteps} />
+                  )}
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="destructive"
+                disabled={cancelJob.isPending}
+                onClick={() => cancelJob.mutate({ cascade: false })}
+              >
+                <XCircleIcon data-icon="inline-start" />
+                {cancelJob.isPending ? (
+                  <FormattedMessage {...messages.cancelling} />
+                ) : (
+                  <FormattedMessage {...messages.cancelJob} />
+                )}
+              </Button>
+            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
