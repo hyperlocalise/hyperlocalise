@@ -447,6 +447,8 @@ async function readSourceUploadPayload(input: {
       source: version?.uploadSurface ?? null,
       commit: version?.commitSha ?? null,
       branch: version?.branchName ?? "main",
+      startRun: "file",
+      claimId: null,
     },
     files: [
       sourceUploadTriggerFile({

@@ -15,6 +15,8 @@ import "dotenv/config";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import { eq } from "drizzle-orm";
+
 import { db, schema } from "@/lib/database/client";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
@@ -379,13 +381,15 @@ describe("resolveWorkScope strings", () => {
     expect(noBatch.stringIds).toEqual([]);
   });
 
-  it("counts every version of a file the batch stored twice, not only the newest", async () => {
+  async function setupStoredTwice() {
     const { project } = await setup();
     const batchId = crypto.randomUUID();
+    const claimId = crypto.randomUUID();
     const file = await insertWorkFile(project, "locales/twice.json", { workflowRunId: batchId });
-    const insertVersion = async (workflowRunId: string) => {
+    const versions = schema.repositorySourceFileVersions;
+    const insertVersion = async (workflowRunId: string, automationBatchClaimId: string | null) => {
       const [version] = await db
-        .insert(schema.repositorySourceFileVersions)
+        .insert(versions)
         .values({
           repositorySourceFileId: file.repositorySourceFileId,
           organizationId: project.organizationId,
@@ -394,12 +398,17 @@ describe("resolveWorkScope strings", () => {
           storedFileId: file.sourceFileId,
           workflowRunId,
           ingestState: "ingested",
+          automationBatchClaimId,
         })
-        .returning({ id: schema.repositorySourceFileVersions.id });
+        .returning({ id: versions.id });
       return version!.id;
     };
-    const newest = await insertVersion(batchId);
-    const otherBatch = await insertVersion(crypto.randomUUID());
+    await db
+      .update(versions)
+      .set({ automationBatchClaimId: claimId })
+      .where(eq(versions.id, file.sourceFileVersionId));
+    const newest = await insertVersion(batchId, claimId);
+    const otherBatch = await insertVersion(crypto.randomUUID(), null);
     const first = await insertWorkKey(project, file, "first", {
       sourceChangedVersionId: file.sourceFileVersionId,
     });
@@ -407,24 +416,50 @@ describe("resolveWorkScope strings", () => {
       sourceChangedVersionId: newest,
     });
     await insertWorkKey(project, file, "elsewhere", { sourceChangedVersionId: otherBatch });
-
-    const work = await resolve(
-      project,
-      { strings: { state: "all", changedInBatch: true } },
-      {
-        trigger: {
-          batch: { id: batchId },
-          files: [
-            {
-              sourceFileId: file.sourceFileId,
-              sourceFileVersionId: newest,
-              repositorySourceFileId: file.repositorySourceFileId,
+    const changedStrings = async (batch: Record<string, unknown>) =>
+      (
+        await resolve(
+          project,
+          { strings: { state: "all", changedInBatch: true } },
+          {
+            trigger: {
+              batch: { id: batchId, ...batch },
+              files: [
+                {
+                  sourceFileId: file.sourceFileId,
+                  sourceFileVersionId: newest,
+                  repositorySourceFileId: file.repositorySourceFileId,
+                },
+              ],
             },
-          ],
-        },
-      },
+          },
+        )
+      ).stringIds?.toSorted();
+    return { claimId, first, second, changedStrings };
+  }
+
+  it("counts every version of a file the batch stored twice in one claim, not only the newest", async () => {
+    const { claimId, first, second, changedStrings } = await setupStoredTwice();
+
+    expect(await changedStrings({ startRun: "batch", claimId })).toEqual(
+      [first, second].toSorted(),
     );
-    expect(work.stringIds?.toSorted()).toEqual([first, second].toSorted());
+    // A try against a past batch has no claim: every version of the batch counts.
+    expect(await changedStrings({ startRun: "batch", claimId: null })).toEqual(
+      [first, second].toSorted(),
+    );
+  });
+
+  it("leaves out versions an earlier claim or run of the batch already handled", async () => {
+    const { second, changedStrings } = await setupStoredTwice();
+
+    // The earlier version was in another claim, whose run handled its strings.
+    expect(await changedStrings({ startRun: "batch", claimId: crypto.randomUUID() })).toEqual(
+      [second].toSorted(),
+    );
+    // A per-file run (or an older payload) counts only its own version.
+    expect(await changedStrings({ startRun: "file", claimId: null })).toEqual([second]);
+    expect(await changedStrings({})).toEqual([second]);
   });
 
   it("narrows by tags (all of) and key names (any of), joined by and", async () => {
