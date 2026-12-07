@@ -35,13 +35,55 @@ Each classified segment counts toward your plan's weekly guideline check allowan
 
 ### Quality score
 
-A quality score turns a scan's findings into one number per language, so you can set a pass mark instead of reading every finding. In **Check settings**, turn on **Quality score** and set the **Pass threshold** (95 by default).
+A quality score turns a scan's findings into one number per language, so you can set a pass mark instead of reading every finding. The score follows [MQM](https://themqm.org) (Multidimensional Quality Metrics) 2.0, the industry standard for translation quality: every finding is an error with a type and a severity, and each error costs points per source word.
 
-Each finding costs points by severity: **Minor** 1, **Major** 5, **Critical** 25. A warning counts as minor and an error as major unless you choose a different penalty for that check. A language scores `100 × (1 − points ÷ source words)`, floored at 0, and passes when it reaches the threshold and has no critical finding.
+In **Check settings**, open the **Quality score** tab, turn on **Score scans**, and set the **Pass threshold** (95 by default).
+
+#### Severities
+
+| Severity | Meaning | Default points |
+| --- | --- | --- |
+| **Neutral** | Worth noting, such as a preference. | 0 |
+| **Minor** | The meaning is intact; a reader would barely notice. | 1 |
+| **Major** | A reader would notice, stumble or misunderstand. | 5 |
+| **Critical** | Could cause harm or legal exposure, or makes the text unusable. Fails the language. | 25 |
+
+Under **Points per finding**, change the points to match a scorecard you already use.
+
+#### Error types
+
+| Error type | What it covers |
+| --- | --- |
+| **Accuracy** | The meaning differs from the source: mistranslated, added, omitted or left untranslated. |
+| **Terminology** | A term is wrong, or differs from the glossary or the rest of the text. |
+| **Language** | Grammar, spelling, punctuation or other rules of the target language. |
+| **Style** | Correct but awkward, unidiomatic, off-brand or in the wrong register. |
+| **Locale format** | Dates, numbers, currency, units, addresses or phone numbers in the wrong format. |
+| **Audience fit** | Offensive, culturally inappropriate or unsuitable for the intended readers. |
+| **Design and markup** | Broken tags or placeholders, truncated or overflowing text, broken links. |
+
+Each type has MQM's subcategories, such as **Omission** under Accuracy or **Register or tone** under Style. Under **Weight by error type**, an error's points are multiplied by its type's weight: set 2 to count accuracy double, or 0 to ignore a type.
+
+#### How findings are classified
+
+- Each automatic check reports in a fixed error type, for example glossary checks in Terminology and placeholder checks in Design and markup.
+- A warning counts as minor and an error as major, except overlong strings, which count as minor. To change this, choose a check's severity on the **Checks** tab.
+- The **Estimated quality** check reviews each segment the way an MQM reviewer would, and marks each error's words with a type and severity. See [Quality estimate](#quality-estimate).
+- The same error repeated across strings is charged once. Missing translations cost no points: they show how complete a language is, not how good it is.
+
+#### The score
+
+A language scores `100 × (1 − weighted points ÷ source words)`, floored at 0. It passes when it reaches the threshold and has no critical error. For example, 1,000 source words with 2 major and 4 minor errors score 98.6, which passes at 95. [Run QA](/platform/visual-workflows#check-translations-with-qa) workflow steps pass or fail on this score.
 
 Source words are counted with the project's source language. Chinese, Japanese, Thai, Lao, Khmer and Burmese, written without spaces, are counted by word, not by sentence.
 
-Ignoring or reopening a finding updates the latest scan's score at once. Changing penalties or the threshold applies from the next scan.
+#### Review the score
+
+- **Mark an error the checks missed.** In the editor's **Quality review** section, choose **Mark an error**, select the words in the translation (or leave it as the whole segment), and pick the error type, severity, optional detail and comment. The error counts in the latest scan's score.
+- **Reclassify a finding.** Choose **Change type or severity** on a finding. **Back to check default** undoes it.
+- **Read the results.** The project **QA** overview shows the score per language, **Errors by severity**, and **Penalty points by error type**. **Export scorecard** downloads the scan's scorecard as a CSV file.
+
+Marking, reclassifying, ignoring or reopening a finding updates the latest scan's score at once. Changing points, weights or the threshold applies from the next scan.
 
 ### Quality estimate
 
