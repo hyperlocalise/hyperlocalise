@@ -69,6 +69,15 @@ export function memoryInterchangeCountItems(attempt: {
   }));
 }
 
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 export type MemoryInterchangeReportSample = {
   sourceLocale: string;
   targetLocale: string;
@@ -323,7 +332,6 @@ export function TmImportAttemptDetail({
   const { memoryImportAttempt: attempt, diagnostics } =
     attemptQuery.data as MemoryInterchangeAttemptResponse;
   const memoryLabel = memoryQuery.data?.name ?? attempt.memoryId;
-  const reportUrl = `/api/orgs/${encodeURIComponent(organizationSlug)}/translation-memories/${encodeURIComponent(memoryId)}/import-attempts/${encodeURIComponent(attemptId)}/report`;
   const affectedEntriesUrl = `/org/${organizationSlug}/translation-memories/${memoryId}?origin=import&importBatchId=${encodeURIComponent(attempt.importBatchId)}`;
   const downloadExport = async () => {
     setDownloadPending(true);
@@ -335,14 +343,25 @@ export function TmImportAttemptDetail({
       );
       const response = await fetch(signed.url);
       if (!response.ok) throw new Error("download failed");
-      const url = URL.createObjectURL(await response.blob());
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = signed.filename ?? `translation-memory.${attempt.format}`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      saveBlob(await response.blob(), signed.filename ?? `translation-memory.${attempt.format}`);
     } catch (error) {
-      void error;
+      error;
+      toast.error(intl.formatMessage(messages.downloadFailed));
+    } finally {
+      setDownloadPending(false);
+    }
+  };
+  const downloadReport = async () => {
+    setDownloadPending(true);
+    try {
+      const report = await goSvcClient.memory.importAttempts.report(
+        organizationSlug,
+        memoryId,
+        attemptId,
+      );
+      saveBlob(report.blob, report.filename ?? `translation-memory-import-${attemptId}.json`);
+    } catch (error) {
+      error;
       toast.error(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);
@@ -385,7 +404,12 @@ export function TmImportAttemptDetail({
         <div className="flex flex-wrap gap-2">
           {attempt.operation === "import" ? (
             <>
-              <Button variant="outline" render={<a href={reportUrl} download />}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={downloadPending}
+                onClick={() => void downloadReport()}
+              >
                 <FormattedMessage {...messages.download} />
               </Button>
               {attempt.status === "completed" || attempt.status === "partially_successful" ? (
