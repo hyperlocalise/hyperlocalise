@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
 	"github.com/hyperlocalise/hyperlocalise/internal/elevenlabs"
 )
 
@@ -139,6 +140,8 @@ func irisModels() []irisModelInfo {
 		{ID: "image-localise", Name: "Image Localise", Kind: irisKindTool, GatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
 		{ID: "image-edit", Name: "Image Edit", Kind: irisKindTool, GatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
 		{ID: "image-text", Name: "Image Text", Kind: irisKindTool, GatewayID: defaultGuidelineCheckModel, ETASeconds: 15, RequiresRef: true},
+		// Typed questions about pictures, answered with probabilities.
+		{ID: "decide", Name: "Decide", Kind: irisKindTool, GatewayID: aisdk.GeminiDecisionModelID, ETASeconds: 5},
 	}
 }
 
@@ -636,6 +639,10 @@ func validateIrisGenerateRequest(req irisGenerateRequest) (irisModelInfo, error)
 	case "image-text":
 		if _, ok := req.asset("image"); !ok {
 			return model, fmt.Errorf("image is required")
+		}
+	case "decide":
+		if err := validateIrisDecideRequest(req); err != nil {
+			return model, err
 		}
 	case "image-edit":
 		if _, ok := req.asset("image"); !ok {

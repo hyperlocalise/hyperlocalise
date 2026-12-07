@@ -76,26 +76,50 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		writeEditorCatError(w, r, "frame", editorCatFailure(400, "invalid_video_frame", "Invalid video frame"))
 		return
 	}
+	scope := irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}
+	chargeFrame := func(feature, model string, input, output int) {
+		api.ai.charge(ctx, scope, irisCharge{
+			OperationKey: irisOperationKey("editor-cat-video-frame-text:" + file.ID),
+			Source:       "image_text_extraction",
+			Track: autumn.TrackTokensRequest{
+				ModelID:      model,
+				InputTokens:  input,
+				OutputTokens: output,
+				Properties: map[string]any{
+					"feature":    feature,
+					"user_id":    actor.userID,
+					"project_id": project.ID,
+					"file_id":    file.ID,
+				},
+			},
+		})
+	}
+	// Behind EDITOR_CAT_FRAME_TEXT_GATE: a cheap decision call says whether
+	// the frame has text at all, and a frame without any skips the vision
+	// read. When the gate can't decide, the frame is read as before.
+	if irisFrameTextGateOn("EDITOR_CAT_FRAME_TEXT_GATE") {
+		decider, _ := api.ai.text.(irisDecider)
+		hasText, decision, decided := irisFrameHasText(ctx, decider, irisProviderInput{Role: "image", Bytes: content, ContentType: "image/png"})
+		if decision.Model != "" {
+			chargeFrame("video_frame_text_gate", decision.Usage.Model, decision.Usage.InputTokens, decision.Usage.OutputTokens)
+		}
+		if decided && !hasText {
+			editorJSON(ctx, w, http.StatusOK, map[string]any{
+				"frameText": map[string]any{
+					"timestamp": body.Timestamp,
+					"regions":   []editorCatImageTextRegion{},
+					"gate":      "no-text",
+				},
+			})
+			return
+		}
+	}
 	regions, reply, err := api.extractEditorCatImageTextRegions(r, content, "image/png")
 	if err != nil {
 		writeEditorCatError(w, r, "extract", err)
 		return
 	}
-	api.ai.charge(ctx, irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}, irisCharge{
-		OperationKey: irisOperationKey("editor-cat-video-frame-text:" + file.ID),
-		Source:       "image_text_extraction",
-		Track: autumn.TrackTokensRequest{
-			ModelID:      reply.Model,
-			InputTokens:  reply.InputTokens,
-			OutputTokens: reply.OutputTokens,
-			Properties: map[string]any{
-				"feature":    "video_frame_text_extraction",
-				"user_id":    actor.userID,
-				"project_id": project.ID,
-				"file_id":    file.ID,
-			},
-		},
-	})
+	chargeFrame("video_frame_text_extraction", reply.Model, reply.InputTokens, reply.OutputTokens)
 	editorJSON(ctx, w, http.StatusOK, map[string]any{
 		"frameText": map[string]any{
 			"timestamp": body.Timestamp,

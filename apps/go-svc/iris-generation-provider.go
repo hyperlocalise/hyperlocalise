@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
 )
 
 const (
@@ -126,6 +128,8 @@ type irisGatewayProvider struct {
 	baseURL    string
 	apiKey     string
 	httpClient *http.Client
+	// decide overrides the decision client (tests); nil uses the shared one.
+	decide *aisdk.Client
 }
 
 func newIrisGatewayProvider() *irisGatewayProvider {
@@ -360,6 +364,8 @@ func (p *irisGatewayProvider) tool(ctx context.Context, req irisProviderRequest)
 		return p.imageEdit(ctx, req, images, 1)
 	case "image-text":
 		return p.imageText(ctx, req)
+	case "decide":
+		return p.decideTool(ctx, req)
 	case "elevenlabs-dubbing":
 		return nil, fmt.Errorf("dubbing needs ELEVENLABS_API_KEY")
 	case "elevenlabs-voice-isolator", "elevenlabs-voice-changer", "elevenlabs-dialogue", "elevenlabs-voice-design", "elevenlabs-forced-alignment", "elevenlabs-scribe":

@@ -226,6 +226,7 @@ func TestValidateEditorCatImageTextLayersTargetFields(t *testing.T) {
 		{Status: "mismatch"},
 		{Bounds: &editorCatImageTextBounds{X: 0, Y: 0, Width: 1, Height: 1}},
 		{TargetText: strings.Repeat("a", editorCatTextLayerMaxTranslationLen), TargetHash: strings.Repeat("h", 128)},
+		{Status: "verified", Issues: []string{"clipped", "tofu", "low-contrast", "leftover-source", "rtl-direction"}},
 	}
 	for _, translation := range valid {
 		require.NoError(t, validateEditorCatImageTextLayers(base(translation)), "%+v", translation)
@@ -238,6 +239,8 @@ func TestValidateEditorCatImageTextLayersTargetFields(t *testing.T) {
 		{Bounds: &editorCatImageTextBounds{X: 0.1, Y: 0.95, Width: 0.1, Height: 0.1}},
 		{TargetText: strings.Repeat("a", editorCatTextLayerMaxTranslationLen+1)},
 		{TargetHash: strings.Repeat("h", 129)},
+		{Issues: []string{"blurry"}},
+		{Issues: []string{"tofu", "tofu", "tofu", "tofu", "tofu", "tofu"}},
 	}
 	for _, translation := range invalid {
 		require.Error(t, validateEditorCatImageTextLayers(base(translation)), "%+v", translation)
