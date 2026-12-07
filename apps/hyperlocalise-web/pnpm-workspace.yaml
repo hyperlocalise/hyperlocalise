@@ -56,7 +56,7 @@ overrides:
   zod: "4.6.7"
   form-data: "4.0.6"
   "axios@^1.0.0": "1.22.0"
-  "cross-spawn@^7.0.0": "7.1.2"
+  "cross-spawn@^7.0.0": "8.0.0"
   fast-uri: "3.1.9"
   # mammoth is built for the 0.8 line; 0.9 rejects parseFromString without a mimeType.
   "@xmldom/xmldom": "0.9.12"
