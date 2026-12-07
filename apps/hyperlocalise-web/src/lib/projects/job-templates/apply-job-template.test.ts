@@ -16,7 +16,10 @@ import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
-import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
+import {
+  insertPublicTranslationJob,
+  insertStoredSourceFile,
+} from "@/api/routes/public-jobs/public-jobs.fixture";
 import { db, schema } from "@/lib/database/client";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
@@ -30,6 +33,25 @@ vi.mock("@/lib/reporting/task-analysis-start", () => ({
 vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/activity-log/job-automation-events")>()),
   enqueueJobCreatedActivity: vi.fn(async () => undefined),
+}));
+
+// The AI head job is a plain queued file job here; starting it fails, as when the queue is down.
+vi.mock("@/lib/projects/jobs/enqueue-file-translation-job", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/jobs/enqueue-file-translation-job")>()),
+  createFileTranslationJob: vi.fn(async (input: { organizationId: string; projectId: string }) => {
+    const job = await insertPublicTranslationJob({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      status: "queued",
+      type: "file",
+    });
+    return { ok: true, jobId: job.id };
+  }),
+  enqueueExistingFileTranslationJob: vi.fn(async () => ({
+    ok: false,
+    code: "translation_job_enqueue_failed",
+    message: "Unable to enqueue translation job.",
+  })),
 }));
 
 const projectFixture = createProjectTestFixture();
@@ -189,6 +211,57 @@ describe("applyJobTemplate", () => {
 
     const different = await apply(["de-DE"]);
     expect(isErr(different) && different.error.code).toBe("idempotency_key_conflict");
+  });
+
+  it("cancels an AI job that cannot start, so its chain is not left waiting", async () => {
+    const { organization, project, user, file, editor } = await setup();
+    const created = await createJobTemplate({
+      organizationId: organization.id,
+      userId: user.id,
+      body: {
+        name: "MTPE",
+        description: "",
+        head: "ai_translate",
+        steps: [
+          {
+            id: "pe",
+            step: "post_edit",
+            assignment: { mode: "direct", workosUserId: editor.user.workosUserId },
+          },
+        ],
+      },
+    });
+    if (!isOk(created)) throw new Error("template not created");
+    const apply = () =>
+      applyJobTemplate({
+        organizationId: organization.id,
+        templateId: created.value.id,
+        userId: user.id,
+        jobQueue,
+        idempotencyKey: "run_ai:step_1",
+        body: { projectId: project.id, sourceFileIds: [file.id], targetLocales: ["fr-FR"] },
+      });
+
+    const result = await apply();
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    const [ai, edit] = result.value.chains[0].jobs;
+    expect(ai).toMatchObject({ kind: "translation", status: "cancelled" });
+    expect(edit).toMatchObject({ stepId: "pe", after: ai.id });
+
+    const [aiJob] = await db
+      .select({ status: schema.jobs.status, outcomePayload: schema.jobs.outcomePayload })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, ai.id));
+    expect(aiJob).toMatchObject({
+      status: "cancelled",
+      outcomePayload: { code: "job_template_ai_translation_not_started" },
+    });
+
+    // A retry with the same key replays the real status, not "queued".
+    const replay = await apply();
+    expect(isOk(replay) && replay.value.replayed).toBe(true);
+    expect(isOk(replay) && replay.value.chains[0].jobs[0].status).toBe("cancelled");
   });
 
   it("makes nothing when a task cannot be made", async () => {
