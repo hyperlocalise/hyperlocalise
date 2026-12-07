@@ -21,7 +21,7 @@ and no output charge. Luna on Gateway is $0.10 / $0.50 per 1M input / output
 tokens. The repo already wraps Jev:
 
 - Go: `internal/aisdk.ExperimentalEvaluate` (AI SDK evaluation protocol)
-- Web: `apps/hyperlocalise-web/src/lib/ai/evaluate.ts`
+- Web: `apps/hyperlocalise-web/src/lib/ai/decide.ts` (formerly `evaluate.ts`)
 
 Neither is wired to guideline QA.
 
