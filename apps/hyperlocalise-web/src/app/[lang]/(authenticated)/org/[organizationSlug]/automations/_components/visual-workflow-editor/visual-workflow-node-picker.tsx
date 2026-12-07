@@ -239,6 +239,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeSchemaValidate;
     case "ai.agent":
       return messages.nodeAi;
+    case "ai.decide":
+      return messages.nodeDecide;
     case "logic.for_each":
       return messages.nodeLoop;
     case "logic.array_transform":
@@ -350,6 +352,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeSchemaValidateHint;
     case "ai.agent":
       return messages.nodeAiHint;
+    case "ai.decide":
+      return messages.nodeDecideHint;
     case "logic.for_each":
       return messages.nodeLoopHint;
     case "logic.array_transform":

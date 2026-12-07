@@ -106,6 +106,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "action.crowdin_create_task": true,
   "action.crowdin_check_progress": true,
   "ai.agent": true,
+  "ai.decide": true,
   "flow.call_workflow": true,
   "logic.if": false,
   "logic.switch": false,

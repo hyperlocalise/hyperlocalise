@@ -20,6 +20,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { WorkflowCredentialField } from "./workflow-credential-field";
 import { WorkflowDataPanel } from "./workflow-data-panel";
+import { DecideNodeFields } from "./decide-node-fields";
 import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
 import { TaskClaimAccessNote, TaskOpensAfterField, TaskSplitField } from "./task-division-fields";
@@ -384,6 +385,7 @@ export function VisualWorkflowConfigPanel({
       config.kind !== "logic.create_object" &&
       config.kind !== "logic.merge_objects" &&
       config.kind !== "logic.compare" &&
+      config.kind !== "ai.decide" &&
       config.kind !== "logic.text_template" &&
       config.kind !== "logic.concatenate",
   );
@@ -3786,6 +3788,14 @@ export function VisualWorkflowConfigPanel({
               placeholder="{{ nodes.crowdin_pre_translate.preTranslationId }}"
             />
           </>
+        ) : null}
+        {config.kind === "ai.decide" ? (
+          <DecideNodeFields
+            config={config}
+            onChangeConfig={onChangeConfig}
+            connectedInputProps={connectedInputProps}
+            invalidFields={invalidFields}
+          />
         ) : null}
         {config.kind === "ai.agent" ? (
           <>

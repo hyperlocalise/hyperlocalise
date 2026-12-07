@@ -70,6 +70,24 @@ export function imageStatePart(
   };
 }
 
+/**
+ * Builds an inline file state part of any media type, such as a video. The Gateway documents
+ * only image files for decision state; see the open items in
+ * docs/adr/2026-12-07-gemini-decision-model-design.md before relying on other types.
+ */
+export function fileStatePart(
+  data: Uint8Array | string,
+  mediaType: string,
+  filename?: string,
+): Experimental_DecisionStatePart {
+  return {
+    type: "file",
+    mediaType,
+    data,
+    ...(filename ? { filename } : {}),
+  };
+}
+
 /** Reports whether decision state carries at least one file part. */
 export function hasFileState(state: Experimental_DecisionState): boolean {
   return Array.isArray(state) && state.some((part) => part.type === "file");

@@ -25,6 +25,7 @@ import type { AppAuthContext } from "@/lib/workos/app-auth";
 import { createWorkosIdentify } from "./identify-workos-context";
 import { workosAdapter } from "./workos-adapter";
 import {
+  WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_DOMAINS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
@@ -68,6 +69,13 @@ export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_HYPERLAB_FLAG,
   defaultValue: false,
   description: "Hyperlab experiments and feature flags for customer applications.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceDecideMediaFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_DECIDE_MEDIA_FLAG,
+  defaultValue: false,
+  description: "Image and video inputs on the visual workflow Decide step (Gemini Decision 1).",
   adapter: workosAdapter(),
 });
 
@@ -212,6 +220,30 @@ export async function resolveWorkspaceKnowledgeFlag(input: {
       organizationId: input.organizationId,
       featureId: autumnFeatureIds.guidelines,
     });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a workflow run may send image and video inputs to a decision model. Runs have no
+ * signed-in user, so the flag is read for the organization alone. Off when the flag or the
+ * organization cannot be read.
+ */
+export async function resolveWorkspaceDecideMediaFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  try {
+    const [organization] = await db
+      .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, input.organizationId))
+      .limit(1);
+    if (!organization) return false;
+    const enabled = await workspaceDecideMediaFlag.run({
+      identify: { organization: { id: organization.workosOrganizationId } },
+    });
+    return enabled === true;
   } catch {
     return false;
   }

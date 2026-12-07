@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { findVisualDecideBranchQuestion, visualDecideAnswerOutputs } from "../schema/decide-config";
 import type {
   CanonicalVisualWorkflowNode,
   VisualCatalogType,
@@ -702,6 +703,16 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
     outputs: [output("text"), output("json", "unknown", true)],
     mock: { text: "Sample AI result" },
   },
+  "ai.decide": {
+    inputs: [],
+    outputs: [
+      output("answers", "object"),
+      output("model"),
+      output("decision", "string", true),
+      output("uncertain", "boolean", true),
+    ],
+    mock: { answers: {}, model: "mock" },
+  },
   "logic.if": {
     inputs: [field("condition", "unknown")],
     outputs: [output("result", "boolean")],
@@ -975,6 +986,14 @@ export function getWorkflowOutputFields(node: CanonicalVisualWorkflowNode): Work
     fields.clear();
     for (const field of arrayTransformOutputFields(node.config)) fields.set(field.path, field);
   }
+  if (node.config.kind === "ai.decide") {
+    const branches = findVisualDecideBranchQuestion(node.config) !== null;
+    fields.set("decision", { path: "decision", type: "string", optional: !branches });
+    fields.set("uncertain", { path: "uncertain", type: "boolean", optional: !branches });
+    for (const question of node.config.questions) {
+      for (const answer of visualDecideAnswerOutputs(question)) fields.set(answer.path, answer);
+    }
+  }
   if (node.config.kind === "logic.select_path") {
     const outputType =
       node.config.outputType === "unknown"
@@ -1078,6 +1097,15 @@ export function getWorkflowInputFields(node: CanonicalVisualWorkflowNode): Workf
         type: segment.type,
         required: segment.missingBehavior === "required",
       }));
+  }
+
+  if (node.config.kind === "ai.decide") {
+    // Optional: an unwired input takes its value from the template typed in the step.
+    return node.config.inputs.map((decideInput) => ({
+      name: `value.${decideInput.id}`,
+      type: "unknown",
+      required: false,
+    }));
   }
 
   if (node.config.kind === "logic.compare") {

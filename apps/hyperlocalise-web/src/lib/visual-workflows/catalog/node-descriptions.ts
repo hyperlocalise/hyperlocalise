@@ -180,6 +180,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     purpose:
       "Runs an agent on a prompt with optional instructions, skills and tools (web search, fetch URL, glossary, guidelines, read a GitHub repository).",
   },
+  "ai.decide": {
+    title: "Decide",
+    purpose:
+      "Answers typed Yes/No, Choice or Score questions about text, images or video with calibrated probabilities. One Yes/No or Choice question can branch the workflow, with an Uncertain output for answers below the confidence threshold.",
+  },
   "logic.for_each": { title: "Loop", purpose: "Iterate over a collection sequentially." },
   "logic.array_transform": {
     title: "Array transform",

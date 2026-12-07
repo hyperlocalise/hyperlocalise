@@ -899,6 +899,34 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "vQvodKQirM",
     description: "Catalog description for the AI agent stub node",
   },
+  nodeDecide: {
+    defaultMessage: "Decide",
+    id: "Zt16yXKiyN",
+    description:
+      "Catalog title for the Decide node, which answers typed questions with a decision model",
+  },
+  nodeDecideHint: {
+    defaultMessage:
+      "Answer Yes/No, Choice or Score questions about text, images or video, and branch on the answer.",
+    id: "BYdxdkYV0g",
+    description: "Catalog description for the Decide node",
+  },
+  yesHandle: {
+    defaultMessage: "yes",
+    id: "ROUovJ6ey1",
+    description: "Label on the Yes output handle of a Decide node",
+  },
+  noHandle: {
+    defaultMessage: "no",
+    id: "yi8hqViSiQ",
+    description: "Label on the No output handle of a Decide node",
+  },
+  uncertainHandle: {
+    defaultMessage: "uncertain",
+    id: "LqZQR90AqD",
+    description:
+      "Label on the Uncertain output handle of a Decide node, taken when the answer is below the confidence threshold",
+  },
   nodeLoop: {
     defaultMessage: "Loop",
     id: "0dJl0iGob6",

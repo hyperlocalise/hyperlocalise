@@ -303,6 +303,11 @@ export const visualWorkflowNodeSummaryMessages = defineMessages({
     id: "YRcnJLQ8Fx",
     description: "Card subtitle of an AI agent step that has tools turned on",
   },
+  decideQuestions: {
+    defaultMessage: "{count, plural, one {# question} other {# questions}}",
+    id: "Rpas+IDBow",
+    description: "Card subtitle of a Decide step: how many questions it answers",
+  },
   forEachItem: {
     defaultMessage: "For each item",
     id: "CUJWqmSRrU",

@@ -17,6 +17,7 @@ import type {
   WorkflowBinding,
 } from "../schema/types";
 import { getWorkflowInputFields, matchesWorkflowType } from "../catalog/node-contracts";
+import type { VisualDecideInput } from "../schema/decide-config";
 import type { VisualWorkflowExecutionContext } from "./context";
 import {
   resolveVisualWorkflowCollection,
@@ -163,6 +164,14 @@ export function resolveWorkflowNodeInputs(
   }
   if (node.type === "action.http") {
     resolveUnboundHttpActionTemplates(config, bound, context);
+  }
+  if (node.type === "ai.decide" && Array.isArray(config.inputs)) {
+    // Each input's typed value may be a template; a wired `value.<id>` port replaces it.
+    config.inputs = (config.inputs as VisualDecideInput[]).map((decideInput) =>
+      bound[`value.${decideInput.id}`]
+        ? decideInput
+        : { ...decideInput, value: resolveVisualWorkflowTemplate(decideInput.value, context) },
+    );
   }
   if (node.type === "action.create_task" && Array.isArray(config.assignTo)) {
     // Each Assign to row may be a template, such as Pick assignee's output.

@@ -18,6 +18,7 @@ import type { TranslationQaCheckType } from "@/lib/qa/types";
 
 import type { VisualAiAgentToolId } from "../catalog/ai-agent-tools";
 import type { SourcePathMatchSyntax } from "../dispatch/source-path-filter";
+import type { VisualDecideConfig } from "./decide-config";
 import {
   JOB_KINDS,
   type JobChangeEventType,
@@ -70,6 +71,7 @@ export type VisualCatalogType =
   | "logic.text_template"
   | "logic.concatenate"
   | "ai.agent"
+  | "ai.decide"
   | "logic.for_each"
   | "logic.array_transform"
   | "logic.retry"
@@ -722,6 +724,7 @@ export type VisualNodeConfig =
       githubRef?: string;
       onError?: VisualNodeErrorBehavior;
     }
+  | VisualDecideConfig
   | { kind: "logic.for_each"; collection: string }
   | {
       kind: "logic.array_transform";

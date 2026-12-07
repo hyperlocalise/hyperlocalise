@@ -357,6 +357,7 @@ function convertedContentType(format: FileConversionFormat) {
 async function readBoundedBody(
   body: ReadableStream,
   signal?: AbortSignal,
+  maxBytes: number = VISUAL_WORKFLOW_FILE_MAX_BYTES,
 ): Promise<{ ok: true; content: Buffer } | { ok: false; code: "cancelled" | "file_too_large" }> {
   const reader = body.getReader();
   const chunks: Buffer[] = [];
@@ -374,7 +375,7 @@ async function readBoundedBody(
       if (!value) continue;
 
       bytesRead += value.byteLength;
-      if (bytesRead > VISUAL_WORKFLOW_FILE_MAX_BYTES) {
+      if (bytesRead > maxBytes) {
         await reader.cancel();
         return { ok: false, code: "file_too_large" };
       }
@@ -385,6 +386,103 @@ async function readBoundedBody(
   }
 
   return { ok: true, content: Buffer.concat(chunks, bytesRead) };
+}
+
+export type LoadedWorkflowStoredFile = {
+  fileId: string;
+  filename: string;
+  contentType: string;
+  content: Buffer;
+};
+
+/**
+ * Loads a stored file's bytes for a step that sends them on (such as Decide's image and video
+ * inputs), with the same actor and project scope as File read and a caller-chosen size limit.
+ */
+export async function loadWorkflowStoredFile(input: {
+  organizationId: string;
+  visualWorkflowId?: string;
+  fileId: string;
+  maxBytes: number;
+  signal?: AbortSignal;
+  dependencies?: FileReadDependencies;
+}): Promise<
+  { ok: true; file: LoadedWorkflowStoredFile } | { ok: false; code: string; message: string }
+> {
+  const fileId = input.fileId.trim();
+  if (!/^file_[A-Za-z0-9_-]+$/.test(fileId)) {
+    return { ok: false, code: "invalid_file_reference", message: "Select a valid stored file." };
+  }
+  if (!input.visualWorkflowId) {
+    return {
+      ok: false,
+      code: "file_actor_required",
+      message: "A workflow actor is required to read files.",
+    };
+  }
+  const dependencies = input.dependencies ?? defaultFileReadDependencies;
+  try {
+    const actor = await dependencies.resolveActor({
+      organizationId: input.organizationId,
+      visualWorkflowId: input.visualWorkflowId,
+    });
+    if (!actor) {
+      return {
+        ok: false,
+        code: "file_actor_required",
+        message: "A current organization member must read files.",
+      };
+    }
+    const file = await dependencies.findFile({
+      organizationId: input.organizationId,
+      projectId: actor.projectId,
+      fileId,
+    });
+    if (!file) {
+      return {
+        ok: false,
+        code: "stored_file_not_found",
+        message: "The stored file was not found.",
+      };
+    }
+    if (file.byteSize > input.maxBytes) {
+      return {
+        ok: false,
+        code: "file_too_large",
+        message: "The stored file exceeds the workflow size limit.",
+      };
+    }
+    const storedObject = await dependencies.getObject({ keyOrUrl: file.storageKey });
+    if (!storedObject) {
+      return {
+        ok: false,
+        code: "stored_file_content_missing",
+        message: "The stored file content is missing.",
+      };
+    }
+    const read = await readBoundedBody(storedObject.body, input.signal, input.maxBytes);
+    if (!read.ok) {
+      return {
+        ok: false,
+        code: read.code,
+        message:
+          read.code === "cancelled"
+            ? "File reading was cancelled."
+            : "The stored file exceeds the workflow size limit.",
+      };
+    }
+    return {
+      ok: true,
+      file: {
+        fileId: file.id,
+        filename: file.filename,
+        contentType: file.contentType,
+        content: read.content,
+      },
+    };
+  } catch {
+    return { ok: false, code: "file_read_failed", message: "The stored file could not be read." };
+  }
 }
 
 export async function executeFileReadNode(input: {

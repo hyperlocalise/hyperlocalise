@@ -228,6 +228,64 @@ describe("applyVisualWorkflowEdits", () => {
     });
   });
 
+  it("adds a Decide step, configures its questions and connects its branches", () => {
+    const { state, results } = applyVisualWorkflowEdits({
+      state: {
+        ...base,
+        nodes: [
+          ...base.nodes,
+          node("notify_slack", "action.notify_slack", { position: { x: 1020, y: 0 } }),
+        ],
+      },
+      operations: [
+        {
+          op: "add_node",
+          id: "decide",
+          type: "ai.decide",
+          after: { nodeId: "set", handle: null },
+        },
+        {
+          op: "configure_node",
+          nodeId: "decide",
+          config: {
+            inputs: [
+              {
+                id: "8f0c2a4e-5b1d-4c3a-9e7f-1a2b3c4d5e01",
+                name: "String",
+                type: "text",
+                value: "{{ trigger.text }}",
+              },
+            ],
+            questions: [
+              {
+                id: "content_type",
+                type: "choice",
+                instructions: "What kind of copy is the string?",
+                options: [
+                  { id: "ui", description: "Interface text" },
+                  { id: "legal", description: "Legal text", threshold: 0.8 },
+                ],
+              },
+            ],
+            branchOn: "content_type",
+          },
+        },
+        { op: "connect", source: "decide", sourceHandle: "legal", target: "notify_slack" },
+      ],
+    });
+
+    expect(results.map((result) => result.status)).toEqual(["applied", "applied", "applied"]);
+    expect(state.nodes.find((entry) => entry.id === "decide")?.data.config).toMatchObject({
+      kind: "ai.decide",
+      branchOn: "content_type",
+    });
+    expect(
+      state.edges
+        .filter((entry) => entry.source === "decide")
+        .map((entry) => `${entry.sourceHandle}>${entry.target}`),
+    ).toEqual(["legal>notify_slack"]);
+  });
+
   it("refuses a new node the id of a node removed earlier, there or in the same call", () => {
     const { state, results, reservedNodeIds } = applyVisualWorkflowEdits({
       state: base,
@@ -966,6 +1024,8 @@ describe("prompt text", () => {
     expect(catalogue).toContain("type: logic.merge_objects");
     expect(catalogue).toContain("title: Merge objects");
     expect(catalogue).toContain("execution outputs: true, false");
+    expect(catalogue).toContain("type: ai.decide");
+    expect(catalogue).toContain("execution outputs: yes, no, uncertain");
     expect(catalogue).toContain("execution outputs: (none: the workflow ends here)");
     expect(catalogue).toContain('"message"');
     expect(catalogue).not.toContain("$schema");
