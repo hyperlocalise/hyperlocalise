@@ -953,6 +953,29 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "c8ULJQ9Qs8",
     description: "Translation memory match quality badge",
   },
+  matchPercentShort: {
+    defaultMessage: "{matchPercent}%",
+    id: "ANd4Aj25jq",
+    description:
+      "Chip on a translation memory match showing how close it is, coloured by band; {matchPercent} is a whole number",
+  },
+  tmMatchShowMore: {
+    defaultMessage: "Show more",
+    id: "MO6eEwVkO9",
+    description: "Link under a long translation memory match that shows its full text",
+  },
+  tmMatchShowLess: {
+    defaultMessage: "Show less",
+    id: "ekybrC8wWu",
+    description:
+      "Link under an expanded translation memory match that clamps it to two lines again",
+  },
+  bestTmMatchLabel: {
+    defaultMessage: "Translation memory",
+    id: "t+oFsbXP9M",
+    description:
+      "Accessible label of the best translation memory match shown inline in a side-by-side row",
+  },
   matchKindExact: {
     defaultMessage: "100% match",
     id: "hhrYYWvHkj",
@@ -1510,6 +1533,18 @@ export const contentEditorLottieContextPanelMessages = defineMessages({
 });
 
 export const contentEditorVisualContextPanelMessages = defineMessages({
+  addScreenshot: {
+    defaultMessage: "Add screenshot",
+    id: "q4ulAi2t5t",
+    description:
+      "One-line button in the Content Editor Details tab, shown when a string has no screenshot, that opens a file picker or takes a dropped image",
+  },
+  emptyShort: {
+    defaultMessage: "No screenshot",
+    id: "5CYdTODMW5",
+    description:
+      "One-line note in the Content Editor Details tab when a string has no screenshot and the viewer cannot add one",
+  },
   title: {
     defaultMessage: "Visual Context",
     id: "yg5wvpMvk6",

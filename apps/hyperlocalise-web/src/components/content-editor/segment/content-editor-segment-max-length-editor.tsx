@@ -51,11 +51,14 @@ export function ContentEditorSegmentMaxLengthEditor({
   characterCount,
   onSave,
   onFinishEditing,
+  compact = false,
 }: {
   maxLength?: number;
   canEdit: boolean;
   isSaving?: boolean;
   characterCount?: number;
+  /** One-line layout for a row that already shows the "Character limit" label. */
+  compact?: boolean;
   onSave: (maxLength: number | null) => void | Promise<void>;
   onFinishEditing?: () => void;
 }) {
@@ -152,7 +155,7 @@ export function ContentEditorSegmentMaxLengthEditor({
 
   if (!showEditor) {
     return (
-      <div className="flex items-center gap-3">
+      <div className={compact ? "flex items-center gap-2" : "flex items-center gap-3"}>
         {characterCount != null ? (
           <ContentEditorCharacterMeter
             count={characterCount}
@@ -160,7 +163,9 @@ export function ContentEditorSegmentMaxLengthEditor({
             className="flex-1"
           />
         ) : (
-          <p className="flex-1 text-sm text-foreground">
+          <p
+            className={compact ? "text-xs text-muted-foreground" : "flex-1 text-sm text-foreground"}
+          >
             {maxLength != null && maxLength > 0 ? (
               <FormattedMessage
                 {...contentEditorIntelligencePanelMessages.maxLengthCurrent}
@@ -176,7 +181,7 @@ export function ContentEditorSegmentMaxLengthEditor({
             type="button"
             variant="outline"
             size="icon-sm"
-            className="size-7"
+            className={compact ? "size-6" : "size-7"}
             aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthEdit)}
             onClick={() => setIsEditing(true)}
           >

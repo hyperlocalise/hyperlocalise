@@ -21,6 +21,8 @@ import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import {
+  CAT_DETAILS_RAIL_COLLAPSED_SIZE,
+  CAT_DETAILS_RAIL_WIDTH_PX,
   CAT_PANEL_COLLAPSED_SIZE,
   useContentEditorCollapsiblePanel,
 } from "./use-content-editor-collapsible-panel";
@@ -36,7 +38,8 @@ const QUEUE_MIN_SIZE = "14rem";
 const QUEUE_MAX_SIZE = "36rem";
 const EDITOR_MIN_SIZE = "24rem";
 const INTELLIGENCE_DEFAULT_SIZE = "22rem";
-const INTELLIGENCE_MIN_SIZE = "16rem";
+// Below this the Details cards cut their titles to a few letters.
+const INTELLIGENCE_MIN_SIZE = "18rem";
 const INTELLIGENCE_MAX_SIZE = "40rem";
 
 function ContentEditorResizablePane({ children, inert }: { children: ReactNode; inert?: boolean }) {
@@ -146,9 +149,11 @@ export function ContentEditorSideBySideResizableLayout({
     panelIds: [...SIDE_BY_SIDE_PANEL_IDS],
     onlySaveAfterUserInteractions: true,
   });
+  // The Details panel keeps its icon rail on screen when collapsed.
   const intelligencePanel = useContentEditorCollapsiblePanel({
     collapsed: intelligenceCollapsed,
     onCollapsedChange: onIntelligenceCollapsedChange,
+    collapsedSizePx: CAT_DETAILS_RAIL_WIDTH_PX,
   });
 
   return (
@@ -176,14 +181,12 @@ export function ContentEditorSideBySideResizableLayout({
         minSize={INTELLIGENCE_MIN_SIZE}
         maxSize={INTELLIGENCE_MAX_SIZE}
         collapsible
-        collapsedSize={CAT_PANEL_COLLAPSED_SIZE}
+        collapsedSize={CAT_DETAILS_RAIL_COLLAPSED_SIZE}
         panelRef={intelligencePanel.panelRef}
         onResize={intelligencePanel.onResize}
         className="min-h-0 min-w-0 overflow-hidden"
       >
-        <ContentEditorResizablePane inert={intelligenceCollapsed}>
-          {intelligence}
-        </ContentEditorResizablePane>
+        <ContentEditorResizablePane>{intelligence}</ContentEditorResizablePane>
       </ResizablePanel>
     </ResizablePanelGroup>
   );

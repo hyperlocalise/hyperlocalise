@@ -3307,6 +3307,10 @@
     "defaultMessage": "Step",
     "description": "Label of the step filter"
   },
+  "1OiBZswO6o": {
+    "defaultMessage": "QA",
+    "description": "Label on a string's activity entry for a QA reviewer action"
+  },
   "1Oigi78mTR": {
     "defaultMessage": "Open: you can start now",
     "description": "Vendor task update: the task before this one is done, so this task opened"
@@ -3822,6 +3826,10 @@
   "1t3wSermT8": {
     "defaultMessage": "Do we have to move our guidelines into Hyperlocalise?",
     "description": "Guidelines FAQ question about moving files"
+  },
+  "1tDu22UpvI": {
+    "defaultMessage": "QA override",
+    "description": "Label on a string's activity entry where someone saved the translation despite blocking QA checks"
   },
   "1tNUctWLA8": {
     "defaultMessage": "Points for a {severity} error",
@@ -4650,6 +4658,10 @@
   "2jIB5wMsaT": {
     "defaultMessage": "Not listed.",
     "description": "Compare table Smartling cell for scheduled compliance audits"
+  },
+  "2jPgsruaF1": {
+    "defaultMessage": "Comment",
+    "description": "Label on a string's activity entry where someone commented"
   },
   "2jbudFIi5U": {
     "defaultMessage": "Load more",
@@ -5783,6 +5795,10 @@
     "defaultMessage": "Use a short verb. Maximum 24 characters. Prefer \"Jetzt starten\" over descriptive marketing phrases.",
     "description": "Brand guideline CTA body in content ops mock"
   },
+  "3wjizvyNMP": {
+    "defaultMessage": "Context",
+    "description": "Details search filter option: show other strings in the project that use the words"
+  },
   "3wxYCVb3wu": {
     "defaultMessage": "No translated file yet",
     "description": "Empty state when the CAT File view target preview has no file"
@@ -6319,6 +6335,10 @@
     "defaultMessage": "QA scan stopped",
     "description": "QA scan heading when a member stopped the scan"
   },
+  "4RgH64khYv": {
+    "defaultMessage": "Repo",
+    "description": "Jump chip that scrolls the Details tab to the context found in the code repository"
+  },
   "4RkgEG18eS": {
     "defaultMessage": "Use this project's repositories ({count})",
     "description": "Menu action that selects every repository linked to the current project"
@@ -6342,6 +6362,10 @@
   "4Te2BC2r84": {
     "defaultMessage": "Let agents propose localisation fixes and open pull requests directly from review findings.",
     "description": "GitHub capability description for agent fixes"
+  },
+  "4UF/r9fm+d": {
+    "defaultMessage": "{count, plural, one {# edit} other {# edits}} since then",
+    "description": "Note after the approval status line at the top of a string's Activity tab, counting edits made after the approval"
   },
   "4UY5GiLH78": {
     "defaultMessage": "Bilingual · {source} → {target}",
@@ -7086,6 +7110,10 @@
   "5CA5krT8sM": {
     "defaultMessage": "The whole project: every string it holds now, in a task or not, priced by the project budget's rate card or the one chosen here. Pick tasks to price them by their own cards.",
     "description": "Line above a cost estimate of a whole project rather than chosen tasks"
+  },
+  "5CYdTODMW5": {
+    "defaultMessage": "No screenshot",
+    "description": "One-line note in the Content Editor Details tab when a string has no screenshot and the viewer cannot add one"
   },
   "5CjwrQGWSz": {
     "defaultMessage": "System",
@@ -9027,6 +9055,10 @@
     "defaultMessage": "Translate your subtitles. Refine each line in context, and keep every word in time with your story.",
     "description": "Body for the video format panel"
   },
+  "7HaGZStA4v": {
+    "defaultMessage": "All",
+    "description": "Activity tab filter chip: every entry"
+  },
   "7Hd4+o+eaU": {
     "defaultMessage": "Search issues…",
     "description": "Placeholder for the issue search input in the relationship picker"
@@ -9630,6 +9662,10 @@
   "7yXPQhyKta": {
     "defaultMessage": "Locale",
     "description": "Label for the workspace files locale filter"
+  },
+  "7yZOM3EE/r": {
+    "defaultMessage": "Lock",
+    "description": "Label on a string's activity entry where the string was locked or unlocked"
   },
   "7ydPKQUcQA": {
     "defaultMessage": "{company} scored {score}/100 on a free localisation audit of {domain}. Hreflang, translation, and layout findings from Hyperlocalise.",
@@ -12091,6 +12127,10 @@
     "defaultMessage": "Generating video…",
     "description": "Video refinement workspace: generating"
   },
+  "ANd4Aj25jq": {
+    "defaultMessage": "{matchPercent}%",
+    "description": "Chip on a translation memory match showing how close it is, coloured by band; {matchPercent} is a whole number"
+  },
   "ANlet8ze24": {
     "defaultMessage": "Exporting…",
     "description": "Project QA overview: the scorecard CSV is being prepared"
@@ -12878,10 +12918,6 @@
   "BDA/gqLEJS": {
     "defaultMessage": "Translate source files from a pull request and return approved translations to git.",
     "description": "Marketing homepage guideGithubBody"
-  },
-  "BDlcOh7kgi": {
-    "defaultMessage": "Search in",
-    "description": "Accessible label of the choice between searching source text, target text or both"
   },
   "BDqDQOB6we": {
     "defaultMessage": "Publish the pages you already have, then fix what search and AI still miss.",
@@ -14182,6 +14218,10 @@
   "CcKgiJARwK": {
     "defaultMessage": "Key column",
     "description": "Label for the Excel identifier column index"
+  },
+  "CcbLG2x8rL": {
+    "defaultMessage": "Search context, TM and glossary ({shortcut})",
+    "description": "Placeholder of the one search box at the top of the Content Editor Details tab; {shortcut} is the keyboard shortcut that opens it with the selected words, such as ⌘K"
   },
   "CcfrzXT5ah": {
     "defaultMessage": "Glossary history could not be loaded",
@@ -16491,6 +16531,10 @@
     "defaultMessage": "Your .phrase.yml and CI jobs",
     "description": "Phrase alternative page: keep list item"
   },
+  "EySTnGhZSs": {
+    "defaultMessage": "Context",
+    "description": "Jump chip that scrolls the Details tab to the file context"
+  },
   "EyTy76luBD": {
     "defaultMessage": "Email agent intake address",
     "description": "Aria label for the read-only inbound email address field"
@@ -16546,6 +16590,10 @@
   "F/MRja++5U": {
     "defaultMessage": "Contents",
     "description": "Verification file field"
+  },
+  "F/fB2ynvbi": {
+    "defaultMessage": "Nothing of this kind yet.",
+    "description": "Shown on a string's Activity tab when the chosen filter leaves no entries"
   },
   "F/lm8Q5OV6": {
     "defaultMessage": "Running",
@@ -17635,6 +17683,10 @@
     "defaultMessage": "Scroll to end",
     "description": "Accessible label for the message scroller jump-to-end control"
   },
+  "G5yjGtpnyv": {
+    "defaultMessage": "Limit",
+    "description": "Jump chip that scrolls the Details tab to the character limit"
+  },
   "G6Gi/jdmf1": {
     "defaultMessage": "Video translations",
     "description": "AI feature: translated versions of a project's videos"
@@ -17842,6 +17894,10 @@
   "GLCtWIg6Sl": {
     "defaultMessage": "Claim this domain",
     "description": "CTA to claim a domain from a public localisation audit result"
+  },
+  "GLKkglKpIQ": {
+    "defaultMessage": "Edits",
+    "description": "Activity tab filter chip: translation edits only"
   },
   "GLMzG733Rw": {
     "defaultMessage": "Include existing translation output files (for example {example})",
@@ -18255,6 +18311,10 @@
     "defaultMessage": "AEO audit",
     "description": "Domains mock UI AEO audit use case title"
   },
+  "GngpxvBsuo": {
+    "defaultMessage": "Back to review",
+    "description": "Label on a string's activity entry where the translation was sent back to review, rejected, or reset after a source change"
+  },
   "Gnmbi90/Y4": {
     "defaultMessage": "Is Hyperlocalise for Mac free?",
     "description": "Iris page FAQ question about price"
@@ -18478,6 +18538,10 @@
   "H+WlOu68oG": {
     "defaultMessage": "Restoring…",
     "description": "Button label while restoring a canceled subscription"
+  },
+  "H+XG4cy5ZV": {
+    "defaultMessage": "Expand {title}",
+    "description": "Accessible label of a collapsed Content Editor Details tab section header that shows the section again; {title} is the section name"
   },
   "H+id7CtB39": {
     "defaultMessage": "All",
@@ -21091,6 +21155,10 @@
     "defaultMessage": "Glossary violation",
     "description": "Label for the glossary violation issue template"
   },
+  "JpBv4X/0q4": {
+    "defaultMessage": "Change",
+    "description": "Accessible label of the inline before and after text on a translation edit"
+  },
   "JpP4nc8IcB": {
     "defaultMessage": "ICU sub-filter",
     "description": "Label for treating matching strings as ICU MessageFormat"
@@ -21890,6 +21958,10 @@
   "Kdyh8ZKnlc": {
     "defaultMessage": "Untranslated",
     "description": "CAT queue filter option for segments without a target translation"
+  },
+  "Ke1LEiKAVv": {
+    "defaultMessage": "Source",
+    "description": "Jump chip that scrolls the Details tab to the source text editor"
   },
   "KePBZ202q8": {
     "defaultMessage": "“{name}” will be removed from this experiment. This cannot be undone.",
@@ -23171,10 +23243,6 @@
     "defaultMessage": "Dictionary Project Attached",
     "description": "Activity log event type label for attaching a dictionary to a project"
   },
-  "M26UuBRBOO": {
-    "defaultMessage": "Source",
-    "description": "Translation memory search option: match the source text only"
-  },
   "M2DEz7qDBI": {
     "defaultMessage": "Editor suggestions",
     "description": "AI feature: AI suggestions in the content editor"
@@ -23506,6 +23574,10 @@
   "MNoHFshFuW": {
     "defaultMessage": "On track",
     "description": "Budget status: within budget"
+  },
+  "MO6eEwVkO9": {
+    "defaultMessage": "Show more",
+    "description": "Link under a long translation memory match that shows its full text"
   },
   "MOBnxmS8ik": {
     "defaultMessage": "See all plans",
@@ -25307,6 +25379,10 @@
     "defaultMessage": "Add queries from keyword research, or paste them here.",
     "description": "Empty rank tracking description"
   },
+  "OEgZTHEZuP": {
+    "defaultMessage": "Jump to section",
+    "description": "Accessible label of the row of chips at the top of the Content Editor Details tab that scroll to each section"
+  },
   "OEh1ZrUt5c": {
     "defaultMessage": "Penalty points",
     "description": "QA overview: chart series of MQM penalty points"
@@ -25422,6 +25498,10 @@
   "OOlG2swleR": {
     "defaultMessage": "API, CLI, webhooks and OTA SDKs for mobile.",
     "description": "Compare table Lokalise cell for developer workflow and delivery"
+  },
+  "OOnlyYpOaQ": {
+    "defaultMessage": "Approved",
+    "description": "Label on a string's activity entry where someone approved the translation"
   },
   "OPGah8Ams9": {
     "defaultMessage": "Enable Hyperlab",
@@ -25638,6 +25718,10 @@
   "ObwCSlFgt9": {
     "defaultMessage": "Query Semrush SEO and traffic data through your connected API key.",
     "description": "Description for the Semrush automation tool when a connection exists"
+  },
+  "Oc1/NqNwQy": {
+    "defaultMessage": "Edit",
+    "description": "Label on a string's activity entry where the translation text changed"
   },
   "OcDYLLIJfK": {
     "defaultMessage": "Storyblok",
@@ -30471,6 +30555,10 @@
     "defaultMessage": "No guidelines yet",
     "description": "Title when the organization has no guideline documents"
   },
+  "TgUFYUI7LC": {
+    "defaultMessage": "Comments",
+    "description": "Activity tab filter chip: comments only"
+  },
   "Th3qMjLdD4": {
     "defaultMessage": "Select at least one file.",
     "description": "Validation error when creating a job without files"
@@ -32979,6 +33067,10 @@
     "defaultMessage": "Pending",
     "description": "Filter option for pending proposals"
   },
+  "WG63syyeG6": {
+    "defaultMessage": "Collapse {title}",
+    "description": "Accessible label of a Content Editor Details tab section header that hides the section; {title} is the section name"
+  },
   "WGbCyzb3ld": {
     "defaultMessage": "Showing {from}–{to} of {total}",
     "description": "Which rows of a paged table are shown"
@@ -34735,6 +34827,10 @@
     "defaultMessage": "Webhook Endpoint Created",
     "description": "Activity log event type label for webhook endpoint created"
   },
+  "Y4bXbZO8Qe": {
+    "defaultMessage": "Approvals",
+    "description": "Activity tab filter chip: approvals and send-backs only"
+  },
   "Y4dn5J3q9d": {
     "defaultMessage": "Cancel",
     "description": "Closes the bulk tag dialog without saving"
@@ -34995,6 +35091,10 @@
     "defaultMessage": "Connect specific Contentful spaces and environments for precise content localization.",
     "description": "Contentful capability description"
   },
+  "YLfLcPA2AC": {
+    "defaultMessage": "Key",
+    "description": "Jump chip that scrolls the Details tab to the string key's tags and design link"
+  },
   "YM1jd5PwaY": {
     "defaultMessage": "My Jobs",
     "description": "App shell breadcrumb title for the my jobs page"
@@ -35002,6 +35102,10 @@
   "YMhavnBlTh": {
     "defaultMessage": "Edit source",
     "description": "Document editor: action that edits raw MDX source"
+  },
+  "YMiM/YvBaG": {
+    "defaultMessage": "Needs review since {time}",
+    "description": "Status line at the top of a string's Activity tab when it was last sent back to review; {time} is relative, such as 2 hours ago"
   },
   "YNAC9ntvt2": {
     "defaultMessage": "PNG, JPEG, WebP or GIF up to 5 MB, or MP4, WebM or MOV up to 20 MB. Image and video inputs must be turned on for the workspace.",
@@ -37670,6 +37774,10 @@
   "b3nf5JMDkn": {
     "defaultMessage": "Task updates",
     "description": "Heading of the vendor task updates menu"
+  },
+  "b4ge3jKv7n": {
+    "defaultMessage": "Show",
+    "description": "Accessible label of the filter chips on a string's Activity tab"
   },
   "b4sdHwdRw/": {
     "defaultMessage": "Get a copy by email",
@@ -40839,6 +40947,10 @@
     "defaultMessage": "deleted a query",
     "description": "Action for deleting a Query"
   },
+  "eD3AAReX3i": {
+    "defaultMessage": "Glossary",
+    "description": "Details search filter option: show glossary terms only"
+  },
   "eD6O6zo790": {
     "defaultMessage": "Whole segment",
     "description": "QA review: the MQM error applies to the whole segment, with no words marked"
@@ -41346,6 +41458,10 @@
   "ekU8Q0suHQ": {
     "defaultMessage": "Custom headers",
     "description": "MCP auth kind option: headers"
+  },
+  "ekybrC8wWu": {
+    "defaultMessage": "Show less",
+    "description": "Link under an expanded translation memory match that clamps it to two lines again"
   },
   "el8e9GVZd8": {
     "defaultMessage": "Put AI to work across markets, with your people and standards at the centre.",
@@ -42735,6 +42851,10 @@
     "defaultMessage": "Estimated traffic is DataForSEO’s ETV estimate, captured on demand.",
     "description": "DataForSEO ETV disclosure"
   },
+  "g6kQdZaVQn": {
+    "defaultMessage": "All",
+    "description": "Details search filter option: show every kind of result"
+  },
   "g75t7EocMr": {
     "defaultMessage": "Notifications",
     "description": "Inbox type filter that shows every issue notification"
@@ -43126,10 +43246,6 @@
   "gV2/zYwU9Y": {
     "defaultMessage": "Experimentation",
     "description": "Marketing integrations marketplace category label for experimentation"
-  },
-  "gVAP087Tox": {
-    "defaultMessage": "Target",
-    "description": "Translation memory search option: match the target text only"
   },
   "gVszVKQGZM": {
     "defaultMessage": "Developers",
@@ -43750,6 +43866,10 @@
   "h9YbborQ5w": {
     "defaultMessage": "Could not update workflow status.",
     "description": "Toast when publishing or pausing a visual workflow fails for another reason"
+  },
+  "h9gPTpKEE3": {
+    "defaultMessage": "Visual",
+    "description": "Jump chip that scrolls the Details tab to the string's screenshots"
   },
   "h9hqEywbg6": {
     "defaultMessage": "Undo {action}",
@@ -44414,6 +44534,10 @@
   "hrkn2K1Geg": {
     "defaultMessage": "Saving…",
     "description": "Button label while issue template settings are saving"
+  },
+  "hs2oFTm7Mf": {
+    "defaultMessage": "TM",
+    "description": "Jump chip that scrolls the Details tab to the translation memory matches"
   },
   "hsNMISsI79": {
     "defaultMessage": "80% off Growth to launch globally in days.",
@@ -46719,6 +46843,10 @@
     "defaultMessage": "Billing request failed. Try again in a moment.",
     "description": "Generic fallback error for billing requests"
   },
+  "kJRpUXZvsk": {
+    "defaultMessage": "TM",
+    "description": "Details search filter option: show translation memory entries only"
+  },
   "kJTywEmIqE": {
     "defaultMessage": "Private channel",
     "description": "Accessible label of the lock beside a private Slack channel in the picker"
@@ -48791,6 +48919,10 @@
     "defaultMessage": "@hyperlocalise review",
     "description": "Automations mock UI tool label for the mention review command"
   },
+  "mOHGr3Qx1/": {
+    "defaultMessage": "Activity",
+    "description": "Label on a string's activity entry of any other kind"
+  },
   "mP2HNF+0n+": {
     "defaultMessage": "Resend",
     "description": "Resend integration name on the integrations page"
@@ -49494,6 +49626,10 @@
   "n6sXcwuCiu": {
     "defaultMessage": "Articles published in Intercom",
     "description": "Intercom workflow step label"
+  },
+  "n7TleQti2j": {
+    "defaultMessage": "Approved by {name} · {time}",
+    "description": "Status line at the top of a string's Activity tab; {name} is who approved it and {time} is relative, such as 7 days ago"
   },
   "n7fzXxI33N": {
     "defaultMessage": "Origin",
@@ -50282,6 +50418,10 @@
   "nvJIFxM8Ts": {
     "defaultMessage": "Task done",
     "description": "Step in a featured workflow's flow: a review task is marked done"
+  },
+  "nw6mhQ1yh2": {
+    "defaultMessage": "Show results from",
+    "description": "Accessible label of the choice of which results the Details search box shows: all, context, translation memory or glossary"
   },
   "nwEXrsmZmr": {
     "defaultMessage": "Enable this repository before configuring automation.",
@@ -52531,6 +52671,10 @@
     "defaultMessage": "How to fix",
     "description": "Label before the advice on a deep audit finding"
   },
+  "q4ulAi2t5t": {
+    "defaultMessage": "Add screenshot",
+    "description": "One-line button in the Content Editor Details tab, shown when a string has no screenshot, that opens a file picker or takes a dropped image"
+  },
   "q5N5mrNO/W": {
     "defaultMessage": "Add literal",
     "description": "Add concatenate literal segment button"
@@ -53787,6 +53931,10 @@
     "defaultMessage": "Workflows come with a higher plan.",
     "description": "Note on the workflow card when the plan does not include workflows"
   },
+  "rMK0/SkTa2": {
+    "defaultMessage": "Last edited by {name} · {time}",
+    "description": "Status line at the top of a string's Activity tab when it was never approved; {name} is who edited it last and {time} is relative"
+  },
   "rMW2QLhEnY": {
     "defaultMessage": "Presets for regulated content",
     "description": "Compare table row label under Regulation"
@@ -54035,6 +54183,10 @@
     "defaultMessage": "Get your workspace ready",
     "description": "Dashboard setup hero title before workspace is fully configured"
   },
+  "rfFkOtum0M": {
+    "defaultMessage": "Edited after approval",
+    "description": "Flag on a string's activity entry for an edit made after the translation was last approved"
+  },
   "rfMHcX6Nm+": {
     "defaultMessage": "Secret access key",
     "description": "Label for the AWS secret access key"
@@ -54270,6 +54422,10 @@
   "rvkMSkhhL7": {
     "defaultMessage": "Job template",
     "description": "Title of the read-only job template dialog for members who can't edit it"
+  },
+  "rvo4JsehgL": {
+    "defaultMessage": "Files",
+    "description": "Breadcrumb link at the start of the Content Editor header that goes back to the project's file list"
   },
   "rvznxHqIs8": {
     "defaultMessage": "Keyword",
@@ -55271,6 +55427,10 @@
     "defaultMessage": "Scheduled",
     "description": "Automation run trigger source label for scheduled runs"
   },
+  "t+oFsbXP9M": {
+    "defaultMessage": "Translation memory",
+    "description": "Accessible label of the best translation memory match shown inline in a side-by-side row"
+  },
   "t/OSX7F5nd": {
     "defaultMessage": "Issue type",
     "description": "Label for the Crowdin issue type selector"
@@ -55383,6 +55543,10 @@
     "defaultMessage": "Copy OAuth callback URL",
     "description": "Aria label for the copy OAuth callback URL button"
   },
+  "t6nnuL/NkG": {
+    "defaultMessage": "Visibility",
+    "description": "Label on a string's activity entry where the string was hidden or shown again"
+  },
   "t6vvaCuOOb": {
     "defaultMessage": "Your account is signed in, but we could not confirm your organization membership. Try again in a moment.",
     "description": "Access denied page summary when WorkOS membership lookup fails"
@@ -55414,10 +55578,6 @@
   "t7l1acivlq": {
     "defaultMessage": "Failed to load members",
     "description": "Fallback error when organization members fail to load"
-  },
-  "t82RlSuYsN": {
-    "defaultMessage": "Both",
-    "description": "Translation memory search option: match the source or the target text"
   },
   "t8GcWVA/kY": {
     "defaultMessage": "A language alone, such as fr, also covers its regions.",
@@ -59931,10 +60091,6 @@
     "defaultMessage": "Assign task",
     "description": "Catalog title for the node that assigns translation work to a person"
   },
-  "xfw0t8nDEu": {
-    "defaultMessage": "Select words in the editor and press {shortcut} to search for them.",
-    "description": "Hint under the translation memory search box; {shortcut} is the keyboard shortcut, such as ⌘⇧F"
-  },
   "xgL5ochSWF": {
     "defaultMessage": "Running",
     "description": "Running translation memory import status"
@@ -60374,6 +60530,10 @@
   "y4P+Jle8Ha": {
     "defaultMessage": "Flags on this version",
     "description": "Heading for flags attached to a variant"
+  },
+  "y4VweikZn7": {
+    "defaultMessage": "Back to the file list",
+    "description": "Accessible label for the Files breadcrumb link in the Content Editor header"
   },
   "y4YFxtSnJF": {
     "defaultMessage": "Term added",
@@ -60926,10 +61086,6 @@
   "yhGDrXVOWc": {
     "defaultMessage": "{count, plural, one {# ordered value} other {# ordered values}}",
     "description": "Card subtitle of a Coalesce step"
-  },
-  "yhiM+jTFPC": {
-    "defaultMessage": "Search for a word or phrase",
-    "description": "Placeholder of the translation memory search box"
   },
   "yhk0AaA8SA": {
     "defaultMessage": "Primary CTA",

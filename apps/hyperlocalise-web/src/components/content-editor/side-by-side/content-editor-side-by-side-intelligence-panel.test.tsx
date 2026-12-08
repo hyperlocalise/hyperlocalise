@@ -195,13 +195,73 @@ describe("ContentEditorSideBySideIntelligencePanel", () => {
     });
   });
 
-  it("shows translation intelligence on the details tab", () => {
+  it("shows translation intelligence on the details tab under one title", () => {
     renderIntelligencePanel();
 
     expect(screen.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: "Translation Intelligence" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Translation Intelligence" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Find context/i })).toBeInTheDocument();
     expect(screen.queryByText("Source text")).not.toBeInTheDocument();
+  });
+
+  it("counts translation memory matches on the Details rail icon", () => {
+    renderIntelligencePanel();
+
+    expect(screen.getByRole("tab", { name: "Details" })).toHaveTextContent("3");
+  });
+
+  it("collapses to the rail when the open tab's icon is clicked, and reopens on any tab", async () => {
+    const user = userEvent.setup();
+    const { workspace } = renderIntelligencePanel();
+
+    await user.click(screen.getByRole("tab", { name: "Details" }));
+    expect(workspace.ui.detailsPanelCollapsed).toBe(true);
+    expect(screen.getByRole("tab", { name: /QA checks/i })).toBeVisible();
+
+    await user.click(screen.getByRole("tab", { name: /QA checks/i }));
+    expect(workspace.ui.detailsPanelCollapsed).toBe(false);
+    expect(workspace.ui.detailsTab).toBe("qa");
+    expect(screen.getByRole("tab", { name: /QA checks/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("puts translation memory first and jumps to sections from chips", () => {
+    renderIntelligencePanel({ showMaxLengthEditor: true, onSetMaxLength: vi.fn() });
+
+    const jump = screen.getByRole("navigation", { name: "Jump to section" });
+    expect(jump).toHaveTextContent("TM3");
+    expect(jump).toHaveTextContent("Limit");
+    const tm = screen.getByRole("region", { name: "Translation memory" });
+    const context = screen.getByRole("region", { name: "Context attached in the file" });
+    expect(tm.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("remembers a collapsed section", async () => {
+    const user = userEvent.setup();
+    renderIntelligencePanel();
+
+    await user.click(screen.getByRole("button", { name: "Collapse Context attached in the file" }));
+
+    expect(
+      screen.getByRole("button", { name: "Expand Context attached in the file" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(window.localStorage.getItem("content-editor-details-collapsed-sections:v1")).toBe(
+      JSON.stringify(["context"]),
+    );
+    window.localStorage.removeItem("content-editor-details-collapsed-sections:v1");
+  });
+
+  it("shows each match's percentage", () => {
+    renderIntelligencePanel();
+
+    expect(screen.getByText("92%")).toBeInTheDocument();
+    expect(screen.getByText("86%")).toBeInTheDocument();
   });
 
   it("shows a comment count on the Comments tab", () => {

@@ -1,0 +1,302 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useMemo, useState, type ReactNode } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { diffRevisionText } from "@/components/content-editor/activity-log/content-editor-revision-diff";
+import type { ContentEditorShortcutId } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
+import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
+import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
+import { Rows } from "@/components/ui/layout/rows";
+import { cn } from "@/lib/primitives/cn";
+
+import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
+import {
+  ContentEditorShowLessButton,
+  ContentEditorShowMoreFade,
+} from "./content-editor-show-more-fade";
+import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
+
+/** Text longer than this, or on several lines, is clamped to two lines until expanded. */
+const TM_CLAMP_MIN_CHARS = 140;
+
+const BAND_CLASS_NAME: Record<TmMatchBand, string> = {
+  full: "border-grove-700/40 bg-grove-100 text-grove-900",
+  high: "border-beam-700/40 bg-beam-100 text-beam-900",
+  low: "border-destructive/30 bg-destructive/10 text-destructive",
+};
+
+/** The match % chip, coloured by band (100 / 85–99 / below 85). */
+export function ContentEditorTmMatchPercent({
+  matchPercent,
+  className,
+}: {
+  matchPercent: number;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
+        BAND_CLASS_NAME[tmMatchBand(matchPercent)],
+        className,
+      )}
+    >
+      <FormattedMessage {...messages.matchPercentShort} values={{ matchPercent }} />
+    </span>
+  );
+}
+
+function matchKindLabel(match: ContentEditorTranslationMemoryMatch) {
+  switch (match.matchKind) {
+    case "context":
+      return messages.matchKindContext;
+    case "fuzzy":
+      return messages.matchKindFuzzy;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The match's source with the words that differ from the current source marked, so a
+ * translator sees what to change after using a fuzzy match.
+ */
+export function highlightTmSourceDifferences(
+  matchSource: string,
+  currentSource: string,
+): ReactNode {
+  const parts = diffRevisionText(currentSource, matchSource);
+  if (!parts.some((part) => part.kind === "added")) {
+    return matchSource;
+  }
+  return parts.map((part, index) => {
+    if (part.kind === "removed") {
+      return null;
+    }
+    if (part.kind === "added" && part.text.trim()) {
+      return (
+        <mark
+          key={index}
+          className="rounded-sm bg-beam-100 px-0.5 text-foreground"
+          data-tm-source-difference=""
+        >
+          {part.text}
+        </mark>
+      );
+    }
+    return part.text;
+  });
+}
+
+function TranslationMemoryRow({
+  match,
+  currentSourceText,
+  onUse,
+  useShortcut,
+  organizationSlug,
+  projectId,
+  sourceLocale,
+  onTmSegmentMutated,
+}: {
+  match: ContentEditorTranslationMemoryMatch;
+  currentSourceText?: string;
+  onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
+  useShortcut?: ContentEditorShortcutId;
+  organizationSlug?: string;
+  projectId?: string;
+  sourceLocale?: string;
+  onTmSegmentMutated?: () => void;
+}) {
+  const intl = useIntl();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const canOpenEditor = Boolean(
+    match.canEdit && match.segmentRef && organizationSlug && projectId && sourceLocale,
+  );
+  const target = formatInternalMarkupForDisplay(match.targetText);
+  const source = formatInternalMarkupForDisplay(match.sourceText);
+  const isLong =
+    target.length > TM_CLAMP_MIN_CHARS ||
+    source.length > TM_CLAMP_MIN_CHARS ||
+    target.includes("\n") ||
+    source.includes("\n");
+  const clamp = isLong && !isExpanded;
+  const showDifferences = match.matchPercent < 100 && currentSourceText !== undefined;
+  const sourceNode = useMemo(
+    () =>
+      showDifferences && currentSourceText !== undefined
+        ? highlightTmSourceDifferences(source, formatInternalMarkupForDisplay(currentSourceText))
+        : source,
+    [currentSourceText, showDifferences, source],
+  );
+  const kindLabel = matchKindLabel(match);
+
+  return (
+    <li className="px-3 py-3">
+      <Rows spacing="1u">
+        <Columns spacing="1.5u" alignY="start">
+          <Column width="fluid">
+            <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
+              <ContentEditorTmMatchPercent matchPercent={match.matchPercent} />
+              {kindLabel ? (
+                <span className="text-xs text-muted-foreground">
+                  {intl.formatMessage(kindLabel)}
+                </span>
+              ) : null}
+              {match.contextLabel ? (
+                <span className="max-w-36 truncate text-xs text-subtle-foreground">
+                  {match.contextLabel}
+                </span>
+              ) : null}
+            </Box>
+          </Column>
+          <Column width="content">
+            <Box display="flex" alignItems="center" gap="0.5u">
+              {canOpenEditor && organizationSlug && projectId && sourceLocale ? (
+                <ContentEditorEditTmSegmentButton
+                  match={match}
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  sourceLocale={sourceLocale}
+                  onMutated={onTmSegmentMutated}
+                />
+              ) : null}
+              {onUse ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="relative h-8 shrink-0"
+                  onClick={() => onUse(match)}
+                >
+                  <FormattedMessage {...messages.useTmMatch} />
+                  {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
+                </Button>
+              ) : null}
+            </Box>
+          </Column>
+        </Columns>
+        <Rows spacing="0.5u" align="start">
+          <p
+            className={cn(
+              "text-pretty whitespace-pre-line text-sm leading-relaxed text-foreground",
+              clamp && "line-clamp-2",
+            )}
+          >
+            {target}
+          </p>
+          <p
+            className={cn(
+              "text-pretty whitespace-pre-line text-xs leading-relaxed text-subtle-foreground",
+              clamp && "line-clamp-2",
+            )}
+          >
+            {sourceNode}
+          </p>
+          {isLong ? (
+            <button
+              type="button"
+              className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              aria-expanded={isExpanded}
+              onClick={() => setIsExpanded((value) => !value)}
+            >
+              <FormattedMessage
+                {...(isExpanded ? messages.tmMatchShowLess : messages.tmMatchShowMore)}
+              />
+            </button>
+          ) : null}
+        </Rows>
+      </Rows>
+    </li>
+  );
+}
+
+const TM_COLLAPSED_MATCH_COUNT = 2;
+export const TM_MATCH_SHORTCUTS = ["useSuggestion1", "useSuggestion2", "useSuggestion3"] as const;
+
+export function ContentEditorTmMatchList({
+  matches,
+  currentSourceText,
+  onUse,
+  organizationSlug,
+  projectId,
+  sourceLocale,
+  onTmSegmentMutated,
+}: {
+  matches: ContentEditorTranslationMemoryMatch[];
+  /** The string's source, to mark how a fuzzy match differs from it. */
+  currentSourceText?: string;
+  onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
+  organizationSlug?: string;
+  projectId?: string;
+  sourceLocale?: string;
+  onTmSegmentMutated?: () => void;
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const hiddenCount = matches.length - TM_COLLAPSED_MATCH_COUNT;
+  const canCollapse = hiddenCount > 0;
+  const visibleMatches =
+    canCollapse && !isExpanded ? matches.slice(0, TM_COLLAPSED_MATCH_COUNT) : matches;
+  const peekMatch = canCollapse && !isExpanded ? matches[TM_COLLAPSED_MATCH_COUNT] : undefined;
+
+  return (
+    <>
+      <ul className="divide-y divide-border">
+        {visibleMatches.map((match, index) => (
+          <TranslationMemoryRow
+            key={match.id}
+            match={match}
+            currentSourceText={currentSourceText}
+            onUse={onUse}
+            useShortcut={onUse ? TM_MATCH_SHORTCUTS[index] : undefined}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            sourceLocale={sourceLocale}
+            onTmSegmentMutated={onTmSegmentMutated}
+          />
+        ))}
+      </ul>
+      {peekMatch ? (
+        <div className="relative h-20 overflow-hidden border-t border-border">
+          <ul aria-hidden inert className="pointer-events-none select-none">
+            <TranslationMemoryRow match={peekMatch} />
+          </ul>
+          <ContentEditorShowMoreFade
+            className="inset-y-0 h-auto pb-2.5"
+            label={
+              <FormattedMessage
+                {...messages.translationMemoryShowMore}
+                values={{ count: hiddenCount }}
+              />
+            }
+            onClick={() => setIsExpanded(true)}
+          />
+        </div>
+      ) : null}
+      {canCollapse && isExpanded ? (
+        <ContentEditorShowLessButton
+          className="border-t border-border py-2"
+          label={<FormattedMessage {...messages.translationMemoryShowLess} />}
+          onClick={() => setIsExpanded(false)}
+        />
+      ) : null}
+    </>
+  );
+}

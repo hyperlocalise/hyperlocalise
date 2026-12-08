@@ -85,4 +85,28 @@ describe("ContentEditorPageHeader", () => {
 
     expect(screen.getByRole("button", { name: "Push to Intercom" })).toBeInTheDocument();
   });
+
+  it("puts the files-panel toggle first in side-by-side view and links back to the file list", async () => {
+    const state = createContentEditorWorkspaceState();
+    const orchestrator = createCatWorkspace(state);
+    orchestrator.page.showFileSidebar = true;
+    orchestrator.ui.setViewMode("side-by-side");
+    orchestrator.ui.setFilesPanelCollapsed(false, { persist: false });
+
+    renderWithContentEditorProviders(
+      <ContentEditorWorkspaceContext.Provider value={orchestrator}>
+        <ContentEditorPageHeader backHref="/projects" actions={defaultActions} />
+      </ContentEditorWorkspaceContext.Provider>,
+    );
+
+    const toggle = screen.getByRole("button", { name: "Hide files panel" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    toggle.click();
+    expect(orchestrator.ui.filesPanelCollapsed).toBe(true);
+    expect(screen.getByRole("link", { name: "Back to the file list" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    expect(screen.getByRole("button", { name: /details panel/i })).toBeInTheDocument();
+  });
 });

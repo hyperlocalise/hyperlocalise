@@ -44,6 +44,24 @@ import { contentEditorTmSearchMessages as messages } from "./content-editor-tm-s
 
 const COPIED_RESET_MS = 1600;
 
+/** Which kind of result the Details search box shows. "context" is other strings in the project. */
+export type ContentEditorDetailsSearchFilter = "all" | "context" | "tm" | "glossary";
+
+const SEARCH_FILTERS: ContentEditorDetailsSearchFilter[] = ["all", "context", "tm", "glossary"];
+
+/** The results a filter keeps; the search itself always covers everything. */
+export function filterSearchResults(
+  results: ContentEditorTmSearchResults,
+  filter: ContentEditorDetailsSearchFilter,
+): ContentEditorTmSearchResults {
+  return {
+    translationMemoryEntries:
+      filter === "all" || filter === "tm" ? results.translationMemoryEntries : [],
+    glossaryTerms: filter === "all" || filter === "glossary" ? results.glossaryTerms : [],
+    translatedStrings: filter === "all" || filter === "context" ? results.translatedStrings : [],
+  };
+}
+
 type SearchState =
   | { status: "idle" }
   | { status: "loading"; query: string }
@@ -318,25 +336,36 @@ function countResults(results: ContentEditorTmSearchResults): number {
 
 export type ContentEditorTmSearchRequest = { query: string; nonce: number };
 
+const FILTER_LABELS = {
+  all: messages.filterAll,
+  context: messages.filterContext,
+  tm: messages.filterTm,
+  glossary: messages.filterGlossary,
+} satisfies Record<ContentEditorDetailsSearchFilter, unknown>;
+
 function ContentEditorTmSearchForm({
   tmSearch,
   request,
   onRequestHandled,
   onInsert,
+  action,
 }: {
   tmSearch: ContentEditorTmSearch;
   /** A request newer than the last one handled; the panel may mount because of it. */
   request: ContentEditorTmSearchRequest | null;
   onRequestHandled?: (nonce: number) => void;
   onInsert?: (text: string) => void;
+  /** Shown beside the filter, such as Find context. */
+  action?: ReactNode;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [query, setQuery] = useState("");
-  const [scope, setScope] = useState<ContentEditorTmSearchScope>("both");
+  const [filter, setFilter] = useState<ContentEditorDetailsSearchFilter>("all");
   const [state, setState] = useState<SearchState>({ status: "idle" });
+  const scope: ContentEditorTmSearchScope = "both";
 
   async function runSearch(nextQuery: string, nextScope: ContentEditorTmSearchScope) {
     const phrase = nextQuery.trim();
@@ -381,9 +410,12 @@ function ContentEditorTmSearchForm({
     } else {
       input?.select();
     }
-    // runSearch reads the latest scope; the request nonce is the trigger.
+    // The request nonce is the trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
+
+  const visibleResults =
+    state.status === "done" ? filterSearchResults(state.results, filter) : null;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -402,7 +434,9 @@ function ContentEditorTmSearchForm({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={intl.formatMessage(messages.inputPlaceholder)}
+            placeholder={intl.formatMessage(messages.inputPlaceholder, {
+              shortcut: getCatShortcutLabel(isMac, "findContext"),
+            })}
             aria-label={intl.formatMessage(messages.inputLabel)}
             data-content-editor-tm-search="true"
             maxLength={500}
@@ -413,41 +447,28 @@ function ContentEditorTmSearchForm({
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        <ToggleGroup<ContentEditorTmSearchScope>
-          size="xs"
-          value={[scope]}
-          onValueChange={(value) => {
-            const next = value[0];
-            if (!next) {
-              return;
-            }
-            setScope(next);
-            if (state.status !== "idle") {
-              void runSearch(query, next);
-            }
-          }}
-          aria-label={intl.formatMessage(messages.scopeLabel)}
-        >
-          <ToggleGroupItem value="both">
-            <FormattedMessage {...messages.scopeBoth} />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="source">
-            <FormattedMessage {...messages.scopeSource} />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="target">
-            <FormattedMessage {...messages.scopeTarget} />
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ToggleGroup<ContentEditorDetailsSearchFilter>
+            size="xs"
+            value={[filter]}
+            onValueChange={(value) => {
+              const next = value[0];
+              if (next) {
+                setFilter(next);
+              }
+            }}
+            aria-label={intl.formatMessage(messages.scopeLabel)}
+          >
+            {SEARCH_FILTERS.map((value) => (
+              <ToggleGroupItem key={value} value={value}>
+                <FormattedMessage {...FILTER_LABELS[value]} />
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {action}
+        </div>
       </form>
 
-      {state.status === "idle" ? (
-        <p className="text-xs text-subtle-foreground">
-          <FormattedMessage
-            {...messages.hint}
-            values={{ shortcut: getCatShortcutLabel(isMac, "searchTranslationMemory") }}
-          />
-        </p>
-      ) : null}
       {state.status === "loading" ? (
         <p className="flex items-center gap-2 text-xs text-subtle-foreground" role="status">
           <Spinner className="size-3.5" />
@@ -459,14 +480,14 @@ function ContentEditorTmSearchForm({
           <FormattedMessage {...messages.failed} />
         </p>
       ) : null}
-      {state.status === "done" && countResults(state.results) === 0 ? (
+      {visibleResults && state.status === "done" && countResults(visibleResults) === 0 ? (
         <p className="text-xs text-subtle-foreground" role="status">
           <FormattedMessage {...messages.noResults} values={{ query: state.query }} />
         </p>
       ) : null}
-      {state.status === "done" && countResults(state.results) > 0 ? (
+      {visibleResults && state.status === "done" && countResults(visibleResults) > 0 ? (
         <SearchResults
-          results={state.results}
+          results={visibleResults}
           query={state.query}
           scope={state.scope}
           onInsert={onInsert}
@@ -482,8 +503,10 @@ function ContentEditorTmSearchForm({
  */
 export const ContentEditorTmSearchBody = observer(function ContentEditorTmSearchBody({
   onInsert,
+  action,
 }: {
   onInsert?: (text: string) => void;
+  action?: ReactNode;
 }) {
   const tmSearch = useContentEditorTmSearch();
   const ui = useOptionalCatWorkspace()?.ui;
@@ -497,6 +520,7 @@ export const ContentEditorTmSearchBody = observer(function ContentEditorTmSearch
       request={ui && request && request.nonce > ui.tmSearchHandledNonce ? request : null}
       onRequestHandled={ui ? (nonce) => ui.markTmSearchRequestHandled(nonce) : undefined}
       onInsert={onInsert}
+      action={action}
     />
   );
 });

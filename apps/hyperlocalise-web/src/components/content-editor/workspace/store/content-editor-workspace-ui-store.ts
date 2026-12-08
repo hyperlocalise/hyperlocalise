@@ -12,6 +12,9 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { SegmentActivityFilter } from "@/components/content-editor/activity-log/content-editor-segment-activity-model";
+
+import { ContentEditorDetailsSectionsStore } from "./content-editor-details-sections-store";
 import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import {
@@ -49,6 +52,9 @@ import {
 /** Dialogs opened from the queue toolbar's "…" menu. */
 export type ContentEditorChromeDialog = "export" | "import" | "activity" | "shortcuts";
 
+/** Tabs on the Details panel's icon rail. */
+export type ContentEditorDetailsTab = "details" | "qa" | "comments" | "unicode" | "activity";
+
 export class ContentEditorWorkspaceUiStore {
   viewMode: ContentEditorWorkspaceViewMode;
   /** True while the translation/editor pane is waiting for a new file snapshot. */
@@ -69,8 +75,14 @@ export class ContentEditorWorkspaceUiStore {
   multilingualViewAvailable = false;
   /** Left file tree pane is collapsed to zero width. */
   filesPanelCollapsed = readCatFilesPanelCollapsed();
-  /** Right segment details pane is collapsed to zero width. */
+  /** Right segment details pane is collapsed to its icon rail. */
   detailsPanelCollapsed = readCatDetailsPanelCollapsed();
+  /** Tab the Details panel shows when it is open. */
+  detailsTab: ContentEditorDetailsTab = "details";
+  /** Kinds of entry the Activity tab shows; kept while moving between strings. */
+  segmentActivityFilter: SegmentActivityFilter = "all";
+  /** Collapsed sections of the Details tab. */
+  readonly detailsSections = new ContentEditorDetailsSectionsStore();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
   /** Files whose strings are all hidden are left out of the file tree and picker. */
@@ -304,6 +316,32 @@ export class ContentEditorWorkspaceUiStore {
     this.setDetailsPanelCollapsed(!this.detailsPanelCollapsed);
   }
 
+  /** Opens the Details panel on `tab`. */
+  openDetailsTab(tab: ContentEditorDetailsTab) {
+    this.detailsTab = tab;
+    this.setDetailsPanelCollapsed(false);
+  }
+
+  /**
+   * A click on a rail icon: opens the panel on that tab, or collapses the panel
+   * when the icon belongs to the tab that is already open. `shownTab` is the tab
+   * on screen, which differs from `detailsTab` when that tab is hidden for this string.
+   */
+  selectDetailsTab(
+    tab: ContentEditorDetailsTab,
+    shownTab: ContentEditorDetailsTab = this.detailsTab,
+  ) {
+    if (!this.detailsPanelCollapsed && shownTab === tab) {
+      this.setDetailsPanelCollapsed(true);
+      return;
+    }
+    this.openDetailsTab(tab);
+  }
+
+  setSegmentActivityFilter(filter: SegmentActivityFilter) {
+    this.segmentActivityFilter = filter;
+  }
+
   setShortcutHintsHidden(hidden: boolean) {
     if (this.shortcutHintsHidden === hidden) {
       return;
@@ -336,7 +374,7 @@ export class ContentEditorWorkspaceUiStore {
 
   /** Opens the details panel on the translation memory search, prefilled with `query`. */
   requestTmSearch(query: string) {
-    this.setDetailsPanelCollapsed(false);
+    this.openDetailsTab("details");
     this.tmSearchRequest = { query, nonce: (this.tmSearchRequest?.nonce ?? 0) + 1 };
   }
 
@@ -345,7 +383,7 @@ export class ContentEditorWorkspaceUiStore {
   }
 
   revealQaDetails() {
-    this.setDetailsPanelCollapsed(false);
+    this.openDetailsTab("qa");
     this.qaDetailsRevealNonce += 1;
   }
 

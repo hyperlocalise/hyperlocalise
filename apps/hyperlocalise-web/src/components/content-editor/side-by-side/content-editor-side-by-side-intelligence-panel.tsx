@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ChatCircleTextIcon,
   ClockCounterClockwiseIcon,
@@ -65,6 +65,11 @@ import type {
 } from "@/components/content-editor/shared/types";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
+import type { ContentEditorDetailsTab } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
+import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
+import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { useContentEditorTmSearch } from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+import { useIsMac } from "@/hooks/use-is-mac";
 
 import { actionableFormatChecks } from "./content-editor-side-by-side-qa";
 
@@ -156,9 +161,10 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
   }) {
     const { taskScoped } = useContentEditorTaskScope();
     const intl = useIntl();
+    const isMac = useIsMac();
+    const tmSearch = useContentEditorTmSearch();
     const workspace = useContentEditorWorkspace();
     const fileContext = workspace.fileContext;
-    const qaDetailsRevealNonce = workspace.ui.qaDetailsRevealNonce;
     const canTriggerFindContext =
       Boolean(onAskQuestion) &&
       canLookupFreshContext &&
@@ -168,39 +174,34 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
       !isAiSuggestionLoading &&
       !isFormatChecksLoading;
 
-    const tmSearchNonce = workspace.ui.tmSearchRequest?.nonce ?? 0;
-    const [tabState, setTabState] = useState<{
-      tab: DetailsTab;
-      revealNonce: number;
-      tmSearchNonce: number;
-    }>(() => ({
-      tab: "details",
-      revealNonce: qaDetailsRevealNonce,
-      tmSearchNonce,
-    }));
-    // A newer reveal request than the one the current tab was chosen under wins.
-    const activeTab =
-      qaDetailsRevealNonce !== tabState.revealNonce
-        ? "qa"
-        : tmSearchNonce !== tabState.tmSearchNonce
-          ? "details"
-          : tabState.tab;
+    const detailsCollapsed = workspace.ui.detailsPanelCollapsed;
+    const activeTab = workspace.ui.detailsTab;
 
     useHotkeys(
       "mod+k",
       (event) => {
         event.preventDefault();
-        onAskQuestion?.();
+        const selectedText = readSelectedText();
+        if (selectedText && tmSearch) {
+          workspace.ui.requestTmSearch(selectedText);
+          return;
+        }
+        if (canTriggerFindContext) {
+          onAskQuestion?.();
+        }
       },
       {
-        enabled: canTriggerFindContext,
+        enabled: canTriggerFindContext || Boolean(tmSearch),
         enableOnFormTags: false,
         preventDefault: true,
       },
-      [canTriggerFindContext, onAskQuestion],
+      [canTriggerFindContext, onAskQuestion, tmSearch, workspace.ui],
     );
 
     if (!segment || !intelligence) {
+      if (placement === "right" && detailsCollapsed) {
+        return <div className={cn("h-full bg-muted/40", className)} />;
+      }
       return (
         <div
           className={cn(
@@ -307,6 +308,10 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
           ? "details"
           : activeTab;
       const canInsertUnicode = canEditTranslations && !segment.isLocked;
+      const tmMatches = isConcordanceLoading ? [] : (intelligence.translationMemoryMatches ?? []);
+      const tmMatchCount = tmMatches.length;
+      const hasFullTmMatch = tmMatches.some((match) => match.matchPercent >= 100);
+      const selectTab = (tab: DetailsTab) => workspace.ui.selectDetailsTab(tab, resolvedTab);
       const tabLabels: Record<DetailsTab, string> = {
         details: intl.formatMessage(contentEditorSideBySidePanelMessages.detailsTab),
         qa: intl.formatMessage(contentEditorSideBySidePanelMessages.qaChecksTab),
@@ -319,23 +324,14 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
         <Tabs
           orientation="vertical"
           value={resolvedTab}
-          onValueChange={(value) =>
-            setTabState({
-              tab: value as DetailsTab,
-              revealNonce: qaDetailsRevealNonce,
-              tmSearchNonce,
-            })
-          }
           className={cn("h-full min-h-0 flex-row gap-0 bg-background", className)}
         >
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div
+            className={cn("flex min-h-0 min-w-0 flex-1 flex-col", detailsCollapsed && "hidden")}
+            inert={detailsCollapsed ? true : undefined}
+          >
             <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border ps-3 pe-1">
-              <Text
-                size="xsmall"
-                weight="medium"
-                tone="subtle"
-                className="truncate uppercase tracking-wide"
-              >
+              <Text size="small" weight="medium" className="truncate">
                 {tabLabels[resolvedTab]}
               </Text>
               <Button
@@ -351,7 +347,8 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
               </Button>
             </div>
 
-            <TabsContent value="details" className="flex min-h-0 flex-col">
+            {/* Kept mounted so the Alt+1–3 shortcuts work from any tab or the collapsed rail. */}
+            <TabsContent value="details" keepMounted className="flex min-h-0 flex-col">
               {intelligencePanel}
             </TabsContent>
 
@@ -437,29 +434,51 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
           <TabsList
             variant="line"
             aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.detailsTabsLabel)}
-            className="w-11 shrink-0 justify-start gap-1 border-s border-border bg-muted/40 px-1 py-2 group-data-vertical/tabs:h-full group-data-vertical/tabs:rounded-none"
+            className={cn(
+              "w-11 shrink-0 justify-start gap-1 border-border bg-muted/40 px-1 py-2 group-data-vertical/tabs:h-full group-data-vertical/tabs:rounded-none",
+              detailsCollapsed ? null : "border-s",
+            )}
           >
-            <RailTab value="details" label={tabLabels.details} icon={LightbulbIcon} />
+            <RailTab
+              value="details"
+              label={tabLabels.details}
+              shortcut={getCatShortcutLabel(isMac, "toggleDetailsPanel")}
+              icon={LightbulbIcon}
+              onSelect={selectTab}
+              badge={
+                tmMatchCount > 0 ? (
+                  <TabCount count={tmMatchCount} tone={hasFullTmMatch ? "success" : "count"} />
+                ) : null
+              }
+            />
             <RailTab
               value="qa"
               label={tabLabels.qa}
               icon={ListChecksIcon}
+              onSelect={selectTab}
               badge={qaIssueCount > 0 ? <TabCount count={qaIssueCount} tone="alert" /> : null}
             />
             <RailTab
               value="comments"
               label={tabLabels.comments}
               icon={ChatCircleTextIcon}
+              onSelect={selectTab}
               badge={commentCount > 0 ? <TabCount count={commentCount} tone="count" /> : null}
             />
             {showUnicodeTab ? (
-              <RailTab value="unicode" label={tabLabels.unicode} icon={TextAaIcon} />
+              <RailTab
+                value="unicode"
+                label={tabLabels.unicode}
+                icon={TextAaIcon}
+                onSelect={selectTab}
+              />
             ) : null}
             {showActivityTab ? (
               <RailTab
                 value="activity"
                 label={tabLabels.activity}
                 icon={ClockCounterClockwiseIcon}
+                onSelect={selectTab}
               />
             ) : null}
           </TabsList>
@@ -515,18 +534,22 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
   },
 );
 
-type DetailsTab = "details" | "qa" | "comments" | "unicode" | "activity";
+type DetailsTab = ContentEditorDetailsTab;
 
 function RailTab({
   value,
   label,
+  shortcut,
   icon: Icon,
   badge,
+  onSelect,
 }: {
   value: DetailsTab;
   label: string;
+  shortcut?: string;
   icon: PhosphorIcon;
   badge?: ReactNode;
+  onSelect: (tab: DetailsTab) => void;
 }) {
   return (
     <Tooltip>
@@ -535,24 +558,38 @@ function RailTab({
           <TabsTrigger
             value={value}
             aria-label={label}
-            className="size-9 flex-none rounded-lg after:hidden group-data-vertical/tabs:w-9 group-data-vertical/tabs:justify-center group-data-vertical/tabs:p-0 data-active:bg-background! data-active:shadow-xs data-active:ring-1 data-active:ring-border"
+            onClick={() => onSelect(value)}
+            className="relative size-9 flex-none rounded-lg after:hidden group-data-vertical/tabs:w-9 group-data-vertical/tabs:justify-center group-data-vertical/tabs:p-0 data-active:bg-background! data-active:shadow-xs data-active:ring-1 data-active:ring-border"
           />
         }
       >
         <Icon className="size-5" />
         {badge}
       </TooltipTrigger>
-      <TooltipContent side="left">{label}</TooltipContent>
+      <TooltipContent side="left" className="flex items-center gap-2">
+        <span>{label}</span>
+        {shortcut ? <kbd className="font-sans text-[11px] opacity-70">{shortcut}</kbd> : null}
+      </TooltipContent>
     </Tooltip>
   );
 }
 
-function TabCount({ count, tone = "count" }: { count: number; tone?: "count" | "alert" }) {
+function TabCount({
+  count,
+  tone = "count",
+}: {
+  count: number;
+  tone?: "count" | "alert" | "success";
+}) {
   return (
     <span
       className={cn(
         "absolute -top-0.5 -end-0.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold tabular-nums",
-        tone === "alert" ? "bg-destructive text-white" : "bg-foreground text-background",
+        tone === "alert"
+          ? "bg-destructive text-white"
+          : tone === "success"
+            ? "bg-success text-success-foreground"
+            : "bg-foreground text-background",
       )}
     >
       {count}

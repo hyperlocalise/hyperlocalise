@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -342,6 +342,47 @@ describe("ContentEditorSideBySideRow", () => {
     expect(
       screen.getByRole("button", { name: /Treat as image|Treat as text/i }),
     ).toBeInTheDocument();
+  });
+
+  it("offers the best 100% translation memory match right in the row", async () => {
+    const user = userEvent.setup();
+    const onUseTmMatch = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const match = {
+      id: "tm-full",
+      sourceText: "Review queue",
+      targetText: "Hàng đợi duyệt",
+      matchPercent: 100,
+      matchKind: "exact" as const,
+    };
+
+    renderRow({
+      intelligence: { ...state.intelligence!, translationMemoryMatches: [match] },
+      onUseTmMatch,
+    });
+
+    const strip = screen.getByRole("group", { name: "Translation memory" });
+    expect(strip).toHaveTextContent("100%");
+    expect(strip).toHaveTextContent("Hàng đợi duyệt");
+
+    await user.click(within(strip).getByRole("button", { name: /^Use/ }));
+    expect(onUseTmMatch).toHaveBeenCalledWith(match);
+  });
+
+  it("does not offer a fuzzy translation memory match in the row", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+
+    renderRow({
+      intelligence: {
+        ...state.intelligence!,
+        translationMemoryMatches: [
+          { id: "tm-f", sourceText: "a", targetText: "b", matchPercent: 92, matchKind: "fuzzy" },
+        ],
+      },
+      onUseTmMatch: vi.fn(),
+    });
+
+    expect(screen.queryByRole("group", { name: "Translation memory" })).not.toBeInTheDocument();
   });
 
   it("keeps AI suggestion collapsed until the reviewer requests it", async () => {

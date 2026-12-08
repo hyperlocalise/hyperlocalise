@@ -598,6 +598,68 @@ describe("ContentEditorWorkspaceUiStore", () => {
 
       expect(ui.detailsPanelCollapsed).toBe(false);
       expect(ui.qaDetailsRevealNonce).toBe(1);
+      expect(ui.detailsTab).toBe("qa");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("opens a rail tab, and collapses the panel when the open tab is chosen again", () => {
+    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
+
+    try {
+      const ui = new ContentEditorWorkspaceUiStore("side-by-side");
+      ui.setDetailsPanelCollapsed(true);
+
+      ui.selectDetailsTab("comments");
+      expect(ui.detailsPanelCollapsed).toBe(false);
+      expect(ui.detailsTab).toBe("comments");
+
+      ui.selectDetailsTab("qa");
+      expect(ui.detailsPanelCollapsed).toBe(false);
+      expect(ui.detailsTab).toBe("qa");
+
+      ui.selectDetailsTab("qa");
+      expect(ui.detailsPanelCollapsed).toBe(true);
+      expect(ui.detailsTab).toBe("qa");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("collapses on the shown tab when the stored tab is hidden for this string", () => {
+    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
+
+    try {
+      const ui = new ContentEditorWorkspaceUiStore("side-by-side");
+      ui.openDetailsTab("activity");
+
+      // Activity is hidden, so the panel shows Details.
+      ui.selectDetailsTab("details", "details");
+      expect(ui.detailsPanelCollapsed).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("remembers collapsed Details sections and keeps the Activity filter", () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("localStorage", { getItem: vi.fn(() => '["tm","bogus"]'), setItem });
+
+    try {
+      const ui = new ContentEditorWorkspaceUiStore("side-by-side");
+      expect(ui.detailsSections.isCollapsed("tm")).toBe(true);
+
+      ui.detailsSections.toggle("tm");
+      ui.detailsSections.setCollapsed("source", true);
+      expect(ui.detailsSections.isCollapsed("tm")).toBe(false);
+      expect(setItem).toHaveBeenLastCalledWith(
+        "content-editor-details-collapsed-sections:v1",
+        '["source"]',
+      );
+
+      ui.setSegmentActivityFilter("edits");
+      expect(ui.segmentActivityFilter).toBe("edits");
     } finally {
       vi.unstubAllGlobals();
     }

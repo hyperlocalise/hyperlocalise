@@ -27,9 +27,10 @@ export const contentEditorTmSearchMessages = defineMessages({
     description: "Accessible label of the translation memory search box",
   },
   inputPlaceholder: {
-    defaultMessage: "Search for a word or phrase",
-    id: "yhiM+jTFPC",
-    description: "Placeholder of the translation memory search box",
+    defaultMessage: "Search context, TM and glossary ({shortcut})",
+    id: "CcbLG2x8rL",
+    description:
+      "Placeholder of the one search box at the top of the Content Editor Details tab; {shortcut} is the keyboard shortcut that opens it with the selected words, such as ⌘K",
   },
   search: {
     defaultMessage: "Search",
@@ -37,31 +38,31 @@ export const contentEditorTmSearchMessages = defineMessages({
     description: "Button that runs the translation memory search",
   },
   scopeLabel: {
-    defaultMessage: "Search in",
-    id: "BDlcOh7kgi",
+    defaultMessage: "Show results from",
+    id: "nw6mhQ1yh2",
     description:
-      "Accessible label of the choice between searching source text, target text or both",
+      "Accessible label of the choice of which results the Details search box shows: all, context, translation memory or glossary",
   },
-  scopeBoth: {
-    defaultMessage: "Both",
-    id: "t82RlSuYsN",
-    description: "Translation memory search option: match the source or the target text",
+  filterAll: {
+    defaultMessage: "All",
+    id: "g6kQdZaVQn",
+    description: "Details search filter option: show every kind of result",
   },
-  scopeSource: {
-    defaultMessage: "Source",
-    id: "M26UuBRBOO",
-    description: "Translation memory search option: match the source text only",
-  },
-  scopeTarget: {
-    defaultMessage: "Target",
-    id: "gVAP087Tox",
-    description: "Translation memory search option: match the target text only",
-  },
-  hint: {
-    defaultMessage: "Select words in the editor and press {shortcut} to search for them.",
-    id: "xfw0t8nDEu",
+  filterContext: {
+    defaultMessage: "Context",
+    id: "3wjizvyNMP",
     description:
-      "Hint under the translation memory search box; {shortcut} is the keyboard shortcut, such as ⌘⇧F",
+      "Details search filter option: show other strings in the project that use the words",
+  },
+  filterTm: {
+    defaultMessage: "TM",
+    id: "kJRpUXZvsk",
+    description: "Details search filter option: show translation memory entries only",
+  },
+  filterGlossary: {
+    defaultMessage: "Glossary",
+    id: "eD3AAReX3i",
+    description: "Details search filter option: show glossary terms only",
   },
   searching: {
     defaultMessage: "Searching…",
