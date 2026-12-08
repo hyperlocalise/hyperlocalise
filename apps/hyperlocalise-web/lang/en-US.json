@@ -6167,6 +6167,10 @@
     "defaultMessage": "Saving…",
     "description": "Save button label while a visual workflow is being saved"
   },
+  "4JhdQvKBCi": {
+    "defaultMessage": "Copy",
+    "description": "Button that copies a translation memory entry's target text"
+  },
   "4Jm91tEu1i": {
     "defaultMessage": "Keeping our TMS while adding agent workflows is the difference.",
     "description": "Marketing homepage testimonial quote"
@@ -6938,6 +6942,10 @@
   "52zIpuTAwP": {
     "defaultMessage": "Key capabilities",
     "description": "Eyebrow for the capabilities section on use case pages"
+  },
+  "53iqmMQUvE": {
+    "defaultMessage": "{count, plural, one {# entry} other {# entries}}",
+    "description": "Badge with the number of translation memory entries the search found"
   },
   "544e82KCxu": {
     "defaultMessage": "Remove",
@@ -12870,6 +12878,10 @@
   "BDA/gqLEJS": {
     "defaultMessage": "Translate source files from a pull request and return approved translations to git.",
     "description": "Marketing homepage guideGithubBody"
+  },
+  "BDlcOh7kgi": {
+    "defaultMessage": "Search in",
+    "description": "Accessible label of the choice between searching source text, target text or both"
   },
   "BDqDQOB6we": {
     "defaultMessage": "Publish the pages you already have, then fix what search and AI still miss.",
@@ -21771,6 +21783,10 @@
     "defaultMessage": "HTTP",
     "description": "MCP transport option: streamable HTTP"
   },
+  "KYH5vjcBrb": {
+    "defaultMessage": "Changed {date} by {name}",
+    "description": "When and by whom a translation memory entry last changed; {date} is a date such as 3 Dec 2026"
+  },
   "KYOkDtqOsb": {
     "defaultMessage": "Select locale",
     "description": "Placeholder for the issue locale picker"
@@ -23154,6 +23170,10 @@
   "M20HVGjx7C": {
     "defaultMessage": "Dictionary Project Attached",
     "description": "Activity log event type label for attaching a dictionary to a project"
+  },
+  "M26UuBRBOO": {
+    "defaultMessage": "Source",
+    "description": "Translation memory search option: match the source text only"
   },
   "M2DEz7qDBI": {
     "defaultMessage": "Editor suggestions",
@@ -27107,6 +27127,10 @@
     "defaultMessage": "legal, checkout",
     "description": "Example tags"
   },
+  "Q7znkuG/6p": {
+    "defaultMessage": "Word or phrase",
+    "description": "Accessible label of the translation memory search box"
+  },
   "Q8OhM5eaVm": {
     "defaultMessage": "Coding",
     "description": "Hyperlocalise Agent Coding capability name"
@@ -28846,6 +28870,10 @@
   "S0jhrnZyoj": {
     "defaultMessage": "Search text, or tag:name…",
     "description": "Placeholder of the content editor search box on native projects, where tag: filters by tag"
+  },
+  "S1LruzyCke": {
+    "defaultMessage": "Glossary",
+    "description": "Heading of the glossary term results in the translations search"
   },
   "S1WdU+6z/U": {
     "defaultMessage": "This file is larger than the {maxMegabytes, number} MB import limit. Split the memory into smaller TMX files.",
@@ -31971,6 +31999,10 @@
     "defaultMessage": "Slug",
     "description": "Label for the team slug field"
   },
+  "VB3i9mHBa5": {
+    "defaultMessage": "Do not use",
+    "description": "Badge on a glossary term that is marked forbidden in the target language"
+  },
   "VCIZRHU93Q": {
     "defaultMessage": "Failed to load job ({status})",
     "description": "Error when the native job detail request fails"
@@ -33555,6 +33587,10 @@
     "defaultMessage": "Can reviewers reply in Slack?",
     "description": "Slack integration FAQ about replies"
   },
+  "WxHpD4m/Bg": {
+    "defaultMessage": "Translated in this project",
+    "description": "Heading of the results that are strings already translated in the current project"
+  },
   "WxwypwDXoe": {
     "defaultMessage": "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. Set an expiry.",
     "description": "Hint describing which access token to create on a company's own GitLab server"
@@ -34982,6 +35018,10 @@
   "YNbxvilhkH": {
     "defaultMessage": "Catch what changed",
     "description": "AI feature capability title: recent change briefs"
+  },
+  "YNhey/du/Z": {
+    "defaultMessage": "Copied",
+    "description": "Shown on the copy button after a translation memory entry's target text is copied"
   },
   "YNvlBu7SPQ": {
     "defaultMessage": "Always first",
@@ -36858,6 +36898,10 @@
   "aFBvwlBhSp": {
     "defaultMessage": "Collapse Sidebar",
     "description": "Label and tooltip when the sidebar is expanded and can be collapsed"
+  },
+  "aFJaNtJXci": {
+    "defaultMessage": "Translation memory",
+    "description": "Heading of the translation memory results in the translations search"
   },
   "aFYeq5G2on": {
     "defaultMessage": "{verb} {files} in {languages}",
@@ -39271,6 +39315,10 @@
     "defaultMessage": "Projects, an editor, translation memory, glossaries, branches, MQM quality scoring, review tasks, vendor access and rate cards.",
     "description": "Compare page description of the complete TMS strength on TMS pages"
   },
+  "cqZUCcJ1t4": {
+    "defaultMessage": "Search",
+    "description": "Button that runs the translation memory search"
+  },
   "cqaNRGucU0": {
     "defaultMessage": "Activity could not be loaded.",
     "description": "Activity load error"
@@ -39874,6 +39922,10 @@
   "dMFejDlTkV": {
     "defaultMessage": "Note",
     "description": "Label for an audience description field"
+  },
+  "dMM0KUAI+r": {
+    "defaultMessage": "Searching…",
+    "description": "Shown while the translation memory search runs"
   },
   "dMTgAl7QQ9": {
     "defaultMessage": "Hyperlocalise plans include the TMS, review workflows, quality scoring and guidelines, with no marketplace to shop. AI usage draws down a monthly credit at model rates, so you see exactly what each translation cost.",
@@ -43075,6 +43127,10 @@
     "defaultMessage": "Experimentation",
     "description": "Marketing integrations marketplace category label for experimentation"
   },
+  "gVAP087Tox": {
+    "defaultMessage": "Target",
+    "description": "Translation memory search option: match the target text only"
+  },
   "gVszVKQGZM": {
     "defaultMessage": "Developers",
     "description": "Persona card title for developers"
@@ -44010,6 +44066,10 @@
   "hU16et2xGh": {
     "defaultMessage": "Translated",
     "description": "Label for translated string count in visual editor progress"
+  },
+  "hUA14B7xUp": {
+    "defaultMessage": "Search translations",
+    "description": "Title of the details panel section where translators search the translation memory"
   },
   "hVILFAmMot": {
     "defaultMessage": "Executions",
@@ -48167,6 +48227,10 @@
     "defaultMessage": "Cancel job",
     "description": "Button label to open the cancel job confirmation dialog"
   },
+  "lsH6w7/wiR": {
+    "defaultMessage": "Couldn't search the translation memory. Try again.",
+    "description": "Shown when the translation memory search request fails"
+  },
   "lsKLGc0lJS": {
     "defaultMessage": "{count, plural, one {# locale} other {# locales}}",
     "description": "How many target locales a job on the project overview works on"
@@ -49210,6 +49274,10 @@
   "msSg0cV36G": {
     "defaultMessage": "Term updated",
     "description": "Toast after a glossary term is updated successfully"
+  },
+  "msc5uhyrGn": {
+    "defaultMessage": "Changed {date}",
+    "description": "When a translation memory entry last changed; {date} is a date such as 3 Dec 2026"
   },
   "msm7HmNNfJ": {
     "defaultMessage": "Contentful",
@@ -54083,6 +54151,10 @@
     "defaultMessage": "Number format",
     "description": "MQM locale convention subcategory"
   },
+  "rmASIUIzDU": {
+    "defaultMessage": "Nothing in the translation memory, glossaries or translations contains “{query}”.",
+    "description": "Shown when the translation memory search finds nothing; {query} is the search text"
+  },
   "rmRbS0GoNu": {
     "defaultMessage": "Couldn't check for sample data",
     "description": "Error when reading whether sample data is loaded fails"
@@ -55342,6 +55414,10 @@
   "t7l1acivlq": {
     "defaultMessage": "Failed to load members",
     "description": "Fallback error when organization members fail to load"
+  },
+  "t82RlSuYsN": {
+    "defaultMessage": "Both",
+    "description": "Translation memory search option: match the source or the target text"
   },
   "t8GcWVA/kY": {
     "defaultMessage": "A language alone, such as fr, also covers its regions.",
@@ -57603,6 +57679,10 @@
     "defaultMessage": "Campaign shells",
     "description": "Zernio product name"
   },
+  "vUGokV28f3": {
+    "defaultMessage": "Insert",
+    "description": "Button that adds a translation memory entry's target text to the translation"
+  },
   "vUbkXURPep": {
     "defaultMessage": "Visual Audit",
     "description": "Label for the visual dimension on a localisation audit result"
@@ -58299,6 +58379,10 @@
     "defaultMessage": "Label for {repository}",
     "description": "Accessible label of the short name field of a linked repository"
   },
+  "wAKG9vNURa": {
+    "defaultMessage": "No translation yet",
+    "description": "Shown in place of a glossary term's translation when it has none"
+  },
   "wAMANV4AVN": {
     "defaultMessage": "All sources",
     "description": "All option for the provenance filter"
@@ -58486,6 +58570,10 @@
   "wMsUOM+I99": {
     "defaultMessage": "Take every campaign global without losing your brand voice",
     "description": "marketing-localisation use case page: hero › headline"
+  },
+  "wMw+IKUiyZ": {
+    "defaultMessage": "Search translations for the selected text",
+    "description": "Keyboard shortcuts dialog row for searching the translation memory, glossaries and translated strings for the selected words"
   },
   "wMxGDB1lvE": {
     "defaultMessage": "Status",
@@ -59843,6 +59931,10 @@
     "defaultMessage": "Assign task",
     "description": "Catalog title for the node that assigns translation work to a person"
   },
+  "xfw0t8nDEu": {
+    "defaultMessage": "Select words in the editor and press {shortcut} to search for them.",
+    "description": "Hint under the translation memory search box; {shortcut} is the keyboard shortcut, such as ⌘⇧F"
+  },
   "xgL5ochSWF": {
     "defaultMessage": "Running",
     "description": "Running translation memory import status"
@@ -60834,6 +60926,10 @@
   "yhGDrXVOWc": {
     "defaultMessage": "{count, plural, one {# ordered value} other {# ordered values}}",
     "description": "Card subtitle of a Coalesce step"
+  },
+  "yhiM+jTFPC": {
+    "defaultMessage": "Search for a word or phrase",
+    "description": "Placeholder of the translation memory search box"
   },
   "yhk0AaA8SA": {
     "defaultMessage": "Primary CTA",

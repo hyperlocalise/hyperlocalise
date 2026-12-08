@@ -466,6 +466,24 @@ describe("ContentEditorWorkspaceUiStore", () => {
     expect(ui.fileViewDocumentReviewBlocked).toBe(false);
   });
 
+  it("opens the details panel for a translation memory search and remembers which was handled", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    ui.setDetailsPanelCollapsed(true, { persist: false });
+
+    ui.requestTmSearch("save changes");
+    expect(ui.detailsPanelCollapsed).toBe(false);
+    expect(ui.tmSearchRequest).toEqual({ query: "save changes", nonce: 1 });
+
+    ui.markTmSearchRequestHandled(1);
+    ui.requestTmSearch("");
+    expect(ui.tmSearchRequest).toEqual({ query: "", nonce: 2 });
+    expect(ui.tmSearchHandledNonce).toBe(1);
+
+    ui.markTmSearchRequestHandled(2);
+    ui.markTmSearchRequestHandled(1);
+    expect(ui.tmSearchHandledNonce).toBe(2);
+  });
+
   it("opens one toolbar dialog at a time and keeps the export format across openings", () => {
     const ui = new ContentEditorWorkspaceUiStore();
 

@@ -59,6 +59,10 @@ export class ContentEditorWorkspaceUiStore {
   loadSideBySideSegmentIds: string[] = [];
   /** Bumped when the reviewer asks to open the full QA list in the sidebar. */
   qaDetailsRevealNonce = 0;
+  /** Latest request to search the translation memory, e.g. for the selected words. */
+  tmSearchRequest: { query: string; nonce: number } | null = null;
+  /** Nonce of the last search request the search box has acted on. */
+  tmSearchHandledNonce = 0;
   /** Format check currently waiting on a Luna guideline explanation. */
   explainingGuidelineCheckId: string | null = null;
   /** True when the workspace was given a multilingual table configuration. */
@@ -328,6 +332,16 @@ export class ContentEditorWorkspaceUiStore {
 
   setExportFormat(format: ContentEditorFilteredExportFormat) {
     this.exportFormat = format;
+  }
+
+  /** Opens the details panel on the translation memory search, prefilled with `query`. */
+  requestTmSearch(query: string) {
+    this.setDetailsPanelCollapsed(false);
+    this.tmSearchRequest = { query, nonce: (this.tmSearchRequest?.nonce ?? 0) + 1 };
+  }
+
+  markTmSearchRequestHandled(nonce: number) {
+    this.tmSearchHandledNonce = Math.max(this.tmSearchHandledNonce, nonce);
   }
 
   revealQaDetails() {

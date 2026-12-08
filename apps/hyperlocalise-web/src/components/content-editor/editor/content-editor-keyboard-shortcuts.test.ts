@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   CONTENT_EDITOR_SHORTCUT_GROUPS,
+  CONTENT_EDITOR_SHORTCUTS,
   getCatShortcutAriaKeys,
   getCatShortcutDialogRows,
   getCatShortcutKeys,
@@ -57,6 +58,21 @@ describe("cat keyboard shortcuts", () => {
     expect(ids).not.toContain("useSuggestion2");
     expect(ids).not.toContain("useSuggestion3");
     expect(rows.find((row) => row.id === "useSuggestion1")?.keys).toEqual(["⌥", "1–3"]);
+  });
+
+  it("lists the translation memory search shortcut in the editing group", () => {
+    const row = getCatShortcutDialogRows(true, "editing").find(
+      (candidate) => candidate.id === "searchTranslationMemory",
+    );
+    expect(row?.keys).toEqual(["⌘", "⇧", "F"]);
+    expect(getCatShortcutKeys(false, "searchTranslationMemory")).toEqual(["Ctrl", "Shift", "F"]);
+  });
+
+  it("binds no hotkey twice", () => {
+    const hotkeys = Object.values(CONTENT_EDITOR_SHORTCUTS).flatMap((shortcut) =>
+      shortcut.hotkey.split(",").map((binding) => binding.trim()),
+    );
+    expect(new Set(hotkeys).size).toBe(hotkeys.length);
   });
 
   it("lists every shortcut in exactly one dialog group", () => {

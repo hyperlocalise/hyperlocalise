@@ -168,12 +168,23 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
       !isAiSuggestionLoading &&
       !isFormatChecksLoading;
 
-    const [tabState, setTabState] = useState<{ tab: DetailsTab; revealNonce: number }>(() => ({
+    const tmSearchNonce = workspace.ui.tmSearchRequest?.nonce ?? 0;
+    const [tabState, setTabState] = useState<{
+      tab: DetailsTab;
+      revealNonce: number;
+      tmSearchNonce: number;
+    }>(() => ({
       tab: "details",
       revealNonce: qaDetailsRevealNonce,
+      tmSearchNonce,
     }));
     // A newer reveal request than the one the current tab was chosen under wins.
-    const activeTab = qaDetailsRevealNonce !== tabState.revealNonce ? "qa" : tabState.tab;
+    const activeTab =
+      qaDetailsRevealNonce !== tabState.revealNonce
+        ? "qa"
+        : tmSearchNonce !== tabState.tmSearchNonce
+          ? "details"
+          : tabState.tab;
 
     useHotkeys(
       "mod+k",
@@ -309,7 +320,11 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
           orientation="vertical"
           value={resolvedTab}
           onValueChange={(value) =>
-            setTabState({ tab: value as DetailsTab, revealNonce: qaDetailsRevealNonce })
+            setTabState({
+              tab: value as DetailsTab,
+              revealNonce: qaDetailsRevealNonce,
+              tmSearchNonce,
+            })
           }
           className={cn("h-full min-h-0 flex-row gap-0 bg-background", className)}
         >

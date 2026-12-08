@@ -31,6 +31,7 @@ import {
   type Icon,
   LightbulbIcon,
   ListMagnifyingGlassIcon,
+  MagnifyingGlassIcon,
   TagIcon,
   TextAaIcon,
   TextTIcon,
@@ -97,6 +98,9 @@ import {
   ContentEditorShowLessButton,
   ContentEditorShowMoreFade,
 } from "./content-editor-show-more-fade";
+import { ContentEditorTmSearchBody } from "./content-editor-tm-search";
+import { useContentEditorTmSearch } from "./content-editor-tm-search-context";
+import { contentEditorTmSearchMessages } from "./content-editor-tm-search.messages";
 import { ContentEditorUnicodePanel } from "./content-editor-unicode-panel";
 import { ContentEditorVisualContextPanel } from "./content-editor-visual-context-panel";
 
@@ -521,6 +525,7 @@ export function ContentEditorIntelligencePanel({
     sourceText !== undefined &&
     !isContentEditorAssetContentKind(contentKind);
   const sectionResetKey = segmentId ?? segmentKey ?? null;
+  const tmSearch = useContentEditorTmSearch();
 
   return (
     <div
@@ -665,6 +670,19 @@ export function ContentEditorIntelligencePanel({
                   />
                 </PanelSection>
               </div>
+            ) : null}
+
+            {tmSearch ? (
+              <PanelSection
+                title={intl.formatMessage(contentEditorTmSearchMessages.title)}
+                icon={MagnifyingGlassIcon}
+              >
+                <ContentEditorTmSearchBody
+                  onInsert={
+                    canEditTranslations && !isTranslationLocked ? onInsertCharacter : undefined
+                  }
+                />
+              </PanelSection>
             ) : null}
 
             <ContentEditorSectionErrorBoundary
