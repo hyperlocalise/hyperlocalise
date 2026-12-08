@@ -103,16 +103,16 @@ func validateAnswers(questions map[string]Question, answers map[string]Answer, r
 			continue
 		}
 		if answer.Type != question.Type {
-			return invalidResponse(`question "` + id + `" returned an answer with the wrong type`)
+			return invalidResponse("question " + strconv.Quote(id) + " returned an answer with the wrong type")
 		}
 		switch question.Type {
 		case QuestionChoice:
 			criteria, _ := asStringMap(question.Criteria)
 			if answer.Choice == "" {
-				return invalidResponse(`question "` + id + `" selected an unknown option`)
+				return invalidResponse("question " + strconv.Quote(id) + " selected an unknown option")
 			}
 			if _, ok := criteria[answer.Choice]; !ok {
-				return invalidResponse(`question "` + id + `" selected an unknown option`)
+				return invalidResponse("question " + strconv.Quote(id) + " selected an unknown option")
 			}
 			if answer.Probabilities != nil {
 				if err := validateDistribution(id, answer.Probabilities, mapKeys(criteria), probabilityError); err != nil {
@@ -121,18 +121,18 @@ func validateAnswers(questions map[string]Question, answers map[string]Answer, r
 				selected := answer.Probabilities[answer.Choice]
 				for _, probability := range answer.Probabilities {
 					if probability > selected+probabilityTolerance {
-						return invalidResponse(`question "` + id + `" did not select a highest-probability option`)
+						return invalidResponse("question " + strconv.Quote(id) + " did not select a highest-probability option")
 					}
 				}
 			}
 		case QuestionScore:
 			if answer.Score == nil || !isFinite(*answer.Score) {
-				return invalidResponse(`question "` + id + `" score must be in [0, n-1]`)
+				return invalidResponse("question " + strconv.Quote(id) + " score must be in [0, n-1]")
 			}
 			levels, _ := asList(question.Criteria)
 			maxScore := float64(len(levels) - 1)
 			if *answer.Score < 0 || *answer.Score > maxScore {
-				return invalidResponse(`question "` + id + `" score must be in [0, n-1]`)
+				return invalidResponse("question " + strconv.Quote(id) + " score must be in [0, n-1]")
 			}
 			if answer.Probabilities != nil {
 				keys := make([]string, len(levels))
@@ -150,12 +150,12 @@ func validateAnswers(questions map[string]Question, answers map[string]Answer, r
 					meanRoundingError += float64(i) * probabilityError
 				}
 				if math.Abs(mean-*answer.Score) > probabilityTolerance+meanRoundingError+scoreError {
-					return invalidResponse(`question "` + id + `" score must equal the probability-weighted mean within the declared rounding precision`)
+					return invalidResponse("question " + strconv.Quote(id) + " score must equal the probability-weighted mean within the declared rounding precision")
 				}
 			}
 		case QuestionBoolean:
 			if answer.Probability == nil || !isProbability(*answer.Probability) {
-				return invalidResponse(`question "` + id + `" must return P(true) as a finite probability in [0, 1]`)
+				return invalidResponse("question " + strconv.Quote(id) + " must return P(true) as a finite probability in [0, 1]")
 			}
 		}
 	}
@@ -164,18 +164,18 @@ func validateAnswers(questions map[string]Question, answers map[string]Answer, r
 
 func validateDistribution(id string, value map[string]float64, keys []string, roundingError float64) error {
 	if len(value) != len(keys) {
-		return invalidResponse(`question "` + id + `" must have a complete distribution of finite probabilities in [0, 1]`)
+		return invalidResponse("question " + strconv.Quote(id) + " must have a complete distribution of finite probabilities in [0, 1]")
 	}
 	sum := 0.0
 	for _, key := range keys {
 		probability, ok := value[key]
 		if !ok || !isProbability(probability) {
-			return invalidResponse(`question "` + id + `" must have a complete distribution of finite probabilities in [0, 1]`)
+			return invalidResponse("question " + strconv.Quote(id) + " must have a complete distribution of finite probabilities in [0, 1]")
 		}
 		sum += probability
 	}
 	if math.Abs(sum-1) > probabilityTolerance+float64(len(keys))*roundingError {
-		return invalidResponse(`question "` + id + `" probabilities must sum to 1 within the declared rounding precision`)
+		return invalidResponse("question " + strconv.Quote(id) + " probabilities must sum to 1 within the declared rounding precision")
 	}
 	return nil
 }

@@ -324,8 +324,8 @@ func planBatches(segments []Segment, glossary []GlossaryTerm, questionsPerSegmen
 func runBatch(ctx context.Context, decider Decider, model string, batch checkBatch, checks []Check, thresholds Thresholds) ([]Finding, *aisdk.DecideResult, error) {
 	targetLocale := batch.state.TargetLocale
 	hasGlossary := len(batch.state.Glossary) > 0
-	// planBatches keeps a batch within MaxQuestionsPerCall; cap the hint anyway.
-	questions := make(map[string]aisdk.Question, min(len(batch.segments), MaxQuestionsPerCall)*min(len(checks), len(AllChecks)))
+	// planBatches keeps a batch within MaxQuestionsPerCall, so the map stays small without a size hint.
+	questions := make(map[string]aisdk.Question)
 	for i := range batch.segments {
 		for _, check := range checks {
 			questions[questionID(i, check)] = checkQuestion(i, targetLocale, check, hasGlossary)
