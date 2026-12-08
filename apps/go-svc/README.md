@@ -137,7 +137,7 @@ and reads the result. Neither package exposes an HTTP route.
 
 | Variable | Description |
 |----------|-------------|
-| `ELEVENLABS_API_KEY` | ElevenLabs API key sent as `xi-api-key`. Required for native `elevenlabs-*` Iris models, including `elevenlabs-dubbing`, `elevenlabs-voice-isolator` and `elevenlabs-voice-changer`. |
+| `ELEVENLABS_API_KEY` | ElevenLabs API key sent as `xi-api-key`. Required for native `elevenlabs-*` Iris models, including `elevenlabs-dubbing`, `elevenlabs-voice-isolator`, `elevenlabs-voice-changer` and `elevenlabs-stem-separation`. |
 | `ELEVENLABS_BASE_URL` | Optional. Defaults to `https://api.elevenlabs.io`. |
 | `FAL_KEY` | fal.ai API key sent as `Authorization: Key ...`. Required for native Flux, Kling, Wan, MiniMax, Krea, Seedream, Bria, SeedVR, ByteDance upscaler, and Sync lipsync Iris models. |
 | `FAL_QUEUE_URL` | Optional. Defaults to `https://queue.fal.run`. |
@@ -208,6 +208,13 @@ Voice tools (`elevenlabs-voice-isolator`: `media`; `elevenlabs-voice-changer`:
 `media`, `voice`, optional `removeBackgroundNoise`) call ElevenLabs audio
 isolation and speech-to-speech and return an MP3 as long as the input. Both
 need `ELEVENLABS_API_KEY` and bill on `AI_CREDIT_ELEVENLABS_MINUTE_MODEL_ID`.
+
+Stem separation (`elevenlabs-stem-separation`: `media`, optional `stems`
+of `2` or `6`) splits a video or audio file with ElevenLabs stem separation.
+The default two-stem split returns `voice.mp3` and `background.mp3`, each as
+long as the input; `stems: 6` returns `voice.mp3` plus one file per
+instrument stem (drums, bass, and so on). It needs `ELEVENLABS_API_KEY` and
+bills on `AI_CREDIT_ELEVENLABS_MINUTE_MODEL_ID` by input minute.
 
 More ElevenLabs models, all on `ELEVENLABS_API_KEY` and
 `AI_CREDIT_ELEVENLABS_MINUTE_MODEL_ID`:

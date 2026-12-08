@@ -111,6 +111,8 @@ func generateElevenLabs(ctx context.Context, client *elevenlabs.Client, req iris
 		return generateDub(ctx, client, req)
 	case "elevenlabs-voice-isolator", "elevenlabs-voice-changer":
 		return generateVoiceTool(ctx, client, req)
+	case "elevenlabs-stem-separation":
+		return generateStems(ctx, client, req)
 	case "elevenlabs-voice-design":
 		return generateVoiceDesign(ctx, client, req)
 	case "elevenlabs-scribe", "elevenlabs-forced-alignment":

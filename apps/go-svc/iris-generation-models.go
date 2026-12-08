@@ -133,6 +133,9 @@ func irisModels() []irisModelInfo {
 		// in another voice. Each returns audio as long as the input.
 		{ID: "elevenlabs-voice-isolator", Name: "ElevenLabs Voice Isolator", Kind: irisKindTool, Provider: irisProviderElevenLabs, NativeID: "audio-isolation", ETASeconds: 30, RequiresRef: true},
 		{ID: "elevenlabs-voice-changer", Name: "ElevenLabs Voice Changer", Kind: irisKindTool, Provider: irisProviderElevenLabs, NativeID: "eleven_multilingual_sts_v2", ETASeconds: 30, RequiresRef: true},
+		// The voice and the background music of a file as separate tracks
+		// (`stems: 6` splits the background into drums, bass and the rest).
+		{ID: "elevenlabs-stem-separation", Name: "ElevenLabs Stem Separation", Kind: irisKindTool, Provider: irisProviderElevenLabs, NativeID: elevenlabs.StemVariationTwo, ETASeconds: 60, RequiresRef: true},
 		// Several speakers in one take, a voice made from a description (or a
 		// designed preview kept as a voice), and transcripts: Scribe hears the
 		// speech, forced alignment times a script already written.
@@ -543,6 +546,15 @@ func validateIrisGenerateRequest(req irisGenerateRequest) (irisModelInfo, error)
 	case "elevenlabs-voice-isolator":
 		if _, ok := req.asset("media"); !ok {
 			return model, fmt.Errorf("media is required")
+		}
+	case "elevenlabs-stem-separation":
+		if _, ok := req.asset("media"); !ok {
+			return model, fmt.Errorf("media is required")
+		}
+		if value, ok := req["stems"]; ok {
+			if _, err := irisStemVariation(value); err != nil {
+				return model, err
+			}
 		}
 	case "elevenlabs-voice-changer":
 		if _, ok := req.asset("media"); !ok {
