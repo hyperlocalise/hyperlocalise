@@ -236,7 +236,12 @@ export async function executeVisualWorkflowNode(input: {
     case "action.machine_translate": {
       const targetLocales = list(node.config.targetLocales);
       const scope =
-        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+        node.config.scope ??
+        implicitBatchWorkScope({
+          trigger: context.trigger,
+          sourceFileId: list(node.config.sourceFileId ?? ""),
+          targetLocales,
+        });
       if (scope) {
         return runScopedMachineTranslateAction({
           organizationId: input.organizationId,
@@ -277,7 +282,12 @@ export async function executeVisualWorkflowNode(input: {
       const targetLocales = list(node.config.targetLocales);
       const configuredScope = node.config.scope;
       const scope =
-        configuredScope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+        configuredScope ??
+        implicitBatchWorkScope({
+          trigger: context.trigger,
+          sourceFileId: list(node.config.sourceFileId ?? ""),
+          targetLocales,
+        });
       if (scope) {
         return runScopedCreateTaskAction({
           organizationId: input.organizationId,
@@ -342,7 +352,12 @@ export async function executeVisualWorkflowNode(input: {
     case "action.apply_job_template": {
       const targetLocales = list(node.config.targetLocales);
       const scope =
-        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+        node.config.scope ??
+        implicitBatchWorkScope({
+          trigger: context.trigger,
+          sourceFileId: list(node.config.sourceFileId ?? ""),
+          targetLocales,
+        });
       const stepAssignments = node.config.stepAssignments
         ? Object.fromEntries(
             Object.entries(node.config.stepAssignments).map(([stepId, row]) => [
@@ -377,7 +392,12 @@ export async function executeVisualWorkflowNode(input: {
     case "action.check_progress": {
       const targetLocales = list(node.config.targetLocales);
       const scope =
-        node.config.scope ?? implicitBatchWorkScope({ trigger: context.trigger, targetLocales });
+        node.config.scope ??
+        implicitBatchWorkScope({
+          trigger: context.trigger,
+          sourceFileId: list(node.config.sourceFileId ?? ""),
+          targetLocales,
+        });
       if (scope) {
         return runScopedCheckProgressAction({
           organizationId: input.organizationId,
@@ -402,7 +422,11 @@ export async function executeVisualWorkflowNode(input: {
         node.config.mode === "inline"
           ? undefined
           : (node.config.scope ??
-            implicitBatchWorkScope({ trigger: context.trigger, targetLocales }));
+            implicitBatchWorkScope({
+              trigger: context.trigger,
+              sourceFileId: list(node.config.sourceFileId ?? ""),
+              targetLocales,
+            }));
       if (scope) {
         return runScopedQaChecksAction({
           organizationId: input.organizationId,
