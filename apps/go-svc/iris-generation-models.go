@@ -53,9 +53,13 @@ type irisModelInfo struct {
 	MaxReferences int `json:"-"`
 	// ReferencesReplaceFrames: reference images take the place of a start or end frame.
 	ReferencesReplaceFrames bool `json:"-"`
-	ETASeconds              int  `json:"-"`
-	PromptMax               int  `json:"-"`
-	RequiresRef             bool `json:"-"`
+	// FallbackGatewayID is the Gateway model an image job reruns on when
+	// GatewayID fails for a reason the other model may not share (an outage,
+	// a rate limit, a refusal). The job records which one served it.
+	FallbackGatewayID string `json:"-"`
+	ETASeconds        int    `json:"-"`
+	PromptMax         int    `json:"-"`
+	RequiresRef       bool   `json:"-"`
 }
 
 type irisEstimate struct {
@@ -76,10 +80,13 @@ type irisAssetRef struct {
 type irisGenerateRequest map[string]any
 
 // Image ids follow Artificial Analysis AA-Image-T2I among models we already
-// ship. GPT Image 2.6 Sunburst is first; we do not add 2.5, Flare, Kling
-// Image, MAI, or Canva Craft until they are in the generate catalog.
+// ship, except Nano Banana 3, which leads as the default: it keeps people and
+// sets consistent across references and edits, which keyframes for video
+// need. It falls back to GPT Image 2.6 Sunburst. We do not add 2.5, Flare,
+// Kling Image, MAI, or Canva Craft until they are in the generate catalog.
 func irisModels() []irisModelInfo {
 	return []irisModelInfo{
+		{ID: "nano-banana-3", Name: "Nano Banana 3", Kind: irisKindImage, GatewayID: defaultIrisImageEditModel, FallbackGatewayID: "openai/gpt-image-2.6-sunburst", MaxReferences: irisNanoBanana3MaxReferences, ETASeconds: 20, PromptMax: 32000},
 		{ID: "gpt-image-2.6-sunburst", Name: "GPT Image 2.6 Sunburst", Kind: irisKindImage, GatewayID: "openai/gpt-image-2.6-sunburst", ETASeconds: 30, PromptMax: 32000},
 		{ID: "nano-banana-2.1", Name: "Nano Banana 2.1", Kind: irisKindImage, GatewayID: "google/gemini-nano-banana-2.1", ETASeconds: 20, PromptMax: 32000},
 		{ID: "grok-imagine-image-2.0", Name: "Grok Imagine 2.0", Kind: irisKindImage, GatewayID: "spacexai/grok-imagine-image-2.0", ETASeconds: 16, PromptMax: 32000},
@@ -137,8 +144,8 @@ func irisModels() []irisModelInfo {
 		// audio, and reading and rewriting the copy baked into an image.
 		{ID: "elevenlabs-dubbing", Name: "ElevenLabs Dubbing", Kind: irisKindTool, Provider: irisProviderElevenLabs, NativeID: "dubbing", ETASeconds: 240, RequiresRef: true},
 		{ID: "sync-lipsync-2", Name: "Sync Lipsync 2", Kind: irisKindTool, Provider: irisProviderFal, NativeID: "fal-ai/sync-lipsync/v2", ETASeconds: 180, RequiresRef: true},
-		{ID: "image-localise", Name: "Image Localise", Kind: irisKindTool, GatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
-		{ID: "image-edit", Name: "Image Edit", Kind: irisKindTool, GatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
+		{ID: "image-localise", Name: "Image Localise", Kind: irisKindTool, GatewayID: defaultIrisImageEditModel, FallbackGatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
+		{ID: "image-edit", Name: "Image Edit", Kind: irisKindTool, GatewayID: defaultIrisImageEditModel, FallbackGatewayID: defaultIrisOpenAIImageModel, ETASeconds: 30, RequiresRef: true},
 		{ID: "image-text", Name: "Image Text", Kind: irisKindTool, GatewayID: defaultGuidelineCheckModel, ETASeconds: 15, RequiresRef: true},
 		// Typed questions about pictures, answered with probabilities.
 		{ID: "decide", Name: "Decide", Kind: irisKindTool, GatewayID: aisdk.GeminiDecisionModelID, ETASeconds: 5},
@@ -645,8 +652,11 @@ func validateIrisGenerateRequest(req irisGenerateRequest) (irisModelInfo, error)
 			return model, err
 		}
 	case "image-edit":
-		if _, ok := req.asset("image"); !ok {
-			return model, fmt.Errorf("image is required")
+		if _, ok := req.asset("image"); !ok && req.parentJobID() == "" {
+			return model, fmt.Errorf("image is required (or parentJobId, to continue an earlier edit)")
+		}
+		if _, ok := req.asset("image"); ok && req.parentJobID() != "" {
+			return model, fmt.Errorf("image-edit takes image or parentJobId, not both")
 		}
 		if req.prompt() == "" {
 			return model, fmt.Errorf("prompt is required")
@@ -662,6 +672,9 @@ func validateIrisGenerateRequest(req irisGenerateRequest) (irisModelInfo, error)
 		if len(req.assets("images")) > irisMaxImageEditReferences {
 			return model, fmt.Errorf("image-edit takes at most %d reference images", irisMaxImageEditReferences)
 		}
+	}
+	if err := validateIrisImageConsistency(req, model); err != nil {
+		return model, err
 	}
 	return model, nil
 }

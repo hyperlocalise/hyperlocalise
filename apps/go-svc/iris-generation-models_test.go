@@ -30,6 +30,7 @@ func TestIrisPublicModelsExposeCatalog(t *testing.T) {
 	require.False(t, ok)
 }
 
+// Nano Banana 3 leads as the default; the rest follow AA-Image-T2I.
 func TestIrisImageModelsFollowAAImageT2I(t *testing.T) {
 	var ids []string
 	for _, model := range irisModels() {
@@ -38,6 +39,7 @@ func TestIrisImageModelsFollowAAImageT2I(t *testing.T) {
 		}
 	}
 	require.Equal(t, []string{
+		"nano-banana-3",
 		"gpt-image-2.6-sunburst",
 		"nano-banana-2.1",
 		"grok-imagine-image-2.0",

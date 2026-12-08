@@ -160,6 +160,11 @@ export function getPricingIrisGroupCopy(
 /** One short line per Iris model, shown on its card. */
 export function getPricingIrisModelSummaries(intl: IntlShape): Record<PricingIrisModelId, string> {
   return {
+    "nano-banana-3": intl.formatMessage({
+      defaultMessage: "Consistent characters and exact colours",
+      id: "m/a+RFhCzz",
+      description: "Card summary for the Nano Banana 3 image model on the pricing page",
+    }),
     "nano-banana-2.1": intl.formatMessage({
       defaultMessage: "Sharp images up to 4K",
       id: "JJcwSISxif",
@@ -384,6 +389,12 @@ export function getPricingIrisModelSummaries(intl: IntlShape): Record<PricingIri
       defaultMessage: "Read the copy in an image",
       id: "ioDvkfLpcy",
       description: "Card summary for the Iris Image Text tool on the pricing page",
+    }),
+    decide: intl.formatMessage({
+      defaultMessage: "Check images with yes-or-no answers",
+      id: "+3Cf4z6D21",
+      description:
+        "Card summary for the Iris Decide tool, which answers typed questions about pictures, on the pricing page",
     }),
   };
 }

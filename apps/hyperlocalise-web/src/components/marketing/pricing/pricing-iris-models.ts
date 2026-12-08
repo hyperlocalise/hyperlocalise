@@ -99,6 +99,7 @@ function model(
 
 /** In the same order as the go-svc registry. */
 export const PRICING_IRIS_MODELS: readonly PricingIrisModel[] = [
+  model("nano-banana-3", "Nano Banana 3", "google", "image"),
   model("gpt-image-2.6-sunburst", "GPT Image 2.6 Sunburst", "openai", "image"),
   model("nano-banana-2.1", "Nano Banana 2.1", "google", "image"),
   model("grok-imagine-image-2.0", "Grok Imagine 2.0", "xai", "image"),
@@ -144,6 +145,7 @@ export const PRICING_IRIS_MODELS: readonly PricingIrisModel[] = [
   model("image-localise", "Image Localise", "hyperlocalise", "image-localise"),
   model("image-edit", "Image Edit", "hyperlocalise", "image-localise"),
   model("image-text", "Image Text", "hyperlocalise", "image-localise"),
+  model("decide", "Decide", "google", "image-tool"),
 ];
 
 export type PricingIrisModelId = (typeof PRICING_IRIS_MODELS)[number]["id"];

@@ -95,12 +95,12 @@ describe("pricing model catalog", () => {
           "Claude Sonnet 5",
         ],
         [
-          "gpt-image-2.6-sunburst",
-          "GPT Image 2.6 Sunburst",
+          "nano-banana-3",
+          "Nano Banana 3",
         ],
         [
-          "nano-banana-2.1",
-          "Nano Banana 2.1",
+          "gpt-image-2.6-sunburst",
+          "GPT Image 2.6 Sunburst",
         ],
         [
           "image-localise",
@@ -343,6 +343,10 @@ describe("pricing model catalog", () => {
           "Gemini 2.5 Flash Lite",
         ],
         [
+          "nano-banana-2.1",
+          "Nano Banana 2.1",
+        ],
+        [
           "grok-imagine-image-2.0",
           "Grok Imagine 2.0",
         ],
@@ -477,6 +481,10 @@ describe("pricing model catalog", () => {
         [
           "image-text",
           "Image Text",
+        ],
+        [
+          "decide",
+          "Decide",
         ],
         [
           "claude-opus-5-5",
