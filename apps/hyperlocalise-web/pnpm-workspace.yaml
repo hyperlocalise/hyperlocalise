@@ -40,9 +40,9 @@ overrides:
   # GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w (stay on the 11.x major).
   "minimatch@^11.0.0": "11.0.10"
   # Pin each undici major independently (transitive deps use 6/7/8).
-  "undici@^6.0.0": "6.29.1"
-  "undici@^7.0.0": "7.30.3"
-  "undici@^8.0.0": "8.14.0"
+  "undici@^6.0.0": "6.29.2"
+  "undici@^7.0.0": "7.30.5"
+  "undici@^8.0.0": "8.14.1"
   devalue: "6.0.4"
   qs: "6.17.1"
   "@anthropic-ai/sdk": "1.17.0"
@@ -73,7 +73,7 @@ overrides:
   "brace-expansion@^2.0.0": "2.1.8"
   "brace-expansion@^5.0.0": "5.1.2"
   mermaid: "12.4.1"
-  valibot: "1.5.0"
+  valibot: "1.6.0"
   # eslint-plugin-formatjs imports Binary_Property/*/regex.js; @unicode 2.0.5+ ships .mjs only.
   "@unicode/unicode-17.0.0": "2.0.4"
   # TipTap 3.28 pulls prosemirror-model ^1.25.9 while nested PM packages
@@ -82,7 +82,7 @@ overrides:
   # @tiptap/pm 3.31.2 pulls prosemirror-view 1.42.3 while nested PM packages
   # still resolve 1.42.2; dual copies make DecorationSet unassignable to
   # Plugin props.decorations (DecorationSource).
-  prosemirror-view: "1.44.0"
+  prosemirror-view: "1.44.1"
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
 peerDependencyRules:

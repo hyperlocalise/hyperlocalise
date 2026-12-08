@@ -2,7 +2,7 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
 overrides:
-  "undici@^7.0.0": "7.30.3"
+  "undici@^7.0.0": "7.30.5"
   shell-quote: "1.12.0"
   "postcss@^8.0.0": "8.5.34"
   vite@*: "catalog:"
