@@ -97,6 +97,8 @@ Vous pouvez demander à votre agent de « localiser cette campagne pour la Fran
 - **Équipes du cycle de vie et du contenu** chargées de localiser des vidéos de produits, des clips d’intégration et des films de lancement.
 - **Agences** qui déploient des campagnes sur plusieurs marchés et veulent éviter de recréer dix fois le même contenu.
 
+Découvrez comment les équipes utilisent Iris dans les cas d’usage de la [localisation et du doublage vidéo](/use-cases/video-localisation) et de la [création de publicités et de contenus pour les réseaux sociaux](/use-cases/ad-creative-localisation). Si vous évaluez un outil de doublage, nous comparons Hyperlocalise à [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) et [Papercup](/compare/papercup).
+
 ## Tarifs et disponibilité
 
 - **Téléchargement gratuit.** L’application Iris est gratuite à télécharger et à installer.
@@ -105,6 +107,6 @@ Vous pouvez demander à votre agent de « localiser cette campagne pour la Fran
 
 ## Essayez Iris pour votre prochaine campagne.
 
-Choisissez un contenu que vous allez publier ce mois-ci, comme une bannière, une publicité de 15 secondes ou une vidéo produit, ainsi qu’un marché que vous avez remis à plus tard. Localisez-le dans Iris, vérifiez la mise en page et comparez le résultat à ce que votre processus habituel aurait produit.
+**[Télécharger Iris pour Mac](/iris)**
 
 **[Télécharger Iris pour Mac](/iris)**

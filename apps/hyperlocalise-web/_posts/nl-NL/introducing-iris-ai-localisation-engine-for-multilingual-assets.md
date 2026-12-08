@@ -97,6 +97,8 @@ Je kunt je agent vragen om ‘deze campagne te lokaliseren voor Frankrijk, Duits
 - **Lifecycle- en contentteams** die productvideo's, onboardingclips en lanceringsfilms lokaliseren.
 - **Bureaus** die campagnes voor meerdere markten uitvoeren en niet steeds dezelfde uiting tien keer opnieuw willen maken.
 
+Ontdek hoe teams Iris inzetten voor [videolokalisatie en nasynchronisatie](/use-cases/video-localisation) en [advertentie- en socialcontent](/use-cases/ad-creative-localisation). Overweeg je een tool voor nasynchronisatie, dan vergelijken we Hyperlocalise met [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) en [Papercup](/compare/papercup).
+
 ## Prijzen en beschikbaarheid
 
 - **Gratis te downloaden.** De Iris-app kost niets om te downloaden en te installeren.
@@ -105,6 +107,6 @@ Je kunt je agent vragen om ‘deze campagne te lokaliseren voor Frankrijk, Duits
 
 ## Probeer Iris uit voor je volgende campagne.
 
-Kies één uiting die je deze maand uitbrengt, zoals een banner, een advertentie van 15 seconden of een productvideo, en één markt waar je steeds niet aan toe bent gekomen. Lokaliseer de uiting in Iris, controleer de lay-out en vergelijk die met wat je gebruikelijke proces had opgeleverd.
+**[Download Iris voor Mac](/iris)**
 
 **[Download Iris voor Mac](/iris)**

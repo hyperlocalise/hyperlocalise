@@ -145,4 +145,4 @@ AI 能帮你在每个市场快速完成一份高质量的初稿。对于任何�
 
 您不必改变整个营销活动流程，就能看到差异。选一张您本月要发布的横幅，再选一个您一直搁置的市场。在 Iris 中将横幅本地化，检查版式，然后将结果和所用时间与您当前的流程进行比较。
 
-Iris 可免费下载到 Mac，生成内容会使用付费套餐内包含的 AI 点数，套餐价格为每月 20 美元起。阅读[Iris 发布公告](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)，了解详情；或者**[下载 Iris](/iris)**，开始打造下一场营销活动。
+Iris 可免费下载用于 Mac，生成内容会使用付费套餐中包含的 AI 积分，套餐价格为每月 20 美元起。阅读[Iris 发布公告](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)，了解完整信息；查看[广告和社交媒体创意本地化](/use-cases/ad-creative-localisation)用例；或 **[下载 Iris](/iris)**，从你的下一场营销活动开始。

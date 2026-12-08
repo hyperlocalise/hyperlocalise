@@ -150,4 +150,4 @@ Iris는 에이전트가 작업을 수행하고 사람이 승인하도록 설계�
 2. **MCP를 통해 에이전트 연결**을 열고 사용하는 에이전트를 연결하세요.
 3. 이번 달에 출시할 에셋 하나를 현지화해 달라고 에이전트에게 요청하세요.
 
-Iris를 처음 사용하시나요? [출시 게시물](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)부터 시작하거나, 에이전트가 따를 워크플로를 알아보려면 [모든 시장에 맞게 이미지 광고와 소셜 콘텐츠를 현지화하는 방법](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market)을 읽어보세요.
+Iris가 처음이신가요? [출시 게시물](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)부터 시작하거나, 에이전트가 따를 워크플로를 알아보려면 [모든 시장에 맞게 이미지 광고와 소셜 크리에이티브를 현지화하는 방법](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market)을 읽어보세요. [AI 코딩 에이전트](/use-cases/localisation-for-ai-coding-agents)와 [동영상 현지화](/use-cases/video-localisation) 사용 사례를 보면 이 기능이 어떻게 활용되는지 알 수 있습니다.

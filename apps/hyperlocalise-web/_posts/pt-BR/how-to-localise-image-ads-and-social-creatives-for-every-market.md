@@ -145,4 +145,4 @@ Depois, trate a localização como algo que você pode medir. Compare as taxas d
 
 Você não precisa mudar todo o processo da sua campanha para perceber a diferença. Escolha um banner que você vai lançar este mês e um mercado que vem adiando. Localize-o no Iris, confira o layout e compare o resultado e o tempo gasto com o seu processo atual.
 
-O Iris pode ser baixado gratuitamente para Mac, e a geração usa créditos de IA incluídos nos planos pagos a partir de US$ 20 por mês. Leia a [publicação de lançamento do Iris](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) para saber todos os detalhes, ou **[baixe o Iris](/iris)** e comece com sua próxima campanha.
+O Iris é grátis para baixar no Mac, e a geração usa créditos de IA incluídos nos planos pagos a partir de US$ 20 por mês. Leia a [publicação de lançamento do Iris](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) para entender tudo, veja o [caso de uso de localização de anúncios e conteúdo para redes sociais](/use-cases/ad-creative-localisation) ou **[baixe o Iris](/iris)** e comece sua próxima campanha.

@@ -150,4 +150,4 @@ Irisは、エージェントが作業を行い、人が承認するように設�
 2. **MCP 経由でエージェントを接続**を開き、使用するエージェントを接続します。
 3. 今月出荷するアセットを1つ、エージェントにローカライズしてもらいましょう。
 
-Irisを初めてお使いですか？[ローンチ投稿](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)から始めるか、[画像広告やソーシャルクリエイティブを各市場向けにローカライズする方法](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market)を読んで、エージェントが従うワークフローをご確認ください。
+Irisを初めてお使いですか？[ローンチ記事](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)から始めるか、エージェントが従うワークフローを[あらゆる市場に向けた画像広告とソーシャルクリエイティブのローカライズ方法](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market)でご確認ください。[AIコーディングエージェント](/use-cases/localisation-for-ai-coding-agents)と[動画のローカライズ](/use-cases/video-localisation)のユースケースを見ると、どのように活用できるかがわかります。

@@ -150,4 +150,4 @@ Det er det samme princip, der ligger bag alle Hyperlocalise-arbejdsgange, og som
 2. Åbn **Forbind agenter via MCP**, og tilslut de agenter, du bruger.
 3. Bed din agent om at lokalisere ét aktiv, du sender ud denne måned.
 
-Ny i Iris? Start med [launch-opslaget](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), eller læs [Sådan lokaliserer du billedannoncer og kreativt indhold til sociale medier for hvert marked](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) for at se, hvordan din agent vil gribe arbejdsgangen an.
+Ny i Iris? Start med [lanceringsindlægget](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), eller læs [Sådan lokaliserer du billedannoncer og kreativt indhold til sociale medier til hvert marked](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) for at se den arbejdsgang, din agent vil følge. Brugsscenarierne for [AI-kodeagenter](/use-cases/localisation-for-ai-coding-agents) og [videolokalisering](/use-cases/video-localisation) viser, hvor det passer ind.

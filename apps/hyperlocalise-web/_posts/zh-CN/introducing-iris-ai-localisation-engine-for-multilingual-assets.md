@@ -97,6 +97,8 @@ Iris 内置 MCP 服务器，因此 Claude Code 等智能体可以使用其完整
 - **生命周期和内容团队**本地化产品视频、新手引导短片和发布宣传片。
 - **代理机构**，负责交付多市场营销活动，并希望不再把同一份素材重复制作十遍。
 
+了解各团队如何在[视频本地化和配音](/use-cases/video-localisation)以及[广告和社交媒体创意](/use-cases/ad-creative-localisation)场景中使用 Iris。如果你正在考虑配音工具，我们将 Hyperlocalise 与[HeyGen](/compare/heygen)、[Rask AI](/compare/rask)、[ElevenLabs](/compare/elevenlabs)和[Papercup](/compare/papercup)进行比较。
+
 ## 价格与可用性
 
 - **免费下载。**Iris 应用可免费下载和安装。
@@ -105,6 +107,6 @@ Iris 内置 MCP 服务器，因此 Claude Code 等智能体可以使用其完整
 
 ## 下次开展营销活动时，试试 Iris】【。
 
-选择一个你本月要发布的素材，例如横幅广告、15 秒广告或产品视频，再选一个你一直拖着没进入的市场。在 Iris 中将素材本地化，检查版式，并与按你平常的流程制作出的版本进行比较。
+**[下载适用于 Mac 的 Iris](/iris)**
 
 **[下载适用于 Mac 的 Iris](/iris)**

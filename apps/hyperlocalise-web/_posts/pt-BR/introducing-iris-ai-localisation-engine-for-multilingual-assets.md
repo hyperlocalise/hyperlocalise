@@ -97,6 +97,8 @@ Você pode pedir ao seu agente: "localize esta campanha para França, Alemanha e
 - **Equipes de ciclo de vida e conteúdo** que localizam vídeos de produtos, clipes de integração e filmes de lançamento.
 - **Agências** que executam campanhas em vários mercados e querem parar de recriar o mesmo material dez vezes.
 
+Veja como as equipes usam a Iris nos casos de uso de [localização de vídeos e dublagem](/use-cases/video-localisation) e [criação para anúncios e redes sociais](/use-cases/ad-creative-localisation). Se você está avaliando uma ferramenta de dublagem, comparamos a Hyperlocalise com [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) e [Papercup](/compare/papercup).
+
 ## Preços e disponibilidade
 
 - **Grátis para baixar.** O app Iris é gratuito para baixar e instalar.
@@ -105,6 +107,6 @@ Você pode pedir ao seu agente: "localize esta campanha para França, Alemanha e
 
 ## Experimente o Iris na sua próxima campanha.
 
-Escolha uma peça que você vai lançar neste mês, como um banner, um anúncio de 15 segundos ou um vídeo de produto, e um mercado que você vem adiando. Localize a peça no Iris, confira o layout e compare o resultado com o que seu processo habitual teria produzido.
+**[Baixe o Iris para Mac](/iris)**
 
 **[Baixe o Iris para Mac](/iris)**

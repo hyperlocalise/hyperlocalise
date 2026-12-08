@@ -145,4 +145,4 @@ AI는 모든 시장에서 탄탄한 초안을 작성하도록 도와줍니다. �
 
 차이를 확인하기 위해 캠페인 프로세스 전체를 바꿀 필요는 없습니다. 이번 달에 출시할 배너 하나와 미뤄 두었던 시장 하나를 선택하세요. Iris에서 현지화하고, 레이아웃을 확인한 다음, 현재 프로세스와 결과 및 소요 시간을 비교해 보세요.
 
-Iris는 Mac에서 무료로 다운로드할 수 있으며, 생성 기능에는 월 $20부터 시작하는 유료 요금제에 포함된 AI 크레딧이 사용됩니다. 전체 내용을 확인하려면 [Iris 출시 게시물](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)을 읽어보거나, **[Iris 다운로드](/iris)** 후 다음 캠페인에 바로 사용해 보세요.
+Iris는 Mac용으로 무료 다운로드할 수 있으며, 생성 기능에는 월 $20부터 시작하는 유료 요금제에 포함된 AI 크레딧이 사용됩니다. 전체 내용을 확인하려면 [Iris 출시 게시물](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)을 읽고, [광고 및 소셜 크리에이티브 현지화](/use-cases/ad-creative-localisation) 활용 사례를 살펴보거나, **[Iris 다운로드](/iris)** 후 다음 캠페인을 시작해 보세요.

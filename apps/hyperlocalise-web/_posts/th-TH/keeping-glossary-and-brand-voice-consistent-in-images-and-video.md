@@ -128,4 +128,4 @@ tags:
 
 หากคุณใช้คำศัพท์เฉพาะของ Hyperlocalise กับผลิตภัณฑ์หรือเว็บไซต์อยู่แล้ว Iris จะใช้คำศัพท์เหล่านั้นโดยอัตโนมัติ ไม่ต้องนำเข้า ไม่ต้องมีฐานคำศัพท์ชุดที่สอง **[ดาวน์โหลด Iris](/iris)** สำหรับ Mac เปิดชิ้นงานแคมเปญสักชิ้น แล้วแปลเป็นภาษาท้องถิ่นสำหรับตลาดที่คุณรู้จักดี จากนั้นตรวจสอบว่ามีการใช้คำศัพท์ที่ทีมของคุณตกลงกันไว้หรือไม่
 
-เพิ่งรู้จัก Iris ใช่ไหม อ่าน[โพสต์เปิดตัว](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) หากต้องการให้ coding agent ของคุณเรียกใช้เวิร์กโฟลว์นี้ โปรดดู[การใช้ Iris จาก Claude Code, Cursor และเอเจนต์อื่นๆ ผ่าน MCP](/blog/using-iris-from-claude-code-and-other-agents-over-mcp)
+เพิ่งรู้จัก Iris ใช่ไหม? อ่าน[โพสต์เปิดตัว](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) หรือดูวิธีการทำงานของ Iris สำหรับ[การแปลและพากย์วิดีโอ](/use-cases/video-localisation) และ[ครีเอทีฟสำหรับโฆษณาและโซเชียลมีเดีย](/use-cases/ad-creative-localisation) หากต้องการให้เอเจนต์เขียนโค้ดของคุณทำงานตามเวิร์กโฟลว์นี้ โปรดดู[การใช้ Iris ผ่าน MCP จาก Claude Code, Cursor และเอเจนต์อื่นๆ](/blog/using-iris-from-claude-code-and-other-agents-over-mcp).

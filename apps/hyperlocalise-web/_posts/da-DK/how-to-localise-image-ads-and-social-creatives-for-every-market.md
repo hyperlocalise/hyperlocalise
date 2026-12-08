@@ -145,4 +145,4 @@ Behandl derefter lokalisering som noget, du kan måle. Sammenlign klikrate og ko
 
 Du behøver ikke ændre hele din kampagneproces for at se forskellen. Vælg ét banner, du skal sende ud denne måned, og ét marked, du har udskudt. Lokaliser det i Iris, tjek layoutet, og sammenlign resultatet og den tid, det tog, med din nuværende proces.
 
-Iris er gratis at downloade til Mac, og generering bruger AI-kreditter, der er inkluderet i betalingsabonnementer fra 20 $ om måneden. Læs [Iris' lanceringsindlæg](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) for at få det fulde overblik, eller **[download Iris](/iris)** og kom i gang med din næste kampagne.
+Iris er gratis at downloade til Mac, og generering bruger AI-kreditter, der er inkluderet i betalte abonnementer fra 20 $ om måneden. Læs [Iris' lanceringsindlæg](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) for at få det fulde overblik, se [anvendelseseksemplet med lokalisering af annoncer og indhold til sociale medier](/use-cases/ad-creative-localisation), eller **[download Iris](/iris)** og kom i gang med din næste kampagne.
