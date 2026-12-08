@@ -41,6 +41,7 @@ export default async function Image({ params }: PrivacyOgImageProps) {
   });
 
   return createMarketingOgImage({
+    variant: "plain",
     heading,
     description,
     locale: lang,

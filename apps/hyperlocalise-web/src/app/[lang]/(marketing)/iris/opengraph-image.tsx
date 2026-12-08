@@ -34,6 +34,9 @@ export default async function Image({ params }: IrisOgImageProps) {
   const metadata = getIrisRouteMetadata(intl);
 
   return createMarketingOgImage({
+    variant: "feature",
+    mesh: "dusk",
+    illustration: "studio",
     heading: metadata.ogHeading,
     description: metadata.description,
     locale: lang,

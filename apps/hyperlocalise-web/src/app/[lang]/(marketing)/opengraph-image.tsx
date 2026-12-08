@@ -43,6 +43,9 @@ export default async function Image({ params }: HomeOgImageProps) {
   });
 
   return createMarketingOgImage({
+    variant: "hero",
+    mesh: "seafoam",
+    illustration: "editor",
     heading: toMarketingOgHeading(title),
     description,
     locale: lang,

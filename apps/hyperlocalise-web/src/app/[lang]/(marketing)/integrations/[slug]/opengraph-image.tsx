@@ -61,6 +61,9 @@ export default async function Image({ params }: IntegrationOgImageProps) {
   }
 
   return createMarketingOgImage({
+    variant: "feature",
+    mesh: "lavender",
+    illustration: "integrations",
     heading: toMarketingOgHeading(integration.headline),
     description: metadata.description,
     locale: lang,

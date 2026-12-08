@@ -34,6 +34,7 @@ export default async function Image({ params }: PricingOgImageProps) {
   const metadata = getPricingRouteMetadata(intl);
 
   return createMarketingOgImage({
+    motif: "planes",
     heading: toMarketingOgHeading(metadata.title),
     description: metadata.description,
     locale: lang,

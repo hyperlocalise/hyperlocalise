@@ -34,6 +34,7 @@ export default async function Image({ params }: CompanyOgImageProps) {
   const metadata = getCompanyRouteMetadata(intl);
 
   return createMarketingOgImage({
+    motif: "constellation",
     heading: toMarketingOgHeading(metadata.title),
     description: metadata.description,
     locale: lang,

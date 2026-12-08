@@ -34,6 +34,9 @@ export default async function Image({ params }: LocalisationAuditOgImageProps) {
   const metadata = getLocalisationAuditRouteMetadata(intl);
 
   return createMarketingOgImage({
+    variant: "feature",
+    mesh: "sage",
+    illustration: "qa",
     heading: toMarketingOgHeading(metadata.title),
     description: metadata.description,
     locale: lang,

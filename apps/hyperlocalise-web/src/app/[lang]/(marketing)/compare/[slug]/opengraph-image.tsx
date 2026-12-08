@@ -43,6 +43,7 @@ export default async function Image({ params }: CompareOgImageProps) {
   }
 
   return createMarketingOgImage({
+    motif: "constellation",
     heading: toMarketingOgHeading(page.headline),
     description: page.subhead,
     locale: lang,

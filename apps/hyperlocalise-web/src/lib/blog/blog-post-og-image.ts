@@ -12,6 +12,7 @@
  */
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
+import { getBlogAuthor } from "@/lib/blog/blog-authors";
 import { getPostBySlug } from "@/lib/blog/blog-post";
 import { blogPostCoverSize } from "@/lib/blog/blog-post-og-image-path";
 import { normalizeBlogPostSlug } from "@/lib/blog/blog-post-path";
@@ -36,6 +37,10 @@ export async function createBlogPostOgImageResponse(lang: string, slug: string) 
   }
 
   const intl = getIntlShape(safeLang);
+  const date = new Intl.DateTimeFormat(safeLang, { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(post.date),
+  );
+  const author = getBlogAuthor(post.author)?.name;
   const imageResponse = await createMarketingOgImage({
     heading: toMarketingOgHeading(post.title),
     description:
@@ -47,6 +52,8 @@ export async function createBlogPostOgImageResponse(lang: string, slug: string) 
       }),
     size: blogPostCoverSize,
     locale: safeLang,
+    motif: "ripples",
+    meta: author ? `${date} · ${author}` : date,
   });
 
   imageResponse.headers.set("Content-Type", marketingOgImageContentType);
