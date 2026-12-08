@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -79,20 +79,20 @@ describe("ContentEditorTmSearchBody", () => {
     expect(screen.getByText(/Product memory/)).toBeInTheDocument();
   });
 
-  it("searches again in the target text when the scope changes", async () => {
+  it("narrows the results to one kind without searching again", async () => {
     const user = userEvent.setup();
     const search = vi.fn().mockResolvedValue(memoryResults);
     renderSearch(search);
 
     await user.type(screen.getByLabelText("Word or phrase"), "vos{Enter}");
     await screen.findByText("1 entry");
-    await user.click(screen.getByRole("button", { name: "Target" }));
+    await user.click(screen.getByRole("button", { name: "Glossary" }));
 
-    await waitFor(() =>
-      expect(search).toHaveBeenLastCalledWith(
-        expect.objectContaining({ query: "vos", scope: "target" }),
-      ),
-    );
+    expect(screen.queryByText("1 entry")).not.toBeInTheDocument();
+    expect(search).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "TM" }));
+    expect(screen.getByText("1 entry")).toBeInTheDocument();
   });
 
   it("inserts a result's target text", async () => {

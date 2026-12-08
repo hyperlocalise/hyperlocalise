@@ -121,15 +121,31 @@ describe("ContentEditorVisualContextPanel", () => {
     expect(screen.getByText("Screenshots must be PNG, JPEG, or WebP.")).toBeInTheDocument();
   });
 
-  it("uses the dropzone as the empty upload state", () => {
+  it("uses a one-line Add screenshot row as the empty upload state", () => {
     renderWithContentEditorProviders(
       <ContentEditorVisualContextPanel showPanel canUpload onUpload={vi.fn()} />,
     );
 
-    expect(screen.getByRole("button", { name: "Drag a screenshot here" })).toBeInTheDocument();
-    expect(screen.getByText("PNG, JPEG, or WebP · up to 10 MB")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add screenshot" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Drag a screenshot here" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText("No screenshots are attached to this string."),
     ).not.toBeInTheDocument();
+  });
+
+  it("uploads a screenshot dropped on the Add screenshot row", () => {
+    const onUpload = vi.fn();
+    renderWithContentEditorProviders(
+      <ContentEditorVisualContextPanel showPanel canUpload onUpload={onUpload} />,
+    );
+
+    const file = new File(["png"], "screen.png", { type: "image/png" });
+    fireEvent.drop(screen.getByRole("button", { name: "Add screenshot" }), {
+      dataTransfer: { files: [file] },
+    });
+
+    expect(onUpload).toHaveBeenCalledWith(file);
   });
 });

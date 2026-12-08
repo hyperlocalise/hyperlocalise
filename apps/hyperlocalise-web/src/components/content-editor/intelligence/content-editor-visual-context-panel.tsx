@@ -12,11 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowSquareOutIcon, ImagesIcon } from "@phosphor-icons/react";
+import { useRef, useState, type DragEvent } from "react";
+import { ArrowSquareOutIcon, ImagesIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/primitives/cn";
 import { UploadDropzone } from "@/components/ui/upload-dropzone";
 import type {
   ContentEditorVisualContext,
@@ -115,6 +118,101 @@ function VisualContextScreenshotCard({
   );
 }
 
+const VISUAL_CONTEXT_UPLOAD_TYPES = new Set(VISUAL_CONTEXT_UPLOAD_ACCEPT.split(","));
+
+/**
+ * One-line "Add screenshot" row for a string with no screenshot yet. Click it to pick a
+ * file or drop one onto it.
+ */
+export function ContentEditorVisualContextAddRow({
+  isUploading = false,
+  onUpload,
+}: {
+  isUploading?: boolean;
+  onUpload: (file: File) => void | Promise<void>;
+}) {
+  const intl = useIntl();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isOver, setIsOver] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function accept(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+    if (!VISUAL_CONTEXT_UPLOAD_TYPES.has(file.type)) {
+      setError(intl.formatMessage(contentEditorVisualContextPanelMessages.invalidFile));
+      return;
+    }
+    if (file.size > VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES) {
+      setError(intl.formatMessage(contentEditorVisualContextPanelMessages.fileTooLarge));
+      return;
+    }
+    setError(null);
+    void Promise.resolve(onUpload(file)).catch(() =>
+      setError(intl.formatMessage(contentEditorVisualContextPanelMessages.uploadFailed)),
+    );
+  }
+
+  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    setIsOver(false);
+    if (!isUploading) {
+      accept(event.dataTransfer.files[0]);
+    }
+  }
+
+  return (
+    <div className="min-w-0 flex-1">
+      <button
+        type="button"
+        disabled={isUploading}
+        className={cn(
+          "flex w-full items-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1 text-start text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-60",
+          isOver && "border-primary bg-primary/5 text-foreground",
+        )}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setIsOver(true);
+        }}
+        onDragLeave={() => setIsOver(false)}
+        onDrop={handleDrop}
+      >
+        {isUploading ? (
+          <Spinner className="size-3" />
+        ) : (
+          <PlusIcon className="size-3 shrink-0" aria-hidden />
+        )}
+        <span className="truncate">
+          {isUploading ? (
+            <FormattedMessage {...contentEditorVisualContextPanelMessages.uploading} />
+          ) : (
+            <FormattedMessage {...contentEditorVisualContextPanelMessages.addScreenshot} />
+          )}
+        </span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={VISUAL_CONTEXT_UPLOAD_ACCEPT}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(event) => {
+          accept(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }}
+      />
+      {error ? (
+        <p className="mt-1 text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ContentEditorVisualContextPanel({
   visualContext,
   isLoading = false,
@@ -122,6 +220,7 @@ export function ContentEditorVisualContextPanel({
   canUpload = false,
   isUploading = false,
   onUpload,
+  bare = false,
 }: {
   visualContext?: ContentEditorVisualContext;
   isLoading?: boolean;
@@ -129,6 +228,8 @@ export function ContentEditorVisualContextPanel({
   canUpload?: boolean;
   isUploading?: boolean;
   onUpload?: (file: File) => void | Promise<void>;
+  /** Renders only the body, for a caller that draws the section around it. */
+  bare?: boolean;
 }) {
   const intl = useIntl();
 
@@ -138,6 +239,50 @@ export function ContentEditorVisualContextPanel({
 
   const screenshots = visualContext?.screenshots ?? [];
   const showDropzone = Boolean(canUpload && onUpload);
+  const isEmpty = !isLoading && screenshots.length === 0;
+
+  const body = isEmpty ? (
+    showDropzone && onUpload ? (
+      <ContentEditorVisualContextAddRow isUploading={isUploading} onUpload={onUpload} />
+    ) : (
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        <FormattedMessage {...contentEditorVisualContextPanelMessages.empty} />
+      </p>
+    )
+  ) : (
+    <div className="space-y-3">
+      {isLoading ? (
+        <VisualContextSkeleton />
+      ) : (
+        <div className="space-y-3">
+          {screenshots.map((screenshot) => (
+            <VisualContextScreenshotCard key={screenshot.id} screenshot={screenshot} />
+          ))}
+        </div>
+      )}
+
+      {showDropzone && onUpload ? (
+        <UploadDropzone
+          accept={VISUAL_CONTEXT_UPLOAD_ACCEPT}
+          compact
+          disabled={isUploading}
+          dropTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.dropOver)}
+          failedTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.uploadFailed)}
+          hint={intl.formatMessage(contentEditorVisualContextPanelMessages.dropHint)}
+          idleTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.dropIdle)}
+          invalidTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.invalidFile)}
+          maxMb={VISUAL_CONTEXT_UPLOAD_MAX_MB}
+          tooBigTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.fileTooLarge)}
+          wide
+          onUpload={onUpload}
+        />
+      ) : null}
+    </div>
+  );
+
+  if (bare) {
+    return body;
+  }
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-background">
@@ -147,42 +292,7 @@ export function ContentEditorVisualContextPanel({
           <FormattedMessage {...contentEditorVisualContextPanelMessages.title} />
         </h3>
       </div>
-      <div className="space-y-3 px-3.5 py-3">
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          <FormattedMessage {...contentEditorVisualContextPanelMessages.description} />
-        </p>
-
-        {isLoading ? (
-          <VisualContextSkeleton />
-        ) : screenshots.length > 0 ? (
-          <div className="space-y-3">
-            {screenshots.map((screenshot) => (
-              <VisualContextScreenshotCard key={screenshot.id} screenshot={screenshot} />
-            ))}
-          </div>
-        ) : showDropzone ? null : (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            <FormattedMessage {...contentEditorVisualContextPanelMessages.empty} />
-          </p>
-        )}
-
-        {showDropzone && onUpload ? (
-          <UploadDropzone
-            accept={VISUAL_CONTEXT_UPLOAD_ACCEPT}
-            compact={screenshots.length > 0}
-            disabled={isUploading}
-            dropTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.dropOver)}
-            failedTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.uploadFailed)}
-            hint={intl.formatMessage(contentEditorVisualContextPanelMessages.dropHint)}
-            idleTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.dropIdle)}
-            invalidTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.invalidFile)}
-            maxMb={VISUAL_CONTEXT_UPLOAD_MAX_MB}
-            tooBigTitle={intl.formatMessage(contentEditorVisualContextPanelMessages.fileTooLarge)}
-            wide
-            onUpload={onUpload}
-          />
-        ) : null}
-      </div>
+      <div className="px-3.5 py-3">{body}</div>
     </section>
   );
 }

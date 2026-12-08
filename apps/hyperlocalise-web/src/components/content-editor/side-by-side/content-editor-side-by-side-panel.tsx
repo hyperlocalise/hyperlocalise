@@ -454,6 +454,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
                   onSaveDraft={onSaveDraft}
                   onAddToIssueSheet={onAddToIssueSheet}
                   onUseAiSuggestion={onUseAiSuggestion}
+                  onUseTmMatch={onUseTmMatch}
                   onExplainGuideline={onExplainGuideline}
                   explainingGuidelineCheckId={explainingGuidelineCheckId}
                   onGenerateAiRecommendation={onGenerateAiRecommendation}

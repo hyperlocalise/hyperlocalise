@@ -12,15 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  createContext,
-  createElement,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import {
@@ -28,10 +20,9 @@ import {
   CheckIcon,
   DatabaseIcon,
   FileIcon,
-  type Icon,
+  ImagesIcon,
   LightbulbIcon,
   ListMagnifyingGlassIcon,
-  MagnifyingGlassIcon,
   TagIcon,
   TextAaIcon,
   TextTIcon,
@@ -39,7 +30,6 @@ import {
 import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
 import {
@@ -63,29 +53,37 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
-import {
-  getCatShortcutHotkey,
-  type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { contentEditorFindContextMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { useIsMac } from "@/hooks/use-is-mac";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Columns } from "@/components/ui/layout/columns";
+import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
 import { countRunes } from "@/lib/qa/count-runes";
 
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
+  contentEditorVisualContextPanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
 import type {
   ContentEditorContentKind,
   ContentEditorSegmentIntelligence,
-  ContentEditorTmMatchKind,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 
-import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
+import {
+  ContentEditorDetailsCompactRow,
+  ContentEditorDetailsJumpChips,
+  ContentEditorDetailsSection,
+  ContentEditorDetailsSectionsProvider,
+  type ContentEditorDetailsJumpChip,
+} from "./content-editor-details-sections";
+import { contentEditorDetailsSectionsMessages as detailsSectionsMessages } from "./content-editor-details-sections.messages";
+import { ContentEditorTmMatchList, TM_MATCH_SHORTCUTS } from "./content-editor-tm-match-list";
 import { requiresLowMatchConfirmation } from "./tm-match-quality";
 import { ContentEditorLottieContextPanel } from "./content-editor-lottie-context-panel";
 import {
@@ -93,57 +91,14 @@ import {
   useContentEditorKeyDetailsVisible,
 } from "./content-editor-key-details";
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
-import {
-  ContentEditorExpandableContent,
-  ContentEditorShowLessButton,
-  ContentEditorShowMoreFade,
-} from "./content-editor-show-more-fade";
+import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
 import { ContentEditorTmSearchBody } from "./content-editor-tm-search";
 import { useContentEditorTmSearch } from "./content-editor-tm-search-context";
-import { contentEditorTmSearchMessages } from "./content-editor-tm-search.messages";
 import { ContentEditorUnicodePanel } from "./content-editor-unicode-panel";
-import { ContentEditorVisualContextPanel } from "./content-editor-visual-context-panel";
-
-const PanelSectionResetKeyContext = createContext<string | null>(null);
-
-function PanelSection({
-  title,
-  icon,
-  action,
-  badge,
-  padded = true,
-  children,
-}: {
-  title: string;
-  icon?: Icon;
-  action?: ReactNode;
-  badge?: ReactNode;
-  padded?: boolean;
-  children: ReactNode;
-}) {
-  const resetKey = useContext(PanelSectionResetKeyContext);
-  return (
-    <section className="overflow-hidden rounded-xl border border-border bg-background">
-      <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
-        {icon
-          ? createElement(icon, { className: "size-3.5 shrink-0 text-muted-foreground" })
-          : null}
-        <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">{title}</h3>
-        {badge}
-        {action}
-      </div>
-      <div className={padded ? "px-3.5 py-3" : undefined}>
-        <ContentEditorSectionErrorBoundary
-          section={`intelligence.${title}`}
-          className={padded ? undefined : "m-3"}
-          resetKeys={[resetKey]}
-        >
-          {children}
-        </ContentEditorSectionErrorBoundary>
-      </div>
-    </section>
-  );
-}
+import {
+  ContentEditorVisualContextAddRow,
+  ContentEditorVisualContextPanel,
+} from "./content-editor-visual-context-panel";
 
 function ConcordanceSkeleton() {
   return (
@@ -172,182 +127,7 @@ function AgentContextSkeleton() {
   );
 }
 
-function tmMatchBadgeTone(matchKind: ContentEditorTmMatchKind | undefined) {
-  switch (matchKind) {
-    case "exact":
-    case "context":
-      return "border-grove-700/40 bg-grove-100 text-grove-900";
-    default:
-      return "border-beam-700/40 bg-beam-100 text-beam-900";
-  }
-}
-
-function tmMatchBadgeLabel(
-  match: ContentEditorTranslationMemoryMatch,
-  intl: ReturnType<typeof useIntl>,
-) {
-  switch (match.matchKind) {
-    case "exact":
-      return intl.formatMessage(contentEditorIntelligencePanelMessages.matchKindExact);
-    case "context":
-      return intl.formatMessage(contentEditorIntelligencePanelMessages.matchKindContext);
-    case "fuzzy":
-      return intl.formatMessage(contentEditorIntelligencePanelMessages.matchKindFuzzy);
-    default:
-      return intl.formatMessage(contentEditorIntelligencePanelMessages.matchPercent, {
-        matchPercent: match.matchPercent,
-      });
-  }
-}
-
-function TranslationMemoryRow({
-  match,
-  onUse,
-  useShortcut,
-  organizationSlug,
-  projectId,
-  sourceLocale,
-  onTmSegmentMutated,
-}: {
-  match: ContentEditorTranslationMemoryMatch;
-  onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
-  useShortcut?: ContentEditorShortcutId;
-  organizationSlug?: string;
-  projectId?: string;
-  sourceLocale?: string;
-  onTmSegmentMutated?: () => void;
-}) {
-  const intl = useIntl();
-  const canOpenEditor = Boolean(
-    match.canEdit && match.segmentRef && organizationSlug && projectId && sourceLocale,
-  );
-
-  return (
-    <li className="space-y-2 px-3 py-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              "rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
-              tmMatchBadgeTone(match.matchKind),
-            )}
-          >
-            {tmMatchBadgeLabel(match, intl)}
-          </span>
-          {match.contextLabel ? (
-            <span className="max-w-36 truncate text-xs text-subtle-foreground">
-              {match.contextLabel}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {canOpenEditor && organizationSlug && projectId && sourceLocale ? (
-            <ContentEditorEditTmSegmentButton
-              match={match}
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              sourceLocale={sourceLocale}
-              onMutated={onTmSegmentMutated}
-            />
-          ) : null}
-          {onUse ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="relative h-8 shrink-0"
-              onClick={() => onUse(match)}
-            >
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.useTmMatch} />
-              {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
-            </Button>
-          ) : null}
-        </div>
-      </div>
-      <div className="space-y-1">
-        <p className="text-pretty text-sm leading-relaxed text-foreground">
-          {formatInternalMarkupForDisplay(match.targetText)}
-        </p>
-        <p className="text-pretty text-xs leading-relaxed text-subtle-foreground">
-          {formatInternalMarkupForDisplay(match.sourceText)}
-        </p>
-      </div>
-    </li>
-  );
-}
-
-const TM_COLLAPSED_MATCH_COUNT = 2;
-const TM_MATCH_SHORTCUTS = ["useSuggestion1", "useSuggestion2", "useSuggestion3"] as const;
 const TM_MATCH_SHORTCUT_DIGITS = ["Digit1", "Digit2", "Digit3"];
-
-function TranslationMemoryMatchList({
-  matches,
-  onUse,
-  organizationSlug,
-  projectId,
-  sourceLocale,
-  onTmSegmentMutated,
-}: {
-  matches: ContentEditorTranslationMemoryMatch[];
-  onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
-  organizationSlug?: string;
-  projectId?: string;
-  sourceLocale?: string;
-  onTmSegmentMutated?: () => void;
-}) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const hiddenCount = matches.length - TM_COLLAPSED_MATCH_COUNT;
-  const canCollapse = hiddenCount > 0;
-  const visibleMatches =
-    canCollapse && !isExpanded ? matches.slice(0, TM_COLLAPSED_MATCH_COUNT) : matches;
-  const peekMatch = canCollapse && !isExpanded ? matches[TM_COLLAPSED_MATCH_COUNT] : undefined;
-
-  return (
-    <>
-      <ul className="divide-y divide-border">
-        {visibleMatches.map((match, index) => (
-          <TranslationMemoryRow
-            key={match.id}
-            match={match}
-            onUse={onUse}
-            useShortcut={onUse ? TM_MATCH_SHORTCUTS[index] : undefined}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            sourceLocale={sourceLocale}
-            onTmSegmentMutated={onTmSegmentMutated}
-          />
-        ))}
-      </ul>
-      {peekMatch ? (
-        <div className="relative h-20 overflow-hidden border-t border-border">
-          <ul aria-hidden inert className="pointer-events-none select-none">
-            <TranslationMemoryRow match={peekMatch} />
-          </ul>
-          <ContentEditorShowMoreFade
-            className="inset-y-0 h-auto pb-2.5"
-            label={
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.translationMemoryShowMore}
-                values={{ count: hiddenCount }}
-              />
-            }
-            onClick={() => setIsExpanded(true)}
-          />
-        </div>
-      ) : null}
-      {canCollapse && isExpanded ? (
-        <ContentEditorShowLessButton
-          className="border-t border-border py-2"
-          label={
-            <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.translationMemoryShowLess}
-            />
-          }
-          onClick={() => setIsExpanded(false)}
-        />
-      ) : null}
-    </>
-  );
-}
 
 export function ContentEditorIntelligencePanel({
   intelligence,
@@ -527,286 +307,401 @@ export function ContentEditorIntelligencePanel({
   const sectionResetKey = segmentId ?? segmentKey ?? null;
   const tmSearch = useContentEditorTmSearch();
 
+  const canUseMatches = canEditTranslations && !isTranslationLocked;
+  const tmMatchList = isConcordanceLoading ? [] : (intelligence.translationMemoryMatches ?? []);
+  const hasTmMatches = tmMatchList.length > 0;
+  const showTmSection = isConcordanceLoading || hasTmMatches;
+  const visualScreenshots = intelligence.visualContext?.screenshots ?? [];
+  const showVisualSection = showVisualContext;
+  const visualIsEmpty = !isVisualContextLoading && visualScreenshots.length === 0;
+  const visualCanUpload = Boolean(
+    canUploadVisualContext && !isTranslationLocked && onUploadVisualContext,
+  );
+  const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
+
+  const tmMatchCountLabel = intl.formatMessage(
+    contentEditorIntelligencePanelMessages.translationMemoryMatchCount,
+    { count: tmMatchList.length },
+  );
+  const jumpChips: ContentEditorDetailsJumpChip[] = [];
+  if (showTmSection) {
+    jumpChips.push({
+      id: "tm",
+      label: intl.formatMessage(detailsSectionsMessages.chipTm),
+      count: hasTmMatches ? tmMatchList.length : undefined,
+    });
+  }
+  jumpChips.push({ id: "context", label: intl.formatMessage(detailsSectionsMessages.chipContext) });
+  if (showAgentContext) {
+    jumpChips.push({ id: "agent", label: intl.formatMessage(detailsSectionsMessages.chipAgent) });
+  }
+  if (showKeyDetails) {
+    jumpChips.push({ id: "key", label: intl.formatMessage(detailsSectionsMessages.chipKey) });
+  }
+  if (showVisualSection) {
+    jumpChips.push({
+      id: "visual",
+      label: intl.formatMessage(detailsSectionsMessages.chipVisual),
+      count: visualScreenshots.length > 0 ? visualScreenshots.length : undefined,
+    });
+  }
+  if (showSourceTextEditor) {
+    jumpChips.push({ id: "source", label: intl.formatMessage(detailsSectionsMessages.chipSource) });
+  }
+  if (showMaxLengthEditor) {
+    jumpChips.push({ id: "limit", label: intl.formatMessage(detailsSectionsMessages.chipLimit) });
+  }
+
+  const findContextTitle = intl.formatMessage(
+    isRefreshMode
+      ? contentEditorEditorPanelMessages.refreshContextTitle
+      : canLookupFreshContext
+        ? contentEditorEditorPanelMessages.findContextTitle
+        : contentEditorEditorPanelMessages.findContextUnavailableTitle,
+  );
+  const findContextContent = isLookingUpContext ? (
+    <>
+      <Spinner className="size-3.5" />
+      <FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />
+    </>
+  ) : isRefreshMode ? (
+    <>
+      <ArrowClockwiseIcon className="size-3.5" />
+      <FormattedMessage {...contentEditorFindContextMessages.refreshContext} />
+    </>
+  ) : (
+    <>
+      <ListMagnifyingGlassIcon className="size-3.5" />
+      <FormattedMessage {...contentEditorEditorPanelMessages.findContext} />
+      <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
+    </>
+  );
+
+  const contextSection = (
+    <ContentEditorDetailsSection
+      sectionId="context"
+      title={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextTitle)}
+      icon={FileIcon}
+    >
+      {hasFileContext ? (
+        <ContentEditorExpandableContent key={segmentId ?? segmentKey ?? "__default__"}>
+          <MarkdownContent
+            value={intelligence.productMeaning ?? ""}
+            contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
+            ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextAria)}
+          />
+        </ContentEditorExpandableContent>
+      ) : (
+        <p className="text-sm leading-relaxed text-subtle-foreground">
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
+        </p>
+      )}
+    </ContentEditorDetailsSection>
+  );
+
   return (
     <div
       // No left border: the panel sits beside a resize handle that draws the line.
       className="flex h-full min-h-0 flex-col bg-background"
     >
-      <div className={cn("px-4 py-3", embedded ? "pt-3" : "border-b border-border")}>
-        <div className="flex items-center gap-2">
-          <LightbulbIcon className="size-4 text-beam-700" />
-          <h2 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.panelTitle} />
-          </h2>
-        </div>
+      <div className={cn("space-y-2 px-4 py-3", embedded ? null : "border-b border-border")}>
+        {/* Embedded in the Details tab, the tab header already names the panel. */}
         {embedded ? null : (
-          <p className="mt-1 text-xs text-subtle-foreground">
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.panelDescription} />
-          </p>
+          <div>
+            <Columns spacing="1u" alignY="center">
+              <Column width="content">
+                <LightbulbIcon className="size-4 text-beam-700" />
+              </Column>
+              <Column width="fluid">
+                <h2 className="text-sm font-semibold text-foreground">
+                  <FormattedMessage {...contentEditorIntelligencePanelMessages.panelTitle} />
+                </h2>
+              </Column>
+            </Columns>
+            <p className="mt-1 text-xs text-subtle-foreground">
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.panelDescription} />
+            </p>
+          </div>
         )}
-        {onFindContext ? (
+        {tmSearch ? (
+          <ContentEditorTmSearchBody
+            onInsert={canUseMatches ? onInsertCharacter : undefined}
+            action={
+              onFindContext ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={isRefreshMode ? onRefreshContext : onFindContext}
+                  disabled={!canTriggerFindContext}
+                  title={findContextTitle}
+                >
+                  {findContextContent}
+                </Button>
+              ) : null
+            }
+          />
+        ) : onFindContext ? (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="mt-3 w-full justify-center"
+            className="w-full justify-center"
             onClick={isRefreshMode ? onRefreshContext : onFindContext}
             disabled={!canTriggerFindContext}
-            title={intl.formatMessage(
-              isRefreshMode
-                ? contentEditorEditorPanelMessages.refreshContextTitle
-                : canLookupFreshContext
-                  ? contentEditorEditorPanelMessages.findContextTitle
-                  : contentEditorEditorPanelMessages.findContextUnavailableTitle,
-            )}
+            title={findContextTitle}
           >
-            {isLookingUpContext ? (
-              <>
-                <Spinner className="size-3.5" />
-                <FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />
-              </>
-            ) : isRefreshMode ? (
-              <>
-                <ArrowClockwiseIcon className="size-3.5" />
-                <FormattedMessage {...contentEditorFindContextMessages.refreshContext} />
-              </>
-            ) : (
-              <>
-                <ListMagnifyingGlassIcon className="size-3.5" />
-                <FormattedMessage {...contentEditorEditorPanelMessages.findContext} />
-                <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
-              </>
-            )}
+            {findContextContent}
           </Button>
         ) : null}
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
-        <PanelSectionResetKeyContext.Provider value={sectionResetKey}>
-          <div className="space-y-3 p-4">
-            <PanelSection
-              title={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextTitle)}
-              icon={FileIcon}
-            >
-              {hasFileContext ? (
-                <ContentEditorExpandableContent key={segmentId ?? segmentKey ?? "__default__"}>
-                  <MarkdownContent
-                    value={intelligence.productMeaning ?? ""}
-                    contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
-                    ariaLabel={intl.formatMessage(
-                      contentEditorIntelligencePanelMessages.fileContextAria,
+        <ContentEditorDetailsSectionsProvider resetKey={sectionResetKey}>
+          <Box paddingX="2u" paddingTop="1.5u" paddingBottom="2u">
+            <Rows spacing="1.5u">
+              <ContentEditorDetailsJumpChips chips={jumpChips} />
+
+              {showTmSection ? (
+                <div ref={tmSectionRef}>
+                  <ContentEditorDetailsSection
+                    sectionId="tm"
+                    title={intl.formatMessage(
+                      contentEditorIntelligencePanelMessages.translationMemory,
                     )}
-                  />
-                </ContentEditorExpandableContent>
-              ) : (
-                <p className="text-sm leading-relaxed text-subtle-foreground">
-                  <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
-                </p>
-              )}
-            </PanelSection>
+                    icon={DatabaseIcon}
+                    padded={false}
+                    badge={
+                      hasTmMatches ? (
+                        // Just the number, so the section title keeps the room in a narrow panel.
+                        <Badge
+                          variant="success"
+                          className="h-5 min-w-5 justify-center px-1.5 text-[10px] font-medium tabular-nums"
+                          aria-label={tmMatchCountLabel}
+                          title={tmMatchCountLabel}
+                        >
+                          {tmMatchList.length}
+                        </Badge>
+                      ) : null
+                    }
+                  >
+                    {isConcordanceLoading ? (
+                      <ConcordanceSkeleton />
+                    ) : (
+                      <ContentEditorTmMatchList
+                        key={segmentId ?? segmentKey ?? "__default__"}
+                        matches={tmMatchList}
+                        currentSourceText={sourceText}
+                        organizationSlug={canUseMatches ? organizationSlug : undefined}
+                        projectId={canUseMatches ? projectId : undefined}
+                        sourceLocale={canUseMatches ? sourceLocale : undefined}
+                        onTmSegmentMutated={onTmSegmentMutated}
+                        onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
+                      />
+                    )}
+                  </ContentEditorDetailsSection>
+                </div>
+              ) : null}
 
-            {showKeyDetails ? (
-              <PanelSection
-                title={intl.formatMessage(contentEditorKeyDetailsMessages.sectionTitle)}
-                icon={TagIcon}
-              >
-                <ContentEditorKeyDetails
-                  segmentId={segmentId}
-                  tags={keyTags}
-                  designUrl={intelligence.designUrl}
-                />
-              </PanelSection>
-            ) : null}
+              {contextSection}
 
-            {isConcordanceLoading ? (
-              <div ref={tmSectionRef}>
-                <PanelSection
+              {showAgentContext ? (
+                <ContentEditorDetailsSection
+                  sectionId="agent"
                   title={intl.formatMessage(
-                    contentEditorIntelligencePanelMessages.translationMemory,
+                    contentEditorIntelligencePanelMessages.agentContextTitle,
                   )}
-                  icon={DatabaseIcon}
-                  padded={false}
+                  icon={ListMagnifyingGlassIcon}
                 >
-                  <ConcordanceSkeleton />
-                </PanelSection>
-              </div>
-            ) : null}
-
-            {!isConcordanceLoading &&
-            intelligence.translationMemoryMatches &&
-            intelligence.translationMemoryMatches.length > 0 ? (
-              <div ref={tmSectionRef}>
-                <PanelSection
-                  title={intl.formatMessage(
-                    contentEditorIntelligencePanelMessages.translationMemory,
-                  )}
-                  icon={DatabaseIcon}
-                  padded={false}
-                  badge={
-                    <Badge variant="success" className="h-5 px-1.5 text-[10px] font-medium">
-                      {intl.formatMessage(
-                        contentEditorIntelligencePanelMessages.translationMemoryMatchCount,
-                        { count: intelligence.translationMemoryMatches.length },
-                      )}
-                    </Badge>
-                  }
-                >
-                  <TranslationMemoryMatchList
-                    key={segmentId ?? segmentKey ?? "__default__"}
-                    matches={intelligence.translationMemoryMatches}
-                    organizationSlug={
-                      canEditTranslations && !isTranslationLocked ? organizationSlug : undefined
-                    }
-                    projectId={canEditTranslations && !isTranslationLocked ? projectId : undefined}
-                    sourceLocale={
-                      canEditTranslations && !isTranslationLocked ? sourceLocale : undefined
-                    }
-                    onTmSegmentMutated={onTmSegmentMutated}
-                    onUse={
-                      canEditTranslations && !isTranslationLocked && onUseTmMatch
-                        ? handleUseTmMatch
-                        : undefined
-                    }
-                  />
-                </PanelSection>
-              </div>
-            ) : null}
-
-            {tmSearch ? (
-              <PanelSection
-                title={intl.formatMessage(contentEditorTmSearchMessages.title)}
-                icon={MagnifyingGlassIcon}
-              >
-                <ContentEditorTmSearchBody
-                  onInsert={
-                    canEditTranslations && !isTranslationLocked ? onInsertCharacter : undefined
-                  }
-                />
-              </PanelSection>
-            ) : null}
-
-            <ContentEditorSectionErrorBoundary
-              section="intelligence.visualContext"
-              resetKeys={[sectionResetKey]}
-            >
-              <ContentEditorVisualContextPanel
-                visualContext={intelligence.visualContext}
-                isLoading={isVisualContextLoading}
-                showPanel={showVisualContext}
-                canUpload={canUploadVisualContext && !isTranslationLocked}
-                isUploading={isUploadingVisualContext}
-                onUpload={onUploadVisualContext}
-              />
-            </ContentEditorSectionErrorBoundary>
-
-            <ContentEditorSectionErrorBoundary
-              section="intelligence.lottieContext"
-              resetKeys={[sectionResetKey]}
-            >
-              <ContentEditorLottieContextPanel activeSegmentKey={segmentKey} />
-            </ContentEditorSectionErrorBoundary>
-
-            {showSourceTextEditor && sourceTextEditing && segmentId && sourceText !== undefined ? (
-              <PanelSection
-                title={intl.formatMessage(contentEditorSourceTextEditorMessages.title)}
-                icon={TextAaIcon}
-              >
-                <ContentEditorSourceTextEditor
-                  key={segmentId}
-                  segmentId={segmentId}
-                  sourceText={sourceText}
-                  isLocked={isTranslationLocked}
-                  editing={sourceTextEditing}
-                />
-              </PanelSection>
-            ) : null}
-
-            {showMaxLengthEditor ? (
-              <PanelSection
-                title={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthTitle)}
-                icon={TextTIcon}
-              >
-                <ContentEditorSegmentMaxLengthEditor
-                  maxLength={intelligence.maxLength}
-                  canEdit={canEditMaxLength}
-                  isSaving={isMaxLengthSaving}
-                  characterCount={countRunes(targetText)}
-                  onSave={async (maxLength) => {
-                    await (onSetMaxLength ?? (async () => undefined))(maxLength);
-                  }}
-                />
-              </PanelSection>
-            ) : null}
-
-            {showAgentContext ? (
-              <PanelSection
-                title={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextTitle)}
-                icon={ListMagnifyingGlassIcon}
-              >
-                {isLookingUpContext ? (
-                  <AgentContextSkeleton />
-                ) : hasAgentContext ? (
-                  <ContentEditorExpandableContent key={segmentId ?? segmentKey ?? "__default__"}>
-                    <div className="space-y-3">
-                      {hasAgentInsight ? (
-                        <div className="min-h-[1.25rem] space-y-2">
-                          <MarkdownContent
-                            value={intelligence.agentContext ?? ""}
-                            contentClassName="min-h-[1.25rem] px-0 py-0 text-sm leading-relaxed text-foreground"
-                            ariaLabel={intl.formatMessage(
-                              contentEditorIntelligencePanelMessages.agentContextAria,
-                            )}
-                          />
-                          {intelligence.intent ? (
+                  {isLookingUpContext ? (
+                    <AgentContextSkeleton />
+                  ) : hasAgentContext ? (
+                    <ContentEditorExpandableContent key={segmentId ?? segmentKey ?? "__default__"}>
+                      <div className="space-y-3">
+                        {hasAgentInsight ? (
+                          <div className="min-h-[1.25rem] space-y-2">
                             <MarkdownContent
-                              value={intelligence.intent}
-                              contentClassName="min-h-[1rem] px-0 py-0 text-xs leading-relaxed text-muted-foreground"
+                              value={intelligence.agentContext ?? ""}
+                              contentClassName="min-h-[1.25rem] px-0 py-0 text-sm leading-relaxed text-foreground"
                               ariaLabel={intl.formatMessage(
-                                contentEditorIntelligencePanelMessages.translationIntentAria,
+                                contentEditorIntelligencePanelMessages.agentContextAria,
                               )}
                             />
-                          ) : null}
-                        </div>
-                      ) : null}
-                      {agentBadges.length > 0 ? (
-                        <div className="flex flex-wrap gap-1.5">
-                          {intelligence.locationBreadcrumb ? (
-                            <Badge variant="outline" className="max-w-full font-normal">
-                              <span className="truncate">{intelligence.locationBreadcrumb}</span>
-                            </Badge>
-                          ) : null}
-                          {intelligence.componentName ? (
-                            <Badge variant="outline" className="max-w-full font-normal">
-                              <span className="truncate">{intelligence.componentName}</span>
-                            </Badge>
-                          ) : null}
-                          {intelligence.filePath ? (
-                            <Badge variant="outline" className="max-w-full font-mono font-normal">
-                              <span className="truncate">{intelligence.filePath}</span>
-                            </Badge>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  </ContentEditorExpandableContent>
-                ) : (
-                  <p className="text-sm leading-relaxed text-subtle-foreground">
-                    <FormattedMessage
-                      {...contentEditorIntelligencePanelMessages.noRepositoryContext}
-                    />
-                  </p>
-                )}
-              </PanelSection>
-            ) : null}
+                            {intelligence.intent ? (
+                              <MarkdownContent
+                                value={intelligence.intent}
+                                contentClassName="min-h-[1rem] px-0 py-0 text-xs leading-relaxed text-muted-foreground"
+                                ariaLabel={intl.formatMessage(
+                                  contentEditorIntelligencePanelMessages.translationIntentAria,
+                                )}
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {agentBadges.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {intelligence.locationBreadcrumb ? (
+                              <Badge variant="outline" className="max-w-full font-normal">
+                                <span className="truncate">{intelligence.locationBreadcrumb}</span>
+                              </Badge>
+                            ) : null}
+                            {intelligence.componentName ? (
+                              <Badge variant="outline" className="max-w-full font-normal">
+                                <span className="truncate">{intelligence.componentName}</span>
+                              </Badge>
+                            ) : null}
+                            {intelligence.filePath ? (
+                              <Badge variant="outline" className="max-w-full font-mono font-normal">
+                                <span className="truncate">{intelligence.filePath}</span>
+                              </Badge>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    </ContentEditorExpandableContent>
+                  ) : (
+                    <p className="text-sm leading-relaxed text-subtle-foreground">
+                      <FormattedMessage
+                        {...contentEditorIntelligencePanelMessages.noRepositoryContext}
+                      />
+                    </p>
+                  )}
+                </ContentEditorDetailsSection>
+              ) : null}
 
-            {embedded || isContentEditorAssetContentKind(contentKind) ? null : (
-              <ContentEditorUnicodePanel
-                canInsert={canEditTranslations && !isTranslationLocked}
-                onInsertCharacter={onInsertCharacter}
-              />
-            )}
-          </div>
-        </PanelSectionResetKeyContext.Provider>
+              {showKeyDetails ? (
+                <ContentEditorDetailsSection
+                  sectionId="key"
+                  title={intl.formatMessage(contentEditorKeyDetailsMessages.sectionTitle)}
+                  icon={TagIcon}
+                >
+                  <ContentEditorKeyDetails
+                    segmentId={segmentId}
+                    tags={keyTags}
+                    designUrl={intelligence.designUrl}
+                  />
+                </ContentEditorDetailsSection>
+              ) : null}
+
+              {showVisualSection ? (
+                <ContentEditorSectionErrorBoundary
+                  section="intelligence.visualContext"
+                  resetKeys={[sectionResetKey]}
+                >
+                  {visualIsEmpty ? (
+                    <ContentEditorDetailsCompactRow
+                      sectionId="visual"
+                      title={intl.formatMessage(contentEditorVisualContextPanelMessages.title)}
+                      icon={ImagesIcon}
+                    >
+                      {visualCanUpload && onUploadVisualContext ? (
+                        <ContentEditorVisualContextAddRow
+                          isUploading={isUploadingVisualContext}
+                          onUpload={onUploadVisualContext}
+                        />
+                      ) : (
+                        <span className="truncate text-xs text-muted-foreground">
+                          <FormattedMessage
+                            {...contentEditorVisualContextPanelMessages.emptyShort}
+                          />
+                        </span>
+                      )}
+                    </ContentEditorDetailsCompactRow>
+                  ) : (
+                    <ContentEditorDetailsSection
+                      sectionId="visual"
+                      title={intl.formatMessage(contentEditorVisualContextPanelMessages.title)}
+                      icon={ImagesIcon}
+                    >
+                      <ContentEditorVisualContextPanel
+                        bare
+                        visualContext={intelligence.visualContext}
+                        isLoading={isVisualContextLoading}
+                        showPanel
+                        canUpload={visualCanUpload}
+                        isUploading={isUploadingVisualContext}
+                        onUpload={onUploadVisualContext}
+                      />
+                    </ContentEditorDetailsSection>
+                  )}
+                </ContentEditorSectionErrorBoundary>
+              ) : null}
+
+              <ContentEditorSectionErrorBoundary
+                section="intelligence.lottieContext"
+                resetKeys={[sectionResetKey]}
+              >
+                <ContentEditorLottieContextPanel activeSegmentKey={segmentKey} />
+              </ContentEditorSectionErrorBoundary>
+
+              {showSourceTextEditor &&
+              sourceTextEditing &&
+              segmentId &&
+              sourceText !== undefined ? (
+                <ContentEditorDetailsSection
+                  sectionId="source"
+                  title={intl.formatMessage(contentEditorSourceTextEditorMessages.title)}
+                  icon={TextAaIcon}
+                >
+                  <ContentEditorSourceTextEditor
+                    key={segmentId}
+                    segmentId={segmentId}
+                    sourceText={sourceText}
+                    isLocked={isTranslationLocked}
+                    editing={sourceTextEditing}
+                  />
+                </ContentEditorDetailsSection>
+              ) : null}
+
+              {showMaxLengthEditor ? (
+                hasLimit ? (
+                  <ContentEditorDetailsSection
+                    sectionId="limit"
+                    title={intl.formatMessage(
+                      contentEditorIntelligencePanelMessages.maxLengthTitle,
+                    )}
+                    icon={TextTIcon}
+                  >
+                    <ContentEditorSegmentMaxLengthEditor
+                      maxLength={intelligence.maxLength}
+                      canEdit={canEditMaxLength}
+                      isSaving={isMaxLengthSaving}
+                      characterCount={countRunes(targetText)}
+                      onSave={async (maxLength) => {
+                        await (onSetMaxLength ?? (async () => undefined))(maxLength);
+                      }}
+                    />
+                  </ContentEditorDetailsSection>
+                ) : (
+                  <ContentEditorDetailsCompactRow
+                    sectionId="limit"
+                    title={intl.formatMessage(
+                      contentEditorIntelligencePanelMessages.maxLengthTitle,
+                    )}
+                    icon={TextTIcon}
+                  >
+                    <ContentEditorSegmentMaxLengthEditor
+                      maxLength={intelligence.maxLength}
+                      canEdit={canEditMaxLength}
+                      isSaving={isMaxLengthSaving}
+                      compact
+                      onSave={async (maxLength) => {
+                        await (onSetMaxLength ?? (async () => undefined))(maxLength);
+                      }}
+                    />
+                  </ContentEditorDetailsCompactRow>
+                )
+              ) : null}
+
+              {embedded || isContentEditorAssetContentKind(contentKind) ? null : (
+                <ContentEditorUnicodePanel
+                  canInsert={canUseMatches}
+                  onInsertCharacter={onInsertCharacter}
+                />
+              )}
+            </Rows>
+          </Box>
+        </ContentEditorDetailsSectionsProvider>
       </ScrollArea>
 
       <AlertDialog

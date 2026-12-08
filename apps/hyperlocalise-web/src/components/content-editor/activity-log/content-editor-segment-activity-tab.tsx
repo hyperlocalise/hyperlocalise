@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ActivityLogList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
+import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
@@ -25,11 +26,15 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { fetchContentEditorActivityLogs } from "./content-editor-activity-log-api";
 import { contentEditorActivityLogMessages as messages } from "./content-editor-activity-log.messages";
+import { ContentEditorSegmentActivityList } from "./content-editor-segment-activity-list";
+import { segmentRevisionsQueryKey } from "./content-editor-segment-revisions";
 
 const SEGMENT_ACTIVITY_PAGE_SIZE = 25;
+/** Saved versions read to show the before and after text of each edit. */
+const SEGMENT_ACTIVITY_REVISIONS_LIMIT = 50;
 
 /** Activity on one string in one locale, for native and connected TMS projects. */
-export function ContentEditorSegmentActivityTab({
+export const ContentEditorSegmentActivityTab = observer(function ContentEditorSegmentActivityTab({
   organizationSlug,
   projectId,
   projectSource,
@@ -47,6 +52,7 @@ export function ContentEditorSegmentActivityTab({
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const [now] = useState(() => Date.now());
+  const ui = useContentEditorWorkspace().ui;
 
   const activityQuery = useInfiniteQuery({
     queryKey: [
@@ -75,6 +81,29 @@ export function ContentEditorSegmentActivityTab({
         signal,
       }),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  });
+
+  // Only native strings keep saved versions; connected TMS entries show without a diff.
+  const revisionsQuery = useQuery({
+    queryKey: [
+      ...segmentRevisionsQueryKey({
+        organizationSlug,
+        projectId,
+        segmentId,
+        sourcePath,
+        targetLocale,
+      }),
+      "activity-diff",
+    ],
+    enabled: projectSource === "native",
+    queryFn: ({ signal }) =>
+      goSvcClient.cat.segmentRevisions(
+        organizationSlug,
+        projectId,
+        segmentId,
+        { sourcePath, targetLocale, limit: SEGMENT_ACTIVITY_REVISIONS_LIMIT },
+        { signal },
+      ),
   });
 
   if (activityQuery.isPending) {
@@ -117,11 +146,13 @@ export function ContentEditorSegmentActivityTab({
 
   return (
     <div className="flex flex-col gap-2">
-      <ActivityLogList
+      <ContentEditorSegmentActivityList
         activityLogs={activityLogs}
         now={now}
-        organizationSlug={organizationSlug}
-        variant="plain"
+        revisions={revisionsQuery.data?.revisions}
+        revisionsComplete={revisionsQuery.data ? revisionsQuery.data.nextCursor === null : false}
+        filter={ui.segmentActivityFilter}
+        onFilterChange={(next) => ui.setSegmentActivityFilter(next)}
       />
       {activityQuery.hasNextPage ? (
         <Button
@@ -141,4 +172,4 @@ export function ContentEditorSegmentActivityTab({
       ) : null}
     </div>
   );
-}
+});

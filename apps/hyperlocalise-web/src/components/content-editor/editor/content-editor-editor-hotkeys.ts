@@ -14,6 +14,10 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 
+import { useContentEditorTmSearch } from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
+
 import { getCatShortcutHotkey } from "./content-editor-keyboard-shortcuts";
 
 function isCommentInputFocused() {
@@ -143,10 +147,23 @@ export function useContentEditorEditorHotkeys({
     [canEditTarget, onClearTarget],
   );
 
+  const ui = useOptionalCatWorkspace()?.ui;
+  const tmSearch = useContentEditorTmSearch();
+  const canSearchSelection = Boolean(ui && tmSearch);
+  // With words selected, ⌘K searches for them in the Details search box; otherwise it finds context.
   useHotkeys(
     getCatShortcutHotkey("findContext"),
-    () => onAskQuestion(),
-    { ...OUTSIDE_TEXT_OPTIONS, enabled: canTriggerFindContext },
-    [canTriggerFindContext, onAskQuestion],
+    () => {
+      const selectedText = canSearchSelection ? readSelectedText() : "";
+      if (selectedText && ui) {
+        ui.requestTmSearch(selectedText);
+        return;
+      }
+      if (canTriggerFindContext) {
+        onAskQuestion();
+      }
+    },
+    { ...OUTSIDE_TEXT_OPTIONS, enabled: canTriggerFindContext || canSearchSelection },
+    [canTriggerFindContext, canSearchSelection, onAskQuestion, ui],
   );
 }

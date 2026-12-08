@@ -86,9 +86,12 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
+  ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
+import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
+import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_GRID_CLASS_NAME,
@@ -152,6 +155,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   onSaveDraft,
   onAddToIssueSheet,
   onUseAiSuggestion,
+  onUseTmMatch,
   onExplainGuideline,
   explainingGuidelineCheckId = null,
   onGenerateAiRecommendation,
@@ -190,6 +194,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   onSaveDraft?: () => void;
   onAddToIssueSheet?: () => void;
   onUseAiSuggestion?: () => void;
+  /** Applies a translation memory match, such as the best one shown in the row. */
+  onUseTmMatch?: (match: ContentEditorTranslationMemoryMatch) => void;
   onExplainGuideline?: (check: ContentEditorFormatCheck) => void;
   explainingGuidelineCheckId?: string | null;
   onGenerateAiRecommendation?: () => void;
@@ -269,6 +275,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (canUseAiRecommendation || Boolean(upgradeHref)) &&
     Boolean(intelligence) &&
     Boolean(onUseAiSuggestion);
+  const bestTmMatch =
+    isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
+      ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
+      : undefined;
   const qaIssues = useMemo(() => actionableFormatChecks(formatChecks), [formatChecks]);
   const firstQaIssue = isFormatChecksLoading ? undefined : qaIssues[0];
   const highlightWholeTerm = replacesQaTermAsWholeWord(firstQaIssue);
@@ -703,6 +713,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     ) : null}
                     {sourceMessageAnalysis ? (
                       <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
+                    ) : null}
+                    {bestTmMatch && onUseTmMatch ? (
+                      <ContentEditorSideBySideTmSuggestion
+                        key={`${segment.id}:${bestTmMatch.id}`}
+                        match={bestTmMatch}
+                        onUse={() => onUseTmMatch(bestTmMatch)}
+                      />
                     ) : null}
                     {showAiSuggestion && intelligence && onUseAiSuggestion ? (
                       <ContentEditorSideBySideAiSuggestion

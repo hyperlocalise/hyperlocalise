@@ -197,11 +197,12 @@ export function ContentEditorUnicodePanel({
             )}
           >
             <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
+            <h3 className="flex-1 whitespace-nowrap text-sm font-medium text-foreground">
               <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
             </h3>
             {open ? null : (
-              <span className="truncate text-xs text-muted-foreground">
+              // In a narrow panel the category hint shortens first, so the title stays whole.
+              <span className="min-w-0 truncate text-xs text-muted-foreground">
                 <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
               </span>
             )}

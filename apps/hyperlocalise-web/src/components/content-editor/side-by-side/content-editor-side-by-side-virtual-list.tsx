@@ -35,6 +35,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
+  ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 
 import { ContentEditorSideBySideRow } from "./content-editor-side-by-side-row";
@@ -50,6 +51,7 @@ type SideBySideRowActionProps = {
   onSaveDraft?: (segmentId: string) => void;
   onAddToIssueSheet?: (segmentId: string) => void;
   onUseAiSuggestion?: (segmentId: string) => void;
+  onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
   onExplainGuideline?: (segmentId: string, check: ContentEditorFormatCheck) => void;
   onGenerateAiRecommendation?: (segmentId: string) => void;
   onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
@@ -72,6 +74,8 @@ function createSideBySideRowActions(latest: { readonly current: SideBySideRowAct
     saveDraft: (segmentId: string) => latest.current.onSaveDraft?.(segmentId),
     addToIssueSheet: (segmentId: string) => latest.current.onAddToIssueSheet?.(segmentId),
     applyAiSuggestion: (segmentId: string) => latest.current.onUseAiSuggestion?.(segmentId),
+    useTmMatch: (segmentId: string, match: ContentEditorTranslationMemoryMatch) =>
+      latest.current.onUseTmMatch?.(segmentId, match),
     explainGuideline: (segmentId: string, check: ContentEditorFormatCheck) =>
       latest.current.onExplainGuideline?.(segmentId, check),
     generateAiRecommendation: (segmentId: string) =>
@@ -93,6 +97,7 @@ type SideBySideAvailableActions = {
   saveDraft: boolean;
   addToIssueSheet: boolean;
   applyAiSuggestion: boolean;
+  useTmMatch: boolean;
   explainGuideline: boolean;
   generateAiRecommendation: boolean;
   treatAsImage: boolean;
@@ -113,6 +118,7 @@ function useAvailableRowActions(
   const saveDraft = Boolean(handlers.onSaveDraft);
   const addToIssueSheet = Boolean(handlers.onAddToIssueSheet);
   const applyAiSuggestion = Boolean(handlers.onUseAiSuggestion);
+  const useTmMatch = Boolean(handlers.onUseTmMatch);
   const explainGuideline = Boolean(handlers.onExplainGuideline);
   const generateAiRecommendation = Boolean(handlers.onGenerateAiRecommendation);
   const treatAsImage = Boolean(handlers.onTreatAsImage);
@@ -126,6 +132,7 @@ function useAvailableRowActions(
       saveDraft,
       addToIssueSheet,
       applyAiSuggestion,
+      useTmMatch,
       explainGuideline,
       generateAiRecommendation,
       treatAsImage,
@@ -139,6 +146,7 @@ function useAvailableRowActions(
       saveDraft,
       addToIssueSheet,
       applyAiSuggestion,
+      useTmMatch,
       explainGuideline,
       generateAiRecommendation,
       treatAsImage,
@@ -158,6 +166,7 @@ type SideBySideVirtualRowProps = Omit<
   | "onSaveDraft"
   | "onAddToIssueSheet"
   | "onUseAiSuggestion"
+  | "onUseTmMatch"
   | "onExplainGuideline"
   | "onGenerateAiRecommendation"
   | "onTreatAsImage"
@@ -202,6 +211,7 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
         onUseAiSuggestion={
           available.applyAiSuggestion ? () => actions.applyAiSuggestion(id) : undefined
         }
+        onUseTmMatch={available.useTmMatch ? (match) => actions.useTmMatch(id, match) : undefined}
         onExplainGuideline={
           available.explainGuideline ? (check) => actions.explainGuideline(id, check) : undefined
         }
@@ -266,6 +276,7 @@ export function ContentEditorSideBySideVirtualList({
   onSaveDraft,
   onAddToIssueSheet,
   onUseAiSuggestion,
+  onUseTmMatch,
   onExplainGuideline,
   explainingGuidelineCheckId = null,
   onGenerateAiRecommendation,
@@ -312,6 +323,7 @@ export function ContentEditorSideBySideVirtualList({
   onSaveDraft?: (segmentId: string) => void;
   onAddToIssueSheet?: (segmentId: string) => void;
   onUseAiSuggestion?: (segmentId: string) => void;
+  onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
   onExplainGuideline?: (segmentId: string, check: ContentEditorFormatCheck) => void;
   explainingGuidelineCheckId?: string | null;
   onGenerateAiRecommendation?: (segmentId: string) => void;
@@ -340,6 +352,7 @@ export function ContentEditorSideBySideVirtualList({
       onSaveDraft,
       onAddToIssueSheet,
       onUseAiSuggestion,
+      onUseTmMatch,
       onExplainGuideline,
       onGenerateAiRecommendation,
       onTreatAsImage,
@@ -356,6 +369,7 @@ export function ContentEditorSideBySideVirtualList({
     onSaveDraft,
     onAddToIssueSheet,
     onUseAiSuggestion,
+    onUseTmMatch,
     onExplainGuideline,
     onGenerateAiRecommendation,
     onTreatAsImage,

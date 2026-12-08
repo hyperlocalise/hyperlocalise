@@ -22,6 +22,10 @@ import { ContentEditorIntelligencePanel } from "./content-editor-intelligence-pa
 
 const defaultTargetText = contentEditorSegmentsFixture[1]?.targetText ?? "";
 
+const STORY_SCREENSHOT_URL = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="800" height="450" fill="#f4f4f5"/><rect x="48" y="48" width="704" height="120" rx="16" fill="#fff" stroke="#e4e4e7"/><text x="80" y="104" font-family="sans-serif" font-size="28" fill="#18181b">Dashboard</text><text x="80" y="140" font-family="sans-serif" font-size="18" fill="#71717a">3 translations need review</text></svg>',
+)}`;
+
 const meta = {
   title: "CAT/Translation Intelligence",
   component: ContentEditorIntelligencePanel,
@@ -72,6 +76,24 @@ export const UnicodeTable: Story = {
 };
 
 export const Results: Story = {
+  args: {
+    showVisualContext: true,
+    intelligence: {
+      ...contentEditorIntelligenceFixture,
+      visualContext: {
+        screenshots: [
+          {
+            id: "shot-dashboard",
+            name: "Dashboard",
+            imageUrl: STORY_SCREENSHOT_URL,
+            width: 800,
+            height: 450,
+            markers: [],
+          },
+        ],
+      },
+    },
+  },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("heading", { name: "Translation Intelligence" }),
@@ -80,6 +102,17 @@ export const Results: Story = {
     await expect(
       canvas.queryByRole("region", { name: "Glossary guidance" }),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const NoScreenshotYet: Story = {
+  args: {
+    showVisualContext: true,
+    canUploadVisualContext: true,
+    onUploadVisualContext: fn(),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: /Add screenshot/ })).toBeInTheDocument();
   },
 };
 

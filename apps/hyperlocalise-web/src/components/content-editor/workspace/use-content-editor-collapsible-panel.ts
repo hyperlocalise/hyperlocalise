@@ -18,6 +18,10 @@ import { usePanelRef, type PanelImperativeHandle, type PanelSize } from "react-r
 /** Width a collapsed content editor pane shrinks to. */
 export const CAT_PANEL_COLLAPSED_SIZE = "0px";
 
+/** Width of the Details panel's icon rail, which stays visible when the panel collapses. */
+export const CAT_DETAILS_RAIL_WIDTH_PX = 44;
+export const CAT_DETAILS_RAIL_COLLAPSED_SIZE = `${CAT_DETAILS_RAIL_WIDTH_PX}px`;
+
 /**
  * Keeps a `collapsible` Panel in sync with externally owned collapsed state so
  * the pane answers to both the toolbar toggles and a drag past its `minSize`.
@@ -25,9 +29,12 @@ export const CAT_PANEL_COLLAPSED_SIZE = "0px";
 export function useContentEditorCollapsiblePanel({
   collapsed,
   onCollapsedChange,
+  collapsedSizePx = 0,
 }: {
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
+  /** The panel's `collapsedSize` in pixels; 0 when it collapses away entirely. */
+  collapsedSizePx?: number;
 }) {
   const panelRef = usePanelRef();
   const collapsedRef = useRef(collapsed);
@@ -81,7 +88,8 @@ export function useContentEditorCollapsiblePanel({
         return;
       }
 
-      const isCollapsed = size.asPercentage === 0;
+      const isCollapsed =
+        collapsedSizePx === 0 ? size.asPercentage === 0 : size.inPixels <= collapsedSizePx + 1;
       if (isCollapsed === target) {
         applyingRef.current = false;
         return;
@@ -96,7 +104,7 @@ export function useContentEditorCollapsiblePanel({
 
       onCollapsedChange?.(isCollapsed);
     },
-    [applyCollapsed, onCollapsedChange],
+    [applyCollapsed, collapsedSizePx, onCollapsedChange],
   );
 
   return { panelRef, onResize };
