@@ -18,6 +18,7 @@ import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-conten
 import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
+import type { PostSummary } from "@/lib/blog/blog-post";
 import { cn } from "@/lib/primitives/cn";
 
 import { DotGrid } from "./use-case-backdrops";
@@ -29,6 +30,7 @@ import {
   UseCaseGuideSection,
   UseCaseHero,
   UseCaseIntegrationsRow,
+  UseCaseRelatedPostsSection,
   UseCaseScenarioSection,
   UseCaseShiftSection,
   UseCaseVideoSection,
@@ -40,6 +42,8 @@ type UseCasePageProps = {
   faqItems: HomepageFaqItem[];
   faqHeading: string;
   faqSubheading: string;
+  relatedPosts?: PostSummary[];
+  lang: string;
 };
 
 const SECTION_INNER_CLASS = "mx-auto max-w-7xl px-5 sm:px-8 lg:px-10";
@@ -70,7 +74,14 @@ function UseCaseBand({
   );
 }
 
-export function UseCasePage({ page, faqItems, faqHeading, faqSubheading }: UseCasePageProps) {
+export function UseCasePage({
+  page,
+  faqItems,
+  faqHeading,
+  faqSubheading,
+  relatedPosts = [],
+  lang,
+}: UseCasePageProps) {
   const story = useCaseStoriesBySlug[page.slug];
 
   if (!story) {
@@ -113,6 +124,12 @@ export function UseCasePage({ page, faqItems, faqHeading, faqSubheading }: UseCa
         <UseCaseBand>
           <HomepageFaqSection items={faqItems} heading={faqHeading} subheading={faqSubheading} />
         </UseCaseBand>
+
+        {relatedPosts.length > 0 ? (
+          <UseCaseBand>
+            <UseCaseRelatedPostsSection lang={lang} posts={relatedPosts} />
+          </UseCaseBand>
+        ) : null}
 
         <UseCaseBand bordered={false} className="pb-20 pt-4 lg:pt-4">
           <UseCaseCtaSection slug={page.slug} story={story} />

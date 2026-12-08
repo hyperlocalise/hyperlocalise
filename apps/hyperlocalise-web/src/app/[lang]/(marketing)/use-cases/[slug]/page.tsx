@@ -25,6 +25,7 @@ import {
   useCaseSlugs,
 } from "@/components/marketing/use-case/use-case-page-content";
 import { getIntlShape } from "@/lib/app-i18n/intl";
+import { getPostBySlug, type PostSummary } from "@/lib/blog/blog-post";
 import {
   DEFAULT_APP_LOCALE,
   normalizeAppLocale,
@@ -45,6 +46,18 @@ type UseCaseRouteParams = {
 type UseCaseRouteProps = {
   params: Promise<UseCaseRouteParams>;
 };
+
+/** Related posts in the page locale, falling back to English while a translation is missing. */
+function getRelatedPosts(slugs: readonly string[] | undefined, locale: string): PostSummary[] {
+  return (slugs ?? []).flatMap((postSlug) => {
+    const post = getPostBySlug(postSlug, locale) ?? getPostBySlug(postSlug, DEFAULT_APP_LOCALE);
+    if (!post || post.preview) {
+      return [];
+    }
+    const { content: _content, ...summary } = post;
+    return [summary];
+  });
+}
 
 export function generateStaticParams() {
   return SUPPORTED_APP_LOCALES.flatMap((lang) => useCaseSlugs.map((slug) => ({ lang, slug })));
@@ -122,6 +135,8 @@ export default async function UseCaseRoutePage({ params }: UseCaseRouteProps) {
         faqItems={getUseCaseFaqItems(faqSlug, locale)}
         faqHeading={faqCopy.heading}
         faqSubheading={faqCopy.subheading}
+        relatedPosts={getRelatedPosts(content.relatedPostSlugs, locale)}
+        lang={locale}
       />
     </>
   );

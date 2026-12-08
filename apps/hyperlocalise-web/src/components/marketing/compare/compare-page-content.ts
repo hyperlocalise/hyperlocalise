@@ -21,7 +21,7 @@ import {
   type CompareSlug,
 } from "@/components/marketing/compare/compare-page-content.copy";
 import {
-  COMPARE_PILLAR_ROWS,
+  COMPARE_PILLAR_ROWS_BY_CATEGORY,
   compareCompetitorCells,
   compareRowCopy,
   type CompareRowKey,
@@ -31,6 +31,7 @@ import {
   compareCategoryDiscussion,
   compareCompetitorDiscussion,
 } from "@/components/marketing/compare/compare-page-discussion.copy";
+import { COMPARE_VIDEO_REVIEWED_ON } from "@/components/marketing/compare/compare-video-dubbing.copy";
 import type { MessageDescriptor } from "@formatjs/intl";
 
 import { getIntlShape } from "@/lib/app-i18n/intl";
@@ -49,6 +50,9 @@ type CompareEntry = {
   logoSrc?: string;
   /** The integration page for this product, when Hyperlocalise connects to it. */
   integrationSlug?: string;
+  /** When this product's claims were last checked. Defaults to COMPARE_REVIEWED_ON. */
+  reviewedOn?: string;
+  /** Search terms with buying intent: "alternative", "vs", "pricing", "for business". */
   keywords: readonly string[];
 };
 
@@ -96,11 +100,73 @@ const compareEntries: readonly CompareEntry[] = [
     websiteUrl: "https://www.deepl.com",
     keywords: ["DeepL alternative", "Hyperlocalise vs DeepL", "DeepL for business localisation"],
   },
+  {
+    slug: "heygen",
+    competitorName: "HeyGen",
+    category: "video-dubbing",
+    websiteUrl: "https://www.heygen.com",
+    reviewedOn: COMPARE_VIDEO_REVIEWED_ON,
+    keywords: [
+      "HeyGen alternative",
+      "HeyGen alternatives for video translation",
+      "Hyperlocalise vs HeyGen",
+      "HeyGen video translate alternative",
+      "HeyGen pricing alternative",
+      "AI video translation software for business",
+    ],
+  },
+  {
+    slug: "rask",
+    competitorName: "Rask AI",
+    category: "video-dubbing",
+    websiteUrl: "https://www.rask.ai",
+    reviewedOn: COMPARE_VIDEO_REVIEWED_ON,
+    keywords: [
+      "Rask AI alternative",
+      "Rask AI alternatives",
+      "Hyperlocalise vs Rask AI",
+      "Rask AI pricing alternative",
+      "AI dubbing software for business",
+      "video localisation platform",
+    ],
+  },
+  {
+    slug: "elevenlabs",
+    competitorName: "ElevenLabs",
+    category: "video-dubbing",
+    websiteUrl: "https://elevenlabs.io",
+    reviewedOn: COMPARE_VIDEO_REVIEWED_ON,
+    keywords: [
+      "ElevenLabs dubbing alternative",
+      "ElevenLabs Dubbing Studio alternative",
+      "Hyperlocalise vs ElevenLabs",
+      "AI dubbing with lip sync",
+      "enterprise AI dubbing software",
+    ],
+  },
+  {
+    slug: "papercup",
+    competitorName: "Papercup",
+    category: "video-dubbing",
+    websiteUrl: "https://www.papercup.com",
+    reviewedOn: COMPARE_VIDEO_REVIEWED_ON,
+    keywords: [
+      "Papercup alternative",
+      "Papercup AI dubbing alternative",
+      "Hyperlocalise vs Papercup",
+      "self-serve AI dubbing platform",
+      "AI dubbing software for brands",
+    ],
+  },
 ];
 
 export const compareSlugs: readonly CompareSlug[] = compareEntries.map((entry) => entry.slug);
 
-export const COMPARE_CATEGORY_ORDER: readonly CompareCategory[] = ["tms", "machine-translation"];
+export const COMPARE_CATEGORY_ORDER: readonly CompareCategory[] = [
+  "tms",
+  "machine-translation",
+  "video-dubbing",
+];
 
 export type CompareRow = {
   key: CompareRowKey;
@@ -132,6 +198,8 @@ export type ComparePage = {
   websiteUrl: string;
   logoSrc?: string;
   integrationSlug?: string;
+  /** ISO date the claims on this page were last checked. */
+  reviewedOn: string;
   headline: string;
   subhead: string;
   cardSummary: string;
@@ -155,6 +223,14 @@ export type ComparePage = {
 
 function isCompareSlug(slug: string): slug is CompareSlug {
   return (compareSlugs as readonly string[]).includes(slug);
+}
+
+function getCompetitorCell(slug: CompareSlug, rowKey: CompareRowKey) {
+  const cell = compareCompetitorCells[slug][rowKey];
+  if (!cell) {
+    throw new Error(`Missing compare cell for ${slug}.${rowKey}`);
+  }
+  return cell;
 }
 
 function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
@@ -181,13 +257,16 @@ function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
       competitorDiscussion.pillars[pillarKey].hyperlocalise,
     ),
     takeaway: intl.formatMessage(competitorDiscussion.pillars[pillarKey].takeaway),
-    rows: COMPARE_PILLAR_ROWS[pillarKey].map((rowKey) => ({
-      key: rowKey,
-      label: intl.formatMessage(compareRowCopy[rowKey].label),
-      hyperlocalise: intl.formatMessage(compareRowCopy[rowKey].hyperlocalise),
-      competitor: intl.formatMessage(compareCompetitorCells[entry.slug][rowKey].note),
-      competitorSupport: compareCompetitorCells[entry.slug][rowKey].support,
-    })),
+    rows: COMPARE_PILLAR_ROWS_BY_CATEGORY[entry.category][pillarKey].map((rowKey) => {
+      const cell = getCompetitorCell(entry.slug, rowKey);
+      return {
+        key: rowKey,
+        label: intl.formatMessage(compareRowCopy[rowKey].label),
+        hyperlocalise: intl.formatMessage(compareRowCopy[rowKey].hyperlocalise),
+        competitor: intl.formatMessage(cell.note),
+        competitorSupport: cell.support,
+      };
+    }),
   }));
 
   return {
@@ -198,6 +277,7 @@ function resolveEntry(locale: string, entry: CompareEntry): ComparePage {
     websiteUrl: entry.websiteUrl,
     logoSrc: entry.logoSrc,
     integrationSlug: entry.integrationSlug,
+    reviewedOn: entry.reviewedOn ?? COMPARE_REVIEWED_ON,
     headline: intl.formatMessage(
       {
         defaultMessage: "Hyperlocalise vs {competitor}",
@@ -263,7 +343,12 @@ export function getRelatedComparePages(locale: string, page: ComparePage): Compa
 }
 
 /** Section headings and labels on a single comparison page. */
-export function getCompareDetailCopy(locale: string, competitorName: string, capabilityTotal = 0) {
+export function getCompareDetailCopy(
+  locale: string,
+  competitorName: string,
+  capabilityTotal = 0,
+  reviewedOn = COMPARE_REVIEWED_ON,
+) {
   const intl = getIntlShape(locale);
   const values = { competitor: competitorName };
 
@@ -371,7 +456,7 @@ export function getCompareDetailCopy(locale: string, competitorName: string, cap
       },
       {
         ...values,
-        date: intl.formatDate(COMPARE_REVIEWED_ON, {
+        date: intl.formatDate(reviewedOn, {
           year: "numeric",
           month: "long",
           day: "numeric",
@@ -514,14 +599,15 @@ export function getCompareIndexCopy(locale: string) {
     }),
     metadata: {
       title: intl.formatMessage({
-        defaultMessage: "Compare Hyperlocalise with TMS and machine translation | Hyperlocalise",
-        id: "gB2EEgmaZX",
+        defaultMessage:
+          "Compare Hyperlocalise with TMS, machine translation and AI dubbing tools | Hyperlocalise",
+        id: "JkP0JDvcOf",
         description: "Meta title for the compare index page",
       }),
       description: intl.formatMessage({
         defaultMessage:
-          "Compare Hyperlocalise with Crowdin, Lokalise, Phrase, Smartling and DeepL on language, culture and regulation, and see where it runs on top of your TMS.",
-        id: "RnOw1D8AT1",
+          "Compare Hyperlocalise with Crowdin, Lokalise, Phrase, Smartling, DeepL, HeyGen, Rask AI, ElevenLabs and Papercup, and see where it runs on top of your TMS.",
+        id: "WFJbVVXFw8",
         description: "Meta description for the compare index page",
       }),
     },

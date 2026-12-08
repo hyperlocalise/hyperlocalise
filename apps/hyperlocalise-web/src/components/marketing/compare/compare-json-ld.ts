@@ -13,7 +13,6 @@
 import type { BreadcrumbList, CollectionPage, FAQPage, WebPage, WithContext } from "schema-dts";
 
 import {
-  COMPARE_REVIEWED_ON,
   getCompareDetailCopy,
   getCompareIndexCopy,
   type ComparePage,
@@ -54,7 +53,7 @@ export function buildCompareWebPageJsonLd(
     name: normalizeSchemaText(page.headline),
     description: normalizeSchemaText(page.metadata.description),
     inLanguage: jsonLdInLanguage(locale),
-    dateModified: COMPARE_REVIEWED_ON,
+    dateModified: page.reviewedOn,
     publisher: { "@id": ORGANIZATION_JSON_LD_ID },
     about: [
       {

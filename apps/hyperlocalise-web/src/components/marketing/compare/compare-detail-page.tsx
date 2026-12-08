@@ -807,7 +807,7 @@ function RelatedSection({
 
 export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
   const capabilityTotal = page.pillars.reduce((total, pillar) => total + pillar.rows.length, 0);
-  const copy = getCompareDetailCopy(locale, page.competitorName, capabilityTotal);
+  const copy = getCompareDetailCopy(locale, page.competitorName, capabilityTotal, page.reviewedOn);
   const ctaCopy = getCompareCtaCopy(locale);
   const mesh = getCompareMesh(page.slug);
   const compareIndexHref = rewriteAppLocalePath("/compare", locale);

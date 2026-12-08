@@ -267,6 +267,10 @@
     "defaultMessage": "SERP · {keyword}",
     "description": "SERP sheet title"
   },
+  "+FaHwu9hjV": {
+    "defaultMessage": "Download Iris for Mac, open one video, and compare it with what your usual process would have delivered.",
+    "description": "video-localisation use case page: cta › body"
+  },
   "+FcGOPQu9Z": {
     "defaultMessage": "Start for free",
     "description": "Free plan CTA label on the pricing page"
@@ -451,6 +455,10 @@
     "defaultMessage": "{amount} {step}",
     "description": "Part of the estimated cost card's detail: one step's cost, e.g. '$12.86 translation'"
   },
+  "+RuGOVVmaf": {
+    "defaultMessage": "Brand names said the right way",
+    "description": "Compare table row label under Language, on video pages"
+  },
   "+S1jk6jfe8": {
     "defaultMessage": "revealed an integration credential",
     "description": "Action for an integration credential reveal activity"
@@ -550,6 +558,10 @@
   "+XceZn1/ER": {
     "defaultMessage": "Exit bulk selection",
     "description": "Keyboard shortcuts dialog row for leaving bulk selection mode"
+  },
+  "+XfiVxKrFW": {
+    "defaultMessage": "Ad and social creative",
+    "description": "Name of the image ad and social creative localisation use case"
   },
   "+Xor30vD6J": {
     "defaultMessage": "Last push failed",
@@ -815,6 +827,10 @@
     "defaultMessage": "Language and terminology",
     "description": "Group of QA checks about spelling, glossary, punctuation and case"
   },
+  "+lvQrVaIUr": {
+    "defaultMessage": "ElevenLabs is a voice platform with AI dubbing. Hyperlocalise localises the picture, captions and copy around the voice.",
+    "description": "Compare index card summary for Hyperlocalise vs ElevenLabs"
+  },
   "+mKKo6xHkl": {
     "defaultMessage": "Saving…",
     "description": "Button label while a project template is saving"
@@ -906,6 +922,10 @@
   "+rt+dY7w3h": {
     "defaultMessage": "Not listed.",
     "description": "Compare table DeepL cell for scheduled compliance audits"
+  },
+  "+s1bt5Oyx8": {
+    "defaultMessage": "Dubs the audio. Changing mouth movement isn't listed.",
+    "description": "Compare table ElevenLabs cell for lip sync"
   },
   "+sQRq/qwAO": {
     "defaultMessage": "No. Push creates draft copies only. You review audiences and send from Mailchimp.",
@@ -1178,6 +1198,10 @@
   "/6wXYQGzwZ": {
     "defaultMessage": "GitHub pull request opened",
     "description": "Automations mock UI trigger label for a GitHub pull request opening"
+  },
+  "/78w1JvpPM": {
+    "defaultMessage": "Hyperlocalise is a full TMS, or connects to Crowdin, Lokalise, Phrase or Smartling. Video uses the same projects, memory, glossary and review as everything else.",
+    "description": "Compare page description of a Hyperlocalise strength on video pages"
   },
   "/7ItNZTY2W": {
     "defaultMessage": "One workspace. Every language.",
@@ -1703,6 +1727,10 @@
     "defaultMessage": "Save draft",
     "description": "Secondary action to save the current translation without approving it"
   },
+  "/fNepF9JVY": {
+    "defaultMessage": "No translation management integrations listed.",
+    "description": "Compare table ElevenLabs cell for working with an existing TMS"
+  },
   "/fPQAQsNlu": {
     "defaultMessage": "Repository",
     "description": "Workspace files origin badge or filter for repository-sourced files"
@@ -1766,6 +1794,10 @@
   "/kslTDjJkg": {
     "defaultMessage": "Delete",
     "description": "Document editor: block menu action"
+  },
+  "/mdw5xkuza": {
+    "defaultMessage": "Market guideline",
+    "description": "ad-creative-localisation use case page: guide › steps › #2 › visual › rows › #2 › note"
   },
   "/mekaAx3JX": {
     "defaultMessage": "Viewing",
@@ -1990,6 +2022,10 @@
   "0+lekb0oBh": {
     "defaultMessage": "API key created",
     "description": "Title of the create API key dialog after the key is generated"
+  },
+  "0/IQHS/zp2": {
+    "defaultMessage": "Lip sync",
+    "description": "Compare table row label under Language, on video pages"
   },
   "0/uc5H+XGR": {
     "defaultMessage": "Reports rolls word counts, time, and vendor rates into one workspace view. Available in early access. Book a demo to see it on your volume.",
@@ -2255,6 +2291,10 @@
     "defaultMessage": "Sync Bitbucket locale files with Hyperlocalise projects and review translations before they merge.",
     "description": "Bitbucket product description"
   },
+  "0GRaax1971": {
+    "defaultMessage": "Proofread and edit the translated script before the final render.",
+    "description": "Compare table HeyGen cell for sign-off before export"
+  },
   "0GW7ilY3Dj": {
     "defaultMessage": "This feature is not available for your workspace yet.",
     "description": "Toast when a user is redirected because a workspace feature is unavailable"
@@ -2491,6 +2531,10 @@
     "defaultMessage": "Capitalization",
     "description": "QA review: character case mismatch"
   },
+  "0Rkzy3mnYW": {
+    "defaultMessage": "Standard and enhanced lip sync, billed as extra minutes.",
+    "description": "Compare table Rask cell for lip sync"
+  },
   "0RmSJQfHh9": {
     "defaultMessage": "Hreflang, coverage, and localisation health checked across your site.",
     "description": "market-entry use case page: shift › after › #3"
@@ -2551,6 +2595,10 @@
     "defaultMessage": "Ask about brand voice",
     "description": "Empty state title in brand chat mock"
   },
+  "0Vu3db4Jj8": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table HeyGen cell for audit trail"
+  },
   "0W8f7Hq7eM": {
     "defaultMessage": "Panels",
     "description": "Section label for panel visibility toggles in the Content Editor view menu"
@@ -2562,6 +2610,10 @@
   "0WQR7HJWll": {
     "defaultMessage": "Every string in these files is already done for the picked languages.",
     "description": "Footer hint when a filtered scope matches no strings"
+  },
+  "0WUJM5mVxO": {
+    "defaultMessage": "4 sizes",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › items › #1 › meta"
   },
   "0WhMJRn0yU": {
     "defaultMessage": "{count, plural, one {Imported # issue} other {Imported # issues}}",
@@ -2635,6 +2687,10 @@
     "defaultMessage": "Do editors still publish in Contentful?",
     "description": "Contentful integration FAQ about publishing"
   },
+  "0ZEw4Nm/nC": {
+    "defaultMessage": "Teams that want to run localisation themselves, across video, images and copy, in their own TMS, will get more from Hyperlocalise.",
+    "description": "Compare page verdict paragraph on the Papercup page"
+  },
   "0ZtcHWwaTp": {
     "defaultMessage": "Call an HTTP endpoint.",
     "description": "Catalog description for the HTTP request node"
@@ -2666,6 +2722,10 @@
   "0awmTuRZAE": {
     "defaultMessage": "Per hour",
     "description": "Rate basis: per hour"
+  },
+  "0b67qNXkKh": {
+    "defaultMessage": "HeyGen offers regional dialects for many languages and is built around the speaker. Text burned into the video, image ads and layout checks per market aren't listed on its video translation pages.",
+    "description": "Compare page discussion of how HeyGen handles culture"
   },
   "0bI3GXCkXP": {
     "defaultMessage": "Repeat · charged once",
@@ -2791,6 +2851,10 @@
     "defaultMessage": "Workflows, vendors and custom QA wait for an Enterprise upgrade.",
     "description": "Crowdin alternative page: before list item 1"
   },
+  "0kB0zbrsH/": {
+    "defaultMessage": "No layered files needed",
+    "description": "ad-creative-localisation use case page: capabilities › items › #2 › title"
+  },
   "0kUEL0SBUJ": {
     "defaultMessage": "Band",
     "description": "Column heading: the post-edit band"
@@ -2826,6 +2890,10 @@
   "0lx5E4LTqS": {
     "defaultMessage": "Queries",
     "description": "Dialog title for queries linked to a CAT translation string"
+  },
+  "0mCKKDEK9x": {
+    "defaultMessage": "Everything an ad needs to feel local",
+    "description": "ad-creative-localisation use case page: capabilities › title"
   },
   "0mR08lB9AS": {
     "defaultMessage": "Could not check what {project} has at this path, so the file cannot be sent. Close this dialog and open it again.",
@@ -2894,6 +2962,10 @@
   "0qhb2tQ4rM": {
     "defaultMessage": "New",
     "description": "Match band: no useful translation memory match"
+  },
+  "0qwXUyzqIi": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for on-screen text in video"
   },
   "0qxrXQK9Co": {
     "defaultMessage": "Replaces the card's prices for the whole {step} step; charged when the task is done.",
@@ -3139,6 +3211,10 @@
     "defaultMessage": "Mentions market compliance rules. Checks against your own policy files aren't listed.",
     "description": "Compare table Phrase cell for checks against your own policies"
   },
+  "16RVSe2r1s": {
+    "defaultMessage": "Open the master",
+    "description": "video-localisation use case page: guide › steps › #1 › title"
+  },
   "16Sso7esDq": {
     "defaultMessage": "Heavily edited",
     "description": "Column heading: units whose given text the person changed so much it matched under 75%"
@@ -3367,6 +3443,10 @@
     "defaultMessage": "Step",
     "description": "Label of the step filter"
   },
+  "1NweFQWG6q": {
+    "defaultMessage": "Story ads",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › items › #1 › label"
+  },
   "1OiBZswO6o": {
     "defaultMessage": "QA",
     "description": "Label on a string's activity entry for a QA reviewer action"
@@ -3407,6 +3487,10 @@
     "defaultMessage": "Every string this save, job or import changed goes back to its earlier version. Strings edited or locked since are left as they are.",
     "description": "Body of the dialog confirming an undo of a whole operation"
   },
+  "1RabwMVWcv": {
+    "defaultMessage": "Lip sync",
+    "description": "video-localisation use case page: guide › steps › #3 › visual › locales › #4 › note"
+  },
   "1RfCN9F8ux": {
     "defaultMessage": "—",
     "description": "Placeholder shown when a job property value is empty"
@@ -3414,6 +3498,10 @@
   "1RkWx0VkWv": {
     "defaultMessage": "From",
     "description": "Label for the person whose action caused the inbox task notification"
+  },
+  "1Rtg1VI7hS": {
+    "defaultMessage": "12 creatives",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › subtitle"
   },
   "1SCGSV+4tg": {
     "defaultMessage": "Google Search Console",
@@ -3946,6 +4034,10 @@
   "1wipgUWm3T": {
     "defaultMessage": "Connection cancelled",
     "description": "Title when the user denied access to the Figma plugin"
+  },
+  "1xA65gsDws": {
+    "defaultMessage": "ElevenLabs is a voice AI platform. Its dubbing translates speech while keeping each speaker's voice, emotion and timing, and its API lets developers dub at scale. It works on the audio track.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs ElevenLabs"
   },
   "1xBioz9EDW": {
     "defaultMessage": "Validation",
@@ -4583,6 +4675,10 @@
     "defaultMessage": "(empty)",
     "description": "Shown in place of an empty translation in the QA history"
   },
+  "2YwdRCL7wL": {
+    "defaultMessage": "Media experience",
+    "description": "Compare page title of a Papercup strength"
+  },
   "2Z3HVQXs5m": {
     "defaultMessage": "Activity",
     "description": "Overview section label for recent jobs and automation runs"
@@ -4903,6 +4999,10 @@
     "defaultMessage": "Keep everything on-brand and compliant",
     "description": "Capability carousel card 05 title"
   },
+  "2uj4hIrue+": {
+    "defaultMessage": "Glossary rules per language. No checks against brand documents listed.",
+    "description": "Compare table HeyGen cell for guidelines from existing docs"
+  },
   "2uw5+lQ54T": {
     "defaultMessage": "Activity",
     "description": "Title for the file editor activity dialog"
@@ -4910,6 +5010,10 @@
   "2uwHtwT4Tc": {
     "defaultMessage": "Reviews",
     "description": "App shell breadcrumb title for the reviews page"
+  },
+  "2v1yMYUZqt": {
+    "defaultMessage": "Hyperlocalise localises video you already have. To make new videos with AI avatars, {competitor} is built for that.",
+    "description": "Compare page description of a Hyperlocalise good-to-know note on video pages. {competitor} is the other product"
   },
   "2vchm8ygZl": {
     "defaultMessage": "Choosing and entering new markets with evidence.",
@@ -5002,6 +5106,10 @@
   "3/ugXgO19Q": {
     "defaultMessage": "Not offered",
     "description": "Smartling alternative page: comparison row 7, Hyperlocalise cell"
+  },
+  "30/624SJvO": {
+    "defaultMessage": "Feed ads",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › items › #2 › label"
   },
   "304a0qYa4S": {
     "defaultMessage": "Pending registration",
@@ -5127,6 +5235,10 @@
     "defaultMessage": "Note",
     "description": "Document editor: callout kind"
   },
+  "37d7W0x8Ms": {
+    "defaultMessage": "Count the rework after the dub",
+    "description": "Compare page title of a decision consideration on video pages"
+  },
   "37iUcUTgh4": {
     "defaultMessage": "Choose OAuth or an API token. OAuth is recommended when your Sanity org supports it.",
     "description": "Helper text for Sanity authentication method selector"
@@ -5251,6 +5363,10 @@
     "defaultMessage": "Project",
     "description": "Label for the issue list project filter"
   },
+  "3GXtynZ7CT": {
+    "defaultMessage": "Dialects such as Mexican Spanish on its newer dubbing model.",
+    "description": "Compare table ElevenLabs cell for market variants"
+  },
   "3Gmldz+Qzp": {
     "defaultMessage": "Import batch",
     "description": "Label for the import batch filter"
@@ -5274,6 +5390,10 @@
   "3IXKv25cIg": {
     "defaultMessage": "Pick a date range",
     "description": "Google Search Console setup step title"
+  },
+  "3IZ/M0Ia6e": {
+    "defaultMessage": "Many languages, with some regional variants.",
+    "description": "Compare table Rask cell for market variants"
   },
   "3J/2hNdEQN": {
     "defaultMessage": "QA failure",
@@ -5351,6 +5471,10 @@
     "defaultMessage": "Draw each step on a canvas, with branches, waits and approvals.",
     "description": "What a workflow is, on the card that starts one"
   },
+  "3Op0lewd6f": {
+    "defaultMessage": "One glossary and translation memory govern every script, inside the TMS you already use.",
+    "description": "video-localisation use case page: shift › after › #3"
+  },
   "3OpVBAoDiq": {
     "defaultMessage": "#localisation",
     "description": "localisation-operations use case page: hero › visual › floating › title"
@@ -5399,6 +5523,10 @@
     "defaultMessage": "Source locale",
     "description": "Label for the project source locale in the create translation job dialog"
   },
+  "3SS0h7GMT+": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Rask cell for on-screen text in video"
+  },
   "3Sg0Zcpu/H": {
     "defaultMessage": "Suggested answers",
     "description": "Accessible label for the buttons that answer the assistant's question"
@@ -5418,6 +5546,10 @@
   "3TmQkI/Dh2": {
     "defaultMessage": "Not listed",
     "description": "Accessible label for a compare table cell where the feature isn't listed for the product"
+  },
+  "3TqEw8qkY6": {
+    "defaultMessage": "Iris rewrites the copy inside banners, social ads and stories so each version reads as if it were made locally. Your glossary and guidelines apply, and every variant is checked for layout before it ships.",
+    "description": "ad-creative-localisation use case page: hero › body"
   },
   "3TtLgNRz+0": {
     "defaultMessage": "Webhooks and delivery",
@@ -5551,6 +5683,10 @@
     "defaultMessage": "Always gives the task to the first person in the list.",
     "description": "Explains the Always first strategy of the Pick assignee step"
   },
+  "3azFD3kbgd": {
+    "defaultMessage": "Rask translates what's said. Hyperlocalise adapts what's shown as well.",
+    "description": "Compare page takeaway for the culture section on the Rask page"
+  },
   "3b6fyEcm3v": {
     "defaultMessage": "No Bitbucket repositories found",
     "description": "Placeholder when Bitbucket is connected but the workspace's connection can read no repositories"
@@ -5558,6 +5694,10 @@
   "3bMyg1I54K": {
     "defaultMessage": "No custom buckets yet",
     "description": "Empty-state title for CDN destinations"
+  },
+  "3bR3Nac+L5": {
+    "defaultMessage": "Not listed for the dubbing product.",
+    "description": "Compare table Papercup cell for timed subtitles"
   },
   "3bYYLdUKAu": {
     "defaultMessage": "Applies to every research view.",
@@ -6019,6 +6159,10 @@
     "defaultMessage": "Locale",
     "description": "Label for the issue list locale filter"
   },
+  "41If2gRUbK": {
+    "defaultMessage": "RWS acquired Papercup's dubbing technology in June 2025 and offers it as part of its own AI dubbing services. Contact RWS for current plans.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Papercup"
+  },
   "41LGUaV8nc": {
     "defaultMessage": "Create team",
     "description": "Title of the create team dialog"
@@ -6411,6 +6555,10 @@
     "defaultMessage": "Not directly. The move is file-based: export your translation memory as TMX and your glossary from Transifex, import them into Hyperlocalise, and push your source files with the CLI.",
     "description": "Transifex alternative page: FAQ answer"
   },
+  "4QQ7tIK5F1": {
+    "defaultMessage": "The brand glossary includes pronunciation rules.",
+    "description": "Compare table HeyGen cell for pronouncing brand names"
+  },
   "4QS2swi+iA": {
     "defaultMessage": "Description (optional)",
     "description": "Label of the new task's description"
@@ -6454,6 +6602,10 @@
   "4T61W3uI3S": {
     "defaultMessage": "Remove BG",
     "description": "Gallery action that removes the image background"
+  },
+  "4TAbdmmohs": {
+    "defaultMessage": "How does pricing compare with {competitor}?",
+    "description": "Compare page FAQ question about pricing on video pages. {competitor} is the other product"
   },
   "4TdFgYKUpH": {
     "defaultMessage": "Track one query per line for this hostname and market.",
@@ -6522,6 +6674,10 @@
   "4XQ8KlmcOe": {
     "defaultMessage": "People and teams",
     "description": "Label of the list of people and teams a job template step's task is for"
+  },
+  "4XXJqb2rhT": {
+    "defaultMessage": "Spain and Mexico get their own vocabulary and tone. Prices, dates and plurals follow each locale's rules.",
+    "description": "ad-creative-localisation use case page: capabilities › items › #3 › body"
   },
   "4XqMqp0YDz": {
     "defaultMessage": "Weight for {dimension} errors",
@@ -6618,6 +6774,10 @@
   "4ciFI7Zk4c": {
     "defaultMessage": "Translated {done} of {total, plural, one {# locale} other {# locales}}.",
     "description": "Run card summary when the run finished"
+  },
+  "4dlq2rbGTm": {
+    "defaultMessage": "Further reading",
+    "description": "Eyebrow for the related blog posts section on use case pages"
   },
   "4eJBjHNeVu": {
     "defaultMessage": "New files only",
@@ -7099,6 +7259,10 @@
     "defaultMessage": "You can claim this task. The first to claim it does it",
     "description": "Inbox notification preview when a task given to a group the reader is in is open and nobody has claimed it"
   },
+  "55HUemljnb": {
+    "defaultMessage": "Dubs and subtitles rendered",
+    "description": "video-localisation use case page: scenario › events › #3 › title"
+  },
   "55UxBxUnw3": {
     "defaultMessage": "+{count} more",
     "description": "Button showing additional QA issues and opening the full QA details"
@@ -7343,6 +7507,10 @@
     "defaultMessage": "Japanese · Japan",
     "description": "market-entry use case page: guide › steps › #2 › visual › items › #3 › label"
   },
+  "5HqYbUyfxp": {
+    "defaultMessage": "Expressive AI voices checked by people. Now sold as part of RWS.",
+    "description": "Compare table Papercup cell for dubbing in the speaker's voice"
+  },
   "5HqlbunlrW": {
     "defaultMessage": "Disconnect",
     "description": "Disconnect Sanity button"
@@ -7394,6 +7562,10 @@
   "5LC6fAsJdt": {
     "defaultMessage": "Restore",
     "description": "Button that restores an archived job template"
+  },
+  "5LDreXH2HE": {
+    "defaultMessage": "HeyGen is an AI video platform. It creates videos with AI avatars and translates existing videos into other languages in the speaker's cloned voice, with lip sync and a brand glossary for terms and pronunciation.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs HeyGen"
   },
   "5LQhHEkaW9": {
     "defaultMessage": "Cancel",
@@ -7507,13 +7679,25 @@
     "defaultMessage": "Omission",
     "description": "MQM accuracy subcategory: content missing from the translation"
   },
+  "5SXq7UTN9R": {
+    "defaultMessage": "Now part of a large language services company.",
+    "description": "Compare page description of a Papercup strength"
+  },
   "5SlpWPp/9C": {
     "defaultMessage": "Localised · {locale}",
     "description": "Image viewer: translated"
   },
+  "5T13x9M6kx": {
+    "defaultMessage": "An agency re-records the voiceover for each market, and each one adds days.",
+    "description": "video-localisation use case page: shift › before › #1"
+  },
   "5T9j+Au8xH": {
     "defaultMessage": "was denied a translation memory action",
     "description": "Action for a rejected translation memory action activity"
+  },
+  "5TOUz0th3/": {
+    "defaultMessage": "ElevenLabs is known for natural, expressive AI voices.",
+    "description": "Compare page description of a ElevenLabs strength"
   },
   "5Tu1c9nH3B": {
     "defaultMessage": "Build your market experiment workflow.",
@@ -7935,6 +8119,10 @@
     "defaultMessage": "Unassigned documents apply to no project. Turn on All projects or assign specific projects to scope this document.",
     "description": "Description for per-document project assignments"
   },
+  "5vbGL88z76": {
+    "defaultMessage": "A performance team needs twelve ad creatives live in six markets before the weekend.",
+    "description": "ad-creative-localisation use case page: scenario › body"
+  },
   "5vxosjDykR": {
     "defaultMessage": "Shorter turns",
     "description": "Summary for Claude Haiku on the pricing page"
@@ -8251,6 +8439,10 @@
     "defaultMessage": "Create an API key with files and jobs permissions first.",
     "description": "Empty state when no eligible API keys exist for Figma"
   },
+  "6HCLyAv7RQ": {
+    "defaultMessage": "Iris dubs speech in each market in the speakers' own voices, or reads a new voiceover in a voice suited to the market or your brand.",
+    "description": "Compare table Hyperlocalise cell for dubbing in the speaker's voice"
+  },
   "6HbWUjcTj7": {
     "defaultMessage": "Repository",
     "description": "Label for the repository picker in the project Sync panel"
@@ -8258,6 +8450,10 @@
   "6Hh/TB07+q": {
     "defaultMessage": "Choose a TMX or CSV file.",
     "description": "Error when a translation memory import file is not TMX or CSV"
+  },
+  "6HsTxpiEzZ": {
+    "defaultMessage": "Each market is checked for overflow and fonts, then a reviewer signs off before export. Approved copy is remembered for the next campaign.",
+    "description": "ad-creative-localisation use case page: guide › steps › #4 › body"
   },
   "6HzYk6HNlZ": {
     "defaultMessage": "scroll area",
@@ -8274,6 +8470,10 @@
   "6IYfhafec6": {
     "defaultMessage": "name@company.com",
     "description": "Placeholder for the invite member email field"
+  },
+  "6IkfxOtv3n": {
+    "defaultMessage": "Editors re-cut videos to fit longer subtitles, and text burned into the frames stays in English.",
+    "description": "video-localisation use case page: shift › before › #2"
   },
   "6InUvYkWGX": {
     "defaultMessage": "Exports the strings that match the current filter: {filter}.",
@@ -8323,6 +8523,10 @@
     "defaultMessage": "Activity",
     "description": "Heading for the job detail activity feed"
   },
+  "6MaNLqUzai": {
+    "defaultMessage": "Brand name pronounced per glossary",
+    "description": "video-localisation use case page: hero › visual › floating › items › #3 › label"
+  },
   "6N3tTQGcSO": {
     "defaultMessage": "Someone",
     "description": "Fallback actor name when notification actor is missing"
@@ -8350,6 +8554,10 @@
   "6OBycEw5vD": {
     "defaultMessage": "Request failed",
     "description": "Fallback error when an Issues API request fails"
+  },
+  "6OW9ocfpqt": {
+    "defaultMessage": "Human review included",
+    "description": "Compare page title of a Papercup strength"
   },
   "6OX4GFk9EP": {
     "defaultMessage": "Review AI drafts and translations side by side. Check for accuracy, make changes, and approve content when it meets your standards.",
@@ -8395,6 +8603,10 @@
     "defaultMessage": "Derived automatically",
     "description": "Placeholder for the optional output filename of a file conversion"
   },
+  "6RTeknjXuO": {
+    "defaultMessage": "No translation management integrations listed.",
+    "description": "Compare table Rask cell for working with an existing TMS"
+  },
   "6RUqnJxznS": {
     "defaultMessage": "Remove",
     "description": "Confirm button in the remove sample data dialog"
@@ -8414,6 +8626,10 @@
   "6SHDHgWJLa": {
     "defaultMessage": "{count, plural, one {# word} other {# words}}",
     "description": "Remaining untranslated word count on a collapsed locale row"
+  },
+  "6SpaQxZubO": {
+    "defaultMessage": "Papercup's dubbing is now part of RWS. Hyperlocalise is a self-serve way to dub, subtitle and localise creative.",
+    "description": "Compare index card summary for Hyperlocalise vs Papercup"
   },
   "6Su/xhxJZL": {
     "defaultMessage": "Slack",
@@ -8466,6 +8682,10 @@
   "6X53WIktqO": {
     "defaultMessage": "See the platform in action",
     "description": "Title for the product walkthrough video on use case pages"
+  },
+  "6XY7CKq2F6": {
+    "defaultMessage": "Hyperlocalise localises the whole asset. Iris dubs in the speakers' own voices with lip sync, times subtitles, rebuilds text burned into the frames and checks each market's layout. Your glossary decides how names are spoken and which terms are allowed, in the same TMS as your app and site, or on top of the one you already use.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs ElevenLabs"
   },
   "6XkJOaVaum": {
     "defaultMessage": "Rule-based QA plus QPS, an AI score for each segment based on MQM.",
@@ -8727,6 +8947,10 @@
     "defaultMessage": "None of the selected rows is a string that can join a task.",
     "description": "Error when the ticked rows are files or images, which a key task can't hold"
   },
+  "6qwUcd11HU": {
+    "defaultMessage": "Markets, not just languages",
+    "description": "Compare table row label under Culture, on video pages"
+  },
   "6r8cuX3FOc": {
     "defaultMessage": "Characters",
     "description": "Unit switch option: count characters without spaces"
@@ -8903,6 +9127,10 @@
     "defaultMessage": "Failed to delete job",
     "description": "Toast fallback when deleting a Crowdin task fails without an Error message"
   },
+  "70q4Jb+Em3": {
+    "defaultMessage": "Paid plans include monthly AI credit, and the pricing page lists the rate for every image, video and voice model.",
+    "description": "Compare page description of a Hyperlocalise good-to-know note on video pages"
+  },
   "71I+YToKV7": {
     "defaultMessage": "Free Plan",
     "description": "Free plan name on the pricing page"
@@ -9022,6 +9250,10 @@
   "77t4Y4uY0a": {
     "defaultMessage": "Locked strings can't be edited from the Content Editor. Unlock the string first.",
     "description": "Error when saving a translation for a locked Content Editor segment"
+  },
+  "77uxAVKr9j": {
+    "defaultMessage": "What's a self-serve alternative to Papercup?",
+    "description": "Compare page FAQ question for Hyperlocalise vs Papercup"
   },
   "78EzqzfFIN": {
     "defaultMessage": "Could not update this run. Try again.",
@@ -9410,6 +9642,14 @@
   "7VkylDg0PN": {
     "defaultMessage": "Set whether agents write drafts or published entries, and which locales to target.",
     "description": "Contentful setup step description"
+  },
+  "7W3e1F0bfA": {
+    "defaultMessage": "HeyGen handles the voice and face well. Hyperlocalise does that too, and keeps every script in the same TMS as the rest of your localisation.",
+    "description": "Compare page takeaway for the language section on the HeyGen page"
+  },
+  "7WOj+l4BRN": {
+    "defaultMessage": "One set of brand rules",
+    "description": "Compare page title of a Hyperlocalise strength on video pages"
   },
   "7WTIzTDLbF": {
     "defaultMessage": "Create job",
@@ -9931,6 +10171,10 @@
     "defaultMessage": "{index} / Headline selected",
     "description": "Selected layer status in the image format mock"
   },
+  "83n46IKDJ/": {
+    "defaultMessage": "Audio only.",
+    "description": "Compare table ElevenLabs cell for on-screen text in video"
+  },
   "83uneIShnG": {
     "defaultMessage": "General settings saved",
     "description": "Toast after the general project settings section is saved"
@@ -9950,6 +10194,10 @@
   "85aR9g7GOw": {
     "defaultMessage": "What is a market experiment?",
     "description": "Hyperlab FAQ question about experiments"
+  },
+  "85qfOah7Vg": {
+    "defaultMessage": "Rewrites the copy inside banners, social ads and product shots in the same position and style. No layered file needed.",
+    "description": "Compare table Hyperlocalise cell for image ads and social creatives"
   },
   "86BBeRHefZ": {
     "defaultMessage": "Localise video creative, not just copy",
@@ -10087,6 +10335,10 @@
     "defaultMessage": "Agent",
     "description": "CAT queue 'Translated by' filter option: strings whose current translation the AI agent or an AI translation job wrote"
   },
+  "8C//FsnW8d": {
+    "defaultMessage": "Shows the frames with the most copy so a person approves each locale before export. Approved copy is remembered for next time.",
+    "description": "Compare table Hyperlocalise cell for sign-off before export"
+  },
   "8C/ND9Is/i": {
     "defaultMessage": "Import translations",
     "description": "Context menu action to import translations for a project file"
@@ -10114,6 +10366,10 @@
   "8DwB2zNR0Z": {
     "defaultMessage": "External TMS",
     "description": "Source label for external TMS translation memories without a provider badge"
+  },
+  "8EOXSeNLPf": {
+    "defaultMessage": "You mainly translate talking-head videos, with little on-screen text or other creative.",
+    "description": "Compare page bullet: when HeyGen on its own is the better fit"
   },
   "8EkdWZQMfv": {
     "defaultMessage": "Choose at least one person, or this rule never gives anyone the work.",
@@ -10210,6 +10466,10 @@
   "8KQdzOyQ3b": {
     "defaultMessage": "Remove access?",
     "description": "Remove grant confirmation title"
+  },
+  "8KUPAaZ18d": {
+    "defaultMessage": "Your TMS stays in charge",
+    "description": "video-localisation use case page: capabilities › items › #6 › title"
   },
   "8KWdpo1+b6": {
     "defaultMessage": "Last push failed",
@@ -10314,6 +10574,10 @@
   "8Pm5sD+4i4": {
     "defaultMessage": "Edit glossary name",
     "description": "Accessible label for editing the glossary name"
+  },
+  "8Q+dW44Kq+": {
+    "defaultMessage": "Built for creators and channels that translate many videos.",
+    "description": "Compare page description of a Rask strength"
   },
   "8QEib6Xx9x": {
     "defaultMessage": "Bring your market work in-house",
@@ -10423,6 +10687,10 @@
     "defaultMessage": "Localised transactional, campaign, and workflow emails.",
     "description": "Loops integration product description on marketing detail page"
   },
+  "8XRuQKWsr6": {
+    "defaultMessage": "Teams that want to make new videos with AI avatars, or translate talking-head videos quickly.",
+    "description": "Compare page best for line describing who HeyGen suits"
+  },
   "8Xv6VRwnt8": {
     "defaultMessage": "Text",
     "description": "HTTP node body type text option"
@@ -10454,6 +10722,10 @@
   "8aChGc1qtS": {
     "defaultMessage": "Critical gaps showed up. Claim this domain to track fixes in a workspace, or book a review with our team.",
     "description": "Next-step body for a low localisation audit score"
+  },
+  "8aI7ZOasIA": {
+    "defaultMessage": "Approved and exported",
+    "description": "ad-creative-localisation use case page: scenario › events › #4 › title"
   },
   "8aMYTx5g7o": {
     "defaultMessage": "Priority",
@@ -10643,6 +10915,10 @@
     "defaultMessage": "Locales",
     "description": "Transifex alternative page: migration step 2 visual metric label"
   },
+  "8m6w0PyKs7": {
+    "defaultMessage": "Translated captions alongside the dubbed video.",
+    "description": "Compare table HeyGen cell for timed subtitles"
+  },
   "8mBZXmq4w/": {
     "defaultMessage": "Keep a word list for each language and attach the dictionary to the projects that need it.",
     "description": "Description of the third point in the empty dictionaries explainer"
@@ -10658,6 +10934,10 @@
   "8mV6lAbiyf": {
     "defaultMessage": "Compose triggers, branches, and actions on a canvas with typed bindings.",
     "description": "Pricing matrix detail for Automation Workflow visual editor"
+  },
+  "8mZgtXxTzh": {
+    "defaultMessage": "Edit the transcript and translation before dubbing. No shared glossary or memory across projects listed.",
+    "description": "Compare table Rask cell for glossary and memory in scripts"
   },
   "8mo13dLQXZ": {
     "defaultMessage": "Looking for a Lokalise alternative? Keep your keys, TM and CI, run on top of Lokalise first, and add guideline checks, creative localisation and AI billed at model rates.",
@@ -10790,6 +11070,10 @@
   "8tw6rEaK51": {
     "defaultMessage": "Enterprise",
     "description": "Pricing matrix section title for enterprise controls"
+  },
+  "8tyi02TzAz": {
+    "defaultMessage": "Brand and product names are spoken the way your glossary spells them out, so you fix a mispronounced name once instead of in every script.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs ElevenLabs"
   },
   "8uE98Fo+Pv": {
     "defaultMessage": "Settings",
@@ -10946,6 +11230,10 @@
   "90eNrIziHG": {
     "defaultMessage": "Glossary updated in Notion",
     "description": "Notion workflow step label"
+  },
+  "91k7mpxijb": {
+    "defaultMessage": "From reopening every design file to approving every variant",
+    "description": "ad-creative-localisation use case page: shift › title"
   },
   "91r386WS8S": {
     "defaultMessage": "Regional variants ready to publish",
@@ -11154,6 +11442,10 @@
   "9GuDGtzRP1": {
     "defaultMessage": "Provision an empty campaign, then attach later ads with existingCampaignId.",
     "description": "Zernio product description"
+  },
+  "9H2dfwimiv": {
+    "defaultMessage": "The Iris app is free to download. Generating video, voice and images uses AI credit, and paid plans include monthly credit starting at $20 a month. The pricing page lists the rate for every model, so you can compare per minute with {competitor}.",
+    "description": "Compare page FAQ answer about pricing on video pages. {competitor} is the other product"
   },
   "9HDq11xOdC": {
     "defaultMessage": "Actions for selected jobs",
@@ -11386,6 +11678,10 @@
   "9U7m22JnTL": {
     "defaultMessage": "Status",
     "description": "Accessible label of the status filter tabs on the automations list"
+  },
+  "9Uo/1fJRXL": {
+    "defaultMessage": "Localising a video means the picture, captions and campaign as well as the voice, checked against your glossary and approved per market. Hyperlocalise does that, with or without your current TMS.",
+    "description": "Compare page verdict paragraph on the ElevenLabs page"
   },
   "9UrRl3AzZR": {
     "defaultMessage": "Export your data",
@@ -11831,6 +12127,10 @@
     "defaultMessage": "Grow our presence in Japan",
     "description": "Capability carousel card 03 title"
   },
+  "9vpdcU5iuS": {
+    "defaultMessage": "Copy rewritten in the image",
+    "description": "ad-creative-localisation use case page: capabilities › items › #1 › title"
+  },
   "9vyJJBOGUU": {
     "defaultMessage": "That project's default branch is protected, so files cannot be sent to it.",
     "description": "Shown when a send is refused because the chosen project's default branch, which sends are written to, is protected"
@@ -11902,6 +12202,10 @@
   "9zuKb4zuEh": {
     "defaultMessage": "Words the spellchecker and project dictionary don't know.",
     "description": "One-line help for the spelling QA check"
+  },
+  "A+/xD05DA2": {
+    "defaultMessage": "How ad creative localisation works",
+    "description": "ad-creative-localisation use case page: guide › title"
   },
   "A+0gGrtEhf": {
     "defaultMessage": "Active",
@@ -12070,6 +12374,10 @@
   "A8Qk8KhovH": {
     "defaultMessage": "A/B test translated headlines",
     "description": "Hyperlab workflow example title"
+  },
+  "A8l+e8CDhR": {
+    "defaultMessage": "How do brand terms stay consistent across videos?",
+    "description": "Compare page FAQ question for Hyperlocalise vs Rask"
   },
   "A9BYSi93bG": {
     "defaultMessage": "Response",
@@ -12358,6 +12666,10 @@
   "AQ2cKmeFri": {
     "defaultMessage": "Webhook Endpoint Updated",
     "description": "Activity log event type label for webhook endpoint updated"
+  },
+  "AQ7pCMbR4+": {
+    "defaultMessage": "Launch film · 1:32",
+    "description": "video-localisation use case page: guide › steps › #3 › visual › subtitle"
   },
   "AQFTimLagD": {
     "defaultMessage": "of any content type",
@@ -12699,6 +13011,10 @@
     "defaultMessage": "Adding…",
     "description": "Busy label while a spelling token is added to a dictionary"
   },
+  "An/GIVprfM": {
+    "defaultMessage": "The product name stays in English, and lines approved last quarter come from memory.",
+    "description": "video-localisation use case page: scenario › events › #2 › body"
+  },
   "An2sfhwotu": {
     "defaultMessage": "Glossary and memory applied",
     "description": "Footer note in the integration page hero job panel"
@@ -12714,6 +13030,10 @@
   "AnmJK0fBd0": {
     "defaultMessage": "Translated and reviewed in Jobs",
     "description": "Braze workflow step label"
+  },
+  "AoRVrYClcv": {
+    "defaultMessage": "A video tool. No translation projects, memory or review workflow.",
+    "description": "Compare table Rask cell for full translation management"
   },
   "AoReSZAbEx": {
     "defaultMessage": "Try again",
@@ -13111,6 +13431,10 @@
     "defaultMessage": "Note",
     "description": "Column heading: the note on a time entry"
   },
+  "BBApQUNoGE": {
+    "defaultMessage": "HeyGen localises the speaker. Hyperlocalise localises everything else in the frame and the campaign.",
+    "description": "Compare page takeaway for the culture section on the HeyGen page"
+  },
   "BBEyVbRR3L": {
     "defaultMessage": "Could not request the report email.",
     "description": "Error shown when requesting a localisation audit summary email fails"
@@ -13330,6 +13654,10 @@
   "BObFUJ/lEj": {
     "defaultMessage": "Auto-review settings failed to load.",
     "description": "Error title when Auto-review settings fail to load"
+  },
+  "BOhiWWtBv2": {
+    "defaultMessage": "9:00",
+    "description": "video-localisation use case page: scenario › events › #1 › time"
   },
   "BOsq0bvlqU": {
     "defaultMessage": "Start free",
@@ -13887,6 +14215,10 @@
     "defaultMessage": "Your real guidelines are in Google Drive, Notion or SharePoint, and legal keeps its own policy documents. Copying them into a text box means they drift, and nothing checks drafts against them before they ship.",
     "description": "Crowdin alternative page: reason 3 body"
   },
+  "C+b7E1X8bj": {
+    "defaultMessage": "Drop in a finished video, such as an agency master or a social cut. Iris reads the transcript, the edit and the text burned into the frames.",
+    "description": "video-localisation use case page: guide › steps › #1 › body"
+  },
   "C+kMaPXlg0": {
     "defaultMessage": "OAuth (recommended)",
     "description": "Sanity authentication method option for OAuth"
@@ -14163,6 +14495,10 @@
     "defaultMessage": "Stop scan",
     "description": "QA button that stops a running scan"
   },
+  "CGOwwJT6+V": {
+    "defaultMessage": "Text to speech, voice cloning and audio tools for podcasts and audiobooks.",
+    "description": "Compare page description of a ElevenLabs strength"
+  },
   "CGTBa8RUXl": {
     "defaultMessage": "Across {count, plural, one {# scanned project} other {# scanned projects}}",
     "description": "Workspace QA metric detail naming how many projects the totals cover"
@@ -14391,6 +14727,10 @@
     "defaultMessage": "For each item",
     "description": "Card subtitle of a Loop step"
   },
+  "CUoHtv784U": {
+    "defaultMessage": "ElevenLabs dubs speech while keeping each speaker's voice, emotion and timing, and supports dialects on its newer model. It works on the audio track: lip sync isn't listed, and its Dubbing Studio editor is in maintenance mode.",
+    "description": "Compare page discussion of how ElevenLabs handles language"
+  },
   "CVYpUuUKdZ": {
     "defaultMessage": "Any selected path",
     "description": "Continue after any selected Merge input"
@@ -14419,6 +14759,10 @@
     "defaultMessage": "Keep every draft aligned\nwith your content standards.",
     "description": "Headline for the Content Studio context section"
   },
+  "CXPtjrCutI": {
+    "defaultMessage": "Papercup built AI dubbing with expressive voices and human translators checking the result, used by media companies and video publishers. In June 2025 RWS acquired the technology, and it's now offered as part of RWS's dubbing services.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Papercup"
+  },
   "CXZaVZ1tZ8": {
     "defaultMessage": "Two flags still open on this draft",
     "description": "Status row value in the attached guidelines mock"
@@ -14442,6 +14786,10 @@
   "CYGau9cDQe": {
     "defaultMessage": "The best agentic localisation platform",
     "description": "Open Graph fallback description for unknown pages"
+  },
+  "CYrwzcxpo/": {
+    "defaultMessage": "Human experts check each dub before it's delivered to you.",
+    "description": "Compare table Papercup cell for sign-off before export"
   },
   "CYsQtBuhQH": {
     "defaultMessage": "Six markets drafted",
@@ -15619,6 +15967,10 @@
     "defaultMessage": "characters",
     "description": "Unit label beside the native segment max length input"
   },
+  "Dm4h/oKa5r": {
+    "defaultMessage": "Timed to the speaker, glossary applied",
+    "description": "video-localisation use case page: hero › visual › primary › subtitle"
+  },
   "DmbddKVG82": {
     "defaultMessage": "Connect Phrase to browse projects and jobs from Hyperlocalise using user OAuth.",
     "description": "Phrase integration marketing overview paragraph"
@@ -15694,6 +16046,10 @@
   "Ds+zJSK1Kp": {
     "defaultMessage": "Query Created",
     "description": "Activity log event type label for creating a Query"
+  },
+  "Ds0c77BOEg": {
+    "defaultMessage": "Subtitle, dub and lip-sync videos in the speaker's own voice, with your glossary in every script. Keep your TMS, or use ours. Try Iris free on Mac.",
+    "description": "Meta description for the video-localisation use case"
   },
   "DsCAD1RMQU": {
     "defaultMessage": "Actor",
@@ -15862,6 +16218,10 @@
   "E+xT1YvnbH": {
     "defaultMessage": "Request a Demo",
     "description": "Product page hero call-to-action to request a demo"
+  },
+  "E/3WJafqdj": {
+    "defaultMessage": "Text burned into the video",
+    "description": "Compare table row label under Culture, on video pages"
   },
   "E/lJPiTTAo": {
     "defaultMessage": "Cancel",
@@ -16050,6 +16410,10 @@
   "ED0QWjYF3I": {
     "defaultMessage": "Enterprise plan",
     "description": "Crowdin alternative page: comparison cell for Crowdin, workflows"
+  },
+  "EDGN3VN2w1": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table ElevenLabs cell for audit trail"
   },
   "EDhbrt8fEh": {
     "defaultMessage": "Headlines, how prices display, checkout steps, and whole flows. Each change is shown only to the audience you choose, such as visitors in Japan.",
@@ -16727,9 +17091,17 @@
     "defaultMessage": "Empty strings",
     "description": "Treat empty strings as missing"
   },
+  "Eq+SGux3Dk": {
+    "defaultMessage": "Generation uses AI credit",
+    "description": "Compare page title of a Hyperlocalise good-to-know note on video pages"
+  },
   "EqTEhbXnWU": {
     "defaultMessage": "Not a real issue",
     "description": "QA preset reason for ignoring a false positive finding"
+  },
+  "EqYTZOk7Mn": {
+    "defaultMessage": "Audio only.",
+    "description": "Compare table Papercup cell for layout and font checks"
   },
   "EqaOIrWxpn": {
     "defaultMessage": "marked a task done",
@@ -16758,6 +17130,10 @@
   "EtCBCpS1KH": {
     "defaultMessage": "Figures from each vendor's public pages, reviewed {date}. Your quote will depend on volume, languages and contract terms.",
     "description": "Footnote on the pricing worked example. {date} is the review date"
+  },
+  "EtEIEmGiG6": {
+    "defaultMessage": "Glossary: keep in English",
+    "description": "video-localisation use case page: guide › steps › #2 › visual › rows › #2 › note"
   },
   "EtJmzwZSzn": {
     "defaultMessage": "AI Feature",
@@ -16866,6 +17242,10 @@
   "Ez0AubJEsT": {
     "defaultMessage": "Workspace",
     "description": "Feature teaser page label for workspace guideline"
+  },
+  "EzHDLJ1nV0": {
+    "defaultMessage": "Rask suits fast publishing. Hyperlocalise suits brands that approve every market.",
+    "description": "Compare page takeaway for the regulation section on the Rask page"
   },
   "EzTk/D/sRx": {
     "defaultMessage": "Create a workspace connection here. Designers then sign in from Canva with OAuth.",
@@ -16991,6 +17371,10 @@
     "defaultMessage": "Translation",
     "description": "QA review: target"
   },
+  "F54aRi6+6d": {
+    "defaultMessage": "Teams that need high-quality AI voices and audio dubbing, or a dubbing API inside their own product.",
+    "description": "Compare page best for line describing who ElevenLabs suits"
+  },
   "F5g64/zxdN": {
     "defaultMessage": "Try / Catch",
     "description": "Visual workflow Try / Catch node title"
@@ -17082,6 +17466,10 @@
   "F9fGn6Yfft": {
     "defaultMessage": "Yes. Hyperlocalise can scan string changes in a pull request, flag missing translations, and report locale status before you merge.",
     "description": "GitHub integration FAQ answer about pull request checks"
+  },
+  "F9h9JZRfvx": {
+    "defaultMessage": "Localise your next campaign's creative",
+    "description": "ad-creative-localisation use case page: cta › headline"
   },
   "F9o6jDn1w9": {
     "defaultMessage": "Selected projects",
@@ -17278,6 +17666,10 @@
   "FJ2ymqjEF1": {
     "defaultMessage": "Something else",
     "description": "Option to type a custom audience attribute"
+  },
+  "FJUgl1aYCh": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table ElevenLabs cell for guidelines from existing docs"
   },
   "FJcx9FT7l6": {
     "defaultMessage": "Workflow scan",
@@ -17571,6 +17963,10 @@
     "defaultMessage": "Choose a project above to pick a source locale.",
     "description": "Empty state when the Iterable source locale needs a project first"
   },
+  "FbHrVoApaO": {
+    "defaultMessage": "Ready for export",
+    "description": "video-localisation use case page: guide › steps › #4 › visual › title"
+  },
   "FcPrCbZm2T": {
     "defaultMessage": "Remove case {index}",
     "description": "Accessible label for removing a numbered switch case"
@@ -17638,6 +18034,10 @@
   "FewX0sf1is": {
     "defaultMessage": "AI credit usage resets each billing cycle. Seats, projects, automations, and integrations are workspace limits.",
     "description": "Plan usage card description on billing settings"
+  },
+  "Ffvjz90A5r": {
+    "defaultMessage": "Papercup suits teams that hand dubbing off. Hyperlocalise suits teams that approve each market themselves.",
+    "description": "Compare page takeaway for the regulation section on the Papercup page"
   },
   "FfxemNl+kd": {
     "defaultMessage": "SEO-informed translation",
@@ -17727,6 +18127,10 @@
     "defaultMessage": "Short video from a brief",
     "description": "Card summary for the Seedance 2.5 video model on the pricing page"
   },
+  "FkcsW6KTgg": {
+    "defaultMessage": "Your glossary, translation memory and guidelines apply to ad copy just as they do to your site.",
+    "description": "ad-creative-localisation use case page: capabilities › items › #5 › body"
+  },
   "Fkgfxe1y6x": {
     "defaultMessage": "translation",
     "description": "Job kind label for translation jobs"
@@ -17794,6 +18198,10 @@
   "Fnuknw5/27": {
     "defaultMessage": "No findings in the latest completed scans.",
     "description": "Workspace QA chart empty state"
+  },
+  "FoVUGLslHs": {
+    "defaultMessage": "ja-JP pending",
+    "description": "video-localisation use case page: guide › steps › #4 › visual › items › #3 › meta"
   },
   "FpN3rnPsKf": {
     "defaultMessage": "Each check scores 0–100 based on what we find on the sampled pages: markup, URLs, copy and rendered layouts.",
@@ -18026,6 +18434,10 @@
   "G4hd1copw0": {
     "defaultMessage": "Scroll to end",
     "description": "Accessible label for the message scroller jump-to-end control"
+  },
+  "G5UxEstjs/": {
+    "defaultMessage": "Voice quality",
+    "description": "Compare page title of a ElevenLabs strength"
   },
   "G5yjGtpnyv": {
     "defaultMessage": "Limit",
@@ -18342,6 +18754,10 @@
   "GRguzdxXWG": {
     "defaultMessage": "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.",
     "description": "Shown when an AI action is refused because the workspace has used all of its monthly AI credit"
+  },
+  "GRruZJDbUY": {
+    "defaultMessage": "Script · de-DE",
+    "description": "video-localisation use case page: guide › steps › #2 › visual › title"
   },
   "GS9z23Wjvp": {
     "defaultMessage": "This automation will validate localisation changes on every push to main and notify your team when blockers are found.",
@@ -18783,6 +19199,10 @@
     "defaultMessage": "Delete this dictionary?",
     "description": "Title of the dictionary deletion confirmation dialog"
   },
+  "Gv6iu0IyHF": {
+    "defaultMessage": "Works with the TMS and tools you already use",
+    "description": "video-localisation use case page: integrations › title"
+  },
   "GvO8amhaNi": {
     "defaultMessage": "Program browser",
     "description": "Smartling product name"
@@ -18986,6 +19406,10 @@
   "H1mHG3+GcH": {
     "defaultMessage": "Undo",
     "description": "Confirm button in the undo dialog"
+  },
+  "H1y4ulp3pp": {
+    "defaultMessage": "Japanese font covers every character",
+    "description": "video-localisation use case page: guide › steps › #4 › visual › items › #2 › label"
   },
   "H2bOpuUgig": {
     "defaultMessage": "Not listed",
@@ -19399,6 +19823,10 @@
     "defaultMessage": "Preview is ready. Review the counts below, then import entries to write them to this translation memory.",
     "description": "Prompt to confirm a translation memory import after preview completes"
   },
+  "HWm2Wj5pqv": {
+    "defaultMessage": "Dubbing",
+    "description": "video-localisation use case page: guide › steps › #3 › visual › title"
+  },
   "HWn4sCtDpN": {
     "defaultMessage": "Billing usage meter string with ICU plural branches.",
     "description": "Product meaning for the usage segment in the hero CAT mock"
@@ -19711,6 +20139,10 @@
     "defaultMessage": "Layout",
     "description": "Section label for workspace layout options in the Content Editor view menu"
   },
+  "HpWuYIzCu4": {
+    "defaultMessage": "Regional dialects for many languages.",
+    "description": "Compare table HeyGen cell for market variants"
+  },
   "HpiB8HnD5r": {
     "defaultMessage": "Term status",
     "description": "Label for the term status filter"
@@ -19895,6 +20327,10 @@
     "defaultMessage": "Off-brand — too formal and jargon-heavy for DE checkout.",
     "description": "Verdict body in brand chat answer"
   },
+  "I/zmVO4p42": {
+    "defaultMessage": "ElevenLabs offers enterprise security and data controls. Checking scripts against your own policies and per-market sign-off aren't listed for dubbing.",
+    "description": "Compare page discussion of how ElevenLabs handles regulation"
+  },
   "I0I+NbN7mq": {
     "defaultMessage": "Keep help content current in every Intercom locale",
     "description": "Intercom integration marketing page headline"
@@ -20019,6 +20455,10 @@
     "defaultMessage": "Hyperlocalise for Mac runs on Iris, our AI localisation engine for multilingual assets. Adapt images, video, motion, and audio for every language. Download for Mac.",
     "description": "Meta description for the Iris product page"
   },
+  "IAiTa2rGo8": {
+    "defaultMessage": "Wednesday",
+    "description": "ad-creative-localisation use case page: scenario › events › #4 › time"
+  },
   "IB4nNOF0H9": {
     "defaultMessage": "Ready for review",
     "description": "Inbox filter and badge label for task ready-for-review notifications"
@@ -20126,6 +20566,10 @@
   "IIohVs/IF0": {
     "defaultMessage": "Brand-claims-policy.pdf",
     "description": "File row value in the attached guidelines mock"
+  },
+  "IIrdLEZGaw": {
+    "defaultMessage": "Twelve finished images, no source files, ready to read.",
+    "description": "ad-creative-localisation use case page: scenario › events › #1 › body"
   },
   "IJ657tMK8/": {
     "defaultMessage": "Agent proposal",
@@ -20635,6 +21079,10 @@
     "defaultMessage": "GPT-5.6 Luna",
     "description": "Label for the OpenAI GPT-5.6 Luna automation model"
   },
+  "IreTmJO2L0": {
+    "defaultMessage": "HeyGen translates video into many languages in the speaker's cloned voice, with lip sync for faces on camera and an audio-only option for off-screen speakers. A brand glossary keeps terms untranslated, forces translations and sets pronunciation.",
+    "description": "Compare page discussion of how HeyGen handles language"
+  },
   "IrifQRmlhp": {
     "defaultMessage": "Translation job",
     "description": "Origin for entries written by a file translation job"
@@ -20698,6 +21146,10 @@
   "IvYyjKTZbL": {
     "defaultMessage": "How does Hyperlocalise handle cultural adaptation?",
     "description": "Smartling alternative page: FAQ question"
+  },
+  "IvZMVXCEcR": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for image ads and social creatives"
   },
   "Iva3raiCa1": {
     "defaultMessage": "Audit your site",
@@ -21135,6 +21587,10 @@
     "defaultMessage": "Issue",
     "description": "Button to open the create issue dialog on the Issue Sheet page"
   },
+  "JKfU6ZVFqv": {
+    "defaultMessage": "Review each dub in the built-in editor before you download it.",
+    "description": "Compare table Rask cell for sign-off before export"
+  },
   "JKmR2EOv2K": {
     "defaultMessage": "Models",
     "description": "Accessible label for the pricing model list"
@@ -21498,6 +21954,10 @@
   "JkMnd1m3E/": {
     "defaultMessage": "Importing glossary…",
     "description": "Loading label shown while importing a glossary file"
+  },
+  "JkP0JDvcOf": {
+    "defaultMessage": "Compare Hyperlocalise with TMS, machine translation and AI dubbing tools | Hyperlocalise",
+    "description": "Meta title for the compare index page"
   },
   "JlI/Chw0Gc": {
     "defaultMessage": "{count, plural, one {# block was shrunk or clipped to fit the layout.} other {# blocks were shrunk or clipped to fit the layout.}}",
@@ -22091,6 +22551,10 @@
     "defaultMessage": "Choose which mapped files to write back to Google Drive using this automation’s translation output format.",
     "description": "Description of the Google Drive file picker dialog"
   },
+  "KLSMDy+Lm6": {
+    "defaultMessage": "Line split for width",
+    "description": "video-localisation use case page: hero › visual › primary › rows › #3 › note"
+  },
   "KLnCqNe1S/": {
     "defaultMessage": "This report could not be shown",
     "description": "Title when the localisation audit report fails to render"
@@ -22203,6 +22667,10 @@
     "defaultMessage": "Failed to queue the translation agent",
     "description": "Fallback error when agent translation jobs cannot be queued for a locale"
   },
+  "KS+KW3qnL1": {
+    "defaultMessage": "Rask's editor lets you review a dub before you download it. Policy checks and an audit trail aren't listed.",
+    "description": "Compare page discussion of how Rask handles regulation"
+  },
   "KS/H7AoEPP": {
     "defaultMessage": "Flags",
     "description": "Hyperlab mock UI flags panel title"
@@ -22310,6 +22778,10 @@
   "KZDkAG0zXs": {
     "defaultMessage": "More actions for this finding",
     "description": "QA review: accessible label of a finding's actions menu"
+  },
+  "KZGNl24qqC": {
+    "defaultMessage": "For brand and marketing video, yes. Iris subtitles and dubs video with lip sync, keeps names and terms the way your glossary sets them, and handles the images and on-screen text in the same campaign.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Rask"
   },
   "KZhZYT6je6": {
     "defaultMessage": "Execution inputs",
@@ -22539,6 +23011,10 @@
     "defaultMessage": "Target by country, language, or both, with rules your team can read.",
     "description": "market-experimentation use case page: capabilities › items › #3 › body"
   },
+  "Ktb1G4W3pm": {
+    "defaultMessage": "14 lines rebuilt",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › items › #2 › meta"
+  },
   "Kua+B+Kq3s": {
     "defaultMessage": "—",
     "description": "Placeholder shown when a source string has no context"
@@ -22595,6 +23071,10 @@
     "defaultMessage": "50–74%",
     "description": "Chart series: memory matches from 50 to 74 percent"
   },
+  "Kyojfg87Qi": {
+    "defaultMessage": "Text burned into the frames is rebuilt so every word on screen can be localised.",
+    "description": "video-localisation use case page: capabilities › items › #4 › body"
+  },
   "KyorYZgBsA": {
     "defaultMessage": "Week 1",
     "description": "market-entry use case page: scenario › events › #1 › time"
@@ -22647,6 +23127,10 @@
     "defaultMessage": "04 Ship",
     "description": "Guidelines workflow step 4"
   },
+  "L0EHYHGjyH": {
+    "defaultMessage": "Is Hyperlocalise an ElevenLabs Dubbing alternative?",
+    "description": "Compare page FAQ question for Hyperlocalise vs ElevenLabs"
+  },
   "L0PjH1mfUd": {
     "defaultMessage": "Select projects",
     "description": "GitLab setup step title"
@@ -22659,6 +23143,10 @@
     "defaultMessage": "Context needed: {key}",
     "description": "Default title when creating an issue from a CAT string"
   },
+  "L0lusBpg7Q": {
+    "defaultMessage": "Use ElevenLabs for voice. Use Hyperlocalise when the whole asset has to be approved for each market.",
+    "description": "Compare page takeaway for the regulation section on the ElevenLabs page"
+  },
   "L13hAmUXIJ": {
     "defaultMessage": "Validate a value against a bounded structured schema.",
     "description": "Catalog description for the schema validation node"
@@ -22666,6 +23154,10 @@
   "L14GgyGrCO": {
     "defaultMessage": "Undo the reload of the saved automation",
     "description": "Tooltip of the undo button when the latest step replaced the form with a version saved elsewhere"
+  },
+  "L1adj3KLWJ": {
+    "defaultMessage": "Keep each speaker's voice in every language, or read a new voiceover in a voice suited to the market or your brand.",
+    "description": "video-localisation use case page: capabilities › items › #1 › body"
   },
   "L1dJSOE+MI": {
     "defaultMessage": "Medical, legal and financial presets treat dosage, defined-term and amount changes as severe and require human review.",
@@ -22702,6 +23194,10 @@
   "L3Y+RACw3s": {
     "defaultMessage": "{value} isn't a language code. Use one such as fr or de-DE.",
     "description": "Error under the Pick assignee rule languages when a typed entry is not a language code"
+  },
+  "L3eaTD3mTK": {
+    "defaultMessage": "Localise one video and its ads for one market in Iris, and compare review rounds with your current process.",
+    "description": "Compare page description of a decision consideration on video pages"
   },
   "L3ycwnosUv": {
     "defaultMessage": "• List",
@@ -22743,6 +23239,10 @@
     "defaultMessage": "Localise Webflow CMS collection items into Webflow locales.",
     "description": "Webflow integration description on the integrations page"
   },
+  "L6p+9YrKNU": {
+    "defaultMessage": "Human experts check each dub before it's delivered. You review the finished result rather than each step.",
+    "description": "Compare page discussion of how Papercup handles regulation"
+  },
   "L7RK+vOCAe": {
     "defaultMessage": "Resend support will let teams send localized transactional email from the same workspace where copy is reviewed and approved.",
     "description": "Resend integration marketing overview paragraph"
@@ -22758,6 +23258,10 @@
   "L80pAvj6yJ": {
     "defaultMessage": "Unable to load task files",
     "description": "Fallback error when task files fail to load without an Error message"
+  },
+  "L8AvQb92pR": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Rask cell for checks against your own policies"
   },
   "L8FZEwA9Vx": {
     "defaultMessage": "API, CLI, webhooks, and OTA SDKs for iOS and Android.",
@@ -22790,6 +23294,10 @@
   "L9HXNtVWvN": {
     "defaultMessage": "This invitation has expired or was withdrawn. Ask the workspace admin to invite you again.",
     "description": "Error under an invitation that can no longer be accepted"
+  },
+  "L9k4eHYJYM": {
+    "defaultMessage": "Not listed for video translation.",
+    "description": "Compare table HeyGen cell for on-screen text in video"
   },
   "L9kAPKbMeV": {
     "defaultMessage": "Authorize Hyperlocalise to access your Jira workspace from Integrations.",
@@ -22971,6 +23479,10 @@
     "defaultMessage": "Invite people",
     "description": "Permission row for inviting members"
   },
+  "LIIIdZ9JaP": {
+    "defaultMessage": "Iris reads a finished video's edit and the text burned into its frames, then rebuilds every on-screen word so it can be translated.",
+    "description": "Compare table Hyperlocalise cell for on-screen text in video"
+  },
   "LIc/7+OiWx": {
     "defaultMessage": "Add this meta tag inside your homepage header.",
     "description": "Meta tag instruction"
@@ -23010,6 +23522,10 @@
   "LLFDy0yT5w": {
     "defaultMessage": "Findings by language",
     "description": "QA overview chart title for findings per target language"
+  },
+  "LLVbevZKYg": {
+    "defaultMessage": "Iris flags one Arabic headline that runs too long, and the copy is shortened.",
+    "description": "ad-creative-localisation use case page: scenario › events › #3 › body"
   },
   "LLZ17NJQ8A": {
     "defaultMessage": "CLI and API",
@@ -23402,6 +23918,10 @@
   "LiPBg3SL4O": {
     "defaultMessage": "Step actions",
     "description": "Accessible name of the toolbar above the selected step on the workflow canvas"
+  },
+  "LibgmI2fuY": {
+    "defaultMessage": "Reviewer sign-off",
+    "description": "video-localisation use case page: guide › steps › #4 › visual › items › #3 › label"
   },
   "Lj3BZpxg6f": {
     "defaultMessage": "Request a Demo",
@@ -23859,9 +24379,17 @@
     "defaultMessage": "Download the full memory, or limit the file to one source and target locale pair. Choose CSV or TMX.",
     "description": "Description for the translation memory export dialog"
   },
+  "MA2itYAdmp": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Rask cell for image ads and social creatives"
+  },
   "MAEB/d0igS": {
     "defaultMessage": "{count, plural, one {# file is} other {# files are}} already in an open job.",
     "description": "Warning when picked files already have open jobs"
+  },
+  "MATeCb7ty+": {
+    "defaultMessage": "16:00",
+    "description": "video-localisation use case page: scenario › events › #4 › time"
   },
   "MAaC6mjSwg": {
     "defaultMessage": "only the last task may have a due date.",
@@ -23874,6 +24402,10 @@
   "MAhf92hF3b": {
     "defaultMessage": "Leave without saving",
     "description": "Button that leaves the page and throws away its unsaved changes"
+  },
+  "MAv99sy78B": {
+    "defaultMessage": "You publish a lot of video, such as a YouTube channel, and need many languages fast.",
+    "description": "Compare page bullet: when Rask on its own is the better fit"
   },
   "MBAnxHf7Pt": {
     "defaultMessage": "Search",
@@ -24299,6 +24831,10 @@
     "defaultMessage": "Load more",
     "description": "Button to load more workspace issues"
   },
+  "Mb0MzC8HDO": {
+    "defaultMessage": "Every market signs off, and the approved copy is ready for the next campaign.",
+    "description": "ad-creative-localisation use case page: scenario › events › #4 › body"
+  },
   "MbFisZdAiR": {
     "defaultMessage": "traduction automatique",
     "description": "Add keywords textarea placeholder"
@@ -24530,6 +25066,10 @@
   "MrZ8+8I97E": {
     "defaultMessage": "Score",
     "description": "Column heading for scores on the localisation audit leaderboard"
+  },
+  "MsChpkdAP8": {
+    "defaultMessage": "Use the full Hyperlocalise TMS, or keep Crowdin, Lokalise, Phrase or Smartling and add creative on top.",
+    "description": "ad-creative-localisation use case page: capabilities › items › #6 › body"
   },
   "MsDDfnT2px": {
     "defaultMessage": "i18n.yml is committed and CI runs sync push and pull on every merge.",
@@ -24875,6 +25415,10 @@
     "defaultMessage": "Version name",
     "description": "Label for a variant key field"
   },
+  "NCBl2WuNTF": {
+    "defaultMessage": "Fix names by editing each script.",
+    "description": "Compare table Rask cell for pronouncing brand names"
+  },
   "NCCUCBym5a": {
     "defaultMessage": "Artifact reference (optional)",
     "description": "Human Approval protected artifact reference field"
@@ -25035,6 +25579,10 @@
     "defaultMessage": "Remove output {index}",
     "description": "Remove a Sequence execution output"
   },
+  "NJR8AubqiZ": {
+    "defaultMessage": "Right-to-left check",
+    "description": "ad-creative-localisation use case page: hero › visual › primary › variants › #3 › note"
+  },
   "NJW4T3bL57": {
     "defaultMessage": "Keep translations approved",
     "description": "Upload checkbox that keeps approved translations approved when source text changes"
@@ -25046,6 +25594,14 @@
   "NK4veBOlNv": {
     "defaultMessage": "Contentful localization connector | Hyperlocalise",
     "description": "Contentful integration marketing page meta title"
+  },
+  "NKKX4iOhSd": {
+    "defaultMessage": "Rewrite the copy inside banners, social ads and stories for each market, with your glossary and layout checks. No layered files needed. Try Iris free on Mac.",
+    "description": "Meta description for the ad-creative-localisation use case"
+  },
+  "NKTi8/5vya": {
+    "defaultMessage": "launch-film-master.mp4",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › title"
   },
   "NKYD4XaBpI": {
     "defaultMessage": "This file is larger than the {maxMegabytes, number} MB import limit. Split the memory into smaller TMX files.",
@@ -25118,6 +25674,10 @@
   "NPbgrkRohR": {
     "defaultMessage": "Push {count, plural, one {# message} other {# messages}}",
     "description": "Confirm pushing the selected Customer.io messages"
+  },
+  "NPcInqdua4": {
+    "defaultMessage": "Creatives added to Iris",
+    "description": "ad-creative-localisation use case page: scenario › events › #1 › title"
   },
   "NPcYucT1Y8": {
     "defaultMessage": "Help center localization",
@@ -25227,6 +25787,10 @@
     "defaultMessage": "Time a written script to its voice-over",
     "description": "Card summary for the ElevenLabs Forced Alignment model on the pricing page"
   },
+  "NVlh8AXexT": {
+    "defaultMessage": "Long German headlines break the layout, and nobody notices until the ad is live.",
+    "description": "ad-creative-localisation use case page: shift › before › #2"
+  },
   "NW1SDAit+W": {
     "defaultMessage": "Checks",
     "description": "Checks label on the daily compliance audit mock card"
@@ -25274,6 +25838,10 @@
   "NYzkCWAIaA": {
     "defaultMessage": "−{points}",
     "description": "QA findings row: points the string's open findings cost in the quality score"
+  },
+  "NZE8AFdJxE": {
+    "defaultMessage": "Dubbing Studio edits transcripts and timing but is in maintenance mode. On the newer model, editing is an Enterprise API feature.",
+    "description": "Compare table ElevenLabs cell for sign-off before export"
   },
   "NZeEWnotlt": {
     "defaultMessage": "Glossary not found.",
@@ -25366,6 +25934,10 @@
   "NeNEhY4v24": {
     "defaultMessage": "Approved",
     "description": "Filter option for approved translations"
+  },
+  "Nedj7wexyj": {
+    "defaultMessage": "Start from a finished image. Iris reads the copy without a design file or a clean background plate.",
+    "description": "ad-creative-localisation use case page: capabilities › items › #2 › body"
   },
   "NesSqnxifw": {
     "defaultMessage": "Add placeholder",
@@ -25523,6 +26095,10 @@
     "defaultMessage": "Statsig",
     "description": "Statsig integration name on the integrations page"
   },
+  "Nnnmgh2MQV": {
+    "defaultMessage": "{competitor} Alternative for Video Localisation and AI Dubbing | Hyperlocalise",
+    "description": "Meta title for a compare page against a video or dubbing tool. {competitor} is the other product"
+  },
   "No3bAWoA2O": {
     "defaultMessage": "Connected Smartling projects",
     "description": "Smartling alternative page: migration step 1 visual title"
@@ -25542,6 +26118,10 @@
   "NoRl3WTXCR": {
     "defaultMessage": "Fix the German pages that get traffic",
     "description": "Google Search Console workflow example title"
+  },
+  "NofxCtf5Zz": {
+    "defaultMessage": "Translate with your brand rules",
+    "description": "video-localisation use case page: guide › steps › #2 › title"
   },
   "NpTAZ+fM1z": {
     "defaultMessage": "Loading issues…",
@@ -25682,6 +26262,10 @@
   "NxiJon5OaM": {
     "defaultMessage": "Redirecting…",
     "description": "Button label while the Sanity sign-in page loads"
+  },
+  "NyHUe19Hg9": {
+    "defaultMessage": "Approved terms are enforced and banned ones blocked in subtitles, voiceover scripts and on-screen copy. Copy you've approved before is reused.",
+    "description": "Compare table Hyperlocalise cell for glossary and memory in scripts"
   },
   "NyPxv6K9eG": {
     "defaultMessage": "This Canva authorization request is missing or expired. Start again from Canva.",
@@ -25847,6 +26431,10 @@
     "defaultMessage": "Experiments sit next to your localised content, so testing a market is as easy as translating for it.",
     "description": "market-experimentation use case page: guide › body"
   },
+  "OAzacetGAr": {
+    "defaultMessage": "ElevenLabs focuses on voice. Text on screen, image ads and layout checks are outside what it does.",
+    "description": "Compare page discussion of how ElevenLabs handles culture"
+  },
   "OBtwmZ+5Ft": {
     "defaultMessage": "Choose which mapped emails, blog posts, and forms to update with approved translations. Emails become a cloned locale draft. Blog posts become unpublished locale drafts. Forms become a separate locale copy. This never changes or publishes the source.",
     "description": "Description of the HubSpot item picker dialog"
@@ -25967,6 +26555,10 @@
     "defaultMessage": "Agent",
     "description": "Name of the kind of automation where an AI agent works out the steps"
   },
+  "OIn63vuifc": {
+    "defaultMessage": "For localising existing video, yes. Iris subtitles and dubs video in the speakers' own voices with lip sync, and also translates the text burned into the frames. HeyGen is the stronger choice for making new videos with AI avatars.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs HeyGen"
+  },
   "OIw4ri4SNr": {
     "defaultMessage": "It extracts messages from source code, pushes source files to your project, and pulls translations back into your repository. The same commands run on a laptop and in CI.",
     "description": "localisation-cli-and-api use case FAQ answer 1"
@@ -26054,6 +26646,10 @@
   "OPGah8Ams9": {
     "defaultMessage": "Enable Hyperlab",
     "description": "Hyperlab setup step title"
+  },
+  "OPWvf+i0ah": {
+    "defaultMessage": "Lip sync for speakers on camera, switchable per job.",
+    "description": "Compare table HeyGen cell for lip sync"
   },
   "OPbww1wvuh": {
     "defaultMessage": "Team settings",
@@ -26147,6 +26743,10 @@
     "defaultMessage": "Language",
     "description": "Compare page pillar title for language work (translation of words)"
   },
+  "OTv0IWxr6z": {
+    "defaultMessage": "Tuesday",
+    "description": "ad-creative-localisation use case page: scenario › events › #3 › time"
+  },
   "OU5qhClfKo": {
     "defaultMessage": "Publish Multilingual Blog",
     "description": "Content ops mock tab label for SEO blog publishing"
@@ -26178,6 +26778,10 @@
   "OWqbmY/jNp": {
     "defaultMessage": "Page",
     "description": "Search Console page column"
+  },
+  "OWs6Ihxhav": {
+    "defaultMessage": "Hyperlocalise covers the same video work through Iris and adds what brand teams need around it: one glossary and translation memory for every script, text burned into the video, image ads, layout checks per market, and sign-off before export. It's a full TMS, or it runs on top of Crowdin, Lokalise, Phrase or Smartling, so video sits with the rest of your localisation instead of in a separate tool.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Rask"
   },
   "OWsqdkxxfx": {
     "defaultMessage": "Could not load Google Drive connection status.",
@@ -26375,6 +26979,10 @@
     "defaultMessage": "Hyperlocalise agents flag copy that doesn't follow the guidelines, and say which rule it breaks.",
     "description": "Description of the second point in the empty guidelines explainer"
   },
+  "OhTa+gFJj9": {
+    "defaultMessage": "13:00",
+    "description": "video-localisation use case page: scenario › events › #3 › time"
+  },
   "Ohl6zxCQzQ": {
     "defaultMessage": "Keep agent context in sync with your team's living docs without manual copy-paste.",
     "description": "Notion capability description"
@@ -26450,6 +27058,10 @@
   "Om0BHjcSlW": {
     "defaultMessage": "Hours logged",
     "description": "Reports mock UI hours logged metric label"
+  },
+  "OmQnBg5VLD": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Rask cell for audit trail"
   },
   "OmVf26hhof": {
     "defaultMessage": "Provider project",
@@ -26634,6 +27246,10 @@
   "OykRIAGaMo": {
     "defaultMessage": "Counts as No",
     "description": "Label of what counts as No for a Decide Yes/No question"
+  },
+  "OzCRfTxHtj": {
+    "defaultMessage": "The glossary keeps the product name and CTA consistent, and Mexico gets its own headline.",
+    "description": "ad-creative-localisation use case page: scenario › events › #2 › body"
   },
   "OzcJw6zkPj": {
     "defaultMessage": "enabled an automation",
@@ -26867,6 +27483,10 @@
     "defaultMessage": "Failed to delete Canva connection.",
     "description": "Error when Canva connection delete fails"
   },
+  "PADqF7+tt+": {
+    "defaultMessage": "Subtitle, dub and lip-sync product videos and video ads with Iris. Your glossary sets every term and how brand names are spoken, and the work stays in your TMS, not another tool.",
+    "description": "video-localisation use case page: hero › body"
+  },
   "PATshCyE6V": {
     "defaultMessage": "View",
     "description": "Label above the jobs view mode toggle"
@@ -27030,6 +27650,10 @@
   "PKG4uTSj5H": {
     "defaultMessage": "Always on",
     "description": "Hyperlab mock UI flag kind badge"
+  },
+  "PKP+TsLnEt": {
+    "defaultMessage": "Fast talking-head translation",
+    "description": "Compare page title of a HeyGen strength"
   },
   "PKeCCC91x+": {
     "defaultMessage": "Phone number format",
@@ -27375,6 +27999,10 @@
     "defaultMessage": "Name it after the site or environment, like Production website.",
     "description": "Dialog description for creating a client key"
   },
+  "Pir4lwH8UO": {
+    "defaultMessage": "Many languages and regional dialects for video translation.",
+    "description": "Compare page description of a HeyGen strength"
+  },
   "PjqA3xH6SI": {
     "defaultMessage": "Works with your existing TMS",
     "description": "Compare table row label under Language"
@@ -27546,6 +28174,10 @@
   "Pso/sy4WEl": {
     "defaultMessage": "Next",
     "description": "Accessible label for navigating to the next citation in a carousel"
+  },
+  "Psq5+BLAu6": {
+    "defaultMessage": "ElevenLabs localises the sound. Hyperlocalise localises the picture and the campaign around it.",
+    "description": "Compare page takeaway for the culture section on the ElevenLabs page"
   },
   "PsuANqhGSg": {
     "defaultMessage": "One workspace.\nEvery language.",
@@ -27883,6 +28515,10 @@
     "defaultMessage": "Locale fails QA check",
     "description": "Slack workflow step label"
   },
+  "QEmiPBdhN4": {
+    "defaultMessage": "Every market signed off",
+    "description": "video-localisation use case page: scenario › events › #4 › title"
+  },
   "QFfnQnu5uG": {
     "defaultMessage": "Add terms manually or import CSV/TBX files.",
     "description": "Section description for glossary terms"
@@ -28079,6 +28715,10 @@
     "defaultMessage": "On {competitor}",
     "description": "Label for the before column. {competitor} is the product"
   },
+  "QSwbY6X93J": {
+    "defaultMessage": "Monday",
+    "description": "ad-creative-localisation use case page: scenario › events › #2 › time"
+  },
   "QT8jJfgOh2": {
     "defaultMessage": "All except a group",
     "description": "Choice of languages for a workflow step: every project language outside a named set"
@@ -28106,6 +28746,10 @@
   "QUgt69cPVZ": {
     "defaultMessage": "Failed to generate AI translation recommendation.",
     "description": "Fallback error when AI translation recommendation generation fails"
+  },
+  "QV5mT+UjYt": {
+    "defaultMessage": "Iris dubs each speaker in their own voice, syncs lips where someone speaks on camera, and times subtitles like the original.",
+    "description": "video-localisation use case page: guide › steps › #3 › body"
   },
   "QVExWhLOpQ": {
     "defaultMessage": "No mapped items",
@@ -28455,6 +29099,10 @@
     "defaultMessage": "Guidelines",
     "description": "Pricing matrix section title for Guidelines"
   },
+  "Qp1xZU/TVb": {
+    "defaultMessage": "Subtitles timed to speech",
+    "description": "Compare table row label under Language, on video pages"
+  },
   "QpVjJkSa/W": {
     "defaultMessage": "revoked a member invitation",
     "description": "Action for a revoked member invitation activity"
@@ -28462,6 +29110,10 @@
   "QqEr64QiAA": {
     "defaultMessage": "Brand",
     "description": "App shell breadcrumb title for domain AI brand lookup"
+  },
+  "QqVle6bVTO": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for audit trail"
   },
   "QqqMJ6Bi0e": {
     "defaultMessage": "Update job",
@@ -28779,6 +29431,10 @@
     "defaultMessage": "Running",
     "description": "Status label for a running job on project overview"
   },
+  "RB8yWHe1LR": {
+    "defaultMessage": "Rask focuses on speech. Text burned into the video, image ads, layout checks and brand guidelines aren't listed.",
+    "description": "Compare page discussion of how Rask handles culture"
+  },
   "RBNPgWcOXf": {
     "defaultMessage": "After {step} is done, for the same file and language.",
     "description": "Explains waiting for an earlier step"
@@ -28983,6 +29639,10 @@
     "defaultMessage": "The sync stopped unexpectedly.",
     "description": "Error shown for a project sync run that failed for an unexpected reason"
   },
+  "RRbMRtn+Nb": {
+    "defaultMessage": "Font covers every character",
+    "description": "ad-creative-localisation use case page: hero › visual › floating › items › #2 › label"
+  },
   "RRjkhCG4Cs": {
     "defaultMessage": "Could not load QA reports.",
     "description": "Project QA load error"
@@ -29034,6 +29694,10 @@
   "RUWijemH62": {
     "defaultMessage": "The problem may be temporary. Try loading the page again, or return to your dashboard.",
     "description": "Guidance shown when an application route fails unexpectedly"
+  },
+  "RUY6dz8inN": {
+    "defaultMessage": "Not listed for dubbing.",
+    "description": "Compare table ElevenLabs cell for glossary and memory in scripts"
   },
   "RUamuSnsW6": {
     "defaultMessage": "Failed to upload image",
@@ -29242,6 +29906,10 @@
   "Rg6nvXN/ax": {
     "defaultMessage": "Name on the site",
     "description": "Label for a flag key field"
+  },
+  "RgQNn0+38c": {
+    "defaultMessage": "Video and image work happens in the Iris desktop app for Mac, with more platforms on the way. The rest of Hyperlocalise runs in the browser.",
+    "description": "Compare page description of a Hyperlocalise good-to-know note on video pages"
   },
   "Rgp/V+Ndcw": {
     "defaultMessage": "Failure reason",
@@ -29459,6 +30127,10 @@
     "defaultMessage": "Provider",
     "description": "Badge for a provider-managed glossary"
   },
+  "RtBgfP/QKP": {
+    "defaultMessage": "Your campaigns include image ads, on-screen text and copy as well as voice.",
+    "description": "Compare page bullet: when to choose Hyperlocalise over a video or dubbing tool"
+  },
   "RtFvRzHXme": {
     "defaultMessage": "Scheduled",
     "description": "Shows that a project sync run was started by its schedule"
@@ -29502,6 +30174,10 @@
   "RvIRC+2k01": {
     "defaultMessage": "Save",
     "description": "Save selected keyword ideas"
+  },
+  "RvYlxekUmp": {
+    "defaultMessage": "Check and approve each market",
+    "description": "video-localisation use case page: guide › steps › #4 › title"
   },
   "RvnJT3oecp": {
     "defaultMessage": "Sync files from the command line",
@@ -29642,6 +30318,10 @@
   "S4xxkWiA+1": {
     "defaultMessage": "Tools",
     "description": "Tools section label"
+  },
+  "S5BDMKq9Yl": {
+    "defaultMessage": "Many languages",
+    "description": "Compare page title of a Rask strength"
   },
   "S62HZ0fFCx": {
     "defaultMessage": "External TMS",
@@ -29979,6 +30659,10 @@
     "defaultMessage": "Choose a project",
     "description": "Placeholder of the project select in the Source upload file picker"
   },
+  "STfi1HqH4/": {
+    "defaultMessage": "On-screen text, translated",
+    "description": "video-localisation use case page: capabilities › items › #4 › title"
+  },
   "SU+1M/5QGg": {
     "defaultMessage": "Off",
     "description": "GitHub Auto-review is turned off"
@@ -30178,6 +30862,10 @@
   "SgbEZXiCwZ": {
     "defaultMessage": "Japan can try a new checkout while France keeps the original. Learn what works in one country before every market sees it.",
     "description": "Body copy for the Hyperlab solutions section"
+  },
+  "SgfRQzy2ZP": {
+    "defaultMessage": "Spring campaign",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › title"
   },
   "Sgi+3mXXoM": {
     "defaultMessage": "Search templates and snippets",
@@ -30562,6 +31250,10 @@
   "T2Xmxy54ip": {
     "defaultMessage": "Configure translation automation for {repositoryFullName}. This is separate from refreshing repository metadata from GitHub.",
     "description": "Page description for GitHub repository automation settings, including the repository full name"
+  },
+  "T2ct21pVt4": {
+    "defaultMessage": "Localise Image Ads and Social Creatives for Every Market | Hyperlocalise",
+    "description": "Page title for the ad-creative-localisation use case"
   },
   "T2qLjqNIRT": {
     "defaultMessage": "Use it for chat, translation, and coding. Included on paid plans, and usage comes out of your monthly AI credit. Connect your own OpenAI key if you want OpenAI to bill this model instead.",
@@ -31539,6 +32231,10 @@
     "defaultMessage": "French and English pages don't point to each other, so visitors can miss the other language entirely.",
     "description": "Sample finding body on the localisation audit landing page"
   },
+  "U0l0ZMcoLF": {
+    "defaultMessage": "Is Hyperlocalise a Rask AI alternative?",
+    "description": "Compare page FAQ question for Hyperlocalise vs Rask"
+  },
   "U0tjqKI8s2": {
     "defaultMessage": "Translation step only",
     "description": "Detail under the words finished card"
@@ -31614,6 +32310,10 @@
   "U6PgvjkrKa": {
     "defaultMessage": "These tasks cannot be saved as a job template: {reason}",
     "description": "Shown when the chain of tasks holds something a job template cannot"
+  },
+  "U6TtZwyxyQ": {
+    "defaultMessage": "Scripts and on-screen copy follow your glossary and reuse approved translations from memory. Banned terms are blocked before anyone records a word.",
+    "description": "video-localisation use case page: guide › steps › #2 › body"
   },
   "U6XSr0QOWz": {
     "defaultMessage": "Hyperlocalise makes the same work self-serve. Domains researches search terms, rankings and AI visibility per market, the audit checks your live site, guidelines carry market notes into every draft, Iris adapts images and dubs video, and Hyperlab tests features one market at a time.",
@@ -31815,6 +32515,10 @@
     "defaultMessage": "Go back to Figma. The Hyperlocalise plugin picks up the connection on its own. You can close this tab.",
     "description": "Description after the Figma plugin was connected"
   },
+  "UFQaZpWPhY": {
+    "defaultMessage": "Glossary term",
+    "description": "ad-creative-localisation use case page: guide › steps › #2 › visual › rows › #3 › note"
+  },
   "UFkjoS7NyA": {
     "defaultMessage": "Remove element",
     "description": "Video refinement workspace: remove"
@@ -32003,6 +32707,10 @@
     "defaultMessage": "Guideline",
     "description": "Feature teaser page title for guideline"
   },
+  "UQX0IIW0kX": {
+    "defaultMessage": "Variants redrawn and checked",
+    "description": "ad-creative-localisation use case page: scenario › events › #3 › title"
+  },
   "UQfmUbFpLw": {
     "defaultMessage": "Not measured on this site",
     "description": "Dimension summary when no check could be scored on a localisation audit result page"
@@ -32018,6 +32726,10 @@
   "URfWRxMM/2": {
     "defaultMessage": "Merge {name}",
     "description": "Dialog title when merging a version branch"
+  },
+  "URgXbo/RTS": {
+    "defaultMessage": "Keep your localisation platform",
+    "description": "Compare page title of a decision consideration on video pages"
   },
   "US+0MJLvUO": {
     "defaultMessage": "Brand review chat",
@@ -32091,6 +32803,10 @@
     "defaultMessage": "Impressions",
     "description": "Search Console impressions metric label"
   },
+  "UWehcnHwPt": {
+    "defaultMessage": "Keep your TMS",
+    "description": "ad-creative-localisation use case page: capabilities › items › #6 › title"
+  },
   "UWhFvnWW9k": {
     "defaultMessage": "Open Editor",
     "description": "Button label to open the Content Editor for a live provider job"
@@ -32126,6 +32842,10 @@
   "UYvjDpHNQf": {
     "defaultMessage": "No. Hyperlocalise works from your repository, CMS and connected tools, and delivers translations over the CLI, API, CDN or OTA SDK.",
     "description": "Smartling alternative page: FAQ answer"
+  },
+  "UZKy9SGQg/": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for working with an existing TMS"
   },
   "UZScHD9hML": {
     "defaultMessage": "Go global faster with one system for content and GTM",
@@ -32178,6 +32898,10 @@
   "Ucc9QKCpBQ": {
     "defaultMessage": "Save as template",
     "description": "Title of the dialog that saves a project as a project template"
+  },
+  "Ucibo735CZ": {
+    "defaultMessage": "Glossary terms found",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › items › #3 › label"
   },
   "UdxBZORXpe": {
     "defaultMessage": "All",
@@ -32303,6 +33027,10 @@
     "defaultMessage": "Loading files",
     "description": "Shown while the project's files load"
   },
+  "UlAfgdVOVc": {
+    "defaultMessage": "Rask is quick for volume. Hyperlocalise keeps terms right across every video because the glossary and memory are shared, and they live in your TMS.",
+    "description": "Compare page takeaway for the language section on the Rask page"
+  },
   "UlmKeEk9jf": {
     "defaultMessage": "Built in",
     "description": "Badge saying GitHub Auto-review comes with every workspace"
@@ -32334,6 +33062,10 @@
   "Uo4rwaI5U9": {
     "defaultMessage": "Never",
     "description": "Last run cell when an automation has not run yet"
+  },
+  "UoCH4WY0TY": {
+    "defaultMessage": "Scripts follow the glossary",
+    "description": "video-localisation use case page: scenario › events › #2 › title"
   },
   "UoFzmQt+xd": {
     "defaultMessage": "Run a QA scan of the whole project before marking errors.",
@@ -32423,6 +33155,10 @@
     "defaultMessage": "In progress",
     "description": "My Jobs section for queued and running jobs"
   },
+  "Us3EHsN3sN": {
+    "defaultMessage": "Add banners, social ads, stories and product shots with the copy baked in. Iris reads the text in each picture.",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › body"
+  },
   "UsLxkyzDYE": {
     "defaultMessage": "The automation goes back to how it was last saved. Your unsaved changes will be lost.",
     "description": "Body of the dialog that confirms throwing away unsaved automation changes"
@@ -32466,6 +33202,10 @@
   "UvANsyZrbI": {
     "defaultMessage": "Glossary history",
     "description": "Glossary history page heading"
+  },
+  "UvCciKm71l": {
+    "defaultMessage": "Subtitles timed to speech",
+    "description": "video-localisation use case page: capabilities › items › #3 › title"
   },
   "UvSp5y/OIh": {
     "defaultMessage": "Clear filters",
@@ -32719,6 +33459,10 @@
     "defaultMessage": "Connect the Google Drive folders your team already works in. Hyperlocalise imports Docs, Sheets, Slides, PDFs, and plain files on a schedule and opens translation jobs for each target locale.",
     "description": "Google Drive integration marketing overview paragraph"
   },
+  "V6uWpY6Q17": {
+    "defaultMessage": "Brand names are mispronounced, and approved terms get lost between the script and the export.",
+    "description": "video-localisation use case page: shift › before › #3"
+  },
   "V6ysQnOxGa": {
     "defaultMessage": "Hyperlocalise for Mac",
     "description": "Navigation label for the Iris waitlist page"
@@ -32746,6 +33490,10 @@
   "V8Rg1mvKHG": {
     "defaultMessage": "Contentful connection saved",
     "description": "Toast after successfully saving a Contentful connection"
+  },
+  "V8SX3Y6xcn": {
+    "defaultMessage": "Your developers are building dubbing into your own product through an API.",
+    "description": "Compare page bullet: when ElevenLabs on its own is the better fit"
   },
   "V8i8Y0KnvL": {
     "defaultMessage": "Adapt text, documents, slides, imagery, and video using the language, culture, terminology, and context of each audience.",
@@ -32882,6 +33630,10 @@
   "VGEYYw48AE": {
     "defaultMessage": "This could not be downloaded.",
     "description": "Error shown when a CSV download from the Reports page fails"
+  },
+  "VGLt83mB5O": {
+    "defaultMessage": "HeyGen can make new videos from a script with lifelike avatars, without filming.",
+    "description": "Compare page description of a HeyGen strength"
   },
   "VGayu+ZFkL": {
     "defaultMessage": "Previous segment ({shortcut})",
@@ -33023,6 +33775,10 @@
     "defaultMessage": "Bitbucket",
     "description": "Bitbucket provider label on the content sync action"
   },
+  "VOzLmsxnNs": {
+    "defaultMessage": "Do we have to give up our TMS to localise video?",
+    "description": "Compare page FAQ question on video and dubbing pages"
+  },
   "VP1/8+JnmY": {
     "defaultMessage": "Space connections, content-type targeting, and draft writeback.",
     "description": "Contentful integration product description on marketing detail page"
@@ -33107,6 +33863,14 @@
     "defaultMessage": "Region",
     "description": "Label for the Customer.io region picker"
   },
+  "VUVcjdnbBG": {
+    "defaultMessage": "A paid social push in six markets",
+    "description": "ad-creative-localisation use case page: scenario › title"
+  },
+  "VUr02fM+qm": {
+    "defaultMessage": "From translation memory",
+    "description": "video-localisation use case page: guide › steps › #2 › visual › rows › #1 › note"
+  },
   "VUwFgX4OmD": {
     "defaultMessage": "Permissions: {permissions}",
     "description": "API key row showing granted permissions"
@@ -33146,6 +33910,10 @@
   "VYzt977Ihg": {
     "defaultMessage": "Projects",
     "description": "Overview section label for workspace projects"
+  },
+  "VZd26xaq1w": {
+    "defaultMessage": "A video tool. No translation projects, memory or review workflow.",
+    "description": "Compare table HeyGen cell for full translation management"
   },
   "VaBWbObFr8": {
     "defaultMessage": "Bearer token",
@@ -33607,6 +34375,10 @@
     "defaultMessage": "No trigger yet",
     "description": "Trigger label for a workflow whose canvas has no trigger step yet"
   },
+  "W4VSWaFjHt": {
+    "defaultMessage": "Iris runs on Mac today",
+    "description": "Compare page title of a Hyperlocalise good-to-know note on video pages"
+  },
   "W4ZKVctAzk": {
     "defaultMessage": "Loading items",
     "description": "Shown while mapped Webflow items load"
@@ -33771,9 +34543,17 @@
     "defaultMessage": "Canva design localization | Hyperlocalise",
     "description": "Canva integration marketing page meta title"
   },
+  "WEZ+3RoVpP": {
+    "defaultMessage": "Dubbing in the speaker's own voice",
+    "description": "video-localisation use case page: capabilities › items › #1 › title"
+  },
   "WFGGfbNq0L": {
     "defaultMessage": "Checks to fix",
     "description": "Label for the failing checks stat on a localisation audit result page"
+  },
+  "WFJbVVXFw8": {
+    "defaultMessage": "Compare Hyperlocalise with Crowdin, Lokalise, Phrase, Smartling, DeepL, HeyGen, Rask AI, ElevenLabs and Papercup, and see where it runs on top of your TMS.",
+    "description": "Meta description for the compare index page"
   },
   "WFSh/ta68z": {
     "defaultMessage": "Replace in {project}",
@@ -33842,6 +34622,10 @@
   "WJxIf/08vm": {
     "defaultMessage": "Web chat",
     "description": "AI feature: the public web chat"
+  },
+  "WKE0bw5WnW": {
+    "defaultMessage": "Ad copy",
+    "description": "ad-creative-localisation use case page: guide › steps › #2 › visual › title"
   },
   "WKVDS254rF": {
     "defaultMessage": "Given out later",
@@ -33926,6 +34710,10 @@
   "WO8ri0gDT+": {
     "defaultMessage": "Smartling enterprise localization integration | Hyperlocalise",
     "description": "Smartling integration marketing page meta title"
+  },
+  "WOYMG1iv8b": {
+    "defaultMessage": "Avatars aren't the focus",
+    "description": "Compare page title of a Hyperlocalise good-to-know note on video pages"
   },
   "WOn/SXADbP": {
     "defaultMessage": "Remove pattern {number}",
@@ -34043,6 +34831,10 @@
     "defaultMessage": "For regulated copy, Hyperlocalise adds a check that doesn't depend on a reviewer remembering every rule.",
     "description": "Compare page takeaway for the regulation section on the Smartling page"
   },
+  "WY1BphdOsA": {
+    "defaultMessage": "Rask dubs and subtitles video at volume. Hyperlocalise localises video, images and copy for each market on your glossary.",
+    "description": "Compare index card summary for Hyperlocalise vs Rask"
+  },
   "WYPwI9kUrL": {
     "defaultMessage": "Pages",
     "description": "Built-in pages integration name on the integrations page"
@@ -34102,6 +34894,10 @@
   "WdGY58H2dj": {
     "defaultMessage": "renaming the workflow",
     "description": "What an undo step did, after 'Undo' or 'Redo': the workflow's name was changed"
+  },
+  "WdWOWlpvA/": {
+    "defaultMessage": "Lip sync",
+    "description": "video-localisation use case page: capabilities › items › #2 › title"
   },
   "Wdc+D1uETy": {
     "defaultMessage": "Filter",
@@ -34383,6 +35179,10 @@
     "defaultMessage": "Translation memories failed to load.",
     "description": "Error heading when translation memories fail to load"
   },
+  "WwBU2lpsC7": {
+    "defaultMessage": "You already buy translation services from RWS and want one supplier.",
+    "description": "Compare page bullet: when Papercup on its own is the better fit"
+  },
   "Wwotwp04Ui": {
     "defaultMessage": "Plugs into your help center and support stack",
     "description": "help-center-localisation use case page: integrations › title"
@@ -34462,6 +35262,10 @@
   "X/GnAqc3SF": {
     "defaultMessage": "Branch",
     "description": "Label for selecting a native version branch for a CDN distribution"
+  },
+  "X/Tn8qCFyJ": {
+    "defaultMessage": "Iris dubs in the speakers' own voices with lip sync and times subtitles to speech. Every script follows your glossary and translation memory, brand names are spoken the way the glossary spells them, and it all lives in a full TMS, or on top of Crowdin, Lokalise, Phrase or Smartling.",
+    "description": "Compare page discussion of how Hyperlocalise handles language, on video pages"
   },
   "X02KnwxTqG": {
     "defaultMessage": "Shared tone and terminology so agents stay consistent.",
@@ -34703,6 +35507,10 @@
     "defaultMessage": "Phrase is a capable enterprise suite for translation. But a market launch also has to fit the culture and pass legal review.",
     "description": "Compare page verdict paragraph on the Phrase page"
   },
+  "XEdjsnxD/L": {
+    "defaultMessage": "Dubbing in more than 130 languages.",
+    "description": "Compare page description of a Rask strength"
+  },
   "XF3qMDSatX": {
     "defaultMessage": "Finish a localised video in Hyperlocalise for Mac. Upscale footage, or re-time a speaker's lips to the new language so the dub looks natural.",
     "description": "Story for Iris video tools (upscaling, lip-sync) on the pricing page"
@@ -34722,6 +35530,10 @@
   "XGVaZ97qQ9": {
     "defaultMessage": "Sync a GitHub repository from its Automation settings in Integrations.",
     "description": "Says where GitHub syncs are set up, in place of the project Sync panel; shown under its service picker and when a GitHub sync is refused"
+  },
+  "XGctoK5PuZ": {
+    "defaultMessage": "Works with your design tools and your TMS",
+    "description": "ad-creative-localisation use case page: integrations › title"
   },
   "XH27tSt/JN": {
     "defaultMessage": "FRENCH · TRANSLATION",
@@ -34807,6 +35619,10 @@
     "defaultMessage": "All sources",
     "description": "Workspace files source filter option to show every origin"
   },
+  "XLiiln0B3u": {
+    "defaultMessage": "Bring the creative",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › title"
+  },
   "XMHsfUaoDt": {
     "defaultMessage": "Timezone",
     "description": "Label for scheduled automation timezone input"
@@ -34878,6 +35694,10 @@
   "XPy6cCIKZa": {
     "defaultMessage": "Full translation management",
     "description": "Compare table row label under Language"
+  },
+  "XQ5IybX+fA": {
+    "defaultMessage": "Automatic dubbing that keeps each speaker's voice, emotion and timing, across many languages.",
+    "description": "Compare table ElevenLabs cell for dubbing in the speaker's voice"
   },
   "XQHjNKbGQ9": {
     "defaultMessage": "Walk through how your stack, reviewers, and launch checks fit together. No workspace required to start.",
@@ -35042,6 +35862,10 @@
   "XbLeNEXbTC": {
     "defaultMessage": "Show API key",
     "description": "Aria label for revealing the Loops API key field"
+  },
+  "XbPdTeQoke": {
+    "defaultMessage": "Check and approve",
+    "description": "ad-creative-localisation use case page: guide › steps › #4 › title"
   },
   "XbggbCCLjJ": {
     "defaultMessage": "Email",
@@ -35275,6 +36099,10 @@
     "defaultMessage": "Filter by type",
     "description": "Accessible label for the inbox type filter menu"
   },
+  "Xp4AB+pIVO": {
+    "defaultMessage": "Dubbing, lip sync, subtitles, text burned into the frames and image ads, checked for layout in every market.",
+    "description": "Compare page description of a Hyperlocalise strength on video pages"
+  },
   "Xp9KeCyyBF": {
     "defaultMessage": "Uses the tools growth teams already rely on",
     "description": "market-entry use case page: integrations › title"
@@ -35302,6 +36130,10 @@
   "XprZH+db2x": {
     "defaultMessage": "claimed a task",
     "description": "Action for a person taking a task given to a group they are in"
+  },
+  "Xq/mJjcUb7": {
+    "defaultMessage": "Is Hyperlocalise a HeyGen alternative for video translation?",
+    "description": "Compare page FAQ question for Hyperlocalise vs HeyGen"
   },
   "Xq0jiOG2eY": {
     "defaultMessage": "Title",
@@ -35991,6 +36823,10 @@
     "defaultMessage": "Findings",
     "description": "QA overview chart series label for finding counts"
   },
+  "YW4Zt+2rLg": {
+    "defaultMessage": "{competitor} translates and dubs video. Hyperlocalise localises the whole campaign, from video and voice to image ads, on your glossary. It is a full TMS, or runs on top of the one you already use.",
+    "description": "Compare page subheading for a video or dubbing competitor. {competitor} is the other product"
+  },
   "YWi5RNeyc2": {
     "defaultMessage": "Target, split, and ship without another vendor",
     "description": "Feature teaser early access title for Hyperlab"
@@ -36082,6 +36918,10 @@
   "Ybuu2P0L4t": {
     "defaultMessage": "Hid occurrence",
     "description": "Activity action"
+  },
+  "Yc2HXSg2MU": {
+    "defaultMessage": "Lip sync on camera",
+    "description": "video-localisation use case page: hero › visual › floating › items › #2 › label"
   },
   "YcN/e0CkeC": {
     "defaultMessage": "Draft ({locale})",
@@ -36178,6 +37018,10 @@
   "Yi/8efQvnI": {
     "defaultMessage": "Your account is signed in, but this workspace does not have an active organization context you can use.",
     "description": "Default access denied page summary"
+  },
+  "Yi8R9I6lhO": {
+    "defaultMessage": "Everything a video needs to feel local",
+    "description": "video-localisation use case page: capabilities › title"
   },
   "YiZ5ttL/m5": {
     "defaultMessage": "Discarded your changes again",
@@ -36290,6 +37134,10 @@
   "YokJOF4NZE": {
     "defaultMessage": "What is AEO?",
     "description": "Domains FAQ question about AEO"
+  },
+  "Yonaliwfdv": {
+    "defaultMessage": "Feed ad · 1:1",
+    "description": "ad-creative-localisation use case page: guide › steps › #3 › visual › title"
   },
   "YpThjGLyMh": {
     "defaultMessage": "Memory and glossary imported",
@@ -36611,6 +37459,10 @@
     "defaultMessage": "Admin",
     "description": "Workspace role name in the task audience dialog"
   },
+  "Z9UXghXRdE": {
+    "defaultMessage": "HeyGen is a strong choice for creating avatar videos and translating talking heads.",
+    "description": "Compare page verdict paragraph on the HeyGen page"
+  },
   "Z9vsGJ3XyF": {
     "defaultMessage": "Yes",
     "description": "Accessible label for a comparison cell where the product covers the feature"
@@ -36823,6 +37675,10 @@
     "defaultMessage": "Writing",
     "description": "Filter label for writing models on the pricing page"
   },
+  "ZN4Ai4f4O6": {
+    "defaultMessage": "Launch film · subtitles",
+    "description": "video-localisation use case page: hero › visual › primary › title"
+  },
   "ZNAwtFUkzx": {
     "defaultMessage": "Audited",
     "description": "Label for the completed-at date on a localisation audit result"
@@ -36846,6 +37702,10 @@
   "ZOgh3tFN+j": {
     "defaultMessage": "Least busy",
     "description": "Auto-assign option: the person with the fewest open jobs"
+  },
+  "ZOo8yqd7/B": {
+    "defaultMessage": "Can Hyperlocalise localise the ads and banners in the same campaign?",
+    "description": "Compare page FAQ question for Hyperlocalise vs HeyGen"
   },
   "ZOtHEDGurR": {
     "defaultMessage": "Give Japan a different headline, checkout, or feature. Hyperlab shows if people there like it. Then you can take that version everywhere.",
@@ -37167,6 +38027,10 @@
     "defaultMessage": "Treat as image",
     "description": "Button to treat a URL source string as a localizable image"
   },
+  "ZkECEKYOqS": {
+    "defaultMessage": "From re-editing every cut to approving every market",
+    "description": "video-localisation use case page: shift › title"
+  },
   "ZkImYkaYlt": {
     "defaultMessage": "Array transform",
     "description": "Catalog title for the array transform node"
@@ -37435,6 +38299,10 @@
     "defaultMessage": "Model context usage",
     "description": "Accessible label for the circular model context usage indicator"
   },
+  "ZvluYFvnn0": {
+    "defaultMessage": "Iris, the Hyperlocalise desktop app, lets your own team subtitle and dub video, translate on-screen text and image ads, and approve each market, using your glossary and translation memory.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Papercup"
+  },
   "Zw+/Vzu6nP": {
     "defaultMessage": "Counts as Yes",
     "description": "Label of what counts as Yes for a Decide Yes/No question"
@@ -37607,9 +38475,17 @@
     "defaultMessage": "Now available",
     "description": "Label above the capabilities that appear at the end of the hero animation"
   },
+  "a43hMMx0nc": {
+    "defaultMessage": "A designer reopens the file for every market and every ad size.",
+    "description": "ad-creative-localisation use case page: shift › before › #1"
+  },
   "a47BwElJHx": {
     "defaultMessage": "Allowed only",
     "description": "Allowed-only option"
+  },
+  "a4A3LAMLGN": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for checks against your own policies"
   },
   "a4IAS0WZRR": {
     "defaultMessage": "Glossaries",
@@ -37719,6 +38595,10 @@
     "defaultMessage": "Style guides and quality profiles kept inside Phrase.",
     "description": "Compare table Phrase cell for guidelines from existing docs"
   },
+  "a9ISphep/T": {
+    "defaultMessage": "Dubbing in more than 130 languages, with voice cloning in a smaller set.",
+    "description": "Compare table Rask cell for dubbing in the speaker's voice"
+  },
   "a9LRHeifdU": {
     "defaultMessage": "Close",
     "description": "Label and tooltip for the sheet close control"
@@ -37750,6 +38630,10 @@
   "aB3QkH5B4d": {
     "defaultMessage": "Say who does each step to see the preview.",
     "description": "Job template preview text while a step's assignment is incomplete"
+  },
+  "aBLaD37mSt": {
+    "defaultMessage": "Brand rules on every variant",
+    "description": "ad-creative-localisation use case page: capabilities › items › #5 › title"
   },
   "aBXnMf7EaK": {
     "defaultMessage": "Keep running",
@@ -37826,6 +38710,10 @@
   "aGyTnZ8Dnd": {
     "defaultMessage": "Can I create an account today?",
     "description": "Pricing FAQ question about account creation availability"
+  },
+  "aHWrNJhmWA": {
+    "defaultMessage": "A voice platform. No translation projects, memory or review workflow.",
+    "description": "Compare table ElevenLabs cell for full translation management"
   },
   "aHtGik8gUy": {
     "defaultMessage": "File view",
@@ -37999,6 +38887,10 @@
     "defaultMessage": "Hyperlocalise builds it into the product. Medical, legal and financial presets raise the score bar and force human review. Every draft is checked against the policy files legal maintains, automations re-audit on a schedule, and publishing waits until critical issues are fixed or approved.",
     "description": "Compare page discussion of how Hyperlocalise handles regulation, on the Smartling page"
   },
+  "aTJFO+onDh": {
+    "defaultMessage": "People review the dub before delivery.",
+    "description": "Compare table Papercup cell for pronouncing brand names"
+  },
   "aTMMaZ/NIC": {
     "defaultMessage": "See localisation operations",
     "description": "Link from an integration detail page to a related use case"
@@ -38127,6 +39019,62 @@
     "defaultMessage": "Resolved",
     "description": "Issue Sheet status option when an issue is resolved"
   },
+  "adCrFaqA001": {
+    "defaultMessage": "No. Give Iris a finished image, such as a banner, a story or a product shot with copy baked in. It reads the text and redraws the approved copy in the same position, style and layout.",
+    "description": "ad-creative-localisation FAQ answer about source files"
+  },
+  "adCrFaqA002": {
+    "defaultMessage": "Iris checks every market for text that overflows, missing characters and fonts that don't cover the script, including right-to-left languages, so you fix it before the ad goes live.",
+    "description": "ad-creative-localisation FAQ answer about layout"
+  },
+  "adCrFaqA003": {
+    "defaultMessage": "Yes. Iris works with markets, not just languages. es-ES and es-MX get their own vocabulary and tone, and prices, dates and plurals follow each locale's rules.",
+    "description": "ad-creative-localisation FAQ answer about markets"
+  },
+  "adCrFaqA004": {
+    "defaultMessage": "Yes. The same glossary, translation memory and guidelines you use for your site and product apply to every ad variant.",
+    "description": "ad-creative-localisation FAQ answer about brand rules"
+  },
+  "adCrFaqA005": {
+    "defaultMessage": "Yes. Hyperlocalise is a full TMS, or connects to Crowdin, Lokalise, Phrase or Smartling. Ad copy uses the same memory and glossary, so creative isn't a separate silo.",
+    "description": "ad-creative-localisation FAQ answer about keeping the TMS"
+  },
+  "adCrFaqA006": {
+    "defaultMessage": "The Iris app is free to download for Mac. Generating images uses AI credit, and paid plans include monthly credit starting at $20 a month. The pricing page lists the rate for every model.",
+    "description": "ad-creative-localisation FAQ answer about pricing"
+  },
+  "adCrFaqHd1": {
+    "defaultMessage": "A few things\nyou might ask.",
+    "description": "FAQ heading on the ad-creative-localisation use case page"
+  },
+  "adCrFaqQ001": {
+    "defaultMessage": "Do we need layered design files?",
+    "description": "ad-creative-localisation FAQ about source files"
+  },
+  "adCrFaqQ002": {
+    "defaultMessage": "What happens when a translation is longer than the original?",
+    "description": "ad-creative-localisation FAQ about layout"
+  },
+  "adCrFaqQ003": {
+    "defaultMessage": "Can Spain and Mexico get different copy?",
+    "description": "ad-creative-localisation FAQ about markets"
+  },
+  "adCrFaqQ004": {
+    "defaultMessage": "Will ad copy follow our glossary and guidelines?",
+    "description": "ad-creative-localisation FAQ about brand rules"
+  },
+  "adCrFaqQ005": {
+    "defaultMessage": "Can we keep our TMS?",
+    "description": "ad-creative-localisation FAQ about keeping the TMS"
+  },
+  "adCrFaqQ006": {
+    "defaultMessage": "How much does it cost?",
+    "description": "ad-creative-localisation FAQ about pricing"
+  },
+  "adCrFaqSub1": {
+    "defaultMessage": "Image ad and social creative localisation.",
+    "description": "FAQ subheading on the ad-creative-localisation use case page"
+  },
   "adEnn5Hnc9": {
     "defaultMessage": "GitHub rejected the app credentials in this environment. Set GITHUB_APP_ID to the App ID from GitHub App settings and GITHUB_APP_PRIVATE_KEY to the matching PEM (use literal \\n line breaks or base64-encode the whole file).",
     "description": "GitHub connect error when GitHub App private key is invalid"
@@ -38198,6 +39146,10 @@
   "ai2FI9MiCn": {
     "defaultMessage": "Project folder",
     "description": "Label for the project folder field in the project Sync panel"
+  },
+  "aiO1R1BhW+": {
+    "defaultMessage": "Layout and font checks for each market",
+    "description": "Compare table row label under Culture, on video pages"
   },
   "aivAwqtsRn": {
     "defaultMessage": "That is the point. Hyperlocalise helps adapt copy and creative in the existing design instead of starting from a blank page per market.",
@@ -38363,6 +39315,10 @@
     "defaultMessage": "Entry ID",
     "description": "Label for the Contentful entry ID field"
   },
+  "auNcaYVfZC": {
+    "defaultMessage": "Transcribes, translates and exports subtitles.",
+    "description": "Compare table Rask cell for timed subtitles"
+  },
   "aukb2GB1UB": {
     "defaultMessage": "WEEX",
     "description": "Alt text for the WEEX logo in the hero trusted-by strip"
@@ -38479,6 +39435,10 @@
     "defaultMessage": "Email",
     "description": "Email agent integration name on the integrations page"
   },
+  "b+ukHdSoUW": {
+    "defaultMessage": "Bring a finished video. Iris handles the transcript, voices, captions and on-screen text, then a person approves each market.",
+    "description": "video-localisation use case page: guide › body"
+  },
   "b+xGFRqtJJ": {
     "defaultMessage": "Localisation audit",
     "description": "App shell breadcrumb title for the domain deep localisation audit"
@@ -38506,6 +39466,10 @@
   "b/d4N94nLn": {
     "defaultMessage": "Default branch",
     "description": "Placeholder of the branch setting when the repository's default branch is used"
+  },
+  "b/jbrCj6Ho": {
+    "defaultMessage": "Keep your TMS and its features",
+    "description": "Compare page title of a Hyperlocalise strength on video pages"
   },
   "b/pQ8GedZy": {
     "defaultMessage": "The assistant updated this automation",
@@ -38630,6 +39594,10 @@
   "b6mAqVt2e8": {
     "defaultMessage": "Provider",
     "description": "Label for the provider provenance field"
+  },
+  "b7BYiXgwyP": {
+    "defaultMessage": "No translation management integrations listed.",
+    "description": "Compare table HeyGen cell for working with an existing TMS"
   },
   "b7cQsDBNuy": {
     "defaultMessage": "Format",
@@ -38779,6 +39747,10 @@
     "defaultMessage": "Market features",
     "description": "Hyperlab mock UI flags use case title"
   },
+  "bGJ9F3n+Jm": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table HeyGen cell for layout and font checks"
+  },
   "bGKZH2d5Vc": {
     "defaultMessage": "Culture and regulation built in",
     "description": "Compare page title of a Hyperlocalise strength on TMS pages"
@@ -38875,6 +39847,10 @@
     "defaultMessage": "Version branches are available on native projects.",
     "description": "Message when opening branches on a connected TMS project"
   },
+  "bK3Ij632bR": {
+    "defaultMessage": "Glossary in every script",
+    "description": "video-localisation use case page: capabilities › items › #5 › title"
+  },
   "bK4Ihz8eud": {
     "defaultMessage": "{added, plural, one {# added} other {# added}}",
     "description": "Count of keys added when merging a version branch"
@@ -38931,6 +39907,10 @@
     "defaultMessage": "Files matching patterns",
     "description": "Choice of files for a workflow step"
   },
+  "bMtHGhUuuC": {
+    "defaultMessage": "You want a managed service where experts handle and check every dub for you.",
+    "description": "Compare page bullet: when Papercup on its own is the better fit"
+  },
   "bNgyxWyYAV": {
     "defaultMessage": "Research is scoped to a linked domain and a market. Add the TXT record, then come back to keywords, ranks, and AI mentions.",
     "description": "Empty description when a domain is still pending verification"
@@ -38938,6 +39918,10 @@
   "bNrLsIXQVf": {
     "defaultMessage": "Remove tag {tag}",
     "description": "Accessible label of the button that removes one tag from the string"
+  },
+  "bO0LmLwS6C": {
+    "defaultMessage": "Media companies that want a managed dubbing service, with experts checking every dub.",
+    "description": "Compare page best for line describing who Papercup suits"
   },
   "bOIgbrxaPd": {
     "defaultMessage": "Organic ranking difficulty, from 0 to 100. Higher is harder.",
@@ -39731,6 +40715,10 @@
     "defaultMessage": "GPT-5.6 Terra (Fast)",
     "description": "Label for the OpenAI GPT-5.6 Terra fast automation model"
   },
+  "cBCMDxrKQV": {
+    "defaultMessage": "RWS, which now owns the technology, sells its own translation software and services separately.",
+    "description": "Compare table Papercup cell for full translation management"
+  },
   "cBFV4P0+Px": {
     "defaultMessage": "Could not localise this image. Try again.",
     "description": "Error on a gallery card when generating that language's image failed"
@@ -39762,6 +40750,10 @@
   "cCuwW3DARP": {
     "defaultMessage": "GPT-6.2 Sol",
     "description": "Label for the OpenAI GPT-6.2 Sol automation model"
+  },
+  "cD2E4ex01P": {
+    "defaultMessage": "Captions inside safe area",
+    "description": "video-localisation use case page: guide › steps › #4 › visual › items › #1 › label"
   },
   "cDM7ee3Tdp": {
     "defaultMessage": "Coming soon",
@@ -39838,6 +40830,10 @@
   "cJ5qVD9Wq2": {
     "defaultMessage": "Crowdin gives translators context through screenshots, comments, in-context editing and style guides. Transcreation and dubbing are available as marketplace apps. Market research, live-site audits and market experiments aren't listed.",
     "description": "Compare page discussion of how Crowdin handles cultural adaptation"
+  },
+  "cJACou83/i": {
+    "defaultMessage": "Layout check",
+    "description": "ad-creative-localisation use case page: hero › visual › floating › title"
   },
   "cJkL1hLn1z": {
     "defaultMessage": "Check settings saved. Run a new scan to apply them to existing translations.",
@@ -39999,6 +40995,10 @@
     "defaultMessage": "Next",
     "description": "Next status in the AI controls illustration"
   },
+  "cV+qKIyq2R": {
+    "defaultMessage": "Rask AI is a video localisation tool for creators and teams. It transcribes, translates, subtitles and dubs video in more than 130 languages, with voice cloning, lip sync and an editor for the transcript.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Rask"
+  },
   "cVNMp4yAc9": {
     "defaultMessage": "{actor} set priority to {nextPriority}",
     "description": "Activity line when an issue priority is set for the first time"
@@ -40110,6 +41110,10 @@
   "cgfcUojHJf": {
     "defaultMessage": "Allow pop-ups for this site to sign in to Bitbucket.",
     "description": "Toast when the browser blocked the Bitbucket sign-in window"
+  },
+  "cgjZXo3lsd": {
+    "defaultMessage": "Localise every video for every market, in your own voice",
+    "description": "video-localisation use case page: hero › headline"
   },
   "cgtFQ4wcV0": {
     "defaultMessage": "Locks and hiding",
@@ -40387,6 +41391,10 @@
     "defaultMessage": "Create Jira ticket from translation blocker",
     "description": "Jira workflow example title"
   },
+  "cwLK/Z6ov7": {
+    "defaultMessage": "No. Hyperlocalise is a full TMS with projects, translation memory, glossaries, review and delivery. If you already use Crowdin, Lokalise, Phrase or Smartling, connect it and keep working there. Video, images and voice use the same glossary and memory as your product and site.",
+    "description": "Compare page FAQ answer on video and dubbing pages"
+  },
   "cwqeMFXYQC": {
     "defaultMessage": "Pass",
     "description": "Status badge for a passed localisation audit criterion"
@@ -40494,6 +41502,10 @@
   "d0iPSvX4/W": {
     "defaultMessage": "No one finished strings or logged time in these dates.",
     "description": "Empty state of the Contributors tab"
+  },
+  "d0pLFp7cMI": {
+    "defaultMessage": "Localise image ads and social creatives for every market",
+    "description": "ad-creative-localisation use case page: hero › headline"
   },
   "d1YNCoenDE": {
     "defaultMessage": "Should AcmePay stay untranslated in ES onboarding?",
@@ -40775,9 +41787,17 @@
     "defaultMessage": "Shared guidance for agents and teams",
     "description": "Sidebar description for the Guideline navigation item"
   },
+  "dFY3oE5kDX": {
+    "defaultMessage": "Experts check each dub, so your team doesn't have to.",
+    "description": "Compare page description of a Papercup strength"
+  },
   "dFcLV0EmvT": {
     "defaultMessage": "Glossary and memory applied",
     "description": "HubSpot workflow step label"
+  },
+  "dFjAWBMZWz": {
+    "defaultMessage": "Brand and product names are spoken the way your glossary spells them out. Fix a name once, not in every script.",
+    "description": "Compare table Hyperlocalise cell for pronouncing brand names"
   },
   "dGJ4DQ8pi3": {
     "defaultMessage": "Market notes\nstay in Notion.",
@@ -40930,6 +41950,10 @@
   "dNHH1fTCnU": {
     "defaultMessage": "Language",
     "description": "Label for the language picker on the edit TM segment dialog"
+  },
+  "dNaQq/8Uxd": {
+    "defaultMessage": "Mouth movement follows the dubbed audio where someone speaks on camera.",
+    "description": "video-localisation use case page: capabilities › items › #2 › body"
   },
   "dO1TC3x3LJ": {
     "defaultMessage": "GPT-6 Sol (Fast)",
@@ -41215,6 +42239,10 @@
     "defaultMessage": "Generating image",
     "description": "Accessible label for the animated card shown while an image is being generated"
   },
+  "deFvu5On0t": {
+    "defaultMessage": "Transcript and speakers",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › items › #1 › label"
+  },
   "derlJG1uK2": {
     "defaultMessage": "{count, plural, one {# file} other {# files}}",
     "description": "Number of files attached to a queued message"
@@ -41311,6 +42339,10 @@
     "defaultMessage": "Count the work after translation",
     "description": "Compare page title of a decision consideration on machine translation pages"
   },
+  "dkRMP91DpS": {
+    "defaultMessage": "Speaker's own voice",
+    "description": "video-localisation use case page: hero › visual › floating › items › #1 › label"
+  },
   "dks4P6TTYa": {
     "defaultMessage": "Could not get a suggestion. Try again.",
     "description": "Document selection AI: failed"
@@ -41338,6 +42370,10 @@
   "dmuUuHeEhY": {
     "defaultMessage": "Match band",
     "description": "Switch option: split the volume chart by how closely the memory matched"
+  },
+  "dn0Ijpvkpb": {
+    "defaultMessage": "Dub check · es-MX",
+    "description": "video-localisation use case page: hero › visual › floating › title"
   },
   "dnMi8xOjl4": {
     "defaultMessage": "String distribution",
@@ -41755,6 +42791,10 @@
     "defaultMessage": "Select one target locale.",
     "description": "Validation error when no target locale is selected for a new glossary"
   },
+  "e72zFV5YaE": {
+    "defaultMessage": "Reviewers approve each locale, and the approved copy is remembered for the next video.",
+    "description": "video-localisation use case page: scenario › events › #4 › body"
+  },
   "e7VR7VzeVP": {
     "defaultMessage": "Connect Slack, Notion, Contentful, and GitHub. Draft, review, and publish in every language from one workflow.",
     "description": "Meta description for the agents automation product page"
@@ -41766,6 +42806,10 @@
   "e8hZSFrKgI": {
     "defaultMessage": "CPC",
     "description": "Keyword research column for cost per click"
+  },
+  "e8vVYCuS/h": {
+    "defaultMessage": "Try one campaign first",
+    "description": "Compare page title of a decision consideration on video pages"
   },
   "e8ygO/tdr3": {
     "defaultMessage": "Loading files…",
@@ -41830,6 +42874,10 @@
   "eCkloCCnpY": {
     "defaultMessage": "Labels: Exclude Any",
     "description": "Exclude strings that have any selected label"
+  },
+  "eCy39bSrPe": {
+    "defaultMessage": "For video, yes. Iris dubs speech in the speakers' own voices, and also syncs lips, times subtitles and translates on-screen text. For audio-only work or a dubbing API inside your product, ElevenLabs is a strong choice.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs ElevenLabs"
   },
   "eD/50+uzSI": {
     "defaultMessage": "Choose column icon",
@@ -42271,6 +43319,10 @@
     "defaultMessage": "Img",
     "description": "Visible abbreviation on the image toolbar button"
   },
+  "edxwVzKoNS": {
+    "defaultMessage": "Copy is checked against the policy files your legal team keeps, a person approves each market before export, and the workspace keeps activity logs and revision history.",
+    "description": "Compare page discussion of how Hyperlocalise handles regulation, on video pages"
+  },
   "ee60kiAN7Z": {
     "defaultMessage": "Glossary guidance",
     "description": "Section heading for glossary term guidance in the intelligence panel"
@@ -42331,6 +43383,10 @@
     "defaultMessage": "Locale",
     "description": "System field mapping label for target locale"
   },
+  "ehCsbmzrTE": {
+    "defaultMessage": "Syncs lip movement where someone speaks on camera.",
+    "description": "Compare table Hyperlocalise cell for lip sync"
+  },
   "ehdRjJUoSM": {
     "defaultMessage": "Upscale a small image",
     "description": "Card summary for the SeedVR 2 image upscaler on the pricing page"
@@ -42346,6 +43402,10 @@
   "eiVYAXuC2v": {
     "defaultMessage": "Braze",
     "description": "Braze integration product name on marketing detail page"
+  },
+  "eiZU4YsatH": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Rask cell for layout and font checks"
   },
   "eizudWzj+u": {
     "defaultMessage": "Give launch owners visibility on Smartling work without replacing the TMS.",
@@ -43047,6 +44107,10 @@
     "defaultMessage": "Failed to cancel job",
     "description": "Toast and error fallback when cancelling a job fails"
   },
+  "fPANwX9Feg": {
+    "defaultMessage": "Volume and speed",
+    "description": "Compare page title of a Rask strength"
+  },
   "fPFw1ETDpI": {
     "defaultMessage": "Glossary",
     "description": "Label for glossary usage in the Translation pipeline illustration on the marketing homepage language section"
@@ -43078,6 +44142,10 @@
   "fRdqS+8PYa": {
     "defaultMessage": "Upload a supported source file before translating with the agent.",
     "description": "Shown when the project has no files the agent can translate"
+  },
+  "fRhAT/egkH": {
+    "defaultMessage": "Brand, growth and localisation teams that localise whole campaigns, video, images and voice, and want it in the same TMS as everything else.",
+    "description": "Compare page best for line describing who Hyperlocalise suits, on video pages"
   },
   "fRpdPlIg3w": {
     "defaultMessage": "i18next",
@@ -43306,6 +44374,10 @@
   "fehpmLPnhK": {
     "defaultMessage": "Source text",
     "description": "Label for the source text of a string in the CAT details panel"
+  },
+  "fejqDGbTc6": {
+    "defaultMessage": "Use the full Hyperlocalise TMS, or keep Crowdin, Lokalise, Phrase or Smartling. Video shares the same memory, glossary and review as everything else.",
+    "description": "video-localisation use case page: capabilities › items › #6 › body"
   },
   "ff1WOkE5+s": {
     "defaultMessage": "A typical switch for a company bringing market work in-house while keeping a few trusted linguists.",
@@ -43691,6 +44763,10 @@
     "defaultMessage": "Campaigns to transactional",
     "description": "Customer.io capability title"
   },
+  "g0KxYuEUEA": {
+    "defaultMessage": "Iris dubs speech in the speakers' own voices and syncs their lips on camera.",
+    "description": "video-localisation use case page: shift › after › #1"
+  },
   "g0sQ+A4Zq7": {
     "defaultMessage": "The desktop app is coming to more platforms",
     "description": "Compare page title of a Hyperlocalise good-to-know note on machine translation pages"
@@ -43771,6 +44847,10 @@
     "defaultMessage": "Stop guessing what each market wants.",
     "description": "Bottom CTA headline for the Hyperlab product page"
   },
+  "g54YLQUflA": {
+    "defaultMessage": "Master opened in Iris",
+    "description": "video-localisation use case page: scenario › events › #1 › title"
+  },
   "g57T8fxX19": {
     "defaultMessage": "Steps",
     "description": "Accessible label of a job template's ordered step summary"
@@ -43802,6 +44882,10 @@
   "g61fLD4F1a": {
     "defaultMessage": "Send to Linear",
     "description": "Button on the QA findings bar that files the selected findings as Linear issues"
+  },
+  "g6MGL2n7Pv": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table HeyGen cell for image ads and social creatives"
   },
   "g6Tru4ATTb": {
     "defaultMessage": "Estimated traffic is DataForSEO’s ETV estimate, captured on demand.",
@@ -43890,6 +44974,10 @@
   "gC0drY84Rf": {
     "defaultMessage": "When you need quick, accurate translation of text or documents and someone on your team checks cultural and legal fit by hand.",
     "description": "Compare page FAQ answer for Hyperlocalise vs DeepL"
+  },
+  "gCFYeTof0p": {
+    "defaultMessage": "Yes. Iris rewrites the copy inside banners, social ads and product shots, and checks each market for text that overflows or fonts that don't cover the script.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs HeyGen"
   },
   "gCHirWHVff": {
     "defaultMessage": "Users may encounter noticeable localisation problems.",
@@ -44091,6 +45179,14 @@
     "defaultMessage": "{count, plural, one {# capability} other {# capabilities}} compared",
     "description": "Caption on the coverage scorecard in a compare page hero. {count} is how many capabilities are compared"
   },
+  "gP1aHyXFrQ": {
+    "defaultMessage": "You want video in the same TMS as your app and site, or on top of Crowdin, Lokalise, Phrase or Smartling, not in another tool.",
+    "description": "Compare page bullet: when to choose Hyperlocalise over a video or dubbing tool"
+  },
+  "gP88XxY61R": {
+    "defaultMessage": "You want to make new videos with AI avatars.",
+    "description": "Compare page bullet: when HeyGen on its own is the better fit"
+  },
   "gPLqwOpbOB": {
     "defaultMessage": "Connect your tools and create a project so Hyperlocalise can route translation work to you.",
     "description": "Dashboard setup hero description before workspace is fully configured"
@@ -44278,6 +45374,10 @@
   "gaDNHAqKzz": {
     "defaultMessage": "Currency format",
     "description": "MQM locale convention subcategory"
+  },
+  "ganj49+YuF": {
+    "defaultMessage": "Video Localisation and AI Dubbing Software for Brands | Hyperlocalise",
+    "description": "Page title for the video-localisation use case"
   },
   "gbZeIsEeAW": {
     "defaultMessage": "Subtitles and voice",
@@ -44599,6 +45699,14 @@
     "defaultMessage": "Show this list",
     "description": "Shortcut label for opening the shortcuts dialog"
   },
+  "gxKI+AoFEF": {
+    "defaultMessage": "Subtitles are timed like the original and break where the speaker pauses. Lines too wide for the screen are split, not shrunk.",
+    "description": "Compare table Hyperlocalise cell for timed subtitles"
+  },
+  "gxti7G1rXM": {
+    "defaultMessage": "3 speakers",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › items › #1 › meta"
+  },
   "gy3s/kZXTP": {
     "defaultMessage": "Major",
     "description": "MQM severity: major"
@@ -44831,6 +45939,10 @@
     "defaultMessage": "Score {score}",
     "description": "Score of a past deep audit run"
   },
+  "h9+fcVQ16x": {
+    "defaultMessage": "Catches cut-off headlines, right-to-left issues and fonts that don't cover the script before export.",
+    "description": "ad-creative-localisation use case page: capabilities › items › #4 › body"
+  },
   "h9UEjFgZPI": {
     "defaultMessage": "What can the agent do?",
     "description": "localisation-for-ai-coding-agents use case FAQ question 3"
@@ -44850,6 +45962,10 @@
   "h9nmLMzyAr": {
     "defaultMessage": "every file in the project",
     "description": "Files row on a workflow step's card: all files of the project"
+  },
+  "hA1FMLMVI9": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table HeyGen cell for checks against your own policies"
   },
   "hAjH8+r2iy": {
     "defaultMessage": "Remove member",
@@ -45259,6 +46375,10 @@
     "defaultMessage": "Synced import",
     "description": "Capability badge for translation memories imported via sync"
   },
+  "haHJ7b7LJf": {
+    "defaultMessage": "The whole asset, not only the voice",
+    "description": "Compare page title of a Hyperlocalise strength on video pages"
+  },
   "hab8S3AbQR": {
     "defaultMessage": "Drafts appear",
     "description": "github-release-localisation use case page: scenario › events › #2 › title"
@@ -45510,6 +46630,10 @@
   "hrKeufhEsl": {
     "defaultMessage": "Create native projects from a template with your imported memory and glossary. Point the CLI at i18n.yml and use sync push and pull. Or stay connected to Lokalise for good.",
     "description": "Lokalise alternative page: migration step 4 body"
+  },
+  "hrNkju0fJU": {
+    "defaultMessage": "Wide language coverage",
+    "description": "Compare page title of a HeyGen strength"
   },
   "hrc7c/O3UO": {
     "defaultMessage": "iOS strings",
@@ -45943,6 +47067,10 @@
     "defaultMessage": "All strings",
     "description": "String scope: every string of the picked files"
   },
+  "iHMomiQy1s": {
+    "defaultMessage": "Headlines and calls to action follow your glossary and guidelines, so Spain and Mexico each get copy that sounds local.",
+    "description": "ad-creative-localisation use case page: guide › steps › #2 › body"
+  },
   "iHVrNAXEvt": {
     "defaultMessage": "No. DeepL translates text. Hyperlocalise runs the work around entering a market: drafting with your glossary and translation memory, checking cultural and legal fit, localising creative with Iris and routing work to reviewers.",
     "description": "Compare page FAQ answer for Hyperlocalise vs DeepL"
@@ -46226,6 +47354,10 @@
   "iWpj/vuBE1": {
     "defaultMessage": "Turn this off for sheets that start with data. Column positions below are 0-based (A is 0).",
     "description": "Hint for the Excel header-row checkbox"
+  },
+  "iWyoATmZpV": {
+    "defaultMessage": "Is Papercup still available?",
+    "description": "Compare page FAQ question for Hyperlocalise vs Papercup"
   },
   "iXddAxYfyx": {
     "defaultMessage": "{arg} · {type}",
@@ -46727,6 +47859,10 @@
     "defaultMessage": "Keep Lokalise as your TMS. Connect with OAuth to browse projects, glossaries, and memories while review happens in Hyperlocalise.",
     "description": "Lokalise integration marketing page meta description"
   },
+  "j70l4JlSJz": {
+    "defaultMessage": "Approved terms are enforced, banned ones blocked, and brand names spoken the way your glossary spells them.",
+    "description": "video-localisation use case page: capabilities › items › #5 › body"
+  },
   "j7TMWxBot3": {
     "defaultMessage": "Book a demo and we'll connect a Phrase Strings project, import a term base, and rebuild one of your Orchestrator flows live.",
     "description": "Phrase alternative page: closing CTA body"
@@ -46943,6 +48079,10 @@
     "defaultMessage": "Sync, validate, and notify the team on a schedule or when something lands.",
     "description": "AI feature capability body: agent automations"
   },
+  "jNdvmvpBai": {
+    "defaultMessage": "Headline too long",
+    "description": "ad-creative-localisation use case page: guide › steps › #4 › visual › locales › #6 › note"
+  },
   "jNzAYm1gdg": {
     "defaultMessage": "Edit team...",
     "description": "Menu item to open the edit team dialog"
@@ -47087,6 +48227,10 @@
     "defaultMessage": "Failed to upload {sourcePath}",
     "description": "Fallback API error when a specific source file upload fails"
   },
+  "jWKaSzldFF": {
+    "defaultMessage": "Write copy for each market",
+    "description": "ad-creative-localisation use case page: guide › steps › #2 › title"
+  },
   "jWbeH4RHvb": {
     "defaultMessage": "Get field",
     "description": "Catalog title for the select path node"
@@ -47094,6 +48238,10 @@
   "jWhUR5x+Vb": {
     "defaultMessage": "Copy link to this string",
     "description": "Per-string menu item that copies a link to the string"
+  },
+  "jWi8wZeWeN": {
+    "defaultMessage": "Brand teams need one glossary across every video, on-screen text and image ads handled, and sign-off before export, without leaving their TMS. Hyperlocalise covers that.",
+    "description": "Compare page verdict paragraph on the Rask page"
   },
   "jX3Wpfqfza": {
     "defaultMessage": "Content Editor behavior updated",
@@ -47134,6 +48282,10 @@
   "jZ//cDcZ51": {
     "defaultMessage": "Conversation messages will appear here.",
     "description": "Empty state description when an inbox conversation has no messages"
+  },
+  "jZ27LjAwgq": {
+    "defaultMessage": "Layout and font checks",
+    "description": "ad-creative-localisation use case page: capabilities › items › #4 › title"
   },
   "jZp99wvTSu": {
     "defaultMessage": "Bulk actions",
@@ -47311,6 +48463,10 @@
     "defaultMessage": "Automated traffic is not allowed on this chat.",
     "description": "Toast when BotID blocks a public web chat request"
   },
+  "jjj3YafK7H": {
+    "defaultMessage": "You need audio only, such as podcasts, audiobooks or voice tracks.",
+    "description": "Compare page bullet: when ElevenLabs on its own is the better fit"
+  },
   "jk9Ijc11yr": {
     "defaultMessage": "First Orchestrator flow replaced",
     "description": "Phrase alternative page: timeline event 3 title"
@@ -47431,6 +48587,10 @@
     "defaultMessage": "Navigational",
     "description": "Navigational keyword intent"
   },
+  "juST/1vDbz": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for guidelines from existing docs"
+  },
   "jup3CLRrI1": {
     "defaultMessage": "{count, plural, one {# key name} other {# key names}}",
     "description": "Addition to the strings part of the What sentence: only strings with one of the listed key names"
@@ -47458,6 +48618,10 @@
   "jwMRWjUt93": {
     "defaultMessage": "Rate",
     "description": "Column heading: the rate that prices a language's work on the task"
+  },
+  "jwvaN+rvNl": {
+    "defaultMessage": "Redraw every variant",
+    "description": "ad-creative-localisation use case page: guide › steps › #3 › title"
   },
   "jxHawvN/1R": {
     "defaultMessage": "Could not remove the Webflow connection.",
@@ -47843,6 +49007,10 @@
     "defaultMessage": "Scope, context, route",
     "description": "Automation product visual agent panel subtitle"
   },
+  "kGGcNh+DK1": {
+    "defaultMessage": "Audio beyond video",
+    "description": "Compare page title of a ElevenLabs strength"
+  },
   "kGM2czQvBa": {
     "defaultMessage": "Approved",
     "description": "CAT segment status label for approved segments"
@@ -48050,6 +49218,10 @@
   "kSA5sHlbN9": {
     "defaultMessage": "No runs yet.",
     "description": "Empty state when an automation has no run history"
+  },
+  "kSfNIOeNF0": {
+    "defaultMessage": "Video translation and AI dubbing",
+    "description": "Compare index group heading for video translation and AI dubbing tools"
   },
   "kSpMqJFNPn": {
     "defaultMessage": "Import Help Center articles into a native project, then push approved translations back as Intercom drafts.",
@@ -48279,6 +49451,10 @@
     "defaultMessage": "Guidelines",
     "description": "Integrations page section heading for guideline source connectors"
   },
+  "kg515vmx3F": {
+    "defaultMessage": "Headline fits the safe area",
+    "description": "ad-creative-localisation use case page: hero › visual › floating › items › #1 › label"
+  },
   "kgGg1AVGc6": {
     "defaultMessage": "Connect Search Console to your verified domains in Hyperlocalise and see the clicks, impressions, CTR, and positions Google already recorded for each market.",
     "description": "Google Search Console integration marketing overview paragraph"
@@ -48463,6 +49639,10 @@
     "defaultMessage": "The Crowdin alternative for teams entering new markets",
     "description": "Crowdin alternative page: hero headline"
   },
+  "kuifSs9Rrg": {
+    "defaultMessage": "Rask transcribes, translates, subtitles and dubs video in more than 130 languages, with voice cloning in a smaller set and lip sync billed as extra minutes. You fix terms and names by editing each transcript.",
+    "description": "Compare page discussion of how Rask handles language"
+  },
   "kupHE+YuT1": {
     "defaultMessage": "No description",
     "description": "Fallback when a translation memory has no description"
@@ -48531,6 +49711,10 @@
     "defaultMessage": "Title cannot be empty.",
     "description": "Toast when saving issue details with an empty title"
   },
+  "kxEIjQ5a8j": {
+    "defaultMessage": "Dubbing in the speaker's own voice",
+    "description": "Compare table row label under Language, on video pages"
+  },
   "kxPNFiSAfY": {
     "defaultMessage": "Could not copy. Select the run ID instead.",
     "description": "QA run ID copy failure"
@@ -48562,6 +49746,10 @@
   "kzjEnGFmtM": {
     "defaultMessage": "{skipped, plural, one {Skipped # unmatched or empty row.} other {Skipped # unmatched or empty rows.}}",
     "description": "Follow-on toast text after bilingual import. {skipped} is unmatched or empty rows"
+  },
+  "kzuDNmnQPn": {
+    "defaultMessage": "Glossary terms applied",
+    "description": "ad-creative-localisation use case page: hero › visual › floating › items › #3 › label"
   },
   "kzwi13YrTF": {
     "defaultMessage": "Optional. Add anything specific to your team: tone, report format, what to ignore.",
@@ -48731,9 +49919,17 @@
     "defaultMessage": "Send",
     "description": "Label of the choice of when a Slack or email step of a workflow sends its message: every time, or gathered into one"
   },
+  "l9EKX8oU1U": {
+    "defaultMessage": "Papercup is a managed service. Hyperlocalise is software your own team runs, inside your TMS.",
+    "description": "Compare page takeaway for the language section on the Papercup page"
+  },
   "l9FFmk0ReX": {
     "defaultMessage": "No matching timezones",
     "description": "Empty state when timezone search matches nothing"
+  },
+  "l9Q4d/ajHx": {
+    "defaultMessage": "Human translators check scripts. No self-serve glossary listed.",
+    "description": "Compare table Papercup cell for glossary and memory in scripts"
   },
   "l9fbW9HiTx": {
     "defaultMessage": "Use GitHub repo",
@@ -48975,6 +50171,10 @@
     "defaultMessage": "Automation settings saved",
     "description": "Toast after repository automation settings are saved"
   },
+  "lOZJ4Djo7T": {
+    "defaultMessage": "Brand terms and approvals are light, and video is your only content type.",
+    "description": "Compare page bullet: when Rask on its own is the better fit"
+  },
   "lOZKIlYzYj": {
     "defaultMessage": "Assignee user IDs (optional)",
     "description": "Comma-separated Crowdin user IDs to assign the task to"
@@ -49070,6 +50270,10 @@
   "lVUkKpsL+T": {
     "defaultMessage": "Iris handles image copy, subtitles, dubbing with saved voices and motion graphics, with no separate Studio contract.",
     "description": "Phrase alternative page: gain card body"
+  },
+  "lVVvqSGQ8E": {
+    "defaultMessage": "Video localisation and dubbing",
+    "description": "Name of the video localisation and AI dubbing use case"
   },
   "lWD2na2Vc9": {
     "defaultMessage": "Reviewed score {score} from {count, plural, one {# reviewed finding} other {# reviewed findings}}",
@@ -49443,6 +50647,10 @@
     "defaultMessage": "Home",
     "description": "Hyperlab sub-navigation item for the home page"
   },
+  "lrOssJMmfp": {
+    "defaultMessage": "6 sizes",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › items › #2 › meta"
+  },
   "ls6eXbtmYv": {
     "defaultMessage": "Cancel job",
     "description": "Button label to open the cancel job confirmation dialog"
@@ -49635,6 +50843,10 @@
     "defaultMessage": "When every step runs for real, a test run is a live run: Wait steps really wait. It never publishes.",
     "description": "In the test settings popover, what a test run does when every step runs for real"
   },
+  "m3vXwcjadR": {
+    "defaultMessage": "Brand terms and names must be right in every subtitle and voiceover, from one glossary.",
+    "description": "Compare page bullet: when to choose Hyperlocalise over a video or dubbing tool"
+  },
   "m3woOgoczi": {
     "defaultMessage": "3h ago",
     "description": "Knowledge mock UI relative timestamp"
@@ -49670,6 +50882,10 @@
   "m4T5sYEFR7": {
     "defaultMessage": "Preparing",
     "description": "Progress step label when a localisation audit is preparing"
+  },
+  "m4ZI8VDlJh": {
+    "defaultMessage": "ElevenLabs makes excellent voices. Hyperlocalise adds lip sync, subtitles and glossary-driven scripts, inside your TMS.",
+    "description": "Compare page takeaway for the language section on the ElevenLabs page"
   },
   "m4bPLwPU5r": {
     "defaultMessage": "Standard roles on Core. Fully custom roles are on Enterprise.",
@@ -49995,6 +51211,10 @@
     "defaultMessage": "Target format",
     "description": "File conversion target format field label"
   },
+  "mMGMAeUPMT": {
+    "defaultMessage": "Download Iris for Mac, add one ad and one market you've been putting off, and see the result today.",
+    "description": "ad-creative-localisation use case page: cta › body"
+  },
   "mMLVebRDAJ": {
     "defaultMessage": "Native",
     "description": "Projects list nativeSource"
@@ -50038,6 +51258,10 @@
   "mPLVbw9Dvq": {
     "defaultMessage": "Cancel",
     "description": "Cancel button in the download translations dialog footer"
+  },
+  "mPTihrkCdv": {
+    "defaultMessage": "Text in banners, social ads and product shots is redrawn in the same position, style and layout.",
+    "description": "ad-creative-localisation use case page: capabilities › items › #1 › body"
   },
   "mPZhCM184R": {
     "defaultMessage": "Failed to update the design link",
@@ -50419,6 +51643,10 @@
     "defaultMessage": "Flags",
     "description": "Flags list page title"
   },
+  "mnQGFbELko": {
+    "defaultMessage": "ElevenLabs is a great voice platform, and a good pick for audio-only work or a dubbing API.",
+    "description": "Compare page verdict paragraph on the ElevenLabs page"
+  },
   "mnQrjAyyw8": {
     "defaultMessage": "Relationships",
     "description": "Heading for the issue relationships section in the issue detail panel"
@@ -50523,6 +51751,10 @@
     "defaultMessage": "Term updated",
     "description": "Toast after a glossary term is updated successfully"
   },
+  "msbVhopM5r": {
+    "defaultMessage": "The transcript, speakers and 14 on-screen lines are ready to translate.",
+    "description": "video-localisation use case page: scenario › events › #1 › body"
+  },
   "msc5uhyrGn": {
     "defaultMessage": "Changed {date}",
     "description": "When a translation memory entry last changed; {date} is a date such as 3 Dec 2026"
@@ -50622,6 +51854,10 @@
   "n+3XFK8STI": {
     "defaultMessage": "A video needs music or sound that fits the local cut.",
     "description": "Situation for Iris music and sound effect models on the pricing page"
+  },
+  "n+6nbVoJiw": {
+    "defaultMessage": "Iris rebuilds text burned into the frames, rewrites image ads in the same campaign, treats es-ES and es-MX as separate markets, checks each market for overflow and missing fonts, and checks copy against your brand guidelines.",
+    "description": "Compare page discussion of how Hyperlocalise handles culture, on video pages"
   },
   "n+AIAUMlWH": {
     "defaultMessage": "People on screen should sound like themselves in every market.",
@@ -50939,6 +52175,10 @@
     "defaultMessage": "All",
     "description": "Submenu option that applies a CAT filter without a more specific qualifier"
   },
+  "nInVK0EMl+": {
+    "defaultMessage": "Sign-off for each market before export",
+    "description": "Compare table row label under Regulation, on video pages"
+  },
   "nIxPibE5kf": {
     "defaultMessage": "03 Flag the issues",
     "description": "Guidelines workflow step 3"
@@ -51050,6 +52290,10 @@
   "nQ1pOfqJLC": {
     "defaultMessage": "Protect",
     "description": "Switch label that blocks writes to a version branch"
+  },
+  "nQJ1H3jKFj": {
+    "defaultMessage": "9 terms",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › items › #3 › meta"
   },
   "nQJgQf1U1u": {
     "defaultMessage": "Machine translation, glossaries and document translation. No projects, memory or review workflow.",
@@ -51175,6 +52419,10 @@
     "defaultMessage": "error",
     "description": "Label on error output handle"
   },
+  "nYX7y5RhDO": {
+    "defaultMessage": "Teams localising whole campaigns need the on-screen text, image ads and sign-off covered too, in the TMS they already run. Hyperlocalise does all of it.",
+    "description": "Compare page verdict paragraph on the HeyGen page"
+  },
   "nYfLAS7VGm": {
     "defaultMessage": "Warnings count as minor and blocking checks as major, except overlong strings, which count as minor. Change a check's severity in the Checks tab. The same error repeated across strings is charged once.",
     "description": "Explains how QA check levels map to MQM severities by default"
@@ -51298,6 +52546,10 @@
   "nglFeiQ7o8": {
     "defaultMessage": "The localised experience has major problems that should be addressed.",
     "description": "Score interpretation for a critical localisation audit"
+  },
+  "ngmUE/FeQ+": {
+    "defaultMessage": "Image ads and social creatives",
+    "description": "Compare table row label under Culture, on video pages"
   },
   "ngmz1Uf8zn": {
     "defaultMessage": "{count, plural, one {# file} other {# files}}",
@@ -51687,6 +52939,10 @@
     "defaultMessage": "messages.*\n*.text",
     "description": "Placeholder for JSON include key paths"
   },
+  "o4y4JtXmoW": {
+    "defaultMessage": "Papercup, now part of RWS, suits teams that want dubbing handled for them as a service.",
+    "description": "Compare page verdict paragraph on the Papercup page"
+  },
   "o5RLnUXcEq": {
     "defaultMessage": "Startmate",
     "description": "Startmate name shown in the backed-by section"
@@ -51903,6 +53159,10 @@
     "defaultMessage": "Apply glossary and style guide terms to design copy for on-brand localized creative.",
     "description": "Canva capability description"
   },
+  "oIexcg9i4B": {
+    "defaultMessage": "Monday",
+    "description": "ad-creative-localisation use case page: scenario › events › #1 › time"
+  },
   "oJ52cXcJDI": {
     "defaultMessage": "Choose a plan below to start a subscription for this workspace.",
     "description": "Subscription card description when there is no active subscription"
@@ -51998,6 +53258,10 @@
   "oNR80CvfKB": {
     "defaultMessage": "Style guide field",
     "description": "Crowdin alternative page: comparison cell for Crowdin, guidelines"
+  },
+  "oNhAOV0dI2": {
+    "defaultMessage": "AI avatars",
+    "description": "Compare page title of a HeyGen strength"
   },
   "oNrNYjWrTm": {
     "defaultMessage": "Translation memory not found.",
@@ -53083,6 +54347,10 @@
     "defaultMessage": "What is Hyperlocalise?",
     "description": "Homepage FAQ question 1"
   },
+  "pOHQajqJiA": {
+    "defaultMessage": "Built with broadcasters and video publishers.",
+    "description": "Compare page description of a Papercup strength"
+  },
   "pOSkzAzaOW": {
     "defaultMessage": "Content briefs created per locale",
     "description": "Semrush workflow step label"
@@ -53134,6 +54402,10 @@
   "pQttDyq4Mr": {
     "defaultMessage": "Close glossary guidance",
     "description": "Accessible label for closing the glossary guidance panel"
+  },
+  "pRKcLGryvK": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Rask cell for guidelines from existing docs"
   },
   "pRwFF0Z+LY": {
     "defaultMessage": "Apply the Iterable template, attach your project, and import on a schedule. Push approved locales when you are ready.",
@@ -53475,6 +54747,10 @@
     "defaultMessage": "GitHub connected",
     "description": "Toast after returning from successful GitHub App installation"
   },
+  "pj8WtutR6+": {
+    "defaultMessage": "Pronunciation dictionaries for text to speech. Not listed for dubbing.",
+    "description": "Compare table ElevenLabs cell for pronouncing brand names"
+  },
   "pjPu7P66eG": {
     "defaultMessage": "Nothing was connected. To try again, choose Connect in the Hyperlocalise plugin in Figma.",
     "description": "Description when the user denied access to the Figma plugin"
@@ -53522,6 +54798,10 @@
   "pmeyEQny7X": {
     "defaultMessage": "Install command for {client}",
     "description": "Accessible label for the copyable MCP install snippet"
+  },
+  "pmfDeHFOpu": {
+    "defaultMessage": "A free trial and an editor in the browser, with no set-up.",
+    "description": "Compare page description of a Rask strength"
   },
   "pmgrWye2G2": {
     "defaultMessage": "Untranslated",
@@ -54079,6 +55359,10 @@
     "defaultMessage": "{count, plural, one {# error needs fixing in total.} other {# errors need fixing in total.}}",
     "description": "Inbox QA alert panel line with the total error count from the scan"
   },
+  "qHYp4UhUMQ": {
+    "defaultMessage": "Papercup combined expressive AI voices with human translators who checked each dub. Since RWS acquired the technology in June 2025, it's offered as part of RWS's dubbing services.",
+    "description": "Compare page discussion of how Papercup handles language"
+  },
   "qHwoyBJJm0": {
     "defaultMessage": "Issue",
     "description": "Toggle option to raise a Crowdin issue on the current segment"
@@ -54267,6 +55551,10 @@
     "defaultMessage": "SEO",
     "description": "Domains mock UI audit dimension label"
   },
+  "qUpoBetiWH": {
+    "defaultMessage": "Flags text that overflows, captions that spill off screen, missing characters and fonts that don't cover the script.",
+    "description": "Compare table Hyperlocalise cell for layout and font checks"
+  },
   "qUvxQ4bjsw": {
     "defaultMessage": "Human services",
     "description": "Smartling alternative page: comparison row 3, Smartling cell"
@@ -54346,6 +55634,10 @@
   "qZHSANtPhP": {
     "defaultMessage": "What can I change for one market?",
     "description": "market-experimentation use case FAQ question 1"
+  },
+  "qaMxsd5DuW": {
+    "defaultMessage": "Spanish for Spain and for Mexico are separate markets, with their own vocabulary and tone. Prices, dates and plurals follow each locale's rules.",
+    "description": "Compare table Hyperlocalise cell for market variants"
   },
   "qaa1Bmj1zG": {
     "defaultMessage": "Choose another organization or sign out and retry with another account.",
@@ -54631,6 +55923,10 @@
     "defaultMessage": "Polish (Poland)",
     "description": "Display name for BCP-47 locale pl-PL"
   },
+  "qtgrrPwoK6": {
+    "defaultMessage": "12 creatives · 6 markets",
+    "description": "ad-creative-localisation use case page: guide › steps › #4 › visual › subtitle"
+  },
   "qtwhcXl1Un": {
     "defaultMessage": "The desktop app starts on Mac",
     "description": "Compare page title of a Hyperlocalise good-to-know note on TMS pages"
@@ -54658,6 +55954,10 @@
   "quty5keh4e": {
     "defaultMessage": "Show unicode characters",
     "description": "Accessible label to expand the collapsed CAT unicode table"
+  },
+  "qvNWCtY2Zk": {
+    "defaultMessage": "A launch film in four markets, in a day",
+    "description": "video-localisation use case page: scenario › title"
   },
   "qvglD+hm1d": {
     "defaultMessage": "Video view",
@@ -54819,6 +56119,10 @@
     "defaultMessage": "{source} → {target}",
     "description": "QA findings row: the source text, an arrow, then its translation"
   },
+  "r2HslEfVBx": {
+    "defaultMessage": "Iris flags captions that spill off screen and fonts that don't cover the script, and shows the busiest frames so a reviewer can sign off before export.",
+    "description": "video-localisation use case page: guide › steps › #4 › body"
+  },
   "r2K/PgwYTn": {
     "defaultMessage": "Search templates and snippets",
     "description": "Placeholder for filtering mapped Iterable items"
@@ -54843,6 +56147,10 @@
     "defaultMessage": "Not scored: shown as completion instead",
     "description": "Next to a QA check for missing translations: its findings do not count in the quality score"
   },
+  "r3CBGAGcWR": {
+    "defaultMessage": "HeyGen makes and translates avatar and talking-head video. Hyperlocalise localises the whole campaign around it, on your glossary.",
+    "description": "Compare index card summary for Hyperlocalise vs HeyGen"
+  },
   "r3TGVfZPDe": {
     "defaultMessage": "Experiments",
     "description": "Hyperlab mock UI nav tab"
@@ -54866,6 +56174,10 @@
   "r4DslyI+Ba": {
     "defaultMessage": "Quicker replies for writing",
     "description": "Summary for a faster included OpenAI model on the pricing page"
+  },
+  "r4q7IO8whg": {
+    "defaultMessage": "How does Hyperlocalise handle brand names in a dub?",
+    "description": "Compare page FAQ question for Hyperlocalise vs ElevenLabs"
   },
   "r5eYlj7f/E": {
     "defaultMessage": "Merged",
@@ -55487,6 +56799,10 @@
     "defaultMessage": "Check mode",
     "description": "Label for GitHub status check mode select"
   },
+  "rhkM3zkATQ": {
+    "defaultMessage": "Rask is a good fit for creators who need a lot of video in many languages.",
+    "description": "Compare page verdict paragraph on the Rask page"
+  },
   "riG8529T+y": {
     "defaultMessage": "General",
     "description": "Heading for the general project settings section"
@@ -55547,6 +56863,10 @@
     "defaultMessage": "Labels: Include All",
     "description": "Require every selected label to be present"
   },
+  "rlS/qI5NHi": {
+    "defaultMessage": "Each market's copy is written from scratch, and approved terms drift between campaigns.",
+    "description": "ad-creative-localisation use case page: shift › before › #3"
+  },
   "rllH5O8/Dw": {
     "defaultMessage": "Owner",
     "description": "Dropdown heading for choosing an automation owner"
@@ -55591,6 +56911,10 @@
     "defaultMessage": "You do not have permission to manage AI providers in this workspace.",
     "description": "Shown when the current role cannot view AI Engine provider settings"
   },
+  "rq2CjKLYVk": {
+    "defaultMessage": "Iris redraws the approved copy in each image and places the new version next to the original, so you can compare locales side by side.",
+    "description": "ad-creative-localisation use case page: guide › steps › #3 › body"
+  },
   "rq8QUB9XaE": {
     "defaultMessage": "Guidelines are turned off for this workspace.",
     "description": "Job activity step when guideline documents are disabled"
@@ -55630,6 +56954,10 @@
   "rsXJHUa4+k": {
     "defaultMessage": "This entry is read-only.",
     "description": "Notice shown when a translation memory entry cannot be edited"
+  },
+  "rsguAAy5yo": {
+    "defaultMessage": "Display banners",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › items › #3 › label"
   },
   "rsxu3wCmQL": {
     "defaultMessage": "From an earlier step",
@@ -56211,6 +57539,10 @@
     "defaultMessage": "Deadline",
     "description": "Human Approval deadline field"
   },
+  "sT/U7hNHCF": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table ElevenLabs cell for image ads and social creatives"
+  },
   "sT0h9owCog": {
     "defaultMessage": "Content",
     "description": "Label for the export scope picker"
@@ -56330,6 +57662,10 @@
   "sbLhquVO94": {
     "defaultMessage": "Try again",
     "description": "Button to retry loading a translation memory entry"
+  },
+  "sbaJ5zCrWE": {
+    "defaultMessage": "Video translation in the speaker's cloned voice, or audio-only dubbing.",
+    "description": "Compare table HeyGen cell for dubbing in the speaker's voice"
   },
   "sbdvj0ZEFg": {
     "defaultMessage": "You can select at most {max} issues",
@@ -56611,6 +57947,10 @@
     "defaultMessage": "Imported by",
     "description": "Import actor field label"
   },
+  "suKGYNFapB": {
+    "defaultMessage": "Creators and teams who publish a lot of video and need it dubbed and subtitled in many languages fast.",
+    "description": "Compare page best for line describing who Rask suits"
+  },
   "sucqiW0wUM": {
     "defaultMessage": "We couldn’t load the Overview snapshot.",
     "description": "Overview load error"
@@ -56719,6 +58059,10 @@
     "defaultMessage": "Translation memory",
     "description": "Accessible label of the best translation memory match shown inline in a side-by-side row"
   },
+  "t/8Jw2fRAU": {
+    "defaultMessage": "The same glossary, translation memory and guidelines apply to scripts, captions and creative.",
+    "description": "Compare page description of a Hyperlocalise strength on video pages"
+  },
   "t/OSX7F5nd": {
     "defaultMessage": "Issue type",
     "description": "Label for the Crowdin issue type selector"
@@ -56767,6 +58111,10 @@
     "defaultMessage": "See Hyperlocalise pricing",
     "description": "Link from an alternative page to the pricing page"
   },
+  "t29gYJn1V3": {
+    "defaultMessage": "Markets, not just languages",
+    "description": "ad-creative-localisation use case page: capabilities › items › #3 › title"
+  },
   "t2I2Yj3t0M": {
     "defaultMessage": "Notify Slack",
     "description": "Catalog title for the notify Slack action node"
@@ -56802,6 +58150,10 @@
   "t3wety2JiY": {
     "defaultMessage": "General question",
     "description": "Unresolved issue submenu: general question"
+  },
+  "t47rdGBlLL": {
+    "defaultMessage": "On-screen text",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › items › #2 › label"
   },
   "t4eO7Nji1M": {
     "defaultMessage": "Edit time",
@@ -56919,6 +58271,10 @@
     "defaultMessage": "Does Hyperlocalise comment on GitHub pull requests?",
     "description": "GitHub integration FAQ about pull request checks"
   },
+  "tBpzbNWdaM": {
+    "defaultMessage": "Backed by RWS",
+    "description": "Compare page title of a Papercup strength"
+  },
   "tCTZcsL4Cc": {
     "defaultMessage": "One campaign → locally relevant everywhere",
     "description": "Capability carousel card 02 kicker"
@@ -56930,6 +58286,10 @@
   "tCfUqtibAE": {
     "defaultMessage": "Unable to load project files.",
     "description": "Error when project files fail to load in the translate locale with agent dialog"
+  },
+  "tCmrY11C+o": {
+    "defaultMessage": "Copy follows your glossary, guidelines and translation memory, in the TMS you already use.",
+    "description": "ad-creative-localisation use case page: shift › after › #3"
   },
   "tCoNRn2dnG": {
     "defaultMessage": "Delete Crowdin task?",
@@ -57383,6 +58743,10 @@
     "defaultMessage": "Yes. An automation imports the document types you choose from a dataset on a schedule. Your team translates and reviews them, then pushes approved translations back.",
     "description": "Sanity integration FAQ answer about bulk localisation"
   },
+  "tfEQ1jMSBr": {
+    "defaultMessage": "Your workspace glossary and translation memory apply to every subtitle, voiceover script and on-screen line, so a term fixed once stays fixed in the next video.",
+    "description": "Compare page FAQ answer for Hyperlocalise vs Rask"
+  },
   "tfNftmyIRC": {
     "defaultMessage": "Reuse translation memory matches",
     "description": "Checkbox on the machine translate step"
@@ -57687,9 +59051,17 @@
     "defaultMessage": "Source files",
     "description": "Transifex alternative page: hero animation asset label"
   },
+  "u+agIh2N4j": {
+    "defaultMessage": "Connect the TMS you already use, so video doesn't become a separate project with its own glossary.",
+    "description": "Compare page description of a decision consideration on video pages"
+  },
   "u+flYkWbmL": {
     "defaultMessage": "Then by",
     "description": "Label of the AI usage table's second grouping"
+  },
+  "u+ukljQwsW": {
+    "defaultMessage": "Copy written per market",
+    "description": "ad-creative-localisation use case page: scenario › events › #2 › title"
   },
   "u/BgSogOwb": {
     "defaultMessage": "3.2 German advertising — no superlatives",
@@ -57846,6 +59218,10 @@
   "u9Z5lV8isJ": {
     "defaultMessage": "Failed to download translations",
     "description": "Fallback toast when downloading translations fails"
+  },
+  "uA5slho5xJ": {
+    "defaultMessage": "How video localisation works",
+    "description": "video-localisation use case page: guide › title"
   },
   "uAVyagi785": {
     "defaultMessage": "Choose the site and collections to import. Changed items are picked up on each scheduled run.",
@@ -58011,6 +59387,10 @@
     "defaultMessage": "Editor, translation memory and glossary",
     "description": "Crowdin alternative page: comparison row label"
   },
+  "uIPLdk1e0C": {
+    "defaultMessage": "Upload a video and get a translated, lip-synced version with little set-up.",
+    "description": "Compare page description of a HeyGen strength"
+  },
   "uIj8uezhZ9": {
     "defaultMessage": "Earth from space",
     "description": "Alt text for the full-bleed NASA image at the bottom of the marketing footer"
@@ -58058,6 +59438,10 @@
   "uKarjEkmmM": {
     "defaultMessage": "Failed to load this dictionary.",
     "description": "Error when a dictionary detail page cannot load"
+  },
+  "uKi732/mLH": {
+    "defaultMessage": "Start from finished creative. No layered files or clean background plates needed.",
+    "description": "ad-creative-localisation use case page: guide › body"
   },
   "uLZ8oxnX9v": {
     "defaultMessage": "Locales",
@@ -58371,6 +59755,10 @@
     "defaultMessage": "Lokalise's mobile SDKs are central to how you deliver translations.",
     "description": "Lokalise alternative page: reason to stay on Lokalise"
   },
+  "uezq4iCKPf": {
+    "defaultMessage": "Lines break where the speaker pauses and keep names, numbers and units together. Lines too wide are split, not shrunk.",
+    "description": "video-localisation use case page: capabilities › items › #3 › body"
+  },
   "ufFJx4vPTD": {
     "defaultMessage": "Reading",
     "description": "Live explore status when the agent is reading a file without a subject"
@@ -58414,6 +59802,10 @@
   "uhcXJcbyqu": {
     "defaultMessage": "Daily summary",
     "description": "On a Slack or email step's card: its messages go out together once a day"
+  },
+  "uhztlR0AYh": {
+    "defaultMessage": "Dubbing and speech tools developers can build into their own products.",
+    "description": "Compare page description of a ElevenLabs strength"
   },
   "ui5MGrW8sq": {
     "defaultMessage": "One market first",
@@ -58707,6 +60099,10 @@
     "defaultMessage": "Move projects to Hyperlocalise from a template, invite your own vendors with access to only their languages, and turn on branches, webhooks and OTA for engineering.",
     "description": "Smartling alternative page: migration step 4 body"
   },
+  "v+x751fIpr": {
+    "defaultMessage": "Subtitles follow the speaker's pauses, and on-screen text is rebuilt so it can be translated.",
+    "description": "video-localisation use case page: shift › after › #2"
+  },
   "v//TLtlSQz": {
     "defaultMessage": "Automation Workflow",
     "description": "Link from Content Studio to the automation product page"
@@ -58842,6 +60238,10 @@
   "v6mNRf846Z": {
     "defaultMessage": "All",
     "description": "Filter option: no filter on this detail"
+  },
+  "v6ysCS8zjg": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table ElevenLabs cell for checks against your own policies"
   },
   "v70Y2kTioa": {
     "defaultMessage": "Every locale is live",
@@ -59055,9 +60455,81 @@
     "defaultMessage": "Actions for {teamName}",
     "description": "Accessible label for a team row actions menu"
   },
+  "vLjmX4Lg5a": {
+    "defaultMessage": "Iris reads the copy in a finished image and redraws it in the same position and style.",
+    "description": "ad-creative-localisation use case page: shift › after › #1"
+  },
   "vLmy8LFeIy": {
     "defaultMessage": "GitLab couldn't be reached. Try again or check the connection in Integrations.",
     "description": "Error shown when GitLab can't be reached while saving the project sync"
+  },
+  "vLocFaqA001": {
+    "defaultMessage": "Yes. Iris dubs speech in each market in the speakers' own voices and syncs lip movement where someone speaks on camera. You can also generate a new voiceover in a voice suited to the market or your brand.",
+    "description": "video-localisation FAQ answer about lip sync"
+  },
+  "vLocFaqA002": {
+    "defaultMessage": "Yes. Iris times subtitles like the original and breaks lines where the speaker pauses. When a translated line is too wide for the screen, it splits it instead of shrinking the text.",
+    "description": "video-localisation FAQ answer about subtitles"
+  },
+  "vLocFaqA003": {
+    "defaultMessage": "Iris reads a finished video's edit and the text burned into its frames, then rebuilds every on-screen word so it can be translated. No project file needed.",
+    "description": "video-localisation FAQ answer about on-screen text"
+  },
+  "vLocFaqA004": {
+    "defaultMessage": "Your workspace glossary applies to subtitles, voiceover scripts and on-screen copy. Approved terms are enforced, banned ones blocked, and brand names are spoken the way the glossary spells them out.",
+    "description": "video-localisation FAQ answer about brand names"
+  },
+  "vLocFaqA005": {
+    "defaultMessage": "No. Hyperlocalise is a full TMS with projects, translation memory, glossaries, review and delivery. If you already use Crowdin, Lokalise, Phrase or Smartling, connect it and keep working there. Video uses the same glossary and memory as your product and site.",
+    "description": "video-localisation FAQ answer about keeping the TMS"
+  },
+  "vLocFaqA006": {
+    "defaultMessage": "Those tools focus on the speaker or the voice. Hyperlocalise covers dubbing, lip sync and subtitles, plus on-screen text, image ads, layout checks and sign-off, in the same TMS as everything else. Our compare pages go through each one.",
+    "description": "video-localisation FAQ answer about alternatives"
+  },
+  "vLocFaqA007": {
+    "defaultMessage": "The Iris app is free to download for Mac. Generating video and voice uses AI credit, and paid plans include monthly credit starting at $20 a month. The pricing page lists the rate for every model.",
+    "description": "video-localisation FAQ answer about pricing"
+  },
+  "vLocFaqHd1": {
+    "defaultMessage": "A few things\nyou might ask.",
+    "description": "FAQ heading on the video-localisation use case page"
+  },
+  "vLocFaqQ001": {
+    "defaultMessage": "Does Hyperlocalise dub video with lip sync?",
+    "description": "video-localisation FAQ about lip sync"
+  },
+  "vLocFaqQ002": {
+    "defaultMessage": "Can it subtitle video as well as dub it?",
+    "description": "video-localisation FAQ about subtitles"
+  },
+  "vLocFaqQ003": {
+    "defaultMessage": "What about text burned into the video?",
+    "description": "video-localisation FAQ about on-screen text"
+  },
+  "vLocFaqQ004": {
+    "defaultMessage": "How do brand names and terms stay right?",
+    "description": "video-localisation FAQ about brand names"
+  },
+  "vLocFaqQ005": {
+    "defaultMessage": "Do we have to leave our TMS to localise video?",
+    "description": "video-localisation FAQ about keeping the TMS"
+  },
+  "vLocFaqQ006": {
+    "defaultMessage": "How does it compare with HeyGen, Rask AI or ElevenLabs?",
+    "description": "video-localisation FAQ about alternatives"
+  },
+  "vLocFaqQ007": {
+    "defaultMessage": "How much does it cost?",
+    "description": "video-localisation FAQ about pricing"
+  },
+  "vLocFaqSub1": {
+    "defaultMessage": "Video localisation and AI dubbing for brand teams.",
+    "description": "FAQ subheading on the video-localisation use case page"
+  },
+  "vM1iIz8Scc": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for lip sync"
   },
   "vMChOzfTNJ": {
     "defaultMessage": "Checking translations… Results will refresh when the scan finishes.",
@@ -59087,6 +60559,10 @@
     "defaultMessage": "Who does it",
     "description": "Label for the people and teams a task is for: who can claim it or be given it"
   },
+  "vNW+SXAVFg": {
+    "defaultMessage": "A growth team needs its product launch film in German, French, Mexican Spanish and Japanese by tomorrow's paid social push.",
+    "description": "video-localisation use case page: scenario › body"
+  },
   "vNgoNM2Hav": {
     "defaultMessage": "Press Enter after each code. A language such as fr also matches fr-FR and fr-CA.",
     "description": "Hint under the Pick assignee rule languages"
@@ -59102,6 +60578,10 @@
   "vP/6EyNqHT": {
     "defaultMessage": "Localise from Claude Code, Codex, and Cursor",
     "description": "localisation-for-ai-coding-agents use case page: hero › headline"
+  },
+  "vPc7oYQAcf": {
+    "defaultMessage": "Each speaker keeps their own voice, and the Japanese subtitles split two long lines.",
+    "description": "video-localisation use case page: scenario › events › #3 › body"
   },
   "vQARQEeGSN": {
     "defaultMessage": "Region · {region}",
@@ -59371,6 +60851,10 @@
     "defaultMessage": "Dictionary Imported",
     "description": "Activity log event type label for dictionary word imports"
   },
+  "vdfLBlid31": {
+    "defaultMessage": "Use HeyGen for fast avatar video. Use Hyperlocalise when someone has to sign off every market.",
+    "description": "Compare page takeaway for the regulation section on the HeyGen page"
+  },
   "ve0MhKW7TQ": {
     "defaultMessage": "Needs attention",
     "description": "Inbox list section heading for unread overdue tasks, pinned to the top"
@@ -59563,6 +61047,10 @@
     "defaultMessage": "Budgets",
     "description": "Reports tab: budgets per project"
   },
+  "vs/KMqdXnB": {
+    "defaultMessage": "Every variant is checked for overflow, right-to-left layout and missing fonts.",
+    "description": "ad-creative-localisation use case page: shift › after › #2"
+  },
   "vs9fLvUm44": {
     "defaultMessage": "Memory and glossaries copied over. Your brand guide in Notion is linked, and the first guideline check flags three off-brand headlines.",
     "description": "Crowdin alternative page: timeline event 2 body"
@@ -59675,6 +61163,10 @@
     "defaultMessage": "Audience",
     "description": "market-experimentation use case page: guide › steps › #1 › visual › items › #1 › label"
   },
+  "vyaPMmQqU1": {
+    "defaultMessage": "A brand glossary keeps terms untranslated or forces a translation. No translation memory listed.",
+    "description": "Compare table HeyGen cell for glossary and memory in scripts"
+  },
   "vynGfdRurY": {
     "defaultMessage": "View automations",
     "description": "Button to open the automations page from the dashboard"
@@ -59783,6 +61275,10 @@
     "defaultMessage": "Daily schedule",
     "description": "QA scheduled run trigger"
   },
+  "w3c5Nw1Ool": {
+    "defaultMessage": "Transcripts and subtitle files come from its separate speech-to-text tools.",
+    "description": "Compare table ElevenLabs cell for timed subtitles"
+  },
   "w3dsb1r7OW": {
     "defaultMessage": "{count, plural, one {# placeholder} other {# placeholders}}",
     "description": "Card subtitle of a Text template step"
@@ -59830,6 +61326,10 @@
   "w69BfzSUw0": {
     "defaultMessage": "Imported {count, plural, one {# term} other {# terms}}",
     "description": "Toast after glossary terms are imported from a file"
+  },
+  "w6l43aXYp1": {
+    "defaultMessage": "{competitor} can be cheaper per minute. Compare the time spent fixing names, on-screen text and banners afterwards.",
+    "description": "Compare page description of a decision consideration on video pages. {competitor} is the other product"
   },
   "w6oCFrAuXh": {
     "defaultMessage": "#{rank} of {total}",
@@ -59938,6 +61438,10 @@
   "wBbpkSsdpW": {
     "defaultMessage": "Fix MR linked to issue",
     "description": "GitLab workflow step label"
+  },
+  "wBjdN5R8Yg": {
+    "defaultMessage": "Hyperlocalise is software your own team runs. Iris dubs video in the speakers' own voices with lip sync, times subtitles, translates on-screen text and image ads, and checks each market's layout, all on your glossary. Your reviewers sign off each market before export, in a full TMS or on top of the one you already use.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs Papercup"
   },
   "wBokkssfh4": {
     "defaultMessage": "Connect Intercom",
@@ -60206,6 +61710,10 @@
   "wSu7uJGqXh": {
     "defaultMessage": "AI",
     "description": "Node picker category for AI nodes"
+  },
+  "wSx2l7X4/Q": {
+    "defaultMessage": "Dub, lip-sync and subtitle",
+    "description": "video-localisation use case page: guide › steps › #3 › title"
   },
   "wSzothE8ek": {
     "defaultMessage": "Show shortcut hints below the editor",
@@ -60491,6 +61999,10 @@
     "defaultMessage": "Target message syntax",
     "description": "CAT format check label for invalid target message syntax"
   },
+  "wmmhkJyfQa": {
+    "defaultMessage": "Hyperlocalise localises every asset in a campaign, not only talking heads. Iris subtitles and dubs video with lip sync, rebuilds text burned into the frames, rewrites image ads and checks each market's layout. Your glossary, translation memory and guidelines apply to all of it. It's a full TMS, or it runs on top of Crowdin, Lokalise, Phrase or Smartling, so video sits with the rest of your localisation instead of in a separate tool.",
+    "description": "Compare page short answer paragraph for Hyperlocalise vs HeyGen"
+  },
   "wnF6s0U9SA": {
     "defaultMessage": "Deleted {filename}",
     "description": "Toast shown after a project file is deleted"
@@ -60574,6 +62086,10 @@
   "wtFH2KWfvN": {
     "defaultMessage": "Mature editor, TM, glossaries and branches",
     "description": "Crowdin alternative page: comparison cell for Crowdin, TMS basics"
+  },
+  "wtH0o/YLh+": {
+    "defaultMessage": "Localise your next video this week",
+    "description": "video-localisation use case page: cta › headline"
   },
   "wtUAi5KCmb": {
     "defaultMessage": "Back to teams",
@@ -60670,6 +62186,10 @@
   "wxMPaxWGqe": {
     "defaultMessage": "Approved",
     "description": "Human Approval approved execution branch"
+  },
+  "wxPJd1J8WG": {
+    "defaultMessage": "Papercup focuses on dubbing speech. Text on screen, image ads and layout checks aren't listed.",
+    "description": "Compare page discussion of how Papercup handles culture"
   },
   "wxpoZbENp1": {
     "defaultMessage": "Disconnecting…",
@@ -60870,6 +62390,10 @@
   "x6PqOisw0g": {
     "defaultMessage": "Translation Memories",
     "description": "Sidebar navigation item for translation memories"
+  },
+  "x6uDNZbVRF": {
+    "defaultMessage": "Papercup dubs the voice. Hyperlocalise adapts the whole asset.",
+    "description": "Compare page takeaway for the culture section on the Papercup page"
   },
   "x71sGlLkHa": {
     "defaultMessage": "Review",
@@ -61819,6 +63343,10 @@
     "defaultMessage": "Homepage headline for a launch-focused localization platform. Keep the claim direct and outcome-led.",
     "description": "Looked-up context for the hero title segment"
   },
+  "y+vgG5CZ4I": {
+    "defaultMessage": "Guides for this use case",
+    "description": "Heading for the related blog posts section on use case pages"
+  },
   "y+z611MxK1": {
     "defaultMessage": "Ask what is done, what is blocked, and what needs review, then open the review link when you are ready.",
     "description": "localisation-for-ai-coding-agents use case page: guide › steps › #4 › body"
@@ -61995,6 +63523,10 @@
     "defaultMessage": "Review",
     "description": "localisation-cli-and-api use case page: hero › visual › floating › items › #3 › label"
   },
+  "y98+/Hbxbr": {
+    "defaultMessage": "Looking for a {competitor} alternative? Compare AI dubbing, lip sync, subtitles, on-screen text and glossary control, in a full TMS or on top of Crowdin, Lokalise, Phrase or Smartling.",
+    "description": "Meta description for a compare page against a video or dubbing tool. {competitor} is the other product"
+  },
   "y9Ij/vPLAO": {
     "defaultMessage": "Copy hash",
     "description": "Tooltip and aria label for copying a commit hash"
@@ -62151,6 +63683,10 @@
     "defaultMessage": "Searching {detail}",
     "description": "Live explore status when the agent is searching for a subject"
   },
+  "yJXKo6CNeB": {
+    "defaultMessage": "Developer API",
+    "description": "Compare page title of a ElevenLabs strength"
+  },
   "yJXWaRawBn": {
     "defaultMessage": "Copied",
     "description": "Confirmation after copying a Hyperlab value"
@@ -62254,6 +63790,10 @@
   "yRg4x8kKbX": {
     "defaultMessage": "New job",
     "description": "Create job dialog title"
+  },
+  "yRiE4+ZJP3": {
+    "defaultMessage": "Analysed in Iris",
+    "description": "video-localisation use case page: guide › steps › #1 › visual › subtitle"
   },
   "yRmb8C+2a8": {
     "defaultMessage": "Canva",
@@ -62711,6 +64251,10 @@
     "defaultMessage": "Turn translation blockers into Jira issues so engineering can track and resolve them.",
     "description": "Jira capability description"
   },
+  "yz71mj3Ku5": {
+    "defaultMessage": "Simple to start",
+    "description": "Compare page title of a Rask strength"
+  },
   "yzMoCz6Bfe": {
     "defaultMessage": "Add endpoint",
     "description": "Submit button in the dialog that adds a webhook endpoint"
@@ -62731,6 +64275,10 @@
     "defaultMessage": "Translation is close to the button and hero layout limits.",
     "description": "Format check message for hero layout fit in the hero CAT mock"
   },
+  "z/iLeYexAO": {
+    "defaultMessage": "Paid social · story ad",
+    "description": "ad-creative-localisation use case page: hero › visual › primary › title"
+  },
   "z0PDxHZG+8": {
     "defaultMessage": "Localisation audit",
     "description": "Domains mock UI localisation audit use case title"
@@ -62742,6 +64290,10 @@
   "z0uvvDTD9z": {
     "defaultMessage": "Preview and localize this URL as a video",
     "description": "Tooltip for the treat-as-video toggle in CAT"
+  },
+  "z16f0Q3Kjo": {
+    "defaultMessage": "10:30",
+    "description": "video-localisation use case page: scenario › events › #2 › time"
   },
   "z2BXL0WPeh": {
     "defaultMessage": "Product terms",
@@ -62782,6 +64334,10 @@
   "z3hj82GD8T": {
     "defaultMessage": "New",
     "description": "Tab and badge for deep audit findings not in the previous run"
+  },
+  "z3o1PoVNbL": {
+    "defaultMessage": "Glossary and translation memory in every script",
+    "description": "Compare table row label under Language, on video pages"
   },
   "z3rfJZn/iw": {
     "defaultMessage": "All time",
@@ -63031,6 +64587,10 @@
     "defaultMessage": "Deleting...",
     "description": "Delete button label while deleting an issue column"
   },
+  "zH1s9nhqEK": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table Papercup cell for market variants"
+  },
   "zH6qY7OC7c": {
     "defaultMessage": "Total spent",
     "description": "Costs card: everything spent in the dates"
@@ -63134,6 +64694,10 @@
   "zN4XlAxGFa": {
     "defaultMessage": "GPT-6.1 Sol (Fast)",
     "description": "Label for the OpenAI GPT-6.1 Sol fast automation model"
+  },
+  "zN8adJTWw1": {
+    "defaultMessage": "Campaign status",
+    "description": "ad-creative-localisation use case page: guide › steps › #4 › visual › title"
   },
   "zNif9FKga+": {
     "defaultMessage": "Languages",
@@ -63347,6 +64911,10 @@
     "defaultMessage": "Save the terms people actually search for, then brief translation and content with them so pages match local intent.",
     "description": "market-entry use case page: guide › steps › #3 › body"
   },
+  "zdGnbZ8vsS": {
+    "defaultMessage": "HeyGen lets you proofread and edit a translated script before the final render. Checks against your own policies and an audit trail aren't listed.",
+    "description": "Compare page discussion of how HeyGen handles regulation"
+  },
   "zdITXRNL2Q": {
     "defaultMessage": "Find each file and language with translations waiting for review that nobody has a task for.",
     "description": "Catalog description for the step that lists files and languages with review work"
@@ -63475,6 +65043,10 @@
     "defaultMessage": "When someone asks ChatGPT or another AI search tool, they should still find you. Domains checks the structured answers that make that possible.",
     "description": "Body for the Domains AEO solution panel"
   },
+  "zjcSNb/Qh9": {
+    "defaultMessage": "Not listed.",
+    "description": "Compare table ElevenLabs cell for layout and font checks"
+  },
   "zjfCQW7GjW": {
     "defaultMessage": "Replace token",
     "description": "Button to start replacing a stored Contentful token"
@@ -63534,6 +65106,10 @@
   "zmXk1ZRKQV": {
     "defaultMessage": "{count, plural, one {# change} other {# changes}}",
     "description": "How many changes the assistant made, in the summary line"
+  },
+  "zn25pauhi1": {
+    "defaultMessage": "2 sizes",
+    "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › items › #3 › meta"
   },
   "znMxHXQMhI": {
     "defaultMessage": "Trigger",

@@ -35,6 +35,11 @@ import {
   marketingLocalisationFaqCopy,
   marketingLocalisationFaqItems,
 } from "./marketing-localisation-faq";
+import {
+  adCreativeLocalisationFaqCopy,
+  adCreativeLocalisationFaqItems,
+} from "./ad-creative-localisation-faq";
+import { videoLocalisationFaqCopy, videoLocalisationFaqItems } from "./video-localisation-faq";
 import { formatLocalisationCliAndApiFaq } from "./localisation-cli-and-api-faq";
 import { formatLocalisationForAiCodingAgentsFaq } from "./localisation-for-ai-coding-agents-faq";
 import { formatMarketEntryFaq } from "./market-entry-faq";
@@ -56,6 +61,14 @@ const useCaseFaqBySlug: Record<UseCaseFaqSlug, UseCaseFaqBundle> = {
   "marketing-localisation": {
     copy: marketingLocalisationFaqCopy,
     items: marketingLocalisationFaqItems,
+  },
+  "video-localisation": {
+    copy: videoLocalisationFaqCopy,
+    items: videoLocalisationFaqItems,
+  },
+  "ad-creative-localisation": {
+    copy: adCreativeLocalisationFaqCopy,
+    items: adCreativeLocalisationFaqItems,
   },
   "help-center-localisation": {
     copy: helpCenterLocalisationFaqCopy,

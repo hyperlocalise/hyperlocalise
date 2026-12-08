@@ -128,4 +128,4 @@ When a reviewer finds a terminology problem, fix it in the glossary, not in the 
 
 If you already use Hyperlocalise glossaries for your product or website, Iris uses them automatically: no import, no second termbase. **[Download Iris](/iris)** for Mac, open one campaign asset and localise it for a market you know well. Then check whether it uses the terms your team agreed.
 
-New to Iris? Read the [launch post](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets). If you want your coding agent to run this workflow, see [Using Iris from Claude Code, Cursor and Other Agents over MCP](/blog/using-iris-from-claude-code-and-other-agents-over-mcp).
+New to Iris? Read the [launch post](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), or see how it works for [video localisation and dubbing](/use-cases/video-localisation) and [ad and social creative](/use-cases/ad-creative-localisation). If you want your coding agent to run this workflow, see [Using Iris from Claude Code, Cursor and Other Agents over MCP](/blog/using-iris-from-claude-code-and-other-agents-over-mcp).

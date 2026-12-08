@@ -62,6 +62,26 @@ export const useCasePageMessages = defineMessages({
     id: "JXyICX5buY",
     description: "Name of the AI coding agents (MCP) use case for developers",
   },
+  videoLocalisationLabel: {
+    defaultMessage: "Video localisation and dubbing",
+    id: "lVVvqSGQ8E",
+    description: "Name of the video localisation and AI dubbing use case",
+  },
+  adCreativeLocalisationLabel: {
+    defaultMessage: "Ad and social creative",
+    id: "+XfiVxKrFW",
+    description: "Name of the image ad and social creative localisation use case",
+  },
+  relatedPostsLabel: {
+    defaultMessage: "Further reading",
+    id: "4dlq2rbGTm",
+    description: "Eyebrow for the related blog posts section on use case pages",
+  },
+  relatedPostsTitle: {
+    defaultMessage: "Guides for this use case",
+    id: "y+vgG5CZ4I",
+    description: "Heading for the related blog posts section on use case pages",
+  },
 
   // Section eyebrows and shared UI
   ctaRequestDemo: {

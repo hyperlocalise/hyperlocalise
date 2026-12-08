@@ -142,6 +142,35 @@ export function getUseCaseRouteMetadata(slug: string, intl: IntlShape) {
           description: "Meta description for the localisation-for-ai-coding-agents use case",
         }),
       };
+    case "video-localisation":
+      return {
+        title: intl.formatMessage({
+          defaultMessage: "Video Localisation and AI Dubbing Software for Brands | Hyperlocalise",
+          id: "ganj49+YuF",
+          description: "Page title for the video-localisation use case",
+        }),
+        description: intl.formatMessage({
+          defaultMessage:
+            "Subtitle, dub and lip-sync videos in the speaker's own voice, with your glossary in every script. Keep your TMS, or use ours. Try Iris free on Mac.",
+          id: "Ds0c77BOEg",
+          description: "Meta description for the video-localisation use case",
+        }),
+      };
+    case "ad-creative-localisation":
+      return {
+        title: intl.formatMessage({
+          defaultMessage:
+            "Localise Image Ads and Social Creatives for Every Market | Hyperlocalise",
+          id: "T2ct21pVt4",
+          description: "Page title for the ad-creative-localisation use case",
+        }),
+        description: intl.formatMessage({
+          defaultMessage:
+            "Rewrite the copy inside banners, social ads and stories for each market, with your glossary and layout checks. No layered files needed. Try Iris free on Mac.",
+          id: "NKKX4iOhSd",
+          description: "Meta description for the ad-creative-localisation use case",
+        }),
+      };
     default:
       return null;
   }

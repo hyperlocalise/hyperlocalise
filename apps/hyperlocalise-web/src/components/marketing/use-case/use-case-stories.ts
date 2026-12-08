@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { adCreativeLocalisationStory } from "./stories/ad-creative-localisation";
 import { githubReleaseLocalisationStory } from "./stories/github-release-localisation";
 import { helpCenterLocalisationStory } from "./stories/help-center-localisation";
 import { localisationCliAndApiStory } from "./stories/localisation-cli-and-api";
@@ -21,6 +22,7 @@ import { localisationQualityMonitoringStory } from "./stories/localisation-quali
 import { marketEntryStory } from "./stories/market-entry";
 import { marketExperimentationStory } from "./stories/market-experimentation";
 import { marketingLocalisationStory } from "./stories/marketing-localisation";
+import { videoLocalisationStory } from "./stories/video-localisation";
 import type { UseCaseStory } from "./use-case-story-types";
 
 const STORIES: UseCaseStory[] = [
@@ -29,6 +31,8 @@ const STORIES: UseCaseStory[] = [
   helpCenterLocalisationStory,
   marketEntryStory,
   marketingLocalisationStory,
+  videoLocalisationStory,
+  adCreativeLocalisationStory,
   marketExperimentationStory,
   githubReleaseLocalisationStory,
   localisationCliAndApiStory,

@@ -12,6 +12,11 @@
  */
 import { defineMessage, type MessageDescriptor } from "@formatjs/intl";
 
+import {
+  compareVideoCategoryCopy,
+  compareVideoCompetitorCopy,
+} from "@/components/marketing/compare/compare-video-dubbing.copy";
+
 /**
  * Copy for the /compare pages.
  *
@@ -72,19 +77,19 @@ export const comparePillarCopy: Record<
   },
 };
 
-export type CompareCategory = "tms" | "machine-translation";
+export type CompareCategory = "tms" | "machine-translation" | "video-dubbing";
+
+export type CompareCategoryCopy = {
+  label: MessageDescriptor;
+  subhead: MessageDescriptor;
+  metadataTitle: MessageDescriptor;
+  metadataDescription: MessageDescriptor;
+  chooseHyperlocalise: readonly MessageDescriptor[];
+};
 
 /** Copy shared by every page in a category. `{competitor}` is the other product's name. */
-export const compareCategoryCopy: Record<
-  CompareCategory,
-  {
-    label: MessageDescriptor;
-    subhead: MessageDescriptor;
-    metadataTitle: MessageDescriptor;
-    metadataDescription: MessageDescriptor;
-    chooseHyperlocalise: readonly MessageDescriptor[];
-  }
-> = {
+export const compareCategoryCopy: Record<CompareCategory, CompareCategoryCopy> = {
+  "video-dubbing": compareVideoCategoryCopy,
   tms: {
     label: defineMessage({
       defaultMessage: "Translation management systems",
@@ -236,9 +241,15 @@ export type CompareCompetitorCopy = {
   faqs: readonly { question: MessageDescriptor; answer: MessageDescriptor }[];
 };
 
-export type CompareSlug = "crowdin" | "lokalise" | "phrase" | "smartling" | "deepl";
+export type CompareTextSlug = "crowdin" | "lokalise" | "phrase" | "smartling" | "deepl";
+
+/** Video translation and AI dubbing tools. Their copy lives in compare-video-dubbing.copy.ts. */
+export type CompareVideoSlug = "heygen" | "rask" | "elevenlabs" | "papercup";
+
+export type CompareSlug = CompareTextSlug | CompareVideoSlug;
 
 export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> = {
+  ...compareVideoCompetitorCopy,
   crowdin: {
     cardSummary: defineMessage({
       defaultMessage:

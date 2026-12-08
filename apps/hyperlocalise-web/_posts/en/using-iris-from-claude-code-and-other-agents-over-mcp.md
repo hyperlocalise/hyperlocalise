@@ -150,4 +150,4 @@ That's the same principle behind every Hyperlocalise workflow, which we covered 
 2. Open **Connect agents via MCP** and connect the agents you use.
 3. Ask your agent to localise one asset you're shipping this month.
 
-New to Iris? Start with the [launch post](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), or read [How to Localise Image Ads and Social Creatives for Every Market](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) for the workflow your agent will follow.
+New to Iris? Start with the [launch post](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), or read [How to Localise Image Ads and Social Creatives for Every Market](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) for the workflow your agent will follow. The [AI coding agents](/use-cases/localisation-for-ai-coding-agents) and [video localisation](/use-cases/video-localisation) use cases show where this fits.

@@ -118,4 +118,25 @@ describe("compare-page-content", () => {
       expect(getComparePages(locale)).toHaveLength(compareSlugs.length);
     }
   });
+
+  it("compares video and dubbing tools on video rows, with the TMS kept", () => {
+    for (const slug of ["heygen", "rask", "elevenlabs", "papercup"]) {
+      const page = getComparePageBySlug("en", slug)!;
+      const rowKeys = page.pillars.flatMap((pillar) => pillar.rows).map((row) => row.key);
+
+      expect(page.category).toBe("video-dubbing");
+      expect(rowKeys).toEqual(
+        expect.arrayContaining(["voiceDubbing", "lipSync", "fullTms", "worksOnTop"]),
+      );
+      expect(rowKeys).not.toContain("branches");
+      expect(page.metadata.title).toBe(
+        `${page.competitorName} Alternative for Video Localisation and AI Dubbing | Hyperlocalise`,
+      );
+      expect(page.metadata.keywords.some((keyword) => /alternative/i.test(keyword))).toBe(true);
+      expect(page.faqs.some((faq) => /TMS/.test(faq.question))).toBe(true);
+      expect(page.reviewedOn).toBe("2026-12-08");
+    }
+
+    expect(getComparePageBySlug("en", "crowdin")?.reviewedOn).toBe("2026-11-29");
+  });
 });
