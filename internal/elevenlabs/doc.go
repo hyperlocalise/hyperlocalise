@@ -4,6 +4,7 @@
 //   - text-to-speech
 //   - music composition
 //   - sound-effect generation
+//   - stem separation (voice and background music)
 //   - voice lookup by name or id
 //
 // Authentication uses an ElevenLabs API key (ELEVENLABS_API_KEY) sent as the
