@@ -31,6 +31,7 @@ export default async function Image({ params }: CompareOgImageProps) {
   const copy = getCompareIndexCopy(lang);
 
   return createMarketingOgImage({
+    motif: "constellation",
     heading: toMarketingOgHeading(copy.headline),
     description: copy.metadata.description,
     locale: lang,

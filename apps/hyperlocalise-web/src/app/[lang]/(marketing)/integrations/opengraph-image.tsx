@@ -34,6 +34,9 @@ export default async function Image({ params }: IntegrationsOgImageProps) {
   const metadata = getIntegrationsRouteMetadata(intl);
 
   return createMarketingOgImage({
+    variant: "feature",
+    mesh: "lavender",
+    illustration: "integrations",
     heading: toMarketingOgHeading(metadata.title),
     description: metadata.description,
     locale: lang,

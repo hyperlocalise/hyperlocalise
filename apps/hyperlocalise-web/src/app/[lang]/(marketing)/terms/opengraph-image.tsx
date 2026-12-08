@@ -42,6 +42,7 @@ export default async function Image({ params }: TermsOgImageProps) {
   });
 
   return createMarketingOgImage({
+    variant: "plain",
     heading,
     description,
     locale: lang,

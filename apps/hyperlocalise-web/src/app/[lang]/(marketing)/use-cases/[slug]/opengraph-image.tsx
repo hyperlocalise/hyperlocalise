@@ -61,6 +61,9 @@ export default async function Image({ params }: UseCaseOgImageProps) {
   }
 
   return createMarketingOgImage({
+    variant: "feature",
+    mesh: "mist",
+    illustration: "editor",
     heading: toMarketingOgHeading(metadata.title),
     description: metadata.description,
     locale: lang,

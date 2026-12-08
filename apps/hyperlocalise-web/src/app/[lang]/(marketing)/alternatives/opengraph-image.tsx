@@ -31,6 +31,7 @@ export default async function Image({ params }: AlternativesOgImageProps) {
   const copy = getAlternativeIndexMetadata(lang);
 
   return createMarketingOgImage({
+    motif: "constellation",
     heading: toMarketingOgHeading(copy.headline),
     description: copy.description,
     locale: lang,

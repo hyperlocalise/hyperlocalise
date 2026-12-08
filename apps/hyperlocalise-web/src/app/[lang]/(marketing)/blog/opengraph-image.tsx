@@ -34,6 +34,7 @@ export default async function Image({ params }: BlogIndexOgImageProps) {
   const metadata = getBlogRouteMetadata(intl);
 
   return createMarketingOgImage({
+    motif: "ripples",
     heading: toMarketingOgHeading(metadata.title),
     description: metadata.description,
     locale: lang,
