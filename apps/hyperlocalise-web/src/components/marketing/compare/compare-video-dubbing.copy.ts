@@ -468,8 +468,8 @@ export const compareVideoCompetitorCells: Record<
       "partial",
       defineMessage({
         defaultMessage:
-          "Transcripts and subtitle files come from its separate speech-to-text tools.",
-        id: "w3c5Nw1Ool",
+          "Dubbing Studio exports SRT subtitles. The newer automatic dubbing model doesn't list them.",
+        id: "vcjngC1kbN",
         description: "Compare table ElevenLabs cell for timed subtitles",
       }),
     ),
@@ -485,8 +485,8 @@ export const compareVideoCompetitorCells: Record<
     lipSync: cell(
       "no",
       defineMessage({
-        defaultMessage: "Dubs the audio. Changing mouth movement isn't listed.",
-        id: "+s1bt5Oyx8",
+        defaultMessage: "Dubs the audio. Its docs say dubbing doesn't include lip sync.",
+        id: "RpWARpSiWs",
         description: "Compare table ElevenLabs cell for lip sync",
       }),
     ),
@@ -574,8 +574,8 @@ export const compareVideoCompetitorCells: Record<
       "partial",
       defineMessage({
         defaultMessage:
-          "Dubbing Studio edits transcripts and timing but is in maintenance mode. On the newer model, editing is an Enterprise API feature.",
-        id: "NZE8AFdJxE",
+          "Dubbing Studio edits transcripts, timing and clips, but its docs say it's in maintenance mode. On the newer model, editing is an Enterprise API feature.",
+        id: "PQxesQZh6i",
         description: "Compare table ElevenLabs cell for sign-off before export",
       }),
     ),
@@ -1253,8 +1253,8 @@ export const compareVideoCompetitorDiscussion: Record<
       language: {
         competitor: defineMessage({
           defaultMessage:
-            "ElevenLabs dubs speech while keeping each speaker's voice, emotion and timing, and supports dialects on its newer model. It works on the audio track: lip sync isn't listed, and its Dubbing Studio editor is in maintenance mode.",
-          id: "CUoHtv784U",
+            "ElevenLabs dubs speech while keeping each speaker's voice, emotion and timing, and supports dialects on its newer model. It works on the audio track: its docs say dubbing doesn't include lip sync, and the Dubbing Studio editor is in maintenance mode.",
+          id: "sNZZCOUazk",
           description: "Compare page discussion of how ElevenLabs handles language",
         }),
         hyperlocalise: defineMessage({

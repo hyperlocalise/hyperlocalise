@@ -105,6 +105,7 @@ const compareEntries: readonly CompareEntry[] = [
     competitorName: "HeyGen",
     category: "video-dubbing",
     websiteUrl: "https://www.heygen.com",
+    logoSrc: "/images/compare/heygen.png",
     reviewedOn: COMPARE_VIDEO_REVIEWED_ON,
     keywords: [
       "HeyGen alternative",
@@ -120,6 +121,7 @@ const compareEntries: readonly CompareEntry[] = [
     competitorName: "Rask AI",
     category: "video-dubbing",
     websiteUrl: "https://www.rask.ai",
+    logoSrc: "/images/compare/rask.png",
     reviewedOn: COMPARE_VIDEO_REVIEWED_ON,
     keywords: [
       "Rask AI alternative",
@@ -135,6 +137,7 @@ const compareEntries: readonly CompareEntry[] = [
     competitorName: "ElevenLabs",
     category: "video-dubbing",
     websiteUrl: "https://elevenlabs.io",
+    logoSrc: "/images/model-providers/elevenlabs.svg",
     reviewedOn: COMPARE_VIDEO_REVIEWED_ON,
     keywords: [
       "ElevenLabs dubbing alternative",

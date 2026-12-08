@@ -923,10 +923,6 @@
     "defaultMessage": "Not listed.",
     "description": "Compare table DeepL cell for scheduled compliance audits"
   },
-  "+s1bt5Oyx8": {
-    "defaultMessage": "Dubs the audio. Changing mouth movement isn't listed.",
-    "description": "Compare table ElevenLabs cell for lip sync"
-  },
   "+sQRq/qwAO": {
     "defaultMessage": "No. Push creates draft copies only. You review audiences and send from Mailchimp.",
     "description": "Mailchimp integration FAQ answer"
@@ -14727,10 +14723,6 @@
     "defaultMessage": "For each item",
     "description": "Card subtitle of a Loop step"
   },
-  "CUoHtv784U": {
-    "defaultMessage": "ElevenLabs dubs speech while keeping each speaker's voice, emotion and timing, and supports dialects on its newer model. It works on the audio track: lip sync isn't listed, and its Dubbing Studio editor is in maintenance mode.",
-    "description": "Compare page discussion of how ElevenLabs handles language"
-  },
   "CVYpUuUKdZ": {
     "defaultMessage": "Any selected path",
     "description": "Continue after any selected Merge input"
@@ -25839,10 +25831,6 @@
     "defaultMessage": "−{points}",
     "description": "QA findings row: points the string's open findings cost in the quality score"
   },
-  "NZE8AFdJxE": {
-    "defaultMessage": "Dubbing Studio edits transcripts and timing but is in maintenance mode. On the newer model, editing is an Enterprise API feature.",
-    "description": "Compare table ElevenLabs cell for sign-off before export"
-  },
   "NZeEWnotlt": {
     "defaultMessage": "Glossary not found.",
     "description": "Empty state when a glossary cannot be found"
@@ -27722,6 +27710,10 @@
   "PQOjJOrlAv": {
     "defaultMessage": "Could not expand ideas for this market.",
     "description": "Error toast when seed expansion fails"
+  },
+  "PQxesQZh6i": {
+    "defaultMessage": "Dubbing Studio edits transcripts, timing and clips, but its docs say it's in maintenance mode. On the newer model, editing is an Enterprise API feature.",
+    "description": "Compare table ElevenLabs cell for sign-off before export"
   },
   "PR5FHHiklX": {
     "defaultMessage": "No teams are listed yet. The default team will be created automatically when you send the invitation.",
@@ -30058,6 +30050,10 @@
   "RpSOf2dapi": {
     "defaultMessage": "Workflows",
     "description": "Tab in the templates section listing the ready-made localisation workflow templates"
+  },
+  "RpWARpSiWs": {
+    "defaultMessage": "Dubs the audio. Its docs say dubbing doesn't include lip sync.",
+    "description": "Compare table ElevenLabs cell for lip sync"
   },
   "RpaqVDCd+1": {
     "defaultMessage": "Import and export history could not be loaded",
@@ -57475,6 +57471,10 @@
     "defaultMessage": "Target locales",
     "description": "Job property row label for target locales"
   },
+  "sNZZCOUazk": {
+    "defaultMessage": "ElevenLabs dubs speech while keeping each speaker's voice, emotion and timing, and supports dialects on its newer model. It works on the audio track: its docs say dubbing doesn't include lip sync, and the Dubbing Studio editor is in maintenance mode.",
+    "description": "Compare page discussion of how ElevenLabs handles language"
+  },
   "sO0j2c7vex": {
     "defaultMessage": "Test a local variant against the original with real visitors.",
     "description": "market-experimentation use case page: capabilities › items › #2 › body"
@@ -60831,6 +60831,10 @@
     "defaultMessage": "Rejected",
     "description": "Rejected review status for a translation memory entry"
   },
+  "vcjngC1kbN": {
+    "defaultMessage": "Dubbing Studio exports SRT subtitles. The newer automatic dubbing model doesn't list them.",
+    "description": "Compare table ElevenLabs cell for timed subtitles"
+  },
   "vcxvAZztfg": {
     "defaultMessage": "A hypothesis",
     "description": "market-experimentation use case page: scenario › events › #1 › title"
@@ -61274,10 +61278,6 @@
   "w3VOiHT94r": {
     "defaultMessage": "Daily schedule",
     "description": "QA scheduled run trigger"
-  },
-  "w3c5Nw1Ool": {
-    "defaultMessage": "Transcripts and subtitle files come from its separate speech-to-text tools.",
-    "description": "Compare table ElevenLabs cell for timed subtitles"
   },
   "w3dsb1r7OW": {
     "defaultMessage": "{count, plural, one {# placeholder} other {# placeholders}}",
