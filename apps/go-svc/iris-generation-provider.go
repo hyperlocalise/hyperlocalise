@@ -72,6 +72,10 @@ type irisProviderOutput struct {
 	// GenerationIDs are the AI Gateway generations behind this output, whose
 	// cost Gateway reports, so the job is billed what Gateway charged.
 	GenerationIDs []string
+	// ServedModel is the Gateway model that made an image job's outputs, and
+	// FellBack whether it was the fallback rather than the model asked for.
+	ServedModel string
+	FellBack    bool
 }
 
 // irisTokenUsage is one gateway model's token count for a job.
@@ -198,7 +202,14 @@ func (p *irisGatewayProvider) modelID(gatewayID string) string {
 	return id
 }
 
+// image runs an image model, and its fallback when it has one.
 func (p *irisGatewayProvider) image(ctx context.Context, req irisProviderRequest) ([]irisProviderOutput, error) {
+	return p.withImageFallback(ctx, req, req.Model.GatewayID, req.Model.FallbackGatewayID, func(attempt irisProviderRequest) ([]irisProviderOutput, error) {
+		return p.imageOnce(ctx, attempt)
+	})
+}
+
+func (p *irisGatewayProvider) imageOnce(ctx context.Context, req irisProviderRequest) ([]irisProviderOutput, error) {
 	count := clampIrisImageCount(req.Count)
 	refs := inputsByRole(req.Inputs, "image", "start", "end")
 	// Gemini Nano Banana is a language model on AI Gateway. /images/generations
@@ -270,13 +281,23 @@ func (p *irisGatewayProvider) imageChat(ctx context.Context, req irisProviderReq
 	var content any = prompt
 	if refs := irisImageChatInputs(req.Inputs, images); len(refs) > 0 {
 		parts := []map[string]any{{"type": "text", "text": prompt}}
+		// Each image follows its name, so "Image 2" in the prompt is
+		// unambiguous however many people the references show.
+		number := 0
 		for _, image := range refs {
-			parts = append(parts, map[string]any{
-				"type": "image_url",
-				"image_url": map[string]string{
-					"url": "data:" + defaultType(image.ContentType, "image/png") + ";base64," + base64.StdEncoding.EncodeToString(image.Bytes),
-				},
-			})
+			marker := "Mask (its transparent pixels are the area to change):"
+			if image.Role != "mask" {
+				number++
+				marker = fmt.Sprintf("Image %d:", number)
+			}
+			parts = append(parts,
+				map[string]any{"type": "text", "text": marker},
+				map[string]any{
+					"type": "image_url",
+					"image_url": map[string]string{
+						"url": "data:" + defaultType(image.ContentType, "image/png") + ";base64," + base64.StdEncoding.EncodeToString(image.Bytes),
+					},
+				})
 		}
 		content = parts
 	}
@@ -285,6 +306,11 @@ func (p *irisGatewayProvider) imageChat(ctx context.Context, req irisProviderReq
 		"messages":   []map[string]any{{"role": "user", "content": content}},
 		"modalities": []string{"text", "image"},
 		"stream":     false,
+	}
+	// Only Nano Banana 3 is sent the config; the older Nano Banana models
+	// keep taking aspect and size from the prompt, as they always have.
+	if config := irisGeminiImageConfig(req); len(config) > 0 && irisGatewayTakesImageConfig(req.Model.GatewayID) {
+		payload["providerOptions"] = map[string]any{"google": map[string]any{"imageConfig": config}}
 	}
 	if count > 1 {
 		payload["n"] = count
@@ -351,17 +377,15 @@ func (p *irisGatewayProvider) tool(ctx context.Context, req irisProviderRequest)
 			return nil, fmt.Errorf("image input is required")
 		}
 		req.Prompt = irisImageLocalisePrompt(req.Fields.stringField("targetLocale"), req.Fields.translations(), req.Fields.regions(), req.Prompt)
-		// GPT Image edits on AI Gateway and direct OpenAI alike, as hyperlocalise-web localises images.
-		req.Model.GatewayID = irisEnvOr("IRIS_OPENAI_IMAGE_MODEL", req.Model.GatewayID)
-		return p.imageEdit(ctx, req, []irisProviderInput{image}, 1)
+		// Nano Banana 3 first, then GPT Image; direct OpenAI runs GPT Image alone.
+		return p.imageEditWithFallback(ctx, req, []irisProviderInput{image})
 	case "image-edit":
 		// The edited image first, then any references (`images`) it is to take from.
 		images := inputsByRole(req.Inputs, "image")
 		if len(images) == 0 {
 			return nil, fmt.Errorf("image input is required")
 		}
-		req.Model.GatewayID = irisEnvOr("IRIS_OPENAI_IMAGE_MODEL", req.Model.GatewayID)
-		return p.imageEdit(ctx, req, images, 1)
+		return p.imageEditWithFallback(ctx, req, images)
 	case "image-text":
 		return p.imageText(ctx, req)
 	case "decide":
@@ -384,6 +408,16 @@ func (p *irisGatewayProvider) tool(ctx context.Context, req irisProviderRequest)
 		}
 		return p.imageEdit(ctx, req, []irisProviderInput{image}, 1)
 	}
+}
+
+// imageEditWithFallback runs image-edit and image-localise: IRIS_IMAGE_EDIT_MODEL
+// (Nano Banana 3) first, then IRIS_OPENAI_IMAGE_MODEL (GPT Image).
+func (p *irisGatewayProvider) imageEditWithFallback(ctx context.Context, req irisProviderRequest, images []irisProviderInput) ([]irisProviderOutput, error) {
+	primary := irisEnvOr("IRIS_IMAGE_EDIT_MODEL", req.Model.GatewayID)
+	fallback := irisEnvOr("IRIS_OPENAI_IMAGE_MODEL", req.Model.FallbackGatewayID)
+	return p.withImageFallback(ctx, req, primary, fallback, func(attempt irisProviderRequest) ([]irisProviderOutput, error) {
+		return p.imageEdit(ctx, attempt, images, 1)
+	})
 }
 
 // transcribe sends recorded audio to a transcription model.
@@ -715,7 +749,7 @@ func (p *irisGatewayProvider) do(req *http.Request) ([]byte, error) {
 		return nil, err
 	}
 	if resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("gateway request failed: %s", truncate(string(body), 400))
+		return nil, &irisGatewayError{Status: resp.StatusCode, Body: truncate(string(body), 400)}
 	}
 	collectIrisGenerationIDs(req.Context(), resp.Header, body)
 	return body, nil
@@ -767,10 +801,7 @@ func decodeChatImageOutputs(ctx context.Context, body []byte) ([]irisProviderOut
 		return nil, err
 	}
 	if len(urls) == 0 {
-		if reply != "" {
-			return nil, fmt.Errorf("gateway chat returned no image: %s", truncate(reply, 200))
-		}
-		return nil, fmt.Errorf("gateway chat returned no image")
+		return nil, &irisNoImageError{Reply: truncate(reply, 200)}
 	}
 	out := make([]irisProviderOutput, 0, len(urls))
 	for i, rawURL := range urls {
@@ -1091,6 +1122,24 @@ func irisImageChatPrompt(req irisProviderRequest) string {
 		return note
 	}
 	return prompt + "\n\n" + note
+}
+
+// irisGeminiImageConfig is the Gemini image config for a chat image call:
+// the aspect ratio and size, so they are settings rather than only words in
+// the prompt.
+func irisGeminiImageConfig(req irisProviderRequest) map[string]any {
+	config := map[string]any{}
+	if aspect := strings.TrimSpace(req.AspectRatio); aspect != "" {
+		config["aspectRatio"] = aspect
+	}
+	if resolution := strings.TrimSpace(req.Resolution); resolution != "" {
+		config["imageSize"] = resolution
+	}
+	return config
+}
+
+func irisGatewayTakesImageConfig(gatewayID string) bool {
+	return strings.Contains(strings.ToLower(gatewayID), "nano-banana-3")
 }
 
 func irisImageChatInputs(all, images []irisProviderInput) []irisProviderInput {

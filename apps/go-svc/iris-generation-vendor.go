@@ -86,8 +86,9 @@ func (p *irisCompositeProvider) Generate(ctx context.Context, req irisProviderRe
 }
 
 func irisModelUsesOpenAI(model irisModelInfo) bool {
-	if model.ID == "image-localise" || model.ID == "image-edit" {
-		// GPT Image, on AI Gateway or on OpenAI when only OPENAI_API_KEY is configured.
+	// A model whose fallback is GPT Image (Nano Banana 3, image-edit,
+	// image-localise) runs on that fallback when only OPENAI_API_KEY is set.
+	if strings.HasPrefix(strings.TrimSpace(model.FallbackGatewayID), "openai/") {
 		return true
 	}
 	return strings.HasPrefix(strings.TrimSpace(model.GatewayID), "openai/")

@@ -160,6 +160,11 @@ export function getPricingIrisGroupCopy(
 /** One short line per Iris model, shown on its card. */
 export function getPricingIrisModelSummaries(intl: IntlShape): Record<PricingIrisModelId, string> {
   return {
+    "nano-banana-3": intl.formatMessage({
+      defaultMessage: "Consistent characters and exact colours",
+      id: "m/a+RFhCzz",
+      description: "Card summary for the Nano Banana 3 image model on the pricing page",
+    }),
     "nano-banana-2.1": intl.formatMessage({
       defaultMessage: "Sharp images up to 4K",
       id: "JJcwSISxif",

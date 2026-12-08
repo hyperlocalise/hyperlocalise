@@ -459,46 +459,75 @@ func TestNewIrisGenerationProviderReadsEnv(t *testing.T) {
 	require.Nil(t, composite.openai)
 }
 
-func TestImageLocaliseUsesGPTImage(t *testing.T) {
+func TestImageLocaliseUsesNanoBanana3ThenGPTImage(t *testing.T) {
 	model, ok := irisModelByID("image-localise")
 	require.True(t, ok)
-	require.Equal(t, defaultIrisOpenAIImageModel, model.GatewayID)
+	require.Equal(t, defaultIrisImageEditModel, model.GatewayID)
+	require.Equal(t, defaultIrisOpenAIImageModel, model.FallbackGatewayID)
+	require.True(t, irisModelUsesOpenAI(model))
 
-	for _, tc := range []struct{ name, baseURL, wantModel string }{
-		{"gateway", defaultIrisGatewayBaseURL, "openai/gpt-image-2.6-flare"},
-		{"direct openai", defaultIrisOpenAIBaseURL, "gpt-image-2.6-flare"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var gotModel, gotImageType string
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				require.Equal(t, "/v1/images/edits", r.URL.Path)
-				require.NoError(t, r.ParseMultipartForm(1<<20))
-				gotModel = r.FormValue("model")
-				_, header, err := r.FormFile("image")
-				require.NoError(t, err)
-				gotImageType = header.Header.Get("Content-Type")
-				_, _ = w.Write([]byte(`{"data":[{"b64_json":"aGVsbG8="}]}`))
-			}))
-			t.Cleanup(server.Close)
-			provider := &irisGatewayProvider{
-				baseURL: tc.baseURL,
-				apiKey:  "sk",
-				httpClient: &http.Client{Transport: rewriteHostRoundTripper{
-					host: server.URL,
-					next: http.DefaultTransport,
-				}},
-			}
-			outputs, err := provider.Generate(t.Context(), irisProviderRequest{
-				Model:  model,
-				Inputs: []irisProviderInput{{Role: "image", Bytes: []byte("png"), ContentType: "application/octet-stream"}},
-				Fields: irisGenerateRequest{"targetLocale": "fr-FR"},
-			})
-			require.NoError(t, err)
-			require.Len(t, outputs, 1)
-			require.Equal(t, tc.wantModel, gotModel)
-			require.Equal(t, "image/png", gotImageType)
+	t.Run("gateway runs nano banana 3", func(t *testing.T) {
+		var gotPath, gotModel string
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotPath = r.URL.Path
+			var payload map[string]any
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+			gotModel, _ = payload["model"].(string)
+			_, _ = w.Write([]byte(`{"choices":[{"message":{"images":[{"image_url":{"url":"data:image/png;base64,aW1n"}}]}}]}`))
+		}))
+		t.Cleanup(server.Close)
+		provider := &irisGatewayProvider{
+			baseURL: defaultIrisGatewayBaseURL,
+			apiKey:  "sk",
+			httpClient: &http.Client{Transport: rewriteHostRoundTripper{
+				host: server.URL,
+				next: http.DefaultTransport,
+			}},
+		}
+		outputs, err := provider.Generate(t.Context(), irisProviderRequest{
+			Model:  model,
+			Inputs: []irisProviderInput{{Role: "image", Bytes: []byte("png"), ContentType: "image/png"}},
+			Fields: irisGenerateRequest{"targetLocale": "fr-FR"},
 		})
-	}
+		require.NoError(t, err)
+		require.Equal(t, "/v1/chat/completions", gotPath)
+		require.Equal(t, "google/gemini-nano-banana-3", gotModel)
+		require.Equal(t, "google/gemini-nano-banana-3", outputs[0].ServedModel)
+		require.False(t, outputs[0].FellBack)
+	})
+
+	t.Run("direct openai runs gpt image alone", func(t *testing.T) {
+		var gotModel, gotImageType string
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			require.Equal(t, "/v1/images/edits", r.URL.Path)
+			require.NoError(t, r.ParseMultipartForm(1<<20))
+			gotModel = r.FormValue("model")
+			_, header, err := r.FormFile("image")
+			require.NoError(t, err)
+			gotImageType = header.Header.Get("Content-Type")
+			_, _ = w.Write([]byte(`{"data":[{"b64_json":"aGVsbG8="}]}`))
+		}))
+		t.Cleanup(server.Close)
+		provider := &irisGatewayProvider{
+			baseURL: defaultIrisOpenAIBaseURL,
+			apiKey:  "sk",
+			httpClient: &http.Client{Transport: rewriteHostRoundTripper{
+				host: server.URL,
+				next: http.DefaultTransport,
+			}},
+		}
+		outputs, err := provider.Generate(t.Context(), irisProviderRequest{
+			Model:  model,
+			Inputs: []irisProviderInput{{Role: "image", Bytes: []byte("png"), ContentType: "application/octet-stream"}},
+			Fields: irisGenerateRequest{"targetLocale": "fr-FR"},
+		})
+		require.NoError(t, err)
+		require.Len(t, outputs, 1)
+		require.Equal(t, "gpt-image-2.6-flare", gotModel)
+		require.Equal(t, "image/png", gotImageType)
+		require.Equal(t, "openai/gpt-image-2.6-flare", outputs[0].ServedModel)
+		require.True(t, outputs[0].FellBack)
+	})
 }
 
 func TestImageEditSendsPromptAndMask(t *testing.T) {

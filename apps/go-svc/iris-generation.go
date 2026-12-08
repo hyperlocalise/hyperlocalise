@@ -251,7 +251,7 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 // its models reported, else what Gateway's published prices say it cost.
 // Anything else, and every Fal and ElevenLabs job, is billed on its units.
 func (api *irisGenerationAPI) jobCharges(ctx context.Context, job irisJobRecord) []irisCharge {
-	model, ok := irisModelByID(job.Model)
+	model, ok := irisJobModel(job)
 	if !ok {
 		return nil
 	}
@@ -293,7 +293,7 @@ func irisCostCharge(job irisJobRecord, model irisModelInfo, credits irisCreditCo
 // tokens it really used when the provider reported them, otherwise one on
 // the job's units (images, seconds or minutes) at the model's unit price.
 func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
-	model, ok := irisModelByID(job.Model)
+	model, ok := irisJobModel(job)
 	if !ok {
 		return nil
 	}
@@ -392,8 +392,18 @@ func irisGatewayAudioMinuteModel(model irisModelInfo) bool {
 	}
 }
 
-func irisSyntheticCredit(job irisJobRecord, credits irisCreditConfig) (autumn.TrackTokensRequest, bool) {
+// irisJobModel is the job's catalog model, with the Gateway model that served
+// it when that was the fallback, so the job is billed and priced on it.
+func irisJobModel(job irisJobRecord) (irisModelInfo, bool) {
 	model, ok := irisModelByID(job.Model)
+	if ok && strings.TrimSpace(job.ServedModel) != "" {
+		model.GatewayID = strings.TrimSpace(job.ServedModel)
+	}
+	return model, ok
+}
+
+func irisSyntheticCredit(job irisJobRecord, credits irisCreditConfig) (autumn.TrackTokensRequest, bool) {
+	model, ok := irisJobModel(job)
 	if !ok {
 		return autumn.TrackTokensRequest{}, false
 	}
@@ -623,6 +633,11 @@ func (api *irisGenerationAPI) generate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "service_unavailable", "message": "Could not check the workspace's voices"})
 		return
 	}
+	parent, err := api.resolveParentImageJob(r.Context(), scope.OrganizationID, body.Request)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_input", "message": err.Error()})
+		return
+	}
 	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID); !ok {
 		writeJSON(w, status, map[string]string{"error": code, "message": message})
 		return
@@ -653,6 +668,11 @@ func (api *irisGenerationAPI) generate(w http.ResponseWriter, r *http.Request) {
 		Voices:      voices,
 		ThreadID:    scope.ThreadID,
 		ThreadTitle: scope.ThreadTitle,
+	}
+	if parent != nil {
+		job.ParentJobID = parent.ID
+		job.ParentOutputKey = parent.OutputKeys[0]
+		job.EditHistory = irisNextEditHistory(*parent)
 	}
 	api.attachGlossaryAudio(r.Context(), scope, &job)
 	remaining := estimate.ETASeconds
@@ -856,12 +876,21 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 		api.failJob(ctx, job, "INVALID_INPUT", err.Error())
 		return
 	}
+	prompt := job.Request.prompt()
+	aspect := job.Request.stringField("aspectRatio")
+	consistent := irisImageConsistencyModel(model)
+	if consistent {
+		prompt = irisComposeImagePrompt(prompt, job.Request.imageLabels(), job.Request.palette(), job.EditHistory)
+		if job.Request.matchSize() && aspect == "" {
+			aspect = irisFirstImageAspect(inputs)
+		}
+	}
 	outputs, err := api.provider.Generate(ctx, irisProviderRequest{
 		Model:          model,
-		Prompt:         job.Request.prompt(),
+		Prompt:         prompt,
 		Voice:          irisProviderVoice(job.Voices, job.Request.voice()),
 		Duration:       job.Request.duration(),
-		AspectRatio:    job.Request.stringField("aspectRatio"),
+		AspectRatio:    aspect,
 		Resolution:     job.Request.stringField("resolution"),
 		Count:          job.Request.count(),
 		Language:       job.Request.languageCode(),
@@ -874,6 +903,16 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 	if err != nil {
 		api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
 		return
+	}
+	if consistent && job.Request.matchSize() {
+		if outputs, err = irisMatchOutputsToFirstImage(outputs, inputs); err != nil {
+			api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
+			return
+		}
+	}
+	if len(outputs) > 0 && outputs[0].ServedModel != "" {
+		job.ServedModel = outputs[0].ServedModel
+		job.FellBack = outputs[0].FellBack
 	}
 	if api.cancelRequested(ctx, job.OrgID, job.ID) {
 		_ = api.dequeuePending(ctx, job.ID)
@@ -980,6 +1019,14 @@ func (api *irisGenerationAPI) loadInputs(ctx context.Context, job irisJobRecord)
 	addField := func(role, field string) error {
 		ref, ok := job.Request.asset(field)
 		return add(role, ref, ok)
+	}
+	// A continued edit's starting image is Image 1, before any references.
+	if job.ParentOutputKey != "" {
+		data, contentType, err := api.getBytes(ctx, job.ParentOutputKey)
+		if err != nil {
+			return nil, fmtError("the parent job's image is no longer available")
+		}
+		inputs = append(inputs, irisProviderInput{Role: "image", Bytes: data, ContentType: contentType})
 	}
 	if err := addField("image", "image"); err != nil {
 		return nil, err

@@ -47,9 +47,15 @@ type irisJobRecord struct {
 	StartedAt           *string             `json:"startedAt"`
 	CompletedAt         *string             `json:"completedAt"`
 	ExpiresAt           *string             `json:"expiresAt"`
-	OutputKeys          []string            `json:"-"`
-	UserID              string              `json:"-"`
-	OrgID               string              `json:"-"`
+	// ServedModel is the Gateway model that made an image job's outputs;
+	// FellBack is true when that was the fallback, not the model asked for.
+	ServedModel string `json:"servedModel,omitempty"`
+	FellBack    bool   `json:"fellBack,omitempty"`
+	// ParentJobID is the job a continued edit starts from.
+	ParentJobID string   `json:"parentJobId,omitempty"`
+	OutputKeys  []string `json:"-"`
+	UserID      string   `json:"-"`
+	OrgID       string   `json:"-"`
 	// Pronunciations and Keyterms come from the workspace's glossaries when
 	// the job is made, so the run needs no access check of its own.
 	Pronunciations []irisPronunciation `json:"-"`
@@ -67,6 +73,10 @@ type irisJobRecord struct {
 	// GatewayGenerations are the AI Gateway generations behind the job; the
 	// job is billed what Gateway reports they cost.
 	GatewayGenerations []string `json:"-"`
+	// ParentOutputKey is the parent job's image a continued edit starts
+	// from, and EditHistory the instructions that made it, oldest first.
+	ParentOutputKey string   `json:"-"`
+	EditHistory     []string `json:"-"`
 }
 
 type irisStoredJob struct {
@@ -82,6 +92,8 @@ type irisStoredJob struct {
 	TokenUsage     []irisTokenUsage    `json:"tokenUsage,omitempty"`
 	// GatewayGenerations is kept with the job so a resumed charge can look it up.
 	GatewayGenerations []string `json:"gatewayGenerations,omitempty"`
+	ParentOutputKey    string   `json:"parentOutputKey,omitempty"`
+	EditHistory        []string `json:"editHistory,omitempty"`
 }
 
 type irisJobAsset struct {
@@ -279,7 +291,7 @@ func (api *irisGenerationAPI) getBytes(ctx context.Context, key string) ([]byte,
 }
 
 func (api *irisGenerationAPI) saveJob(ctx context.Context, job irisJobRecord) error {
-	stored := irisStoredJob{irisJobRecord: job, OutputKeys: job.OutputKeys, UserID: job.UserID, OrgID: job.OrgID, Pronunciations: job.Pronunciations, Keyterms: job.Keyterms, Voices: job.Voices, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle, TokenUsage: job.TokenUsage, GatewayGenerations: job.GatewayGenerations}
+	stored := irisStoredJob{irisJobRecord: job, OutputKeys: job.OutputKeys, UserID: job.UserID, OrgID: job.OrgID, Pronunciations: job.Pronunciations, Keyterms: job.Keyterms, Voices: job.Voices, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle, TokenUsage: job.TokenUsage, GatewayGenerations: job.GatewayGenerations, ParentOutputKey: job.ParentOutputKey, EditHistory: job.EditHistory}
 	return api.putJSON(ctx, irisJobKey(job.OrgID, job.ID), stored)
 }
 
@@ -299,6 +311,8 @@ func (api *irisGenerationAPI) loadJob(ctx context.Context, orgID, jobID string) 
 	job.ThreadTitle = stored.ThreadTitle
 	job.TokenUsage = stored.TokenUsage
 	job.GatewayGenerations = stored.GatewayGenerations
+	job.ParentOutputKey = stored.ParentOutputKey
+	job.EditHistory = stored.EditHistory
 	if job.OrgID == "" {
 		job.OrgID = orgID
 	}

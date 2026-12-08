@@ -69,8 +69,8 @@ const managedDefaultModelId = `openai/${hyperlocaliseAgentModelId}`;
 export const pricingRecommendedModelIds = [
   managedDefaultModelId,
   "anthropic/claude-sonnet-5",
+  "nano-banana-3",
   "gpt-image-2.6-sunburst",
-  "nano-banana-2.1",
   "image-localise",
   "veo-3.1",
   "kling-3-pro",
