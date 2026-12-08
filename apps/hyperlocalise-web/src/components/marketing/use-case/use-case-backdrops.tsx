@@ -28,6 +28,8 @@ import { cn } from "@/lib/primitives/cn";
 const USE_CASE_MESH_BY_SLUG: Record<string, { hero: string; accent: string }> = {
   "product-localisation": { hero: LAVENDER_MESH_GRADIENT_SRC, accent: BLUSH_MESH_GRADIENT_SRC },
   "marketing-localisation": { hero: BLUSH_MESH_GRADIENT_SRC, accent: ROSE_MESH_GRADIENT_SRC },
+  "video-localisation": { hero: BLUSH_MESH_GRADIENT_SRC, accent: ROSE_MESH_GRADIENT_SRC },
+  "ad-creative-localisation": { hero: BLUSH_MESH_GRADIENT_SRC, accent: ROSE_MESH_GRADIENT_SRC },
   "help-center-localisation": { hero: SAGE_MESH_GRADIENT_SRC, accent: SEAFOAM_MESH_GRADIENT_SRC },
   "github-release-localisation": {
     hero: DUSK_MESH_GRADIENT_SRC,

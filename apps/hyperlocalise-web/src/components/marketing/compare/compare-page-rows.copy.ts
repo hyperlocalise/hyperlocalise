@@ -13,9 +13,17 @@
 import { defineMessage, type MessageDescriptor } from "@formatjs/intl";
 
 import type {
+  CompareCategory,
   ComparePillarKey,
   CompareSlug,
+  CompareTextSlug,
 } from "@/components/marketing/compare/compare-page-content.copy";
+import {
+  COMPARE_VIDEO_PILLAR_ROWS,
+  compareVideoCompetitorCells,
+  compareVideoRowCopy,
+  type CompareVideoRowKey,
+} from "@/components/marketing/compare/compare-video-dubbing.copy";
 
 /**
  * Feature rows for the /compare tables, grouped by pillar, with a support level
@@ -26,7 +34,7 @@ import type {
  * docs/plans/2026-11-29-compare-feature-inventory.md.
  */
 
-export type CompareRowKey =
+export type CompareTextRowKey =
   | "fullTms"
   | "branches"
   | "repoContext"
@@ -47,7 +55,9 @@ export type CompareRowKey =
   | "approvalGates"
   | "auditTrail";
 
-export const COMPARE_PILLAR_ROWS: Record<ComparePillarKey, readonly CompareRowKey[]> = {
+export type CompareRowKey = CompareTextRowKey | CompareVideoRowKey;
+
+const COMPARE_TEXT_PILLAR_ROWS: Record<ComparePillarKey, readonly CompareTextRowKey[]> = {
   language: [
     "fullTms",
     "branches",
@@ -62,6 +72,16 @@ export const COMPARE_PILLAR_ROWS: Record<ComparePillarKey, readonly CompareRowKe
   regulation: ["domainPresets", "policyChecks", "scheduledAudits", "approvalGates", "auditTrail"],
 };
 
+/** Rows shown for each category. Video pages compare video, voice and creative work. */
+export const COMPARE_PILLAR_ROWS_BY_CATEGORY: Record<
+  CompareCategory,
+  Record<ComparePillarKey, readonly CompareRowKey[]>
+> = {
+  tms: COMPARE_TEXT_PILLAR_ROWS,
+  "machine-translation": COMPARE_TEXT_PILLAR_ROWS,
+  "video-dubbing": COMPARE_VIDEO_PILLAR_ROWS,
+};
+
 /** How fully a product covers a row. Hyperlocalise rows are always "yes". */
 export type CompareSupport = "yes" | "partial" | "no";
 
@@ -72,6 +92,7 @@ export const compareRowCopy: Record<
   CompareRowKey,
   { label: MessageDescriptor; hyperlocalise: MessageDescriptor }
 > = {
+  ...compareVideoRowCopy,
   fullTms: {
     label: defineMessage({
       defaultMessage: "Full translation management",
@@ -321,7 +342,10 @@ export const compareRowCopy: Record<
   },
 };
 
-export const compareCompetitorCells: Record<CompareSlug, Record<CompareRowKey, CompareCell>> = {
+const compareTextCompetitorCells: Record<
+  CompareTextSlug,
+  Record<CompareTextRowKey, CompareCell>
+> = {
   crowdin: {
     fullTms: {
       support: "yes",
@@ -1107,4 +1131,13 @@ export const compareCompetitorCells: Record<CompareSlug, Record<CompareRowKey, C
       }),
     },
   },
+};
+
+/** Each competitor's cells, for the rows of its own category. */
+export const compareCompetitorCells: Record<
+  CompareSlug,
+  Partial<Record<CompareRowKey, CompareCell>>
+> = {
+  ...compareTextCompetitorCells,
+  ...compareVideoCompetitorCells,
 };

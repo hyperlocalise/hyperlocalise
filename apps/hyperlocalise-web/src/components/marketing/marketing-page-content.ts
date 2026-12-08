@@ -90,6 +90,10 @@ const footerCompareCompetitors: { slug: CompareSlug; name: string }[] = [
   { slug: "phrase", name: "Phrase" },
   { slug: "smartling", name: "Smartling" },
   { slug: "deepl", name: "DeepL" },
+  { slug: "heygen", name: "HeyGen" },
+  { slug: "rask", name: "Rask AI" },
+  { slug: "elevenlabs", name: "ElevenLabs" },
+  { slug: "papercup", name: "Papercup" },
 ];
 
 /** Brand names stay untranslated; keep in sync with the alternative entries. */

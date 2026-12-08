@@ -67,7 +67,13 @@ const PERSONAS: PersonaDefinition[] = [
     tagKey: "personaGrowthLabel",
     nameKey: "personaGrowthName",
     descriptionKey: "personaGrowthDescription",
-    slugs: ["market-entry", "marketing-localisation", "market-experimentation"],
+    slugs: [
+      "market-entry",
+      "marketing-localisation",
+      "video-localisation",
+      "ad-creative-localisation",
+      "market-experimentation",
+    ],
   },
   {
     id: "developer",

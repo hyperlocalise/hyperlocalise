@@ -24,7 +24,10 @@ export type UseCasePageContent = {
   slug: string;
   persona: UseCasePersona;
   labelKey: UseCaseMessageKey;
+  /** Search terms with buying intent, used for page metadata and JSON-LD. */
   keywords: string[];
+  /** Blog posts in `_posts/<locale>/` shown as further reading, most relevant first. */
+  relatedPostSlugs?: string[];
 };
 
 export const useCasePages: UseCasePageContent[] = [
@@ -49,6 +52,7 @@ export const useCasePages: UseCasePageContent[] = [
       "glossary enforcement",
       "AI translation QA",
     ],
+    relatedPostSlugs: ["keeping-glossary-and-brand-voice-consistent-in-images-and-video"],
   },
   {
     slug: "help-center-localisation",
@@ -82,6 +86,49 @@ export const useCasePages: UseCasePageContent[] = [
       "creative localisation",
       "brand-safe translation",
     ],
+    relatedPostSlugs: [
+      "how-to-localise-image-ads-and-social-creatives-for-every-market",
+      "introducing-iris-ai-localisation-engine-for-multilingual-assets",
+      "how-to-keep-brand-voice-and-terminology-consistent-across-markets",
+    ],
+  },
+  {
+    slug: "video-localisation",
+    persona: "international-growth",
+    labelKey: "videoLocalisationLabel",
+    keywords: [
+      "video localisation software",
+      "AI dubbing software for business",
+      "video translation platform",
+      "AI dubbing with lip sync",
+      "localise video ads",
+      "subtitle and dubbing tool for marketing teams",
+      "HeyGen alternative",
+      "Rask AI alternative",
+    ],
+    relatedPostSlugs: [
+      "introducing-iris-ai-localisation-engine-for-multilingual-assets",
+      "keeping-glossary-and-brand-voice-consistent-in-images-and-video",
+      "using-iris-from-claude-code-and-other-agents-over-mcp",
+    ],
+  },
+  {
+    slug: "ad-creative-localisation",
+    persona: "international-growth",
+    labelKey: "adCreativeLocalisationLabel",
+    keywords: [
+      "ad creative localisation software",
+      "localise social media ads",
+      "image ad translation tool",
+      "creative localisation platform",
+      "localise banner ads for international markets",
+      "multilingual ad creative",
+    ],
+    relatedPostSlugs: [
+      "how-to-localise-image-ads-and-social-creatives-for-every-market",
+      "introducing-iris-ai-localisation-engine-for-multilingual-assets",
+      "keeping-glossary-and-brand-voice-consistent-in-images-and-video",
+    ],
   },
   {
     slug: "market-experimentation",
@@ -104,12 +151,14 @@ export const useCasePages: UseCasePageContent[] = [
       "i18n pull request automation",
       "continuous localisation",
     ],
+    relatedPostSlugs: ["github-localisation-workflow-from-pull-request-to-multilingual-release"],
   },
   {
     slug: "localisation-cli-and-api",
     persona: "developer",
     labelKey: "cliAndApiLabel",
     keywords: ["localisation CLI", "translation API", "i18n file sync", "localisation for CI/CD"],
+    relatedPostSlugs: ["react-intl-icu-localisation-workflow-extract-sync-and-review"],
   },
   {
     slug: "localisation-for-ai-coding-agents",
@@ -121,6 +170,7 @@ export const useCasePages: UseCasePageContent[] = [
       "Cursor translation",
       "AI coding agent i18n",
     ],
+    relatedPostSlugs: ["using-iris-from-claude-code-and-other-agents-over-mcp"],
   },
 ];
 

@@ -44,6 +44,7 @@ import {
   PRODUCT_PREVIEW_VIDEO_URL,
   getYouTubeVideoId,
 } from "@/components/marketing/homepage/product-preview";
+import { BlogPostCard } from "@/components/marketing/blog/blog-post-card";
 import { SectionMeshBackground } from "@/components/marketing/hero-frame-mesh-stage";
 import { MarketingConversionCtaButtons } from "@/components/marketing/marketing-conversion-cta-buttons";
 import {
@@ -52,6 +53,7 @@ import {
 } from "@/components/marketing/product/domains-mock-ui";
 import { StyleGuidePanel } from "@/components/marketing/product/guideline-mock-ui";
 import { HyperlabExperimentsPanel } from "@/components/marketing/product/hyperlab-mock-ui";
+import type { PostSummary } from "@/lib/blog/blog-post";
 import { IRIS_LAUNCH_YOUTUBE_ID } from "@/lib/iris/iris-launch-film";
 import { cn } from "@/lib/primitives/cn";
 
@@ -457,9 +459,15 @@ export function UseCaseGuideSection({
   );
 }
 
-/** Campaign pages show Iris, which localises video creative; every other page shows the platform walkthrough. */
+const IRIS_VIDEO_USE_CASE_SLUGS = new Set([
+  "marketing-localisation",
+  "video-localisation",
+  "ad-creative-localisation",
+]);
+
+/** Campaign and creative pages show Iris, which localises video creative; every other page shows the platform walkthrough. */
 function getUseCaseVideo(slug: string) {
-  if (slug === "marketing-localisation") {
+  if (IRIS_VIDEO_USE_CASE_SLUGS.has(slug)) {
     return { id: IRIS_LAUNCH_YOUTUBE_ID, title: shared.videoIrisTitle, body: shared.videoIrisBody };
   }
   return {
@@ -714,5 +722,34 @@ export function UseCaseCtaSection({ slug, story }: { slug: string; story: UseCas
         secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
       />
     </section>
+  );
+}
+
+/** Blog posts that go deeper on this use case. Renders nothing when there are none. */
+export function UseCaseRelatedPostsSection({
+  posts,
+  lang,
+}: {
+  posts: PostSummary[];
+  lang: string;
+}) {
+  if (posts.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-10">
+      <SectionIntro
+        eyebrow={<FormattedMessage {...shared.relatedPostsLabel} />}
+        title={<FormattedMessage {...shared.relatedPostsTitle} />}
+      />
+      <ul className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {posts.map((post) => (
+          <li key={post.slug}>
+            <BlogPostCard lang={lang} post={post} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

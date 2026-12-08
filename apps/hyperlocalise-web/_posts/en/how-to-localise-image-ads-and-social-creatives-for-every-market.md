@@ -145,4 +145,4 @@ Then treat localisation as something you can measure. Compare click-through and 
 
 You don't need to change your whole campaign process to see the difference. Take one banner you're shipping this month and one market you've been putting off. Localise it in Iris, check the layout, and compare the result and the time it took with your current process.
 
-Iris is free to download for Mac, and generation uses AI credit included in paid plans from $20 a month. Read the [Iris launch post](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) for the full picture, or **[download Iris](/iris)** and start with your next campaign.
+Iris is free to download for Mac, and generation uses AI credit included in paid plans from $20 a month. Read the [Iris launch post](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) for the full picture, see the [ad and social creative localisation](/use-cases/ad-creative-localisation) use case, or **[download Iris](/iris)** and start with your next campaign.

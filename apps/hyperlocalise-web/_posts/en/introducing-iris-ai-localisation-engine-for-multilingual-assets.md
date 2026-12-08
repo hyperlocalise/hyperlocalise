@@ -97,6 +97,8 @@ You can ask your agent to "localise this campaign for France, Germany and Japan,
 - **Lifecycle and content teams** localising product videos, onboarding clips and launch films.
 - **Agencies** that deliver multi-market campaigns and want to stop rebuilding the same asset ten times.
 
+See how teams put Iris to work in the [video localisation and dubbing](/use-cases/video-localisation) and [ad and social creative](/use-cases/ad-creative-localisation) use cases. If you're weighing a dubbing tool, we compare Hyperlocalise with [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) and [Papercup](/compare/papercup).
+
 ## Pricing and availability
 
 - **Free to download.** The Iris app costs nothing to download and install.

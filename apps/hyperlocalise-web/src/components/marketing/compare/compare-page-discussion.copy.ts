@@ -17,6 +17,10 @@ import type {
   ComparePillarKey,
   CompareSlug,
 } from "@/components/marketing/compare/compare-page-content.copy";
+import {
+  compareVideoCategoryDiscussion,
+  compareVideoCompetitorDiscussion,
+} from "@/components/marketing/compare/compare-video-dubbing.copy";
 
 /**
  * Long-form discussion on the /compare pages: how each product handles language,
@@ -40,6 +44,7 @@ export type CompareCompetitorDiscussion = {
 };
 
 export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorDiscussion> = {
+  ...compareVideoCompetitorDiscussion,
   crowdin: {
     bestFor: defineMessage({
       defaultMessage:
@@ -689,6 +694,7 @@ export type CompareCategoryDiscussion = {
 
 /** Discussion shared by every page in a category. `{competitor}` is the other product's name. */
 export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryDiscussion> = {
+  "video-dubbing": compareVideoCategoryDiscussion,
   tms: {
     hyperlocaliseBestFor: defineMessage({
       defaultMessage:

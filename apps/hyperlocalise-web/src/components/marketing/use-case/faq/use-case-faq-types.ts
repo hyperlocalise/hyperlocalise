@@ -18,6 +18,8 @@ export type UseCaseFaqSlug =
   | "help-center-localisation"
   | "market-entry"
   | "marketing-localisation"
+  | "video-localisation"
+  | "ad-creative-localisation"
   | "market-experimentation"
   | "github-release-localisation"
   | "localisation-cli-and-api"
