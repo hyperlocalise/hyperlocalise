@@ -1101,9 +1101,49 @@ export const integrationCatalogCopy = {
       description: "Google Drive integration name on the integrations page",
     }),
     tagline: defineMessage({
-      defaultMessage: "Import brand guidelines and style docs from Google Drive.",
-      id: "EgJBlBjf3r",
+      defaultMessage: "Localise Docs, Sheets, Slides, and files from your Google Drive folders.",
+      id: "9tw88uO3QW",
       description: "Google Drive integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Translate Google Docs, Sheets, and Slides without leaving Drive",
+      id: "AXJ3KHaJXV",
+      description: "Google Drive integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Connect the Google Drive folders your team already works in. Hyperlocalise imports Docs, Sheets, Slides, PDFs, and plain files on a schedule and opens translation jobs for each target locale.",
+        id: "V6rWWbml/J",
+        description: "Google Drive integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Reviewed translations are written back to Drive using the naming or folder pattern you choose, so every language sits next to its source.",
+        id: "7r6G3nVk+4",
+        description: "Google Drive integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Google Drive",
+      id: "+YL3K/h56N",
+      description: "Google Drive integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised Docs, Sheets, Slides, and files.",
+      id: "fdCd5GDYtg",
+      description: "Google Drive integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Google Drive localisation for Docs, Sheets and Slides | Hyperlocalise",
+      id: "HTUNtrbeok",
+      description: "Google Drive integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Google Docs, Sheets, Slides, and files from Drive folders with glossary, memory, and review, then write approved versions back to Drive.",
+      id: "qpXD3sVXHn",
+      description: "Google Drive integration marketing page meta description",
     }),
   },
   sharepoint: {
@@ -1126,9 +1166,49 @@ export const integrationCatalogCopy = {
     }),
     tagline: defineMessage({
       defaultMessage:
-        "Localize Braze email templates and Content Blocks. Campaigns and Canvas are upcoming.",
-      id: "Yb4Y1JetMA",
+        "Localise Braze email templates, Content Blocks, campaigns, and Canvas messages.",
+      id: "PDdfIlLcNY",
       description: "Braze integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Ship every Braze campaign and Canvas in every language",
+      id: "pLnce01rVS",
+      description: "Braze integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Import Braze email templates, Content Blocks, campaign messages, and Canvas steps into Hyperlocalise, translate them with your glossary and memory, and review them before anything goes back.",
+        id: "YPZtO7K5B/",
+        description: "Braze integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Approved copy returns as locale copies of your templates or as Braze multi-language variants. Your source messages stay unchanged and nothing is published for you.",
+        id: "qWqj/lxg6F",
+        description: "Braze integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Braze",
+      id: "eiVYAXuC2v",
+      description: "Braze integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised email templates, Content Blocks, campaigns, and Canvas.",
+      id: "tjM8tFZJC6",
+      description: "Braze integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Braze localisation for email, campaigns and Canvas | Hyperlocalise",
+      id: "B48r3HhXye",
+      description: "Braze integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Braze email templates, Content Blocks, campaigns, and Canvas steps with glossary, memory, and review, then push approved locales back to Braze.",
+      id: "XjM11ye7Ar",
+      description: "Braze integration marketing page meta description",
     }),
   },
   iterable: {
@@ -1142,6 +1222,46 @@ export const integrationCatalogCopy = {
       id: "mmB4B2qHuo",
       description: "Iterable integration description on the integrations page",
     }),
+    headline: defineMessage({
+      defaultMessage: "Translate Iterable templates across email, push, in-app, and SMS",
+      id: "3W+8AldQ+5",
+      description: "Iterable integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Import Iterable email, in-app, push, and SMS templates plus snippets, translate them with your glossary and memory, and review every locale in one place.",
+        id: "NJMkqYIu2S",
+        description: "Iterable integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Approved translations go back as locales on the same template, so Iterable picks the right language for each user at send time.",
+        id: "7HMfeNhFAX",
+        description: "Iterable integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Iterable",
+      id: "spcRWH9QpA",
+      description: "Iterable integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised email, in-app, push, and SMS templates.",
+      id: "nHrS/DBzXA",
+      description: "Iterable integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Iterable template localisation for every channel | Hyperlocalise",
+      id: "ysUd/39U/x",
+      description: "Iterable integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Iterable email, push, in-app, and SMS templates and snippets with review, then push approved locales back onto each template.",
+      id: "9gXWXiPfyJ",
+      description: "Iterable integration marketing page meta description",
+    }),
   },
   "customer-io": {
     name: defineMessage({
@@ -1150,9 +1270,50 @@ export const integrationCatalogCopy = {
       description: "Customer.io integration name on the integrations page",
     }),
     tagline: defineMessage({
-      defaultMessage: "Localize behavioral email and in-app messages in Customer.io.",
-      id: "qCIzGw7LDA",
+      defaultMessage:
+        "Localise Customer.io campaigns, broadcasts, newsletters, and transactional messages.",
+      id: "1ifC7I5AIV",
       description: "Customer.io integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Localise Customer.io messages without rebuilding a single campaign",
+      id: "SKV9Ui7cbY",
+      description: "Customer.io integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Import message actions from Customer.io campaigns, broadcasts, newsletters, and transactional messages, including email, in-app, push, SMS, and WhatsApp.",
+        id: "Z8kvBzx6k9",
+        description: "Customer.io integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Translate with your glossary and memory, review each locale, then push approved copy back to the language variants you already set up.",
+        id: "d7AeTSxuNh",
+        description: "Customer.io integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Customer.io",
+      id: "99xkLhfscY",
+      description: "Customer.io integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised campaigns, broadcasts, newsletters, and transactional messages.",
+      id: "msfiQY717R",
+      description: "Customer.io integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Customer.io localisation for campaigns and messages | Hyperlocalise",
+      id: "AiVg+fs7Co",
+      description: "Customer.io integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Customer.io campaigns, broadcasts, newsletters, and transactional messages across email, push, SMS, and in-app, with review before push.",
+      id: "D9QwUv0vL/",
+      description: "Customer.io integration marketing page meta description",
     }),
   },
   hubspot: {
@@ -1162,10 +1323,49 @@ export const integrationCatalogCopy = {
       description: "HubSpot integration name on the integrations page",
     }),
     tagline: defineMessage({
-      defaultMessage:
-        "Localize emails, forms, blog posts, landing pages, and website pages in HubSpot.",
-      id: "bfBd1OoAHf",
+      defaultMessage: "Localise HubSpot marketing emails, blog posts, and forms.",
+      id: "zUs8zoyxcZ",
       description: "HubSpot integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Translate HubSpot emails, blog posts, and forms in one review flow",
+      id: "vvm6j8Vl36",
+      description: "HubSpot integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Sign in to HubSpot, choose the marketing emails, blog posts, and forms you want in other languages, and translate them with your glossary and memory.",
+        id: "bLq3e3Z82Y",
+        description: "HubSpot integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Approved locales go back as unpublished copies and blog language variations. Your source content stays as it was, and you publish when you are ready.",
+        id: "ARIB3gW8kA",
+        description: "HubSpot integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "HubSpot",
+      id: "CehWbTuc7w",
+      description: "HubSpot integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised marketing emails, blog posts, and forms.",
+      id: "kAr/xvgRp/",
+      description: "HubSpot integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "HubSpot localisation for emails, blogs and forms | Hyperlocalise",
+      id: "lSvb4aYyXd",
+      description: "HubSpot integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate HubSpot marketing emails, blog posts, and forms with glossary, memory, and review, then push unpublished locale copies back to HubSpot.",
+      id: "m9qmF6OBOO",
+      description: "HubSpot integration marketing page meta description",
     }),
   },
   mailchimp: {
@@ -1179,6 +1379,46 @@ export const integrationCatalogCopy = {
       id: "kRqXYaQzci",
       description: "Mailchimp integration description on the integrations page",
     }),
+    headline: defineMessage({
+      defaultMessage: "Send Mailchimp campaigns in every language your audience speaks",
+      id: "5IGAZWv8ha",
+      description: "Mailchimp integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Sign in to Mailchimp, import regular campaigns and code-your-own HTML templates, and translate subject lines, preview text, and email body with your glossary and memory.",
+        id: "Eube2rC+UT",
+        description: "Mailchimp integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Approved locales go back as draft campaigns and templates. Your source stays unchanged, and you choose when to send.",
+        id: "RUqBvxnz4y",
+        description: "Mailchimp integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Mailchimp",
+      id: "fcGEKy0Pvg",
+      description: "Mailchimp integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised campaigns and HTML templates.",
+      id: "yZX7ubkBdS",
+      description: "Mailchimp integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Mailchimp campaign localisation | Hyperlocalise",
+      id: "gTGmuKlxmZ",
+      description: "Mailchimp integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Mailchimp campaigns and HTML templates with glossary, memory, and review, then push approved locales back as draft copies.",
+      id: "KYV89hEy6w",
+      description: "Mailchimp integration marketing page meta description",
+    }),
   },
   loops: {
     name: defineMessage({
@@ -1187,9 +1427,49 @@ export const integrationCatalogCopy = {
       description: "Loops integration name on the integrations page",
     }),
     tagline: defineMessage({
-      defaultMessage: "Localize product emails and customer messaging in Loops.",
-      id: "/I4cav3gE2",
+      defaultMessage: "Localise Loops transactional, campaign, and workflow emails.",
+      id: "i/j8ZFQK6F",
       description: "Loops integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Localise every Loops email, from transactional to workflows",
+      id: "iC3niqTWFP",
+      description: "Loops integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Import Loops transactional emails, campaigns, and workflow emails, then translate them with your glossary and memory in the same workspace as your product copy.",
+        id: "ZqiAR/fZwQ",
+        description: "Loops integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Approved locales go back as separate unpublished copies, so you can check them in Loops before they go live.",
+        id: "4a6951lNsm",
+        description: "Loops integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Loops",
+      id: "k3VvaR4n0d",
+      description: "Loops integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised transactional, campaign, and workflow emails.",
+      id: "8XFw07X6S2",
+      description: "Loops integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Loops email localisation | Hyperlocalise",
+      id: "ppDTyEXRAj",
+      description: "Loops integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Loops transactional, campaign, and workflow emails with glossary, memory, and review, then push unpublished locale copies back to Loops.",
+      id: "QDQ84JT7ay",
+      description: "Loops integration marketing page meta description",
     }),
   },
   sendgrid: {
@@ -1223,9 +1503,49 @@ export const integrationCatalogCopy = {
       description: "Webflow integration name on the integrations page",
     }),
     tagline: defineMessage({
-      defaultMessage: "Localize Webflow sites, CMS collections, and published pages.",
-      id: "13Hx3/giu2",
+      defaultMessage: "Localise Webflow CMS collection items into Webflow locales.",
+      id: "L6LERsKeNV",
       description: "Webflow integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Translate Webflow CMS items straight into your Webflow locales",
+      id: "tuMO4WDsTf",
+      description: "Webflow integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Import items from the Webflow CMS collections you choose, translate them with your glossary and memory, and review every locale before it goes back.",
+        id: "jw+saGq6Mr",
+        description: "Webflow integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Approved translations are written to your Webflow locales. Import never publishes, so you stay in control of what goes live.",
+        id: "zlt7GA3vp3",
+        description: "Webflow integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Webflow",
+      id: "qFF5J2fnFc",
+      description: "Webflow integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Localised CMS collection items.",
+      id: "sWRqU6dJS0",
+      description: "Webflow integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Webflow CMS localisation | Hyperlocalise",
+      id: "qgNrvosK1+",
+      description: "Webflow integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Webflow CMS collection items with glossary, memory, and review, then push approved translations to your Webflow locales.",
+      id: "N8YnUfxXm6",
+      description: "Webflow integration marketing page meta description",
     }),
   },
   storyblok: {
@@ -1238,6 +1558,46 @@ export const integrationCatalogCopy = {
       defaultMessage: "Localize Storyblok stories with field-level translations.",
       id: "XZbfIiLtye",
       description: "Storyblok integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Keep every Storyblok story translated, field by field",
+      id: "dsP/Q9WKo4",
+      description: "Storyblok integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Import the translatable fields from your Storyblok stories, translate them with your glossary and memory, and review each locale in one place.",
+        id: "apD2pP0y6o",
+        description: "Storyblok integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Approved translations go back into the same stories as field-level translations. Import never changes your stories.",
+        id: "rw6GWeUMxT",
+        description: "Storyblok integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Storyblok",
+      id: "GsiYae4QhC",
+      description: "Storyblok integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Field-level translations for Storyblok stories.",
+      id: "Jotji10PHV",
+      description: "Storyblok integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Storyblok localisation for stories | Hyperlocalise",
+      id: "pcL2C4TRPa",
+      description: "Storyblok integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Translate Storyblok stories field by field with glossary, memory, and review, then push approved translations back into each story.",
+      id: "U9ZI5ky3lv",
+      description: "Storyblok integration marketing page meta description",
     }),
   },
   sanity: {
@@ -1315,6 +1675,46 @@ export const integrationCatalogCopy = {
         "Connect Search Console to import clicks, impressions, and queries for claimed domains.",
       id: "iJafNKgVVz",
       description: "Google Search Console integration description on the integrations page",
+    }),
+    headline: defineMessage({
+      defaultMessage: "Use real Google clicks to decide which pages to localise first",
+      id: "DWmL7xtOO8",
+      description: "Google Search Console integration marketing page headline",
+    }),
+    overview: [
+      defineMessage({
+        defaultMessage:
+          "Connect Search Console to your verified domains in Hyperlocalise and see the clicks, impressions, CTR, and positions Google already recorded for each market.",
+        id: "kgGg1AVGc6",
+        description: "Google Search Console integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Combine that traffic with localisation audit findings and keyword research, so the pages people actually visit get fixed first.",
+        id: "Ncqv834VIz",
+        description: "Google Search Console integration marketing overview paragraph",
+      }),
+    ],
+    productName: defineMessage({
+      defaultMessage: "Google Search Console",
+      id: "awsPxFvLXt",
+      description: "Google Search Console integration product name on marketing detail page",
+    }),
+    productDescription: defineMessage({
+      defaultMessage: "Search performance by market for localisation priorities.",
+      id: "m/EAwlpmVA",
+      description: "Google Search Console integration product description on marketing detail page",
+    }),
+    metadataTitle: defineMessage({
+      defaultMessage: "Google Search Console for localisation priorities | Hyperlocalise",
+      id: "nqfz5VMWxO",
+      description: "Google Search Console integration marketing page meta title",
+    }),
+    metadataDescription: defineMessage({
+      defaultMessage:
+        "Bring Search Console clicks, impressions, and queries into Hyperlocalise Domains to see which localised pages matter most in each market.",
+      id: "MOXf7DEIku",
+      description: "Google Search Console integration marketing page meta description",
     }),
   },
   pages: {

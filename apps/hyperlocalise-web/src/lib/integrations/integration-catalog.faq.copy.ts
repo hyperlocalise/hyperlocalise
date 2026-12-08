@@ -876,6 +876,415 @@ export const integrationFaqCopy = {
       }),
     },
   ],
+  braze: [
+    {
+      question: defineMessage({
+        defaultMessage: "Does Hyperlocalise change our live Braze messages?",
+        id: "Lc7QTwd2r+",
+        description: "Braze integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Import only reads from Braze. Push writes locale copies or language variants, leaves the source untouched, and never publishes or launches anything.",
+        id: "c203k/1tDB",
+        description: "Braze integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Can we localise campaigns and Canvas, not just templates?",
+        id: "re1Nm6+JSg",
+        description: "Braze integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Yes. One Braze connection covers both workflows: email templates with Content Blocks, and campaigns with Canvas steps. Run them as separate automations.",
+        id: "hZljpXITVU",
+        description: "Braze integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "What happens to Liquid and personalisation?",
+        id: "Zm/ighP6it",
+        description: "Braze integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Liquid tags, links, and layout are locked during translation, so reviewers only edit customer-facing text and the message still renders correctly.",
+        id: "ofa6/MR7XN",
+        description: "Braze integration FAQ answer",
+      }),
+    },
+  ],
+  iterable: [
+    {
+      question: defineMessage({
+        defaultMessage: "Which Iterable content can we translate?",
+        id: "rWJHcTMyoJ",
+        description: "Iterable integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Email, in-app, push, and SMS templates, plus snippets. Campaign and journey definitions stay in Iterable and keep using the templates you localise.",
+        id: "jy9DxP9Gg4",
+        description: "Iterable integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "How does Iterable pick the right language?",
+        id: "mmbxF2J1jG",
+        description: "Iterable integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Each translation is stored as a locale on the same template. Iterable matches it to the locale field on the user profile at send time.",
+        id: "GUoCXF9pTj",
+        description: "Iterable integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Does import change anything in Iterable?",
+        id: "ECTKGQ/kYf",
+        description: "Iterable integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Import only reads templates. Push is a separate action you run after review.",
+        id: "3NieJm1I6r",
+        description: "Iterable integration FAQ answer",
+      }),
+    },
+  ],
+  "customer-io": [
+    {
+      question: defineMessage({
+        defaultMessage: "Which Customer.io messages are supported?",
+        id: "OaDAoLkgef",
+        description: "Customer.io integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Campaigns, newsletters, broadcasts, and transactional messages, across email, in-app, push, SMS, WhatsApp, and Slack actions.",
+        id: "Nrw+QXbfD8",
+        description: "Customer.io integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Do we need to set up languages in Customer.io first?",
+        id: "EAm8tchUnF",
+        description: "Customer.io integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Yes for most messages. Add each language to the message before pushing. Design Studio emails are the exception: push adds a missing language for you.",
+        id: "McGz1jG2L2",
+        description: "Customer.io integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Will this publish our emails?",
+        id: "i/5jJBCJzW",
+        description: "Customer.io integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Translations go back as drafts or language variants. You publish and send from Customer.io as usual.",
+        id: "B1ehD7h/nB",
+        description: "Customer.io integration FAQ answer",
+      }),
+    },
+  ],
+  hubspot: [
+    {
+      question: defineMessage({
+        defaultMessage: "Which HubSpot content is supported?",
+        id: "C6rxiBc9RY",
+        description: "HubSpot integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Marketing emails, blog posts, and forms. Landing pages and website pages are not supported yet.",
+        id: "3fU6O7MCUr",
+        description: "HubSpot integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Does Hyperlocalise publish to HubSpot?",
+        id: "kIv+W3wSid",
+        description: "HubSpot integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Push writes unpublished copies and blog language variations. You review and publish them in HubSpot.",
+        id: "4lA7irZY2Q",
+        description: "HubSpot integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Can we reuse translations already in HubSpot?",
+        id: "Pd+YF6Pa8S",
+        description: "HubSpot integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Yes. When a locale copy already exists, import can bring it in as an approved translation so your team does not translate it twice.",
+        id: "dM2DT1g73B",
+        description: "HubSpot integration FAQ answer",
+      }),
+    },
+  ],
+  mailchimp: [
+    {
+      question: defineMessage({
+        defaultMessage: "Which Mailchimp content can we translate?",
+        id: "AcJ0GnfGPD",
+        description: "Mailchimp integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Regular campaigns and code-your-own HTML templates. Subject line, preview text, and from name are included.",
+        id: "PK9hlgWE/q",
+        description: "Mailchimp integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Will Hyperlocalise send our campaigns?",
+        id: "hNgYkVGPEe",
+        description: "Mailchimp integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Push creates draft copies only. You review audiences and send from Mailchimp.",
+        id: "+sQRq/qwAO",
+        description: "Mailchimp integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Which audience do translated campaigns use?",
+        id: "afkDtMtYXQ",
+        description: "Mailchimp integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "The source campaign's audience when it has one, otherwise your account's first audience and its campaign defaults. You can change it in Mailchimp before sending.",
+        id: "/q82Kf2sp+",
+        description: "Mailchimp integration FAQ answer",
+      }),
+    },
+  ],
+  loops: [
+    {
+      question: defineMessage({
+        defaultMessage: "Which Loops emails are supported?",
+        id: "SxRnDLyExq",
+        description: "Loops integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage: "Transactional emails, campaigns, and workflow emails.",
+        id: "6Q+CdP+Iak",
+        description: "Loops integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Does push change our live emails?",
+        id: "3XgYCE19u/",
+        description: "Loops integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Each locale is pushed as a separate unpublished copy. Publish it in Loops when you are happy with it.",
+        id: "3jDjrtCqpc",
+        description: "Loops integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "How are regional locales handled?",
+        id: "w5ZS9IzcLd",
+        description: "Loops integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Loops stores a two-letter language code, so fr-FR is sent as fr. The copy keeps the full locale tag in its name so regional versions stay easy to tell apart.",
+        id: "QzKITwce9X",
+        description: "Loops integration FAQ answer",
+      }),
+    },
+  ],
+  webflow: [
+    {
+      question: defineMessage({
+        defaultMessage: "Which Webflow content is supported?",
+        id: "LGHm5c7KRm",
+        description: "Webflow integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "CMS collection items. Pick the collections you want, and changed items are imported on each run.",
+        id: "nBfN/mFwkj",
+        description: "Webflow integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Does Hyperlocalise publish our site?",
+        id: "f1oQhaBj1Z",
+        description: "Webflow integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Import never publishes. Push writes approved translations to your Webflow locales, and you publish from Webflow.",
+        id: "dhcxcZeC2N",
+        description: "Webflow integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Do we need Webflow Localization?",
+        id: "J6IXvneAhk",
+        description: "Webflow integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Yes. Translations are written to Webflow locales, so add the locales you need to your site first.",
+        id: "4B0pmJrYuA",
+        description: "Webflow integration FAQ answer",
+      }),
+    },
+  ],
+  storyblok: [
+    {
+      question: defineMessage({
+        defaultMessage: "Which Storyblok setup do we need?",
+        id: "VdSAAY3I9w",
+        description: "Storyblok integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Field-level translation, with the languages added to your space. Your plan must include Storyblok's translatable field export and import.",
+        id: "kQ7n8dLkWt",
+        description: "Storyblok integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Which fields get translated?",
+        id: "LXCRPDn0Pv",
+        description: "Storyblok integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Only fields marked Translatable in each block schema. Other fields are not imported.",
+        id: "LD3DLCY7IR",
+        description: "Storyblok integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Does import change our stories?",
+        id: "61i/WmbBsj",
+        description: "Storyblok integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Import only reads. Push writes approved translations back to the stories when you run it.",
+        id: "XoHGUdHRsc",
+        description: "Storyblok integration FAQ answer",
+      }),
+    },
+  ],
+  "google-drive": [
+    {
+      question: defineMessage({
+        defaultMessage: "Which file types are supported?",
+        id: "Up7E4zFuE+",
+        description: "Google Drive integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Google Docs, Sheets, and Slides, plus PDFs and plain files stored in the folders you connect.",
+        id: "fbtgAQKINt",
+        description: "Google Drive integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Do translations overwrite our source files?",
+        id: "UyvApNTsNj",
+        description: "Google Drive integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. Approved translations are written as separate files using the naming or folder pattern you choose.",
+        id: "gfM1eNIq4l",
+        description: "Google Drive integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "How often are files checked?",
+        id: "011HCPjh14",
+        description: "Google Drive integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "The automation runs on a schedule, daily by default, or whenever you choose Run now.",
+        id: "W2X99q810D",
+        description: "Google Drive integration FAQ answer",
+      }),
+    },
+  ],
+  "google-search-console": [
+    {
+      question: defineMessage({
+        defaultMessage: "Do we need Search Console set up already?",
+        id: "NN0bvlbxNJ",
+        description: "Google Search Console integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Yes. The domain must be a verified property in Google Search Console, and you sign in with a Google account that can access it.",
+        id: "aYO/NYNLMU",
+        description: "Google Search Console integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "Does Hyperlocalise change our site or Search Console?",
+        id: "spEk7yCuIY",
+        description: "Google Search Console integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "No. It only reads search performance and inspection results. Fixes go through your normal translation and publishing workflow.",
+        id: "cIENUdYALr",
+        description: "Google Search Console integration FAQ answer",
+      }),
+    },
+    {
+      question: defineMessage({
+        defaultMessage: "How is this different from Ahrefs or Semrush data?",
+        id: "fo730mIuMB",
+        description: "Google Search Console integration FAQ question",
+      }),
+      answer: defineMessage({
+        defaultMessage:
+          "Search Console shows the clicks Google actually recorded for your site. Ahrefs and Semrush add estimates and competitor research on top.",
+        id: "wlTmM4FVks",
+        description: "Google Search Console integration FAQ answer",
+      }),
+    },
+  ],
 } as const satisfies Partial<Record<IntegrationCatalogSlug, readonly IntegrationFaqDescriptor[]>>;
 
 export function getIntegrationFaqDescriptors(slug: string): readonly IntegrationFaqDescriptor[] {

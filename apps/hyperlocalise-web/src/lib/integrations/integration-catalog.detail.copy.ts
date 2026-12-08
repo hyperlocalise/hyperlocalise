@@ -3274,6 +3274,1563 @@ export const integrationDetailCopy = {
       },
     ],
   },
+  braze: {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Email templates and Content Blocks",
+          id: "mgqa9EP0ba",
+          description: "Braze capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Import template HTML, subject, and preheader, plus reusable Content Blocks, then write locale copies such as Welcome_fr-FR next to the source.",
+          id: "IzluNIJMrA",
+          description: "Braze capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Campaigns and Canvas",
+          id: "jl3k3ozZx0",
+          description: "Braze capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Translate tagged draft campaign and Canvas message variations and write approved locales into Braze multi-language variants.",
+          id: "smftN6y1A8",
+          description: "Braze capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Liquid stays intact",
+          id: "JhyLVtvOZ6",
+          description: "Braze capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Personalisation tags, links, and layout stay locked so translators only change the words customers read.",
+          id: "fD3FL62YoP",
+          description: "Braze capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Review before push",
+          id: "mOPBv21UQY",
+          description: "Braze capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Every locale goes through Jobs and review. Push is a separate step, and it never overwrites your source message.",
+          id: "bS+pb9weqf",
+          description: "Braze capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Localise a Canvas onboarding journey",
+          id: "jOnADVIS+5",
+          description: "Braze workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Canvas steps tagged for translation",
+              id: "lcou10MZiB",
+              description: "Braze workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "AnmJK0fBd0",
+              description: "Braze workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Multi-language variants written to Braze",
+              id: "oMDxhM647Y",
+              description: "Braze workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Roll out a new Content Block",
+          id: "JQ+X/a6fjQ",
+          description: "Braze workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Content Block imported on schedule",
+              id: "7PM+OoygjP",
+              description: "Braze workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Glossary terms applied per locale",
+              id: "/KEH/KZk7E",
+              description: "Braze workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Locale copies pushed to the library",
+              id: "I39V2x0C6t",
+              description: "Braze workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Braze",
+          id: "Md7921zQ2F",
+          description: "Braze setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Paste a Braze REST API key and choose your cluster in workspace Integrations. Hyperlocalise checks access before saving.",
+          id: "HTcZ+D8lcp",
+          description: "Braze setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Add your Braze locales",
+          id: "CaMcGkQevt",
+          description: "Braze setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "For campaigns and Canvas, add each language under Localization Settings in Braze and match them to your project locales.",
+          id: "TJDT4kG2sZ",
+          description: "Braze setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Create the automation",
+          id: "YOkA/SNcpj",
+          description: "Braze setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Pick the email templates or the campaigns and Canvas template, attach a project, and run it on a schedule or on demand.",
+          id: "caRzkfsNIb",
+          description: "Braze setup step description",
+        }),
+      },
+    ],
+  },
+  iterable: {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Every channel",
+          id: "iv61Y9mT//",
+          description: "Iterable capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Bring in email HTML with subject and preheader, in-app messages, push titles and bodies, and SMS text from one connection.",
+          id: "wa8MUTQD4p",
+          description: "Iterable capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Locales on the same template",
+          id: "KTgnZdVDdv",
+          description: "Iterable capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Approved copy is written as a locale on the source template, so campaigns keep using the template they already reference.",
+          id: "/Ux7ySj4AD",
+          description: "Iterable capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Snippets included",
+          id: "QdiNmbXCpO",
+          description: "Iterable capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Translated snippets are saved next to the original, such as Welcome_Banner_fr-FR, ready to drop into localised templates.",
+          id: "n29j3GdnWt",
+          description: "Iterable capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Review before push",
+          id: "yGue6NCLcO",
+          description: "Iterable capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Import never changes Iterable. You decide when approved locales go back.",
+          id: "dIKbcTH3qi",
+          description: "Iterable capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Launch a push and SMS promo in new markets",
+          id: "emL+nBAzfa",
+          description: "Iterable workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Push and SMS templates imported",
+              id: "rULUhJMTc3",
+              description: "Iterable workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed per locale",
+              id: "9IGmtnBUf4",
+              description: "Iterable workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Locales written back to each template",
+              id: "hiIaRyF7g0",
+              description: "Iterable workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Keep a shared snippet in sync",
+          id: "DdBg6G+3sB",
+          description: "Iterable workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Snippet change picked up on schedule",
+              id: "Az2TG0vQmO",
+              description: "Iterable workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Memory reuses approved wording",
+              id: "rV29XZCnIa",
+              description: "Iterable workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Locale snippets updated in Iterable",
+              id: "QzdzDh77vH",
+              description: "Iterable workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Iterable",
+          id: "/Yuq0+Mmn5",
+          description: "Iterable setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Paste a server-side Iterable API key and choose the US or EU data centre in workspace Integrations.",
+          id: "qk/EX+CjCR",
+          description: "Iterable setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Match locales",
+          id: "Lxv/aKAhwR",
+          description: "Iterable setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Add each locale code in Iterable project settings and use the same tags in your Hyperlocalise project.",
+          id: "a4zBForRFd",
+          description: "Iterable setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Run the automation",
+          id: "uo8GoREQpR",
+          description: "Iterable setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the Iterable template, attach your project, and import on a schedule. Push approved locales when you are ready.",
+          id: "pRwFF0Z+LY",
+          description: "Iterable setup step description",
+        }),
+      },
+    ],
+  },
+  "customer-io": {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Campaigns to transactional",
+          id: "g0IY9399aD",
+          description: "Customer.io capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Cover campaigns, newsletters, broadcasts, and transactional messages from one Customer.io connection.",
+          id: "c1mqMXL49U",
+          description: "Customer.io capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Every message type",
+          id: "kRlPenbB/k",
+          description: "Customer.io capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Email and in-app messages arrive as HTML. Push, SMS, WhatsApp, and Slack messages arrive as structured text.",
+          id: "XWIsrbQLk1",
+          description: "Customer.io capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Design Studio emails",
+          id: "FngqIKcSpf",
+          description: "Customer.io capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Drag-and-drop emails come in with subject and preheader, and translations go back as unpublished drafts for you to publish.",
+          id: "bShALWHaed",
+          description: "Customer.io capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Review before push",
+          id: "NXzeSpxUsV",
+          description: "Customer.io capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Import never changes Customer.io. Push fills the language variants on each message after review.",
+          id: "w1cDt4YAjb",
+          description: "Customer.io capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Translate an onboarding campaign",
+          id: "sCtUqLc4J3",
+          description: "Customer.io workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Campaign messages imported",
+              id: "gT+NmjHuEk",
+              description: "Customer.io workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "ljjdiYicKV",
+              description: "Customer.io workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Language variants filled in Customer.io",
+              id: "TDpb9I1OWA",
+              description: "Customer.io workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Localise a password reset email",
+          id: "SU9s4H1HQw",
+          description: "Customer.io workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Transactional message imported",
+              id: "PvgZ7pYMuy",
+              description: "Customer.io workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Glossary terms checked",
+              id: "bmekyIPxEi",
+              description: "Customer.io workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Approved locales pushed back",
+              id: "Pk7GhcyxDo",
+              description: "Customer.io workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Customer.io",
+          id: "fkTrfhB/FZ",
+          description: "Customer.io setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Paste a Customer.io App API key and choose the US or EU region in workspace Integrations.",
+          id: "BkFxysucwG",
+          description: "Customer.io setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Add languages to your messages",
+          id: "q5S7kjWxeg",
+          description: "Customer.io setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Add each target language to the message in Customer.io and match the locale keys in your project.",
+          id: "rFpmgAtRSn",
+          description: "Customer.io setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Run the automation",
+          id: "9AhErwoRln",
+          description: "Customer.io setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the Customer.io template, attach your project, and import on a schedule. Push approved locales after review.",
+          id: "zZIWjKct4n",
+          description: "Customer.io setup step description",
+        }),
+      },
+    ],
+  },
+  hubspot: {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Marketing emails",
+          id: "unSxJ04uCA",
+          description: "HubSpot capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Import subject, preview text, and widget copy, then push a translated draft cloned from the source email.",
+          id: "eTd1UJAFbz",
+          description: "HubSpot capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Blog posts",
+          id: "mBEmTxxi67",
+          description: "HubSpot capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Translate title, meta description, summary, and body, and push them as unpublished language variations of the post.",
+          id: "T4IX0sarkU",
+          description: "HubSpot capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Forms",
+          id: "B4WY2k0Xed",
+          description: "HubSpot capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Labels, placeholders, help text, options, submit and thank-you copy, and consent text are all translated.",
+          id: "oGl0NaJDGS",
+          description: "HubSpot capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Nothing published for you",
+          id: "leyenxO6IC",
+          description: "HubSpot capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Every push creates or updates unpublished copies. The source stays unchanged.",
+          id: "5EU33LXoxx",
+          description: "HubSpot capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Localise a product launch email",
+          id: "TEQGVj5VNW",
+          description: "HubSpot workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Email picked in the automation",
+              id: "tg7v9NOgel",
+              description: "HubSpot workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "YySOfMGcJ4",
+              description: "HubSpot workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Unpublished locale copy in HubSpot",
+              id: "ePtxVxowWP",
+              description: "HubSpot workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Translate a blog post for a new market",
+          id: "wSzuhmJDNy",
+          description: "HubSpot workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Post imported with sections",
+              id: "Ggb5h9TGAr",
+              description: "HubSpot workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Glossary and memory applied",
+              id: "dFcLV0EmvT",
+              description: "HubSpot workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Language variation draft created",
+              id: "74u5LoIxjz",
+              description: "HubSpot workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect HubSpot",
+          id: "MJUwW0vGTH",
+          description: "HubSpot setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Choose Connect on HubSpot in workspace Integrations and sign in to your HubSpot account.",
+          id: "J69ZYZqB+0",
+          description: "HubSpot setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Add blog languages",
+          id: "CKiOd3iGX2",
+          description: "HubSpot setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "In HubSpot blog settings, add each language you plan to push as a multi-language variation.",
+          id: "JleJRECl51",
+          description: "HubSpot setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Pick content to translate",
+          id: "cSGMCDo2hd",
+          description: "HubSpot setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the HubSpot template, attach a project, and tick the emails, blog posts, and forms to import.",
+          id: "HQhSKyUHn7",
+          description: "HubSpot setup step description",
+        }),
+      },
+    ],
+  },
+  mailchimp: {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Campaigns and templates",
+          id: "y4vjq2s50v",
+          description: "Mailchimp capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Import regular campaigns and code-your-own HTML templates from your Mailchimp account.",
+          id: "qNLUi4psMw",
+          description: "Mailchimp capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Subject lines included",
+          id: "Tu9QR4WY68",
+          description: "Mailchimp capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Subject line, preview text, and from name are translated alongside the email body.",
+          id: "Fz648CvMwA",
+          description: "Mailchimp capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Draft copies",
+          id: "+5szesg1aS",
+          description: "Mailchimp capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Push creates or updates draft campaigns and templates per locale. Nothing is sent for you.",
+          id: "gFn2x90q1x",
+          description: "Mailchimp capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "One voice across email",
+          id: "U7OAcEaZRe",
+          description: "Mailchimp capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "The same glossary and memory used for product copy applies to every campaign.",
+          id: "Y2Be0AlwBA",
+          description: "Mailchimp capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Translate a monthly newsletter",
+          id: "MDjwBlUwkp",
+          description: "Mailchimp workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Campaign imported on schedule",
+              id: "O8MZZnEx0N",
+              description: "Mailchimp workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "BHjeegyRe5",
+              description: "Mailchimp workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Draft locale campaigns in Mailchimp",
+              id: "AZZBG11yVj",
+              description: "Mailchimp workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Localise a reusable email template",
+          id: "Qig4OWBMVe",
+          description: "Mailchimp workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "HTML template imported",
+              id: "ucFIXhueP9",
+              description: "Mailchimp workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Brand terms checked per locale",
+              id: "6uS6tmLxg+",
+              description: "Mailchimp workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Locale templates pushed back",
+              id: "W57w2Udk+o",
+              description: "Mailchimp workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Mailchimp",
+          id: "w7AFWm5bJy",
+          description: "Mailchimp setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Choose Connect on Mailchimp in workspace Integrations and sign in to your Mailchimp account.",
+          id: "d6cL+YYzx/",
+          description: "Mailchimp setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Create the automation",
+          id: "Zt3vkAkQib",
+          description: "Mailchimp setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the Mailchimp template, attach a project, and optionally pick which campaigns and templates to import.",
+          id: "0G0AbdGZz4",
+          description: "Mailchimp setup step description",
+        }),
+      },
+    ],
+  },
+  loops: {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Transactional, campaign, and workflow email",
+          id: "L6G5ojsAdb",
+          description: "Loops capability title",
+        }),
+        description: defineMessage({
+          defaultMessage: "Cover every Loops email type from one connection.",
+          id: "paKuC9ZDhp",
+          description: "Loops capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Unpublished locale copies",
+          id: "uSMnjp+umu",
+          description: "Loops capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Each locale is pushed as its own unpublished copy, named with the full locale tag, so nothing changes live.",
+          id: "54SHE7P9RK",
+          description: "Loops capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Product and email in one voice",
+          id: "Oo8BwTCtt6",
+          description: "Loops capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Startups can keep app strings and lifecycle email on the same glossary and memory.",
+          id: "LWVnkECyBg",
+          description: "Loops capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Review before push",
+          id: "HLnnvVVn+3",
+          description: "Loops capability title",
+        }),
+        description: defineMessage({
+          defaultMessage: "Import never changes Loops. You push after review.",
+          id: "Z7lBvrdw4U",
+          description: "Loops capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Localise onboarding emails for launch",
+          id: "lBrt5dOAkD",
+          description: "Loops workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Workflow emails imported",
+              id: "JyftxPZIjT",
+              description: "Loops workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "1vbgeQoFZJ",
+              description: "Loops workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Unpublished copies in Loops",
+              id: "A3SeJNafne",
+              description: "Loops workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Update a receipt email everywhere",
+          id: "jp8pODdJ1g",
+          description: "Loops workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Transactional email change imported",
+              id: "F4+mzOft6+",
+              description: "Loops workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Memory reuses approved wording",
+              id: "yjzVbmnasG",
+              description: "Loops workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Locale copies refreshed",
+              id: "z4aZ9NML7C",
+              description: "Loops workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Loops",
+          id: "fL40vwN+x4",
+          description: "Loops setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Paste a Loops API key in workspace Integrations. Hyperlocalise checks it before saving.",
+          id: "q5trUj+kVE",
+          description: "Loops setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Run the automation",
+          id: "0d0nQRn7Q2",
+          description: "Loops setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the Loops template, attach a project, and import on a schedule. Push approved locales when you are ready.",
+          id: "YAttWLd8q+",
+          description: "Loops setup step description",
+        }),
+      },
+    ],
+  },
+  webflow: {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "CMS collections",
+          id: "50ezbTwcEo",
+          description: "Webflow capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Choose the site and collections to import. Changed items are picked up on each scheduled run.",
+          id: "uAVyagi785",
+          description: "Webflow capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Webflow locales",
+          id: "PITKa9Ty3x",
+          description: "Webflow capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Approved translations are written to the matching Webflow locales for each item.",
+          id: "uPZ2t4Cw8h",
+          description: "Webflow capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Component fields",
+          id: "1CpfiASNzw",
+          description: "Webflow capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Fields inside components resolve on push, so structured content stays in place.",
+          id: "OHZTLL3Qpt",
+          description: "Webflow capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "No surprise publishing",
+          id: "RXfFITIraS",
+          description: "Webflow capability title",
+        }),
+        description: defineMessage({
+          defaultMessage: "Import never publishes. Push is a separate step you run after review.",
+          id: "GDnuTrfRZh",
+          description: "Webflow capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Localise a blog collection",
+          id: "skTEQs34GV",
+          description: "Webflow workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Blog items imported on schedule",
+              id: "V0i6souQyg",
+              description: "Webflow workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "zGPLWVoypx",
+              description: "Webflow workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Locales updated in Webflow",
+              id: "osvzFDm1VM",
+              description: "Webflow workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Launch case studies in a new market",
+          id: "Vp0ApuqdOY",
+          description: "Webflow workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Collection items selected",
+              id: "BP1VALfJD/",
+              description: "Webflow workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Market terms from the glossary applied",
+              id: "9skiaLxt9q",
+              description: "Webflow workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Approved locale pushed",
+              id: "LCYt0G3nzP",
+              description: "Webflow workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Webflow",
+          id: "vA7cAfLitG",
+          description: "Webflow setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Create site API access in Webflow under Site settings, Apps & integrations, with CMS read and write, then paste it in workspace Integrations.",
+          id: "TN89d+xEoI",
+          description: "Webflow setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Match locales",
+          id: "joDo/m2v/R",
+          description: "Webflow setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Set your project source and target locales to match the locales on your Webflow site.",
+          id: "7cCn7tnDL0",
+          description: "Webflow setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Create the automation",
+          id: "LIfjaG0Qb1",
+          description: "Webflow setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the Webflow template, choose the site and collections, and import on a schedule.",
+          id: "J8HE4UKnsv",
+          description: "Webflow setup step description",
+        }),
+      },
+    ],
+  },
+  storyblok: {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Field-level translation",
+          id: "AySb7EEmHv",
+          description: "Storyblok capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Only fields marked Translatable in your block schema are imported, so structure and settings stay untouched.",
+          id: "LiCnV84zaa",
+          description: "Storyblok capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Folders you choose",
+          id: "Rn9AWeFmzp",
+          description: "Storyblok capability title",
+        }),
+        description: defineMessage({
+          defaultMessage: "Import every story or limit it to specific folders in the space.",
+          id: "jkJ5V4gwTu",
+          description: "Storyblok capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Any space region",
+          id: "oZl+XeP6tq",
+          description: "Storyblok capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Connect spaces in Europe, the United States, Canada, Australia, or China.",
+          id: "rI7R261wNy",
+          description: "Storyblok capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Review before push",
+          id: "Hs9xBwTaeb",
+          description: "Storyblok capability title",
+        }),
+        description: defineMessage({
+          defaultMessage: "Push to Storyblok is a separate step after review.",
+          id: "ztr7YWyjqi",
+          description: "Storyblok capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Localise landing pages for a campaign",
+          id: "ZBA3nO00qE",
+          description: "Storyblok workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Stories in a folder imported",
+              id: "0lEDv5pP5m",
+              description: "Storyblok workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "xibpKiI0vT",
+              description: "Storyblok workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Field translations written back",
+              id: "0s/+CJN89P",
+              description: "Storyblok workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Keep product pages current",
+          id: "FCPIzatwy3",
+          description: "Storyblok workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Story change picked up on schedule",
+              id: "NaviUI1A8M",
+              description: "Storyblok workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Memory reuses approved copy",
+              id: "jHPsTur09d",
+              description: "Storyblok workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Updated locales pushed",
+              id: "EMmQbus27j",
+              description: "Storyblok workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Storyblok",
+          id: "orA8jq1srH",
+          description: "Storyblok setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Create a personal access key in Storyblok, choose your space region, and pick the space in workspace Integrations.",
+          id: "eRa/ZyE7B8",
+          description: "Storyblok setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Add languages",
+          id: "u44FhpTu+V",
+          description: "Storyblok setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Add each language under Settings, Internationalization in Storyblok and match them to your project locales.",
+          id: "a/ndDMuK2e",
+          description: "Storyblok setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Create the automation",
+          id: "KDyONHEjhQ",
+          description: "Storyblok setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the Storyblok template, attach a project, and import on a schedule.",
+          id: "v2wp+hDoRe",
+          description: "Storyblok setup step description",
+        }),
+      },
+    ],
+  },
+  "google-drive": {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Docs, Sheets, and Slides",
+          id: "fu54Ed2KAz",
+          description: "Google Drive capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Import Google Docs, Sheets, Slides, PDFs, and plain files from the folders you connect.",
+          id: "/6rYPLoG9V",
+          description: "Google Drive capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Jobs open automatically",
+          id: "XP0znjDvGR",
+          description: "Google Drive capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "New and changed files open translation jobs for your target locales right after import.",
+          id: "oCfuNrI6bM",
+          description: "Google Drive capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Your naming, your folders",
+          id: "hDLdWmWH5o",
+          description: "Google Drive capability title",
+        }),
+        description: defineMessage({
+          defaultMessage: "Choose how translated files are named or which folder they land in.",
+          id: "dD4usbZjbL",
+          description: "Google Drive capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Review before write-back",
+          id: "ZI8EQMQFIm",
+          description: "Google Drive capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Import never writes to Drive. You push approved translations when you are ready.",
+          id: "950hRVLRJC",
+          description: "Google Drive capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Localise a sales deck",
+          id: "sHhoVk02dt",
+          description: "Google Drive workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Slides file added to a Drive folder",
+              id: "2+dmBsNLI0",
+              description: "Google Drive workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Translated and reviewed in Jobs",
+              id: "cxxLAU0jye",
+              description: "Google Drive workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Locale decks written back to Drive",
+              id: "8rm+Mhvq+/",
+              description: "Google Drive workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Keep a pricing sheet current",
+          id: "NURiQkLBAi",
+          description: "Google Drive workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Sheet change picked up daily",
+              id: "G/ByCVG3TL",
+              description: "Google Drive workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Memory reuses approved terms",
+              id: "syWNdUpmrL",
+              description: "Google Drive workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Updated locale copies pushed",
+              id: "jc3r3hTzwE",
+              description: "Google Drive workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Google Drive",
+          id: "iSi36lc17B",
+          description: "Google Drive setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Choose Connect on Google Drive in workspace Integrations and sign in with your Google account.",
+          id: "PhgvJmCPUA",
+          description: "Google Drive setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Pick folders",
+          id: "Sqk5D+GLTs",
+          description: "Google Drive setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Apply the Google Drive template, attach a project, and select the Drive folders to watch.",
+          id: "EBUw7OA+Y3",
+          description: "Google Drive setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Choose an output pattern",
+          id: "NWM2saU9SA",
+          description: "Google Drive setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Set how translated files are named or where they go, then push approved translations.",
+          id: "CjfWvIlT/C",
+          description: "Google Drive setup step description",
+        }),
+      },
+    ],
+  },
+  "google-search-console": {
+    capabilities: [
+      {
+        title: defineMessage({
+          defaultMessage: "Clicks and impressions by market",
+          id: "tqeplZHnga",
+          description: "Google Search Console capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Review clicks, impressions, CTR, and average position, filtered to the market you are working on.",
+          id: "/T1hD/YDP3",
+          description: "Google Search Console capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Queries and pages",
+          id: "blKlp1IB/L",
+          description: "Google Search Console capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Switch between the queries people search and the pages that rank for them.",
+          id: "QKJU+KFKm2",
+          description: "Google Search Console capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "URL inspection",
+          id: "EfyRYYpR3G",
+          description: "Google Search Console capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Check how Google last crawled a localised page, including indexing state and the canonical it chose.",
+          id: "fSrHIBszW7",
+          description: "Google Search Console capability description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Prioritise fixes",
+          id: "UGrxkyg8Wa",
+          description: "Google Search Console capability title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Pair traffic with audit findings so a failing page with real visits is fixed before a footer link.",
+          id: "qgPZEG4m53",
+          description: "Google Search Console capability description",
+        }),
+      },
+    ],
+    workflows: [
+      {
+        title: defineMessage({
+          defaultMessage: "Fix the German pages that get traffic",
+          id: "NoRl3WTXCR",
+          description: "Google Search Console workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Search Console data for the German market",
+              id: "lFXGwI/pBv",
+              description: "Google Search Console workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Audit findings matched to top pages",
+              id: "MFoKrbzA4g",
+              description: "Google Search Console workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Fixes sent to translation",
+              id: "DMXxtRCP8j",
+              description: "Google Search Console workflow step label",
+            }),
+          },
+        ],
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Check a new locale is indexed",
+          id: "5RB8hHHDoS",
+          description: "Google Search Console workflow example title",
+        }),
+        steps: [
+          {
+            label: defineMessage({
+              defaultMessage: "Localised URL inspected",
+              id: "P9e6i9Nt9u",
+              description: "Google Search Console workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Canonical and indexing confirmed",
+              id: "vfXtNcjJt4",
+              description: "Google Search Console workflow step label",
+            }),
+          },
+          {
+            label: defineMessage({
+              defaultMessage: "Issues shared with the team",
+              id: "SOGL45Ogo2",
+              description: "Google Search Console workflow step label",
+            }),
+          },
+        ],
+      },
+    ],
+    setupSteps: [
+      {
+        title: defineMessage({
+          defaultMessage: "Verify your domain",
+          id: "qDlZxAjyRi",
+          description: "Google Search Console setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage: "Add and verify the domain in Hyperlocalise Domains.",
+          id: "qu4DMd/ftS",
+          description: "Google Search Console setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Connect Search Console",
+          id: "cpsZ5wKzsF",
+          description: "Google Search Console setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Choose Connect Search Console and sign in with the Google account that owns the property.",
+          id: "XerDtZZduK",
+          description: "Google Search Console setup step description",
+        }),
+      },
+      {
+        title: defineMessage({
+          defaultMessage: "Pick a date range",
+          id: "3IXKv25cIg",
+          description: "Google Search Console setup step title",
+        }),
+        description: defineMessage({
+          defaultMessage:
+            "Choose from the last 7 days to the last 12 months and switch between queries and pages.",
+          id: "U4r0cNU8vU",
+          description: "Google Search Console setup step description",
+        }),
+      },
+    ],
+  },
 } as const satisfies Partial<Record<IntegrationCatalogSlug, IntegrationDetailCopyDescriptors>>;
 
 export function getIntegrationDetailCopyDescriptors(
