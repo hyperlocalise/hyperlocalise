@@ -390,5 +390,11 @@ export function getPricingIrisModelSummaries(intl: IntlShape): Record<PricingIri
       id: "ioDvkfLpcy",
       description: "Card summary for the Iris Image Text tool on the pricing page",
     }),
+    decide: intl.formatMessage({
+      defaultMessage: "Check images with yes-or-no answers",
+      id: "+3Cf4z6D21",
+      description:
+        "Card summary for the Iris Decide tool, which answers typed questions about pictures, on the pricing page",
+    }),
   };
 }

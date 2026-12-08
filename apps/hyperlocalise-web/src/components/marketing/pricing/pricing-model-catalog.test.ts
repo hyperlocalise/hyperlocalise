@@ -483,6 +483,10 @@ describe("pricing model catalog", () => {
           "Image Text",
         ],
         [
+          "decide",
+          "Decide",
+        ],
+        [
           "claude-opus-5-5",
           "Claude Opus 5.5",
         ],

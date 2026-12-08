@@ -145,6 +145,7 @@ export const PRICING_IRIS_MODELS: readonly PricingIrisModel[] = [
   model("image-localise", "Image Localise", "hyperlocalise", "image-localise"),
   model("image-edit", "Image Edit", "hyperlocalise", "image-localise"),
   model("image-text", "Image Text", "hyperlocalise", "image-localise"),
+  model("decide", "Decide", "google", "image-tool"),
 ];
 
 export type PricingIrisModelId = (typeof PRICING_IRIS_MODELS)[number]["id"];
