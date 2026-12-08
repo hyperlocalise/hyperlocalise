@@ -150,4 +150,4 @@ Iris è progettata affinché l’agente svolga il lavoro e una persona lo approv
 2. Apri **Connetti gli agenti tramite MCP** e connetti gli agenti che utilizzi.
 3. Chiedi al tuo agente di localizzare una risorsa che pubblicherai questo mese.
 
-È la prima volta che usi Iris? Inizia dal [post di lancio](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), oppure leggi [Come localizzare gli annunci con immagini e i contenuti creativi per i social per ogni mercato](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) per scoprire il flusso di lavoro che seguirà il tuo agente.
+Hai appena iniziato a usare Iris? Inizia con il [post di lancio](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) oppure leggi [Come localizzare annunci con immagini e contenuti creativi per i social in ogni mercato](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) per scoprire il flusso di lavoro che seguirà il tuo agente. I casi d’uso degli [agenti di coding basati sull’IA](/use-cases/localisation-for-ai-coding-agents) e della [localizzazione video](/use-cases/video-localisation) mostrano dove si inserisce.

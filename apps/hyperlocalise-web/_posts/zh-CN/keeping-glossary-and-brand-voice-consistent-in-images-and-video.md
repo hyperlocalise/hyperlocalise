@@ -128,4 +128,4 @@ tags:
 
 如果您已经为产品或网站使用 Hyperlocalise 术语表，Iris 会自动使用它们：无需导入，也无需第二套术语库。 **[下载 Iris](/iris)** 适用于 Mac，打开一个营销活动素材，并针对您熟悉的市场进行本地化。然后检查它是否使用了团队商定的术语。
 
-刚开始了解 Iris？请阅读[发布文章](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)。如果您希望您的编码代理运行此工作流，请参阅[通过 MCP 在 Claude Code、Cursor 和其他代理中使用 Iris](/blog/using-iris-from-claude-code-and-other-agents-over-mcp)。
+刚开始使用 Iris？请阅读[上线公告](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)，或了解它如何用于[视频本地化和配音](/use-cases/video-localisation)以及[广告和社交媒体创意内容](/use-cases/ad-creative-localisation)。如果你想让编码代理运行此工作流，请参阅[通过 MCP 在 Claude Code、Cursor 和其他代理中使用 Iris](/blog/using-iris-from-claude-code-and-other-agents-over-mcp)。

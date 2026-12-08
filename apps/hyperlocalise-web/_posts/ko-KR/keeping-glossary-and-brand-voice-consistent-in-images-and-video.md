@@ -128,4 +128,4 @@ Iris에서 검토자가 시장을 승인하면 승인된 문구가 워크스페�
 
 제품이나 웹사이트에 Hyperlocalise 용어집을 이미 사용하고 있다면 Iris가 자동으로 활용합니다. 가져올 필요도, 별도의 용어집도 없습니다. **[Mac용 Iris 다운로드](/iris)**한 다음 캠페인 에셋 하나를 열어 잘 아는 시장에 맞게 현지화해 보세요. 그런 다음 팀에서 합의한 용어가 사용됐는지 확인하세요.
 
-Iris가 처음이신가요? [출시 게시물](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)을 읽어 보세요. 코딩 에이전트가 이 워크플로를 실행하게 하려면 [MCP를 통해 Claude Code, Cursor 및 기타 에이전트에서 Iris 사용하기](/blog/using-iris-from-claude-code-and-other-agents-over-mcp)를 참조하세요.
+Iris를 처음 사용하시나요? [출시 게시물](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)을 읽어 보거나, [동영상 현지화 및 더빙](/use-cases/video-localisation)과 [광고 및 소셜 콘텐츠 제작](/use-cases/ad-creative-localisation)에서 어떻게 작동하는지 확인해 보세요. 코딩 에이전트에서 이 워크플로를 실행하려면 [Claude Code, Cursor 및 기타 에이전트에서 MCP를 통해 Iris 사용하기](/blog/using-iris-from-claude-code-and-other-agents-over-mcp)를 확인해 보세요.

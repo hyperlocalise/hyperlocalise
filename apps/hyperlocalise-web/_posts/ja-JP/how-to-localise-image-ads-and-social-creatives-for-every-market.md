@@ -145,4 +145,4 @@ AIを使えば、どの市場でも質の高い初稿を作成できます。そ
 
 違いを実感するために、キャンペーンの進め方をすべて変える必要はありません。今月公開するバナーを1つと、これまで後回しにしていた市場を1つ選びましょう。Irisでローカライズして、レイアウトを確認し、仕上がりと所要時間を現在のプロセスと比べてみてください。
 
-Iris は Mac 向けに無料でダウンロードできます。生成には、月額 20 ドルからの有料プランに含まれる AI クレジットを使用します。全体像については[Iris のローンチ記事](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)をお読みいただくか、**[Iris をダウンロード](/iris)**して、次のキャンペーンから始めましょう。
+IrisはMac向けに無料でダウンロードでき、生成には月額20ドルからの有料プランに含まれるAIクレジットを使用します。詳しくは[Irisのローンチ記事](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)をご覧ください。[広告やSNSクリエイティブのローカライズ](/use-cases/ad-creative-localisation)のユースケースを確認するか、**[Irisをダウンロード](/iris)**して、次のキャンペーンを始めましょう。

@@ -97,6 +97,8 @@ Du kannst deinen Agenten bitten, „diese Kampagne für Frankreich, Deutschland 
 - **Lifecycle- und Content-Teams** lokalisieren Produktvideos, Onboarding-Clips und Launchfilme.
 - **Agenturen**, die Kampagnen in mehreren Märkten umsetzen und nicht immer wieder dasselbe Werbemittel zehnmal erstellen möchten.
 
+Sieh dir an, wie Teams Iris in den Bereichen [Videolokalisierung und Synchronisation](/use-cases/video-localisation) sowie [Werbe- und Social-Media-Creatives](/use-cases/ad-creative-localisation) einsetzen. Wenn du ein Synchronisationstool in Betracht ziehst, vergleichen wir Hyperlocalise mit [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) und [Papercup](/compare/papercup).
+
 ## Preise und Verfügbarkeit
 
 - **Kostenloser Download.** Die Iris-App kann kostenlos heruntergeladen und installiert werden.
@@ -105,6 +107,6 @@ Du kannst deinen Agenten bitten, „diese Kampagne für Frankreich, Deutschland 
 
 ## Probiere Iris in deiner nächsten Kampagne aus.
 
-Wähle ein Werbemittel aus, das du diesen Monat veröffentlichst, zum Beispiel ein Banner, einen 15-Sekunden-Spot oder ein Produktvideo, und einen Markt, den du bisher aufgeschoben hast. Lokalisiere es in Iris, prüfe das Layout und vergleiche es mit dem Ergebnis deines üblichen Prozesses.
+**[Iris für Mac herunterladen](/iris)**
 
 **[Iris für Mac herunterladen](/iris)**

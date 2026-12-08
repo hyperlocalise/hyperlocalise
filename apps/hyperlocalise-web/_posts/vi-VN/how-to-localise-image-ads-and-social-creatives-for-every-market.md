@@ -145,4 +145,4 @@ Sau đó, hãy xem bản địa hóa như một yếu tố có thể đo lườn
 
 Bạn không cần thay đổi toàn bộ quy trình chiến dịch để thấy sự khác biệt. Hãy chọn một banner bạn sẽ triển khai trong tháng này và một thị trường mà bạn vẫn chưa bắt đầu nhắm đến. Bản địa hóa banner đó trong Iris, kiểm tra bố cục, rồi so sánh kết quả và thời gian thực hiện với quy trình hiện tại của bạn.
 
-Iris được tải xuống miễn phí cho Mac, còn tính năng tạo nội dung sử dụng tín dụng AI có trong các gói trả phí từ 20 USD/tháng. Đọc [bài viết ra mắt Iris](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) để tìm hiểu đầy đủ, hoặc **[tải Iris](/iris)** và bắt đầu với chiến dịch tiếp theo của bạn.
+Iris được tải xuống miễn phí trên Mac, còn tính năng tạo nội dung sử dụng tín dụng AI có trong các gói trả phí từ 20 USD/tháng. Đọc [bài viết ra mắt Iris](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) để tìm hiểu đầy đủ, xem [trường hợp sử dụng bản địa hóa nội dung quảng cáo và mạng xã hội](/use-cases/ad-creative-localisation), hoặc **[tải Iris](/iris)** và bắt đầu với chiến dịch tiếp theo của bạn.

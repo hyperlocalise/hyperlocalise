@@ -134,6 +134,9 @@
   "+5c87/Ii+m": {
     "defaultMessage": "Paused"
   },
+  "+5szesg1aS": {
+    "defaultMessage": "草稿副本"
+  },
   "+5xuW3RZ6g": {
     "defaultMessage": "忽略原因"
   },
@@ -241,6 +244,9 @@
   },
   "+FX267AAXq": {
     "defaultMessage": "搜索结果页 · {keyword}"
+  },
+  "+FaHwu9hjV": {
+    "defaultMessage": "下载 Iris for Mac，打开一段视频，并将其与您按常规流程处理后得到的结果进行比较。"
   },
   "+FcGOPQu9Z": {
     "defaultMessage": "免费开始"
@@ -410,6 +416,9 @@
   "+Rnh2zxLNj": {
     "defaultMessage": "{step} {amount}"
   },
+  "+RuGOVVmaf": {
+    "defaultMessage": "品牌名称的正确读法"
+  },
   "+S1jk6jfe8": {
     "defaultMessage": "显示了集成凭据"
   },
@@ -500,6 +509,9 @@
   "+XceZn1/ER": {
     "defaultMessage": "退出批量选择模式"
   },
+  "+XfiVxKrFW": {
+    "defaultMessage": "广告与社交媒体创意"
+  },
   "+Xor30vD6J": {
     "defaultMessage": "上次推送失败了"
   },
@@ -508,6 +520,9 @@
   },
   "+YIs+b4kQq": {
     "defaultMessage": "仅列出您自己的条目。"
+  },
+  "+YL3K/h56N": {
+    "defaultMessage": "Google 云端硬盘"
   },
   "+YRUiqWboq": {
     "defaultMessage": "已邀请"
@@ -578,6 +593,9 @@
   "+cUj6cLfrm": {
     "defaultMessage": "来自费率卡和已记录工时"
   },
+  "+cWhRi84F5": {
+    "defaultMessage": "无 Mac 应用线程"
+  },
   "+cernCtrbo": {
     "defaultMessage": "不需要进行其他操作。点击“创建自动化”即可保存。"
   },
@@ -607,6 +625,9 @@
   },
   "+ek/FknpQJ": {
     "defaultMessage": "Campaign"
+  },
+  "+eq6xs49+w": {
+    "defaultMessage": "Hyperlocalise for Mac 正在下载"
   },
   "+f0xDGLORc": {
     "defaultMessage": "此文件无法在内容编辑器中打开。"
@@ -713,6 +734,9 @@
   "+lpW+08+KS": {
     "defaultMessage": "语言和术语"
   },
+  "+lvQrVaIUr": {
+    "defaultMessage": "ElevenLabs 是一个提供 AI 配音的语音平台。Hyperlocalise 则将语音周围的画面、字幕和文案本地化。"
+  },
   "+mKKo6xHkl": {
     "defaultMessage": "Saving..."
   },
@@ -755,6 +779,9 @@
   "+qDaNp7QrL": {
     "defaultMessage": "在一个地方管理您的整个本地化项目"
   },
+  "+qXz15tEvB": {
+    "defaultMessage": "已推送至 {name}"
+  },
   "+qjb75f4Q4": {
     "defaultMessage": "完成{step}后"
   },
@@ -784,6 +811,9 @@
   },
   "+rt+dY7w3h": {
     "defaultMessage": "未列出。"
+  },
+  "+sQRq/qwAO": {
+    "defaultMessage": "不会。推送操作只会创建草稿副本。您需要在 Mailchimp 中审核受众并发送。"
   },
   "+sdjaNzt1g": {
     "defaultMessage": "导出"
@@ -1016,8 +1046,14 @@
   "/6jKEFW2XW": {
     "defaultMessage": "自动运行时间仅依据日期和项目，而不依据所选任务或语言。"
   },
+  "/6rYPLoG9V": {
+    "defaultMessage": "从您连接的文件夹中导入 Google 文档、Google 表格、Google 幻灯片、PDF 和普通文件。"
+  },
   "/6wXYQGzwZ": {
     "defaultMessage": "GitHub 拉取请求已打开"
+  },
+  "/78w1JvpPM": {
+    "defaultMessage": "Hyperlocalise 是一套完整的 TMS，也可以连接 Crowdin、Lokalise、Phrase 或 Smartling。视频与其他内容一样，使用相同的项目、翻译记忆库、术语表和审核流程。"
   },
   "/7ItNZTY2W": {
     "defaultMessage": "一个工作空间。支持所有语言。"
@@ -1178,6 +1214,9 @@
   "/K4J1BI6Ux": {
     "defaultMessage": "示例：1,000 个源文本单词中有 2 个重大错误和 4 个轻微错误，得分为 {score}，达到及格线 {threshold}。"
   },
+  "/KEH/KZk7E": {
+    "defaultMessage": "按语言区域应用术语表"
+  },
   "/KZjaB2GIT": {
     "defaultMessage": "进行中"
   },
@@ -1301,6 +1340,9 @@
   "/T/7uCXhU3": {
     "defaultMessage": "Webhook 端点已删除"
   },
+  "/T1hD/YDP3": {
+    "defaultMessage": "查看点击次数、展示次数、点击率和平均排名，并按您当前开展工作的市场进行筛选。"
+  },
   "/TETuqYPDH": {
     "defaultMessage": "请至少选择一个源文件。"
   },
@@ -1324,6 +1366,9 @@
   },
   "/UqhyMEBOR": {
     "defaultMessage": "错误横幅"
+  },
+  "/Ux7ySj4AD": {
+    "defaultMessage": "已批准的文案会以语言区域的形式写入源模板，因此营销活动仍会使用其当前引用的模板。"
   },
   "/V+pwbP4s9": {
     "defaultMessage": "未列出。"
@@ -1387,6 +1432,9 @@
   },
   "/YdY1bOwtr": {
     "defaultMessage": "导入"
+  },
+  "/Yuq0+Mmn5": {
+    "defaultMessage": "连接 Iterable"
   },
   "/Z40OYzdZ/": {
     "defaultMessage": "已批准的项目"
@@ -1466,6 +1514,9 @@
   "/entAaFkYZ": {
     "defaultMessage": "保存草稿"
   },
+  "/fNepF9JVY": {
+    "defaultMessage": "未列出翻译管理系统集成。"
+  },
   "/fPQAQsNlu": {
     "defaultMessage": "Repository"
   },
@@ -1526,6 +1577,9 @@
   "/mP31XTUTm": {
     "defaultMessage": "Hyperlocalise 是为谁打造的？"
   },
+  "/mdw5xkuza": {
+    "defaultMessage": "市场指南"
+  },
   "/mekaAx3JX": {
     "defaultMessage": "正在查看"
   },
@@ -1583,6 +1637,9 @@
   "/q7tj4NaYr": {
     "defaultMessage": "显示 AI 评估的检查项"
   },
+  "/q82Kf2sp+": {
+    "defaultMessage": "如果源营销活动有受众，则使用该受众；否则使用您账户中的第一个受众及其营销活动默认设置。发送前，您可以在 Mailchimp 中更改这些设置。"
+  },
   "/qEcrILvnF": {
     "defaultMessage": "创建更多"
   },
@@ -1636,6 +1693,9 @@
   },
   "/uFRS+73Kw": {
     "defaultMessage": "Guidance"
+  },
+  "/uHBs00JTR": {
+    "defaultMessage": "Hyperlocalise for Mac 可免费下载和安装。生成图像、视频和音频会消耗 AI 点数。付费套餐每月 20 美元起，并包含 AI 点数。定价页面列出了每个模型的费率。"
   },
   "/uInehXTO7": {
     "defaultMessage": "质量门禁"
@@ -1739,6 +1799,9 @@
   "0//CTkn8hx": {
     "defaultMessage": "连接 Ahrefs MCP API 密钥，以便在自动化中使用 SEO 数据。"
   },
+  "0/IQHS/zp2": {
+    "defaultMessage": "口型同步"
+  },
   "0/seAQIJ6N": {
     "defaultMessage": "以 {suffix} 结尾的 API 密钥"
   },
@@ -1756,6 +1819,9 @@
   },
   "00qb+AkuR9": {
     "defaultMessage": "上次抓取"
+  },
+  "011HCPjh14": {
+    "defaultMessage": "文件多久检查一次？"
   },
   "01DpQsWZLJ": {
     "defaultMessage": "受保护的"
@@ -1982,6 +2048,9 @@
   "0Fkv13W/rO": {
     "defaultMessage": "Excellent"
   },
+  "0G0AbdGZz4": {
+    "defaultMessage": "应用 Mailchimp 模板、关联项目，并可选择要导入的营销活动和模板。"
+  },
   "0G0Gi8OsmJ": {
     "defaultMessage": "此文件中尚无可预览的字符串。"
   },
@@ -1990,6 +2059,9 @@
   },
   "0GDDgXxeT0": {
     "defaultMessage": "将 Bitbucket 本地化文件与 Hyperlocalise 项目同步，并在合并前审核译文。"
+  },
+  "0GRaax1971": {
+    "defaultMessage": "在最终渲染前校对并编辑翻译后的脚本。"
   },
   "0GVTDnDu3O": {
     "defaultMessage": "按每个字符串与翻译记忆的匹配程度统计此任务中的字数。“已分析”统计所有字符串；“已完成”统计截至目前已完成的字符串。"
@@ -2201,6 +2273,9 @@
   "0RJcnzvDSO": {
     "defaultMessage": "大小写"
   },
+  "0Rkzy3mnYW": {
+    "defaultMessage": "标准和增强型口型同步，按额外分钟计费。"
+  },
   "0RmSJQfHh9": {
     "defaultMessage": "已检查您网站上的 Hreflang、覆盖范围和本地化健康状况。"
   },
@@ -2264,6 +2339,9 @@
   "0VtfeCWDjZ": {
     "defaultMessage": "询问品牌语调"
   },
+  "0Vu3db4Jj8": {
+    "defaultMessage": "未列出。"
+  },
   "0W8f7Hq7eM": {
     "defaultMessage": "面板"
   },
@@ -2272,6 +2350,9 @@
   },
   "0WQR7HJWll": {
     "defaultMessage": "这些文件中的所有字符串都已完成所选语言的翻译。"
+  },
+  "0WUJM5mVxO": {
+    "defaultMessage": "4 种尺寸"
   },
   "0WhMJRn0yU": {
     "defaultMessage": "{count, plural, one {已导入 # 个问题} other {已导入 # 个问题}}"
@@ -2330,6 +2411,9 @@
   "0Z6nkpeE3q": {
     "defaultMessage": "编辑仍然在 Contentful 中发布内容吗？"
   },
+  "0ZEw4Nm/nC": {
+    "defaultMessage": "希望在自己的 TMS 中自行管理视频、图片和文案本地化的团队，将能从 Hyperlocalise 获得更多价值。"
+  },
   "0ZcBNFxj2u": {
     "defaultMessage": "添加费率版本"
   },
@@ -2359,6 +2443,9 @@
   },
   "0awmTuRZAE": {
     "defaultMessage": "每小时"
+  },
+  "0b67qNXkKh": {
+    "defaultMessage": "HeyGen 为许多语言提供地区方言，并以说话者为核心。其视频翻译页面未列出嵌入视频中的文字、图片广告以及针对各个市场的版式检查。"
   },
   "0bI3GXCkXP": {
     "defaultMessage": "重复 · 仅计一次"
@@ -2398,6 +2485,9 @@
   },
   "0czRTKBGYl": {
     "defaultMessage": "删除"
+  },
+  "0d0nQRn7Q2": {
+    "defaultMessage": "运行自动化"
   },
   "0d2hyvxzDu": {
     "defaultMessage": "目标语言"
@@ -2477,6 +2567,9 @@
   "0jU9ov00EY": {
     "defaultMessage": "AI"
   },
+  "0kB0zbrsH/": {
+    "defaultMessage": "无需提供分层文件。"
+  },
   "0kKi/MES3A": {
     "defaultMessage": "审核路由"
   },
@@ -2504,11 +2597,17 @@
   "0lByDvasg5": {
     "defaultMessage": "等待人工批准的翻译审核队列横幅。"
   },
+  "0lEDv5pP5m": {
+    "defaultMessage": "文件夹中的故事已导入"
+  },
   "0lTub2lnOZ": {
     "defaultMessage": "项目语言"
   },
   "0lx5E4LTqS": {
     "defaultMessage": "查询"
+  },
+  "0mCKKDEK9x": {
+    "defaultMessage": "让广告更具本地感所需的一切"
   },
   "0mR08lB9AS": {
     "defaultMessage": "无法检查 {project} 在此路径下的内容，因此无法发送该文件。请关闭此对话框并重新打开。"
@@ -2567,6 +2666,9 @@
   "0qhb2tQ4rM": {
     "defaultMessage": "New"
   },
+  "0qwXUyzqIi": {
+    "defaultMessage": "未列出。"
+  },
   "0qxrXQK9Co": {
     "defaultMessage": "在整个 {step} 步骤中，此价格将取代卡片价格；任务完成后收费。"
   },
@@ -2581,6 +2683,9 @@
   },
   "0roQJLdsUq": {
     "defaultMessage": "导入您的 GTM 团队已经编写的页面：注意事项、佐证要点，以及在各个市场行之有效的语气。"
+  },
+  "0s/+CJN89P": {
+    "defaultMessage": "字段翻译已写回"
   },
   "0s28QK0gJ3": {
     "defaultMessage": "设置 · 主要操作"
@@ -2795,6 +2900,9 @@
   "16RLOUd9ss": {
     "defaultMessage": "提及市场合规规则。不包括对您自己的政策文件进行的检查。"
   },
+  "16RVSe2r1s": {
+    "defaultMessage": "打开母版"
+  },
   "16Sso7esDq": {
     "defaultMessage": "大幅修改"
   },
@@ -2872,6 +2980,9 @@
   },
   "1BzqC2Ot9h": {
     "defaultMessage": "AI 提及"
+  },
+  "1CpfiASNzw": {
+    "defaultMessage": "组件字段"
   },
   "1DLOCpSAwA": {
     "defaultMessage": "在产品交付流程中跟踪本地化上线任务。"
@@ -2996,8 +3107,14 @@
   "1NT4ECW8F7": {
     "defaultMessage": "打开"
   },
+  "1NweFQWG6q": {
+    "defaultMessage": "快拍广告"
+  },
   "1OhnBb85Zc": {
     "defaultMessage": "任务费率只能在工作开始前更改。已记录的成本将保留其原始费率。"
+  },
+  "1OiBZswO6o": {
+    "defaultMessage": "质量检查"
   },
   "1Oigi78mTR": {
     "defaultMessage": "已开放：您现在可以开始了。"
@@ -3041,11 +3158,17 @@
   "1RW3XeR+vN": {
     "defaultMessage": "智能体负责准备工作，但审阅者仍然决定什么样的内容足够好，可以发布。"
   },
+  "1RabwMVWcv": {
+    "defaultMessage": "口型同步"
+  },
   "1RfCN9F8ux": {
     "defaultMessage": "—"
   },
   "1RkWx0VkWv": {
     "defaultMessage": "From"
+  },
+  "1Rtg1VI7hS": {
+    "defaultMessage": "12 个广告创意"
   },
   "1SCGSV+4tg": {
     "defaultMessage": "Google 搜索控制台"
@@ -3067,6 +3190,9 @@
   },
   "1TMVqVcYbL": {
     "defaultMessage": "分享营销活动简介"
+  },
+  "1TgY3uEAnu": {
+    "defaultMessage": "Hyperlocalise for Mac 提供适用于 Apple 芯片 Mac（M1 及后续机型）和 Intel Mac 的版本。主下载按钮会下载 Apple 芯片版本。要下载 Intel 版本，请使用旁边的菜单。"
   },
   "1ToGNDd6TO": {
     "defaultMessage": "Files"
@@ -3311,6 +3437,9 @@
   "1iXDNHE3jG": {
     "defaultMessage": "复制"
   },
+  "1ifC7I5AIV": {
+    "defaultMessage": "本地化 Customer.io 的营销活动、广播、新闻简报和事务性消息。"
+  },
   "1ij8kHzcbw": {
     "defaultMessage": "Save"
   },
@@ -3431,6 +3560,9 @@
   "1t3wSermT8": {
     "defaultMessage": "我们必须将我们的指南移至 Hyperlocalise 吗？"
   },
+  "1tDu22UpvI": {
+    "defaultMessage": "QA 覆盖"
+  },
   "1tNUctWLA8": {
     "defaultMessage": "每个{severity}级错误的分值"
   },
@@ -3451,6 +3583,9 @@
   },
   "1vB/i99O9s": {
     "defaultMessage": "此项目尚无版本分支。"
+  },
+  "1vbgeQoFZJ": {
+    "defaultMessage": "已在 Jobs 中翻译并审核"
   },
   "1vsHtnlJ64": {
     "defaultMessage": "Review"
@@ -3478,6 +3613,9 @@
   },
   "1x7rivVz4j": {
     "defaultMessage": "从“文件”下载翻译，或运行 <code>sync pull</code>。"
+  },
+  "1xA65gsDws": {
+    "defaultMessage": "ElevenLabs 是一个语音 AI 平台。它的配音功能可以在翻译语音的同时保留每位说话者的音色、情感和时序，其 API 让开发者能够大规模进行配音。它作用于音轨。"
   },
   "1xBioz9EDW": {
     "defaultMessage": "验证"
@@ -3538,6 +3676,9 @@
   },
   "2+cYRmg3ua": {
     "defaultMessage": "您的开发者会告诉您格式。请粘贴他们需要的值。"
+  },
+  "2+dmBsNLI0": {
+    "defaultMessage": "已将幻灯片文件添加到云端硬盘文件夹"
   },
   "2+doJ4Hdy3": {
     "defaultMessage": "标头（JSON 对象）"
@@ -4061,6 +4202,9 @@
   "2YvDMu9eUZ": {
     "defaultMessage": "（空）"
   },
+  "2YwdRCL7wL": {
+    "defaultMessage": "媒体体验"
+  },
   "2Z3HVQXs5m": {
     "defaultMessage": "Activity"
   },
@@ -4196,6 +4340,9 @@
   "2jIB5wMsaT": {
     "defaultMessage": "未列出。"
   },
+  "2jPgsruaF1": {
+    "defaultMessage": "评论"
+  },
   "2jbudFIi5U": {
     "defaultMessage": "加载更多"
   },
@@ -4219,6 +4366,9 @@
   },
   "2koXtiF9kP": {
     "defaultMessage": "GitHub 本地化工作流 | Hyperlocalise"
+  },
+  "2lGhmL/M39": {
+    "defaultMessage": "Mac 应用会话"
   },
   "2lMmWOEFYn": {
     "defaultMessage": "项目已删除"
@@ -4340,11 +4490,17 @@
   "2u+MPoWCX9": {
     "defaultMessage": "确保所有内容都符合品牌规范和合规要求"
   },
+  "2uj4hIrue+": {
+    "defaultMessage": "各语言的术语表规则。未列出针对品牌文档的检查项。"
+  },
   "2uw5+lQ54T": {
     "defaultMessage": "活动"
   },
   "2uwHtwT4Tc": {
     "defaultMessage": "评价"
+  },
+  "2v1yMYUZqt": {
+    "defaultMessage": "Hyperlocalise 可将您已有的视频进行本地化。要使用 AI 虚拟形象制作新视频，{competitor} 正是为此打造的。"
   },
   "2v5acvtulZ": {
     "defaultMessage": "需要审核"
@@ -4429,6 +4585,9 @@
   },
   "3/ugXgO19Q": {
     "defaultMessage": "不提供"
+  },
+  "30/624SJvO": {
+    "defaultMessage": "信息流广告"
   },
   "304a0qYa4S": {
     "defaultMessage": "待注册"
@@ -4559,6 +4718,9 @@
   "37bjYyK5rC": {
     "defaultMessage": "创建旗帜"
   },
+  "37d7W0x8Ms": {
+    "defaultMessage": "统计配音后的返工次数"
+  },
   "37iUcUTgh4": {
     "defaultMessage": "选择 OAuth 或 API 令牌。如果你的 Sanity 组织支持 OAuth，建议使用 OAuth。"
   },
@@ -4679,6 +4841,9 @@
   "3GLhqP/R2l": {
     "defaultMessage": "Verified"
   },
+  "3GXtynZ7CT": {
+    "defaultMessage": "在其较新的配音模型中支持墨西哥西班牙语等方言。"
+  },
   "3Gmldz+Qzp": {
     "defaultMessage": "导入批次"
   },
@@ -4693,6 +4858,12 @@
   },
   "3IN5K2pGkM": {
     "defaultMessage": "每个页面都已完整翻译，而且文风听起来还是像你吗？"
+  },
+  "3IXKv25cIg": {
+    "defaultMessage": "选择日期范围"
+  },
+  "3IZ/M0Ia6e": {
+    "defaultMessage": "多种语言及其部分地区变体。"
   },
   "3IdHhp9gvF": {
     "defaultMessage": "为什么这不同"
@@ -4748,6 +4919,9 @@
   "3NiEPa2gwT": {
     "defaultMessage": "项目"
   },
+  "3NieJm1I6r": {
+    "defaultMessage": "不。导入只会读取模板。推送是审核后单独执行的操作。"
+  },
   "3NyprC4I6O": {
     "defaultMessage": "拓展创意"
   },
@@ -4768,6 +4942,9 @@
   },
   "3OnfnSk5HX": {
     "defaultMessage": "在画布上绘制每个步骤，并设置分支、等待和审批。"
+  },
+  "3Op0lewd6f": {
+    "defaultMessage": "所有脚本都由一份术语表和翻译记忆库统一管理，且已集成在您使用的 TMS 中。"
   },
   "3OpVBAoDiq": {
     "defaultMessage": "#本地化"
@@ -4808,6 +4985,9 @@
   "3SLTb8lWnJ": {
     "defaultMessage": "源语言"
   },
+  "3SS0h7GMT+": {
+    "defaultMessage": "未列出。"
+  },
   "3Sg0Zcpu/H": {
     "defaultMessage": "建议回答"
   },
@@ -4825,6 +5005,9 @@
   },
   "3TmQkI/Dh2": {
     "defaultMessage": "未列出"
+  },
+  "3TqEw8qkY6": {
+    "defaultMessage": "Iris 会改写横幅广告、社交广告和限时动态中的文案，让每个版本都像是为当地受众量身打造的。我们会遵循您的术语表和指南，并在发布前检查每个版本的版式。"
   },
   "3TtLgNRz+0": {
     "defaultMessage": "Webhook 和交付"
@@ -4877,6 +5060,9 @@
   "3VvnGM3Q62": {
     "defaultMessage": "已移除 Storyblok 连接。"
   },
+  "3W+8AldQ+5": {
+    "defaultMessage": "为电子邮件、推送通知、应用内消息和短信翻译 Iterable 模板。"
+  },
   "3W0VCaMyWO": {
     "defaultMessage": "创建问题"
   },
@@ -4888,6 +5074,9 @@
   },
   "3XNlGxtFuq": {
     "defaultMessage": "A few things need your attention"
+  },
+  "3XgYCE19u/": {
+    "defaultMessage": "推送会更改我们已上线的邮件吗？"
   },
   "3XuC0y19/o": {
     "defaultMessage": "使用品牌术语表复制本地化内容"
@@ -4940,11 +5129,17 @@
   "3aczxJY1Lc": {
     "defaultMessage": "始终将任务分配给列表中的第一个人。"
   },
+  "3azFD3kbgd": {
+    "defaultMessage": "Rask 翻译说出的内容。Hyperlocalise 还会调整展示的内容。"
+  },
   "3b6fyEcm3v": {
     "defaultMessage": "未找到 Bitbucket 仓库"
   },
   "3bMyg1I54K": {
     "defaultMessage": "尚无自定义存储桶"
+  },
+  "3bR3Nac+L5": {
+    "defaultMessage": "配音产品未列出此项。"
   },
   "3bYYLdUKAu": {
     "defaultMessage": "适用于每个研究视图。"
@@ -4997,6 +5192,9 @@
   "3fSfG1KrAc": {
     "defaultMessage": "我的翻译记忆会怎样？"
   },
+  "3fU6O7MCUr": {
+    "defaultMessage": "营销邮件、博客文章和表单。暂不支持着陆页和网站页面。"
+  },
   "3fpFVZYcRd": {
     "defaultMessage": "一位队友"
   },
@@ -5044,6 +5242,9 @@
   },
   "3j5ZAo53+F": {
     "defaultMessage": "谁负责哪些任务"
+  },
+  "3jDjrtCqpc": {
+    "defaultMessage": "不是。每种语言区域设置都会作为单独的未发布副本推送。满意后，请在 Loops 中发布。"
   },
   "3jHsl1C8Cv": {
     "defaultMessage": "选择要写入为 Sanity 草稿的映射文档。此操作不会发布内容。"
@@ -5222,6 +5423,9 @@
   "3wZP3Mai9s": {
     "defaultMessage": "立即开始"
   },
+  "3wjizvyNMP": {
+    "defaultMessage": "语境"
+  },
   "3wxYCVb3wu": {
     "defaultMessage": "尚无翻译文件"
   },
@@ -5338,6 +5542,9 @@
   },
   "40qJqxVu6N": {
     "defaultMessage": "Locale"
+  },
+  "41If2gRUbK": {
+    "defaultMessage": "RWS 于 2025 年 6 月收购了 Papercup 的配音技术，并将其作为自身 AI 配音服务的一部分提供。请联系 RWS 了解当前方案。"
   },
   "41LGUaV8nc": {
     "defaultMessage": "创建团队"
@@ -5474,6 +5681,9 @@
   "4B/yIypHTz": {
     "defaultMessage": "直到条件"
   },
+  "4B0pmJrYuA": {
+    "defaultMessage": "是的。翻译会写入 Webflow 语言区域，因此请先将所需的语言区域添加到您的网站中。"
+  },
   "4B3q4D8+NF": {
     "defaultMessage": "正在加载文件…"
   },
@@ -5572,6 +5782,9 @@
   },
   "4JSF3BIeDZ": {
     "defaultMessage": "Saving…"
+  },
+  "4JhdQvKBCi": {
+    "defaultMessage": "复制"
   },
   "4Jm91tEu1i": {
     "defaultMessage": "保留我们的 TMS，同时增加代理工作流，这就是区别。"
@@ -5681,6 +5894,9 @@
   "4QF27PxrYY": {
     "defaultMessage": "不能直接迁移。此迁移基于文件：从 Transifex 导出翻译记忆库（TMX）和术语表，将它们导入 Hyperlocalise，然后使用 CLI 推送源文件。"
   },
+  "4QQ7tIK5F1": {
+    "defaultMessage": "品牌术语表中包含发音规则。"
+  },
   "4QS2swi+iA": {
     "defaultMessage": "描述（可选）"
   },
@@ -5702,6 +5918,9 @@
   "4RalXO39D+": {
     "defaultMessage": "QA 扫描已停止"
   },
+  "4RgH64khYv": {
+    "defaultMessage": "代码仓库"
+  },
   "4RkgEG18eS": {
     "defaultMessage": "使用此项目的代码库（{count}）"
   },
@@ -5720,6 +5939,9 @@
   "4T61W3uI3S": {
     "defaultMessage": "移除背景"
   },
+  "4TAbdmmohs": {
+    "defaultMessage": "与{competitor}相比，定价如何？"
+  },
   "4TEJTOaEgp": {
     "defaultMessage": "上下文感知的质量检查"
   },
@@ -5728,6 +5950,9 @@
   },
   "4Te2BC2r84": {
     "defaultMessage": "让智能体根据审查发现提出本地化修复方案，并直接创建拉取请求。"
+  },
+  "4UF/r9fm+d": {
+    "defaultMessage": "{count, plural, one {# 次编辑} other {# 次编辑}}（自那时起）"
   },
   "4UGct3gq/3": {
     "defaultMessage": "在大规模场景下了解翻译质量"
@@ -5780,6 +6005,9 @@
   "4XQ8KlmcOe": {
     "defaultMessage": "人员和团队"
   },
+  "4XXJqb2rhT": {
+    "defaultMessage": "西班牙和墨西哥使用各自的词汇和语气。价格、日期和复数形式遵循各自地区的规则。"
+  },
   "4XqMqp0YDz": {
     "defaultMessage": "{dimension} 错误的权重"
   },
@@ -5821,6 +6049,9 @@
   },
   "4Zj9YBFUdj": {
     "defaultMessage": "Placeholders"
+  },
+  "4a6951lNsm": {
+    "defaultMessage": "已批准的本地化版本会以单独的未发布副本形式返回，因此您可以在正式上线前在 Loops 中检查它们。"
   },
   "4aFf6tJRr4": {
     "defaultMessage": "谁会收到没有规则适用的任务。若此处无人，这类任务会导致运行停止。"
@@ -5866,6 +6097,9 @@
   },
   "4cjhv4zOoj": {
     "defaultMessage": "帮助中心文章"
+  },
+  "4dlq2rbGTm": {
+    "defaultMessage": "延伸阅读"
   },
   "4eJBjHNeVu": {
     "defaultMessage": "仅限新文件"
@@ -5947,6 +6181,9 @@
   },
   "4km4YTRiRQ": {
     "defaultMessage": "待处理：{count}"
+  },
+  "4lA7irZY2Q": {
+    "defaultMessage": "不会。Push 会创建未发布的副本和博客语言版本。您可以在 HubSpot 中审核并发布它们。"
   },
   "4lAOeUm1kD": {
     "defaultMessage": "Method"
@@ -6227,6 +6464,9 @@
   "5/zaB6Pbpf": {
     "defaultMessage": "工程和本地化在发布前依赖手动抽查，而不是结构化的关卡。"
   },
+  "50ezbTwcEo": {
+    "defaultMessage": "CMS 集合"
+  },
   "5136tas9La": {
     "defaultMessage": "添加您的网站已经了解的规则，例如国家/地区或套餐。"
   },
@@ -6266,8 +6506,14 @@
   "535vN7Xlt0": {
     "defaultMessage": "Trigger translation"
   },
+  "53iqmMQUvE": {
+    "defaultMessage": "{count, plural, one {# 条记录} other {# 条记录}}"
+  },
   "544e82KCxu": {
     "defaultMessage": "移除"
+  },
+  "54SHE7P9RK": {
+    "defaultMessage": "每个语言区域都会作为单独的未发布副本推送，并以完整的语言区域标签命名，因此不会影响线上版本。"
   },
   "54jUSWa/T1": {
     "defaultMessage": "第 1 天"
@@ -6280,6 +6526,9 @@
   },
   "55/wJoApWE": {
     "defaultMessage": "你可以认领这项任务。谁先认领，谁就负责完成。"
+  },
+  "55HUemljnb": {
+    "defaultMessage": "配音和字幕已渲染"
   },
   "55UxBxUnw3": {
     "defaultMessage": "+{count} 项更多"
@@ -6392,6 +6641,9 @@
   "5CA5krT8sM": {
     "defaultMessage": "整个项目：当前包含的所有字符串，无论是否属于某项任务，都按项目预算费率表或此处选择的费率表计价。选择任务后，可按各自的费率表计价。"
   },
+  "5CYdTODMW5": {
+    "defaultMessage": "没有截图"
+  },
   "5CjwrQGWSz": {
     "defaultMessage": "系统"
   },
@@ -6412,6 +6664,9 @@
   },
   "5EQVaq67Z+": {
     "defaultMessage": "为日本展示与法国不同的标题、价格或结账流程。通过真实访客测试哪个版本效果更好，然后将胜出的版本推广到其他所有市场。"
+  },
+  "5EU33LXoxx": {
+    "defaultMessage": "每次推送都会创建或更新未发布的副本。源内容保持不变。"
   },
   "5EhEUiPeEZ": {
     "defaultMessage": "自推出由 Hyperlocalise 提供支持的更多语言版本以来，我们的<bold>流量增长了 21 倍</bold>，<bold>由 AI Assistant 发起的会话增加了 5 倍</bold>。"
@@ -6473,11 +6728,17 @@
   "5HUtbD7S5G": {
     "defaultMessage": "日语 · 日本"
   },
+  "5HqYbUyfxp": {
+    "defaultMessage": "富有表现力的 AI 语音，经人工审核。现已作为 RWS 产品的一部分销售。"
+  },
   "5HqlbunlrW": {
     "defaultMessage": "断开连接"
   },
   "5Hth+Ot9Y5": {
     "defaultMessage": "将值 {index} 下移"
+  },
+  "5IGAZWv8ha": {
+    "defaultMessage": "用受众使用的每种语言发送 Mailchimp 营销活动"
   },
   "5IZxInMMzn": {
     "defaultMessage": "{count, plural, =0 {当前不会创建任何任务} one {创建 # 个任务} other {创建 # 个任务}}"
@@ -6514,6 +6775,9 @@
   },
   "5LC6fAsJdt": {
     "defaultMessage": "恢复"
+  },
+  "5LDreXH2HE": {
+    "defaultMessage": "HeyGen 是一个 AI 视频平台。它可以使用 AI 虚拟形象创建视频，还可以将现有视频翻译成其他语言，同时保留说话者的克隆音色、同步口型，并提供品牌术语和发音词汇表。"
   },
   "5LQhHEkaW9": {
     "defaultMessage": "取消"
@@ -6602,6 +6866,9 @@
   "5R6QcLONiw": {
     "defaultMessage": "项目指南"
   },
+  "5RB8hHHDoS": {
+    "defaultMessage": "检查新语言版本是否已被收录"
+  },
   "5ROaWKy9xu": {
     "defaultMessage": "在{language}中打开{key}"
   },
@@ -6620,14 +6887,23 @@
   "5SLf+f9cVW": {
     "defaultMessage": "遗漏"
   },
+  "5SXq7UTN9R": {
+    "defaultMessage": "现已成为一家大型语言服务公司的一员。"
+  },
   "5SlpWPp/9C": {
     "defaultMessage": "本地化 · {locale}"
+  },
+  "5T13x9M6kx": {
+    "defaultMessage": "代理机构为每个市场重新录制配音，每次都会多花几天时间。"
   },
   "5T9j+Au8xH": {
     "defaultMessage": "翻译记忆库操作被拒绝了"
   },
   "5TIAjleUB+": {
     "defaultMessage": "New request"
+  },
+  "5TOUz0th3/": {
+    "defaultMessage": "ElevenLabs 以自然、富有表现力的 AI 语音而闻名。"
   },
   "5Tu1c9nH3B": {
     "defaultMessage": "构建您的市场实验工作流程。"
@@ -6989,6 +7265,9 @@
   "5vT3Efe6qS": {
     "defaultMessage": "未分配的文档不适用于任何项目。启用“所有项目”，或分配特定项目以限定此文档的范围。"
   },
+  "5vbGL88z76": {
+    "defaultMessage": "一个效果营销团队需要在周末前将十二个广告创意投放到六个市场。"
+  },
   "5vfo0ROXmb": {
     "defaultMessage": "为每个流配置合适的审核人、代理和质量关卡。"
   },
@@ -7087,6 +7366,9 @@
   },
   "61ETFYprI6": {
     "defaultMessage": "续订日期为 {date}"
+  },
+  "61i/WmbBsj": {
+    "defaultMessage": "导入会更改我们的故事吗？"
   },
   "61uI/yL9TQ": {
     "defaultMessage": "已于 {timestamp} 更新"
@@ -7271,11 +7553,17 @@
   "6GvRaMOu4p": {
     "defaultMessage": "请先创建一个具有文件和作业权限的 API 密钥。"
   },
+  "6HCLyAv7RQ": {
+    "defaultMessage": "Iris 会在各个市场使用发言者本人的声音为语音配音，也可以用适合当地市场或您品牌的声音录制新的旁白。"
+  },
   "6HbWUjcTj7": {
     "defaultMessage": "仓库"
   },
   "6Hh/TB07+q": {
     "defaultMessage": "选择一个 TMX 或 CSV 文件。"
+  },
+  "6HsTxpiEzZ": {
+    "defaultMessage": "每个市场都会检查是否溢出及字体是否合适，然后由审核人员签字确认后再导出。已批准的文案会留存，供下次营销活动使用。"
   },
   "6HzYk6HNlZ": {
     "defaultMessage": "滚动区域"
@@ -7288,6 +7576,9 @@
   },
   "6IYfhafec6": {
     "defaultMessage": "name@company.com"
+  },
+  "6IkfxOtv3n": {
+    "defaultMessage": "编辑人员为了适配较长的字幕重新剪辑视频，而画面中嵌入的文字仍然是英文。"
   },
   "6InUvYkWGX": {
     "defaultMessage": "导出符合当前筛选条件的字符串：{filter}。"
@@ -7334,6 +7625,9 @@
   "6Ma87mDCYW": {
     "defaultMessage": "活动动态"
   },
+  "6MaNLqUzai": {
+    "defaultMessage": "品牌名称按术语表中的发音读出"
+  },
   "6N3tTQGcSO": {
     "defaultMessage": "某人"
   },
@@ -7354,6 +7648,9 @@
   },
   "6OBycEw5vD": {
     "defaultMessage": "请求失败"
+  },
+  "6OW9ocfpqt": {
+    "defaultMessage": "包含人工审核。"
   },
   "6OX4GFk9EP": {
     "defaultMessage": "并排查看 AI 草稿和翻译。检查准确性，进行修改，并在内容达到您的标准后予以批准。"
@@ -7382,6 +7679,9 @@
   "6PydP1CR24": {
     "defaultMessage": "翻译质量检查"
   },
+  "6Q+CdP+Iak": {
+    "defaultMessage": "交易类邮件、营销活动和工作流邮件。"
+  },
   "6QF9Hq+l1/": {
     "defaultMessage": "TMS 提供商的词汇表和术语库会在同步后显示在这里。如果你预期会看到词汇表或术语库，请前往“集成”连接或重新同步 TMS 提供商。"
   },
@@ -7397,6 +7697,9 @@
   "6RB0hyF0cE": {
     "defaultMessage": "自动生成"
   },
+  "6RTeknjXuO": {
+    "defaultMessage": "未列出翻译管理集成。"
+  },
   "6RUqnJxznS": {
     "defaultMessage": "移除"
   },
@@ -7411,6 +7714,9 @@
   },
   "6SHDHgWJLa": {
     "defaultMessage": "{count, plural, one {# 个单词} other {# 个单词}}"
+  },
+  "6SpaQxZubO": {
+    "defaultMessage": "Papercup 的配音业务现已成为 RWS 的一部分。Hyperlocalise 是一个自助式平台，可为创意内容进行配音、添加字幕和本地化。"
   },
   "6Su/xhxJZL": {
     "defaultMessage": "Slack"
@@ -7453,6 +7759,9 @@
   },
   "6XDIPXtsI4": {
     "defaultMessage": "Ship-safe locales"
+  },
+  "6XY7CKq2F6": {
+    "defaultMessage": "Hyperlocalise 会本地化整个素材。Iris 使用说话者本人的声音配音并实现口型同步，为字幕精准计时，重建画面中嵌入的文字，并检查每个市场的版式。您的术语表决定名称的读法和允许使用的术语，可与您的应用和网站使用同一个 TMS，也可基于您现有的 TMS 使用。"
   },
   "6XkJOaVaum": {
     "defaultMessage": "基于规则的质量检查，以及 QPS（一种基于 MQM 为每个片段生成的 AI 评分）。"
@@ -7510,6 +7819,9 @@
   },
   "6br9F/sHMY": {
     "defaultMessage": "Status"
+  },
+  "6bufDKIfWy": {
+    "defaultMessage": "认识适用于 Mac 的 Hyperlocalise，支持图像、视频和语音"
   },
   "6c1dq311jJ": {
     "defaultMessage": "您每天可以重新运行一次此审核。下次运行时间为 {when}。"
@@ -7697,6 +8009,9 @@
   "6qnnQHpizk": {
     "defaultMessage": "所选行中没有任何字符串可以加入任务。"
   },
+  "6qwUcd11HU": {
+    "defaultMessage": "市场，而不只是语言"
+  },
   "6r2HnqYZDl": {
     "defaultMessage": "将相同字符串分组"
   },
@@ -7735,6 +8050,9 @@
   },
   "6uJL5ws4O0": {
     "defaultMessage": "语言：{locale}"
+  },
+  "6uS6tmLxg+": {
+    "defaultMessage": "品牌术语已按地区核对"
   },
   "6ubkC6hfDe": {
     "defaultMessage": "引用块"
@@ -7841,6 +8159,9 @@
   "70dqPfaXJS": {
     "defaultMessage": "删除任务失败"
   },
+  "70q4Jb+Em3": {
+    "defaultMessage": "付费套餐包含每月 AI 额度，定价页面列出了每种图像、视频和语音模型的费率。"
+  },
   "712aIFkBYq": {
     "defaultMessage": "请求提前访问 Hyperlocalise。"
   },
@@ -7891,6 +8212,9 @@
   },
   "74efu3oueY": {
     "defaultMessage": "本地化剪辑需要和原版一样出色。"
+  },
+  "74u5LoIxjz": {
+    "defaultMessage": "语言变体草稿已创建"
   },
   "756ODq6uhK": {
     "defaultMessage": "本地化营销活动文案"
@@ -7948,6 +8272,9 @@
   },
   "77t4Y4uY0a": {
     "defaultMessage": "锁定的字符串无法在内容编辑器中编辑。请先解锁该字符串。"
+  },
+  "77uxAVKr9j": {
+    "defaultMessage": "Papercup 的自助式替代方案是什么？"
   },
   "78EzqzfFIN": {
     "defaultMessage": "无法更新此运行。请重试。"
@@ -8099,6 +8426,12 @@
   "7HLNE1VQKG": {
     "defaultMessage": "翻译您的字幕。结合上下文润色每一行，并让每个词都与您的故事节奏保持同步。"
   },
+  "7HMfeNhFAX": {
+    "defaultMessage": "审核通过的译文会作为不同语言版本添加回同一模板，因此 Iterable 会在发送时为每位用户选择相应的语言。"
+  },
+  "7HaGZStA4v": {
+    "defaultMessage": "All"
+  },
   "7Hd4+o+eaU": {
     "defaultMessage": "搜索问题…"
   },
@@ -8204,6 +8537,9 @@
   "7PBZ6NZm7K": {
     "defaultMessage": "将您的内容和团队汇聚于一个工作室。"
   },
+  "7PM+OoygjP": {
+    "defaultMessage": "内容块已按计划导入"
+  },
   "7PRORZkPL7": {
     "defaultMessage": "将发布影片静音"
   },
@@ -8281,6 +8617,12 @@
   },
   "7Vqlo08+3q": {
     "defaultMessage": "将来自 GitHub、Slack、CMS 平台和你的 TMS 的本地化请求汇集到一个队列中。"
+  },
+  "7W3e1F0bfA": {
+    "defaultMessage": "HeyGen 在声音和面部呈现方面表现出色。Hyperlocalise 也能做到这一点，并将所有脚本与其他本地化内容一起保存在同一个 TMS 中。"
+  },
+  "7WOj+l4BRN": {
+    "defaultMessage": "一套品牌规则"
   },
   "7WTIzTDLbF": {
     "defaultMessage": "创建任务"
@@ -8374,6 +8716,9 @@
   },
   "7cAruGXVhH": {
     "defaultMessage": "文化和 SEO 都作为服务出售。"
+  },
+  "7cCn7tnDL0": {
+    "defaultMessage": "将项目的源语言和目标语言设置为与 Webflow 网站上的语言区域一致。"
   },
   "7cH/khk2xj": {
     "defaultMessage": "根据简短描述生成音乐"
@@ -8546,6 +8891,9 @@
   "7r56c37km5": {
     "defaultMessage": "正在运行本地化审计"
   },
+  "7r6G3nVk+4": {
+    "defaultMessage": "审校后的译文会按照您选择的命名或文件夹规则写回 Drive，因此每种语言都会与其源文件放在一起。"
+  },
   "7rANseAJ23": {
     "defaultMessage": "保存到提供商"
   },
@@ -8618,11 +8966,17 @@
   "7xOUFwYHfE": {
     "defaultMessage": "域名"
   },
+  "7xdvQIsGgL": {
+    "defaultMessage": "在 Mac 应用中"
+  },
   "7yLnsi62KD": {
     "defaultMessage": "在预览中点击字符串，即可在此处编辑。"
   },
   "7yXPQhyKta": {
     "defaultMessage": "Locale"
+  },
+  "7yZOM3EE/r": {
+    "defaultMessage": "锁定"
   },
   "7ydPKQUcQA": {
     "defaultMessage": "{company} 在针对 {domain} 的免费本地化审计中得分为 {score}/100。Hyperlocalise 提供 hreflang、翻译和布局方面的检查结果。"
@@ -8732,6 +9086,9 @@
   "83cJ0Qff+x": {
     "defaultMessage": "{index} / 已选择标题"
   },
+  "83n46IKDJ/": {
+    "defaultMessage": "仅音频。"
+  },
   "83uneIShnG": {
     "defaultMessage": "常规设置已保存"
   },
@@ -8746,6 +9103,9 @@
   },
   "85aR9g7GOw": {
     "defaultMessage": "什么是市场实验？"
+  },
+  "85qfOah7Vg": {
+    "defaultMessage": "在保持原有位置和风格的同时，重写横幅广告、社交广告和产品图中的文案。无需分层文件。"
   },
   "85veKzf/Q7": {
     "defaultMessage": "打开“文件”查看覆盖率，或者准备好后创建任务。"
@@ -8852,6 +9212,9 @@
   "8C+frVtyEL": {
     "defaultMessage": "代理人"
   },
+  "8C//FsnW8d": {
+    "defaultMessage": "显示文字内容最多的画板，供用户在导出前逐一审批各个语言版本。已批准的文案会保留，供下次使用。"
+  },
   "8C/ND9Is/i": {
     "defaultMessage": "导入翻译"
   },
@@ -8881,6 +9244,9 @@
   },
   "8DwB2zNR0Z": {
     "defaultMessage": "外部 TMS"
+  },
+  "8EOXSeNLPf": {
+    "defaultMessage": "您主要翻译口播视频，画面文字或其他创意元素较少。"
   },
   "8EkdWZQMfv": {
     "defaultMessage": "至少选择一位成员，否则此规则永远不会将工作分配给任何人。"
@@ -8971,6 +9337,9 @@
   },
   "8KQdzOyQ3b": {
     "defaultMessage": "要移除访问权限吗？"
+  },
+  "8KUPAaZ18d": {
+    "defaultMessage": "您的 TMS 继续掌控全局"
   },
   "8KWdpo1+b6": {
     "defaultMessage": "上次推送失败了"
@@ -9067,6 +9436,9 @@
   },
   "8Pm5sD+4i4": {
     "defaultMessage": "编辑术语表名称"
+  },
+  "8Q+dW44Kq+": {
+    "defaultMessage": "专为需要翻译大量视频的创作者和频道打造。"
   },
   "8QEib6Xx9x": {
     "defaultMessage": "让市场工作由内部团队完成"
@@ -9167,8 +9539,14 @@
   "8Wy5rIDIWg": {
     "defaultMessage": "您还没有开始任何任务。"
   },
+  "8XFw07X6S2": {
+    "defaultMessage": "本地化的交易类、营销活动和工作流邮件。"
+  },
   "8XNSkLVgbI": {
     "defaultMessage": "删除 Ahrefs 连接失败。"
+  },
+  "8XRuQKWsr6": {
+    "defaultMessage": "适合希望使用 AI 虚拟形象制作新视频，或快速翻译口播视频的团队。"
   },
   "8Xv6VRwnt8": {
     "defaultMessage": "Text"
@@ -9196,6 +9574,9 @@
   },
   "8aChGc1qtS": {
     "defaultMessage": "发现了严重差距。认领此域名，以便在工作区中跟踪修复进度，或预约我们的团队进行审核。"
+  },
+  "8aI7ZOasIA": {
+    "defaultMessage": "已批准并导出"
   },
   "8aMYTx5g7o": {
     "defaultMessage": "Priority"
@@ -9374,6 +9755,9 @@
   "8m5dZp1wss": {
     "defaultMessage": "连接你的技术栈的运营平台，而不是另一个孤岛"
   },
+  "8m6w0PyKs7": {
+    "defaultMessage": "配音视频旁显示翻译字幕。"
+  },
   "8mBZXmq4w/": {
     "defaultMessage": "为每种语言维护一份词汇表，并将该词典关联到需要它的项目。"
   },
@@ -9385,6 +9769,9 @@
   },
   "8mV6lAbiyf": {
     "defaultMessage": "在画布上通过类型化绑定组合触发器、分支和操作。"
+  },
+  "8mZgtXxTzh": {
+    "defaultMessage": "配音前编辑转录文本和译文。未列出跨项目共享的术语表或翻译记忆库。"
   },
   "8mo13dLQXZ": {
     "defaultMessage": "正在寻找 Lokalise 的替代方案？先继续使用 Lokalise，保留您的键、TM 和 CI，并在此基础上添加规范检查、创意本地化，以及按模型费率计费的 AI。"
@@ -9467,6 +9854,9 @@
   "8rJlIWqu54": {
     "defaultMessage": "编辑链接"
   },
+  "8rm+Mhvq+/": {
+    "defaultMessage": "本地化演示文稿已写回 Google 云端硬盘"
+  },
   "8roD8NwsMT": {
     "defaultMessage": "Created"
   },
@@ -9502,6 +9892,9 @@
   },
   "8tw6rEaK51": {
     "defaultMessage": "企业版"
+  },
+  "8tyi02TzAz": {
+    "defaultMessage": "品牌和产品名称会按照词汇表中的标注方式读出，因此您只需修正一次误读的名称，无需在每个脚本中逐一修正。"
   },
   "8uE98Fo+Pv": {
     "defaultMessage": "设置"
@@ -9638,6 +10031,9 @@
   "91cpLc7aba": {
     "defaultMessage": "跨平台保持对 TMS 的无依赖性"
   },
+  "91k7mpxijb": {
+    "defaultMessage": "从重新打开每个设计文件到批准每个变体"
+  },
   "91r386WS8S": {
     "defaultMessage": "区域变体已准备好发布"
   },
@@ -9685,6 +10081,9 @@
   },
   "94qaE7Dohi": {
     "defaultMessage": "描述你想要自动化的内容。例如：每周一，总结我们的翻译有哪些变化，并将其发布到 Slack。"
+  },
+  "950hRVLRJC": {
+    "defaultMessage": "导入操作绝不会写入 Drive。准备好后，您可以推送已批准的翻译。"
   },
   "957V5sQdtG": {
     "defaultMessage": "最低合格分数"
@@ -9734,8 +10133,14 @@
   "99UKjV7Fo4": {
     "defaultMessage": "让项目按时发布，无需追踪手动交接。"
   },
+  "99xkLhfscY": {
+    "defaultMessage": "Customer.io"
+  },
   "9A04YV3x5z": {
     "defaultMessage": "输入模式，或删除此行。"
+  },
+  "9AhErwoRln": {
+    "defaultMessage": "运行自动化"
   },
   "9Aho2Q6h1v": {
     "defaultMessage": "你的产品，支持每一种语言。"
@@ -9830,6 +10235,9 @@
   "9GuDGtzRP1": {
     "defaultMessage": "先创建一个空广告系列，然后使用 existingCampaignId 附加后续广告。"
   },
+  "9H2dfwimiv": {
+    "defaultMessage": "Iris 应用可免费下载。生成视频、语音和图像会消耗 AI 点数，付费套餐每月包含点数，价格从每月 20 美元起。定价页面列出了每种模型的费率，方便您与 {competitor} 按分钟比较。"
+  },
   "9HDq11xOdC": {
     "defaultMessage": "所选作业的操作"
   },
@@ -9850,6 +10258,9 @@
   },
   "9I//qXyS2N": {
     "defaultMessage": "复制"
+  },
+  "9IGmtnBUf4": {
+    "defaultMessage": "已按各语言区域完成翻译和审核"
   },
   "9IMokqLA/d": {
     "defaultMessage": "法律与信任"
@@ -10028,6 +10439,9 @@
   "9UNEz67Z9a": {
     "defaultMessage": "已完成的字符串"
   },
+  "9Uo/1fJRXL": {
+    "defaultMessage": "视频本地化不仅包括配音，还包括画面、字幕和营销活动内容，并确保所有内容都经过术语表核对，且按市场逐一审批。无论您是否使用现有的 TMS，Hyperlocalise 都能帮您完成这些工作。"
+  },
   "9UrRl3AzZR": {
     "defaultMessage": "导出您的数据"
   },
@@ -10187,6 +10601,9 @@
   "9gSVnFD8Pb": {
     "defaultMessage": "{count, plural, one {已采样 # 个页面} other {已采样 # 个页面}}"
   },
+  "9gXWXiPfyJ": {
+    "defaultMessage": "翻译 Iterable 邮件、推送、应用内消息和短信模板及片段，经审核后将已批准的本地化版本推送回各模板。"
+  },
   "9ghPvB4Fgw": {
     "defaultMessage": "您管理着规模庞大、涉及多家供应商的文档项目，需要 Phrase 的供应商竞标和提交者门户。"
   },
@@ -10331,6 +10748,9 @@
   "9saM1WyX5d": {
     "defaultMessage": "视频和分析功能需额外付费"
   },
+  "9skiaLxt9q": {
+    "defaultMessage": "已应用词汇表中的市场术语"
+  },
   "9sp28/HRIS": {
     "defaultMessage": "键盘快捷键"
   },
@@ -10339,6 +10759,9 @@
   },
   "9t0m9MvRHf": {
     "defaultMessage": "为智能体提供外部 TMS 上下文，同时无需团队放弃现有工具。"
+  },
+  "9tAtgLc1L4": {
+    "defaultMessage": "无需离开时间线，即可在 Hyperlocalise for Mac 中为片段配乐，或根据简短描述添加音效。"
   },
   "9tHXDXgSnV": {
     "defaultMessage": "指南"
@@ -10354,6 +10777,9 @@
   },
   "9tw7nkErCF": {
     "defaultMessage": "为 Hyperlocalise 选择配色主题。系统将跟随此设备的设置。"
+  },
+  "9tw88uO3QW": {
+    "defaultMessage": "本地化 Google 云端硬盘文件夹中的 Docs、Sheets、Slides 和文件。"
   },
   "9tycO/UT27": {
     "defaultMessage": "因市场而异"
@@ -10378,6 +10804,9 @@
   },
   "9vIUaU0JzL": {
     "defaultMessage": "扩大我们在日本的影响力"
+  },
+  "9vpdcU5iuS": {
+    "defaultMessage": "图片中的文案已重写"
   },
   "9vyJJBOGUU": {
     "defaultMessage": "该项目的默认分支受到保护，因此无法向其发送文件。"
@@ -10444,6 +10873,9 @@
   },
   "9zuKb4zuEh": {
     "defaultMessage": "拼写检查器和项目词典不认识的词语。"
+  },
+  "A+/xD05DA2": {
+    "defaultMessage": "广告创意本地化的运作方式"
   },
   "A+0gGrtEhf": {
     "defaultMessage": "活动"
@@ -10529,6 +10961,9 @@
   "A3Dj8gzhuK": {
     "defaultMessage": "术语表：{name}"
   },
+  "A3SeJNafne": {
+    "defaultMessage": "Loops 中未发布的副本"
+  },
   "A46L35DjrM": {
     "defaultMessage": "第 14 天：已发布文章中的术语偏差已标记。"
   },
@@ -10594,6 +11029,9 @@
   },
   "A8Qk8KhovH": {
     "defaultMessage": "对翻译后的标题进行 A/B 测试"
+  },
+  "A8l+e8CDhR": {
+    "defaultMessage": "品牌术语如何在不同视频中保持一致？"
   },
   "A8n3883pxm": {
     "defaultMessage": "无法加载导入历史记录"
@@ -10829,6 +11267,9 @@
   "ANXF+GhYTY": {
     "defaultMessage": "正在生成视频……"
   },
+  "ANd4Aj25jq": {
+    "defaultMessage": "{matchPercent}%"
+  },
   "ANlet8ze24": {
     "defaultMessage": "正在导出…"
   },
@@ -10853,6 +11294,9 @@
   "AQ2cKmeFri": {
     "defaultMessage": "Webhook 端点已更新"
   },
+  "AQ7pCMbR4+": {
+    "defaultMessage": "发布宣传片 · 1:32"
+  },
   "AQFTimLagD": {
     "defaultMessage": "任何内容类型的"
   },
@@ -10873,6 +11317,9 @@
   },
   "AR7fkvL1P9": {
     "defaultMessage": "工作区默认值"
+  },
+  "ARIB3gW8kA": {
+    "defaultMessage": "审核通过的语言版本会以未发布副本和博客语言变体的形式返回。您的源内容保持不变，准备好后即可发布。"
   },
   "ARaMd0e7Az": {
     "defaultMessage": "如需任何定制内容，可通过 HTTP 获取文件和作业。"
@@ -10961,6 +11408,9 @@
   "AXEaiv3hw7": {
     "defaultMessage": "选择"
   },
+  "AXJ3KHaJXV": {
+    "defaultMessage": "无需离开云端硬盘，即可翻译 Google 文档、表格和幻灯片"
+  },
   "AXQ2DriknB": {
     "defaultMessage": "Delete"
   },
@@ -10994,6 +11444,9 @@
   "AZGIKMXV8R": {
     "defaultMessage": "{locale}：已翻译 {translated, number} 项，共 {total, number} 项"
   },
+  "AZZBG11yVj": {
+    "defaultMessage": "在 Mailchimp 中起草本地化营销活动"
+  },
   "Aa0lbVkG8M": {
     "defaultMessage": "连接 {provider}"
   },
@@ -11011,6 +11464,9 @@
   },
   "AbZsOtFk+H": {
     "defaultMessage": "为此次推送在拉取请求上发布一条置顶评审评论。后续运行会更新同一条评论。"
+  },
+  "AcJ0GnfGPD": {
+    "defaultMessage": "我们可以翻译哪些 Mailchimp 内容？"
   },
   "AcKddeQtF1": {
     "defaultMessage": "查看详情"
@@ -11087,6 +11543,9 @@
   "AiRIh1nRAC": {
     "defaultMessage": "指南：你的风格指南，终于有人愿意读了"
   },
+  "AiVg+fs7Co": {
+    "defaultMessage": "Customer.io 营销活动和消息本地化 | Hyperlocalise"
+  },
   "AiZ8NmX54q": {
     "defaultMessage": "未找到频道"
   },
@@ -11138,11 +11597,23 @@
   "AmrdIWCCiJ": {
     "defaultMessage": "正在添加…"
   },
+  "An/GIVprfM": {
+    "defaultMessage": "产品名称保留英文，上一季度批准的文案沿用记忆库中的版本。"
+  },
+  "An2sfhwotu": {
+    "defaultMessage": "已应用术语表和翻译记忆。"
+  },
   "AnTkr06Fzd": {
     "defaultMessage": "请提供需要翻译的英文文本。"
   },
   "AnhQeO8Ylb": {
     "defaultMessage": "次日早晨"
+  },
+  "AnmJK0fBd0": {
+    "defaultMessage": "已在 Jobs 中翻译并审核"
+  },
+  "AoRVrYClcv": {
+    "defaultMessage": "一个视频工具。没有翻译项目、翻译记忆或审核工作流。"
   },
   "AoReSZAbEx": {
     "defaultMessage": "重试"
@@ -11167,6 +11638,9 @@
   },
   "ApamhQbkDH": {
     "defaultMessage": "分段 ID"
+  },
+  "Apj4LRNST5": {
+    "defaultMessage": "在 Hyperlocalise for Mac 中，将创意简报、静帧或起始帧和结束帧制作成短片。然后在同一项目中为每种语言添加字幕、配音并进行检查。"
   },
   "Aqg6V3NYjQ": {
     "defaultMessage": "找出您的市场所缺少的内容，针对本地需求创建内容，并针对搜索、AI 发现和转化进行优化。"
@@ -11249,6 +11723,9 @@
   "AyOOZuZfFU": {
     "defaultMessage": "已存在使用此名称的费率卡。"
   },
+  "AySb7EEmHv": {
+    "defaultMessage": "字段级翻译"
+  },
   "AyY17qkMp3": {
     "defaultMessage": "API 密钥"
   },
@@ -11257,6 +11734,9 @@
   },
   "AytrEpkx2G": {
     "defaultMessage": "选择一个目标区域设置，以在内容编辑器中打开此文件。"
+  },
+  "Az2TG0vQmO": {
+    "defaultMessage": "已按计划检测到代码片段更改"
   },
   "Az4XGKQFKp": {
     "defaultMessage": "仅 Business 及以上套餐支持字符串。"
@@ -11315,6 +11795,9 @@
   "B1TfQ5oM9Z": {
     "defaultMessage": "未提供文本。"
   },
+  "B1ehD7h/nB": {
+    "defaultMessage": "不会。翻译内容会以草稿或语言版本的形式返回。您仍可像往常一样在 Customer.io 中发布并发送。"
+  },
   "B2f/NlfEAd": {
     "defaultMessage": "按稳定顺序连接字面量和带类型的输入片段。"
   },
@@ -11345,6 +11828,9 @@
   "B45dmP3Ag+": {
     "defaultMessage": "您没有权限更改这些设置。"
   },
+  "B48r3HhXye": {
+    "defaultMessage": "Braze 邮件、营销活动和 Canvas 本地化 | Hyperlocalise"
+  },
   "B49vrN6vd7": {
     "defaultMessage": "Trigger"
   },
@@ -11353,6 +11839,9 @@
   },
   "B4Gf1Duzbc": {
     "defaultMessage": "新列：{columns}"
+  },
+  "B4WY2k0Xed": {
+    "defaultMessage": "表单"
   },
   "B4xkpzHiYJ": {
     "defaultMessage": "检查"
@@ -11446,6 +11935,9 @@
   },
   "BB3vZ37Hlg": {
     "defaultMessage": "备注"
+  },
+  "BBApQUNoGE": {
+    "defaultMessage": "HeyGen 让发言者本地化。Hyperlocalise 则让画面和营销活动中的其他一切都实现本地化。"
   },
   "BBEyVbRR3L": {
     "defaultMessage": "无法请求报告邮件。"
@@ -11561,6 +12053,9 @@
   "BHHt9+y7Na": {
     "defaultMessage": "删除对象字段 {index}"
   },
+  "BHjeegyRe5": {
+    "defaultMessage": "已在 Jobs 中翻译并审核"
+  },
   "BHmWNCONbs": {
     "defaultMessage": "演示请求：Guideline"
   },
@@ -11639,8 +12134,14 @@
   "BObFUJ/lEj": {
     "defaultMessage": "自动审核设置加载失败。"
   },
+  "BOhiWWtBv2": {
+    "defaultMessage": "9:00"
+  },
   "BOsq0bvlqU": {
     "defaultMessage": "免费开始"
+  },
+  "BP1VALfJD/": {
+    "defaultMessage": "已选择集合项"
   },
   "BPMUoJXbTa": {
     "defaultMessage": "01 发布"
@@ -11653,6 +12154,9 @@
   },
   "BQ8dKEbgn2": {
     "defaultMessage": "创建一个用于存放已批准术语的工作区术语库，或连接提供商以导入现有术语库。"
+  },
+  "BQASoO55BK": {
+    "defaultMessage": "提供适用于 Apple Silicon 和 Intel Mac 的版本。目前桌面应用仅支持 Mac，因此暂不支持 Windows 和 Linux。"
   },
   "BQNqLf7i/j": {
     "defaultMessage": "每种语言都有一个页面"
@@ -11900,6 +12404,9 @@
   "BkBN7J1KCM": {
     "defaultMessage": "无法加载未完成的任务。请关闭对话框并重试。"
   },
+  "BkFxysucwG": {
+    "defaultMessage": "在工作区的“集成”中粘贴 Customer.io App API 密钥，并选择美国或欧盟区域。"
+  },
   "BkNjvJSOTT": {
     "defaultMessage": "从团队中移除……"
   },
@@ -12110,6 +12617,9 @@
   "C+YYgl17Y/": {
     "defaultMessage": "你们的正式指南存放在 Google Drive、Notion 或 SharePoint 中，法务部门也有自己的政策文件。把它们复制到文本框里会导致内容逐渐过时，而草稿发布前也没有任何机制会检查它们是否符合这些文件。"
   },
+  "C+b7E1X8bj": {
+    "defaultMessage": "上传一段已完成的视频，例如代理商制作的母版或社交媒体短片。Iris 会读取转录文本、剪辑内容以及画面中烧录的文字。"
+  },
   "C+kMaPXlg0": {
     "defaultMessage": "OAuth（推荐）"
   },
@@ -12229,6 +12739,9 @@
   },
   "C6lJp+tZ7H": {
     "defaultMessage": "HTML"
+  },
+  "C6rxiBc9RY": {
+    "defaultMessage": "HubSpot 支持哪些内容？"
   },
   "C6xexxLShL": {
     "defaultMessage": "Saved"
@@ -12365,6 +12878,9 @@
   "CFsDuWk+re": {
     "defaultMessage": "停止扫描"
   },
+  "CGOwwJT6+V": {
+    "defaultMessage": "播客和有声书的文本转语音、语音克隆及音频工具。"
+  },
   "CGTBa8RUXl": {
     "defaultMessage": "涵盖 {count, plural, one {# 个已扫描项目} other {# 个已扫描项目}}"
   },
@@ -12442,6 +12958,9 @@
   },
   "CKh3o4x22O": {
     "defaultMessage": "同时在各地推出您的下一场营销活动"
+  },
+  "CKiOd3iGX2": {
+    "defaultMessage": "添加博客语言"
   },
   "CKjsX01Ql/": {
     "defaultMessage": "移除 Ahrefs 工具"
@@ -12596,6 +13115,9 @@
   "CX0QAoWQz1": {
     "defaultMessage": "让每份草稿都符合您的内容标准。"
   },
+  "CXPtjrCutI": {
+    "defaultMessage": "Papercup 开发了 AI 配音技术，采用富有表现力的声音，并由人工译员检查配音结果，供媒体公司和视频发布商使用。2025 年 6 月，RWS 收购了这项技术，目前它已作为 RWS 配音服务的一部分提供。"
+  },
   "CXZaVZ1tZ8": {
     "defaultMessage": "这份草稿仍有两个标记未处理"
   },
@@ -12605,6 +13127,9 @@
   "CXhmOtzwtQ": {
     "defaultMessage": "无法加载 Storyblok 连接。"
   },
+  "CXvy8Jkzgt": {
+    "defaultMessage": "一个 Hyperlocalise 套餐涵盖字符串、文档、工作流、报告和 Mac 应用。AI 使用量会按模型费率扣减每月额度。"
+  },
   "CXxeX4tNjR": {
     "defaultMessage": "推送源"
   },
@@ -12613,6 +13138,9 @@
   },
   "CYGau9cDQe": {
     "defaultMessage": "最佳智能本地化平台"
+  },
+  "CYrwzcxpo/": {
+    "defaultMessage": "每个配音版本在交付给您之前，都会由人工专家进行审核。"
   },
   "CYsQtBuhQH": {
     "defaultMessage": "六个市场已起草"
@@ -12625,6 +13153,9 @@
   },
   "CaHBpEUYDO": {
     "defaultMessage": "正在更换 TMS？导入您的翻译记忆库和术语表，或连接 Phrase、Lokalise、Crowdin 或 Smartling，立即开始，并按自己的节奏完成迁移。"
+  },
+  "CaMcGkQevt": {
+    "defaultMessage": "添加您的 Braze 语言区域"
   },
   "CbRYAHGDV4": {
     "defaultMessage": "品牌调性 PDF、声明政策、Notion 市场笔记、SharePoint 披露库，以及您在 Hyperlocalise 中输入的指南。"
@@ -12646,6 +13177,9 @@
   },
   "CcKgiJARwK": {
     "defaultMessage": "键列"
+  },
+  "CcbLG2x8rL": {
+    "defaultMessage": "搜索上下文、翻译记忆库和术语表 ({shortcut})"
   },
   "CcfrzXT5ah": {
     "defaultMessage": "无法加载术语表历史记录"
@@ -12676,6 +13210,9 @@
   },
   "Cef/Y5xN6Q": {
     "defaultMessage": "品牌使用检查"
+  },
+  "CehWbTuc7w": {
+    "defaultMessage": "HubSpot"
   },
   "CejE1jIpIp": {
     "defaultMessage": "未列出"
@@ -12779,6 +13316,9 @@
   "CjUoMPR8JB": {
     "defaultMessage": "由于我们发现网站上的语言区域较少，总分降低了 {percent}%。"
   },
+  "CjfWvIlT/C": {
+    "defaultMessage": "设置翻译文件的命名方式或存放位置，然后推送已批准的译文。"
+  },
   "CjlAET4B6p": {
     "defaultMessage": "触发器"
   },
@@ -12808,6 +13348,9 @@
   },
   "CkeBaA5l+k": {
     "defaultMessage": "链接查询需要使用原生项目字符串。"
+  },
+  "CkfQh+KYqT": {
+    "defaultMessage": "是的。Hyperlocalise for Mac 是我们的桌面应用，可改写图片中的文案、添加字幕、为视频配音，并检查每种语言的版式，使用的术语表和指南与您的字符串相同。"
   },
   "Ckfjf7HRih": {
     "defaultMessage": "描述不得超过 10,000 个字符。"
@@ -12985,6 +13528,9 @@
   },
   "CyAnZjuuAx": {
     "defaultMessage": "每日扫描"
+  },
+  "CyGtUBS1+N": {
+    "defaultMessage": "Hyperlocalise for Mac 常见问题"
   },
   "CyLUFnbRQ7": {
     "defaultMessage": "Assignees"
@@ -13168,6 +13714,9 @@
   },
   "D9BIb3qTSC": {
     "defaultMessage": "欧盟法律免责声明"
+  },
+  "D9QwUv0vL/": {
+    "defaultMessage": "翻译 Customer.io 的营销活动、群发消息、新闻简报和事务性消息，覆盖电子邮件、推送通知、短信和应用内消息，并在发布前进行审核。"
   },
   "D9fXWFcqNL": {
     "defaultMessage": "例如，产品名称保留英文，并保留 HTML 结构。"
@@ -13358,6 +13907,9 @@
   "DMUMJbi+rW": {
     "defaultMessage": "GPT-6.2 Astra"
   },
+  "DMXxtRCP8j": {
+    "defaultMessage": "修复项已发送翻译"
+  },
   "DMziALn6m4": {
     "defaultMessage": "02 检查每种语言"
   },
@@ -13496,6 +14048,9 @@
   "DWXDNH6bM+": {
     "defaultMessage": "Tools"
   },
+  "DWmL7xtOO8": {
+    "defaultMessage": "使用真实的 Google 点击数据，决定优先本地化哪些页面"
+  },
   "DX2PXd39k/": {
     "defaultMessage": "进入每个市场时的文化背景和市场推广策略细微差异"
   },
@@ -13568,6 +14123,9 @@
   "DbdjwrPI01": {
     "defaultMessage": "清除"
   },
+  "Dc6QxwC2BK": {
+    "defaultMessage": "Mac 应用图片"
+  },
   "DcVli4ICZF": {
     "defaultMessage": "将一份简报转化为面向每个市场的文案、落地页、电子邮件和创意素材，并通过品牌审核和本地审批，让所有市场同步上线。"
   },
@@ -13582,6 +14140,9 @@
   },
   "Dd7B9s1kqD": {
     "defaultMessage": "Syncing"
+  },
+  "DdBg6G+3sB": {
+    "defaultMessage": "让共享代码片段保持同步"
   },
   "DdTfqNy1em": {
     "defaultMessage": "将终端运行摘要发送给指定的收件人。"
@@ -13682,6 +14243,9 @@
   "Dm+YgrdmFH": {
     "defaultMessage": "无法创建工作流。"
   },
+  "Dm4h/oKa5r": {
+    "defaultMessage": "与说话者同步计时，已应用术语表"
+  },
   "DmbddKVG82": {
     "defaultMessage": "使用用户 OAuth 将 Phrase 连接到 Hyperlocalise，即可浏览项目和任务。"
   },
@@ -13750,6 +14314,9 @@
   },
   "Ds+zJSK1Kp": {
     "defaultMessage": "已创建查询"
+  },
+  "Ds0c77BOEg": {
+    "defaultMessage": "使用演讲者本人的声音为视频添加字幕、配音并同步口型，每份脚本都可使用您的术语表。您可以使用自己的 TMS，也可以使用我们的。立即在 Mac 上免费试用 Iris。"
   },
   "DsCAD1RMQU": {
     "defaultMessage": "Actor"
@@ -13895,6 +14462,9 @@
   "E+xT1YvnbH": {
     "defaultMessage": "请求演示"
   },
+  "E/3WJafqdj": {
+    "defaultMessage": "视频内嵌文字"
+  },
   "E/lJPiTTAo": {
     "defaultMessage": "取消"
   },
@@ -14024,8 +14594,14 @@
   "EAhhIbx0mG": {
     "defaultMessage": "通过你团队已经在使用的 TMS，将代理分配到翻译、审校和同步任务中，同时让人工审校员持续参与整个流程。"
   },
+  "EAm8tchUnF": {
+    "defaultMessage": "我们需要先在 Customer.io 中设置语言吗？"
+  },
   "EB1JpdZ6ap": {
     "defaultMessage": "Hyperlocalise 为您提供功能齐全的 TMS，支持分支、webhook 和 OTA，还提供自助式市场调研和合规检查，并可使用您选择的译员。您可以单独使用，也可以连接 Smartling，在其基础上添加市场层。"
+  },
+  "EBUw7OA+Y3": {
+    "defaultMessage": "应用 Google Drive 模板，关联项目，并选择要监控的 Google Drive 文件夹。"
   },
   "EBejRBqSw6": {
     "defaultMessage": "免费版包含 1 个项目和 1 个席位，方便您评估工作区。Starter 和 Growth 版增加了集成、AI 点数，并提高了工作区限制。"
@@ -14041,6 +14617,9 @@
   },
   "EC/XnP73At": {
     "defaultMessage": "Hyperlocalise 融入你团队现有的开发工作流——内置 GitHub Actions 和 TMS 同步。"
+  },
+  "ECTKGQ/kYf": {
+    "defaultMessage": "导入会更改 Iterable 中的任何内容吗？"
   },
   "ECceKk3Jns": {
     "defaultMessage": "清除"
@@ -14065,6 +14644,9 @@
   },
   "ED0QWjYF3I": {
     "defaultMessage": "企业版套餐"
+  },
+  "EDGN3VN2w1": {
+    "defaultMessage": "未列出。"
   },
   "EDhbrt8fEh": {
     "defaultMessage": "标题、价格显示方式、结账步骤，以及完整流程。每项更改只会展示给您选择的受众，例如来自日本的访客。"
@@ -14206,6 +14788,9 @@
   },
   "EMm+gaNq/8": {
     "defaultMessage": "设置源路径"
+  },
+  "EMmQbus27j": {
+    "defaultMessage": "更新后的语言内容已推送"
   },
   "EMwUmCsnLL": {
     "defaultMessage": "创建"
@@ -14489,6 +15074,9 @@
   "EdxsaRbtiw": {
     "defaultMessage": "刚刚"
   },
+  "EeC9+BdttS": {
+    "defaultMessage": "Mac 应用智能体"
+  },
   "EeV19O9AuX": {
     "defaultMessage": "Hyperlocalise 智能体"
   },
@@ -14515,6 +15103,9 @@
   },
   "EfvdjZ/lNf": {
     "defaultMessage": "变化"
+  },
+  "EfyRYYpR3G": {
+    "defaultMessage": "网址检查"
   },
   "EgJBlBjf3r": {
     "defaultMessage": "从 Google Drive 导入品牌指南和风格文档。"
@@ -14639,8 +15230,14 @@
   "Epdqy+744r": {
     "defaultMessage": "空字符串"
   },
+  "Eq+SGux3Dk": {
+    "defaultMessage": "生成会消耗 AI 点数"
+  },
   "EqTEhbXnWU": {
     "defaultMessage": "不是实际问题"
+  },
+  "EqYTZOk7Mn": {
+    "defaultMessage": "仅音频"
   },
   "EqaOIrWxpn": {
     "defaultMessage": "已将任务标记为已完成"
@@ -14678,6 +15275,9 @@
   "EtCREsZTGl": {
     "defaultMessage": "Hyperlocalise CLI 会读取您的 .phrase.yml，并与 Phrase 执行 push 和 pull 操作，因此您可以在试用工作流和 Iris 的同时，让 CI 持续交付。"
   },
+  "EtEIEmGiG6": {
+    "defaultMessage": "术语表：保留英文"
+  },
   "EtJmzwZSzn": {
     "defaultMessage": "AI 功能"
   },
@@ -14707,6 +15307,9 @@
   },
   "EuWDiacn0I": {
     "defaultMessage": "AI 翻译、译后编辑、校对"
+  },
+  "Eube2rC+UT": {
+    "defaultMessage": "登录 Mailchimp，导入常规营销活动和自编代码的 HTML 模板，并使用您的术语表和记忆库翻译主题行、预览文本和邮件正文。"
   },
   "Euo1Muino3": {
     "defaultMessage": "在 TMS 平台、LLM 提供商、供应商和审校人员之间协调本地化。为本地化管理者提供一层统一的工作流，而无需替换现有技术栈。"
@@ -14756,11 +15359,20 @@
   "EyQtVVJIl2": {
     "defaultMessage": "您的 .phrase.yml 和 CI 任务"
   },
+  "EySTnGhZSs": {
+    "defaultMessage": "语境"
+  },
   "EyTy76luBD": {
     "defaultMessage": "电子邮件代理接收地址"
   },
+  "EyzTCnCqWO": {
+    "defaultMessage": "适用于 Mac 的 Hyperlocalise，由 Iris 驱动——我们的 AI 本地化引擎，专为多语言素材打造"
+  },
   "Ez0AubJEsT": {
     "defaultMessage": "工作区"
+  },
+  "EzHDLJ1nV0": {
+    "defaultMessage": "Rask 适合快速发布。Hyperlocalise 适合对每个市场的内容都进行审批的品牌。"
   },
   "EzTk/D/sRx": {
     "defaultMessage": "在此处创建工作区连接。设计师随后通过 OAuth 从 Canva 登录。"
@@ -14800,6 +15412,9 @@
   },
   "F/MRja++5U": {
     "defaultMessage": "内容"
+  },
+  "F/fB2ynvbi": {
+    "defaultMessage": "暂无此类记录。"
   },
   "F/lm8Q5OV6": {
     "defaultMessage": "正在运行"
@@ -14843,6 +15458,9 @@
   "F3gTJhCvdi": {
     "defaultMessage": "Localise"
   },
+  "F4+mzOft6+": {
+    "defaultMessage": "事务性邮件变更已导入"
+  },
   "F4De2ityOJ": {
     "defaultMessage": "列类型"
   },
@@ -14860,6 +15478,9 @@
   },
   "F4ydZZnW5B": {
     "defaultMessage": "translation"
+  },
+  "F54aRi6+6d": {
+    "defaultMessage": "适合需要高质量 AI 语音和音频配音，或需要在自有产品中集成配音 API 的团队。"
   },
   "F5DQ5DD59e": {
     "defaultMessage": "附加文章差异和产品上下文，以便审核者在充分了解情况的前提下批准更新。"
@@ -14945,6 +15566,9 @@
   "F9fGn6Yfft": {
     "defaultMessage": "可以。Hyperlocalise 可以扫描拉取请求中的字符串变更，标记缺失的翻译，并在合并前报告各语言版本的状态。"
   },
+  "F9h9JZRfvx": {
+    "defaultMessage": "本地化下一次营销活动的创意"
+  },
   "F9o6jDn1w9": {
     "defaultMessage": "所选项目"
   },
@@ -15001,6 +15625,9 @@
   },
   "FCD/KpD+4M": {
     "defaultMessage": "查看每个项目最近一次已完成扫描的发现。更新的失败扫描不会刷新这些发现。"
+  },
+  "FCPIzatwy3": {
+    "defaultMessage": "确保产品页面保持最新"
   },
   "FCdijMuIQ9": {
     "defaultMessage": "添加工具"
@@ -15100,6 +15727,9 @@
   },
   "FJBWKJtCOV": {
     "defaultMessage": "来源"
+  },
+  "FJUgl1aYCh": {
+    "defaultMessage": "未列出。"
   },
   "FJYljr7sSS": {
     "defaultMessage": "visual"
@@ -15353,6 +15983,9 @@
   "Fb6qGloXW4": {
     "defaultMessage": "选择上方的项目以选择源语言环境。"
   },
+  "FbHrVoApaO": {
+    "defaultMessage": "已准备好导出"
+  },
   "FbWiUTt6DX": {
     "defaultMessage": "验证 DNS"
   },
@@ -15412,6 +16045,9 @@
   },
   "FewX0sf1is": {
     "defaultMessage": "AI 积分使用量会在每个计费周期重置。席位、项目、自动化和集成是工作区限制。"
+  },
+  "Ffvjz90A5r": {
+    "defaultMessage": "Papercup 适合将配音工作交由他人处理的团队。Hyperlocalise 适合自行审批各个市场内容的团队。"
   },
   "FfxemNl+kd": {
     "defaultMessage": "SEO 优化翻译"
@@ -15488,6 +16124,9 @@
   "FkaxnjKpJo": {
     "defaultMessage": "个人访问令牌加载失败。"
   },
+  "FkcsW6KTgg": {
+    "defaultMessage": "您的术语表、翻译记忆库和指南同样适用于广告文案和网站内容。"
+  },
   "Fkgfxe1y6x": {
     "defaultMessage": "translation"
   },
@@ -15536,11 +16175,17 @@
   "FnAFjBOuRk": {
     "defaultMessage": "Automation"
   },
+  "FngqIKcSpf": {
+    "defaultMessage": "设计工作室电子邮件"
+  },
   "FnmoCyuAVI": {
     "defaultMessage": "已更新设置 · {count, plural, one {# 项更改} other {# 项更改}}"
   },
   "Fnuknw5/27": {
     "defaultMessage": "最新完成的扫描中没有发现问题。"
+  },
+  "FoVUGLslHs": {
+    "defaultMessage": "ja-JP 待处理"
   },
   "FpN3rnPsKf": {
     "defaultMessage": "每项检查都会根据我们在抽样页面中发现的内容评分，范围为 0–100：标记、URL、文案和渲染后的布局。"
@@ -15638,6 +16283,9 @@
   "FyP95wQkCF": {
     "defaultMessage": "Smartling 将翻译平台与人工翻译服务相结合。它提供一款带有可视化上下文的 CAT 工具、一个包含 20 多种引擎的 AI 中心、一款根据 MQM 评分的 AI 质量代理，以及网站代理。Core 方案未列出版本分支、webhook 和 OTA 交付，记忆保留 180 天。"
   },
+  "Fz648CvMwA": {
+    "defaultMessage": "主题行、预览文本和发件人名称会与电子邮件正文一同翻译。"
+  },
   "Fz6zuA10PF": {
     "defaultMessage": "使用备用选项"
   },
@@ -15655,6 +16303,9 @@
   },
   "G/7pZ9HsHR": {
     "defaultMessage": "使用 GitLab 仓库"
+  },
+  "G/ByCVG3TL": {
+    "defaultMessage": "每日获取表格更改"
   },
   "G/JLgybqI6": {
     "defaultMessage": "Figma 和 Canva 集成功能"
@@ -15713,6 +16364,9 @@
   "G2FfFfqiLZ": {
     "defaultMessage": "受到每位代理的关注"
   },
+  "G2TVjdH5Cf": {
+    "defaultMessage": "Import"
+  },
   "G2WzhHiN3d": {
     "defaultMessage": "{requestedLocale} 不是此文件的目标区域设置。正在改为打开 {targetLocale}。"
   },
@@ -15743,8 +16397,14 @@
   "G4hd1copw0": {
     "defaultMessage": "滚动到底部"
   },
+  "G5UxEstjs/": {
+    "defaultMessage": "语音质量"
+  },
   "G5X9k5HMha": {
     "defaultMessage": "是的。代码仓库变更、拉取请求和发布工作流可以自动转化为本地化任务。Hyperlocalise 还会在代码进入生产环境之前，将本地化检查添加到您的 CI/CD 流水线中。"
+  },
+  "G5yjGtpnyv": {
+    "defaultMessage": "限制"
   },
   "G66FBcR/Y7": {
     "defaultMessage": "{field} 引用了此运行中无法找到的值。请改为从之前步骤的字段中选择。"
@@ -15854,6 +16514,9 @@
   "GDYRoIeaNO": {
     "defaultMessage": "无法创建词典。"
   },
+  "GDnuTrfRZh": {
+    "defaultMessage": "导入不会发布内容。推送是单独的步骤，请在审核后执行。"
+  },
   "GDx1gijvA4": {
     "defaultMessage": "与 TMS 无关"
   },
@@ -15928,6 +16591,9 @@
   },
   "GLCtWIg6Sl": {
     "defaultMessage": "认领此域名"
+  },
+  "GLKkglKpIQ": {
+    "defaultMessage": "编辑"
   },
   "GLMzG733Rw": {
     "defaultMessage": "包含现有的翻译输出文件（例如 {example}）"
@@ -16016,6 +16682,9 @@
   "GRguzdxXWG": {
     "defaultMessage": "您的工作区已用完所有 AI 积分。请在“账单”页面更改套餐，或等待 AI 积分续期。"
   },
+  "GRruZJDbUY": {
+    "defaultMessage": "脚本 · de-DE"
+  },
   "GS9z23Wjvp": {
     "defaultMessage": "此自动化将在每次推送到 main 时验证本地化更改，并在发现阻塞问题时通知您的团队。"
   },
@@ -16066,6 +16735,9 @@
   },
   "GUl9962HVy": {
     "defaultMessage": "字符串目录 · {source} → {count, plural, one {# 个语言} other {# 个语言}}"
+  },
+  "GUoCXF9pTj": {
+    "defaultMessage": "每个翻译都作为同一模板中的一个语言区域存储。发送时，Iterable 会将其与用户个人资料中的语言区域字段进行匹配。"
   },
   "GVyL2TEDjC": {
     "defaultMessage": "营销活动投放"
@@ -16208,6 +16880,9 @@
   "GgaVU1Vn/i": {
     "defaultMessage": "无法创建 Linear 问题。"
   },
+  "Ggb5h9TGAr": {
+    "defaultMessage": "已导入包含各个部分的帖子"
+  },
   "GgcJD1DYC4": {
     "defaultMessage": "提示框"
   },
@@ -16316,8 +16991,14 @@
   "Gndxudt/H7": {
     "defaultMessage": "AEO 审计"
   },
+  "GngpxvBsuo": {
+    "defaultMessage": "返回审核"
+  },
   "GnhXacyqeM": {
     "defaultMessage": "选择一个 GitHub 代码仓库以查找字符串上下文。"
+  },
+  "Gnmbi90/Y4": {
+    "defaultMessage": "Hyperlocalise for Mac 免费吗？"
   },
   "Go2Z9TjTft": {
     "defaultMessage": "暂停工作流预览"
@@ -16391,6 +17072,9 @@
   "GsAIULtxKF": {
     "defaultMessage": "未列出。"
   },
+  "GsiYae4QhC": {
+    "defaultMessage": "Storyblok"
+  },
   "Gsz+RNFKoM": {
     "defaultMessage": "在 <link>集成</link> 中连接 GitHub，以便对拉取请求发表评论。"
   },
@@ -16414,6 +17098,9 @@
   },
   "GutPXDHoRd": {
     "defaultMessage": "确定删除此词典？"
+  },
+  "Gv6iu0IyHF": {
+    "defaultMessage": "兼容您已在使用的 TMS 和工具"
   },
   "GvO8amhaNi": {
     "defaultMessage": "程序浏览器"
@@ -16523,6 +17210,9 @@
   "H+WlOu68oG": {
     "defaultMessage": "Restoring…"
   },
+  "H+XG4cy5ZV": {
+    "defaultMessage": "展开{title}"
+  },
   "H+id7CtB39": {
     "defaultMessage": "All"
   },
@@ -16603,6 +17293,9 @@
   },
   "H1mHG3+GcH": {
     "defaultMessage": "撤销"
+  },
+  "H1y4ulp3pp": {
+    "defaultMessage": "日文字体涵盖所有字符"
   },
   "H2MT8I4Gbc": {
     "defaultMessage": "翻译草稿"
@@ -16856,6 +17549,9 @@
   "HLdveHtNAe": {
     "defaultMessage": "选择由谁处理此工作：将人员添加到规则或“其他所有人”中。"
   },
+  "HLnnvVVn+3": {
+    "defaultMessage": "推送前检查"
+  },
   "HLsBym6CGz": {
     "defaultMessage": "等待中"
   },
@@ -16904,6 +17600,9 @@
   "HQcx54morj": {
     "defaultMessage": "项目已移除"
   },
+  "HQhSKyUHn7": {
+    "defaultMessage": "应用 HubSpot 模板，关联一个项目，然后勾选要导入的电子邮件、博客文章和表单。"
+  },
   "HQkvVGo6/i": {
     "defaultMessage": "已分配审核员"
   },
@@ -16936,6 +17635,12 @@
   },
   "HTSRjgYv0v": {
     "defaultMessage": "同步后，{provider} 的术语表和术语库会显示在这里。如果你原本以为这里会显示术语表或术语库，请前往“集成”进行连接或重新同步。"
+  },
+  "HTUNtrbeok": {
+    "defaultMessage": "Google Drive 本地化：适用于 Google 文档、表格和幻灯片 | Hyperlocalise"
+  },
+  "HTcZ+D8lcp": {
+    "defaultMessage": "在工作区的“集成”中粘贴 Braze REST API 密钥并选择集群。Hyperlocalise 会在保存前检查访问权限。"
   },
   "HTnAdmO5ZW": {
     "defaultMessage": "在 Storyblok 的“我的账户”→“个人访问令牌”下创建一个令牌。该令牌需要有权访问您要翻译的空间。该空间的套餐必须包含翻译导出和导入功能。"
@@ -16972,6 +17677,9 @@
   },
   "HVlJ+nwIfE": {
     "defaultMessage": "预览已就绪。请查看以下数量，然后导入条目，将其写入此翻译记忆库。"
+  },
+  "HWm2Wj5pqv": {
+    "defaultMessage": "配音"
   },
   "HWn4sCtDpN": {
     "defaultMessage": "计费使用量计量器字符串，包含 ICU 复数分支。"
@@ -17252,6 +17960,9 @@
   "HpSZVN9p7L": {
     "defaultMessage": "布局"
   },
+  "HpWuYIzCu4": {
+    "defaultMessage": "多种语言的地区方言。"
+  },
   "HpiB8HnD5r": {
     "defaultMessage": "术语状态"
   },
@@ -17293,6 +18004,9 @@
   },
   "Hs6SYEddPH": {
     "defaultMessage": "目标区域設定"
+  },
+  "Hs9xBwTaeb": {
+    "defaultMessage": "推送前审核"
   },
   "HsI1Rbh6Cp": {
     "defaultMessage": "使用用户 OAuth 连接以浏览 Phrase 项目和任务。"
@@ -17432,6 +18146,9 @@
   "I/X2yKFPvq": {
     "defaultMessage": "还没有个人访问令牌"
   },
+  "I/zmVO4p42": {
+    "defaultMessage": "ElevenLabs 提供企业级安全和数据控制。配音服务未列出根据您自己的政策审核脚本以及逐个市场审批的功能。"
+  },
   "I0I+NbN7mq": {
     "defaultMessage": "让所有 Intercom 语言版本的帮助内容保持最新"
   },
@@ -17467,6 +18184,9 @@
   },
   "I2nwB3YC98": {
     "defaultMessage": "链接 URL"
+  },
+  "I39V2x0C6t": {
+    "defaultMessage": "本地化副本已推送到库中"
   },
   "I3HI2ZtzmX": {
     "defaultMessage": "链接需要一个原生项目字符串。"
@@ -17554,6 +18274,12 @@
   },
   "IATCAL7GZ3": {
     "defaultMessage": "WorkOS 未配置，因此 Search Console 无法通过 Pipes 连接。"
+  },
+  "IAe5tAOYnm": {
+    "defaultMessage": "Hyperlocalise for Mac 由 Iris 驱动，这是我们专为多语言素材打造的 AI 本地化引擎。为各种语言适配图像、视频、动效和音频。下载 Mac 版。"
+  },
+  "IAiTa2rGo8": {
+    "defaultMessage": "Wednesday"
   },
   "IB4nNOF0H9": {
     "defaultMessage": "待审核"
@@ -17648,8 +18374,14 @@
   "IHytImbzyr": {
     "defaultMessage": "设置"
   },
+  "II8+Emqsn6": {
+    "defaultMessage": "Mac 应用视频"
+  },
   "IIohVs/IF0": {
     "defaultMessage": "品牌声明政策.pdf"
+  },
+  "IIrdLEZGaw": {
+    "defaultMessage": "十二张成品图片，无源文件，可直接阅读。"
   },
   "IJ3WXU/p3C": {
     "defaultMessage": "CAT 操作"
@@ -18086,6 +18818,9 @@
   "IrSQ6vE36K": {
     "defaultMessage": "GPT-5.6 Luna"
   },
+  "IreTmJO2L0": {
+    "defaultMessage": "HeyGen 可将视频翻译成多种语言，并使用克隆的说话人声音；对于出镜者，还能实现口型同步，也为未出镜的说话人提供纯音频选项。品牌术语表可将术语设为不翻译、强制翻译，并设置发音。"
+  },
   "IrifQRmlhp": {
     "defaultMessage": "翻译任务"
   },
@@ -18139,6 +18874,9 @@
   },
   "IvYyjKTZbL": {
     "defaultMessage": "Hyperlocalise 如何处理文化适配？"
+  },
+  "IvZMVXCEcR": {
+    "defaultMessage": "未列出。"
   },
   "Iva3raiCa1": {
     "defaultMessage": "审核您的网站"
@@ -18208,6 +18946,9 @@
   },
   "IzkwmsbNvz": {
     "defaultMessage": "无法提取此帧。请暂停原视频后重试，或手动添加文本。"
+  },
+  "IzluNIJMrA": {
+    "defaultMessage": "导入模板 HTML、邮件主题和预标题，以及可重复使用的内容块，然后在源文件旁创建本地化副本，例如 Welcome_fr-FR。"
   },
   "IztpA9+7qn": {
     "defaultMessage": "问题"
@@ -18308,11 +19049,17 @@
   "J5q0R+rIqK": {
     "defaultMessage": "编辑器和工作流程中使用的样式指南和项目指南。打开一个项目进行编辑。"
   },
+  "J69ZYZqB+0": {
+    "defaultMessage": "在工作区的“集成”中选择 HubSpot 的“连接”，然后登录您的 HubSpot 帐户。"
+  },
   "J6COMAGjgx": {
     "defaultMessage": "查看工作区中所做的重要更改。"
   },
   "J6DRapAgvg": {
     "defaultMessage": "搜索文件"
+  },
+  "J6IXvneAhk": {
+    "defaultMessage": "我们需要 Webflow Localization 吗？"
   },
   "J6dfku2qcD": {
     "defaultMessage": "ICU 结构"
@@ -18340,6 +19087,9 @@
   },
   "J7oMEhiIoO": {
     "defaultMessage": "无法删除此查询。"
+  },
+  "J8HE4UKnsv": {
+    "defaultMessage": "应用 Webflow 模板，选择网站和集合，并按计划导入。"
   },
   "J8uRouTxFR": {
     "defaultMessage": "选择是否也将看板问题的收件箱更新发送到您的电子邮件。"
@@ -18509,6 +19259,9 @@
   "JKZvTllRbs": {
     "defaultMessage": "Issue"
   },
+  "JKfU6ZVFqv": {
+    "defaultMessage": "下载前，请在内置编辑器中逐条检查配音。"
+  },
   "JKl1MjPESe": {
     "defaultMessage": "有些工作未设置费率或时间估算，因此成本会偏低。"
   },
@@ -18580,6 +19333,9 @@
   },
   "JPh5F8lV0A": {
     "defaultMessage": "GitHub"
+  },
+  "JQ+X/a6fjQ": {
+    "defaultMessage": "推出新的内容块"
   },
   "JQBMUvJ47N": {
     "defaultMessage": "通过 Resend 发送审核后的文案"
@@ -18809,6 +19565,9 @@
   "Jhrm9Be1fa": {
     "defaultMessage": "无法保存此任务。"
   },
+  "JhyLVtvOZ6": {
+    "defaultMessage": "Liquid 保持原样。"
+  },
   "JikjOnc0U+": {
     "defaultMessage": "保存失败"
   },
@@ -18830,6 +19589,9 @@
   "JkMnd1m3E/": {
     "defaultMessage": "正在导入术语表…"
   },
+  "JkP0JDvcOf": {
+    "defaultMessage": "将 Hyperlocalise 与 TMS、机器翻译和 AI 配音工具进行比较 | Hyperlocalise"
+  },
   "JkzEXub4WI": {
     "defaultMessage": "Ship-safe"
   },
@@ -18838,6 +19600,9 @@
   },
   "JlYoa6li0M": {
     "defaultMessage": "译后编辑"
+  },
+  "JleJRECl51": {
+    "defaultMessage": "在 HubSpot 博客设置中，将您计划推送的每种语言添加为多语言变体。"
   },
   "Jlg9FCraTi": {
     "defaultMessage": "设置项目预算"
@@ -18887,6 +19652,9 @@
   "JoFuLmCZ9Z": {
     "defaultMessage": "拆分流量，设置发布百分比，并在准备就绪后激活"
   },
+  "Jotji10PHV": {
+    "defaultMessage": "Storyblok 内容条目的字段级翻译。"
+  },
   "JoyCXV9ci7": {
     "defaultMessage": "自动翻译"
   },
@@ -18895,6 +19663,9 @@
   },
   "JpBSOLxq+p": {
     "defaultMessage": "术语表违规"
+  },
+  "JpBv4X/0q4": {
+    "defaultMessage": "变化"
   },
   "JpCXnGpMeh": {
     "defaultMessage": "Project"
@@ -19033,6 +19804,9 @@
   },
   "JyAN3jZyUj": {
     "defaultMessage": "按步骤划分的任务定价"
+  },
+  "JyftxPZIjT": {
+    "defaultMessage": "已导入工作流邮件"
   },
   "JyowdqgABo": {
     "defaultMessage": "Hyperlocalise 会明确列出其规则。医疗、法律和金融预设会将剂量、条款和金额的变更视为严重问题，并将结果提交人工审核。草稿会根据您自己的法律文件进行核查并附上引用；自动化流程会按计划重新审计，发布则需等待负责人批准。"
@@ -19274,6 +20048,9 @@
   "KDKPCzDV2J": {
     "defaultMessage": "Hyperlocalise CLI 直接与 Lokalise 通信，因此在试用其余功能期间，CI 作业仍可继续上传源文本并下载译文。"
   },
+  "KDyONHEjhQ": {
+    "defaultMessage": "创建自动化"
+  },
   "KE5cZcOSRW": {
     "defaultMessage": "{competitor} 的每词成本更低。真正需要比较的是之后团队要做的文化审查、法律核查和创意返工。"
   },
@@ -19348,6 +20125,9 @@
   },
   "KLQrtgraoy": {
     "defaultMessage": "选择要使用此自动化的翻译输出格式写回 Google 云端硬盘的已映射文件。"
+  },
+  "KLSMDy+Lm6": {
+    "defaultMessage": "按宽度换行"
   },
   "KLnCqNe1S/": {
     "defaultMessage": "无法显示此报告"
@@ -19442,6 +20222,9 @@
   "KRtI4pu0rs": {
     "defaultMessage": "无法将翻译代理任务加入队列"
   },
+  "KS+KW3qnL1": {
+    "defaultMessage": "Rask 的编辑器可让您在下载配音前进行审核。页面未列出政策检查和审计跟踪记录。"
+  },
   "KS/H7AoEPP": {
     "defaultMessage": "Flags"
   },
@@ -19465,6 +20248,9 @@
   },
   "KTaKMa7YoM": {
     "defaultMessage": "当背景仍停留在简报中时，全球营销活动就会出问题"
+  },
+  "KTgnZdVDdv": {
+    "defaultMessage": "同一模板中的语言区域"
   },
   "KUk2sS3WzB": {
     "defaultMessage": "撤销了个人访问令牌"
@@ -19505,11 +20291,17 @@
   "KXnH/FP4XN": {
     "defaultMessage": "HTTP"
   },
+  "KYH5vjcBrb": {
+    "defaultMessage": "由 {name} 于 {date} 更改"
+  },
   "KYKSoue+Dr": {
     "defaultMessage": "进行中"
   },
   "KYOkDtqOsb": {
     "defaultMessage": "选择区域设置"
+  },
+  "KYV89hEy6w": {
+    "defaultMessage": "使用术语表、记忆库和审核功能翻译 Mailchimp 营销活动和 HTML 模板，然后将已批准的本地化版本推送回去，作为草稿副本。"
   },
   "KZ/vDQOwnm": {
     "defaultMessage": "申请演示。我们将连接一个域名，并带您完成首次审核。"
@@ -19525,6 +20317,9 @@
   },
   "KZDkAG0zXs": {
     "defaultMessage": "此发现项的更多操作"
+  },
+  "KZGNl24qqC": {
+    "defaultMessage": "对于品牌和营销视频，是的。Iris 可以为视频添加字幕和配音，并实现唇形同步；按照您的术语表保留人名和术语，同时处理同一营销活动中的图片和屏幕文字。"
   },
   "KZhZYT6je6": {
     "defaultMessage": "执行输入项"
@@ -19600,6 +20395,9 @@
   },
   "Kdyh8ZKnlc": {
     "defaultMessage": "未翻译"
+  },
+  "Ke1LEiKAVv": {
+    "defaultMessage": "来源"
   },
   "Ke4jWuGgEM": {
     "defaultMessage": "已启用"
@@ -19733,6 +20531,9 @@
   "KssKLf+Kx8": {
     "defaultMessage": "按国家、语言或两者进行定向，并设置团队易于理解的规则。"
   },
+  "Ktb1G4W3pm": {
+    "defaultMessage": "已重建 14 行"
+  },
   "Ktkp7Xxut2": {
     "defaultMessage": "自我进化知识"
   },
@@ -19787,6 +20588,9 @@
   "Kyj/6Mb2oy": {
     "defaultMessage": "Test what saved Memory.md guidance would be loaded for a translation query."
   },
+  "Kyojfg87Qi": {
+    "defaultMessage": "画面中嵌入的文字会重新制作，确保屏幕上的每个词都能本地化。"
+  },
   "KyorYZgBsA": {
     "defaultMessage": "第 1 周"
   },
@@ -19829,6 +20633,9 @@
   "L09pgcuANE": {
     "defaultMessage": "04 发布"
   },
+  "L0EHYHGjyH": {
+    "defaultMessage": "Hyperlocalise 是 ElevenLabs Dubbing 的替代方案吗？"
+  },
   "L0PjH1mfUd": {
     "defaultMessage": "选择项目"
   },
@@ -19841,6 +20648,9 @@
   "L0gachMRlZ": {
     "defaultMessage": "术语库"
   },
+  "L0lusBpg7Q": {
+    "defaultMessage": "语音使用 ElevenLabs。如果整个素材都必须在每个市场获得批准，请使用 Hyperlocalise。"
+  },
   "L13hAmUXIJ": {
     "defaultMessage": "验证值是否符合有界结构化模式。"
   },
@@ -19849,6 +20659,9 @@
   },
   "L1RgoMJkc1": {
     "defaultMessage": "采集插图"
+  },
+  "L1adj3KLWJ": {
+    "defaultMessage": "在每种语言中保留每位说话者的声音，或使用适合目标市场或品牌调性的声音重新录制配音。"
   },
   "L1dJSOE+MI": {
     "defaultMessage": "医疗、法律和金融预设会将剂量、约定术语和金额的变更视为严重问题，并要求人工审核。"
@@ -19892,6 +20705,9 @@
   "L3Y+RACw3s": {
     "defaultMessage": "{value}不是有效的语言代码。请使用 fr 或 de-DE 这样的代码。"
   },
+  "L3eaTD3mTK": {
+    "defaultMessage": "在 Iris 中为一个市场本地化一支视频及其广告，并将审核轮次与您当前的流程进行比较。"
+  },
   "L3ycwnosUv": {
     "defaultMessage": "• 列表"
   },
@@ -19922,6 +20738,15 @@
   "L60aKO1/cW": {
     "defaultMessage": "上传截图失败。"
   },
+  "L6G5ojsAdb": {
+    "defaultMessage": "交易类、营销活动类和工作流电子邮件"
+  },
+  "L6LERsKeNV": {
+    "defaultMessage": "将 Webflow CMS 集合项本地化到 Webflow 各语言版本。"
+  },
+  "L6p+9YrKNU": {
+    "defaultMessage": "每段配音在交付前都会由人工专家审核。您只需查看最终成品，而不必检查每个步骤。"
+  },
   "L7RK+vOCAe": {
     "defaultMessage": "Resend 支持让团队能够在审核和批准文案的同一工作区中发送本地化的事务性邮件。"
   },
@@ -19933,6 +20758,9 @@
   },
   "L80pAvj6yJ": {
     "defaultMessage": "无法加载任务文件"
+  },
+  "L8AvQb92pR": {
+    "defaultMessage": "未列出。"
   },
   "L8FZEwA9Vx": {
     "defaultMessage": "API、CLI、Webhook，以及适用于 iOS 和 Android 的 OTA SDK。"
@@ -19960,6 +20788,9 @@
   },
   "L9j/42Ggi3": {
     "defaultMessage": "草稿已就绪"
+  },
+  "L9k4eHYJYM": {
+    "defaultMessage": "未列入视频翻译。"
   },
   "L9kAPKbMeV": {
     "defaultMessage": "在“集成”中授权 Hyperlocalise 访问您的 Jira 工作区。"
@@ -19997,6 +20828,9 @@
   "LCEhMig6eV": {
     "defaultMessage": "已更新的项目字符串"
   },
+  "LCYt0G3nzP": {
+    "defaultMessage": "已推送已批准的语言版本"
+  },
   "LCZsgeJImu": {
     "defaultMessage": "Name"
   },
@@ -20017,6 +20851,9 @@
   },
   "LD1wAP4kgm": {
     "defaultMessage": "{count, plural, one {# 个页面受影响} other {# 个页面受影响}}"
+  },
+  "LD3DLCY7IR": {
+    "defaultMessage": "每个区块架构中仅导入标记为“可翻译”的字段。其他字段不会导入。"
   },
   "LD3YSKplTh": {
     "defaultMessage": "团队"
@@ -20072,6 +20909,9 @@
   "LGF7eaOQOM": {
     "defaultMessage": "超过 80%"
   },
+  "LGHm5c7KRm": {
+    "defaultMessage": "支持哪些 Webflow 内容？"
+  },
   "LGcKkLmwVD": {
     "defaultMessage": "默认"
   },
@@ -20108,8 +20948,14 @@
   "LICkSSM/jQ": {
     "defaultMessage": "邀请人员"
   },
+  "LIIIdZ9JaP": {
+    "defaultMessage": "Iris 会读取已完成视频的剪辑内容和画面中嵌入的文字，然后重新制作所有屏幕文字，以便翻译。"
+  },
   "LIc/7+OiWx": {
     "defaultMessage": "将此元标签添加到您的主页头部。"
+  },
+  "LIfjaG0Qb1": {
+    "defaultMessage": "创建自动化"
   },
   "LJ6zecrDM9": {
     "defaultMessage": "加载更多文件"
@@ -20137,6 +20983,9 @@
   },
   "LLFDy0yT5w": {
     "defaultMessage": "按语言划分的发现"
+  },
+  "LLVbevZKYg": {
+    "defaultMessage": "Iris 标记出一条过长的阿拉伯语标题，并缩短了文案。"
   },
   "LLZ17NJQ8A": {
     "defaultMessage": "命令行界面和 API"
@@ -20300,6 +21149,9 @@
   "LWMVGuquEM": {
     "defaultMessage": "编辑项目模板"
   },
+  "LWVnkECyBg": {
+    "defaultMessage": "初创公司可以让应用内文案和生命周期邮件共用同一套术语表和翻译记忆库。"
+  },
   "LWY4WexJvZ": {
     "defaultMessage": "与每个已就绪的语言区域合并"
   },
@@ -20314,6 +21166,9 @@
   },
   "LX+MrzNv6y": {
     "defaultMessage": "恢复订阅"
+  },
+  "LXCRPDn0Pv": {
+    "defaultMessage": "哪些字段会被翻译？"
   },
   "LXZUnn38fv": {
     "defaultMessage": "第1至2天"
@@ -20350,6 +21205,9 @@
   },
   "LbbsOcva1p": {
     "defaultMessage": "无法保存 Webflow 连接。"
+  },
+  "Lc7QTwd2r+": {
+    "defaultMessage": "Hyperlocalise 会更改我们正在使用的 Braze 消息吗？"
   },
   "Lc8hoen0bz": {
     "defaultMessage": "使用您已复制的翻译记忆库和术语表，从模板逐个创建原生项目。或者继续将 Crowdin 作为权威数据源。两种方式都可行。"
@@ -20399,6 +21257,9 @@
   "LezQD0Jh9+": {
     "defaultMessage": "我们会通过电子邮件向您发送加入与 Hyperlocalise 共享频道的邀请。"
   },
+  "Lf9R2GBD7p": {
+    "defaultMessage": "桌面应用目前已在 Mac 上推出，更多平台即将支持。其他所有功能都可在浏览器中使用。"
+  },
   "LfFRM9ATj1": {
     "defaultMessage": "工作区默认"
   },
@@ -20447,8 +21308,14 @@
   "LhwzVEAhB/": {
     "defaultMessage": "规则检查的对象。通常由前面的步骤填写。"
   },
+  "LiCnV84zaa": {
+    "defaultMessage": "仅导入区块架构中标记为可翻译的字段，因此结构和设置保持不变。"
+  },
   "LiPBg3SL4O": {
     "defaultMessage": "步骤操作"
+  },
+  "LibgmI2fuY": {
+    "defaultMessage": "审核人签字确认"
   },
   "Lj3BZpxg6f": {
     "defaultMessage": "申请演示"
@@ -20629,6 +21496,9 @@
   },
   "LxPruuLaUX": {
     "defaultMessage": "为整个工作区使用贵公司自己的 GitLab 服务器。"
+  },
+  "Lxv/aKAhwR": {
+    "defaultMessage": "匹配区域设置"
   },
   "LxzxKCrG8Q": {
     "defaultMessage": "SharePoint"
@@ -20855,8 +21725,14 @@
   "M9z6IP66I+": {
     "defaultMessage": "下载完整记忆，或将文件限制为一个源语言和目标语言区域设置对。选择 CSV 或 TMX。"
   },
+  "MA2itYAdmp": {
+    "defaultMessage": "未列出。"
+  },
   "MAEB/d0igS": {
     "defaultMessage": "{count, plural, one {# 个文件已在进行中的任务中} other {# 个文件已在进行中的任务中}}。"
+  },
+  "MATeCb7ty+": {
+    "defaultMessage": "16:00"
   },
   "MAaC6mjSwg": {
     "defaultMessage": "只有最后一个任务可以设置截止日期。"
@@ -20866,6 +21742,9 @@
   },
   "MAhf92hF3b": {
     "defaultMessage": "不保存并离开"
+  },
+  "MAv99sy78B": {
+    "defaultMessage": "您发布大量视频，例如运营 YouTube 频道，并且需要快速提供多种语言版本。"
   },
   "MB3Jte6am8": {
     "defaultMessage": "{count}/{maxLength} 个字符"
@@ -20897,6 +21776,9 @@
   "MDRyeVzjZ2": {
     "defaultMessage": "Reports"
   },
+  "MDjwBlUwkp": {
+    "defaultMessage": "翻译月度简报"
+  },
   "MDlLc8yxwW": {
     "defaultMessage": "此任务的记录时间"
   },
@@ -20914,6 +21796,9 @@
   },
   "MFbCLmGBYA": {
     "defaultMessage": "操作报告"
+  },
+  "MFoKrbzA4g": {
+    "defaultMessage": "与热门页面匹配的审计发现"
   },
   "MFyr6tzoKS": {
     "defaultMessage": "常用的"
@@ -20965,6 +21850,9 @@
   },
   "MJH9GKk4sA": {
     "defaultMessage": "未导入任何内容。请解决这些问题后重试："
+  },
+  "MJUwW0vGTH": {
+    "defaultMessage": "连接 HubSpot"
   },
   "MJXPKuSba6": {
     "defaultMessage": "搜索量"
@@ -21020,11 +21908,17 @@
   "MNoHFshFuW": {
     "defaultMessage": "进展顺利"
   },
+  "MO6eEwVkO9": {
+    "defaultMessage": "显示更多"
+  },
   "MOBnxmS8ik": {
     "defaultMessage": "查看所有套餐"
   },
   "MOJri1ONT9": {
     "defaultMessage": "浏览实时的 {providerName} 项目并管理 Hyperlocalise 工作区项目。"
+  },
+  "MOXf7DEIku": {
+    "defaultMessage": "将 Search Console 的点击次数、展示次数和查询数据导入 Hyperlocalise Domains，了解各个市场中哪些本地化页面最重要。"
   },
   "MOiNP4mQEn": {
     "defaultMessage": "Format"
@@ -21212,6 +22106,9 @@
   "Mb+6tFSPF+": {
     "defaultMessage": "加载更多"
   },
+  "Mb0MzC8HDO": {
+    "defaultMessage": "每个市场均已审核通过，获批文案已准备好用于下一场营销活动。"
+  },
   "MbFisZdAiR": {
     "defaultMessage": "自动翻译"
   },
@@ -21230,11 +22127,17 @@
   "McBaOEOgmY": {
     "defaultMessage": "编辑团队"
   },
+  "McGz1jG2L2": {
+    "defaultMessage": "大多数消息都可以。推送之前，请先将每种语言添加到消息中。Design Studio 邮件除外：推送时会自动为您添加缺少的语言。"
+  },
   "McaXYZeuHm": {
     "defaultMessage": "目标语言"
   },
   "McapxvtDwd": {
     "defaultMessage": "取消"
+  },
+  "Md7921zQ2F": {
+    "defaultMessage": "连接 Braze"
   },
   "MdMiqiLHvA": {
     "defaultMessage": "你是一款本地化质量自动化工具。目标是在源字符串和翻译更改投入生产前对其进行验证。检查已更改的源字符串是否缺少上下文，标记缺失的翻译、损坏的 ICU 语法、占位符不匹配以及不安全的 HTML。将区域设置覆盖率回归视为阻塞性问题。"
@@ -21412,6 +22315,9 @@
   },
   "MrZ8+8I97E": {
     "defaultMessage": "得分"
+  },
+  "MsChpkdAP8": {
+    "defaultMessage": "使用完整的 Hyperlocalise TMS，或者继续使用 Crowdin、Lokalise、Phrase 或 Smartling，并在此基础上添加创意功能。"
   },
   "MsDDfnT2px": {
     "defaultMessage": "i18n.yml 已提交，CI 会在每次合并时运行 sync push 和 pull。"
@@ -21653,6 +22559,9 @@
   "N8YEormwaj": {
     "defaultMessage": "通过一个 API 创建付费广告，无需针对每个市场重新构建广告系列。"
   },
+  "N8YnUfxXm6": {
+    "defaultMessage": "使用术语表、翻译记忆库和审核功能翻译 Webflow CMS 集合项目，然后将已批准的译文推送到 Webflow 的各个语言版本。"
+  },
   "N8b0F0tKAl": {
     "defaultMessage": "XLSX"
   },
@@ -21709,6 +22618,9 @@
   },
   "NC5w4Oo8H0": {
     "defaultMessage": "版本名称"
+  },
+  "NCBl2WuNTF": {
+    "defaultMessage": "通过编辑每个脚本来修正名称。"
   },
   "NCBmUnLeBR": {
     "defaultMessage": "控制源字符串在内容编辑器中的组织方式。"
@@ -21833,8 +22745,14 @@
   "NJJU5P3v/j": {
     "defaultMessage": "Linear"
   },
+  "NJMkqYIu2S": {
+    "defaultMessage": "导入 Iterable 的电子邮件、应用内、推送和短信模板及片段，使用您的术语表和翻译记忆进行翻译，并在一个地方审核所有语言版本。"
+  },
   "NJNmXs5MqR": {
     "defaultMessage": "移除输出 {index}"
+  },
+  "NJR8AubqiZ": {
+    "defaultMessage": "从右向左检查"
   },
   "NJW4T3bL57": {
     "defaultMessage": "保持翻译处于已批准状态"
@@ -21847,6 +22765,12 @@
   },
   "NK4veBOlNv": {
     "defaultMessage": "Contentful 本地化连接器 | Hyperlocalise"
+  },
+  "NKKX4iOhSd": {
+    "defaultMessage": "按不同市场改写横幅广告、社交广告和限时动态中的文案，并检查术语表和版式。无需分层文件。在 Mac 上免费试用 Iris。"
+  },
+  "NKTi8/5vya": {
+    "defaultMessage": "发布影片母版.mp4"
   },
   "NKYD4XaBpI": {
     "defaultMessage": "此文件大于 {maxMegabytes, number} MB 的导入限制。请将记忆拆分为较小的 TMX 文件。"
@@ -21871,6 +22795,9 @@
   },
   "NMo/Dkl5Sm": {
     "defaultMessage": "此关键词尚无 SERP 快照。"
+  },
+  "NN0bvlbxNJ": {
+    "defaultMessage": "我们需要事先设置好 Search Console 吗？"
   },
   "NNAEQbZMKU": {
     "defaultMessage": "Smartling 替代方案：掌控您的市场工作 | Hyperlocalise"
@@ -21907,6 +22834,9 @@
   },
   "NPbgrkRohR": {
     "defaultMessage": "推送 {count, plural, one {# 条消息} other {# 条消息}}"
+  },
+  "NPcInqdua4": {
+    "defaultMessage": "已添加到 Iris 的广告创意"
   },
   "NPcYucT1Y8": {
     "defaultMessage": "帮助中心本地化"
@@ -21974,8 +22904,14 @@
   "NUPxfxU5ga": {
     "defaultMessage": "是的。Iris 会改写横幅广告和社交广告中的文案，为视频添加字幕和配音，并检查每种语言版本的版式，确保文本不会被截断。"
   },
+  "NURiQkLBAi": {
+    "defaultMessage": "保持定价表为最新状态"
+  },
   "NUXNiXqQOj": {
     "defaultMessage": "输入令牌"
+  },
+  "NUZb588wtM": {
+    "defaultMessage": "Hyperlocalise for Mac，由 Iris 提供支持"
   },
   "NUahm0mE6V": {
     "defaultMessage": "不。Semrush 仍是 SEO 套件。Hyperlocalise 会在本地化工作流程中使用这些信号。"
@@ -21998,6 +22934,9 @@
   "NVepseo0De": {
     "defaultMessage": "将书面脚本与配音进行时间对齐"
   },
+  "NVlh8AXexT": {
+    "defaultMessage": "冗长的德语标题会破坏版式，等广告上线后才有人发现。"
+  },
   "NW1SDAit+W": {
     "defaultMessage": "检查項"
   },
@@ -22009,6 +22948,9 @@
   },
   "NWFVWNQUvP": {
     "defaultMessage": "Preview"
+  },
+  "NWM2saU9SA": {
+    "defaultMessage": "选择输出模式"
   },
   "NWpOs8l31w": {
     "defaultMessage": "尚无项目"
@@ -22024,6 +22966,9 @@
   },
   "NXwxON9LCL": {
     "defaultMessage": "最低搜索量"
+  },
+  "NXzeSpxUsV": {
+    "defaultMessage": "推送前审核"
   },
   "NYa08Ow2+o": {
     "defaultMessage": "检查类型"
@@ -22070,6 +23015,9 @@
   "NanjjZ6X+o": {
     "defaultMessage": "没有翻译记忆匹配您的筛选条件。<clear>清除筛选条件</clear>"
   },
+  "NaviUI1A8M": {
+    "defaultMessage": "故事变更已按计划开始处理"
+  },
   "NaySrlINdE": {
     "defaultMessage": "视觉"
   },
@@ -22097,6 +23045,9 @@
   "NccsQq74zH": {
     "defaultMessage": "立即复制此密钥。之后将无法再次查看。"
   },
+  "Ncqv834VIz": {
+    "defaultMessage": "将这些流量数据与本地化审计结果和关键词研究相结合，优先修复用户实际访问的页面。"
+  },
   "NczS6RXjPB": {
     "defaultMessage": "最新的在前"
   },
@@ -22117,6 +23068,9 @@
   },
   "Neb7Fy6bU4": {
     "defaultMessage": "问题已创建"
+  },
+  "Nedj7wexyj": {
+    "defaultMessage": "从一张成品图片开始。Iris 无需设计文件或干净的背景底图即可读取文案。"
   },
   "NesSqnxifw": {
     "defaultMessage": "添加占位符"
@@ -22241,6 +23195,9 @@
   "Nn8RT2N7/e": {
     "defaultMessage": "Statsig"
   },
+  "Nnnmgh2MQV": {
+    "defaultMessage": "{competitor} 替代方案：视频本地化和 AI 配音 | Hyperlocalise"
+  },
   "No3bAWoA2O": {
     "defaultMessage": "已连接的 Smartling 项目"
   },
@@ -22252,6 +23209,12 @@
   },
   "NoEPWeEH63": {
     "defaultMessage": "合作伙伴演示文稿"
+  },
+  "NoRl3WTXCR": {
+    "defaultMessage": "修复有流量的德语页面"
+  },
+  "NofxCtf5Zz": {
+    "defaultMessage": "根据您的品牌规范进行翻译"
   },
   "NpTAZ+fM1z": {
     "defaultMessage": "正在加载问题…"
@@ -22276,6 +23239,9 @@
   },
   "NrjzWDSt6p": {
     "defaultMessage": "从一个市场开始。  \n然后开拓下一个市场。"
+  },
+  "Nrw+QXbfD8": {
+    "defaultMessage": "营销活动、新闻简报、群发消息和事务性消息，涵盖电子邮件、应用内消息、推送通知、短信、WhatsApp 和 Slack 操作。"
   },
   "Ns/D790J4F": {
     "defaultMessage": "为全球客户群翻译支持文章和帮助中心内容。"
@@ -22378,6 +23344,9 @@
   },
   "NxiJon5OaM": {
     "defaultMessage": "正在重定向…"
+  },
+  "NyHUe19Hg9": {
+    "defaultMessage": "已批准的术语会得到强制使用，禁用术语会在字幕、配音稿和屏幕文案中被屏蔽。您之前批准过的文案会重复使用。"
   },
   "NyPxv6K9eG": {
     "defaultMessage": "此 Canva 授权请求缺失或已过期。请从 Canva 重新开始。"
@@ -22517,6 +23486,9 @@
   "O8GZ8KEQlv": {
     "defaultMessage": "将 Sanity 连接到 Hyperlocalise"
   },
+  "O8MZZnEx0N": {
+    "defaultMessage": "营销活动已按计划导入"
+  },
   "O8QpBLhNQX": {
     "defaultMessage": "将 {competitor} 作为权威记录系统"
   },
@@ -22540,6 +23512,9 @@
   },
   "OAvFY7ZULM": {
     "defaultMessage": "实验与本地化内容并列，因此测试一个市场就像为其进行翻译一样简单。"
+  },
+  "OAzacetGAr": {
+    "defaultMessage": "ElevenLabs 专注于语音。屏幕文字、图片广告和布局检查不在其功能范围内。"
   },
   "OBtwmZ+5Ft": {
     "defaultMessage": "选择要使用已批准的翻译进行更新的已映射电子邮件、博客文章和表单。电子邮件将克隆为本地化草稿。博客文章将成为未发布的本地化草稿。表单将成为单独的本地化副本。此操作绝不会更改或发布源内容。"
@@ -22601,6 +23576,9 @@
   "OETHn/tWgc": {
     "defaultMessage": "从关键词研究中添加查询，或将其粘贴到此处。"
   },
+  "OEgZTHEZuP": {
+    "defaultMessage": "跳转到相应部分"
+  },
   "OEh1ZrUt5c": {
     "defaultMessage": "扣分"
   },
@@ -22625,11 +23603,17 @@
   "OHXGeaHgF2": {
     "defaultMessage": "打开 API 密钥"
   },
+  "OHZTLL3Qpt": {
+    "defaultMessage": "组件中的字段会在推送时解析，因此结构化内容会保持原位。"
+  },
   "OHi5Zu5gHL": {
     "defaultMessage": "每个版本的分支"
   },
   "OIHkvCAmyV": {
     "defaultMessage": "代理人"
+  },
+  "OIn63vuifc": {
+    "defaultMessage": "对于现有视频的本地化，是的。Iris 会为视频添加字幕，并用说话者本人的声音配音，同时实现口型同步；还会翻译画面中嵌入的文字。HeyGen 更适合用 AI 虚拟形象制作新视频。"
   },
   "OIw4ri4SNr": {
     "defaultMessage": "它会从源代码中提取消息，将源文件推送到您的项目，并将翻译拉取回您的代码库。同一组命令既可在笔记本电脑上运行，也可在 CI 中运行。"
@@ -22703,11 +23687,17 @@
   "OOlG2swleR": {
     "defaultMessage": "面向移动端的 API、CLI、Webhooks 和 OTA SDK。"
   },
+  "OOnlyYpOaQ": {
+    "defaultMessage": "已批准"
+  },
   "OPGah8Ams9": {
     "defaultMessage": "启用 Hyperlab"
   },
   "OPKv+HXoep": {
     "defaultMessage": "产品上下文"
+  },
+  "OPWvf+i0ah": {
+    "defaultMessage": "镜头前发言者的唇形同步，可按任务切换。"
   },
   "OPbww1wvuh": {
     "defaultMessage": "团队设置"
@@ -22790,6 +23780,9 @@
   "OTrjcMyKoC": {
     "defaultMessage": "语言"
   },
+  "OTv0IWxr6z": {
+    "defaultMessage": "Tuesday"
+  },
   "OU5qhClfKo": {
     "defaultMessage": "发布多语言博客"
   },
@@ -22828,6 +23821,9 @@
   },
   "OWqbmY/jNp": {
     "defaultMessage": "页面"
+  },
+  "OWs6Ihxhav": {
+    "defaultMessage": "Hyperlocalise 通过 Iris 覆盖同样的视频工作，并提供品牌团队所需的配套功能：所有脚本共用一个术语表和翻译记忆库、视频内嵌文字处理、图片广告处理、按市场进行版式检查，以及导出前审批。它是一套完整的 TMS，也可以运行在 Crowdin、Lokalise、Phrase 或 Smartling 之上，让视频本地化与其他本地化工作统一管理，而不必使用单独的工具。"
   },
   "OWsqdkxxfx": {
     "defaultMessage": "无法加载 Google Drive 连接状态。"
@@ -22889,6 +23885,9 @@
   "OaCyhQHy0p": {
     "defaultMessage": "配置检查，以防止在缺少关键语言环境或回归阈值被超出时进行合并。"
   },
+  "OaDAoLkgef": {
+    "defaultMessage": "支持哪些 Customer.io 消息？"
+  },
   "OaljrNEvvO": {
     "defaultMessage": "为{language}重新生成图片"
   },
@@ -22909,6 +23908,9 @@
   },
   "ObwCSlFgt9": {
     "defaultMessage": "通过已连接的 API 密钥查询 Semrush SEO 和流量数据。"
+  },
+  "Oc1/NqNwQy": {
+    "defaultMessage": "Edit"
   },
   "OcDYLLIJfK": {
     "defaultMessage": "Storyblok"
@@ -22991,6 +23993,9 @@
   "OhR/3nyLW+": {
     "defaultMessage": "Hyperlocalise 智能体会标记不符合指南的文案，并指出违反了哪条规则。"
   },
+  "OhTa+gFJj9": {
+    "defaultMessage": "13:00"
+  },
   "Ohl6zxCQzQ": {
     "defaultMessage": "无需手动复制粘贴，即可让智能体上下文与团队的实时文档保持同步。"
   },
@@ -23060,6 +24065,9 @@
   "OmGkdjrtzD": {
     "defaultMessage": "Billing"
   },
+  "OmQnBg5VLD": {
+    "defaultMessage": "未列出。"
+  },
   "OmVf26hhof": {
     "defaultMessage": "提供商项目"
   },
@@ -23077,6 +24085,9 @@
   },
   "OnxK2+x1Hn": {
     "defaultMessage": "外部项目 {projectId}"
+  },
+  "Oo8BwTCtt6": {
+    "defaultMessage": "产品和电子邮件采用统一的语气"
   },
   "Oo96L4uY2q": {
     "defaultMessage": "修复或发布"
@@ -23218,6 +24229,9 @@
   },
   "OykRIAGaMo": {
     "defaultMessage": "计为“否”"
+  },
+  "OzCRfTxHtj": {
+    "defaultMessage": "术语表会确保产品名称和行动号召保持一致，并为墨西哥单独设置标题。"
   },
   "OzDfve+0GF": {
     "defaultMessage": "Pull request diffs arrive with file context intact."
@@ -23408,6 +24422,9 @@
   "P9Kxy3XGc5": {
     "defaultMessage": "Warnings"
   },
+  "P9e6i9Nt9u": {
+    "defaultMessage": "已检查本地化 URL"
+  },
   "P9hbn5Taav": {
     "defaultMessage": "您的审核人员。代理负责起草。未经人工在 Hyperlocalise 批准，Canva 中的任何内容都不会发布。"
   },
@@ -23416,6 +24433,9 @@
   },
   "PACHUU2LVi": {
     "defaultMessage": "CLI 文档"
+  },
+  "PADqF7+tt+": {
+    "defaultMessage": "使用 Iris 为产品视频和视频广告制作字幕、配音并同步口型。您的术语表可设定每个术语的译法和品牌名称的读法，所有工作都在您的 TMS 中完成，无需使用其他工具。"
   },
   "PATshCyE6V": {
     "defaultMessage": "View"
@@ -23458,6 +24478,9 @@
   },
   "PDbQ5/rWzb": {
     "defaultMessage": "Hyperlocalise 也是一款功能齐全的翻译管理系统（TMS），支持分支管理、质量评分和 OTA 交付。它的 AI 会读取您的代码库，回答译者的问题。此外，它还会研究各个市场的搜索词和 AI 可见度，审核您的线上网站，检查文案是否符合您自己的政策，并通过 Iris 本地化图片、字幕和配音。您可以在 Hyperlocalise 中完成所有工作，也可以连接 Lokalise，继续在其中工作。"
+  },
+  "PDdfIlLcNY": {
+    "defaultMessage": "本地化 Braze 电子邮件模板、内容块、营销活动和 Canvas 消息。"
   },
   "PDhvQYumrb": {
     "defaultMessage": "比较原文"
@@ -23531,6 +24554,9 @@
   "PIElwfqIXr": {
     "defaultMessage": "显示"
   },
+  "PITKa9Ty3x": {
+    "defaultMessage": "Webflow 本地化"
+  },
   "PIUF7roTXY": {
     "defaultMessage": "上次发送到此项目的时间：{date}。"
   },
@@ -23546,11 +24572,17 @@
   "PJoDNnwjRj": {
     "defaultMessage": "断开连接"
   },
+  "PK9hlgWE/q": {
+    "defaultMessage": "常规营销活动和自定义 HTML 模板。包含主题行、预览文本和发件人名称。"
+  },
   "PKEVEWrTkb": {
     "defaultMessage": "创建工作区术语表，导入术语，然后将其分配给应使用它的项目。"
   },
   "PKG4uTSj5H": {
     "defaultMessage": "始终开启"
+  },
+  "PKP+TsLnEt": {
+    "defaultMessage": "快速口播视频翻译"
   },
   "PKeCCC91x+": {
     "defaultMessage": "电话号码格式"
@@ -23591,6 +24623,9 @@
   "PNjbS7/7rq": {
     "defaultMessage": "需要注意"
   },
+  "PNstw6wxJ1": {
+    "defaultMessage": "Mac 应用中已包含此功能"
+  },
   "PNw9tng+1C": {
     "defaultMessage": "3 个功能开关 · 2 个实验，1 个配置"
   },
@@ -23623,6 +24658,9 @@
   },
   "PQSsu6Ru/k": {
     "defaultMessage": "Revoked"
+  },
+  "PQxesQZh6i": {
+    "defaultMessage": "Dubbing Studio 可以编辑转录文本、时间和片段，但其文档称该功能处于维护模式。在较新的模型中，编辑是 Enterprise API 功能。"
   },
   "PR5FHHiklX": {
     "defaultMessage": "目前尚未列出任何团队。发送邀请时，系统将自动创建默认团队。"
@@ -23765,6 +24803,9 @@
   "PbURm+SrgT": {
     "defaultMessage": "涵盖多个文件的任务只能由能够参与该项目的人员认领。"
   },
+  "PbgdY3nRtN": {
+    "defaultMessage": "Mac 版 Hyperlocalise"
+  },
   "PbhrN7MqdW": {
     "defaultMessage": "DeepL 的译文在许多语言组合中都因自然流畅而广受好评。"
   },
@@ -23782,6 +24823,9 @@
   },
   "PcwPy1ufB6": {
     "defaultMessage": "未声明任何输出。工作流将成功返回，但不包含数据。"
+  },
+  "Pd+YF6Pa8S": {
+    "defaultMessage": "我们可以重复使用 HubSpot 中已有的翻译吗？"
   },
   "Pd3edSzEYJ": {
     "defaultMessage": "项目"
@@ -23834,6 +24878,9 @@
   "PgliwXORHi": {
     "defaultMessage": "重新生成视频"
   },
+  "PgqWfuUGkr": {
+    "defaultMessage": "Mac 应用音频和媒体工具"
+  },
   "Pgv+IeAo0a": {
     "defaultMessage": "正在同步 5 个语言区域"
   },
@@ -23846,17 +24893,26 @@
   "Ph0FvVI41z": {
     "defaultMessage": "图表显示"
   },
+  "PhgvJmCPUA": {
+    "defaultMessage": "在工作区的“集成”中选择 Google Drive 旁的“连接”，然后使用您的 Google 账号登录。"
+  },
   "PhiMU1WefX": {
     "defaultMessage": "加载 TMS 任务失败"
   },
   "Phw7lnT5pT": {
     "defaultMessage": "根据网站或环境为其命名，例如“生产网站”。"
   },
+  "Pir4lwH8UO": {
+    "defaultMessage": "视频翻译支持多种语言和地区方言。"
+  },
   "PjqA3xH6SI": {
     "defaultMessage": "兼容您现有的 TMS"
   },
   "PjwQHAKIyC": {
     "defaultMessage": "选择一个柱形以筛选发现，或选择一次扫描以打开它。"
+  },
+  "Pk7GhcyxDo": {
+    "defaultMessage": "已批准的语言版本已退回"
   },
   "PkIg+QXJ+0": {
     "defaultMessage": "人工参与审核"
@@ -23996,6 +25052,9 @@
   "Pso/sy4WEl": {
     "defaultMessage": "下一条"
   },
+  "Psq5+BLAu6": {
+    "defaultMessage": "ElevenLabs 本地化声音。Hyperlocalise 本地化画面及相关营销活动。"
+  },
   "PsuANqhGSg": {
     "defaultMessage": "一个工作区。  \n每种语言。"
   },
@@ -24043,6 +25102,9 @@
   },
   "PvWb6LSHFM": {
     "defaultMessage": "可用"
+  },
+  "PvgZ7pYMuy": {
+    "defaultMessage": "交易消息已导入"
   },
   "PviOg+fneJ": {
     "defaultMessage": "Phrase TMS 集成 | Hyperlocalise"
@@ -24227,6 +25289,9 @@
   "Q7u6bWbA/S": {
     "defaultMessage": "法律，结账"
   },
+  "Q7znkuG/6p": {
+    "defaultMessage": "单词或短语"
+  },
   "Q8OhM5eaVm": {
     "defaultMessage": "编码"
   },
@@ -24284,6 +25349,9 @@
   "QDCAd6KNuD": {
     "defaultMessage": "Hyperlocalise 能取代 Crowdin 吗？"
   },
+  "QDQ84JT7ay": {
+    "defaultMessage": "使用术语表、翻译记忆库和审核来翻译 Loops 的交易邮件、营销活动邮件和工作流邮件，然后将未发布的本地化版本推送回 Loops。"
+  },
   "QDnUDnYpNK": {
     "defaultMessage": "元标签"
   },
@@ -24295,6 +25363,9 @@
   },
   "QEYs+4IKQU": {
     "defaultMessage": "区域设置未通过 QA 检查"
+  },
+  "QEmiPBdhN4": {
+    "defaultMessage": "所有市场均已确认通过。"
   },
   "QFVMAeajBY": {
     "defaultMessage": "开展市场实验，按国家/地区发布不同功能，然后将胜出方案推广到所有市场。"
@@ -24379,6 +25450,9 @@
   },
   "QK+L1X00eN": {
     "defaultMessage": "QPS 根据 MQM 标准为每个片段评分，并提供 30 多种机器翻译引擎，可自动选择。"
+  },
+  "QKJU+KFKm2": {
+    "defaultMessage": "在用户搜索的查询词和排名靠前的网页之间切换。"
   },
   "QKWLDi+L9H": {
     "defaultMessage": "Issue"
@@ -24476,6 +25550,9 @@
   "QSakENaWaM": {
     "defaultMessage": "在 {competitor} 上"
   },
+  "QSwbY6X93J": {
+    "defaultMessage": "星期一"
+  },
   "QT8jJfgOh2": {
     "defaultMessage": "除某个组以外的全部项"
   },
@@ -24515,6 +25592,9 @@
   "QV3HwBd3kC": {
     "defaultMessage": "名称"
   },
+  "QV5mT+UjYt": {
+    "defaultMessage": "Iris 用每位说话者自己的声音进行配音，在人物出镜说话时同步口型，并让字幕时间与原文保持一致。"
+  },
   "QVExWhLOpQ": {
     "defaultMessage": "没有映射项"
   },
@@ -24541,6 +25621,9 @@
   },
   "QWHemDFkex": {
     "defaultMessage": "我们可以连接自己的 AI 工具吗？"
+  },
+  "QWR1cKlmPh": {
+    "defaultMessage": "Hyperlocalise for Mac 可免费下载和安装。"
   },
   "QWitM4s7rG": {
     "defaultMessage": "领先于 {ahead, plural, one {# 个其他公开审计} other {# 个其他公开审计}}"
@@ -24628,6 +25711,9 @@
   },
   "QdeL6ZDB5C": {
     "defaultMessage": "对相同字符串进行分组？"
+  },
+  "QdiNmbXCpO": {
+    "defaultMessage": "包含代码片段"
   },
   "QdkLc6mHaX": {
     "defaultMessage": "立即创建免费工作区或预约演示，让您的下一份项目简报以原汁原味的品牌调性触达每个市场。"
@@ -24718,6 +25804,9 @@
   },
   "QiVWv+lSwe": {
     "defaultMessage": "每月变动 10%"
+  },
+  "Qig4OWBMVe": {
+    "defaultMessage": "本地化可重复使用的电子邮件模板"
   },
   "QilddlbVEc": {
     "defaultMessage": "一名工程师使用 Cursor 添加了一个新的设置页面，其中包含 9 条新的 UI 文案。"
@@ -24827,6 +25916,9 @@
   "Qov7AjZh9+": {
     "defaultMessage": "价格页面重构在周二发起了一个拉取请求"
   },
+  "Qp1xZU/TVb": {
+    "defaultMessage": "与语音同步的字幕"
+  },
   "QpIX9JaUhS": {
     "defaultMessage": "Check localisation progress"
   },
@@ -24847,6 +25939,9 @@
   },
   "QqEr64QiAA": {
     "defaultMessage": "品牌"
+  },
+  "QqVle6bVTO": {
+    "defaultMessage": "未列出。"
   },
   "QqqMJ6Bi0e": {
     "defaultMessage": "更新作业"
@@ -24947,8 +26042,14 @@
   "QzCT9StKW7": {
     "defaultMessage": "主机名"
   },
+  "QzKITwce9X": {
+    "defaultMessage": "Loops 存储的是两位字母的语言代码，因此 fr-FR 会以 fr 的形式发送。文案名称中保留完整的区域标记，方便区分不同地区的版本。"
+  },
   "QzVVoUN1T8": {
     "defaultMessage": "打开链接"
+  },
+  "QzdzDh77vH": {
+    "defaultMessage": "本地化片段已在 Iterable 中更新"
   },
   "QzojW3g7Ka": {
     "defaultMessage": "Reset"
@@ -25108,6 +26209,9 @@
   },
   "RB1IMX1IND": {
     "defaultMessage": "Running"
+  },
+  "RB8yWHe1LR": {
+    "defaultMessage": "Rask 专注于语音。视频中嵌入的文字、图片广告、版式检查和品牌指南均未列出。"
   },
   "RBNPgWcOXf": {
     "defaultMessage": "在 {step} 完成后，针对相同的文件和语言。"
@@ -25280,6 +26384,9 @@
   "RRTJeJffFC": {
     "defaultMessage": "同步意外停止。"
   },
+  "RRbMRtn+Nb": {
+    "defaultMessage": "字体支持所有字符"
+  },
   "RRjkhCG4Cs": {
     "defaultMessage": "无法加载 QA 报告。"
   },
@@ -25322,8 +26429,14 @@
   "RUWijemH62": {
     "defaultMessage": "问题可能是暂时的。请尝试重新加载页面，或返回控制面板。"
   },
+  "RUY6dz8inN": {
+    "defaultMessage": "未列入配音名单。"
+  },
   "RUamuSnsW6": {
     "defaultMessage": "上传图片失败"
+  },
+  "RUqBvxnz4y": {
+    "defaultMessage": "已批准的语言版本会作为草稿营销活动和模板返回。您的源语言内容保持不变，由您决定何时发送。"
   },
   "RUxqjtA9CF": {
     "defaultMessage": "来自 {value}"
@@ -25384,6 +26497,9 @@
   },
   "RXclhblLSq": {
     "defaultMessage": "搜索量"
+  },
+  "RXfFITIraS": {
+    "defaultMessage": "发布无意外"
   },
   "RYBotpnmvI": {
     "defaultMessage": "清除"
@@ -25502,6 +26618,9 @@
   "Rg6nvXN/ax": {
     "defaultMessage": "网站上的名称"
   },
+  "RgQNn0+38c": {
+    "defaultMessage": "视频和图像处理在 Mac 版 Iris 桌面应用中进行，其他平台也即将推出。Hyperlocalise 的其他功能均在浏览器中运行。"
+  },
   "Rgp/V+Ndcw": {
     "defaultMessage": "失败原因"
   },
@@ -25589,6 +26708,9 @@
   "Rn6kkInOe/": {
     "defaultMessage": "Billing"
   },
+  "Rn9AWeFmzp": {
+    "defaultMessage": "您选择的文件夹"
+  },
   "RnDCfBW6QI": {
     "defaultMessage": "实时测试：发送真实请求、生成 AI 内容并发送通知。不发布。"
   },
@@ -25627,6 +26749,9 @@
   },
   "RpVhGmmzel": {
     "defaultMessage": "Provider"
+  },
+  "RpWARpSiWs": {
+    "defaultMessage": "为音频配音。其文档称配音不包含唇形同步。"
   },
   "RpaqVDCd+1": {
     "defaultMessage": "无法加载导入和导出历史记录"
@@ -25685,6 +26810,9 @@
   "RsvatD0q4G": {
     "defaultMessage": "Provider"
   },
+  "RtBgfP/QKP": {
+    "defaultMessage": "您的营销活动不仅包含语音，还包括图片广告、屏幕文字和文案。"
+  },
   "RtEbYHhw1P": {
     "defaultMessage": "Issues"
   },
@@ -25723,6 +26851,9 @@
   },
   "RvIRC+2k01": {
     "defaultMessage": "Save"
+  },
+  "RvYlxekUmp": {
+    "defaultMessage": "检查并批准每个市场"
   },
   "RvnJT3oecp": {
     "defaultMessage": "从命令行同步文件"
@@ -25802,6 +26933,9 @@
   "S0jhrnZyoj": {
     "defaultMessage": "搜索文本，或 tag:名称…"
   },
+  "S1LruzyCke": {
+    "defaultMessage": "Glossary"
+  },
   "S1WdU+6z/U": {
     "defaultMessage": "此文件大于 {maxMegabytes, number} MB 的导入限制。请将记忆拆分为较小的 TMX 文件。"
   },
@@ -25849,6 +26983,9 @@
   },
   "S4xxkWiA+1": {
     "defaultMessage": "工具"
+  },
+  "S5BDMKq9Yl": {
+    "defaultMessage": "多种语言"
   },
   "S5zYTuw8xI": {
     "defaultMessage": "在此工作区中分流未完成的工作。"
@@ -26021,6 +27158,9 @@
   "SKL7KHCO5T": {
     "defaultMessage": "其网站代理无需大量工程投入即可发布翻译后的网站。"
   },
+  "SKV9Ui7cbY": {
+    "defaultMessage": "无需重建任何营销活动，即可本地化 Customer.io 消息"
+  },
   "SKW9qV8rtN": {
     "defaultMessage": "未找到此项目的 TMS 任务。"
   },
@@ -26068,6 +27208,9 @@
   },
   "SO8brrWLCG": {
     "defaultMessage": "文案已逐条对照规则检查。"
+  },
+  "SOGL45Ogo2": {
+    "defaultMessage": "与团队共享的问题"
   },
   "SOILzo2Mm+": {
     "defaultMessage": "自有密钥"
@@ -26129,17 +27272,26 @@
   "SSDdQ9eeIj": {
     "defaultMessage": "所有同步状态"
   },
+  "SSioIhhAMc": {
+    "defaultMessage": "推送已批准的译文"
+  },
   "STIEPg13ap": {
     "defaultMessage": "审核翻译"
   },
   "STVQxeYqgC": {
     "defaultMessage": "选择一个项目"
   },
+  "STfi1HqH4/": {
+    "defaultMessage": "已翻译的屏幕文字"
+  },
   "SU+1M/5QGg": {
     "defaultMessage": "关闭"
   },
   "SU6PrFNZy4": {
     "defaultMessage": "编辑人员如何在 Sanity Studio 中进行翻译？"
+  },
+  "SU9s4H1HQw": {
+    "defaultMessage": "本地化密码重置邮件"
   },
   "SULea/W/vK": {
     "defaultMessage": "添加到词典"
@@ -26167,6 +27319,9 @@
   },
   "SWDbxCkEGV": {
     "defaultMessage": "查看每个语言区域中哪些因素正在影响搜索和 AI 答案"
+  },
+  "SWPYdEeiUp": {
+    "defaultMessage": "打开“下载”文件夹中的文件，然后将 Hyperlocalise 拖到“应用程序”文件夹中。"
   },
   "SWRB7SO8Wa": {
     "defaultMessage": "Hunspell 应跳过的品牌名称和产品术语允许列表。将库关联到应使用它的项目。"
@@ -26303,6 +27458,9 @@
   "SgbEZXiCwZ": {
     "defaultMessage": "日本可以尝试新的结账流程，而法国继续使用原有流程。在所有市场都看到之前，先了解在一个国家行之有效的方法。"
   },
+  "SgfRQzy2ZP": {
+    "defaultMessage": "春季活动"
+  },
   "Sgi+3mXXoM": {
     "defaultMessage": "搜索模板和代码片段"
   },
@@ -26432,6 +27590,9 @@
   "Sq+eRlJZgQ": {
     "defaultMessage": "正在加载文章"
   },
+  "Sqk5D+GLTs": {
+    "defaultMessage": "选择文件夹"
+  },
   "Sqn6+LQmY6": {
     "defaultMessage": "目标 ID"
   },
@@ -26515,6 +27676,9 @@
   },
   "SxEDSz5VQ5": {
     "defaultMessage": "无费率表"
+  },
+  "SxRnDLyExq": {
+    "defaultMessage": "支持哪些 Loops 邮件？"
   },
   "SxrwNdB+r9": {
     "defaultMessage": "一致的审核流程"
@@ -26651,6 +27815,9 @@
   "T2Xmxy54ip": {
     "defaultMessage": "为 {repositoryFullName} 配置翻译自动化。这与从 GitHub 刷新仓库元数据是分开的。"
   },
+  "T2ct21pVt4": {
+    "defaultMessage": "为每个市场本地化图片广告与社交媒体创意 | Hyperlocalise"
+  },
   "T2qLjqNIRT": {
     "defaultMessage": "可用于聊天、翻译和编程。付费套餐包含此模型，使用量将从您的每月 AI 额度中扣除。如果您希望 OpenAI 直接向您收取此模型的费用，请连接您自己的 OpenAI 密钥。"
   },
@@ -26660,6 +27827,9 @@
   "T4FOyHapvv": {
     "defaultMessage": "Ahrefs"
   },
+  "T4IX0sarkU": {
+    "defaultMessage": "翻译标题、元描述、摘要和正文，并将其作为帖子的未发布语言版本推送。"
+  },
   "T4Nt0cVH3/": {
     "defaultMessage": "无法删除术语表"
   },
@@ -26668,6 +27838,9 @@
   },
   "T4lytHZBeL": {
     "defaultMessage": "从猜测市场到凭证据进军市场"
+  },
+  "T52QxzOugZ": {
+    "defaultMessage": "在 Mac 版 Hyperlocalise 中，根据需求说明或参考图片制作营销活动图片。选择风格合适的模型，然后针对每个市场本地化图片。使用量将从您的每月 AI 额度中扣除。"
   },
   "T538d2j6a5": {
     "defaultMessage": "Previous"
@@ -26713,6 +27886,9 @@
   },
   "T9bH+pMAZ1": {
     "defaultMessage": "只能查看分配给他们的任务。"
+  },
+  "T9lzW/8Ixx": {
+    "defaultMessage": "如何安装适用于 Mac 的 Hyperlocalise？"
   },
   "T9mYohjPzf": {
     "defaultMessage": "已发送"
@@ -26777,6 +27953,9 @@
   "TDnJD6OhnM": {
     "defaultMessage": "可认领"
   },
+  "TDpb9I1OWA": {
+    "defaultMessage": "已在 Customer.io 中填写语言变体"
+  },
   "TDrzDV0j+Z": {
     "defaultMessage": "项目模板"
   },
@@ -26794,6 +27973,9 @@
   },
   "TEN7yEwWqi": {
     "defaultMessage": "国家/地区 A/B 测试"
+  },
+  "TEQGVj5VNW": {
+    "defaultMessage": "本地化一封产品发布邮件"
   },
   "TEXn81XSVY": {
     "defaultMessage": "每天在 {time} · {timezone}"
@@ -26864,6 +28046,9 @@
   "TJ/qBjm18F": {
     "defaultMessage": "Figma"
   },
+  "TJDT4kG2sZ": {
+    "defaultMessage": "对于营销活动和 Canvas，请在 Braze 的 Localization Settings（本地化设置）中添加每种语言，并将其与项目区域设置相匹配。"
+  },
   "TJnxfLV5vC": {
     "defaultMessage": "已为你分配此任务"
   },
@@ -26923,6 +28108,9 @@
   },
   "TN1PxXk6zi": {
     "defaultMessage": "已选条目"
+  },
+  "TN89d+xEoI": {
+    "defaultMessage": "在 Webflow 的“站点设置”>“应用和集成”中创建站点 API 访问权限，并授予 CMS 读取和写入权限，然后将其粘贴到工作区的“集成”中。"
   },
   "TNM2OvflaH": {
     "defaultMessage": "高"
@@ -27206,6 +28394,9 @@
   "TgL7Tdom2s": {
     "defaultMessage": "暂无指南"
   },
+  "TgUFYUI7LC": {
+    "defaultMessage": "评论"
+  },
   "Th3qMjLdD4": {
     "defaultMessage": "至少选择一个文件。"
   },
@@ -27395,6 +28586,9 @@
   "TtcvnbdV7R": {
     "defaultMessage": "您的账户中未找到 Hyperlocalise 工作项。"
   },
+  "Tu9QR4WY68": {
+    "defaultMessage": "包含主题行。"
+  },
   "TuArP1icKe": {
     "defaultMessage": "无法发送您排队等待的消息。该消息仍在队列中。"
   },
@@ -27494,6 +28688,9 @@
   "U0hYxqHYPR": {
     "defaultMessage": "重新品牌塑造后，扫描产品、营销和帮助中心内容。"
   },
+  "U0l0ZMcoLF": {
+    "defaultMessage": "Hyperlocalise 是 Rask AI 的替代方案吗？"
+  },
   "U0tjqKI8s2": {
     "defaultMessage": "仅翻译步骤。"
   },
@@ -27536,6 +28733,9 @@
   "U4l3MJE1g3": {
     "defaultMessage": "是的。日本可以看到新的结账页面，而法国仍保留原来的页面。您可以选择哪些市场应用此更改。"
   },
+  "U4r0cNU8vU": {
+    "defaultMessage": "选择过去 7 天到过去 12 个月的时间范围，并在查询和页面之间切换。"
+  },
   "U4sr4IyxSs": {
     "defaultMessage": "{locale}：已翻译 {translated}% · 已批准 {approved}%"
   },
@@ -27556,6 +28756,9 @@
   },
   "U6PgvjkrKa": {
     "defaultMessage": "这些任务无法保存为工作模板：{reason}"
+  },
+  "U6TtZwyxyQ": {
+    "defaultMessage": "脚本和屏幕文案遵循您的术语表，并复用记忆中已获批准的译文。任何人开始录制前，系统都会拦截禁用词。"
   },
   "U6XSr0QOWz": {
     "defaultMessage": "Hyperlocalise 让您可以自行完成同样的工作。Domains 会按市场调研搜索词、排名和 AI 曝光度，审计功能会检查您的线上网站，指南会将市场备注融入每份草稿，Iris 会调整图片并为视频配音，而 Hyperlab 则一次针对一个市场测试功能。"
@@ -27586,6 +28789,9 @@
   },
   "U7L1HEq5cv": {
     "defaultMessage": "字符"
+  },
+  "U7OAcEaZRe": {
+    "defaultMessage": "让所有邮件保持统一口吻"
   },
   "U7Oa7ZDE9f": {
     "defaultMessage": "P2"
@@ -27625,6 +28831,9 @@
   },
   "U9SOHsLtV2": {
     "defaultMessage": "显示较少匹配项"
+  },
+  "U9ZI5ky3lv": {
+    "defaultMessage": "使用术语表和翻译记忆逐个字段翻译 Storyblok 故事，经审核后将批准的译文推送回各个故事。"
   },
   "U9t/eIwVYM": {
     "defaultMessage": "recall_knowledge_files"
@@ -27737,6 +28946,9 @@
   "UFM0L0oklb": {
     "defaultMessage": "返回 Figma。Hyperlocalise 插件会自动检测到连接。您可以关闭此标签页。"
   },
+  "UFQaZpWPhY": {
+    "defaultMessage": "词汇表术语"
+  },
   "UFkjoS7NyA": {
     "defaultMessage": "移除元素"
   },
@@ -27760,6 +28972,9 @@
   },
   "UGc7qcLPZM": {
     "defaultMessage": "已批准的工作会同步回您的 TMS 和代码仓库。报告会按市场展示工作量、周转时间和成本。"
+  },
+  "UGrxkyg8Wa": {
+    "defaultMessage": "优先修复"
   },
   "UGzxeEmOxQ": {
     "defaultMessage": "媒体"
@@ -27905,6 +29120,9 @@
   "UQT1fdMFbW": {
     "defaultMessage": "指南"
   },
+  "UQX0IIW0kX": {
+    "defaultMessage": "各版本已重新绘制并检查。"
+  },
   "UQfmUbFpLw": {
     "defaultMessage": "此网站未进行测量。"
   },
@@ -27916,6 +29134,9 @@
   },
   "URfWRxMM/2": {
     "defaultMessage": "合并 {name}"
+  },
+  "URgXbo/RTS": {
+    "defaultMessage": "保留您的本地化平台"
   },
   "URyMqNCJY6": {
     "defaultMessage": "Hyperlab 让你能够开展市场实验，并按国家/地区展示不同功能，从而在所有市场都看到这些功能之前，先了解哪些方案有效。"
@@ -27983,6 +29204,9 @@
   "UWdMJd14Mm": {
     "defaultMessage": "展示次数"
   },
+  "UWehcnHwPt": {
+    "defaultMessage": "继续使用您的 TMS"
+  },
   "UWhFvnWW9k": {
     "defaultMessage": "打开编辑器"
   },
@@ -28007,8 +29231,14 @@
   "UYTcVt3FZK": {
     "defaultMessage": "扫描"
   },
+  "UYjViR9HDf": {
+    "defaultMessage": "下次开展营销活动时，试试 Mac 版 Hyperlocalise。"
+  },
   "UYvjDpHNQf": {
     "defaultMessage": "不。Hyperlocalise 可直接从您的代码库、CMS 和已连接工具中获取内容，并通过 CLI、API、CDN 或 OTA SDK 提供翻译。"
+  },
+  "UZKy9SGQg/": {
+    "defaultMessage": "未列出。"
   },
   "UZScHD9hML": {
     "defaultMessage": "借助一个内容与 GTM 统一系统，更快走向全球"
@@ -28060,6 +29290,9 @@
   },
   "Ucc9QKCpBQ": {
     "defaultMessage": "保存为模板"
+  },
+  "Ucibo735CZ": {
+    "defaultMessage": "已找到的术语表条目"
   },
   "UdxBZORXpe": {
     "defaultMessage": "全部"
@@ -28175,6 +29408,9 @@
   "Ul2cq33KdL": {
     "defaultMessage": "正在加载文件"
   },
+  "UlAfgdVOVc": {
+    "defaultMessage": "Rask 处理大量内容时速度很快。Hyperlocalise 能确保每个视频中的术语准确一致，因为词汇表和翻译记忆库是共享的，并且都存储在您的 TMS 中。"
+  },
   "UlmKeEk9jf": {
     "defaultMessage": "内置"
   },
@@ -28205,6 +29441,9 @@
   "Uo4rwaI5U9": {
     "defaultMessage": "从未"
   },
+  "UoCH4WY0TY": {
+    "defaultMessage": "脚本遵循术语表。"
+  },
   "UoFzmQt+xd": {
     "defaultMessage": "标记错误前，请先对整个项目进行 QA 扫描。"
   },
@@ -28228,6 +29467,9 @@
   },
   "Up6UMTbrGA": {
     "defaultMessage": "已安排"
+  },
+  "Up7E4zFuE+": {
+    "defaultMessage": "支持哪些文件类型？"
   },
   "UpGnf003vw": {
     "defaultMessage": "双向同步"
@@ -28274,6 +29516,9 @@
   "Us01Tn7QML": {
     "defaultMessage": "进行中"
   },
+  "Us3EHsN3sN": {
+    "defaultMessage": "添加内置文案的横幅广告、社交媒体广告、快拍和产品图。Iris 会读取每张图片中的文字。"
+  },
   "UsEp/wetSd": {
     "defaultMessage": "运营概览"
   },
@@ -28318,6 +29563,9 @@
   },
   "UvANsyZrbI": {
     "defaultMessage": "术语表历史记录"
+  },
+  "UvCciKm71l": {
+    "defaultMessage": "与语音同步的字幕"
   },
   "UvLPwAuWGw": {
     "defaultMessage": "新建问题"
@@ -28375,6 +29623,9 @@
   },
   "UydwfJCeri": {
     "defaultMessage": "全选"
+  },
+  "UyvApNTsNj": {
+    "defaultMessage": "翻译会覆盖我们的源文件吗？"
   },
   "UznHMJ+o+o": {
     "defaultMessage": "查询"
@@ -28435,6 +29686,9 @@
   },
   "V0ZxKR31oY": {
     "defaultMessage": "在 {providerName} 中打开"
+  },
+  "V0i6souQyg": {
+    "defaultMessage": "按计划导入博客条目"
   },
   "V0wC1kY5PO": {
     "defaultMessage": "等待审批"
@@ -28538,6 +29792,15 @@
   "V6jqG39WLh": {
     "defaultMessage": "发布前，请根据您的指南检查文案。"
   },
+  "V6rWWbml/J": {
+    "defaultMessage": "连接团队当前使用的 Google Drive 文件夹。Hyperlocalise 会按计划导入 Docs、Sheets、Slides、PDF 和普通文件，并为每个目标区域设置创建翻译任务。"
+  },
+  "V6uWpY6Q17": {
+    "defaultMessage": "品牌名称发音不正确，且核准术语在脚本和导出文件之间丢失。"
+  },
+  "V6ysQnOxGa": {
+    "defaultMessage": "Mac 版 Hyperlocalise"
+  },
   "V74NGTWl34": {
     "defaultMessage": "不。由代理启动的任务遵循与项目中其他任务相同的工作流程和审核步骤。"
   },
@@ -28555,6 +29818,9 @@
   },
   "V8Rg1mvKHG": {
     "defaultMessage": "Contentful 连接已保存"
+  },
+  "V8SX3Y6xcn": {
+    "defaultMessage": "您的开发人员正在通过 API 将配音功能集成到您自己的产品中。"
   },
   "V8i8Y0KnvL": {
     "defaultMessage": "根据每个受众的语言、文化、术语和语境，调整文本、文档、幻灯片、图像和视频。"
@@ -28588,6 +29854,9 @@
   },
   "V9wej2JTKV": {
     "defaultMessage": "Slug"
+  },
+  "VB3i9mHBa5": {
+    "defaultMessage": "不要使用"
   },
   "VBPz2AKNYS": {
     "defaultMessage": "Hyperlocalise 的安全、子处理方、隐私和认证状态信息。"
@@ -28660,6 +29929,9 @@
   },
   "VGEYYw48AE": {
     "defaultMessage": "无法下载此内容。"
+  },
+  "VGLt83mB5O": {
+    "defaultMessage": "HeyGen 无需拍摄，即可通过逼真的虚拟形象将脚本制作成新视频。"
   },
   "VGayu+ZFkL": {
     "defaultMessage": "上一个片段（{shortcut}）"
@@ -28781,6 +30053,9 @@
   "VOOik2hgSb": {
     "defaultMessage": "与您的 TMS 同步，而不是取代它"
   },
+  "VOzLmsxnNs": {
+    "defaultMessage": "本地化视频就必须放弃我们的 TMS 吗？"
+  },
   "VP1/8+JnmY": {
     "defaultMessage": "空间连接、内容类型定向和草稿回写。"
   },
@@ -28853,6 +30128,12 @@
   "VUK+nk/WAD": {
     "defaultMessage": "地区"
   },
+  "VUVcjdnbBG": {
+    "defaultMessage": "在六个市场开展付费社交推广"
+  },
+  "VUr02fM+qm": {
+    "defaultMessage": "来自翻译记忆"
+  },
   "VUwFgX4OmD": {
     "defaultMessage": "权限：{permissions}"
   },
@@ -28892,6 +30173,9 @@
   "VZSf2k42GF": {
     "defaultMessage": "No pending actions right now. Upload source files or review completed jobs when you’re ready to continue."
   },
+  "VZd26xaq1w": {
+    "defaultMessage": "一款视频工具。没有翻译项目、记忆库或审核流程。"
+  },
   "VaBWbObFr8": {
     "defaultMessage": "Bearer 令牌"
   },
@@ -28927,6 +30211,9 @@
   },
   "VdPMgzyWOp": {
     "defaultMessage": "Project"
+  },
+  "VdSAAY3I9w": {
+    "defaultMessage": "我们需要哪种 Storyblok 配置？"
   },
   "VdgwLfegQr": {
     "defaultMessage": "已合并到工作区资源中"
@@ -29074,6 +30361,9 @@
   },
   "Vp/eGd+cjb": {
     "defaultMessage": "Workspace"
+  },
+  "Vp0ApuqdOY": {
+    "defaultMessage": "在新市场发布案例研究"
   },
   "VpBJ7qY4T/": {
     "defaultMessage": "在开始翻译前，检测已更改的字符串并确定受影响的语言区域。"
@@ -29276,6 +30566,12 @@
   "W21orpBvZU": {
     "defaultMessage": "自上次审计以来"
   },
+  "W27izKZ5+q": {
+    "defaultMessage": "下载 Mac 版"
+  },
+  "W2X99q810D": {
+    "defaultMessage": "自动化任务会按计划运行，默认每天运行；您也可以随时选择“立即运行”来运行它。"
+  },
   "W2du8IaTWw": {
     "defaultMessage": "正在打开画布…"
   },
@@ -29312,11 +30608,17 @@
   "W4Go29IG6K": {
     "defaultMessage": "尚未添加触发器"
   },
+  "W4VSWaFjHt": {
+    "defaultMessage": "Iris 今天可在 Mac 上运行"
+  },
   "W4ZKVctAzk": {
     "defaultMessage": "正在加载项目"
   },
   "W4nOQd42DV": {
     "defaultMessage": "目前还不支持。如果您已经通过 Statsig 功能开关发布文案，请申请演示。Hyperlab 现已支持产品内实验。"
+  },
+  "W57w2Udk+o": {
+    "defaultMessage": "本地化模板已延期"
   },
   "W5NQLGSL0c": {
     "defaultMessage": "未批准"
@@ -29456,8 +30758,14 @@
   "WELB0mveDz": {
     "defaultMessage": "Canva 设计本地化 | Hyperlocalise"
   },
+  "WEZ+3RoVpP": {
+    "defaultMessage": "用说话者自己的声音配音"
+  },
   "WFGGfbNq0L": {
     "defaultMessage": "需要修复的检查项"
+  },
+  "WFJbVVXFw8": {
+    "defaultMessage": "将 Hyperlocalise 与 Crowdin、Lokalise、Phrase、Smartling、DeepL、HeyGen、Rask AI、ElevenLabs 和 Papercup 进行比较，了解它如何运行在您的 TMS 之上。"
   },
   "WFSh/ta68z": {
     "defaultMessage": "在 {project} 中替换"
@@ -29467,6 +30775,9 @@
   },
   "WG+4Tv5Q93": {
     "defaultMessage": "Pending"
+  },
+  "WG63syyeG6": {
+    "defaultMessage": "收起 {title}"
   },
   "WGbCyzb3ld": {
     "defaultMessage": "正在显示第 {from}–{to} 条，共 {total} 条"
@@ -29516,8 +30827,14 @@
   "WKAZTebnqx": {
     "defaultMessage": "将访客分配到不同变体的命名发布。"
   },
+  "WKE0bw5WnW": {
+    "defaultMessage": "广告文案"
+  },
   "WKVDS254rF": {
     "defaultMessage": "稍后分配"
+  },
+  "WKYV41r11W": {
+    "defaultMessage": "Hyperlocalise 也是一款完整的 TMS，支持分支、QA 评分和 OTA 交付。它的 AI 会读取您的代码库，回答译者的问题。此外，它还会研究各个市场的搜索词和 AI 可见度，审核您的线上网站，根据您自己的政策检查文案，并通过 Hyperlocalise for Mac 本地化图片、字幕和配音。您可以在 Hyperlocalise 中完成所有工作，也可以连接 Lokalise，继续在 Lokalise 中工作。"
   },
   "WKu3jMI99w": {
     "defaultMessage": "合规"
@@ -29545,6 +30862,9 @@
   },
   "WLsnSTKJV/": {
     "defaultMessage": "不适用于此触发器"
+  },
+  "WLwByfuwkJ": {
+    "defaultMessage": "让您的团队轻松获取指南、市场调研和 Hyperlocalise for Mac。"
   },
   "WM/mPEZR5D": {
     "defaultMessage": "关键词简报已导出至内容团队"
@@ -29581,6 +30901,9 @@
   },
   "WO8ri0gDT+": {
     "defaultMessage": "Smartling 企业级本地化集成 | Hyperlocalise"
+  },
+  "WOYMG1iv8b": {
+    "defaultMessage": "头像不是重点。"
   },
   "WOn/SXADbP": {
     "defaultMessage": "移除模式 {number}"
@@ -29687,6 +31010,9 @@
   "WY0vP4PNPe": {
     "defaultMessage": "对于受监管的文案，Hyperlocalise 会添加一项检查，无需审核人员记住每一条规则。"
   },
+  "WY1BphdOsA": {
+    "defaultMessage": "Rask 可大规模为视频配音并添加字幕。Hyperlocalise 根据您的术语表，为各个市场本地化视频、图片和文案。"
+  },
   "WYPwI9kUrL": {
     "defaultMessage": "页面"
   },
@@ -29735,6 +31061,9 @@
   "WbAkw38l3W": {
     "defaultMessage": "在此查看各处出现的位置。切换到单条字符串以编辑翻译。"
   },
+  "WbRqVvo3g3": {
+    "defaultMessage": "正在后台播放的 Hyperlocalise for Mac 发布宣传片"
+  },
   "Wbm7kwzdGk": {
     "defaultMessage": "打开编辑器"
   },
@@ -29743,6 +31072,9 @@
   },
   "WdGY58H2dj": {
     "defaultMessage": "重命名工作流"
+  },
+  "WdWOWlpvA/": {
+    "defaultMessage": "口型同步"
   },
   "Wdc+D1uETy": {
     "defaultMessage": "筛选"
@@ -29984,6 +31316,9 @@
   "Ww6hf/sreW": {
     "defaultMessage": "翻译记忆加载失败。"
   },
+  "WwBU2lpsC7": {
+    "defaultMessage": "您已经从 RWS 购买翻译服务，并希望只与一家供应商合作。"
+  },
   "WwBtcmgwYn": {
     "defaultMessage": "Request Slack invite"
   },
@@ -30001,6 +31336,9 @@
   },
   "WxEYvrQZrJ": {
     "defaultMessage": "评审人员可以在 Slack 中回复吗？"
+  },
+  "WxHpD4m/Bg": {
+    "defaultMessage": "在此项目中已翻译的内容"
   },
   "WxwypwDXoe": {
     "defaultMessage": "请使用非管理员用户的访问令牌，该用户在要同步的项目中拥有 Developer 角色（Reporter 只能拉取），并授予 api 权限范围以发送合并请求；如果只有 read_api 和 read_repository 权限范围，同步只会拉取内容，并提示翻译未发送。请设置过期时间。"
@@ -30055,6 +31393,9 @@
   },
   "X/GnAqc3SF": {
     "defaultMessage": "Branch"
+  },
+  "X/Tn8qCFyJ": {
+    "defaultMessage": "Iris 使用说话者本人的声音进行配音，并同步口型，还会让字幕与语音精准对时。每份脚本都遵循您的术语表和翻译记忆库，品牌名称的读法也与术语表中的拼写一致。所有内容都可在完整的翻译管理系统（TMS）中管理，也可叠加在 Crowdin、Lokalise、Phrase 或 Smartling 之上。"
   },
   "X02KnwxTqG": {
     "defaultMessage": "共享语气和术语，确保各代理保持一致。"
@@ -30278,8 +31619,14 @@
   "XEMBe6hAF9": {
     "defaultMessage": "针对广告创意、图片和视频进行创译，并根据各市场的文化调整画面文案、字幕和配音。"
   },
+  "XEdjsnxD/L": {
+    "defaultMessage": "支持 130 多种语言配音。"
+  },
   "XEsmVJY8/y": {
     "defaultMessage": "模拟结束后，批准两位审核者以解锁合并。"
+  },
+  "XF3qMDSatX": {
+    "defaultMessage": "在 Mac 版 Hyperlocalise 中完成视频本地化。提升视频画质，或调整说话者的口型，让其与新语言同步，使配音看起来自然。"
   },
   "XFKODtsXlT": {
     "defaultMessage": "QA 会检查整个文件，因此这里无法选择单条字符串。如果有多个文件，它会检查这些语言中的整个项目。"
@@ -30292,6 +31639,9 @@
   },
   "XGVaZ97qQ9": {
     "defaultMessage": "在“集成”中的“自动化”设置里同步 GitHub 仓库。"
+  },
+  "XGctoK5PuZ": {
+    "defaultMessage": "可与您的设计工具和 TMS 配合使用"
   },
   "XH27tSt/JN": {
     "defaultMessage": "法语 · 翻译"
@@ -30374,6 +31724,9 @@
   "XLbc3ZzNpD": {
     "defaultMessage": "所有来源"
   },
+  "XLiiln0B3u": {
+    "defaultMessage": "准备好创意素材"
+  },
   "XMHsfUaoDt": {
     "defaultMessage": "时区"
   },
@@ -30419,6 +31772,9 @@
   "XOmSGrN8Hi": {
     "defaultMessage": "将新的译文与已批准的基线进行比较，并在质量阈值不达标时阻止同步。"
   },
+  "XP0znjDvGR": {
+    "defaultMessage": "任务会自动打开"
+  },
   "XP3FpNp3Sh": {
     "defaultMessage": "必须修复"
   },
@@ -30439,6 +31795,9 @@
   },
   "XPy6cCIKZa": {
     "defaultMessage": "完整翻译管理"
+  },
+  "XQ5IybX+fA": {
+    "defaultMessage": "自动配音，在多种语言中保留每位说话者的声音、情感和时间节奏。"
   },
   "XQHjNKbGQ9": {
     "defaultMessage": "了解您的技术栈、审核人员和上线检查如何协同配合。无需工作区即可开始。"
@@ -30524,6 +31883,9 @@
   "XVzkAdvDvW": {
     "defaultMessage": "创意本地化"
   },
+  "XWIsrbQLk1": {
+    "defaultMessage": "电子邮件和应用内消息以 HTML 格式到达。推送通知、短信、WhatsApp 和 Slack 消息以结构化文本形式到达。"
+  },
   "XWy8pF25HN": {
     "defaultMessage": "然后通过 Domains 发布，让您在国际搜索和 AI 答案中被发现。"
   },
@@ -30583,6 +31945,9 @@
   },
   "XbLeNEXbTC": {
     "defaultMessage": "显示 API 密钥"
+  },
+  "XbPdTeQoke": {
+    "defaultMessage": "检查并批准"
   },
   "XbggbCCLjJ": {
     "defaultMessage": "Email"
@@ -30647,6 +32012,9 @@
   "XeXZ1sE3tK": {
     "defaultMessage": "例如：产品名称保留英文，并保留 MDX 组件。"
   },
+  "XerDtZZduK": {
+    "defaultMessage": "选择“连接 Search Console”，然后使用拥有该资源的 Google 账号登录。"
+  },
   "Xf9/SjeVmS": {
     "defaultMessage": "日语"
   },
@@ -30698,6 +32066,9 @@
   "Xj/aHe1rki": {
     "defaultMessage": "创建报价"
   },
+  "XjM11ye7Ar": {
+    "defaultMessage": "翻译 Braze 邮件模板、内容块、营销活动和 Canvas 步骤，并通过术语表、记忆库和审核确保质量，然后将已批准的本地化内容推送回 Braze。"
+  },
   "XjY9jRzAy/": {
     "defaultMessage": "键"
   },
@@ -30721,6 +32092,9 @@
   },
   "XlCqTK9P8L": {
     "defaultMessage": "File"
+  },
+  "XlFzTS6l6o": {
+    "defaultMessage": "Mac 应用翻译"
   },
   "XlLg7tU4UB": {
     "defaultMessage": "重做"
@@ -30764,11 +32138,17 @@
   "XoCdiT65X/": {
     "defaultMessage": "唯一启用的代码库"
   },
+  "XoHGUdHRsc": {
+    "defaultMessage": "不。导入只会读取内容。运行推送时，已批准的译文才会写回故事。"
+  },
   "Xop9+UWzYg": {
     "defaultMessage": "查看套餐和模型费率"
   },
   "XosmLLsDOK": {
     "defaultMessage": "按类型筛选"
+  },
+  "Xp4AB+pIVO": {
+    "defaultMessage": "配音、口型同步、字幕、烧录在画面中的文字和图片广告，均已针对每个市场检查版式。"
   },
   "Xp9KeCyyBF": {
     "defaultMessage": "使用增长团队已在使用的工具"
@@ -30790,6 +32170,9 @@
   },
   "XprZH+db2x": {
     "defaultMessage": "认领了一个任务"
+  },
+  "Xq/mJjcUb7": {
+    "defaultMessage": "在视频翻译方面，Hyperlocalise 是 HeyGen 的替代选择吗？"
   },
   "Xq0jiOG2eY": {
     "defaultMessage": "Title"
@@ -31004,6 +32387,9 @@
   "Y21JPIRCgK": {
     "defaultMessage": "添加语气和术语规范，确保代理保持一致。"
   },
+  "Y2Be0AlwBA": {
+    "defaultMessage": "产品文案所用的同一术语表和翻译记忆也适用于每个营销活动。"
+  },
   "Y2HSD0YkmQ": {
     "defaultMessage": "元数据"
   },
@@ -31030,6 +32416,9 @@
   },
   "Y4ZDuaIEPV": {
     "defaultMessage": "Webhook 端点已创建"
+  },
+  "Y4bXbZO8Qe": {
+    "defaultMessage": "审批"
   },
   "Y4dn5J3q9d": {
     "defaultMessage": "取消"
@@ -31132,6 +32521,9 @@
   },
   "YApKomjAhZ": {
     "defaultMessage": "短标签 · 避免对评价产生歧义"
+  },
+  "YAttWLd8q+": {
+    "defaultMessage": "应用 Loops 模板，关联项目，并按计划导入。准备就绪后，推送已批准的语言版本。"
   },
   "YAyLRsv6r6": {
     "defaultMessage": "General"
@@ -31268,6 +32660,9 @@
   "YLeO9LmkzC": {
     "defaultMessage": "连接特定的 Contentful 空间和环境，实现精准的内容本地化。"
   },
+  "YLfLcPA2AC": {
+    "defaultMessage": "键"
+  },
   "YM1jd5PwaY": {
     "defaultMessage": "我的工作"
   },
@@ -31276,6 +32671,9 @@
   },
   "YMhavnBlTh": {
     "defaultMessage": "编辑源代码"
+  },
+  "YMiM/YvBaG": {
+    "defaultMessage": "自 {time} 起需要审核"
   },
   "YNAC9ntvt2": {
     "defaultMessage": "PNG、JPEG、WebP 或 GIF，最大 5 MB；或 MP4、WebM 或 MOV，最大 20 MB。工作区必须启用图像和视频输入。"
@@ -31291,6 +32689,9 @@
   },
   "YNbxvilhkH": {
     "defaultMessage": "了解最新变更"
+  },
+  "YNhey/du/Z": {
+    "defaultMessage": "已复制"
   },
   "YNiI/7MZFy": {
     "defaultMessage": "无法保存。请检查各项值后重试。"
@@ -31313,6 +32714,9 @@
   "YOYL3H2qOe": {
     "defaultMessage": "Locale"
   },
+  "YOkA/SNcpj": {
+    "defaultMessage": "创建自动化"
+  },
   "YP1eohi/Yy": {
     "defaultMessage": "您想听听一行文本的节奏和长度。"
   },
@@ -31324,6 +32728,9 @@
   },
   "YPUY3Uik30": {
     "defaultMessage": "重试"
+  },
+  "YPZtO7K5B/": {
+    "defaultMessage": "将 Braze 邮件模板、内容块、营销活动消息和 Canvas 步骤导入 Hyperlocalise，使用您的术语表和翻译记忆进行翻译，并在将任何内容回传前进行审核。"
   },
   "YPbGgb/Wdr": {
     "defaultMessage": "一个人"
@@ -31403,6 +32810,9 @@
   "YW2bfmVhJb": {
     "defaultMessage": "调查结果"
   },
+  "YW4Zt+2rLg": {
+    "defaultMessage": "{competitor} 可翻译视频并为其配音。Hyperlocalise 根据您的术语表本地化整个营销活动，涵盖视频、语音和图片广告。它是一套完整的翻译管理系统 (TMS)，也可以基于您现有的系统运行。"
+  },
   "YWi5RNeyc2": {
     "defaultMessage": "无需其他供应商，即可定位、拆分并发布"
   },
@@ -31454,6 +32864,9 @@
   "YaKRAqJTYd": {
     "defaultMessage": "不要再在黑暗中审校字符串了。"
   },
+  "YaVmFv2BWn": {
+    "defaultMessage": "Hyperlocalise 也是一款完整的 TMS，提供分支管理、QA 评分、供应商费率卡和网页 OTA。它的 AI 会读取您的代码仓库，回答译者的问题。它还涵盖了 Crowdin 留给市场应用处理或未列出的功能：按市场开展关键词和 AI 可见性研究、线上网站审计、市场实验、依据您自己的政策文档进行检查，以及在 Hyperlocalise for Mac 中处理图像、字幕和配音。已经在使用 Crowdin？连接即可，无需迁移。"
+  },
   "Yamqs57DuY": {
     "defaultMessage": "是的。连接 Phrase，并将其作为您的权威记录系统。Hyperlocalise 会读取项目和任务状态，添加文化和法规检查，并保持两者同步。"
   },
@@ -31477,6 +32890,9 @@
   },
   "Ybuu2P0L4t": {
     "defaultMessage": "隐藏事件"
+  },
+  "Yc2HXSg2MU": {
+    "defaultMessage": "镜头前对口型"
   },
   "Yc3PoOk0NH": {
     "defaultMessage": "审批队列"
@@ -31564,6 +32980,9 @@
   },
   "Yi/8efQvnI": {
     "defaultMessage": "您的帐户已登录，但此工作区没有可供使用的有效组织上下文。"
+  },
+  "Yi8R9I6lhO": {
+    "defaultMessage": "让视频更具本地感所需的一切"
   },
   "YiZ5ttL/m5": {
     "defaultMessage": "再次撤销了您的更改"
@@ -31669,6 +33088,9 @@
   },
   "Yol/WQATQ6": {
     "defaultMessage": "所列 Starter 和 Growth 价格为月付价格。Enterprise 定价为定制价格，将在演示期间协商确定。自助结账开放时，将确认最终的账单条款。"
+  },
+  "Yonaliwfdv": {
+    "defaultMessage": "信息流广告 · 1:1"
   },
   "YpThjGLyMh": {
     "defaultMessage": "翻译记忆库和术语表已导入"
@@ -31786,6 +33208,9 @@
   },
   "YyO52dNKVM": {
     "defaultMessage": "链接"
+  },
+  "YySOfMGcJ4": {
+    "defaultMessage": "已在 Jobs 中翻译并审核"
   },
   "YybxcWtrA4": {
     "defaultMessage": "文化适配与 SEO"
@@ -31916,6 +33341,9 @@
   "Z7KSDtyO43": {
     "defaultMessage": "发送中…"
   },
+  "Z7lBvrdw4U": {
+    "defaultMessage": "导入不会更改 Loops。审核后由您推送。"
+  },
   "Z7pKHoBx5a": {
     "defaultMessage": "名称"
   },
@@ -31927,6 +33355,9 @@
   },
   "Z8iMQbn2KB": {
     "defaultMessage": "查看状态"
+  },
+  "Z8kvBzx6k9": {
+    "defaultMessage": "从 Customer.io 的营销活动、广播、新闻简报和事务性消息中导入消息操作，涵盖电子邮件、应用内消息、推送通知、短信和 WhatsApp。"
   },
   "Z8vLB9dxFv": {
     "defaultMessage": "源文件"
@@ -31948,6 +33379,9 @@
   },
   "Z9HFVp+nlr": {
     "defaultMessage": "管理员"
+  },
+  "Z9UXghXRdE": {
+    "defaultMessage": "HeyGen 是制作虚拟形象视频和翻译人物讲话视频的好选择。"
   },
   "Z9kckxHp8S": {
     "defaultMessage": "Unavailable"
@@ -31975,6 +33409,9 @@
   },
   "ZAs8g5UH3m": {
     "defaultMessage": "只有工作区管理员可以更改语言组。"
+  },
+  "ZBA3nO00qE": {
+    "defaultMessage": "为营销活动本地化落地页"
   },
   "ZBMwPjQKgR": {
     "defaultMessage": "法语"
@@ -32050,6 +33487,9 @@
   },
   "ZHwmaO7KLF": {
     "defaultMessage": "Iris 会改写图片中的文案，为视频添加字幕和配音，并检查每种语言的版式。"
+  },
+  "ZI8EQMQFIm": {
+    "defaultMessage": "写回前审核"
   },
   "ZIg96oUMGy": {
     "defaultMessage": "无法加载概念"
@@ -32132,6 +33572,9 @@
   "ZMuADiRtdx": {
     "defaultMessage": "写作"
   },
+  "ZN4Ai4f4O6": {
+    "defaultMessage": "发布影片 · 字幕"
+  },
   "ZNAwtFUkzx": {
     "defaultMessage": "Audited"
   },
@@ -32152,6 +33595,9 @@
   },
   "ZOgh3tFN+j": {
     "defaultMessage": "最空闲"
+  },
+  "ZOo8yqd7/B": {
+    "defaultMessage": "Hyperlocalise 可以本地化同一广告活动中的广告和横幅吗？"
   },
   "ZOtHEDGurR": {
     "defaultMessage": "为日本提供不同的标题、结账流程或功能。Hyperlab 会显示那里的人是否喜欢它。然后，你可以将该版本推广到各处。"
@@ -32456,6 +33902,9 @@
   "ZkAl1q2it8": {
     "defaultMessage": "作为图片处��"
   },
+  "ZkECEKYOqS": {
+    "defaultMessage": "从重新剪辑每个片段，到审批每个市场版本"
+  },
   "ZkImYkaYlt": {
     "defaultMessage": "数组转换"
   },
@@ -32488,6 +33937,9 @@
   },
   "ZlnZc+rg+I": {
     "defaultMessage": "按任务步骤"
+  },
+  "Zm/ighP6it": {
+    "defaultMessage": "Liquid 和个性化功能会如何处理？"
   },
   "Zm6E60imOZ": {
     "defaultMessage": "Paused"
@@ -32570,6 +34022,9 @@
   "Zqf++rV/7O": {
     "defaultMessage": "Automation"
   },
+  "ZqiAR/fZwQ": {
+    "defaultMessage": "导入 Loops 的事务性邮件、营销活动和工作流邮件，然后在与产品文案相同的工作区中，使用您的术语表和翻译记忆进行翻译。"
+  },
   "Zr+JVX5HFw": {
     "defaultMessage": "正在完成"
   },
@@ -32609,6 +34064,9 @@
   "Zs0OvEkqcZ": {
     "defaultMessage": "创建者"
   },
+  "ZsIdA+0z0c": {
+    "defaultMessage": "添加指南检查、市场调研和 Hyperlocalise for Mac 后，译者仍可继续使用 Crowdin。CLI 会读取现有的 crowdin.yml，因此发布脚本仍可正常运行。"
+  },
   "ZsYP7x8uWu": {
     "defaultMessage": "搜索文件"
   },
@@ -32620,6 +34078,9 @@
   },
   "Zt16yXKiyN": {
     "defaultMessage": "决策"
+  },
+  "Zt3vkAkQib": {
+    "defaultMessage": "创建自动化"
   },
   "ZtI4YcVk7b": {
     "defaultMessage": "规范 Hyperlocalise 网站、文档和服务使用的云服务协议条款。"
@@ -32668,6 +34129,9 @@
   },
   "ZvFzVdCf0G": {
     "defaultMessage": "模型上下文使用情况"
+  },
+  "ZvluYFvnn0": {
+    "defaultMessage": "Iris 是 Hyperlocalise 的桌面应用，可让您自己的团队为视频添加字幕和配音、翻译屏幕文字和图片广告，并使用您的术语表和翻译记忆库审批每个市场的内容。"
   },
   "Zw+/Vzu6nP": {
     "defaultMessage": "计为“是”"
@@ -32747,6 +34211,9 @@
   "a+NsH6m9p4": {
     "defaultMessage": "监控"
   },
+  "a+v5hYzWAk": {
+    "defaultMessage": "我们先推出了 Mac 版 Hyperlocalise，以便把产品打磨好；更多平台也即将推出。Web 应用已可在任何浏览器中使用。"
+  },
   "a+y3L+ar21": {
     "defaultMessage": "开始使用"
   },
@@ -32761,6 +34228,9 @@
   },
   "a/ZzE1agR3": {
     "defaultMessage": "为此页面创建问题"
+  },
+  "a/ndDMuK2e": {
+    "defaultMessage": "在 Storyblok 的“设置”>“国际化”中添加各语言，并将其与项目的区域设置匹配。"
   },
   "a/rFdmsZ+t": {
     "defaultMessage": "发送邀请"
@@ -32822,11 +34292,17 @@
   "a3pJKCujFe": {
     "defaultMessage": "现已推出"
   },
+  "a43hMMx0nc": {
+    "defaultMessage": "设计师为每个市场和每种广告尺寸都要重新打开文件。"
+  },
   "a44831XqpD": {
     "defaultMessage": "搜索语料库，加载风格指南，并为待审核的字符串推荐翻译。"
   },
   "a47BwElJHx": {
     "defaultMessage": "仅允许"
+  },
+  "a4A3LAMLGN": {
+    "defaultMessage": "未列出。"
   },
   "a4IAS0WZRR": {
     "defaultMessage": "Glossaries"
@@ -32845,6 +34321,9 @@
   },
   "a4y6dK5+Pq": {
     "defaultMessage": "翻译记忆库"
+  },
+  "a4zBForRFd": {
+    "defaultMessage": "在 Iterable 项目设置中添加每个区域设置代码，并在您的 Hyperlocalise 项目中使用相同的标签。"
   },
   "a51/Gtv+h4": {
     "defaultMessage": "先启用"
@@ -32915,6 +34394,9 @@
   "a9FmM9DKyu": {
     "defaultMessage": "保存在 Phrase 中的风格指南和质量配置文件。"
   },
+  "a9ISphep/T": {
+    "defaultMessage": "支持 130 多种语言配音，并在部分语言中提供声音克隆功能。"
+  },
   "a9LRHeifdU": {
     "defaultMessage": "Close"
   },
@@ -32947,6 +34429,9 @@
   },
   "aB3QkH5B4d": {
     "defaultMessage": "说明每个步骤由谁完成，即可查看预览。"
+  },
+  "aBLaD37mSt": {
+    "defaultMessage": "适用于所有变体的品牌规则"
   },
   "aBXnMf7EaK": {
     "defaultMessage": "继续运行"
@@ -32993,6 +34478,9 @@
   "aFBvwlBhSp": {
     "defaultMessage": "收起侧边栏"
   },
+  "aFJaNtJXci": {
+    "defaultMessage": "翻译记忆库"
+  },
   "aFSdZ6B2XX": {
     "defaultMessage": "{sourceLabel} · {localeRoute} · 更新于 {updatedAt}"
   },
@@ -33028,6 +34516,9 @@
   },
   "aGyTnZ8Dnd": {
     "defaultMessage": "我今天可以创建账户吗？"
+  },
+  "aHWrNJhmWA": {
+    "defaultMessage": "一个语音平台。没有翻译项目、记忆或审核工作流。"
   },
   "aHtGik8gUy": {
     "defaultMessage": "文件视图"
@@ -33188,6 +34679,9 @@
   "aSbWUydH7e": {
     "defaultMessage": "Hyperlocalise 将合规要求内置于产品中。医疗、法律和金融预设会提高评分门槛，并强制进行人工审核。每份草稿都会根据法务团队维护的政策文件进行检查，自动化流程会按计划重新审核，只有在关键问题修复或获批后才能发布。"
   },
+  "aTJFO+onDh": {
+    "defaultMessage": "交付前会由人工审核配音。"
+  },
   "aTMMaZ/NIC": {
     "defaultMessage": "查看本地化操作"
   },
@@ -33238,6 +34732,9 @@
   },
   "aYK9Ws6gX4": {
     "defaultMessage": "继续编辑"
+  },
+  "aYO/NYNLMU": {
+    "defaultMessage": "可以。该域名必须是 Google Search Console 中已验证的资源，并且您需要使用有权访问该资源的 Google 账号登录。"
   },
   "aYRU/3QlIh": {
     "defaultMessage": "使用 OpenAI、Anthropic、Gemini、Mistral 等服务，也可通过 Azure OpenAI 或 Bedrock 使用自己的密钥。按项目和人员跟踪 AI 支出。"
@@ -33335,6 +34832,9 @@
   "afM0hfkHOH": {
     "defaultMessage": "最新文章"
   },
+  "afkDtMtYXQ": {
+    "defaultMessage": "翻译后的营销活动使用哪个受众？"
+  },
   "afqH1Griyu": {
     "defaultMessage": "无法加载 QA 结果。请重试以查看当前状态。"
   },
@@ -33370,6 +34870,9 @@
   },
   "ai2FI9MiCn": {
     "defaultMessage": "项目文件夹"
+  },
+  "aiO1R1BhW+": {
+    "defaultMessage": "各市场的布局和字体检查"
   },
   "aivAwqtsRn": {
     "defaultMessage": "这正是关键所在。Hyperlocalise 可帮助您在现有设计中调整文案和创意内容，而不是针对每个市场都从空白页面开始。"
@@ -33412,6 +34915,9 @@
   },
   "akrLncuXTs": {
     "defaultMessage": "你想要同一款 Luna 写作助手，同时获得更快的回复。"
+  },
+  "akvIE4tkpf": {
+    "defaultMessage": "获取 Mac 版 Hyperlocalise"
   },
   "alKFWoCQYb": {
     "defaultMessage": "Download"
@@ -33461,6 +34967,9 @@
   "apAI8tlflI": {
     "defaultMessage": "机器翻译引擎 ID"
   },
+  "apD2pP0y6o": {
+    "defaultMessage": "从您的 Storyblok 故事中导入可翻译字段，使用您的术语表和记忆进行翻译，并在一个地方审核每种语言版本。"
+  },
   "apPctURphV": {
     "defaultMessage": "Save"
   },
@@ -33493,6 +35002,9 @@
   },
   "auMBZJ74kN": {
     "defaultMessage": "条目 ID"
+  },
+  "auNcaYVfZC": {
+    "defaultMessage": "转录、翻译并导出字幕。"
   },
   "auT+0982Bw": {
     "defaultMessage": "品牌调性、本地化术语表、审批规则和上线简报一并交付。"
@@ -33532,6 +35044,9 @@
   },
   "awnc3dv3Xw": {
     "defaultMessage": "Key"
+  },
+  "awsPxFvLXt": {
+    "defaultMessage": "Google 搜索控制台"
   },
   "awzg52dTuv": {
     "defaultMessage": "用于修正拼写或标点。若含义发生变化，请勿勾选，这样更改后的字符串会重新进入审核。"
@@ -33596,6 +35111,9 @@
   "b+pVg94kFI": {
     "defaultMessage": "电子邮件"
   },
+  "b+ukHdSoUW": {
+    "defaultMessage": "提供一段已完成的视频。Iris 会处理转录文本、配音、字幕和屏幕文字，然后由人工逐一审核各市场版本。"
+  },
   "b+xGFRqtJJ": {
     "defaultMessage": "本地化审计"
   },
@@ -33616,6 +35134,9 @@
   },
   "b/d4N94nLn": {
     "defaultMessage": "默认分支"
+  },
+  "b/jbrCj6Ho": {
+    "defaultMessage": "保留您的 TMS 及其功能"
   },
   "b/pQ8GedZy": {
     "defaultMessage": "助手已更新此自动化流程"
@@ -33680,6 +35201,9 @@
   "b3nf5JMDkn": {
     "defaultMessage": "任务更新"
   },
+  "b4ge3jKv7n": {
+    "defaultMessage": "显示"
+  },
   "b4k8FO+SjC": {
     "defaultMessage": "Timing and locale targets stay attached from the start."
   },
@@ -33721,6 +35245,9 @@
   },
   "b6mn1qkBp4": {
     "defaultMessage": "自动将相同字符串分组"
+  },
+  "b7BYiXgwyP": {
+    "defaultMessage": "未列出翻译管理集成。"
   },
   "b7cQsDBNuy": {
     "defaultMessage": "Format"
@@ -33857,6 +35384,9 @@
   "bFtb6TziqW": {
     "defaultMessage": "市场功能"
   },
+  "bGJ9F3n+Jm": {
+    "defaultMessage": "未列出。"
+  },
   "bGKZH2d5Vc": {
     "defaultMessage": "内置文化与法规适配能力"
   },
@@ -33929,6 +35459,9 @@
   "bJhCJCWUxf": {
     "defaultMessage": "原生项目支持版本分支。"
   },
+  "bK3Ij632bR": {
+    "defaultMessage": "每份脚本都包含术语表"
+  },
   "bK4Ihz8eud": {
     "defaultMessage": "{added, plural, one {新增 # 个} other {新增 # 个}}"
   },
@@ -33952,6 +35485,9 @@
   },
   "bLUZ8jecPz": {
     "defaultMessage": "用逗号分隔 ID，例如 fr、de。留空则表示项目的所有目标语言。"
+  },
+  "bLq3e3Z82Y": {
+    "defaultMessage": "登录 HubSpot，选择您想翻译成其他语言的营销邮件、博客文章和表单，然后使用术语表和翻译记忆进行翻译。"
   },
   "bLqYNXsXHH": {
     "defaultMessage": "结账行动号召测试 · A/B · 进行中"
@@ -33980,11 +35516,17 @@
   "bMexSb7j+V": {
     "defaultMessage": "匹配以下模式的文件"
   },
+  "bMtHGhUuuC": {
+    "defaultMessage": "您希望使用托管服务，由专家为您处理并审核每个配音版本。"
+  },
   "bNgyxWyYAV": {
     "defaultMessage": "研究范围限定为已关联的域名和市场。添加 TXT 记录后，再回来查看关键词、排名和 AI 提及。"
   },
   "bNrLsIXQVf": {
     "defaultMessage": "移除标签 {tag}"
+  },
+  "bO0LmLwS6C": {
+    "defaultMessage": "适合希望使用托管式配音服务，并由专家审核每条配音的媒体公司。"
   },
   "bOIgbrxaPd": {
     "defaultMessage": "自然排名难度，范围为 0 到 100。数值越高，难度越大。"
@@ -34031,6 +35573,9 @@
   "bR3nhw0K9N": {
     "defaultMessage": "Action"
   },
+  "bS+pb9weqf": {
+    "defaultMessage": "每个语言版本都需经过 Jobs 和审核。Push 是一个单独的步骤，绝不会覆盖您的源消息。"
+  },
   "bSLGYWqIO6": {
     "defaultMessage": "DNS TXT记录"
   },
@@ -34039,6 +35584,9 @@
   },
   "bSZGRrVpZH": {
     "defaultMessage": "从代码仓库导入源文件，并通过拉取请求或合并请求提交完成的翻译。"
+  },
+  "bShALWHaed": {
+    "defaultMessage": "拖放式邮件会连同主题和预览文本一起导入，翻译后会以未发布的草稿形式返回，供您发布。"
   },
   "bSkCRyyvwP": {
     "defaultMessage": "SEO 字段已更新"
@@ -34313,6 +35861,9 @@
   "bl3sCCu5tP": {
     "defaultMessage": "导入筛选条件已保存。正在重新读取文件。"
   },
+  "blKlp1IB/L": {
+    "defaultMessage": "查询和网页"
+  },
   "blLcFpSkB4": {
     "defaultMessage": "邀请成员并管理工作区角色"
   },
@@ -34336,6 +35887,9 @@
   },
   "bmeCBL87Ap": {
     "defaultMessage": "将 OpenFeature OFREP 提供程序指向此基 URL，并将可公开的密钥作为 X-API-Key 或 Authorization: Bearer 发送。"
+  },
+  "bmekyIPxEi": {
+    "defaultMessage": "已检查术语表"
   },
   "bmkBpNPbnu": {
     "defaultMessage": "播放器音量只会改变您的预览效果。使用“声音”来控制生成的音频。"
@@ -34541,6 +36095,12 @@
   "c1kHhl0GZ4": {
     "defaultMessage": "此工作区中的每次项目同步都会使用此 Bitbucket 帐户，并访问该帐户有权查看的代码库。请使用仅有权访问您要同步的代码库的帐户。"
   },
+  "c1mqMXL49U": {
+    "defaultMessage": "通过一个 Customer.io 连接，管理营销活动、新闻简报、广播消息和事务性消息。"
+  },
+  "c203k/1tDB": {
+    "defaultMessage": "不会。导入仅从 Braze 读取数据。推送会写入本地化副本或语言变体，保留源内容不变，且绝不会发布或启动任何内容。"
+  },
   "c2AEweY0yB": {
     "defaultMessage": "查询"
   },
@@ -34564,6 +36124,9 @@
   },
   "c3ROZAXotz": {
     "defaultMessage": "{providerName} 项目"
+  },
+  "c3XajOLdbp": {
+    "defaultMessage": "Hyperlocalise 套餐包含 TMS、指南、质量评分和 Mac 应用。使用 AI 会按模型费率扣减月度额度，您可以自行选择供应商。"
   },
   "c3hegJb+mL": {
     "defaultMessage": "{check}（按语言）"
@@ -34664,6 +36227,9 @@
   "cAyguvo6I8": {
     "defaultMessage": "GPT-5.6 Terra（快速）"
   },
+  "cBCMDxrKQV": {
+    "defaultMessage": "目前拥有这项技术的 RWS 还单独销售其自有翻译软件和服务。"
+  },
   "cBFV4P0+Px": {
     "defaultMessage": "无法本地化此图片。请重试。"
   },
@@ -34687,6 +36253,9 @@
   },
   "cCuwW3DARP": {
     "defaultMessage": "GPT-6.2 Sol"
+  },
+  "cD2E4ex01P": {
+    "defaultMessage": "字幕位于安全区域内"
   },
   "cDM7ee3Tdp": {
     "defaultMessage": "即将推出"
@@ -34757,6 +36326,9 @@
   "cI9DCPgYRt": {
     "defaultMessage": "此令牌未返回任何项目。"
   },
+  "cIENUdYALr": {
+    "defaultMessage": "不。它只读取搜索效果和检查结果。修复仍通过您常规的翻译和发布流程进行。"
+  },
   "cIUvYdnnCL": {
     "defaultMessage": "提交问题"
   },
@@ -34765,6 +36337,9 @@
   },
   "cJ5qVD9Wq2": {
     "defaultMessage": "Crowdin 通过截图、评论、上下文编辑和风格指南为译者提供上下文。创译和配音可通过应用市场中的应用实现。市场调研、线上网站审计和市场实验未列出。"
+  },
+  "cJACou83/i": {
+    "defaultMessage": "布局检查"
   },
   "cJIask/gHT": {
     "defaultMessage": "选择套餐"
@@ -34874,6 +36449,9 @@
   "cRykdemD86": {
     "defaultMessage": "本地化审查"
   },
+  "cSGMCDo2hd": {
+    "defaultMessage": "选择要翻译的内容"
+  },
   "cSLAN3amsY": {
     "defaultMessage": "文档"
   },
@@ -34918,6 +36496,9 @@
   },
   "cUk7if0noS": {
     "defaultMessage": "下一步"
+  },
+  "cV+qKIyq2R": {
+    "defaultMessage": "Rask AI 是一款面向创作者和团队的视频本地化工具。它支持转录、翻译、添加字幕和配音，涵盖 130 多种语言，并提供声音克隆、口型同步以及字幕稿编辑器。"
   },
   "cVNMp4yAc9": {
     "defaultMessage": "{actor} 将优先级设置为 {nextPriority}"
@@ -34966,6 +36547,9 @@
   },
   "caOnhTFV4k": {
     "defaultMessage": "此任务会在前一个任务标记为已完成或已取消后开启。"
+  },
+  "caRzkfsNIb": {
+    "defaultMessage": "选择电子邮件模板，或选择营销活动和 Canvas 模板，关联项目，然后按计划或按需运行。"
   },
   "cb/1dHJtyC": {
     "defaultMessage": "搜索控制台"
@@ -35026,6 +36610,9 @@
   },
   "cgfcUojHJf": {
     "defaultMessage": "允许此网站弹出窗口，以登录 Bitbucket。"
+  },
+  "cgjZXo3lsd": {
+    "defaultMessage": "以自己的风格，为每个市场本地化每一条视频"
   },
   "cgtFQ4wcV0": {
     "defaultMessage": "锁定和隐藏"
@@ -35150,6 +36737,9 @@
   "cpV11AmTHs": {
     "defaultMessage": "更新术语"
   },
+  "cpsZ5wKzsF": {
+    "defaultMessage": "连接 Search Console"
+  },
   "cpyaLTW85o": {
     "defaultMessage": "尝试内部的节点"
   },
@@ -35164,6 +36754,9 @@
   },
   "cqX4+FFwAl": {
     "defaultMessage": "项目、编辑器、翻译记忆库、术语表、分支、MQM 质量评分、审校任务、供应商访问权限和费率卡。"
+  },
+  "cqZUCcJ1t4": {
+    "defaultMessage": "Search"
   },
   "cqaNRGucU0": {
     "defaultMessage": "无法加载活动。"
@@ -35255,6 +36848,9 @@
   "cwJOm3WhFY": {
     "defaultMessage": "从翻译阻塞问题创建 Jira 工单"
   },
+  "cwLK/Z6ov7": {
+    "defaultMessage": "不是。Hyperlocalise 是一套完整的翻译管理系统（TMS），涵盖项目、翻译记忆库、术语表、审核和交付。如果您已经在使用 Crowdin、Lokalise、Phrase 或 Smartling，可以将其连接起来并继续在那里工作。视频、图片和语音与您的产品和网站共用同一套术语表和翻译记忆库。"
+  },
   "cwqeMFXYQC": {
     "defaultMessage": "Pass"
   },
@@ -35269,6 +36865,9 @@
   },
   "cxb+FsoLJb": {
     "defaultMessage": "导入双语文件…"
+  },
+  "cxxLAU0jye": {
+    "defaultMessage": "已在 Jobs 中翻译并审核"
   },
   "cy6gCHqR4B": {
     "defaultMessage": "扫描 GitHub 拉取请求中的字符串变更，标记缺失的翻译，并直接在您的代码仓库中创建本地化修复拉取请求。"
@@ -35338,6 +36937,9 @@
   },
   "d0iPSvX4/W": {
     "defaultMessage": "这些日期内没有人完成字符串或记录工时。"
+  },
+  "d0pLFp7cMI": {
+    "defaultMessage": "为每个市场本地化图片广告和社交媒体创意素材"
   },
   "d1YNCoenDE": {
     "defaultMessage": "在 ES 入门流程中，AcmePay 是否应保持不翻译？"
@@ -35429,8 +37031,14 @@
   "d6RsWnHN5O": {
     "defaultMessage": "AI 提示词"
   },
+  "d6cL+YYzx/": {
+    "defaultMessage": "在工作区的“集成”中选择 Mailchimp 旁边的“连接”，然后登录您的 Mailchimp 帐户。"
+  },
   "d79cEe2X/c": {
     "defaultMessage": "未命名导入"
+  },
+  "d7AeTSxuNh": {
+    "defaultMessage": "使用术语表和翻译记忆完成翻译，检查每个语言区域，然后将审核通过的文案推送回您已设置的语言版本。"
   },
   "d7IQwgk/dt": {
     "defaultMessage": "断开了集成"
@@ -35543,6 +37151,9 @@
   "dCrzOHngfF": {
     "defaultMessage": "Crowdin 是一个翻译管理系统。它会存储您的源字符串，为译者提供带有翻译记忆库和术语表的编辑器，并将文件同步回您的代码库。"
   },
+  "dD4usbZjbL": {
+    "defaultMessage": "选择翻译后文件的命名方式或保存到哪个文件夹。"
+  },
   "dDYz0HQlRX": {
     "defaultMessage": "从这个市场实际搜索的短语开始。"
   },
@@ -35569,6 +37180,15 @@
   },
   "dFDzTr1DKC": {
     "defaultMessage": "本地化经理规划四个内容流的季度安排"
+  },
+  "dFY3oE5kDX": {
+    "defaultMessage": "每段配音都由专家审核，您的团队无需操心。"
+  },
+  "dFcLV0EmvT": {
+    "defaultMessage": "已应用术语表和翻译记忆"
+  },
+  "dFjAWBMZWz": {
+    "defaultMessage": "品牌和产品名称会按照词汇表中的标注发音。只需修正一次名称，无需在每段脚本中重复修正。"
   },
   "dGJ4DQ8pi3": {
     "defaultMessage": "市场笔记\n保留在 Notion 中。"
@@ -35599,6 +37219,9 @@
   },
   "dIHTtzU056": {
     "defaultMessage": "此域名的审核无法完成。"
+  },
+  "dIKbcTH3qi": {
+    "defaultMessage": "导入不会更改 Iterable。您可以决定何时发回已批准的语言版本。"
   },
   "dISZOvfUvu": {
     "defaultMessage": "GitLab"
@@ -35678,11 +37301,17 @@
   "dLjdVTBDZx": {
     "defaultMessage": "保存常规设置"
   },
+  "dM2DT1g73B": {
+    "defaultMessage": "是的。如果某个语言版本的文案已存在，导入时可以将其作为已批准的译文导入，这样您的团队就不必重复翻译。"
+  },
   "dMCvNb+c9R": {
     "defaultMessage": "已于{time}开始"
   },
   "dMFejDlTkV": {
     "defaultMessage": "备注"
+  },
+  "dMM0KUAI+r": {
+    "defaultMessage": "正在搜索…"
   },
   "dMTgAl7QQ9": {
     "defaultMessage": "Hyperlocalise 套餐包含 TMS、审校工作流、质量评分和指南，但不设供您选购服务的市场。AI 使用量会按模型费率从每月额度中扣除，因此您可以准确了解每条翻译的费用。"
@@ -35698,6 +37327,9 @@
   },
   "dNHH1fTCnU": {
     "defaultMessage": "语言"
+  },
+  "dNaQq/8Uxd": {
+    "defaultMessage": "人物在镜头前说话时，口型会与配音同步。"
   },
   "dO1TC3x3LJ": {
     "defaultMessage": "GPT-6 Sol（快速）"
@@ -35954,6 +37586,9 @@
   "deFqHCU5Q7": {
     "defaultMessage": "正在生成图像"
   },
+  "deFvu5On0t": {
+    "defaultMessage": "转录文本和说话人"
+  },
   "derlJG1uK2": {
     "defaultMessage": "{count, plural, one {# 个文件} other {# 个文件}}"
   },
@@ -35999,6 +37634,9 @@
   "dhc916SFQ4": {
     "defaultMessage": "Zernio"
   },
+  "dhcxcZeC2N": {
+    "defaultMessage": "不会。导入不会发布内容。推送会将已批准的译文写入您的 Webflow 语言区域，您可以在 Webflow 中发布。"
+  },
   "dhnrYKmoPZ": {
     "defaultMessage": "为每个文件和语言创建已保存的译后编辑和校对任务链。"
   },
@@ -36038,6 +37676,9 @@
   "dkNjEAneHw": {
     "defaultMessage": "翻译后计算工作量"
   },
+  "dkRMP91DpS": {
+    "defaultMessage": "说话者本人的声音"
+  },
   "dks4P6TTYa": {
     "defaultMessage": "无法获取建议。请重试。"
   },
@@ -36058,6 +37699,9 @@
   },
   "dmuUuHeEhY": {
     "defaultMessage": "匹配区间"
+  },
+  "dn0Ijpvkpb": {
+    "defaultMessage": "配音检查 · es-MX"
   },
   "dn9Ff93vY2": {
     "defaultMessage": "Choose a project above to pick target locales."
@@ -36127,6 +37771,9 @@
   },
   "dsGyHtKeqK": {
     "defaultMessage": "保持翻译为已批准状态。"
+  },
+  "dsP/Q9WKo4": {
+    "defaultMessage": "每个 Storyblok 内容条目都要逐字段翻译"
   },
   "dsSZ7Ag4+b": {
     "defaultMessage": "本地化审查"
@@ -36422,6 +38069,9 @@
   "e6smNOOIBO": {
     "defaultMessage": "选择一个目标区域设置。"
   },
+  "e72zFV5YaE": {
+    "defaultMessage": "审核人员会审批每个语言版本，获批文案会保存下来，供下一个视频使用。"
+  },
   "e7P2+EV7Eq": {
     "defaultMessage": "路由到 LLM 代理或人工审阅者"
   },
@@ -36439,6 +38089,9 @@
   },
   "e8kT8ygAwT": {
     "defaultMessage": "分段设置"
+  },
+  "e8vVYCuS/h": {
+    "defaultMessage": "先尝试一个广告活动。"
   },
   "e8ygO/tdr3": {
     "defaultMessage": "正在加载文件…"
@@ -36503,11 +38156,17 @@
   "eCkloCCnpY": {
     "defaultMessage": "标签：排除所有@endsection"
   },
+  "eCy39bSrPe": {
+    "defaultMessage": "对于视频来说，是的。Iris 会使用说话者本人的声音为语音配音，同时进行口型同步、调整字幕时间并翻译画面上的文字。对于纯音频项目，或需要在产品中集成配音 API 的情况，ElevenLabs 是不错的选择。"
+  },
   "eD/50+uzSI": {
     "defaultMessage": "选择列图标"
   },
   "eD/DPyafBd": {
     "defaultMessage": "已删除查询"
+  },
+  "eD3AAReX3i": {
+    "defaultMessage": "Glossary"
   },
   "eD6O6zo790": {
     "defaultMessage": "整个片段"
@@ -36548,6 +38207,9 @@
   "eF0J1/tgUY": {
     "defaultMessage": "{name} 将失去对该工作区的访问权限。"
   },
+  "eFgpgk9Pem": {
+    "defaultMessage": "Hyperlocalise CLI 会读取您的 .phrase.yml 文件，并与 Phrase 执行推送和拉取操作，因此您可以在试用工作流和 Hyperlocalise for Mac 的同时，继续通过 CI 发布内容。"
+  },
   "eG+YSYp5YT": {
     "defaultMessage": "添加备注"
   },
@@ -36586,6 +38248,9 @@
   },
   "eIzQewHUyw": {
     "defaultMessage": "{format} 导出"
+  },
+  "eJdIyWW7X2": {
+    "defaultMessage": "付费套餐包含写作模型，以及 Hyperlocalise for Mac 中的所有图像、视频、语音和音效模型。这些模型会消耗您的月度 AI 额度。若希望写作模型的费用计入相应账户，请连接 OpenAI、Anthropic 或 Gemini。"
   },
   "eJnqaPixXK": {
     "defaultMessage": "API 密钥名称"
@@ -36686,6 +38351,9 @@
   "ePnFZKBU1V": {
     "defaultMessage": "未翻译"
   },
+  "ePtxVxowWP": {
+    "defaultMessage": "HubSpot 中尚未发布的本地化文案"
+  },
   "eQ9Hm8R7yH": {
     "defaultMessage": "{workflowName} 将从此工作区中移除，且不再运行。"
   },
@@ -36703,6 +38371,12 @@
   },
   "eRLGmAlreB": {
     "defaultMessage": "项目"
+  },
+  "eRa/ZyE7B8": {
+    "defaultMessage": "在 Storyblok 中创建个人访问密钥，选择您的空间区域，然后在工作区的“集成”中选择空间。"
+  },
+  "eRajrGkYYr": {
+    "defaultMessage": "暂时还不支持。目前桌面应用仅支持 Mac。您仍可通过任意浏览器，在 Hyperlocalise 网页应用中本地化文本、网站和应用。"
   },
   "eRtr9amu/L": {
     "defaultMessage": "已收到营销活动简报"
@@ -36727,6 +38401,9 @@
   },
   "eTaaI/udxD": {
     "defaultMessage": "权限：{permissions}"
+  },
+  "eTd1UJAFbz": {
+    "defaultMessage": "导入邮件主题、预览文本和小组件文案，然后推送一份从源邮件克隆而来的翻译草稿。"
   },
   "eTfP1zMvKR": {
     "defaultMessage": "未配置项目语言区域"
@@ -36866,6 +38543,9 @@
   "edDxW76Fj5": {
     "defaultMessage": "{count} selected"
   },
+  "edxwVzKoNS": {
+    "defaultMessage": "文案会对照贵法律团队维护的政策文件进行审核，每个市场在导出前都需由专人审批，工作区会保留活动日志和修订历史。"
+  },
   "ee60kiAN7Z": {
     "defaultMessage": "术语表指南"
   },
@@ -36911,6 +38591,9 @@
   "ehBAg1ZBrW": {
     "defaultMessage": "Locale"
   },
+  "ehCsbmzrTE": {
+    "defaultMessage": "在人物对着镜头说话时同步口型。"
+  },
   "ehdRjJUoSM": {
     "defaultMessage": "放大小图像"
   },
@@ -36919,6 +38602,12 @@
   },
   "ei/+JUw/aJ": {
     "defaultMessage": "生成所需的 AI 积分"
+  },
+  "eiVYAXuC2v": {
+    "defaultMessage": "Braze"
+  },
+  "eiZU4YsatH": {
+    "defaultMessage": "未列出。"
   },
   "eizudWzj+u": {
     "defaultMessage": "让发布负责人了解 Smartling 工作进展，而无需替换 TMS。"
@@ -36941,6 +38630,9 @@
   "ekvjfzAWPT": {
     "defaultMessage": "支持的 LLM 提供商"
   },
+  "ekybrC8wWu": {
+    "defaultMessage": "显示更少"
+  },
   "el3lsLK/XT": {
     "defaultMessage": "Hyperlocalise 不是您 TMS 或 i18n 库的替代品。它添加了一个 AI 原生层，用于连接 GitHub 变更信号、翻译草稿和发布门控。"
   },
@@ -36961,6 +38653,9 @@
   },
   "elsjbm8F6D": {
     "defaultMessage": "原始营销活动"
+  },
+  "emL+nBAzfa": {
+    "defaultMessage": "在新市场推出推送通知和短信促销活动"
   },
   "emTBdZEwuC": {
     "defaultMessage": "为人们的工作支付的费用"
@@ -37235,6 +38930,9 @@
   "f1mPsN6Zdv": {
     "defaultMessage": "14:20"
   },
+  "f1oQhaBj1Z": {
+    "defaultMessage": "Hyperlocalise 会发布我们的网站吗？"
+  },
   "f22yrNzzSr": {
     "defaultMessage": "在源文件选择器中选择一个 GitHub 仓库，以查找字符串上下文。"
   },
@@ -37379,6 +39077,9 @@
   "fD0M5CBs5I": {
     "defaultMessage": "来源"
   },
+  "fD3FL62YoP": {
+    "defaultMessage": "个性化标签、链接和版式均已锁定，因此译者只能更改客户看到的文字。"
+  },
   "fDCPSvfLDw": {
     "defaultMessage": "关联项目"
   },
@@ -37502,6 +39203,9 @@
   "fKmUmenDYW": {
     "defaultMessage": "已导入文件翻译"
   },
+  "fL40vwN+x4": {
+    "defaultMessage": "连接 Loops"
+  },
   "fLEkjXtPgQ": {
     "defaultMessage": "无法加载 CDN 分发资源。"
   },
@@ -37559,6 +39263,9 @@
   "fOd0uv4R/b": {
     "defaultMessage": "取消任务失败"
   },
+  "fPANwX9Feg": {
+    "defaultMessage": "音量和语速"
+  },
   "fPFw1ETDpI": {
     "defaultMessage": "Glossary"
   },
@@ -37586,6 +39293,9 @@
   "fRdqS+8PYa": {
     "defaultMessage": "请先上传受支持的源文件，然后再使用代理进行翻译。"
   },
+  "fRhAT/egkH": {
+    "defaultMessage": "适用于需要本地化完整营销活动、视频、图片和语音，并希望在同一 TMS 中管理所有内容的品牌、增长和本地化团队。"
+  },
   "fRpdPlIg3w": {
     "defaultMessage": "i18next"
   },
@@ -37597,6 +39307,9 @@
   },
   "fSTcFbGhuZ": {
     "defaultMessage": "删除了一个项目"
+  },
+  "fSrHIBszW7": {
+    "defaultMessage": "查看 Google 最近一次抓取本地化页面的情况，包括索引状态和 Google 选择的规范网址。"
   },
   "fT5jl51yo3": {
     "defaultMessage": "{percent}%"
@@ -37627,6 +39340,9 @@
   },
   "fVOROtw+GW": {
     "defaultMessage": "问题"
+  },
+  "fVOrXRa6FD": {
+    "defaultMessage": "Hyperlocalise for Mac | 图像、视频和音频的 AI 本地化"
   },
   "fVhXAnrH/m": {
     "defaultMessage": "Gemini 4 Carbon"
@@ -37724,11 +39440,17 @@
   "fbtbMSQ/2I": {
     "defaultMessage": "Project hub for localization work."
   },
+  "fbtgAQKINt": {
+    "defaultMessage": "您连接的文件夹中存储的 Google 文档、Google 表格和 Google 幻灯片，以及 PDF 和普通文件。"
+  },
   "fbw3y8puRl": {
     "defaultMessage": "Unknown"
   },
   "fc+Pz7znHF": {
     "defaultMessage": "proofread"
+  },
+  "fcGEKy0Pvg": {
+    "defaultMessage": "Mailchimp"
   },
   "fcLi/NB58Y": {
     "defaultMessage": "已翻译 {translated}% · 已批准 {approved}%"
@@ -37747,6 +39469,9 @@
   },
   "fdAK5CKbNL": {
     "defaultMessage": "没有匹配的术语表条目"
+  },
+  "fdCd5GDYtg": {
+    "defaultMessage": "本地化的文档、表格、幻灯片和文件。"
   },
   "fdNYFpldO1": {
     "defaultMessage": "所有状态"
@@ -37769,6 +39494,9 @@
   "fehpmLPnhK": {
     "defaultMessage": "源文本"
   },
+  "fejqDGbTc6": {
+    "defaultMessage": "使用完整的 Hyperlocalise TMS，或继续使用 Crowdin、Lokalise、Phrase 或 Smartling。视频与其他内容共用同一套翻译记忆库、术语表和审核流程。"
+  },
   "ff1WOkE5+s": {
     "defaultMessage": "一种典型的转变：公司将市场工作收归内部，同时继续与少数值得信赖的语言专家合作。"
   },
@@ -37783,6 +39511,9 @@
   },
   "fg0sEDMydK": {
     "defaultMessage": "医疗、法律和金融领域的内容预设会提高评分阈值，并要求人工审核。您还可以关联自己的政策文件，并在发布前检查草稿是否符合这些文件的要求。"
+  },
+  "fg2IzuINBx": {
+    "defaultMessage": "市场调研、Mac 应用和合规预设，一站尽览。"
   },
   "fg7iDe+nGK": {
     "defaultMessage": "当规则中有多个人时"
@@ -37840,6 +39571,9 @@
   },
   "fkMZfbcJqG": {
     "defaultMessage": "变体 ID"
+  },
+  "fkTrfhB/FZ": {
+    "defaultMessage": "连接 Customer.io"
   },
   "fkalHdpgw/": {
     "defaultMessage": "全选"
@@ -37901,6 +39635,9 @@
   "fnuHA5r7aQ": {
     "defaultMessage": "每月 20 美元的 AI 额度"
   },
+  "fo730mIuMB": {
+    "defaultMessage": "这与 Ahrefs 或 Semrush 的数据有何不同？"
+  },
   "foebJc8o+q": {
     "defaultMessage": "电子邮件服务提供商"
   },
@@ -37954,6 +39691,9 @@
   },
   "ftzfpk5X6A": {
     "defaultMessage": "已在 {project} 中替换"
+  },
+  "fu54Ed2KAz": {
+    "defaultMessage": "文档、表格和幻灯片"
   },
   "fu8eVhN1Ej": {
     "defaultMessage": "显示两个或更多版本，并保留可行的那个。"
@@ -38099,11 +39839,20 @@
   "g/rzrQHbSt": {
     "defaultMessage": "可视化、确定性的工作流——固定步骤和审批流程，而不是一次性的智能体聊天。"
   },
+  "g0IY9399aD": {
+    "defaultMessage": "从营销活动到事务性消息"
+  },
+  "g0KxYuEUEA": {
+    "defaultMessage": "Iris 使用说话者本人的声音为语音配音，并同步他们在镜头前的唇形。"
+  },
   "g0dGJ5GihM": {
     "defaultMessage": "正在加载项目…"
   },
   "g0n4i124EY": {
     "defaultMessage": "AI providers, translation management systems, repositories, and chat platforms are not treated as default platform subprocessors here because customers choose whether to connect them and which accounts or projects are in scope."
+  },
+  "g0sQ+A4Zq7": {
+    "defaultMessage": "桌面应用即将登陆更多平台"
   },
   "g1CfTAzEW8": {
     "defaultMessage": "转换为"
@@ -38174,6 +39923,9 @@
   "g4pR2Tnesp": {
     "defaultMessage": "别再猜测每个市场想要什么。"
   },
+  "g54YLQUflA": {
+    "defaultMessage": "母版已在 Iris 中打开"
+  },
   "g57T8fxX19": {
     "defaultMessage": "步骤"
   },
@@ -38198,8 +39950,14 @@
   "g61fLD4F1a": {
     "defaultMessage": "发送到 Linear"
   },
+  "g6MGL2n7Pv": {
+    "defaultMessage": "未列出。"
+  },
   "g6Tru4ATTb": {
     "defaultMessage": "预估流量是 DataForSEO 的 ETV 估算值，按需获取。"
+  },
+  "g6kQdZaVQn": {
+    "defaultMessage": "All"
   },
   "g6yC/xE58y": {
     "defaultMessage": "费用（美元）"
@@ -38267,6 +40025,9 @@
   "gC0drY84Rf": {
     "defaultMessage": "当您需要快速、准确地翻译文本或文档，并由团队成员手动审核其文化和法律适配性时。"
   },
+  "gCFYeTof0p": {
+    "defaultMessage": "是的。Iris 会改写横幅、社交广告和产品图中的文案，并检查各个市场的文本是否溢出，以及字体是否支持相应的文字。"
+  },
   "gCHirWHVff": {
     "defaultMessage": "用户可能会遇到明显的本地化问题。"
   },
@@ -38332,6 +40093,9 @@
   },
   "gFf/y1IqOt": {
     "defaultMessage": "创建了一个 OTA 分发"
+  },
+  "gFn2x90q1x": {
+    "defaultMessage": "推送会按语言区域创建或更新营销活动和模板草稿。不会替您发送任何内容。"
   },
   "gFvQ/JVP4A": {
     "defaultMessage": "随时间变化的错误和警告"
@@ -38450,6 +40214,12 @@
   "gOqf5qjv10": {
     "defaultMessage": "创建一个密钥，并将其发送给负责将 Hyperlab 接入您网站的人员。完整密钥只能查看一次。"
   },
+  "gP1aHyXFrQ": {
+    "defaultMessage": "您希望视频与应用和网站位于同一个 TMS 中，或基于 Crowdin、Lokalise、Phrase 或 Smartling，而不是使用另一个工具。"
+  },
+  "gP88XxY61R": {
+    "defaultMessage": "您想用 AI 虚拟形象制作新视频。"
+  },
   "gPLqwOpbOB": {
     "defaultMessage": "连接你的工具并创建项目，以便 Hyperlocalise 将翻译工作分配给你。"
   },
@@ -38506,6 +40276,12 @@
   },
   "gSujo7PJIL": {
     "defaultMessage": "尚未连接 Ahrefs。"
+  },
+  "gT+NmjHuEk": {
+    "defaultMessage": "营销活动消息已导入"
+  },
+  "gTGmuKlxmZ": {
+    "defaultMessage": "Mailchimp 营销活动本地化 | Hyperlocalise"
   },
   "gTSRgtU4sZ": {
     "defaultMessage": "素材放置"
@@ -38609,6 +40385,9 @@
   "gaDNHAqKzz": {
     "defaultMessage": "货币格式"
   },
+  "ganj49+YuF": {
+    "defaultMessage": "面向品牌的视频本地化与 AI 配音软件 | Hyperlocalise"
+  },
   "gbZeIsEeAW": {
     "defaultMessage": "字幕和语音"
   },
@@ -38662,6 +40441,9 @@
   },
   "gf1qW8hspy": {
     "defaultMessage": "登录"
+  },
+  "gfM1eNIq4l": {
+    "defaultMessage": "不会。已批准的译文会按照您选择的命名或文件夹规则，分别写入单独的文件中。"
   },
   "gfTpniOS4y": {
     "defaultMessage": "Summary"
@@ -38894,6 +40676,12 @@
   "gxAzRIjGsu": {
     "defaultMessage": "显示此列表"
   },
+  "gxKI+AoFEF": {
+    "defaultMessage": "字幕时间与原文一致，并在说话者停顿处换行。超出屏幕宽度的字幕会拆分成多行，而不是缩小字号。"
+  },
+  "gxti7G1rXM": {
+    "defaultMessage": "3 位说话者"
+  },
   "gy+E1G7FV0": {
     "defaultMessage": "每个工作区角色可以执行的操作。勾选表示允许。留空表示不允许。"
   },
@@ -39113,17 +40901,26 @@
   "h8tdXE4S08": {
     "defaultMessage": "评分 {score}"
   },
+  "h9+fcVQ16x": {
+    "defaultMessage": "在导出前检测标题截断、从右向左书写的问题，以及字体不支持相应文字的问题。"
+  },
   "h9UEjFgZPI": {
     "defaultMessage": "代理能做什么？"
   },
   "h9YbborQ5w": {
     "defaultMessage": "无法更新工作流状态。"
   },
+  "h9gPTpKEE3": {
+    "defaultMessage": "视觉"
+  },
   "h9hqEywbg6": {
     "defaultMessage": "撤销{action}"
   },
   "h9nmLMzyAr": {
     "defaultMessage": "项目中的每个文件"
+  },
+  "hA1FMLMVI9": {
+    "defaultMessage": "未列出。"
   },
   "hAPzbQIEDY": {
     "defaultMessage": "翻译文件"
@@ -39169,6 +40966,9 @@
   },
   "hCvBHiYeFU": {
     "defaultMessage": "无描述"
+  },
+  "hDLdWmWH5o": {
+    "defaultMessage": "您的命名，您的文件夹"
   },
   "hDNxzYjQkl": {
     "defaultMessage": "保留下一项任务的语气和术语指南。"
@@ -39314,6 +41114,9 @@
   "hNZqDH0mYu": {
     "defaultMessage": "合并"
   },
+  "hNgYkVGPEe": {
+    "defaultMessage": "Hyperlocalise 会发送我们的营销活动吗？"
+  },
   "hO6rXhN1+W": {
     "defaultMessage": "通过 HTTP 上传文件、创建任务、查看进度并下载结果。"
   },
@@ -39349,6 +41152,9 @@
   },
   "hRDR6f9Aqt": {
     "defaultMessage": "Hyperlocalise 是一个助力国际化发展的 AI 本地化平台。我们利用您的翻译记忆库和术语表翻译网站和应用，通过 Iris 调整图片和视频以适应当地文化，并通过 Guidelines 检查内容是否符合各市场的规定。"
+  },
+  "hRMsNiocUM": {
+    "defaultMessage": "Hyperlocalise Mac 版现已推出"
   },
   "hRNM7K3gMN": {
     "defaultMessage": "已使用 {count} 个来源"
@@ -39389,6 +41195,9 @@
   "hTDYqJqQym": {
     "defaultMessage": "正在加载模板"
   },
+  "hTOp0Hommx": {
+    "defaultMessage": "在 Mac 版 Hyperlocalise 中，为脚本赋予声音。选择音色，试听效果，然后直接将台词放到时间线上。"
+  },
   "hTbl8aKMIU": {
     "defaultMessage": "{operation}{assetType}"
   },
@@ -39400,6 +41209,9 @@
   },
   "hU16et2xGh": {
     "defaultMessage": "已翻译"
+  },
+  "hUA14B7xUp": {
+    "defaultMessage": "搜索翻译"
   },
   "hUsIV/tGFE": {
     "defaultMessage": "AI drafted"
@@ -39473,6 +41285,9 @@
   "hZkElpkGEV": {
     "defaultMessage": "选择一个 Phrase 术语表或翻译记忆库并直接复制。Phrase TBX 将按原样读取，包括禁用词，并与现有术语表合并。"
   },
+  "hZljpXITVU": {
+    "defaultMessage": "是的。一个 Braze 连接即可涵盖这两种工作流程：使用 Content Blocks 的电子邮件模板，以及包含 Canvas 步骤的营销活动。请将它们作为独立的自动化流程运行。"
+  },
   "hZtUjyTrTe": {
     "defaultMessage": "搜索文件…"
   },
@@ -39481,6 +41296,9 @@
   },
   "haASfbpIl3": {
     "defaultMessage": "同步导入"
+  },
+  "haHJ7b7LJf": {
+    "defaultMessage": "整个素材，而不仅仅是语音"
   },
   "haSTp/OWTR": {
     "defaultMessage": "分享此报告"
@@ -39596,6 +41414,9 @@
   "hiEPeRn6WE": {
     "defaultMessage": "添加成员"
   },
+  "hiIaRyF7g0": {
+    "defaultMessage": "将语言区域写回每个模板"
+  },
   "hiYjZcJoYi": {
     "defaultMessage": "0 到 1 之间的概率。低于此值的答案将归为“不确定”。留空则接受所有答案。"
   },
@@ -39634,6 +41455,9 @@
   },
   "hl/wFeZdQ2": {
     "defaultMessage": "使用 Ahrefs 的关键词和排名数据，确定优先本地化哪些页面，然后在 Hyperlocalise 中为每个市场翻译并审核这些页面。"
+  },
+  "hl8V7avPWy": {
+    "defaultMessage": "无需离开 Hyperlocalise for Mac 时间线，即可从混合音轨中分离人声，或将其转换为另一种声音。"
   },
   "hlMPLbJOwo": {
     "defaultMessage": "安装 Hyperlocalise Studio 插件。编辑者可以在编辑器视图或批量工具中翻译当前打开的文档或选中的多个文档，然后应用本地化草稿。"
@@ -39716,6 +41540,9 @@
   "hrKeufhEsl": {
     "defaultMessage": "使用导入的翻译记忆和术语表，从模板创建原生项目。将 CLI 指向 i18n.yml，然后使用 sync push 和 sync pull。或者，继续连接 Lokalise。"
   },
+  "hrNkju0fJU": {
+    "defaultMessage": "覆盖多种语言"
+  },
   "hrc7c/O3UO": {
     "defaultMessage": "iOS 字符串"
   },
@@ -39724,6 +41551,9 @@
   },
   "hrkn2K1Geg": {
     "defaultMessage": "正在保存…"
+  },
+  "hs2oFTm7Mf": {
+    "defaultMessage": "翻译记忆库"
   },
   "hsNMISsI79": {
     "defaultMessage": "Growth 版立减 80%，几天内即可面向全球推出。"
@@ -39836,6 +41666,9 @@
   "i/4l6v66eY": {
     "defaultMessage": "未更改（100%）"
   },
+  "i/5jJBCJzW": {
+    "defaultMessage": "这会发布我们的邮件吗？"
+  },
   "i/EBft9uxG": {
     "defaultMessage": "运行 QA 检查"
   },
@@ -39844,6 +41677,9 @@
   },
   "i/UqfswpYK": {
     "defaultMessage": "全部通过"
+  },
+  "i/j8ZFQK6F": {
+    "defaultMessage": "本地化 Loops 的交易邮件、营销邮件和工作流邮件。"
   },
   "i0E55OlP+S": {
     "defaultMessage": "帮助中心 · 英语"
@@ -40001,6 +41837,9 @@
   "iC2gG2o0Em": {
     "defaultMessage": "语言筛选器还会显示未分配的成本。这些共享成本未归因于所选语言。"
   },
+  "iC3niqTWFP": {
+    "defaultMessage": "本地化 Loops 的每一封邮件，涵盖事务性邮件和工作流邮件"
+  },
   "iCP0T9Dybs": {
     "defaultMessage": "单位"
   },
@@ -40093,6 +41932,9 @@
   },
   "iGzuILkk3L": {
     "defaultMessage": "所有字符串"
+  },
+  "iHMomiQy1s": {
+    "defaultMessage": "标题和行动号召会遵循您的术语表和指南，让西班牙和墨西哥的文案都符合当地语言习惯。"
   },
   "iHVrNAXEvt": {
     "defaultMessage": "不。DeepL 翻译文本。Hyperlocalise 负责进入新市场所需的各项工作：利用您的术语表和翻译记忆库起草内容，检查内容是否符合当地文化和法律要求，借助 Iris 本地化创意内容，并将工作分派给审核人员。"
@@ -40187,6 +42029,9 @@
   "iNWvPHt1s5": {
     "defaultMessage": "翻译错误"
   },
+  "iNZEU9F7an": {
+    "defaultMessage": "支持哪些 Mac？"
+  },
   "iNgS6bAP0w": {
     "defaultMessage": "此项目尚未进行任何同步或上传。"
   },
@@ -40280,6 +42125,9 @@
   "iSa9ttLMLw": {
     "defaultMessage": "推送到 Webflow"
   },
+  "iSi36lc17B": {
+    "defaultMessage": "连接 Google Drive"
+  },
   "iSkR3k2Z83": {
     "defaultMessage": "通过电子邮件发送的图片"
   },
@@ -40339,6 +42187,9 @@
   },
   "iWpj/vuBE1": {
     "defaultMessage": "对于首行是数据的工作表，请关闭此选项。下方的列位置从 0 开始计数（A 为 0）。"
+  },
+  "iWyoATmZpV": {
+    "defaultMessage": "Papercup 仍然可用吗？"
   },
   "iX/gIwfgxF": {
     "defaultMessage": "Blocked"
@@ -40670,6 +42521,9 @@
   "iuBZTCJ+YX": {
     "defaultMessage": "Warnings"
   },
+  "iv61Y9mT//": {
+    "defaultMessage": "所有渠道"
+  },
   "ivA1MLtmhw": {
     "defaultMessage": "当前工作区"
   },
@@ -40823,6 +42677,9 @@
   "j6mGl2bs7Q": {
     "defaultMessage": "继续使用 Lokalise 作为您的翻译管理系统。通过 OAuth 连接，即可浏览项目、术语表和翻译记忆，同时在 Hyperlocalise 中进行审核。"
   },
+  "j70l4JlSJz": {
+    "defaultMessage": "已批准的术语将被强制采用，禁用术语将被禁止使用，品牌名称将按照词汇表中的标注方式发音。"
+  },
   "j7TMWxBot3": {
     "defaultMessage": "预约演示，我们将连接一个 Phrase Strings 项目，导入术语库，并现场重建您的一个 Orchestrator 流程。"
   },
@@ -40843,6 +42700,9 @@
   },
   "j8sxjUaev9": {
     "defaultMessage": "添加映射"
+  },
+  "j8v4KY/f+p": {
+    "defaultMessage": "下载应用，打开“下载”文件夹中的文件，然后将 Hyperlocalise 拖到“应用程序”文件夹中。发布新版本后，应用会自动更新。"
   },
   "j9LmfBHPxj": {
     "defaultMessage": "{date}，已选中"
@@ -40949,6 +42809,9 @@
   "jGuaDovXli": {
     "defaultMessage": "已批准"
   },
+  "jHPsTur09d": {
+    "defaultMessage": "记忆库会重复使用已批准的文案"
+  },
   "jHX1Qm2V+z": {
     "defaultMessage": "模板已保存"
   },
@@ -41003,6 +42866,9 @@
   "jNUm0wTEWX": {
     "defaultMessage": "按计划或有新内容到达时同步、验证并通知团队。"
   },
+  "jNdvmvpBai": {
+    "defaultMessage": "标题太长"
+  },
   "jNzAYm1gdg": {
     "defaultMessage": "编辑团队..."
   },
@@ -41017,6 +42883,9 @@
   },
   "jOYcD1Iki8": {
     "defaultMessage": "All"
+  },
+  "jOnADVIS+5": {
+    "defaultMessage": "本地化 Canvas 入门引导流程"
   },
   "jOtw3PC362": {
     "defaultMessage": "默认（一般文本）"
@@ -41132,11 +43001,17 @@
   "jW4nG0Rt7y": {
     "defaultMessage": "上传 {sourcePath} 失败"
   },
+  "jWKaSzldFF": {
+    "defaultMessage": "为每个市场撰写文案"
+  },
   "jWbeH4RHvb": {
     "defaultMessage": "获取字段"
   },
   "jWhUR5x+Vb": {
     "defaultMessage": "复制此字符串的链接"
+  },
+  "jWi8wZeWeN": {
+    "defaultMessage": "品牌团队需要一份适用于所有视频的统一术语表，处理屏幕文字和图片广告，并在导出前完成审批，同时无需离开自己的 TMS。Hyperlocalise 能满足这些需求。"
   },
   "jX3Wpfqfza": {
     "defaultMessage": "内容编辑器行为已更新"
@@ -41173,6 +43048,9 @@
   },
   "jZ//cDcZ51": {
     "defaultMessage": "对话消息将显示在这里。"
+  },
+  "jZ27LjAwgq": {
+    "defaultMessage": "版式和字体检查"
   },
   "jZp99wvTSu": {
     "defaultMessage": "批量操作"
@@ -41218,6 +43096,9 @@
   },
   "jbhJ/zSXbe": {
     "defaultMessage": "决定截止时间：{value}"
+  },
+  "jc3r3hTzwE": {
+    "defaultMessage": "已推送更新后的本地化副本"
   },
   "jcNj4fqzf9": {
     "defaultMessage": "在本次同步中新增或更改的内容"
@@ -41318,11 +43199,20 @@
   "jjUFKM2COR": {
     "defaultMessage": "此聊天不允许自动化流量。"
   },
+  "jjj3YafK7H": {
+    "defaultMessage": "您只需要音频内容，例如播客、有声书或配音音轨。"
+  },
   "jk9Ijc11yr": {
     "defaultMessage": "首个 Orchestrator 流程已替换"
   },
+  "jkJ5V4gwTu": {
+    "defaultMessage": "导入空间中的所有故事，或仅导入特定文件夹中的故事。"
+  },
   "jkeryc7TRJ": {
     "defaultMessage": "查看职位"
+  },
+  "jl3k3ozZx0": {
+    "defaultMessage": "营销活动与画布"
   },
   "jlI+vPipSu": {
     "defaultMessage": "12 小时制"
@@ -41348,6 +43238,9 @@
   "jnFdq7up9c": {
     "defaultMessage": "重新加载预览"
   },
+  "joDo/m2v/R": {
+    "defaultMessage": "匹配语言区域"
+  },
   "joF0RnwLgV": {
     "defaultMessage": "常见问题"
   },
@@ -41365,6 +43258,9 @@
   },
   "jogbp5WUAz": {
     "defaultMessage": "所有检查"
+  },
+  "jp8pODdJ1g": {
+    "defaultMessage": "在所有位置更新收据邮件"
   },
   "jpAyQN4Z9E": {
     "defaultMessage": "Workspace"
@@ -41411,6 +43307,9 @@
   "juC/UYo14l": {
     "defaultMessage": "与代理一起审核"
   },
+  "juST/1vDbz": {
+    "defaultMessage": "未列出。"
+  },
   "jup3CLRrI1": {
     "defaultMessage": "{count, plural, one {# 个键名} other {# 个键名}}"
   },
@@ -41429,6 +43328,9 @@
   "jvxijlYLgS": {
     "defaultMessage": "无法保存内容同步"
   },
+  "jw+saGq6Mr": {
+    "defaultMessage": "从您选择的 Webflow CMS 集合中导入内容，使用您的术语表和翻译记忆进行翻译，并在同步回去前审核每个语言版本。"
+  },
   "jwBq0AHFrW": {
     "defaultMessage": "Localization"
   },
@@ -41444,6 +43346,9 @@
   "jwTdsyTe54": {
     "defaultMessage": "CAT Tool"
   },
+  "jwvaN+rvNl": {
+    "defaultMessage": "重新绘制每个变体"
+  },
   "jxHawvN/1R": {
     "defaultMessage": "无法移除 Webflow 连接。"
   },
@@ -41455,6 +43360,9 @@
   },
   "jy0fxxjZxd": {
     "defaultMessage": "Failed to save Ahrefs connection."
+  },
+  "jy9DxP9Gg4": {
+    "defaultMessage": "电子邮件、应用内消息、推送通知和短信模板，以及代码片段。营销活动和用户旅程的定义仍保留在 Iterable 中，并继续使用您本地化的模板。"
   },
   "jyBKcmaw9B": {
     "defaultMessage": "Integrations"
@@ -41578,6 +43486,9 @@
   },
   "k3TrZpmKkB": {
     "defaultMessage": "在此工作区创建和跟踪的作业。"
+  },
+  "k3VvaR4n0d": {
+    "defaultMessage": "Loops"
   },
   "k3cdHmMqKB": {
     "defaultMessage": "Lokalise 以界面易于上手而闻名，即使是非专业人士也能快速掌握。"
@@ -41708,6 +43619,9 @@
   "kAnEO+PNcv": {
     "defaultMessage": "每个请求都会收到一份结构化简报和一份共享的受理记录。"
   },
+  "kAr/xvgRp/": {
+    "defaultMessage": "本地化营销邮件、博客文章和表单。"
+  },
   "kAxUWHx06W": {
     "defaultMessage": "模型"
   },
@@ -41810,6 +43724,9 @@
   "kGCOhOWZ0P": {
     "defaultMessage": "{ready} 个地区中有 {total} 个已准备就绪"
   },
+  "kGGcNh+DK1": {
+    "defaultMessage": "视频之外的音频"
+  },
   "kGM2czQvBa": {
     "defaultMessage": "已批准"
   },
@@ -41846,11 +43763,17 @@
   "kIG+JJHbzJ": {
     "defaultMessage": "重置缩放"
   },
+  "kIv+W3wSid": {
+    "defaultMessage": "Hyperlocalise 会发布到 HubSpot 吗？"
+  },
   "kJB7LZiflj": {
     "defaultMessage": "更多属性"
   },
   "kJE4wAhywD": {
     "defaultMessage": "账单请求失败。请稍后再试。"
+  },
+  "kJRpUXZvsk": {
+    "defaultMessage": "翻译记忆库"
   },
   "kJTywEmIqE": {
     "defaultMessage": "私密频道"
@@ -41927,6 +43850,9 @@
   "kPlrpUs5uf": {
     "defaultMessage": "第 3 周"
   },
+  "kQ7n8dLkWt": {
+    "defaultMessage": "字段级翻译，语言需添加到您的空间中。您的套餐必须包含 Storyblok 的可翻译字段导出和导入功能。"
+  },
   "kQCAngZDoM": {
     "defaultMessage": "创建项目"
   },
@@ -41954,6 +43880,9 @@
   "kRkY9YXl2W": {
     "defaultMessage": "显示所有模型"
   },
+  "kRlPenbB/k": {
+    "defaultMessage": "每种消息类型"
+  },
   "kRqXYaQzci": {
     "defaultMessage": "本地化 Mailchimp 营销活动和自行编写代码的 HTML 模板。"
   },
@@ -41965,6 +43894,9 @@
   },
   "kSA5sHlbN9": {
     "defaultMessage": "尚未运行。"
+  },
+  "kSfNIOeNF0": {
+    "defaultMessage": "视频翻译和 AI 配音"
   },
   "kSpMqJFNPn": {
     "defaultMessage": "将帮助中心文章导入原生项目，然后将已批准的译文推送回 Intercom，作为草稿。"
@@ -42167,8 +44099,14 @@
   "kg1/W3O+Sr": {
     "defaultMessage": "Guidelines"
   },
+  "kg515vmx3F": {
+    "defaultMessage": "标题位于安全区域内"
+  },
   "kgAiiSB4O6": {
     "defaultMessage": "Invalid project files response"
+  },
+  "kgGg1AVGc6": {
+    "defaultMessage": "将 Search Console 连接到 Hyperlocalise 中已验证的域名，查看 Google 已为各个市场记录的点击次数、展示次数、点击率 (CTR) 和排名。"
   },
   "kgTonvWs7w": {
     "defaultMessage": "各套餐的工作流限制"
@@ -42308,6 +44246,9 @@
   "kquG88PkJ/": {
     "defaultMessage": "按任务分组"
   },
+  "krDUrSIY1c": {
+    "defaultMessage": "在 Hyperlocalise for Mac 中为发布视频添加字幕和西班牙语配音，并使用与应用相同的术语表。"
+  },
   "krFfWnDVQ0": {
     "defaultMessage": "创建一个认可词库，然后将其关联到项目，这样 CAT 和 hl 检查就会跳过这些词元。"
   },
@@ -42355,6 +44296,9 @@
   },
   "kudsudcZ0N": {
     "defaultMessage": "为进军新市场的团队提供的 Crowdin 替代方案"
+  },
+  "kuifSs9Rrg": {
+    "defaultMessage": "Rask 可为视频提供转录、翻译、字幕和配音服务，支持 130 多种语言；声线克隆支持的语言较少，口型同步则按额外分钟数计费。您可以通过编辑每份转录稿来修正术语和人名。"
   },
   "kupHE+YuT1": {
     "defaultMessage": "请提供要翻译的文本。"
@@ -42413,6 +44357,9 @@
   "kx356lhAw5": {
     "defaultMessage": "标题不能为空。"
   },
+  "kxEIjQ5a8j": {
+    "defaultMessage": "使用说话者本人的声音配音"
+  },
   "kxPNFiSAfY": {
     "defaultMessage": "无法复制。请改为选择运行 ID。"
   },
@@ -42448,6 +44395,9 @@
   },
   "kzjEnGFmtM": {
     "defaultMessage": "{skipped, plural, one {已跳过 # 行未匹配或为空的记录。} other {已跳过 # 行未匹配或为空的记录。}}"
+  },
+  "kzuDNmnQPn": {
+    "defaultMessage": "已应用术语表"
   },
   "kzwi13YrTF": {
     "defaultMessage": "可选。添加任何针对您团队的具体要求：语气、报告格式、忽略事项。"
@@ -42593,8 +44543,14 @@
   "l93be/Tf9z": {
     "defaultMessage": "Send"
   },
+  "l9EKX8oU1U": {
+    "defaultMessage": "Papercup 是一项托管服务。Hyperlocalise 是由您自己的团队在您的 TMS 中运行的软件。"
+  },
   "l9FFmk0ReX": {
     "defaultMessage": "没有匹配的时区"
+  },
+  "l9Q4d/ajHx": {
+    "defaultMessage": "人工译员会检查脚本。未列出自助式术语表。"
   },
   "l9fbW9HiTx": {
     "defaultMessage": "使用 GitHub 仓库"
@@ -42625,6 +44581,9 @@
   },
   "lBmxekac7K": {
     "defaultMessage": "仓库文件同步"
+  },
+  "lBrt5dOAkD": {
+    "defaultMessage": "为上线本地化新手引导邮件"
   },
   "lBt4D36OVV": {
     "defaultMessage": "关闭更新通知"
@@ -42685,6 +44644,9 @@
   },
   "lFIWfq6Qqr": {
     "defaultMessage": "问题列"
+  },
+  "lFXGwI/pBv": {
+    "defaultMessage": "德国市场的 Search Console 数据"
   },
   "lFc3c0zSAJ": {
     "defaultMessage": "包含在 Iris 中"
@@ -42800,6 +44762,9 @@
   "lODK5YiNr1": {
     "defaultMessage": "无法加载 CAT 行为"
   },
+  "lOZJ4Djo7T": {
+    "defaultMessage": "品牌术语和审批要求较少，而且视频是您唯一的内容类型。"
+  },
   "lOZKIlYzYj": {
     "defaultMessage": "受指派用户 ID（可选）"
   },
@@ -42845,6 +44810,9 @@
   "lSWmCYvw9u": {
     "defaultMessage": "创建密钥"
   },
+  "lSvb4aYyXd": {
+    "defaultMessage": "HubSpot 邮件、博客和表单本地化 | Hyperlocalise"
+  },
   "lSzcdHw8Ko": {
     "defaultMessage": "谁可以申请"
   },
@@ -42883,6 +44851,9 @@
   },
   "lVUkKpsL+T": {
     "defaultMessage": "Iris 可处理图片文案、字幕、使用已保存音色配音和动态图形，无需单独签订 Studio 合同。"
+  },
+  "lVVvqSGQ8E": {
+    "defaultMessage": "视频本地化与配音"
   },
   "lVdc+gO4U4": {
     "defaultMessage": "Human"
@@ -42998,6 +44969,9 @@
   "lcfHyzWzQ5": {
     "defaultMessage": "质量是一种感受，所以你无法向领导层展示它。"
   },
+  "lcou10MZiB": {
+    "defaultMessage": "标记为需要翻译的 Canvas 步骤"
+  },
   "lcsvoNXeF7": {
     "defaultMessage": "Contentful · 4 个部分"
   },
@@ -43012,6 +44986,9 @@
   },
   "lecYTYG81Q": {
     "defaultMessage": "捕捉变化"
+  },
+  "leyenxO6IC": {
+    "defaultMessage": "没有为您发布任何内容"
   },
   "lf5Y/6HP3L": {
     "defaultMessage": "排序"
@@ -43087,6 +45064,9 @@
   },
   "ljNGkgup5P": {
     "defaultMessage": "连接您的 Crowdin 工作区"
+  },
+  "ljjdiYicKV": {
+    "defaultMessage": "已在 Jobs 中翻译并审核"
   },
   "ljsOVZeA0o": {
     "defaultMessage": "添加输入"
@@ -43196,11 +45176,17 @@
   "lrOpO6sjSs": {
     "defaultMessage": "首页"
   },
+  "lrOssJMmfp": {
+    "defaultMessage": "6 种尺寸"
+  },
   "lriqGB0bnm": {
     "defaultMessage": "评估"
   },
   "ls6eXbtmYv": {
     "defaultMessage": "取消任务"
+  },
+  "lsH6w7/wiR": {
+    "defaultMessage": "无法搜索翻译记忆。请重试。"
   },
   "lsKLGc0lJS": {
     "defaultMessage": "{count, plural, one {# 个区域设置} other {# 个区域设置}}"
@@ -43310,6 +45296,9 @@
   "m/81cXWzfR": {
     "defaultMessage": "审核工作流和供应商需要企业版吗？"
   },
+  "m/EAwlpmVA": {
+    "defaultMessage": "按市场查看搜索表现，确定本地化优先事项。"
+  },
   "m/UWxMsKQI": {
     "defaultMessage": "代理自动化"
   },
@@ -43370,6 +45359,9 @@
   "m3elLgug6H": {
     "defaultMessage": "当每个步骤都真实执行时，测试运行就是一次实时运行：等待步骤会实际等待。它永远不会发布。"
   },
+  "m3vXwcjadR": {
+    "defaultMessage": "所有字幕和配音中的品牌术语和名称都必须准确，并统一使用同一份术语表。"
+  },
   "m3woOgoczi": {
     "defaultMessage": "3小时前"
   },
@@ -43399,6 +45391,9 @@
   },
   "m4T5sYEFR7": {
     "defaultMessage": "Preparing"
+  },
+  "m4ZI8VDlJh": {
+    "defaultMessage": "ElevenLabs 能生成出色的语音。Hyperlocalise 在您的 TMS 中提供口型同步、字幕和基于术语表的脚本。"
   },
   "m4bPLwPU5r": {
     "defaultMessage": "Core 提供标准角色。Enterprise 提供完全自定义角色。"
@@ -43487,6 +45482,9 @@
   "m9qaahMbE0": {
     "defaultMessage": "已归档"
   },
+  "m9qmF6OBOO": {
+    "defaultMessage": "借助术语表、翻译记忆和审核功能翻译 HubSpot 营销邮件、博客文章和表单，然后将未发布的本地化版本推送回 HubSpot。"
+  },
   "mA/58hOUIy": {
     "defaultMessage": "您想要内置 AI 的 TMS，或者更愿意继续使用 {competitor}，再在此基础上添加其他功能。"
   },
@@ -43501,6 +45499,9 @@
   },
   "mAyP67aqS8": {
     "defaultMessage": "Clear"
+  },
+  "mBEmTxxi67": {
+    "defaultMessage": "博客文章"
   },
   "mBKFh3zYqD": {
     "defaultMessage": "资源"
@@ -43685,6 +45686,9 @@
   "mLZuHpUnUy": {
     "defaultMessage": "目标格式"
   },
+  "mMGMAeUPMT": {
+    "defaultMessage": "下载适用于 Mac 的 Iris，添加一个广告和一个一直拖着没处理的市场，今天就能看到效果。"
+  },
   "mMLVebRDAJ": {
     "defaultMessage": "原生"
   },
@@ -43706,6 +45710,12 @@
   "mNhu5W2AEy": {
     "defaultMessage": "@hyperlocalise 审核"
   },
+  "mOHGr3Qx1/": {
+    "defaultMessage": "Activity"
+  },
+  "mOPBv21UQY": {
+    "defaultMessage": "推送前审核"
+  },
   "mObQkKgd8s": {
     "defaultMessage": "加载 Intercom 连接失败。"
   },
@@ -43714,6 +45724,9 @@
   },
   "mPLVbw9Dvq": {
     "defaultMessage": "Cancel"
+  },
+  "mPTihrkCdv": {
+    "defaultMessage": "横幅、社交广告和产品图片中的文字会按照相同的位置、风格和布局重新绘制。"
   },
   "mPZhCM184R": {
     "defaultMessage": "更新设计链接失败"
@@ -43961,6 +45974,9 @@
   "mgqDzjgTSc": {
     "defaultMessage": "品牌声明政策.pdf · Google 云端硬盘"
   },
+  "mgqa9EP0ba": {
+    "defaultMessage": "电子邮件模板和内容块"
+  },
   "mhEOCKtB8V": {
     "defaultMessage": "编辑此可视化工作流时，这些快捷键可用。"
   },
@@ -44030,6 +46046,9 @@
   "mmKO3H+Z1c": {
     "defaultMessage": "片段提取失败：{error}"
   },
+  "mmbxF2J1jG": {
+    "defaultMessage": "Iterable 如何选择正确的语言？"
+  },
   "mmfrG6qsJL": {
     "defaultMessage": "分配到项目"
   },
@@ -44038,6 +46057,9 @@
   },
   "mnLfyBcJvJ": {
     "defaultMessage": "预览通过的门槛"
+  },
+  "mnQGFbELko": {
+    "defaultMessage": "ElevenLabs 是一个出色的语音平台，也是制作纯音频内容或使用配音 API 的不错选择。"
   },
   "mnQrjAyyw8": {
     "defaultMessage": "关联关系"
@@ -44132,6 +46154,15 @@
   "msTgVSwxwv": {
     "defaultMessage": "Loading issue summary"
   },
+  "msbVhopM5r": {
+    "defaultMessage": "转录稿、说话人和 14 条屏幕文字已准备好翻译。"
+  },
+  "msc5uhyrGn": {
+    "defaultMessage": "更改时间：{date}"
+  },
+  "msfiQY717R": {
+    "defaultMessage": "本地化营销活动、群发消息、新闻简报和交易类消息。"
+  },
   "msm7HmNNfJ": {
     "defaultMessage": "Contentful"
   },
@@ -44213,6 +46244,9 @@
   "n+3XFK8STI": {
     "defaultMessage": "视频需要与本地剪辑相匹配的音乐或音效。"
   },
+  "n+6nbVoJiw": {
+    "defaultMessage": "Iris 会重建视频画面中嵌入的文字，改写同一营销活动中的图片广告，将 es-ES 和 es-MX 视为不同市场，检查每个市场是否存在文字溢出或缺失字体，并根据您的品牌指南检查文案。"
+  },
   "n+AIAUMlWH": {
     "defaultMessage": "屏幕中的人物在每个市场都应保持自己的声音风格。"
   },
@@ -44270,6 +46304,9 @@
   "n1O3p9QRl7": {
     "defaultMessage": "Remove"
   },
+  "n29j3GdnWt": {
+    "defaultMessage": "翻译后的片段会与原文保存在一起，例如 Welcome_Banner_fr-FR，可直接放入本地化模板中。"
+  },
   "n2pk6Y4oGA": {
     "defaultMessage": "如果上一次评审让团队学到了什么，那么下一步工作流程就应该知道这一点。"
   },
@@ -44326,6 +46363,9 @@
   },
   "n6sXcwuCiu": {
     "defaultMessage": "在 Intercom 中发布的文章"
+  },
+  "n7TleQti2j": {
+    "defaultMessage": "由 {name} 批准 · {time}"
   },
   "n7fzXxI33N": {
     "defaultMessage": "来源"
@@ -44387,8 +46427,14 @@
   "nBYmE0FBb3": {
     "defaultMessage": "内容编辑器暂时无法处理此文件。"
   },
+  "nBfN/mFwkj": {
+    "defaultMessage": "CMS 集合项目。选择所需的集合，每次运行时都会导入已更改的项目。"
+  },
   "nBmnvw182I": {
     "defaultMessage": "我们必须替换 Crowdin、Lokalise 或 Phrase 吗？"
+  },
+  "nBqRCOt9gn": {
+    "defaultMessage": "Mac 应用原生体验"
   },
   "nBr337kZJ1": {
     "defaultMessage": "区域"
@@ -44459,6 +46505,9 @@
   "nHm2321vb2": {
     "defaultMessage": "例如：保持徽标可见，并匹配原始的节奏和语气。"
   },
+  "nHrS/DBzXA": {
+    "defaultMessage": "本地化的电子邮件、应用内消息、推送通知和短信模板。"
+  },
   "nHrUiStp91": {
     "defaultMessage": "已先搜索"
   },
@@ -44476,6 +46525,9 @@
   },
   "nIiT/eaRfU": {
     "defaultMessage": "All"
+  },
+  "nInVK0EMl+": {
+    "defaultMessage": "导出前获得各市场批准"
   },
   "nIxPibE5kf": {
     "defaultMessage": "03 标记问题"
@@ -44572,6 +46624,9 @@
   },
   "nQ1pOfqJLC": {
     "defaultMessage": "保护"
+  },
+  "nQJ1H3jKFj": {
+    "defaultMessage": "9 个术语"
   },
   "nQJgQf1U1u": {
     "defaultMessage": "机器翻译、术语表和文档翻译。没有项目、翻译记忆或审核工作流。"
@@ -44708,6 +46763,9 @@
   "nYOxYYV5jF": {
     "defaultMessage": "error"
   },
+  "nYX7y5RhDO": {
+    "defaultMessage": "需要本地化整场营销活动的团队，也需要在现有的 TMS 中处理屏幕文案、图片广告和最终审核。Hyperlocalise 全都能做到。"
+  },
   "nYeBrRESbk": {
     "defaultMessage": "这些详细信息来自您的 WorkOS 会话。"
   },
@@ -44824,6 +46882,9 @@
   },
   "nglFeiQ7o8": {
     "defaultMessage": "本地化体验存在需要解决的重大问题。"
+  },
+  "ngmUE/FeQ+": {
+    "defaultMessage": "图片广告和社交媒体创意素材"
   },
   "ngmz1Uf8zn": {
     "defaultMessage": "{count, plural, one {# 个文件} other {# 个文件}}"
@@ -44999,6 +47060,9 @@
   "nqfqbc0zeN": {
     "defaultMessage": "批准图片失败"
   },
+  "nqfz5VMWxO": {
+    "defaultMessage": "Google Search Console 本地化优先级 | Hyperlocalise"
+  },
   "nqiSfq5i+m": {
     "defaultMessage": "工作区连接 GitLab 时不会使用。请在此处断开连接，以移除您的登录方式。"
   },
@@ -45043,6 +47107,9 @@
   },
   "nvJIFxM8Ts": {
     "defaultMessage": "任务已完成"
+  },
+  "nw6mhQ1yh2": {
+    "defaultMessage": "显示以下来源的结果"
   },
   "nwEXrsmZmr": {
     "defaultMessage": "在配置自动化之前，请先启用此仓库。"
@@ -45164,6 +47231,9 @@
   "o4talEzW4n": {
     "defaultMessage": "messages.*\n*.text"
   },
+  "o4y4JtXmoW": {
+    "defaultMessage": "Papercup 现已成为 RWS 的一部分，适合希望将配音工作作为服务外包给专业团队处理的团队。"
+  },
   "o5RLnUXcEq": {
     "defaultMessage": "Startmate"
   },
@@ -45257,6 +47327,9 @@
   "oCa8hcO5ye": {
     "defaultMessage": "正在加载消息"
   },
+  "oCfuNrI6bM": {
+    "defaultMessage": "导入后，新增和已更改的文件会立即为您的目标语言创建翻译任务。"
+  },
   "oD4c197bVX": {
     "defaultMessage": "版本"
   },
@@ -45305,6 +47378,9 @@
   "oGG66eAqv0": {
     "defaultMessage": "运行条件"
   },
+  "oGl0NaJDGS": {
+    "defaultMessage": "标签、占位符、帮助文本、选项、提交和感谢文案，以及同意文本均已翻译。"
+  },
   "oGqbKb18Lb": {
     "defaultMessage": "关闭助手"
   },
@@ -45340,6 +47416,9 @@
   },
   "oIdKCidGc3": {
     "defaultMessage": "在设计文案时，应用术语表和风格指南中的术语，打造符合品牌调性的本地化创意内容。"
+  },
+  "oIexcg9i4B": {
+    "defaultMessage": "星期一"
   },
   "oJ52cXcJDI": {
     "defaultMessage": "选择以下方案，为此工作区开始订阅。"
@@ -45392,6 +47471,9 @@
   "oM8LHFdchK": {
     "defaultMessage": "组织"
   },
+  "oMDxhM647Y": {
+    "defaultMessage": "将多语言版本写入 Braze"
+  },
   "oMHhdgMQGQ": {
     "defaultMessage": "Hyperlab"
   },
@@ -45418,6 +47500,9 @@
   },
   "oNR80CvfKB": {
     "defaultMessage": "风格指南字段"
+  },
+  "oNhAOV0dI2": {
+    "defaultMessage": "AI 虚拟形象"
   },
   "oNrNYjWrTm": {
     "defaultMessage": "未找到翻译记忆。"
@@ -45566,6 +47651,9 @@
   "oZQMusV7tn": {
     "defaultMessage": "工作区访问"
   },
+  "oZl+XeP6tq": {
+    "defaultMessage": "任意空间区域"
+  },
   "oZo0feDFoo": {
     "defaultMessage": "GitLab 上的 MR 已更新"
   },
@@ -45646,6 +47734,9 @@
   },
   "oez3iejOSi": {
     "defaultMessage": "{count, plural, one {# 个已选文件未列在此处。仍保持选中状态。} other {# 个已选文件未列在此处。仍保持选中状态。}}"
+  },
+  "ofa6/MR7XN": {
+    "defaultMessage": "Liquid 标签、链接和布局在翻译期间会被锁定，因此审核人员只能编辑面向客户的文本，同时确保消息仍能正确显示。"
   },
   "ofc7Dwq/rn": {
     "defaultMessage": "128 篇文章 · 6 种语言"
@@ -45875,6 +47966,9 @@
   "or4mLWN3nr": {
     "defaultMessage": "搜索：{value}"
   },
+  "orA8jq1srH": {
+    "defaultMessage": "连接 Storyblok"
+  },
   "orN5K1E2Yc": {
     "defaultMessage": "当与<link>分支保护规则</link>结合使用时，阻止检查会使拉取请求失败。"
   },
@@ -45886,6 +47980,9 @@
   },
   "os6dmli1wK": {
     "defaultMessage": "摄取活动简报和创意背景"
+  },
+  "osvzFDm1VM": {
+    "defaultMessage": "已在 Webflow 中更新语言区域"
   },
   "otG0gEd/4J": {
     "defaultMessage": "带有 {tags} 标签的"
@@ -46286,6 +48383,9 @@
   "pLLlDE7N69": {
     "defaultMessage": "无法开始同步"
   },
+  "pLnce01rVS": {
+    "defaultMessage": "以每种语言发布每个 Braze 营销活动和 Canvas"
+  },
   "pLnps6CqZv": {
     "defaultMessage": "审核中"
   },
@@ -46311,7 +48411,7 @@
     "defaultMessage": "源文件"
   },
   "pN22I6+aJc": {
-    "defaultMessage": "Gemini 4 Hydrogen"
+    "defaultMessage": "Gemini 4 氢"
   },
   "pNA+bX2Ulk": {
     "defaultMessage": "内容编辑器 / 审核队列"
@@ -46333,6 +48433,9 @@
   },
   "pOEw/4Kn/d": {
     "defaultMessage": "Hyperlocalise 是什么？"
+  },
+  "pOHQajqJiA": {
+    "defaultMessage": "与广播机构和视频发布商共同打造。"
   },
   "pOSkzAzaOW": {
     "defaultMessage": "为每个语言区域创建内容简报"
@@ -46372,6 +48475,12 @@
   },
   "pQttDyq4Mr": {
     "defaultMessage": "关闭术语表指南"
+  },
+  "pRKcLGryvK": {
+    "defaultMessage": "未列出。"
+  },
+  "pRwFF0Z+LY": {
+    "defaultMessage": "应用 Iterable 模板，关联您的项目，并按计划导入。准备就绪后，推送已批准的语言版本。"
   },
   "pS3AMnaY1g": {
     "defaultMessage": "术语表中的术语需要审核。"
@@ -46499,6 +48608,9 @@
   "paJg6jTRIA": {
     "defaultMessage": "负责人"
   },
+  "paKuC9ZDhp": {
+    "defaultMessage": "通过一个连接即可涵盖所有 Loops 邮件类型。"
+  },
   "payY8bEItV": {
     "defaultMessage": "搜索已翻译的文章"
   },
@@ -46531,6 +48643,9 @@
   },
   "pcKbjEYb0P": {
     "defaultMessage": "这是面向哪些人群的？"
+  },
+  "pcL2C4TRPa": {
+    "defaultMessage": "Storyblok 故事本地化 | Hyperlocalise"
   },
   "pcgqyhORzm": {
     "defaultMessage": "添加设计链接"
@@ -46664,6 +48779,9 @@
   "pj6HuYI/BY": {
     "defaultMessage": "GitHub 已连接"
   },
+  "pj8WtutR6+": {
+    "defaultMessage": "用于文本转语音的发音词典。配音不提供此项。"
+  },
   "pjD6QVo/Nc": {
     "defaultMessage": "帮助中心已同步"
   },
@@ -46709,6 +48827,9 @@
   "pmeyEQny7X": {
     "defaultMessage": "{client} 的安装命令"
   },
+  "pmfDeHFOpu": {
+    "defaultMessage": "免费试用，并在浏览器中使用编辑器，无需安装。"
+  },
   "pmgrWye2G2": {
     "defaultMessage": "未翻译"
   },
@@ -46744,6 +48865,9 @@
   },
   "pp9OzwrBNo": {
     "defaultMessage": "Delete"
+  },
+  "ppDTyEXRAj": {
+    "defaultMessage": "Loops 邮件本地化 | Hyperlocalise"
   },
   "ppXDMSLgyj": {
     "defaultMessage": "队列面板加载失败"
@@ -46997,14 +49121,23 @@
   "q4syzSM3a9": {
     "defaultMessage": "如何修复"
   },
+  "q4ulAi2t5t": {
+    "defaultMessage": "添加截图"
+  },
   "q5MIT8loA8": {
     "defaultMessage": "Sync"
   },
   "q5N5mrNO/W": {
     "defaultMessage": "添加字面量"
   },
+  "q5S7kjWxeg": {
+    "defaultMessage": "为您的消息添加语言"
+  },
   "q5hRzvyMyo": {
     "defaultMessage": "请使用不超过 120 个字符。"
+  },
+  "q5trUj+kVE": {
+    "defaultMessage": "在工作区的集成中粘贴 Loops API 密钥。Hyperlocalise 会在保存前检查该密钥。"
   },
   "q6THw9gW0+": {
     "defaultMessage": "{count, plural, one {# 次尝试} other {# 次尝试}}"
@@ -47141,6 +49274,9 @@
   "qDPDjijqjg": {
     "defaultMessage": "已包含"
   },
+  "qDlZxAjyRi": {
+    "defaultMessage": "验证您的域名"
+  },
   "qF+1+dtiXr": {
     "defaultMessage": "市场调研与网站审计"
   },
@@ -47149,6 +49285,9 @@
   },
   "qF8Df1EKi9": {
     "defaultMessage": "已发布可视化工作流"
+  },
+  "qFF5J2fnFc": {
+    "defaultMessage": "Webflow"
   },
   "qFVbPH/1i/": {
     "defaultMessage": "无法加载拼写检查词典。"
@@ -47179,6 +49318,9 @@
   },
   "qHIrsw44x4": {
     "defaultMessage": "{count, plural, one {总共有 # 个错误需要修复。} other {总共有 # 个错误需要修复。}}"
+  },
+  "qHYp4UhUMQ": {
+    "defaultMessage": "Papercup 将富有表现力的 AI 语音与人工译者相结合，由人工译者对每条配音进行审核。RWS 于 2025 年 6 月收购这项技术后，便将其作为 RWS 配音服务的一部分提供。"
   },
   "qHfdi/GpQK": {
     "defaultMessage": "在讨论串中提及 Hyperlocalise 以修补差异。"
@@ -47273,6 +49415,9 @@
   "qN5vH5cFIw": {
     "defaultMessage": "找不到源文件。它可能已被删除或移动。"
   },
+  "qNLUi4psMw": {
+    "defaultMessage": "从您的 Mailchimp 帐户导入常规营销活动和自行编写代码的 HTML 模板。"
+  },
   "qNbrHndGz/": {
     "defaultMessage": "Search Console 连接需要重新授权。请在此处重新连接。"
   },
@@ -47348,6 +49493,9 @@
   "qUpTrGtrVw": {
     "defaultMessage": "SEO"
   },
+  "qUpoBetiWH": {
+    "defaultMessage": "标记溢出的文本、超出屏幕的字幕、缺失的字符，以及不支持相应文字的字体。"
+  },
   "qUvxQ4bjsw": {
     "defaultMessage": "社会服务"
   },
@@ -47377,6 +49525,9 @@
   },
   "qWkW//wsRc": {
     "defaultMessage": "邀请成员失败"
+  },
+  "qWqj/lxg6F": {
+    "defaultMessage": "获批文案将以模板的本地化副本或 Braze 多语言版本的形式返回。您的源消息保持不变，也不会替您发布任何内容。"
   },
   "qWuPZZeIC0": {
     "defaultMessage": "更具挑战性的草稿"
@@ -47419,6 +49570,9 @@
   },
   "qZPWtL4H2F": {
     "defaultMessage": "多语言内容运营，统一管理。 <muted>更少的运营负担，更快进入市场，让你发布的每种语言都带来更多收入。</muted>"
+  },
+  "qaMxsd5DuW": {
+    "defaultMessage": "西班牙和墨西哥的西班牙语属于不同的市场，各自有自己的词汇和语气。价格、日期和复数形式遵循各自地区的规则。"
   },
   "qaNqVpKpDy": {
     "defaultMessage": "尚无项目指南。"
@@ -47501,6 +49655,12 @@
   "qgNLOHiYyJ": {
     "defaultMessage": "公司"
   },
+  "qgNrvosK1+": {
+    "defaultMessage": "Webflow CMS 本地化 | Hyperlocalise"
+  },
+  "qgPZEG4m53": {
+    "defaultMessage": "将流量数据与审计发现结合起来，优先修复有实际访问量的问题页面，而不是页脚链接。"
+  },
   "qh1KvSzeYI": {
     "defaultMessage": "回复的这部分出现错误。请重试，或继续对话的其余部分。"
   },
@@ -47548,6 +49708,9 @@
   },
   "qjx6F4ATvy": {
     "defaultMessage": "转录"
+  },
+  "qk/EX+CjCR": {
+    "defaultMessage": "在工作区的“集成”中粘贴服务器端 Iterable API 密钥，并选择美国或欧盟数据中心。"
   },
   "qkCin2ogab": {
     "defaultMessage": "添加一行"
@@ -47621,6 +49784,9 @@
   "qodhPbECWl": {
     "defaultMessage": "{count, plural, one {# 种语言} other {# 种语言}} 低于阈值 {threshold}"
   },
+  "qpXD3sVXHn": {
+    "defaultMessage": "使用术语表、翻译记忆和审核功能翻译 Google Docs、Sheets、Slides 及 Drive 文件夹中的文件，然后将审核通过的版本写回 Drive。"
+  },
   "qpxWkOMxRR": {
     "defaultMessage": "名称"
   },
@@ -47675,11 +49841,20 @@
   "qtTx0ZhgLU": {
     "defaultMessage": "波兰语（波兰）"
   },
+  "qtgrrPwoK6": {
+    "defaultMessage": "12 个广告创意 · 6 个市场"
+  },
   "qtmhT9t6TF": {
     "defaultMessage": "示例描述观测到的数据。未知字段会在运行时进行检查。"
   },
+  "qtwhcXl1Un": {
+    "defaultMessage": "桌面应用在 Mac 上启动"
+  },
   "qu3fWiM0Mg": {
     "defaultMessage": "双击"
+  },
+  "qu4DMd/ftS": {
+    "defaultMessage": "在 Hyperlocalise Domains 中添加并验证域名。"
   },
   "quTg02JT7U": {
     "defaultMessage": "查看定价"
@@ -47699,11 +49874,17 @@
   "quty5keh4e": {
     "defaultMessage": "显示 Unicode 字符"
   },
+  "qvNWCtY2Zk": {
+    "defaultMessage": "一天内完成面向四个市场的发布影片"
+  },
   "qvglD+hm1d": {
     "defaultMessage": "视频视图"
   },
   "qvvgtbjCRJ": {
     "defaultMessage": "完成工作流程"
+  },
+  "qw/CXdUQ2R": {
+    "defaultMessage": "原生内置于 Mac 应用中"
   },
   "qw137ynhVa": {
     "defaultMessage": "说明工作模板中的每个步骤由谁执行。"
@@ -47834,6 +50015,9 @@
   "r25/LDFJ9n": {
     "defaultMessage": "{source} → {target}"
   },
+  "r2HslEfVBx": {
+    "defaultMessage": "Iris 会标出超出屏幕范围的字幕和不支持该文字系统的字体，并展示画面最繁忙的帧，方便审核人员在导出前确认。"
+  },
   "r2K/PgwYTn": {
     "defaultMessage": "搜索模板和代码片段"
   },
@@ -47852,6 +50036,9 @@
   "r3ADCFG+9A": {
     "defaultMessage": "不计分：改为显示完成情况"
   },
+  "r3CBGAGcWR": {
+    "defaultMessage": "HeyGen 可制作并翻译虚拟人和真人出镜视频。Hyperlocalise 则依据您的术语表，对整个营销活动进行本地化。"
+  },
   "r3TGVfZPDe": {
     "defaultMessage": "Experiments"
   },
@@ -47869,6 +50056,9 @@
   },
   "r4DslyI+Ba": {
     "defaultMessage": "写作时获得更快回复"
+  },
+  "r4q7IO8whg": {
+    "defaultMessage": "Hyperlocalise 如何在配音中处理品牌名称？"
   },
   "r5eYlj7f/E": {
     "defaultMessage": "已合并"
@@ -48014,6 +50204,9 @@
   "rFURovB9j2": {
     "defaultMessage": "Developer"
   },
+  "rFpmgAtRSn": {
+    "defaultMessage": "在 Customer.io 中为消息添加每种目标语言，并确保与项目中的区域设置键匹配。"
+  },
   "rGLAOwkIrN": {
     "defaultMessage": "未保存的更改"
   },
@@ -48055,6 +50248,9 @@
   },
   "rI3RUd2o85": {
     "defaultMessage": "管理项目"
+  },
+  "rI7R261wNy": {
+    "defaultMessage": "连接位于欧洲、美国、加拿大、澳大利亚或中国的空间。"
   },
   "rIEncw8pvm": {
     "defaultMessage": "品牌语气与术语"
@@ -48121,6 +50317,9 @@
   },
   "rM9rHeG5oE": {
     "defaultMessage": "工作流包含在更高级别的套餐中。"
+  },
+  "rMK0/SkTa2": {
+    "defaultMessage": "最后由 {name} 编辑 · {time}"
   },
   "rMW2QLhEnY": {
     "defaultMessage": "受监管内容预设"
@@ -48212,6 +50411,9 @@
   "rUKZkVCp2n": {
     "defaultMessage": "研究每个域名在最多 16 个市场的搜索需求、排名和 AI 可见度，然后创建符合各市场搜索习惯的本地化内容。"
   },
+  "rULUhJMTc3": {
+    "defaultMessage": "已导入推送和短信模板"
+  },
   "rUPw7LyUVG": {
     "defaultMessage": "删除线"
   },
@@ -48223,6 +50425,9 @@
   },
   "rUZsunvsmU": {
     "defaultMessage": "Talk with Hyperlocalise in Slack. We'll email you an invitation to a shared channel."
+  },
+  "rV29XZCnIa": {
+    "defaultMessage": "记忆会复用已批准的措辞"
   },
   "rV5EJEYaE4": {
     "defaultMessage": "三个请求到达了"
@@ -48241,6 +50446,9 @@
   },
   "rWC4imiuAY": {
     "defaultMessage": "Automations"
+  },
+  "rWJHcTMyoJ": {
+    "defaultMessage": "哪些 Iterable 内容可以翻译？"
   },
   "rWXo8jdqPU": {
     "defaultMessage": "Updated"
@@ -48341,8 +50549,14 @@
   "rdIkJ5y8Nk": {
     "defaultMessage": "使用您已有的文档"
   },
+  "rdq9L36ugS": {
+    "defaultMessage": "在图片交付前，先为它做些优化。只需在 Hyperlocalise for Mac 的画布上一步操作，即可移除背景或提升小图的清晰度。"
+  },
   "re+MJ8bLl3": {
     "defaultMessage": "可选。输入您的工作邮箱，我们将向您发送这份公开报告的简明摘要。"
+  },
+  "re1Nm6+JSg": {
+    "defaultMessage": "我们可以本地化营销活动和 Canvas，而不只是模板吗？"
   },
   "re5SgeGMLQ": {
     "defaultMessage": "正在审核 {domain}"
@@ -48358,6 +50572,9 @@
   },
   "ree/WWv9H5": {
     "defaultMessage": "准备好您的工作区"
+  },
+  "rfFkOtum0M": {
+    "defaultMessage": "批准后已编辑"
   },
   "rfMHcX6Nm+": {
     "defaultMessage": "秘密访问密钥"
@@ -48410,6 +50627,9 @@
   "rhk1ttNY83": {
     "defaultMessage": "已支出"
   },
+  "rhkM3zkATQ": {
+    "defaultMessage": "Rask 适合需要制作大量多语言视频的创作者。"
+  },
   "riG8529T+y": {
     "defaultMessage": "General"
   },
@@ -48458,11 +50678,17 @@
   "rlIyD6nUs1": {
     "defaultMessage": "标签：包含全部"
   },
+  "rlS/qI5NHi": {
+    "defaultMessage": "每个市场的文案都是从头撰写的，获批术语也会随着不同营销活动而变化。"
+  },
   "rllH5O8/Dw": {
     "defaultMessage": "所有者"
   },
   "rlt+pIpwZu": {
     "defaultMessage": "数字格式"
+  },
+  "rmASIUIzDU": {
+    "defaultMessage": "翻译记忆、术语表或译文中均不包含“{query}”。"
   },
   "rmRbS0GoNu": {
     "defaultMessage": "无法检查示例数据是否已加载。"
@@ -48490,6 +50716,9 @@
   },
   "rpzNVqnjuM": {
     "defaultMessage": "您没有权限在此工作区管理 AI 提供商。"
+  },
+  "rq2CjKLYVk": {
+    "defaultMessage": "Iris 会在每张图片中重新绘制已批准的文案，并将新版放在原版旁边，方便你并排比较不同语言版本。"
   },
   "rq8QUB9XaE": {
     "defaultMessage": "此工作区已关闭指南。"
@@ -48536,6 +50765,9 @@
   "rsXJHUa4+k": {
     "defaultMessage": "此条目为只读。"
   },
+  "rsguAAy5yo": {
+    "defaultMessage": "展示横幅"
+  },
   "rsw/2rDhHZ": {
     "defaultMessage": "TMS 同步"
   },
@@ -48575,17 +50807,26 @@
   "rvkMSkhhL7": {
     "defaultMessage": "作业模板"
   },
+  "rvo4JsehgL": {
+    "defaultMessage": "Files"
+  },
   "rvznxHqIs8": {
     "defaultMessage": "关键词"
   },
   "rw4HCHelCR": {
     "defaultMessage": "在聊天中翻译"
   },
+  "rw6GWeUMxT": {
+    "defaultMessage": "已审核通过的翻译会以字段级翻译的形式写回同一内容条目。导入操作绝不会更改您的内容。"
+  },
   "rw7PjV9vTg": {
     "defaultMessage": "它替换了 {date} 添加的版本。"
   },
   "rwIwJbZFBf": {
     "defaultMessage": "在开始翻译前，利用关键词和竞品研究选择目标市场。"
+  },
+  "rwrDndqBDM": {
+    "defaultMessage": "Iris 是我们的 AI 多语言本地化引擎，可对广告创意、图片和视频进行创译。它会改写屏幕文案、添加字幕和配音，并检查每种语言下的版式。Iris 运行于我们的 Mac 桌面应用 Hyperlocalise for Mac。"
   },
   "rwrbMkzbhM": {
     "defaultMessage": "审阅者"
@@ -48821,6 +51062,9 @@
   "sCRcGCSbrv": {
     "defaultMessage": "项目 ID"
   },
+  "sCtUqLc4J3": {
+    "defaultMessage": "翻译一个新手引导活动"
+  },
   "sCwvAHmqAI": {
     "defaultMessage": "加载 API 密钥失败"
   },
@@ -48883,6 +51127,9 @@
   },
   "sHe4qCdT7b": {
     "defaultMessage": "关闭问题"
+  },
+  "sHhoVk02dt": {
+    "defaultMessage": "本地化销售演示文稿"
   },
   "sHr1VV4PEo": {
     "defaultMessage": "无法归档作业模板。"
@@ -48977,6 +51224,9 @@
   "sNPTwegSVn": {
     "defaultMessage": "目标语言环境"
   },
+  "sNZZCOUazk": {
+    "defaultMessage": "ElevenLabs 会在保留每位说话者的声音、情绪和时间节奏的同时为语音配音，并且其较新的模型支持方言。它处理的是音轨：其文档说明，配音不包含口型同步，而 Dubbing Studio 编辑器目前处于维护模式。"
+  },
   "sO0j2c7vex": {
     "defaultMessage": "使用真实访客测试本地变体，并与原版进行对比。"
   },
@@ -49037,6 +51287,9 @@
   "sSzIe3av3r": {
     "defaultMessage": "Deadline"
   },
+  "sT/U7hNHCF": {
+    "defaultMessage": "未列出。"
+  },
   "sT0h9owCog": {
     "defaultMessage": "内容"
   },
@@ -49075,6 +51328,9 @@
   },
   "sVrz//onkQ": {
     "defaultMessage": "Contentful"
+  },
+  "sWRqU6dJS0": {
+    "defaultMessage": "本地化的 CMS 集合条目"
   },
   "sWeXphmV4h": {
     "defaultMessage": "列已删除"
@@ -49141,6 +51397,9 @@
   },
   "sbLhquVO94": {
     "defaultMessage": "再试一次"
+  },
+  "sbaJ5zCrWE": {
+    "defaultMessage": "使用说话人克隆语音进行视频翻译，或仅进行音频配音。"
   },
   "sbdvj0ZEFg": {
     "defaultMessage": "您最多可以选择 {max} 个问题"
@@ -49268,6 +51527,9 @@
   "sk5CC+fKTN": {
     "defaultMessage": "在需要更改的位置绘制"
   },
+  "skTEQs34GV": {
+    "defaultMessage": "本地化博客集合"
+  },
   "skTieVqM3V": {
     "defaultMessage": "连接 Phrase Strings"
   },
@@ -49303,6 +51565,9 @@
   },
   "smcq1fCig2": {
     "defaultMessage": "正在扫描已更改的源字符串……"
+  },
+  "smftN6y1A8": {
+    "defaultMessage": "翻译已添加标签的草稿营销活动和 Canvas 消息变体，并将已批准的语言版本写入 Braze 多语言变体。"
   },
   "smm3qbe1rP": {
     "defaultMessage": "从此工作区发布功能开关和实验，然后在您的应用中对其进行评估。"
@@ -49352,11 +51617,17 @@
   "spEEMpmq/e": {
     "defaultMessage": "Overview"
   },
+  "spEk7yCuIY": {
+    "defaultMessage": "Hyperlocalise 会更改我们的网站或 Search Console 吗？"
+  },
   "spGomVccm5": {
     "defaultMessage": "暂无描述"
   },
   "spO0rZndA4": {
     "defaultMessage": "检查通过的项"
+  },
+  "spcRWH9QpA": {
+    "defaultMessage": "Iterable"
   },
   "spvtTAKOGv": {
     "defaultMessage": "支持哪些文件格式？"
@@ -49402,6 +51673,9 @@
   },
   "su/vlEplFz": {
     "defaultMessage": "多个译文"
+  },
+  "suKGYNFapB": {
+    "defaultMessage": "需要快速为大量视频配音并添加多语言字幕的创作者和团队。"
   },
   "sucqiW0wUM": {
     "defaultMessage": "无法加载概览快照。"
@@ -49451,6 +51725,9 @@
   "syMBsg2OBf": {
     "defaultMessage": "源文本"
   },
+  "syWNdUpmrL": {
+    "defaultMessage": "记忆会重复使用已批准的术语。"
+  },
   "syqWezPrib": {
     "defaultMessage": "供应商和审核人员"
   },
@@ -49486,6 +51763,12 @@
   },
   "t+TLW1HZ59": {
     "defaultMessage": "Scheduled"
+  },
+  "t+oFsbXP9M": {
+    "defaultMessage": "翻译记忆库"
+  },
+  "t/8Jw2fRAU": {
+    "defaultMessage": "脚本、字幕和创意内容也适用相同的术语表、翻译记忆库和指南。"
   },
   "t/OSX7F5nd": {
     "defaultMessage": "问题类型"
@@ -49532,6 +51815,9 @@
   "t2+OaxX+GC": {
     "defaultMessage": "查看 Hyperlocalise 定价"
   },
+  "t29gYJn1V3": {
+    "defaultMessage": "市场，而不只是语言"
+  },
   "t2I2Yj3t0M": {
     "defaultMessage": "通知 Slack"
   },
@@ -49562,6 +51848,9 @@
   "t3xDK2/UrI": {
     "defaultMessage": "创建问题"
   },
+  "t47rdGBlLL": {
+    "defaultMessage": "屏幕上的文字"
+  },
   "t4eO7Nji1M": {
     "defaultMessage": "编辑时间"
   },
@@ -49591,6 +51880,9 @@
   },
   "t6Jk21Xb6m": {
     "defaultMessage": "复制 OAuth 回调 URL"
+  },
+  "t6nnuL/NkG": {
+    "defaultMessage": "可见性"
   },
   "t6vvaCuOOb": {
     "defaultMessage": "您的账户已登录，但我们无法确认您是否属于该组织。请稍后重试。"
@@ -49673,6 +51965,9 @@
   "tBoQNx/Wts": {
     "defaultMessage": "Hyperlocalise 会在 GitHub 拉取请求中发表评论吗？"
   },
+  "tBpzbNWdaM": {
+    "defaultMessage": "由 RWS 提供支持"
+  },
   "tCTZcsL4Cc": {
     "defaultMessage": "一个营销活动 → 处处本地相关"
   },
@@ -49684,6 +51979,9 @@
   },
   "tCfUqtibAE": {
     "defaultMessage": "无法加载项目文件。"
+  },
+  "tCmrY11C+o": {
+    "defaultMessage": "文案会在您现有的 TMS 中遵循您的术语表、指南和翻译记忆库。"
   },
   "tCoNRn2dnG": {
     "defaultMessage": "删除 Crowdin 任务？"
@@ -50036,6 +52334,9 @@
   "taWO2o5co2": {
     "defaultMessage": "合规检查"
   },
+  "tapRQNsGYo": {
+    "defaultMessage": "{count, plural, one {# 个区域设置} other {# 个区域设置}}"
+  },
   "tavUVeotvU": {
     "defaultMessage": "所有项目语言"
   },
@@ -50096,6 +52397,9 @@
   "teqMc2TUFt": {
     "defaultMessage": "是的。自动化流程会按计划从数据集中导入您选择的文档类型。您的团队翻译并审核这些文档，然后将已批准的译文推送回去。"
   },
+  "tfEQ1jMSBr": {
+    "defaultMessage": "您的工作区术语表和翻译记忆库适用于所有字幕、配音稿和屏幕文字，因此某个术语一旦确定，在下一个视频中也会保持一致。"
+  },
   "tfNftmyIRC": {
     "defaultMessage": "重用翻译记忆匹配项"
   },
@@ -50110,6 +52414,9 @@
   },
   "tg2s/tuo8D": {
     "defaultMessage": "导入翻译记忆库"
+  },
+  "tg7v9NOgel": {
+    "defaultMessage": "在自动化中选择的电子邮件"
   },
   "tgQz/g+KA0": {
     "defaultMessage": "Memory.md"
@@ -50146,6 +52453,9 @@
   },
   "tj9LSxTmXM": {
     "defaultMessage": "控制台"
+  },
+  "tjM8tFZJC6": {
+    "defaultMessage": "本地化的电子邮件模板、内容块、营销活动和 Canvas。"
   },
   "tjz9+wGrCO": {
     "defaultMessage": "Linear 本地化问题追踪 | Hyperlocalise"
@@ -50228,6 +52538,9 @@
   "tqJRWwDupO": {
     "defaultMessage": "不只是文字。  \n您的整个营销活动。"
   },
+  "tqeplZHnga": {
+    "defaultMessage": "各市场的点击次数和展示次数"
+  },
   "tr/WtfszIz": {
     "defaultMessage": "Every"
   },
@@ -50284,6 +52597,9 @@
   },
   "tuH9VcQWRE": {
     "defaultMessage": "加载职位失败"
+  },
+  "tuMO4WDsTf": {
+    "defaultMessage": "将 Webflow CMS 内容直接翻译到您的 Webflow 本地化版本中"
   },
   "tuNTrXyvA1": {
     "defaultMessage": "正在检查连接…"
@@ -50357,8 +52673,14 @@
   "u+PdE6u63O": {
     "defaultMessage": "源文件"
   },
+  "u+agIh2N4j": {
+    "defaultMessage": "连接您已在使用的 TMS，让视频不再成为一个拥有独立术语表的单独项目。"
+  },
   "u+flYkWbmL": {
     "defaultMessage": "然后按"
+  },
+  "u+ukljQwsW": {
+    "defaultMessage": "按市场分别撰写文案"
   },
   "u/BgSogOwb": {
     "defaultMessage": "3.2 德语广告——不得使用最高级表述"
@@ -50429,6 +52751,9 @@
   "u3a/t7xZZU": {
     "defaultMessage": "最低质量"
   },
+  "u44FhpTu+V": {
+    "defaultMessage": "添加语言"
+  },
   "u4YuSwj+fI": {
     "defaultMessage": "外部任务 ID"
   },
@@ -50491,6 +52816,12 @@
   },
   "uA4aPFCbzK": {
     "defaultMessage": "此组的出现次数超过 200。应用前请缩小文件选择范围。"
+  },
+  "uA5slho5xJ": {
+    "defaultMessage": "视频本地化的工作原理"
+  },
+  "uAVyagi785": {
+    "defaultMessage": "选择要导入的站点和集合。每次按计划运行时都会获取已更改的项目。"
   },
   "uArB+a1gRA": {
     "defaultMessage": "输入"
@@ -50615,6 +52946,9 @@
   "uI7CvrQJCU": {
     "defaultMessage": "编辑器、翻译记忆库和术语表"
   },
+  "uIPLdk1e0C": {
+    "defaultMessage": "上传视频，只需简单设置，即可获得翻译并同步口型的版本。"
+  },
   "uIj8uezhZ9": {
     "defaultMessage": "从太空看地球"
   },
@@ -50659,6 +52993,9 @@
   },
   "uKarjEkmmM": {
     "defaultMessage": "加载此词典失败。"
+  },
+  "uKi732/mLH": {
+    "defaultMessage": "从已完成的创意素材开始。无需分层文件或干净的背景底图。"
   },
   "uLZ8oxnX9v": {
     "defaultMessage": "语言地区"
@@ -50711,6 +53048,9 @@
   "uPLvPG1gYg": {
     "defaultMessage": "已复制！"
   },
+  "uPZ2t4Cw8h": {
+    "defaultMessage": "已批准的翻译会写入每个条目对应的 Webflow 本地化版本。"
+  },
   "uPi6FOf1vh": {
     "defaultMessage": "无法保存这些标签。"
   },
@@ -50755,6 +53095,9 @@
   },
   "uRjXIQO0hY": {
     "defaultMessage": "代码仓库"
+  },
+  "uSMnjp+umu": {
+    "defaultMessage": "未发布的语言区域副本"
   },
   "uST5+aAtqk": {
     "defaultMessage": "模式 {number}"
@@ -50912,6 +53255,9 @@
   "uc3WQiSxaw": {
     "defaultMessage": "5 个席位"
   },
+  "ucFIXhueP9": {
+    "defaultMessage": "已导入 HTML 模板"
+  },
   "ucZAGfu6Bg": {
     "defaultMessage": "在不同语言之间保持上下文一致。"
   },
@@ -50938,6 +53284,9 @@
   },
   "udnkbGazIy": {
     "defaultMessage": "Lokalise 的移动 SDK 是您交付译文的核心。"
+  },
+  "uezq4iCKPf": {
+    "defaultMessage": "在说话者停顿处换行，并确保名称、数字和单位不拆开。过长的行应拆分，而不是缩小字号。"
   },
   "uf1YHYgy0L": {
     "defaultMessage": "Read-only"
@@ -50980,6 +53329,9 @@
   },
   "uhtYKc3fnS": {
     "defaultMessage": "上传源文件，然后在内容编辑器中打开一个文件，以查看和编辑翻译。"
+  },
+  "uhztlR0AYh": {
+    "defaultMessage": "可供开发者集成到自有产品中的配音和语音工具。"
   },
   "ui5MGrW8sq": {
     "defaultMessage": "先从一个市场开始"
@@ -51065,11 +53417,17 @@
   "unRgqIgLn3": {
     "defaultMessage": "大语言模型 + 审核员"
   },
+  "unSxJ04uCA": {
+    "defaultMessage": "营销邮件"
+  },
   "unWMnZBm3r": {
     "defaultMessage": "项目 {projectId}"
   },
   "unxdhGd49z": {
     "defaultMessage": "搜索邮件"
+  },
+  "uo8GoREQpR": {
+    "defaultMessage": "运行自动化"
   },
   "uoCjhyUZ2p": {
     "defaultMessage": "项目文件"
@@ -51245,6 +53603,9 @@
   "v+XcEljYRJ": {
     "defaultMessage": "使用模板将项目迁移到 Hyperlocalise，邀请您自己的供应商，并仅授予他们所负责语言的访问权限，同时为工程团队启用分支、webhook 和 OTA。"
   },
+  "v+x751fIpr": {
+    "defaultMessage": "字幕会根据说话者的停顿进行调整，屏幕上的文字会重新制作，以便翻译。"
+  },
   "v//TLtlSQz": {
     "defaultMessage": "自动化工作流"
   },
@@ -51305,6 +53666,9 @@
   "v2pt3KFC6s": {
     "defaultMessage": "翻译指南"
   },
+  "v2wp+hDoRe": {
+    "defaultMessage": "应用 Storyblok 模板，关联项目，并按计划导入。"
+  },
   "v32CGJfAAS": {
     "defaultMessage": "语言审查"
   },
@@ -51356,6 +53720,9 @@
   "v6mNRf846Z": {
     "defaultMessage": "All"
   },
+  "v6ysCS8zjg": {
+    "defaultMessage": "未列出。"
+  },
   "v70Y2kTioa": {
     "defaultMessage": "所有地区版本均已上线。"
   },
@@ -51385,6 +53752,9 @@
   },
   "v9ol+HRqV1": {
     "defaultMessage": "留空以保留现有的客户端 ID"
+  },
+  "vA7cAfLitG": {
+    "defaultMessage": "连接 Webflow"
   },
   "vAB5ykBgcy": {
     "defaultMessage": "取消"
@@ -51560,8 +53930,14 @@
   "vLcCxwUDbQ": {
     "defaultMessage": "{teamName} 的操作"
   },
+  "vLjmX4Lg5a": {
+    "defaultMessage": "Iris 会读取成品图像中的文案，并以相同的位置和风格重新绘制。"
+  },
   "vLmy8LFeIy": {
     "defaultMessage": "无法连接到 GitLab。请重试，或在“集成”中检查连接。"
+  },
+  "vM1iIz8Scc": {
+    "defaultMessage": "未列出。"
   },
   "vMChOzfTNJ": {
     "defaultMessage": "正在检查翻译…扫描完成后，结果将刷新。"
@@ -51584,6 +53960,9 @@
   "vNP3a2dpzR": {
     "defaultMessage": "由谁处理"
   },
+  "vNW+SXAVFg": {
+    "defaultMessage": "增长团队需要在明天启动付费社交媒体推广前，拿到产品发布影片的德语、法语、墨西哥西班牙语和日语版本。"
+  },
   "vNgoNM2Hav": {
     "defaultMessage": "每输入一个代码后按 Enter。像 fr 这样的语言代码也会匹配 fr-FR 和 fr-CA。"
   },
@@ -51598,6 +53977,9 @@
   },
   "vP/6EyNqHT": {
     "defaultMessage": "使用 Claude Code、Codex 和 Cursor 进行本地化"
+  },
+  "vPc7oYQAcf": {
+    "defaultMessage": "每位说话者都保留各自的表达风格，而日语字幕则将两条长字幕拆分成更短的行。"
   },
   "vQARQEeGSN": {
     "defaultMessage": "区域 · {region}"
@@ -51670,6 +54052,9 @@
   },
   "vU8MUZlPYN": {
     "defaultMessage": "营销活动框架"
+  },
+  "vUGokV28f3": {
+    "defaultMessage": "插入"
   },
   "vUMdCurROo": {
     "defaultMessage": "失败"
@@ -51821,6 +54206,9 @@
   "vch5agnkDa": {
     "defaultMessage": "已拒绝"
   },
+  "vcjngC1kbN": {
+    "defaultMessage": "配音工作室会导出 SRT 字幕。较新的自动配音模型不会列出这些字幕。"
+  },
   "vcxvAZztfg": {
     "defaultMessage": "一个假设"
   },
@@ -51839,11 +54227,17 @@
   "vdeP2Xo4gi": {
     "defaultMessage": "已导入词典"
   },
+  "vdfLBlid31": {
+    "defaultMessage": "制作快速虚拟形象视频，用 HeyGen。每个市场都需要有人审批时，使用 Hyperlocalise。"
+  },
   "ve0MhKW7TQ": {
     "defaultMessage": "需要注意"
   },
   "ve3WtEiiGs": {
     "defaultMessage": "过去 3 个月"
+  },
+  "veR+ZoqQnG": {
+    "defaultMessage": "包含 Mac 应用和报告，不单独出售。"
   },
   "veSeQbmJ++": {
     "defaultMessage": "告诉我们您的市场。我们将助您抵达。"
@@ -51856,6 +54250,9 @@
   },
   "vf2HgEHa0O": {
     "defaultMessage": "恢复演示轮播"
+  },
+  "vfXtNcjJt4": {
+    "defaultMessage": "已确认规范网址和索引状态"
   },
   "vfXyrNNj+X": {
     "defaultMessage": "复制名称"
@@ -52010,6 +54407,9 @@
   "vrxnOkVw+Z": {
     "defaultMessage": "管理 {slug} 团队的成员资格和角色。"
   },
+  "vs/KMqdXnB": {
+    "defaultMessage": "每个变体都会检查是否溢出、是否采用从右向左的布局，以及是否缺少字体。"
+  },
   "vs9fLvUm44": {
     "defaultMessage": "记忆库和术语表已复制过来。Notion 中已关联您的品牌指南，首次指南检查标出了三条不符合品牌风格的标题。"
   },
@@ -52061,6 +54461,9 @@
   "vvXp8b0GKm": {
     "defaultMessage": "由第一个认领的人获得"
   },
+  "vvm6j8Vl36": {
+    "defaultMessage": "在同一审核流程中翻译 HubSpot 电子邮件、博客文章和表单"
+  },
   "vvty9tJfmx": {
     "defaultMessage": "排序方式"
   },
@@ -52102,6 +54505,9 @@
   },
   "vyY279V0qw": {
     "defaultMessage": "受众"
+  },
+  "vyaPMmQqU1": {
+    "defaultMessage": "品牌术语表会将术语保留为原文或强制使用指定译法。未列出翻译记忆。"
   },
   "vyiCHg90XK": {
     "defaultMessage": "Reset"
@@ -52181,6 +54587,9 @@
   "w1aJulNG2a": {
     "defaultMessage": "每种语言。  \n正确的页面。"
   },
+  "w1cDt4YAjb": {
+    "defaultMessage": "导入不会更改 Customer.io。审核后，推送会填充每条消息的语言版本。"
+  },
   "w1elWLFsW9": {
     "defaultMessage": "发布准备"
   },
@@ -52232,6 +54641,9 @@
   "w5MQavc77w": {
     "defaultMessage": "移除规则 {number}"
   },
+  "w5ZS9IzcLd": {
+    "defaultMessage": "如何处理不同地区的区域设置？"
+  },
   "w5bYY/1Eqo": {
     "defaultMessage": "已忽略一个 QA 问题"
   },
@@ -52247,6 +54659,9 @@
   "w69BfzSUw0": {
     "defaultMessage": "已导入 {count, plural, one {# 个术语} other {# 个术语}}"
   },
+  "w6l43aXYp1": {
+    "defaultMessage": "{competitor}的每分钟费用可能更低。还要比较之后修正姓名、屏幕文字和横幅所花的时间。"
+  },
   "w6oCFrAuXh": {
     "defaultMessage": "#{rank} / {total}"
   },
@@ -52258,6 +54673,9 @@
   },
   "w79MA47tly": {
     "defaultMessage": "3 个字符串已更改，1 个法语拼写错误已直接在 PR 讨论串中更正"
+  },
+  "w7AFWm5bJy": {
+    "defaultMessage": "连接 Mailchimp"
   },
   "w7GEIfNjc0": {
     "defaultMessage": "脚注"
@@ -52310,6 +54728,9 @@
   "wAJ6LJLl98": {
     "defaultMessage": "{repository} 的标签"
   },
+  "wAKG9vNURa": {
+    "defaultMessage": "暂无翻译。"
+  },
   "wAMANV4AVN": {
     "defaultMessage": "所有来源"
   },
@@ -52339,6 +54760,9 @@
   },
   "wBbpkSsdpW": {
     "defaultMessage": "修复关联议题的合并请求"
+  },
+  "wBjdN5R8Yg": {
+    "defaultMessage": "Hyperlocalise 是由您自己的团队运行的软件。Iris 使用说话者本人的声音为视频配音并实现口型同步，调整字幕时间，翻译屏幕文字和图片广告，并根据您的术语表检查各市场的版式。每个市场的内容都由您的审核人员在导出前签核，您可以在完整的 TMS 中完成这一流程，也可以将其叠加到您现有的 TMS 上。"
   },
   "wBokkssfh4": {
     "defaultMessage": "连接 Intercom"
@@ -52481,6 +54905,9 @@
   "wMsUOM+I99": {
     "defaultMessage": "让每场营销活动走向全球，同时不失品牌调性。"
   },
+  "wMw+IKUiyZ": {
+    "defaultMessage": "搜索所选文本的翻译"
+  },
   "wMxGDB1lvE": {
     "defaultMessage": "状态"
   },
@@ -52565,8 +54992,14 @@
   "wSu7uJGqXh": {
     "defaultMessage": "AI"
   },
+  "wSx2l7X4/Q": {
+    "defaultMessage": "配音、口型同步和添加字幕"
+  },
   "wSzothE8ek": {
     "defaultMessage": "在编辑器下方显示快捷键提示"
+  },
+  "wSzuhmJDNy": {
+    "defaultMessage": "为新市场翻译一篇博客文章"
   },
   "wTBR5ArNlg": {
     "defaultMessage": "中位周转时间"
@@ -52648,6 +55081,9 @@
   },
   "wZxi05pu7D": {
     "defaultMessage": "正在加载术语表..."
+  },
+  "wa8MUTQD4p": {
+    "defaultMessage": "通过一个连接导入电子邮件 HTML（含主题和预览文本）、应用内消息、推送通知标题和正文，以及短信文本。"
   },
   "waagTqlJ5r": {
     "defaultMessage": "管理成员…"
@@ -52790,6 +55226,9 @@
   "wlOEitxlRT": {
     "defaultMessage": "连接您的 Anthropic 账户"
   },
+  "wlTmM4FVks": {
+    "defaultMessage": "Search Console 显示 Google 实际记录的网站点击次数。Ahrefs 和 Semrush 则在此基础上提供估算数据和竞争对手研究。"
+  },
   "wlnwgHWUao": {
     "defaultMessage": "项目政策"
   },
@@ -52807,6 +55246,9 @@
   },
   "wmlNXZkocx": {
     "defaultMessage": "目标消息语法"
+  },
+  "wmmhkJyfQa": {
+    "defaultMessage": "Hyperlocalise 会本地化营销活动中的每项素材，而不只是访谈视频。Iris 为视频添加字幕和配音，并实现口型同步；重制烧录在画面中的文字；改写图片广告；还会检查各市场版本的版式。您的术语表、翻译记忆库和指南都适用于所有这些内容。它既是一套完整的 TMS，也可以运行在 Crowdin、Lokalise、Phrase 或 Smartling 之上，让视频本地化与其他内容集中管理，而不是分散在单独的工具中。"
   },
   "wnF6s0U9SA": {
     "defaultMessage": "已删除 {filename}"
@@ -52876,6 +55318,9 @@
   },
   "wtFH2KWfvN": {
     "defaultMessage": "成熟的编辑器、翻译记忆库、术语库和分支"
+  },
+  "wtH0o/YLh+": {
+    "defaultMessage": "本周就为您的下一个视频进行本地化"
   },
   "wtUAi5KCmb": {
     "defaultMessage": "返回团队列表"
@@ -52960,6 +55405,9 @@
   },
   "wxMPaxWGqe": {
     "defaultMessage": "已批准"
+  },
+  "wxPJd1J8WG": {
+    "defaultMessage": "Papercup 专注于语音配音。屏幕文字、图片广告和版式检查均未列出。"
   },
   "wxpoZbENp1": {
     "defaultMessage": "正在断开连接…"
@@ -53131,6 +55579,9 @@
   },
   "x6PqOisw0g": {
     "defaultMessage": "翻译记忆库"
+  },
+  "x6uDNZbVRF": {
+    "defaultMessage": "Papercup负责配音，Hyperlocalise则适配整个素材。"
   },
   "x71sGlLkHa": {
     "defaultMessage": "review"
@@ -53426,6 +55877,9 @@
   "xQDNaOICNp": {
     "defaultMessage": "所有检查"
   },
+  "xQEfQ+4fv0": {
+    "defaultMessage": "Mac 应用原生支持"
+  },
   "xQT8yHFRak": {
     "defaultMessage": "扫描进行中"
   },
@@ -53609,6 +56063,9 @@
   "xdQ4upYwW8": {
     "defaultMessage": "正在加载…"
   },
+  "xdSt6zKt1h": {
+    "defaultMessage": "Mac 版 Hyperlocalise"
+  },
   "xdVcglAaUk": {
     "defaultMessage": "任务 ID，或某个步骤的任务 ID，例如 AI 翻译步骤的任务 ID。每条链都会等待该任务完成。如果模板以 AI 翻译开头，则会忽略此设置。"
   },
@@ -53689,6 +56146,9 @@
   },
   "xiUq3JN/5o": {
     "defaultMessage": "错误"
+  },
+  "xibpKiI0vT": {
+    "defaultMessage": "已在 Jobs 中翻译并审核"
   },
   "xisOV3z/p5": {
     "defaultMessage": "粘贴 Storyblok 个人访问令牌。"
@@ -53951,6 +56411,9 @@
   "y+p1YSpXU6": {
     "defaultMessage": "面向发布的本地化平台首页标题。保持主张直接，并以成果为导向。"
   },
+  "y+vgG5CZ4I": {
+    "defaultMessage": "此使用场景指南"
+  },
   "y+z611MxK1": {
     "defaultMessage": "询问哪些工作已完成、哪些遇到了阻碍，以及哪些内容需要审核，然后准备好后打开审核链接。"
   },
@@ -54020,6 +56483,9 @@
   "y4P+Jle8Ha": {
     "defaultMessage": "此版本的标记"
   },
+  "y4VweikZn7": {
+    "defaultMessage": "返回文件列表"
+  },
   "y4YFxtSnJF": {
     "defaultMessage": "术语已添加"
   },
@@ -54031,6 +56497,9 @@
   },
   "y4hQxxj/zM": {
     "defaultMessage": "构建您的术语库"
+  },
+  "y4vjq2s50v": {
+    "defaultMessage": "营销活动和模板"
   },
   "y50SdunZtN": {
     "defaultMessage": "复制此 Figma 连接令牌"
@@ -54082,6 +56551,9 @@
   },
   "y90yQyiogC": {
     "defaultMessage": "review"
+  },
+  "y98+/Hbxbr": {
+    "defaultMessage": "正在寻找 {competitor} 的替代产品？比较 AI 配音、口型同步、字幕、屏幕文字和术语表管理功能，既可使用完整的 TMS，也可与 Crowdin、Lokalise、Phrase 或 Smartling 配合使用。"
   },
   "y9Ij/vPLAO": {
     "defaultMessage": "复制哈希"
@@ -54191,6 +56663,9 @@
   "yGq0s5/abu": {
     "defaultMessage": "我是否需要先使用 Crowdin、Lokalise 或其他 TMS？"
   },
+  "yGue6NCLcO": {
+    "defaultMessage": "推送前审核"
+  },
   "yGxOn6oNGU": {
     "defaultMessage": "{count, plural, one {# 个词汇表} other {# 个词汇表}}"
   },
@@ -54232,6 +56707,9 @@
   },
   "yJSROTn1AA": {
     "defaultMessage": "正在搜索 {detail}"
+  },
+  "yJXKo6CNeB": {
+    "defaultMessage": "开发者 API"
   },
   "yJXWaRawBn": {
     "defaultMessage": "已复制"
@@ -54331,6 +56809,9 @@
   },
   "yRg4x8kKbX": {
     "defaultMessage": "新建任务"
+  },
+  "yRiE4+ZJP3": {
+    "defaultMessage": "在 Iris 中分析"
   },
   "yRk3vbJPiR": {
     "defaultMessage": "Request"
@@ -54433,6 +56914,9 @@
   },
   "yYbrM5M8BV": {
     "defaultMessage": "为正在离开 Crowdin、Lokalise、Phrase、Smartling 或 Transifex 的团队提供坦诚实用的指南：团队为何转换平台、哪些东西可以保留、能获得什么，以及迁移每周如何推进。"
+  },
+  "yZX7ubkBdS": {
+    "defaultMessage": "本地化营销活动和 HTML 模板。"
   },
   "yZhpu31YiJ": {
     "defaultMessage": "收起聊天"
@@ -54560,6 +57044,9 @@
   "yjH/kYkBqE": {
     "defaultMessage": "将翻译阻塞项和审核反馈转化为 Linear 任务，让本地化工作与产品流程的其他环节保持同步。"
   },
+  "yjzVbmnasG": {
+    "defaultMessage": "记忆会复用已批准的措辞"
+  },
   "yk3F4PfHvt": {
     "defaultMessage": "精美的产品与生活方式照片"
   },
@@ -54683,6 +57170,9 @@
   "ysR3VvwxdU": {
     "defaultMessage": "原生项目 · 结账"
   },
+  "ysUd/39U/x": {
+    "defaultMessage": "适用于所有渠道的 Iterable 模板本地化 | Hyperlocalise"
+  },
   "ysf+RB1d04": {
     "defaultMessage": "{kind} 任务"
   },
@@ -54740,6 +57230,9 @@
   "yyXFzQXMPL": {
     "defaultMessage": "将翻译阻塞项转为 Jira 工单，方便工程团队跟踪并解决。"
   },
+  "yz71mj3Ku5": {
+    "defaultMessage": "简单易上手"
+  },
   "yzMoCz6Bfe": {
     "defaultMessage": "添加端点"
   },
@@ -54758,6 +57251,9 @@
   "z/ZDPJKYLB": {
     "defaultMessage": "翻译内容接近按钮和主视觉布局的限制。"
   },
+  "z/iLeYexAO": {
+    "defaultMessage": "付费社交媒体 · 快拍广告"
+  },
   "z/ihJvUUcu": {
     "defaultMessage": "本地化经理需要在 TMS 工具、模型提供商、供应商和工程团队之间协调——却没有对正在进行中的事项形成统一视图。"
   },
@@ -54769,6 +57265,9 @@
   },
   "z0uvvDTD9z": {
     "defaultMessage": "将此 URL 预览并本地化为视频"
+  },
+  "z16f0Q3Kjo": {
+    "defaultMessage": "10:30"
   },
   "z2BXL0WPeh": {
     "defaultMessage": "产品术语"
@@ -54803,6 +57302,9 @@
   "z3hj82GD8T": {
     "defaultMessage": "New"
   },
+  "z3o1PoVNbL": {
+    "defaultMessage": "每种文字系统中的术语表和翻译记忆库"
+  },
   "z3rfJZn/iw": {
     "defaultMessage": "所有时间"
   },
@@ -54817,6 +57319,9 @@
   },
   "z4YI595nWW": {
     "defaultMessage": "移除 Bitbucket 仓库工具"
+  },
+  "z4aZ9NML7C": {
+    "defaultMessage": "本地化文案已刷新"
   },
   "z4kTCke007": {
     "defaultMessage": "术语已同步至 Hyperlocalise"
@@ -54995,6 +57500,9 @@
   "zEqfVrKbs/": {
     "defaultMessage": "每月代理、令牌和翻译容量。"
   },
+  "zGPLWVoypx": {
+    "defaultMessage": "已在 Jobs 中翻译并审核完成"
+  },
   "zGaGxn7T4v": {
     "defaultMessage": "图片和视频"
   },
@@ -55003,6 +57511,9 @@
   },
   "zGwBrW7HVT": {
     "defaultMessage": "正在删除…"
+  },
+  "zH1s9nhqEK": {
+    "defaultMessage": "未列出。"
   },
   "zH6qY7OC7c": {
     "defaultMessage": "总支出"
@@ -55106,6 +57617,9 @@
   "zN4XlAxGFa": {
     "defaultMessage": "GPT-6.1 Sol（快速）"
   },
+  "zN8adJTWw1": {
+    "defaultMessage": "广告系列状态"
+  },
   "zNCkUAxchR": {
     "defaultMessage": "合并受阻"
   },
@@ -55205,6 +57719,9 @@
   "zUTzkuCY8C": {
     "defaultMessage": "已启用"
   },
+  "zUs8zoyxcZ": {
+    "defaultMessage": "本地化 HubSpot 营销邮件、博客文章和表单。"
+  },
   "zVJ4tC5vy1": {
     "defaultMessage": "添加连接"
   },
@@ -55216,6 +57733,9 @@
   },
   "zVQz/HoyEL": {
     "defaultMessage": "此文件没有可用的目标区域设置。"
+  },
+  "zVf1mqxs0v": {
+    "defaultMessage": "Hyperlocalise for Mac 由 Iris 驱动。Iris 是我们的 AI 本地化引擎，可直接在 Mac 上为不同语言和市场创建并调整图像、视频、语音和音频素材。"
   },
   "zVfLTcACWy": {
     "defaultMessage": "按计划，研究关键词、起草内容、本地化、审核，然后通知 Slack 并发布到 CMS。"
@@ -55252,6 +57772,9 @@
   },
   "zZIWeNHkBv": {
     "defaultMessage": "Save"
+  },
+  "zZIWjKct4n": {
+    "defaultMessage": "应用 Customer.io 模板，关联您的项目，并按计划导入。审核通过后，推送已批准的语言版本。"
   },
   "zZIbqHg71N": {
     "defaultMessage": "完成"
@@ -55291,6 +57814,9 @@
   },
   "zdAQY+IIRF": {
     "defaultMessage": "保存用户实际搜索的关键词，并用这些关键词指导翻译和内容团队，让页面符合本地搜索意图。"
+  },
+  "zdGnbZ8vsS": {
+    "defaultMessage": "HeyGen 允许您在最终渲染前校对和编辑翻译后的脚本。未提及是否会根据您自己的政策进行检查，也未提及是否提供审计跟踪记录。"
   },
   "zdITXRNL2Q": {
     "defaultMessage": "查找所有有待审核译文且尚未分配审核任务的文件和语言。"
@@ -55400,6 +57926,9 @@
   "zjaWdYv0nT": {
     "defaultMessage": "上传 CSV 或 TMX 文件，以便在导入前预览条目。"
   },
+  "zjcSNb/Qh9": {
+    "defaultMessage": "未列出。"
+  },
   "zjfCQW7GjW": {
     "defaultMessage": "替换令牌"
   },
@@ -55439,6 +57968,9 @@
   "zljXhBmvix": {
     "defaultMessage": "输出 {index}"
   },
+  "zlt7GA3vp3": {
+    "defaultMessage": "已批准的翻译会写入您的 Webflow 语言版本。导入不会发布内容，因此是否上线始终由您决定。"
+  },
   "zm2ME98OKj": {
     "defaultMessage": "浏览文件夹"
   },
@@ -55453,6 +57985,9 @@
   },
   "zmXk1ZRKQV": {
     "defaultMessage": "{count, plural, one {# 项更改} other {# 项更改}}"
+  },
+  "zn25pauhi1": {
+    "defaultMessage": "2 种尺寸"
   },
   "znMxHXQMhI": {
     "defaultMessage": "触发器"
@@ -55510,6 +58045,9 @@
   },
   "ztp6SALphZ": {
     "defaultMessage": "翻译已批准"
+  },
+  "ztr7YWyjqi": {
+    "defaultMessage": "推送到 Storyblok 是审核后的单独步骤。"
   },
   "zuBGly8hc0": {
     "defaultMessage": "更快、更高效地进行本地化"

@@ -150,4 +150,4 @@ Iris 的设计理念是由代理完成工作，再由人来批准。
 2. 打开 **通过 MCP 连接智能体**，并连接你使用的智能体。
 3. 请让您的代理为您本月要发布的一项资产进行本地化。
 
-刚接触 Iris？请从[发布公告](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)开始，或阅读[如何为各个市场本地化图片广告和社交媒体创意](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market)，了解您的智能体将遵循的工作流程。
+刚开始使用 Iris？先阅读[发布介绍文章](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)，或阅读[如何为每个市场本地化图片广告和社交媒体创意](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market)，了解你的智能体将遵循的工作流程。[AI 编码智能体](/use-cases/localisation-for-ai-coding-agents)和[视频本地化](/use-cases/video-localisation)用例能说明这适用于哪些场景。

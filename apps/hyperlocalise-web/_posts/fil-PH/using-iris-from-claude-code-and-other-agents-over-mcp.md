@@ -150,4 +150,4 @@ Iyan din ang prinsipyong pinagbabatayan ng bawat workflow ng Hyperlocalise, na t
 2. Buksan ang **Ikonekta ang mga ahente gamit ang MCP** at ikonekta ang mga ahenteng ginagamit mo.
 3. Ipa-localize sa iyong ahente ang isang asset na ilalabas mo ngayong buwan.
 
-Bago ka lang ba sa Iris? Magsimula sa [post ng paglulunsad](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), o basahin ang [Paano i-localize ang mga image ad at social creative para sa bawat market](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) para malaman ang workflow na susundin ng iyong ahente.
+Bago ka lang sa Iris? Magsimula sa [post tungkol sa paglulunsad](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), o basahin ang [Paano I-localize ang mga Image Ad at Creative para sa Social Media sa Bawat Merkado](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) para malaman ang workflow na susundin ng iyong agent. Ipinapakita ng mga kaso ng paggamit ng [mga AI coding agent](/use-cases/localisation-for-ai-coding-agents) at [pag-localize ng video](/use-cases/video-localisation) kung saan ito magagamit.

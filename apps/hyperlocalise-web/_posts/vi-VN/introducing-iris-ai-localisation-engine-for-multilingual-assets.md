@@ -97,6 +97,8 @@ Bạn có thể yêu cầu tác nhân của mình “bản địa hóa chiến d
 - **Các nhóm vòng đời sản phẩm và nội dung** đang bản địa hóa video sản phẩm, clip hướng dẫn ban đầu và phim ra mắt.
 - **Các agency** triển khai chiến dịch ở nhiều thị trường và muốn không còn phải tạo lại cùng một nội dung đến mười lần.
 
+Xem cách các nhóm sử dụng Iris trong các trường hợp [bản địa hóa video và lồng tiếng](/use-cases/video-localisation) cũng như [sáng tạo quảng cáo và nội dung mạng xã hội](/use-cases/ad-creative-localisation). Nếu bạn đang cân nhắc một công cụ lồng tiếng, chúng tôi so sánh Hyperlocalise với [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) và [Papercup](/compare/papercup).
+
 ## Giá và tình trạng còn hàng
 
 - **Tải xuống miễn phí.** Ứng dụng Iris hoàn toàn miễn phí để tải xuống và cài đặt.
@@ -105,6 +107,6 @@ Bạn có thể yêu cầu tác nhân của mình “bản địa hóa chiến d
 
 ## Hãy thử Iris trong chiến dịch tiếp theo của bạn.
 
-Chọn một nội dung bạn sẽ phát hành trong tháng này, chẳng hạn như banner, quảng cáo 15 giây hoặc video sản phẩm, và một thị trường mà bạn vẫn chưa có dịp triển khai. Bản địa hóa nội dung đó trong Iris, kiểm tra bố cục và so sánh với kết quả mà quy trình thông thường của bạn sẽ tạo ra.
+**[Tải Iris cho Mac](/iris)**
 
 **[Tải Iris cho Mac](/iris)**

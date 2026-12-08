@@ -97,6 +97,8 @@ Iris에는 MCP 서버가 포함되어 있어 Claude Code와 같은 에이전트�
 - 제품 동영상, 온보딩 클립, 출시 영상을 현지화하는 **라이프사이클 및 콘텐츠 팀**.
 - **에이전시**: 여러 시장에서 캠페인을 진행하며 같은 에셋을 열 번씩 다시 만드는 일을 그만두고 싶은 곳.
 
+팀들이 Iris를 [비디오 현지화 및 더빙](/use-cases/video-localisation)과 [광고 및 소셜 콘텐츠 제작](/use-cases/ad-creative-localisation) 사례에 어떻게 활용하는지 확인해 보세요. 더빙 도구를 고려하고 있다면 Hyperlocalise와 [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs), [Papercup](/compare/papercup)을 비교합니다.
+
 ## 가격 및 이용 가능 여부
 
 - **무료로 다운로드할 수 있습니다.** Iris 앱은 다운로드하고 설치하는 데 비용이 들지 않습니다.
@@ -105,6 +107,6 @@ Iris에는 MCP 서버가 포함되어 있어 Claude Code와 같은 에이전트�
 
 ## 다음 캠페인에서 Iris를 사용해 보세요.
 
-이번 달에 배포할 에셋 하나(배너, 15초 광고 또는 제품 동영상 등)와 미뤄 왔던 시장 하나를 선택하세요. Iris에서 현지화하고 레이아웃을 확인한 다음, 평소 프로세스로 작업했을 때 나왔을 결과물과 비교해 보세요.
+**[Mac용 Iris 다운로드](/iris)**
 
 **[Mac용 Iris 다운로드](/iris)**

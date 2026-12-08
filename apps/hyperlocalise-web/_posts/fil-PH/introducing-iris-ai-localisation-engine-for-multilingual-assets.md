@@ -97,6 +97,8 @@ Maaari mong hilingin sa iyong agent na “i-localize ang kampanyang ito para sa 
 - **Mga team sa lifecycle at content** na naglo-localize ng mga video ng produkto, onboarding clip, at launch film.
 - **Mga ahensiya** na nagpapatakbo ng mga kampanya sa maraming merkado at gustong hindi na paulit-ulit na buuin muli ang parehong asset nang sampung beses.
 
+Tingnan kung paano ginagamit ng mga team ang Iris sa mga use case ng [lokalisasyon ng video at dubbing](/use-cases/video-localisation) at [mga creative para sa ad at social media](/use-cases/ad-creative-localisation). Kung isinasaalang-alang mo ang isang tool para sa dubbing, ikinukumpara namin ang Hyperlocalise sa [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) at [Papercup](/compare/papercup).
+
 ## Presyo at availability
 
 - **Libre ang pag-download.** Walang bayad i-download at i-install ang Iris app.
@@ -105,6 +107,6 @@ Maaari mong hilingin sa iyong agent na “i-localize ang kampanyang ito para sa 
 
 ## Subukan si Iris sa susunod mong kampanya.
 
-Pumili ng isang materyal na ilalabas mo ngayong buwan, gaya ng banner, 15-segundong ad o video ng produkto, at isang merkadong matagal mo nang ipinagpapaliban. I-localize ito sa Iris, tingnan ang layout, at ihambing ito sa magiging resulta ng karaniwan mong proseso.
+**[I-download ang Iris para sa Mac](/iris)**
 
 **[I-download ang Iris para sa Mac](/iris)**

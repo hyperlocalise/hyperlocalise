@@ -97,6 +97,8 @@ Du kan bede din agent om at „lokalisere denne kampagne til Frankrig, Tyskland 
 - **Livscyklus- og indholdsteams** lokaliserer produktvideoer, onboardingklip og lanceringsfilm.
 - **Bureauer**, der leverer kampagner på tværs af flere markeder og vil undgå at skulle genopbygge det samme materiale ti gange.
 
+Se, hvordan teams bruger Iris til videolokalisering og dubbing[](/use-cases/video-localisation) samt annonce- og indhold til sociale medier[](/use-cases/ad-creative-localisation). Hvis du overvejer et dubbingværktøj, sammenligner vi Hyperlocalise med [HeyGen](/compare/heygen), [Rask AI](/compare/rask), [ElevenLabs](/compare/elevenlabs) og [Papercup](/compare/papercup).
+
 ## Priser og tilgængelighed
 
 - **Gratis at downloade.** Iris-appen koster ikke noget at downloade og installere.
@@ -105,6 +107,6 @@ Du kan bede din agent om at „lokalisere denne kampagne til Frankrig, Tyskland 
 
 ## Prøv Iris i din næste kampagne
 
-Vælg ét materiale, du udgiver i denne måned, f.eks. et banner, en 15-sekunders annonce eller en produktvideo, og ét marked, du har udskudt. Lokaliser materialet i Iris, tjek layoutet, og sammenlign det med det, din sædvanlige proces ville have leveret.
+**[Download Iris til Mac](/iris)**
 
 **[Download Iris til Mac](/iris)**

@@ -150,4 +150,4 @@ Iris được thiết kế để tác nhân thực hiện công việc và con n
 2. Mở **Kết nối tác nhân qua MCP** và kết nối các tác nhân bạn sử dụng.
 3. Hãy yêu cầu agent của bạn bản địa hóa một tài nguyên mà bạn sẽ phát hành trong tháng này.
 
-Mới biết đến Iris? Hãy bắt đầu với [bài viết ra mắt](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets), hoặc đọc [Cách bản địa hóa quảng cáo hình ảnh và nội dung sáng tạo trên mạng xã hội cho từng thị trường](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) để biết quy trình mà agent của bạn sẽ làm theo.
+Mới biết đến Iris? Hãy bắt đầu với bài viết[](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)ra mắt, hoặc đọc bài viết[Cách bản địa hóa quảng cáo hình ảnh và nội dung sáng tạo trên mạng xã hội cho mọi thị trường](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) để biết quy trình mà tác nhân của bạn sẽ thực hiện. Các trường hợp sử dụng[tác nhân lập trình AI](/use-cases/localisation-for-ai-coding-agents) và[bản địa hóa video](/use-cases/video-localisation) cho thấy cách áp dụng quy trình này.

@@ -150,4 +150,4 @@ Iris ออกแบบมาให้เอเจนต์เป็นผู้
 2. เปิด **เชื่อมต่อเอเจนต์ผ่าน MCP** แล้วเชื่อมต่อเอเจนต์ที่คุณใช้
 3. ขอให้เอเจนต์ของคุณปรับชิ้นงานหนึ่งชิ้นที่คุณจะเผยแพร่ในเดือนนี้ให้เหมาะกับท้องถิ่น
 
-เพิ่งเริ่มใช้ Iris ใช่ไหม? เริ่มจาก[โพสต์เปิดตัว](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) หรืออ่าน[วิธีปรับโฆษณารูปภาพและครีเอทีฟบนโซเชียลให้เหมาะกับทุกตลาด](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) เพื่อดูขั้นตอนการทำงานที่เอเจนต์ของคุณจะทำตาม
+เพิ่งรู้จัก Iris ใช่ไหม? เริ่มจาก[โพสต์เปิดตัว](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) หรืออ่าน[วิธีปรับโฆษณารูปภาพและครีเอทีฟโซเชียลให้เหมาะกับแต่ละตลาด](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) เพื่อดูขั้นตอนการทำงานที่เอเจนต์ของคุณจะทำตาม กรณีการใช้งาน[เอเจนต์เขียนโค้ด AI](/use-cases/localisation-for-ai-coding-agents)และ[การปรับวิดีโอให้เหมาะกับแต่ละภาษาและตลาด](/use-cases/video-localisation)แสดงให้เห็นว่าสิ่งนี้นำไปใช้กับงานใดได้บ้าง

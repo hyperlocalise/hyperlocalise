@@ -150,4 +150,4 @@ Ese es el mismo principio que subyace a todos los flujos de trabajo de Hyperloca
 2. Abra **Conectar agentes mediante MCP** y conecte los agentes que utiliza.
 3. Pida a su agente que localice uno de los recursos que publicará este mes.
 
-¿Es la primera vez que usas Iris? Empieza por la [publicación de lanzamiento](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) o lee [Cómo localizar anuncios con imágenes y creatividades para redes sociales en cada mercado](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) para conocer el flujo de trabajo que seguirá tu agente.
+¿Acabas de descubrir Iris? Empieza por la [publicación de lanzamiento](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets) o lee [Cómo localizar anuncios con imágenes y creatividades para redes sociales en cada mercado](/blog/how-to-localise-image-ads-and-social-creatives-for-every-market) para conocer el flujo de trabajo que seguirá tu agente. Los casos de uso de [agentes de programación con IA](/use-cases/localisation-for-ai-coding-agents) y [localización de vídeo](/use-cases/video-localisation) muestran dónde encaja esto.

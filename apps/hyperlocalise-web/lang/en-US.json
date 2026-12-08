@@ -115,6 +115,10 @@
     "defaultMessage": "Remove {label}",
     "description": "Accessible label for removing an active jobs filter chip"
   },
+  "+3Cf4z6D21": {
+    "defaultMessage": "Check images with yes-or-no answers",
+    "description": "Card summary for the Iris Decide tool, which answers typed questions about pictures, on the pricing page"
+  },
   "+3RA79RJsm": {
     "defaultMessage": "Draft",
     "description": "help-center-localisation use case page: guide › steps › #2 › visual › title"
@@ -30007,10 +30011,6 @@
     "defaultMessage": "Folders you choose",
     "description": "Storyblok capability title"
   },
-  "RnOw1D8AT1": {
-    "defaultMessage": "Compare Hyperlocalise with Crowdin, Lokalise, Phrase, Smartling and DeepL on language, culture and regulation, and see where it runs on top of your TMS.",
-    "description": "Meta description for the compare index page"
-  },
   "RnWdIPrF1R": {
     "defaultMessage": "Use in…",
     "description": "Opens a menu to put the AI recommendation into one translation variant"
@@ -39015,62 +39015,6 @@
     "defaultMessage": "Resolved",
     "description": "Issue Sheet status option when an issue is resolved"
   },
-  "adCrFaqA001": {
-    "defaultMessage": "No. Give Iris a finished image, such as a banner, a story or a product shot with copy baked in. It reads the text and redraws the approved copy in the same position, style and layout.",
-    "description": "ad-creative-localisation FAQ answer about source files"
-  },
-  "adCrFaqA002": {
-    "defaultMessage": "Iris checks every market for text that overflows, missing characters and fonts that don't cover the script, including right-to-left languages, so you fix it before the ad goes live.",
-    "description": "ad-creative-localisation FAQ answer about layout"
-  },
-  "adCrFaqA003": {
-    "defaultMessage": "Yes. Iris works with markets, not just languages. es-ES and es-MX get their own vocabulary and tone, and prices, dates and plurals follow each locale's rules.",
-    "description": "ad-creative-localisation FAQ answer about markets"
-  },
-  "adCrFaqA004": {
-    "defaultMessage": "Yes. The same glossary, translation memory and guidelines you use for your site and product apply to every ad variant.",
-    "description": "ad-creative-localisation FAQ answer about brand rules"
-  },
-  "adCrFaqA005": {
-    "defaultMessage": "Yes. Hyperlocalise is a full TMS, or connects to Crowdin, Lokalise, Phrase or Smartling. Ad copy uses the same memory and glossary, so creative isn't a separate silo.",
-    "description": "ad-creative-localisation FAQ answer about keeping the TMS"
-  },
-  "adCrFaqA006": {
-    "defaultMessage": "The Iris app is free to download for Mac. Generating images uses AI credit, and paid plans include monthly credit starting at $20 a month. The pricing page lists the rate for every model.",
-    "description": "ad-creative-localisation FAQ answer about pricing"
-  },
-  "adCrFaqHd1": {
-    "defaultMessage": "A few things\nyou might ask.",
-    "description": "FAQ heading on the ad-creative-localisation use case page"
-  },
-  "adCrFaqQ001": {
-    "defaultMessage": "Do we need layered design files?",
-    "description": "ad-creative-localisation FAQ about source files"
-  },
-  "adCrFaqQ002": {
-    "defaultMessage": "What happens when a translation is longer than the original?",
-    "description": "ad-creative-localisation FAQ about layout"
-  },
-  "adCrFaqQ003": {
-    "defaultMessage": "Can Spain and Mexico get different copy?",
-    "description": "ad-creative-localisation FAQ about markets"
-  },
-  "adCrFaqQ004": {
-    "defaultMessage": "Will ad copy follow our glossary and guidelines?",
-    "description": "ad-creative-localisation FAQ about brand rules"
-  },
-  "adCrFaqQ005": {
-    "defaultMessage": "Can we keep our TMS?",
-    "description": "ad-creative-localisation FAQ about keeping the TMS"
-  },
-  "adCrFaqQ006": {
-    "defaultMessage": "How much does it cost?",
-    "description": "ad-creative-localisation FAQ about pricing"
-  },
-  "adCrFaqSub1": {
-    "defaultMessage": "Image ad and social creative localisation.",
-    "description": "FAQ subheading on the ad-creative-localisation use case page"
-  },
   "adEnn5Hnc9": {
     "defaultMessage": "GitHub rejected the app credentials in this environment. Set GITHUB_APP_ID to the App ID from GitHub App settings and GITHUB_APP_PRIVATE_KEY to the matching PEM (use literal \\n line breaks or base64-encode the whole file).",
     "description": "GitHub connect error when GitHub App private key is invalid"
@@ -44947,10 +44891,6 @@
     "defaultMessage": "Name",
     "description": "Jobs list column header for job name"
   },
-  "gB2EEgmaZX": {
-    "defaultMessage": "Compare Hyperlocalise with TMS and machine translation | Hyperlocalise",
-    "description": "Meta title for the compare index page"
-  },
   "gBrgYSI8np": {
     "defaultMessage": "Move merge object {index} down",
     "description": "Move a Merge Objects input downward"
@@ -50782,6 +50722,10 @@
   "m/ZGvnPBmi": {
     "defaultMessage": "Iris adapts the copy inside creative, subtitles video and dubs voiceovers for each market.",
     "description": "Compare page description of a Hyperlocalise strength on machine translation pages"
+  },
+  "m/a+RFhCzz": {
+    "defaultMessage": "Consistent characters and exact colours",
+    "description": "Card summary for the Nano Banana 3 image model on the pricing page"
   },
   "m/ztao2VI0": {
     "defaultMessage": "Match bands",
@@ -60462,70 +60406,6 @@
   "vLmy8LFeIy": {
     "defaultMessage": "GitLab couldn't be reached. Try again or check the connection in Integrations.",
     "description": "Error shown when GitLab can't be reached while saving the project sync"
-  },
-  "vLocFaqA001": {
-    "defaultMessage": "Yes. Iris dubs speech in each market in the speakers' own voices and syncs lip movement where someone speaks on camera. You can also generate a new voiceover in a voice suited to the market or your brand.",
-    "description": "video-localisation FAQ answer about lip sync"
-  },
-  "vLocFaqA002": {
-    "defaultMessage": "Yes. Iris times subtitles like the original and breaks lines where the speaker pauses. When a translated line is too wide for the screen, it splits it instead of shrinking the text.",
-    "description": "video-localisation FAQ answer about subtitles"
-  },
-  "vLocFaqA003": {
-    "defaultMessage": "Iris reads a finished video's edit and the text burned into its frames, then rebuilds every on-screen word so it can be translated. No project file needed.",
-    "description": "video-localisation FAQ answer about on-screen text"
-  },
-  "vLocFaqA004": {
-    "defaultMessage": "Your workspace glossary applies to subtitles, voiceover scripts and on-screen copy. Approved terms are enforced, banned ones blocked, and brand names are spoken the way the glossary spells them out.",
-    "description": "video-localisation FAQ answer about brand names"
-  },
-  "vLocFaqA005": {
-    "defaultMessage": "No. Hyperlocalise is a full TMS with projects, translation memory, glossaries, review and delivery. If you already use Crowdin, Lokalise, Phrase or Smartling, connect it and keep working there. Video uses the same glossary and memory as your product and site.",
-    "description": "video-localisation FAQ answer about keeping the TMS"
-  },
-  "vLocFaqA006": {
-    "defaultMessage": "Those tools focus on the speaker or the voice. Hyperlocalise covers dubbing, lip sync and subtitles, plus on-screen text, image ads, layout checks and sign-off, in the same TMS as everything else. Our compare pages go through each one.",
-    "description": "video-localisation FAQ answer about alternatives"
-  },
-  "vLocFaqA007": {
-    "defaultMessage": "The Iris app is free to download for Mac. Generating video and voice uses AI credit, and paid plans include monthly credit starting at $20 a month. The pricing page lists the rate for every model.",
-    "description": "video-localisation FAQ answer about pricing"
-  },
-  "vLocFaqHd1": {
-    "defaultMessage": "A few things\nyou might ask.",
-    "description": "FAQ heading on the video-localisation use case page"
-  },
-  "vLocFaqQ001": {
-    "defaultMessage": "Does Hyperlocalise dub video with lip sync?",
-    "description": "video-localisation FAQ about lip sync"
-  },
-  "vLocFaqQ002": {
-    "defaultMessage": "Can it subtitle video as well as dub it?",
-    "description": "video-localisation FAQ about subtitles"
-  },
-  "vLocFaqQ003": {
-    "defaultMessage": "What about text burned into the video?",
-    "description": "video-localisation FAQ about on-screen text"
-  },
-  "vLocFaqQ004": {
-    "defaultMessage": "How do brand names and terms stay right?",
-    "description": "video-localisation FAQ about brand names"
-  },
-  "vLocFaqQ005": {
-    "defaultMessage": "Do we have to leave our TMS to localise video?",
-    "description": "video-localisation FAQ about keeping the TMS"
-  },
-  "vLocFaqQ006": {
-    "defaultMessage": "How does it compare with HeyGen, Rask AI or ElevenLabs?",
-    "description": "video-localisation FAQ about alternatives"
-  },
-  "vLocFaqQ007": {
-    "defaultMessage": "How much does it cost?",
-    "description": "video-localisation FAQ about pricing"
-  },
-  "vLocFaqSub1": {
-    "defaultMessage": "Video localisation and AI dubbing for brand teams.",
-    "description": "FAQ subheading on the video-localisation use case page"
   },
   "vM1iIz8Scc": {
     "defaultMessage": "Not listed.",

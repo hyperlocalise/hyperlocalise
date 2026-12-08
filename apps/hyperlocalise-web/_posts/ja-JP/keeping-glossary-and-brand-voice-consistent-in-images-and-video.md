@@ -128,4 +128,4 @@ Irisでは、発音も用語集のエントリーの一部です。用語には�
 
 製品やウェブサイトですでに Hyperlocalise の用語集を使っている場合、Iris は自動的にそれらを使用します。インポートも、用語ベースの二重管理も不要です。**[Iris をダウンロード](/iris)**して、Mac でキャンペーンのアセットを1つ開き、よく知っている市場向けにローカライズしてみましょう。チームで合意した用語が使われているか、確認してください。
 
-Irisを初めてお使いですか？[ローンチ記事](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)をお読みください。コーディングエージェントにこのワークフローを実行させたい場合は、[MCP経由でClaude Code、Cursor、その他のエージェントからIrisを使用する](/blog/using-iris-from-claude-code-and-other-agents-over-mcp)をご覧ください。
+Irisを初めてお使いですか？[公開記事](/blog/introducing-iris-ai-localisation-engine-for-multilingual-assets)をお読みいただくか、[動画のローカライズと吹き替え](/use-cases/video-localisation)、[広告やSNS向けクリエイティブ](/use-cases/ad-creative-localisation)での使い方をご覧ください。コーディングエージェントでこのワークフローを実行する場合は、[MCP経由でClaude Code、Cursor、その他のエージェントからIrisを使う](/blog/using-iris-from-claude-code-and-other-agents-over-mcp)をご覧ください。
