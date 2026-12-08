@@ -95,6 +95,12 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.findContext,
     group: "editing",
   },
+  searchTranslationMemory: {
+    hotkey: "mod+shift+f",
+    keys: ["mod", "shift", "F"],
+    label: messages.searchTranslationMemory,
+    group: "editing",
+  },
   addComment: {
     hotkey: "mod+shift+m",
     keys: ["mod", "shift", "M"],

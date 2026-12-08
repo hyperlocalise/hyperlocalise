@@ -53,6 +53,19 @@ function focusFirstEnabled<T extends HTMLInputElement | HTMLTextAreaElement>(
   }
 }
 
+/** Text the translator has selected on the page or inside a text field. */
+export function readSelectedText(): string {
+  const active = document.activeElement;
+  if (
+    (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) &&
+    active.selectionStart !== null &&
+    active.selectionEnd !== null
+  ) {
+    return active.value.slice(active.selectionStart, active.selectionEnd).trim();
+  }
+  return window.getSelection()?.toString().trim() ?? "";
+}
+
 /** Shortcuts that act on the page chrome rather than the selected string. */
 export function useContentEditorChromeHotkeys({
   ui,
@@ -80,6 +93,13 @@ export function useContentEditorChromeHotkeys({
     () => focusFirstEnabled<HTMLInputElement>(STRING_SEARCH_SELECTOR, { select: true }),
     { enableOnFormTags: false, preventDefault: true },
     [],
+  );
+
+  useHotkeys(
+    getCatShortcutHotkey("searchTranslationMemory"),
+    () => ui.requestTmSearch(readSelectedText()),
+    { enableOnFormTags: true, enableOnContentEditable: true, preventDefault: true },
+    [ui],
   );
 
   useHotkeys(

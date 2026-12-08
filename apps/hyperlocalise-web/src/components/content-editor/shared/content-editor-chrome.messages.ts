@@ -262,6 +262,13 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     id: "d3L1baYy7c",
     description: "Keyboard shortcuts dialog row for looking up repository context",
   },
+  searchTranslationMemory: {
+    defaultMessage: "Search translations for the selected text",
+    id: "wMw+IKUiyZ",
+    description:
+      "Keyboard shortcuts dialog row for searching the translation memory, glossaries and translated strings for the selected words",
+  },
+
   openShortcuts: {
     defaultMessage: "Show keyboard shortcuts",
     id: "/TFjPTBnks",

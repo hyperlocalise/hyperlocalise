@@ -19,6 +19,10 @@ import type {
 } from "./go-svc-client.types";
 import { catPath, orgPath, type GoSvcRequest } from "./go-svc-request";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
+import type {
+  CatConcordanceSearchBody,
+  CatConcordanceSearchResponse,
+} from "./go-svc-cat-concordance-search.types";
 
 export type FigmaVisualContextSyncBody = {
   organizationId: string;
@@ -315,6 +319,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorConcordanceResponse>(
       catPath(organizationSlug, projectId, "concordance"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Free-text concordance search of the project's translation memories, glossaries and strings. */
+  concordanceSearch(
+    organizationSlug: string,
+    projectId: string,
+    body: CatConcordanceSearchBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatConcordanceSearchResponse>(
+      catPath(organizationSlug, projectId, "concordance-search"),
       { method: "POST", body, ...options },
     );
   }
