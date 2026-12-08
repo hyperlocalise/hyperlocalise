@@ -163,6 +163,10 @@
     "defaultMessage": "Paused",
     "description": "Badge label when an automation is paused"
   },
+  "+5szesg1aS": {
+    "defaultMessage": "Draft copies",
+    "description": "Mailchimp capability title"
+  },
   "+5xuW3RZ6g": {
     "defaultMessage": "Reason for ignoring",
     "description": "QA review: reason"
@@ -559,6 +563,10 @@
     "defaultMessage": "Only your own entries are listed.",
     "description": "Note under the time table for roles that see only their own time"
   },
+  "+YL3K/h56N": {
+    "defaultMessage": "Google Drive",
+    "description": "Google Drive integration product name on marketing detail page"
+  },
   "+YRUiqWboq": {
     "defaultMessage": "Invited",
     "description": "Badge for a pending invitation"
@@ -855,6 +863,10 @@
     "defaultMessage": "Run your whole localisation programme from one place",
     "description": "localisation-operations use case page: hero › headline"
   },
+  "+qXz15tEvB": {
+    "defaultMessage": "Pushed to {name}",
+    "description": "Confirmation shown in the integration page hero animation after approved locales go back to the connected tool"
+  },
   "+qjb75f4Q4": {
     "defaultMessage": "After {step} is done",
     "description": "Choice: the tasks open when an earlier step's work is done; step is its name"
@@ -894,6 +906,10 @@
   "+rt+dY7w3h": {
     "defaultMessage": "Not listed.",
     "description": "Compare table DeepL cell for scheduled compliance audits"
+  },
+  "+sQRq/qwAO": {
+    "defaultMessage": "No. Push creates draft copies only. You review audiences and send from Mailchimp.",
+    "description": "Mailchimp integration FAQ answer"
   },
   "+sdjaNzt1g": {
     "defaultMessage": "Export",
@@ -1155,6 +1171,10 @@
     "defaultMessage": "Automated run time follows the dates and project only, not the task or language chosen.",
     "description": "Note on the automated time card while a task or language filter is set"
   },
+  "/6rYPLoG9V": {
+    "defaultMessage": "Import Google Docs, Sheets, Slides, PDFs, and plain files from the folders you connect.",
+    "description": "Google Drive capability description"
+  },
   "/6wXYQGzwZ": {
     "defaultMessage": "GitHub pull request opened",
     "description": "Automations mock UI trigger label for a GitHub pull request opening"
@@ -1339,6 +1359,10 @@
     "defaultMessage": "Example: 1,000 source words with 2 major and 4 minor errors score {score}, which passes at {threshold}.",
     "description": "Worked example of the MQM score when it reaches the pass threshold"
   },
+  "/KEH/KZk7E": {
+    "defaultMessage": "Glossary terms applied per locale",
+    "description": "Braze workflow step label"
+  },
   "/KZjaB2GIT": {
     "defaultMessage": "In progress",
     "description": "Issue Sheet status option when an issue is in progress"
@@ -1483,6 +1507,10 @@
     "defaultMessage": "Webhook Endpoint Deleted",
     "description": "Activity log event type label for webhook endpoint deleted"
   },
+  "/T1hD/YDP3": {
+    "defaultMessage": "Review clicks, impressions, CTR, and average position, filtered to the market you are working on.",
+    "description": "Google Search Console capability description"
+  },
   "/TETuqYPDH": {
     "defaultMessage": "Select at least one source file.",
     "description": "Toast when download is attempted without selecting source files"
@@ -1506,6 +1534,10 @@
   "/UqhyMEBOR": {
     "defaultMessage": "Error banner",
     "description": "Segment context label for error banner strings in the CAT mock"
+  },
+  "/Ux7ySj4AD": {
+    "defaultMessage": "Approved copy is written as a locale on the source template, so campaigns keep using the template they already reference.",
+    "description": "Iterable capability description"
   },
   "/V+pwbP4s9": {
     "defaultMessage": "Not listed.",
@@ -1582,6 +1614,10 @@
   "/YdY1bOwtr": {
     "defaultMessage": "Ingest",
     "description": "Button that queues a workspace automation import run from the Content editor"
+  },
+  "/Yuq0+Mmn5": {
+    "defaultMessage": "Connect Iterable",
+    "description": "Iterable setup step title"
   },
   "/Z40OYzdZ/": {
     "defaultMessage": "Approved project",
@@ -1783,6 +1819,10 @@
     "defaultMessage": "Show AI-assessed checks",
     "description": "Control to expand AI-assessed localisation audit criteria"
   },
+  "/q82Kf2sp+": {
+    "defaultMessage": "The source campaign's audience when it has one, otherwise your account's first audience and its campaign defaults. You can change it in Mailchimp before sending.",
+    "description": "Mailchimp integration FAQ answer"
+  },
   "/qEcrILvnF": {
     "defaultMessage": "Create more",
     "description": "Checkbox label to keep the create query dialog open after submit"
@@ -1970,6 +2010,10 @@
   "00qb+AkuR9": {
     "defaultMessage": "Last crawl",
     "description": "URL inspection last crawl label"
+  },
+  "011HCPjh14": {
+    "defaultMessage": "How often are files checked?",
+    "description": "Google Drive integration FAQ question"
   },
   "01DpQsWZLJ": {
     "defaultMessage": "Protected",
@@ -2194,6 +2238,10 @@
   "0Fkv13W/rO": {
     "defaultMessage": "Excellent",
     "description": "Rating label for an excellent localisation audit score"
+  },
+  "0G0AbdGZz4": {
+    "defaultMessage": "Apply the Mailchimp template, attach a project, and optionally pick which campaigns and templates to import.",
+    "description": "Mailchimp setup step description"
   },
   "0G0Gi8OsmJ": {
     "defaultMessage": "No previewable strings in this file yet.",
@@ -2655,6 +2703,10 @@
     "defaultMessage": "Explore the studio",
     "description": "Anchor link from the Content Studio hero to the studio preview"
   },
+  "0d0nQRn7Q2": {
+    "defaultMessage": "Run the automation",
+    "description": "Loops setup step title"
+  },
   "0d2hyvxzDu": {
     "defaultMessage": "Target locale",
     "description": "Label for the optional TMX export target locale"
@@ -2763,6 +2815,10 @@
     "defaultMessage": "Queue banner for translation reviews that still need human approval.",
     "description": "Looked-up context for the QA warning segment"
   },
+  "0lEDv5pP5m": {
+    "defaultMessage": "Stories in a folder imported",
+    "description": "Storyblok workflow step label"
+  },
   "0lTub2lnOZ": {
     "defaultMessage": "Project languages",
     "description": "Label of the list of the project's languages to tick"
@@ -2858,6 +2914,10 @@
   "0roQJLdsUq": {
     "defaultMessage": "Import the pages your GTM team already writes: dos and don'ts, proof points, and the tone that works in each market.",
     "description": "Body for the Notion source panel"
+  },
+  "0s/+CJN89P": {
+    "defaultMessage": "Field translations written back",
+    "description": "Storyblok workflow step label"
   },
   "0sHkme+8tb": {
     "defaultMessage": "Member Left",
@@ -3051,10 +3111,6 @@
     "defaultMessage": "{rate} / character",
     "description": "A rate charged per character without spaces"
   },
-  "13Hx3/giu2": {
-    "defaultMessage": "Localize Webflow sites, CMS collections, and published pages.",
-    "description": "Webflow integration description on the integrations page"
-  },
   "14345AQFJX": {
     "defaultMessage": "Quality reporting",
     "description": "localisation-quality-monitoring use case page: capabilities › items › #6 › title"
@@ -3170,6 +3226,10 @@
   "1BzqC2Ot9h": {
     "defaultMessage": "AI mentions",
     "description": "Metric label for AI mentions"
+  },
+  "1CpfiASNzw": {
+    "defaultMessage": "Component fields",
+    "description": "Webflow capability title"
   },
   "1DLOCpSAwA": {
     "defaultMessage": "Track localization launch tasks in your product delivery pipeline.",
@@ -3679,6 +3739,10 @@
     "defaultMessage": "Copy",
     "description": "Button that copies the webhook signing secret"
   },
+  "1ifC7I5AIV": {
+    "defaultMessage": "Localise Customer.io campaigns, broadcasts, newsletters, and transactional messages.",
+    "description": "Customer.io integration description on the integrations page"
+  },
   "1itlYEshpl": {
     "defaultMessage": "Required for {skills}",
     "description": "Tooltip on the badge of a tool row, listing the attached skills that need the tool"
@@ -3855,6 +3919,10 @@
     "defaultMessage": "This project has no version branches yet.",
     "description": "Empty state before the default branch is created"
   },
+  "1vbgeQoFZJ": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "Loops workflow step label"
+  },
   "1vue8PV3d2": {
     "defaultMessage": "Last name",
     "description": "Label for the last name field on account settings"
@@ -3942,6 +4010,10 @@
   "2+cYRmg3ua": {
     "defaultMessage": "Your developer will tell you the shape. Paste the value they need.",
     "description": "Hint for the config flag JSON field"
+  },
+  "2+dmBsNLI0": {
+    "defaultMessage": "Slides file added to a Drive folder",
+    "description": "Google Drive workflow step label"
   },
   "2+doJ4Hdy3": {
     "defaultMessage": "Headers (JSON object)",
@@ -5199,6 +5271,10 @@
     "defaultMessage": "Is every page fully translated, and does the writing still sound like you?",
     "description": "Body of the linguistic dimension on the localisation audit landing page methodology"
   },
+  "3IXKv25cIg": {
+    "defaultMessage": "Pick a date range",
+    "description": "Google Search Console setup step title"
+  },
   "3J/2hNdEQN": {
     "defaultMessage": "QA failure",
     "description": "Label for the QA failure issue template"
@@ -5250,6 +5326,10 @@
   "3NiEPa2gwT": {
     "defaultMessage": "the project",
     "description": "What an undo step changed, used in 'Undo {change}' and 'Undid {change}'"
+  },
+  "3NieJm1I6r": {
+    "defaultMessage": "No. Import only reads templates. Push is a separate action you run after review.",
+    "description": "Iterable integration FAQ answer"
   },
   "3NyprC4I6O": {
     "defaultMessage": "Expand ideas",
@@ -5403,6 +5483,10 @@
     "defaultMessage": "Storyblok connection removed.",
     "description": "Toast after a Storyblok connection is removed"
   },
+  "3W+8AldQ+5": {
+    "defaultMessage": "Translate Iterable templates across email, push, in-app, and SMS",
+    "description": "Iterable integration marketing page headline"
+  },
   "3W7isWjvZh": {
     "defaultMessage": "Filters",
     "description": "Title for the jobs list filter popover"
@@ -5410,6 +5494,10 @@
   "3WK0Pdi+Cc": {
     "defaultMessage": "No Search Console pages in this range.",
     "description": "Empty Search Console pages table"
+  },
+  "3XgYCE19u/": {
+    "defaultMessage": "Does push change our live emails?",
+    "description": "Loops integration FAQ question"
   },
   "3XuC0y19/o": {
     "defaultMessage": "Copy localized with brand glossary",
@@ -5531,6 +5619,10 @@
     "defaultMessage": "What happens to my translation memory?",
     "description": "Smartling alternative page: FAQ question"
   },
+  "3fU6O7MCUr": {
+    "defaultMessage": "Marketing emails, blog posts, and forms. Landing pages and website pages are not supported yet.",
+    "description": "HubSpot integration FAQ answer"
+  },
   "3fpFVZYcRd": {
     "defaultMessage": "A teammate",
     "description": "Fallback actor name in the job activity feed when the user is unknown"
@@ -5582,6 +5674,10 @@
   "3j5ZAo53+F": {
     "defaultMessage": "Who gets which tasks",
     "description": "Label of the rule table of an Assign task step"
+  },
+  "3jDjrtCqpc": {
+    "defaultMessage": "No. Each locale is pushed as a separate unpublished copy. Publish it in Loops when you are happy with it.",
+    "description": "Loops integration FAQ answer"
   },
   "3jHsl1C8Cv": {
     "defaultMessage": "Choose which mapped documents to write as Sanity drafts. This does not publish.",
@@ -6075,6 +6171,10 @@
     "defaultMessage": "Until condition",
     "description": "Wait until a condition mode"
   },
+  "4B0pmJrYuA": {
+    "defaultMessage": "Yes. Translations are written to Webflow locales, so add the locales you need to your site first.",
+    "description": "Webflow integration FAQ answer"
+  },
   "4B3q4D8+NF": {
     "defaultMessage": "Loading file…",
     "description": "Loading state while project file details are fetched"
@@ -6471,6 +6571,10 @@
     "defaultMessage": "Placeholders",
     "description": "Text template placeholders section label"
   },
+  "4a6951lNsm": {
+    "defaultMessage": "Approved locales go back as separate unpublished copies, so you can check them in Loops before they go live.",
+    "description": "Loops integration marketing overview paragraph"
+  },
   "4aFf6tJRr4": {
     "defaultMessage": "Who gets a task that no rule covers. With nobody here, such a task stops the run.",
     "description": "Hint for the people who get tasks no rule covers"
@@ -6602,6 +6706,10 @@
   "4km4YTRiRQ": {
     "defaultMessage": "Pending: {count}",
     "description": "Summary badge for pending proposal count"
+  },
+  "4lA7irZY2Q": {
+    "defaultMessage": "No. Push writes unpublished copies and blog language variations. You review and publish them in HubSpot.",
+    "description": "HubSpot integration FAQ answer"
   },
   "4lAOeUm1kD": {
     "defaultMessage": "Method",
@@ -6923,6 +7031,10 @@
     "defaultMessage": "Clear target",
     "description": "Button to clear the target translation field"
   },
+  "50ezbTwcEo": {
+    "defaultMessage": "CMS collections",
+    "description": "Webflow capability title"
+  },
   "5136tas9La": {
     "defaultMessage": "Add rules your site already knows, like country or plan.",
     "description": "Hint above the audience rule builder"
@@ -6974,6 +7086,10 @@
   "544e82KCxu": {
     "defaultMessage": "Remove",
     "description": "Remove a connected folder"
+  },
+  "54SHE7P9RK": {
+    "defaultMessage": "Each locale is pushed as its own unpublished copy, named with the full locale tag, so nothing changes live.",
+    "description": "Loops capability description"
   },
   "54jUSWa/T1": {
     "defaultMessage": "Day 1",
@@ -7143,6 +7259,10 @@
     "defaultMessage": "Give Japan a different headline, price, or checkout than France. See which version wins with real visitors, then take the winner to every other market.",
     "description": "market-experimentation use case page: hero › body"
   },
+  "5EU33LXoxx": {
+    "defaultMessage": "Every push creates or updates unpublished copies. The source stays unchanged.",
+    "description": "HubSpot capability description"
+  },
   "5EhEUiPeEZ": {
     "defaultMessage": "We experienced a <bold>21x increase in traffic</bold> and <bold>5x AI Assistant-originated sessions</bold> since introducing additional multilingual powered by Hyperlocalise.",
     "description": "Tourfinder customer quote; bold wraps the outcome metrics"
@@ -7230,6 +7350,10 @@
   "5Hth+Ot9Y5": {
     "defaultMessage": "Move value {index} down",
     "description": "Move a Coalesce input later"
+  },
+  "5IGAZWv8ha": {
+    "defaultMessage": "Send Mailchimp campaigns in every language your audience speaks",
+    "description": "Mailchimp integration marketing page headline"
   },
   "5IZxInMMzn": {
     "defaultMessage": "{count, plural, =0 {Makes no tasks right now} one {Makes # task} other {Makes # tasks}}",
@@ -7358,6 +7482,10 @@
   "5R/PQ3q2ub": {
     "defaultMessage": "Inconsistent term",
     "description": "MQM terminology subcategory"
+  },
+  "5RB8hHHDoS": {
+    "defaultMessage": "Check a new locale is indexed",
+    "description": "Google Search Console workflow example title"
   },
   "5RYXpxJmvr": {
     "defaultMessage": "Workspace",
@@ -7919,6 +8047,10 @@
     "defaultMessage": "Renews {date}",
     "description": "Current plan renewal date on billing settings"
   },
+  "61i/WmbBsj": {
+    "defaultMessage": "Does import change our stories?",
+    "description": "Storyblok integration FAQ question"
+  },
   "61uI/yL9TQ": {
     "defaultMessage": "Updated {timestamp}",
     "description": "Relative update time shown under a workspace translation memory name"
@@ -8246,6 +8378,10 @@
   "6PydP1CR24": {
     "defaultMessage": "Translation QA",
     "description": "Workspace QA page title"
+  },
+  "6Q+CdP+Iak": {
+    "defaultMessage": "Transactional emails, campaigns, and workflow emails.",
+    "description": "Loops integration FAQ answer"
   },
   "6QWIzhr7Co": {
     "defaultMessage": "Stale",
@@ -8635,6 +8771,10 @@
     "defaultMessage": "Language: {locale}",
     "description": "Language of the string a comment notification is about"
   },
+  "6uS6tmLxg+": {
+    "defaultMessage": "Brand terms checked per locale",
+    "description": "Mailchimp workflow step label"
+  },
   "6ubkC6hfDe": {
     "defaultMessage": "Blockquote",
     "description": "Tooltip and accessible label for the blockquote toolbar button"
@@ -8814,6 +8954,10 @@
   "74efu3oueY": {
     "defaultMessage": "A localised cut needs to look as good as the original.",
     "description": "Situation for Iris video tools on the pricing page"
+  },
+  "74u5LoIxjz": {
+    "defaultMessage": "Language variation draft created",
+    "description": "HubSpot workflow step label"
   },
   "756ODq6uhK": {
     "defaultMessage": "Localize campaign copy",
@@ -9055,6 +9199,10 @@
     "defaultMessage": "Translate your subtitles. Refine each line in context, and keep every word in time with your story.",
     "description": "Body for the video format panel"
   },
+  "7HMfeNhFAX": {
+    "defaultMessage": "Approved translations go back as locales on the same template, so Iterable picks the right language for each user at send time.",
+    "description": "Iterable integration marketing overview paragraph"
+  },
   "7HaGZStA4v": {
     "defaultMessage": "All",
     "description": "Activity tab filter chip: every entry"
@@ -9178,6 +9326,10 @@
   "7PBZ6NZm7K": {
     "defaultMessage": "Bring your content and your team into one studio.",
     "description": "Bottom CTA body on the multilingual Content Studio product page"
+  },
+  "7PM+OoygjP": {
+    "defaultMessage": "Content Block imported on schedule",
+    "description": "Braze workflow step label"
   },
   "7PRORZkPL7": {
     "defaultMessage": "Mute the launch film",
@@ -9366,6 +9518,10 @@
   "7cAruGXVhH": {
     "defaultMessage": "Culture and SEO are sold as services",
     "description": "Smartling alternative page: reason 1 title"
+  },
+  "7cCn7tnDL0": {
+    "defaultMessage": "Set your project source and target locales to match the locales on your Webflow site.",
+    "description": "Webflow setup step description"
   },
   "7cH/khk2xj": {
     "defaultMessage": "Music from a short description",
@@ -9558,6 +9714,10 @@
   "7r56c37km5": {
     "defaultMessage": "Running localisation audit",
     "description": "Title shown while a public localisation audit is in progress"
+  },
+  "7r6G3nVk+4": {
+    "defaultMessage": "Reviewed translations are written back to Drive using the naming or folder pattern you choose, so every language sits next to its source.",
+    "description": "Google Drive integration marketing overview paragraph"
   },
   "7rANseAJ23": {
     "defaultMessage": "Save to provider",
@@ -10259,6 +10419,10 @@
     "defaultMessage": "You haven't started any jobs yet.",
     "description": "Empty state on the Created by me tab"
   },
+  "8XFw07X6S2": {
+    "defaultMessage": "Localised transactional, campaign, and workflow emails.",
+    "description": "Loops integration product description on marketing detail page"
+  },
   "8Xv6VRwnt8": {
     "defaultMessage": "Text",
     "description": "HTTP node body type text option"
@@ -10595,6 +10759,10 @@
     "defaultMessage": "Edit link",
     "description": "Button that opens the field for changing the string's design link"
   },
+  "8rm+Mhvq+/": {
+    "defaultMessage": "Locale decks written back to Drive",
+    "description": "Google Drive workflow step label"
+  },
   "8rom3KX2rX": {
     "defaultMessage": "Send email",
     "description": "Menu item and tool title for email notifications"
@@ -10835,6 +11003,10 @@
     "defaultMessage": "Describe what you want to automate. For example: every Monday, summarise what changed in our translations and post it to Slack.",
     "description": "Placeholder of the box where the user describes the automation they want"
   },
+  "950hRVLRJC": {
+    "defaultMessage": "Import never writes to Drive. You push approved translations when you are ready.",
+    "description": "Google Drive capability description"
+  },
   "95K5F/R+Zw": {
     "defaultMessage": "Select up to {count} labels.",
     "description": "Shown when the Crowdin label filter has reached its selection limit"
@@ -10887,9 +11059,17 @@
     "defaultMessage": "Could not copy link",
     "description": "Toast when copying a link to a string fails"
   },
+  "99xkLhfscY": {
+    "defaultMessage": "Customer.io",
+    "description": "Customer.io integration product name on marketing detail page"
+  },
   "9A04YV3x5z": {
     "defaultMessage": "Type a pattern or remove this row.",
     "description": "Error under an empty path pattern"
+  },
+  "9AhErwoRln": {
+    "defaultMessage": "Run the automation",
+    "description": "Customer.io setup step title"
   },
   "9B07etsjy7": {
     "defaultMessage": "Push to Intercom",
@@ -10994,6 +11174,10 @@
   "9I//qXyS2N": {
     "defaultMessage": "Copy",
     "description": "Tooltip and aria label for copying snippet text"
+  },
+  "9IGmtnBUf4": {
+    "defaultMessage": "Translated and reviewed per locale",
+    "description": "Iterable workflow step label"
   },
   "9IMokqLA/d": {
     "defaultMessage": "Legal & Trust",
@@ -11399,6 +11583,10 @@
     "defaultMessage": "{count, plural, one {# page sampled} other {# pages sampled}}",
     "description": "Live count of sampled pages while an audit runs on a localisation audit result page"
   },
+  "9gXWXiPfyJ": {
+    "defaultMessage": "Translate Iterable email, push, in-app, and SMS templates and snippets with review, then push approved locales back onto each template.",
+    "description": "Iterable integration marketing page meta description"
+  },
   "9ghPvB4Fgw": {
     "defaultMessage": "You run very large document programmes with many vendors and need Phrase's vendor bidding and submitter portal.",
     "description": "Phrase alternative page: reason to stay on Phrase"
@@ -11571,6 +11759,10 @@
     "defaultMessage": "Video and analytics cost extra",
     "description": "Phrase alternative page: reason 3 title"
   },
+  "9skiaLxt9q": {
+    "defaultMessage": "Market terms from the glossary applied",
+    "description": "Webflow workflow step label"
+  },
   "9sp28/HRIS": {
     "defaultMessage": "Keyboard shortcuts",
     "description": "Title of the automation and visual workflow shortcuts dialog"
@@ -11606,6 +11798,10 @@
   "9tw7nkErCF": {
     "defaultMessage": "Choose a color theme for Hyperlocalise. System follows this device.",
     "description": "Helper text under appearance on preferences"
+  },
+  "9tw88uO3QW": {
+    "defaultMessage": "Localise Docs, Sheets, Slides, and files from your Google Drive folders.",
+    "description": "Google Drive integration description on the integrations page"
   },
   "9tycO/UT27": {
     "defaultMessage": "Different by market",
@@ -11810,6 +12006,10 @@
   "A3Dj8gzhuK": {
     "defaultMessage": "Glossary: {name}",
     "description": "Badge naming a glossary a project template attaches"
+  },
+  "A3SeJNafne": {
+    "defaultMessage": "Unpublished copies in Loops",
+    "description": "Loops workflow step label"
   },
   "A4hE7lV4P0": {
     "defaultMessage": "Data input",
@@ -12183,6 +12383,10 @@
     "defaultMessage": "Workspace default",
     "description": "Badge showing an agent capability inherits the workspace default model"
   },
+  "ARIB3gW8kA": {
+    "defaultMessage": "Approved locales go back as unpublished copies and blog language variations. Your source content stays as it was, and you publish when you are ready.",
+    "description": "HubSpot integration marketing overview paragraph"
+  },
   "ARaMd0e7Az": {
     "defaultMessage": "Files and jobs are available over HTTP for anything custom.",
     "description": "localisation-cli-and-api use case page: shift › after › #3"
@@ -12275,6 +12479,10 @@
     "defaultMessage": "Select",
     "description": "Button that turns on bulk selection in the Content Editor queue"
   },
+  "AXJ3KHaJXV": {
+    "defaultMessage": "Translate Google Docs, Sheets, and Slides without leaving Drive",
+    "description": "Google Drive integration marketing page headline"
+  },
   "AXQ2DriknB": {
     "defaultMessage": "Delete",
     "description": "Confirm button to delete a visual workflow"
@@ -12315,6 +12523,10 @@
     "defaultMessage": "{locale} {translated, number} of {total, number}",
     "description": "One locale's translated string count in a String Catalog, such as fr-FR 120 of 150"
   },
+  "AZZBG11yVj": {
+    "defaultMessage": "Draft locale campaigns in Mailchimp",
+    "description": "Mailchimp workflow step label"
+  },
   "Aa0lbVkG8M": {
     "defaultMessage": "Connect {provider}",
     "description": "Button label to start connecting a TMS user account"
@@ -12334,6 +12546,10 @@
   "AbW9TjZ1cT": {
     "defaultMessage": "How does Domains fit with the rest of Hyperlocalise?",
     "description": "Domains FAQ question about product fit"
+  },
+  "AcJ0GnfGPD": {
+    "defaultMessage": "Which Mailchimp content can we translate?",
+    "description": "Mailchimp integration FAQ question"
   },
   "AcKddeQtF1": {
     "defaultMessage": "View details",
@@ -12419,6 +12635,10 @@
     "defaultMessage": "Guidelines: your style guide, finally read",
     "description": "Title of the product update announcement for the Guidelines film"
   },
+  "AiVg+fs7Co": {
+    "defaultMessage": "Customer.io localisation for campaigns and messages | Hyperlocalise",
+    "description": "Customer.io integration marketing page meta title"
+  },
   "Aicm++b5Ie": {
     "defaultMessage": "Inbox",
     "description": "Sidebar nav label in marketing app shell mock"
@@ -12479,6 +12699,10 @@
     "defaultMessage": "Adding…",
     "description": "Busy label while a spelling token is added to a dictionary"
   },
+  "An2sfhwotu": {
+    "defaultMessage": "Glossary and memory applied",
+    "description": "Footer note in the integration page hero job panel"
+  },
   "AnTkr06Fzd": {
     "defaultMessage": "Preserve ICU syntax exactly.",
     "description": "Intent for the usage segment in the hero CAT mock"
@@ -12486,6 +12710,10 @@
   "AnhQeO8Ylb": {
     "defaultMessage": "Next morning",
     "description": "localisation-cli-and-api use case page: scenario › events › #4 › time"
+  },
+  "AnmJK0fBd0": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "Braze workflow step label"
   },
   "AoReSZAbEx": {
     "defaultMessage": "Try again",
@@ -12627,6 +12855,10 @@
     "defaultMessage": "A rate card with this name exists.",
     "description": "Error when a new card's name is taken"
   },
+  "AySb7EEmHv": {
+    "defaultMessage": "Field-level translation",
+    "description": "Storyblok capability title"
+  },
   "AyY17qkMp3": {
     "defaultMessage": "API keys",
     "description": "Hyperlab sub-navigation item for API keys"
@@ -12638,6 +12870,10 @@
   "AytrEpkx2G": {
     "defaultMessage": "Choose a target locale to open this file in the Content Editor.",
     "description": "Empty state when no target locale is available for the Content Editor file"
+  },
+  "Az2TG0vQmO": {
+    "defaultMessage": "Snippet change picked up on schedule",
+    "description": "Iterable workflow step label"
   },
   "Az4XGKQFKp": {
     "defaultMessage": "Strings only, Business and above",
@@ -12707,6 +12943,10 @@
     "defaultMessage": "No text given",
     "description": "Post-edit band: the person wrote the text without a draft to edit, or it is unknown"
   },
+  "B1ehD7h/nB": {
+    "defaultMessage": "No. Translations go back as drafts or language variants. You publish and send from Customer.io as usual.",
+    "description": "Customer.io integration FAQ answer"
+  },
   "B2f/NlfEAd": {
     "defaultMessage": "Join literal and typed input segments in a stable order.",
     "description": "Catalog description for the concatenate node"
@@ -12739,6 +12979,10 @@
     "defaultMessage": "You don't have permission to change these settings.",
     "description": "Project QA check settings note for members who cannot edit"
   },
+  "B48r3HhXye": {
+    "defaultMessage": "Braze localisation for email, campaigns and Canvas | Hyperlocalise",
+    "description": "Braze integration marketing page meta title"
+  },
   "B49vrN6vd7": {
     "defaultMessage": "Trigger",
     "description": "Run history column header for trigger source"
@@ -12750,6 +12994,10 @@
   "B4Gf1Duzbc": {
     "defaultMessage": "New columns: {columns}",
     "description": "Lists new Issue Sheet columns that will be created by the import"
+  },
+  "B4WY2k0Xed": {
+    "defaultMessage": "Forms",
+    "description": "HubSpot capability title"
   },
   "B4xkpzHiYJ": {
     "defaultMessage": "Inspect",
@@ -12991,6 +13239,10 @@
     "defaultMessage": "Remove object field {index}",
     "description": "Remove a Create Object field"
   },
+  "BHjeegyRe5": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "Mailchimp workflow step label"
+  },
   "BHmWNCONbs": {
     "defaultMessage": "Demo request: Guideline",
     "description": "Email subject for guideline feature teaser contact link"
@@ -13082,6 +13334,10 @@
   "BOsq0bvlqU": {
     "defaultMessage": "Start free",
     "description": "Sample button B in the Hyperlab comparison mock"
+  },
+  "BP1VALfJD/": {
+    "defaultMessage": "Collection items selected",
+    "description": "Webflow workflow step label"
   },
   "BPMUoJXbTa": {
     "defaultMessage": "01 Publish",
@@ -13370,6 +13626,10 @@
   "BkBN7J1KCM": {
     "defaultMessage": "Open tasks could not be loaded. Close the dialog and try again.",
     "description": "Error when the project's open tasks fail to load"
+  },
+  "BkFxysucwG": {
+    "defaultMessage": "Paste a Customer.io App API key and choose the US or EU region in workspace Integrations.",
+    "description": "Customer.io setup step description"
   },
   "BkNjvJSOTT": {
     "defaultMessage": "Remove from team...",
@@ -13755,6 +14015,10 @@
     "defaultMessage": "HTML",
     "description": "SRX template option: html"
   },
+  "C6rxiBc9RY": {
+    "defaultMessage": "Which HubSpot content is supported?",
+    "description": "HubSpot integration FAQ question"
+  },
   "C6xexxLShL": {
     "defaultMessage": "Saved",
     "description": "Confirmation after saving a visual workflow"
@@ -13991,6 +14255,10 @@
     "defaultMessage": "Launch your next campaign everywhere at once",
     "description": "marketing-localisation use case page: cta › headline"
   },
+  "CKiOd3iGX2": {
+    "defaultMessage": "Add blog languages",
+    "description": "HubSpot setup step title"
+  },
   "CKjsX01Ql/": {
     "defaultMessage": "Remove Ahrefs tool",
     "description": "Accessible label to remove the Ahrefs tool"
@@ -14191,6 +14459,10 @@
     "defaultMessage": "Switching TMS? Import your translation memory and glossaries, or connect Phrase, Lokalise, Crowdin or Smartling to start today and migrate at your own pace.",
     "description": "Marketing homepage languageMigrationNote"
   },
+  "CaMcGkQevt": {
+    "defaultMessage": "Add your Braze locales",
+    "description": "Braze setup step title"
+  },
   "CbRYAHGDV4": {
     "defaultMessage": "Brand-voice PDFs, claims policies, Notion market notes, SharePoint disclosure libraries, and guidelines you type in Hyperlocalise.",
     "description": "Guidelines FAQ answer about file types"
@@ -14258,6 +14530,10 @@
   "Cef/Y5xN6Q": {
     "defaultMessage": "Brand Usage Check",
     "description": "Content ops mock tab label for brand governance"
+  },
+  "CehWbTuc7w": {
+    "defaultMessage": "HubSpot",
+    "description": "HubSpot integration product name on marketing detail page"
   },
   "CejE1jIpIp": {
     "defaultMessage": "Not listed",
@@ -14358,6 +14634,10 @@
   "CjUoMPR8JB": {
     "defaultMessage": "The overall score is reduced by {percent}% because we found few locales on the site.",
     "description": "Note under the localisation audit score explaining the locale coverage adjustment"
+  },
+  "CjfWvIlT/C": {
+    "defaultMessage": "Set how translated files are named or where they go, then push approved translations.",
+    "description": "Google Drive setup step description"
   },
   "CjlAET4B6p": {
     "defaultMessage": "Triggers",
@@ -14775,6 +15055,10 @@
     "defaultMessage": "EU legal disclaimers",
     "description": "localisation-quality-monitoring use case page: guide › steps › #1 › visual › items › #4 › label"
   },
+  "D9QwUv0vL/": {
+    "defaultMessage": "Translate Customer.io campaigns, broadcasts, newsletters, and transactional messages across email, push, SMS, and in-app, with review before push.",
+    "description": "Customer.io integration marketing page meta description"
+  },
   "D9fXWFcqNL": {
     "defaultMessage": "e.g. Keep product names in English and preserve HTML structure.",
     "description": "Placeholder for AI prompt when generating a translated HTML document in CAT file view"
@@ -14979,6 +15263,10 @@
     "defaultMessage": "GPT-6.2 Astra",
     "description": "Label for the OpenAI GPT-6.2 Astra automation model"
   },
+  "DMXxtRCP8j": {
+    "defaultMessage": "Fixes sent to translation",
+    "description": "Google Search Console workflow step label"
+  },
   "DMziALn6m4": {
     "defaultMessage": "02 Check every language",
     "description": "Domains workflow step 2"
@@ -15127,6 +15415,10 @@
     "defaultMessage": "Rules-based routing",
     "description": "localisation-operations use case page: capabilities › items › #2 › title"
   },
+  "DWmL7xtOO8": {
+    "defaultMessage": "Use real Google clicks to decide which pages to localise first",
+    "description": "Google Search Console integration marketing page headline"
+  },
   "DX2PXd39k/": {
     "defaultMessage": "Cultural context and GTM nuance for each market you enter",
     "description": "Guideline mock UI market knowledge use case description"
@@ -15222,6 +15514,10 @@
   "DcupKNsvs8": {
     "defaultMessage": "Agents apply brand terms",
     "description": "Notion workflow step label"
+  },
+  "DdBg6G+3sB": {
+    "defaultMessage": "Keep a shared snippet in sync",
+    "description": "Iterable workflow example title"
   },
   "DdcsYc5sWK": {
     "defaultMessage": "Score any site for hreflang, coverage, and international search readiness.",
@@ -15707,9 +16003,17 @@
     "defaultMessage": "{provider} logo",
     "description": "Alt text for a model provider logo image"
   },
+  "EAm8tchUnF": {
+    "defaultMessage": "Do we need to set up languages in Customer.io first?",
+    "description": "Customer.io integration FAQ question"
+  },
   "EB1JpdZ6ap": {
     "defaultMessage": "Hyperlocalise gives you a full TMS with branches, webhooks and OTA, plus self-serve market research and compliance checks, with the translators you choose. Use it on its own, or connect Smartling and add the market layer on top.",
     "description": "Compare page verdict paragraph on the Smartling page"
+  },
+  "EBUw7OA+Y3": {
+    "defaultMessage": "Apply the Google Drive template, attach a project, and select the Drive folders to watch.",
+    "description": "Google Drive setup step description"
   },
   "EBejRBqSw6": {
     "defaultMessage": "Free includes 1 project and 1 seat so you can evaluate the workspace. Starter and Growth add integrations, AI credit, and higher workspace limits.",
@@ -15722,6 +16026,10 @@
   "EByZwhmMeP": {
     "defaultMessage": "Yes, to research it. You can verify with a DNS TXT record, an HTML file, or a meta tag. A hostname can be verified by one organization at a time.",
     "description": "market-entry use case FAQ answer 4"
+  },
+  "ECTKGQ/kYf": {
+    "defaultMessage": "Does import change anything in Iterable?",
+    "description": "Iterable integration FAQ question"
   },
   "ECceKk3Jns": {
     "defaultMessage": "Clear",
@@ -15898,6 +16206,10 @@
   "EMm+gaNq/8": {
     "defaultMessage": "Set source path",
     "description": "More menu action to set source path"
+  },
+  "EMmQbus27j": {
+    "defaultMessage": "Updated locales pushed",
+    "description": "Storyblok workflow step label"
   },
   "EMwUmCsnLL": {
     "defaultMessage": "Create",
@@ -16263,6 +16575,10 @@
     "defaultMessage": "Change",
     "description": "Rank tracking position change column"
   },
+  "EfyRYYpR3G": {
+    "defaultMessage": "URL inspection",
+    "description": "Google Search Console capability title"
+  },
   "EgJBlBjf3r": {
     "defaultMessage": "Import brand guidelines and style docs from Google Drive.",
     "description": "Google Drive integration description on the integrations page"
@@ -16475,6 +16791,10 @@
     "defaultMessage": "AI translation, post-edit, proofread",
     "description": "Hint under the MTPE job template starting point"
   },
+  "Eube2rC+UT": {
+    "defaultMessage": "Sign in to Mailchimp, import regular campaigns and code-your-own HTML templates, and translate subject lines, preview text, and email body with your glossary and memory.",
+    "description": "Mailchimp integration marketing overview paragraph"
+  },
   "EvE7Yhctum": {
     "defaultMessage": "Localization fix proposals",
     "description": "GitLab capability title"
@@ -16642,6 +16962,10 @@
   "F3gTJhCvdi": {
     "defaultMessage": "Localise",
     "description": "Flow node label"
+  },
+  "F4+mzOft6+": {
+    "defaultMessage": "Transactional email change imported",
+    "description": "Loops workflow step label"
   },
   "F4De2ityOJ": {
     "defaultMessage": "Column type",
@@ -16834,6 +17158,10 @@
   "FCD/KpD+4M": {
     "defaultMessage": "Review findings from each project's last completed scan. A newer failed scan does not refresh them.",
     "description": "QA review: workspaceHelp"
+  },
+  "FCPIzatwy3": {
+    "defaultMessage": "Keep product pages current",
+    "description": "Storyblok workflow example title"
   },
   "FCdijMuIQ9": {
     "defaultMessage": "Add Tool",
@@ -17455,6 +17783,10 @@
     "defaultMessage": "Automation",
     "description": "Label for choosing which Braze automation to push with"
   },
+  "FngqIKcSpf": {
+    "defaultMessage": "Design Studio emails",
+    "description": "Customer.io capability title"
+  },
   "FnmoCyuAVI": {
     "defaultMessage": "Updated the setup · {count, plural, one {# change} other {# changes}}",
     "description": "Line in the assistant's reply that opens to list what a step changed in the setup"
@@ -17567,6 +17899,10 @@
     "defaultMessage": "Smartling pairs a translation platform with human translation services. It offers a CAT tool with visual context, an AI hub with 20+ engines, an AI quality agent that scores against MQM, and a website proxy. Version branches, webhooks and OTA delivery aren't listed, and memory is kept for 180 days on the Core plan.",
     "description": "Compare page discussion of how Smartling handles language work"
   },
+  "Fz648CvMwA": {
+    "defaultMessage": "Subject line, preview text, and from name are translated alongside the email body.",
+    "description": "Mailchimp capability description"
+  },
   "Fz6zuA10PF": {
     "defaultMessage": "Use fallback",
     "description": "Fallback text input behavior"
@@ -17586,6 +17922,10 @@
   "G/7pZ9HsHR": {
     "defaultMessage": "Use GitLab repo",
     "description": "Menu item and tool title for the GitLab agent repository tool"
+  },
+  "G/ByCVG3TL": {
+    "defaultMessage": "Sheet change picked up daily",
+    "description": "Google Drive workflow step label"
   },
   "G/JLgybqI6": {
     "defaultMessage": "Figma and Canva integrations",
@@ -17646,6 +17986,10 @@
   "G2FfFfqiLZ": {
     "defaultMessage": "Followed by every agent",
     "description": "Title of the second point in the empty glossaries explainer"
+  },
+  "G2TVjdH5Cf": {
+    "defaultMessage": "Import",
+    "description": "Label on the integration page hero animation for content moving from the connected tool into Hyperlocalise"
   },
   "G2WzhHiN3d": {
     "defaultMessage": "{requestedLocale} is not a target locale for this file. Opening {targetLocale} instead.",
@@ -17806,6 +18150,10 @@
   "GDYRoIeaNO": {
     "defaultMessage": "Could not create the dictionary.",
     "description": "Error when creating a spellcheck dictionary fails"
+  },
+  "GDnuTrfRZh": {
+    "defaultMessage": "Import never publishes. Push is a separate step you run after review.",
+    "description": "Webflow capability description"
   },
   "GE8cIcFElD": {
     "defaultMessage": "Error action",
@@ -18047,6 +18395,10 @@
     "defaultMessage": "String Catalog · {source} → {count, plural, one {# locale} other {# locales}}",
     "description": "Badge on a picked .xcstrings file that already carries translations. {source} is its source language, {count} how many locales it translates"
   },
+  "GUoCXF9pTj": {
+    "defaultMessage": "Each translation is stored as a locale on the same template. Iterable matches it to the locale field on the user profile at send time.",
+    "description": "Iterable integration FAQ answer"
+  },
   "GWSh8gMiHL": {
     "defaultMessage": "GB",
     "description": "Gigabyte size unit abbreviation"
@@ -18202,6 +18554,10 @@
   "GgaVU1Vn/i": {
     "defaultMessage": "Could not create Linear issues.",
     "description": "Toast when no QA findings could be filed as Linear issues"
+  },
+  "Ggb5h9TGAr": {
+    "defaultMessage": "Post imported with sections",
+    "description": "HubSpot workflow step label"
   },
   "GgcJD1DYC4": {
     "defaultMessage": "Callout",
@@ -18398,6 +18754,10 @@
   "GsAIULtxKF": {
     "defaultMessage": "Not listed.",
     "description": "Compare table DeepL cell for AI visibility in each market"
+  },
+  "GsiYae4QhC": {
+    "defaultMessage": "Storyblok",
+    "description": "Storyblok integration product name on marketing detail page"
   },
   "Gsz+RNFKoM": {
     "defaultMessage": "Connect GitHub in <link>Integrations</link> to comment on pull requests.",
@@ -18895,6 +19255,10 @@
     "defaultMessage": "Choose who gets the work: add people to a rule, or to Everyone else.",
     "description": "Validation message on a Pick assignee step when no rule and no fallback lists anyone to give the work to"
   },
+  "HLnnvVVn+3": {
+    "defaultMessage": "Review before push",
+    "description": "Loops capability title"
+  },
   "HLsBym6CGz": {
     "defaultMessage": "Waiting",
     "description": "Accessible label for a locale that has not started translating"
@@ -18951,6 +19315,10 @@
     "defaultMessage": "Project removed",
     "description": "Toast after a project is removed from a translation memory"
   },
+  "HQhSKyUHn7": {
+    "defaultMessage": "Apply the HubSpot template, attach a project, and tick the emails, blog posts, and forms to import.",
+    "description": "HubSpot setup step description"
+  },
   "HR8aWYGkGj": {
     "defaultMessage": "Set a budget",
     "description": "Title of the set budget dialog"
@@ -18986,6 +19354,14 @@
   "HTSRjgYv0v": {
     "defaultMessage": "{provider} glossaries and term bases appear here after sync. Connect or resync from Integrations if you expected to see one.",
     "description": "Empty state description when a TMS provider is connected but no glossaries exist"
+  },
+  "HTUNtrbeok": {
+    "defaultMessage": "Google Drive localisation for Docs, Sheets and Slides | Hyperlocalise",
+    "description": "Google Drive integration marketing page meta title"
+  },
+  "HTcZ+D8lcp": {
+    "defaultMessage": "Paste a Braze REST API key and choose your cluster in workspace Integrations. Hyperlocalise checks access before saving.",
+    "description": "Braze setup step description"
   },
   "HTnAdmO5ZW": {
     "defaultMessage": "Create one in Storyblok under My account → Personal access tokens. It needs access to the space you want to translate. The space's plan must include translation export and import.",
@@ -19367,6 +19743,10 @@
     "defaultMessage": "Edit",
     "description": "Compact CAT workspace tab for the translation editor"
   },
+  "Hs9xBwTaeb": {
+    "defaultMessage": "Review before push",
+    "description": "Storyblok capability title"
+  },
   "HsI1Rbh6Cp": {
     "defaultMessage": "Connect to browse Phrase projects and jobs with user OAuth.",
     "description": "Phrase TMS integration description on the integrations page"
@@ -19550,6 +19930,10 @@
   "I2nwB3YC98": {
     "defaultMessage": "Link URL",
     "description": "Document editor: prompt for a link address"
+  },
+  "I39V2x0C6t": {
+    "defaultMessage": "Locale copies pushed to the library",
+    "description": "Braze workflow step label"
   },
   "I3R57Zy/GW": {
     "defaultMessage": "Scheduled compliance audits",
@@ -20399,6 +20783,10 @@
     "defaultMessage": "Could not extract this frame. Pause the original video and try again, or add text manually.",
     "description": "Video refinement workspace: extractError"
   },
+  "IzluNIJMrA": {
+    "defaultMessage": "Import template HTML, subject, and preheader, plus reusable Content Blocks, then write locale copies such as Welcome_fr-FR next to the source.",
+    "description": "Braze capability description"
+  },
   "IztpA9+7qn": {
     "defaultMessage": "Questions",
     "description": "Label of the Decide step's list of questions"
@@ -20507,9 +20895,17 @@
     "defaultMessage": "Each changed string is drafted with your glossary, brand voice, and context from the diff, then queued for review where needed.",
     "description": "github-release-localisation use case page: guide › steps › #2 › body"
   },
+  "J69ZYZqB+0": {
+    "defaultMessage": "Choose Connect on HubSpot in workspace Integrations and sign in to your HubSpot account.",
+    "description": "HubSpot setup step description"
+  },
   "J6DRapAgvg": {
     "defaultMessage": "Search files",
     "description": "Accessible label for the Google Drive file search field"
+  },
+  "J6IXvneAhk": {
+    "defaultMessage": "Do we need Webflow Localization?",
+    "description": "Webflow integration FAQ question"
   },
   "J6dfku2qcD": {
     "defaultMessage": "ICU structure",
@@ -20542,6 +20938,10 @@
   "J7oMEhiIoO": {
     "defaultMessage": "Could not delete this query.",
     "description": "Toast when query delete fails"
+  },
+  "J8HE4UKnsv": {
+    "defaultMessage": "Apply the Webflow template, choose the site and collections, and import on a schedule.",
+    "description": "Webflow setup step description"
   },
   "J8xBi9C1wa": {
     "defaultMessage": "Domains",
@@ -20815,6 +21215,10 @@
     "defaultMessage": "GitHub",
     "description": "Marketing footer resource link label"
   },
+  "JQ+X/a6fjQ": {
+    "defaultMessage": "Roll out a new Content Block",
+    "description": "Braze workflow example title"
+  },
   "JQBMUvJ47N": {
     "defaultMessage": "Send reviewed copy through Resend",
     "description": "Resend integration marketing page headline"
@@ -21071,6 +21475,10 @@
     "defaultMessage": "The task could not be saved",
     "description": "Fallback error when creating or adding to a task fails"
   },
+  "JhyLVtvOZ6": {
+    "defaultMessage": "Liquid stays intact",
+    "description": "Braze capability title"
+  },
   "JikjOnc0U+": {
     "defaultMessage": "Save failed",
     "description": "CAT format check label when saving a translation fails"
@@ -21098,6 +21506,10 @@
   "JlYoa6li0M": {
     "defaultMessage": "Post-edit",
     "description": "Assign task step option: a person edits machine or AI output"
+  },
+  "JleJRECl51": {
+    "defaultMessage": "In HubSpot blog settings, add each language you plan to push as a multi-language variation.",
+    "description": "HubSpot setup step description"
   },
   "JlldqkR4C6": {
     "defaultMessage": "Reject conflicts",
@@ -21146,6 +21558,10 @@
   "JoBM65QNJZ": {
     "defaultMessage": "App UI strings",
     "description": "Placeholder for the project template name field"
+  },
+  "Jotji10PHV": {
+    "defaultMessage": "Field-level translations for Storyblok stories.",
+    "description": "Storyblok integration product description on marketing detail page"
   },
   "JoynZtXibd": {
     "defaultMessage": "QA overview",
@@ -21298,6 +21714,10 @@
   "JyAN3jZyUj": {
     "defaultMessage": "Task pricing by step",
     "description": "Accessible name of the task pricing table"
+  },
+  "JyftxPZIjT": {
+    "defaultMessage": "Workflow emails imported",
+    "description": "Loops workflow step label"
   },
   "JyowdqgABo": {
     "defaultMessage": "Hyperlocalise names its rules. Medical, legal and financial presets treat changed doses, terms and amounts as severe and send results to human review. Drafts are checked against your own legal documents with citations, automations re-audit on a schedule, and publishing waits for an owner.",
@@ -21579,6 +21999,10 @@
     "defaultMessage": "The Hyperlocalise CLI talks to Lokalise directly, so CI jobs can keep uploading sources and downloading translations while you trial the rest.",
     "description": "Lokalise alternative page: migration step 3 body"
   },
+  "KDyONHEjhQ": {
+    "defaultMessage": "Create the automation",
+    "description": "Storyblok setup step title"
+  },
   "KE5cZcOSRW": {
     "defaultMessage": "{competitor} costs less per word. The real comparison is the cultural review, legal checks and creative rework your team does after it.",
     "description": "Compare page description of a decision consideration on machine translation pages. {competitor} is the other product"
@@ -21807,6 +22231,10 @@
     "defaultMessage": "A/B test ads, landing pages and messaging in each market. Measure conversion, then roll the winner out everywhere.",
     "description": "Marketing homepage hyperlabBody"
   },
+  "KTgnZdVDdv": {
+    "defaultMessage": "Locales on the same template",
+    "description": "Iterable capability title"
+  },
   "KUk2sS3WzB": {
     "defaultMessage": "revoked a personal access token",
     "description": "Action for a personal access token revocation activity"
@@ -21858,6 +22286,10 @@
   "KYOkDtqOsb": {
     "defaultMessage": "Select locale",
     "description": "Placeholder for the issue locale picker"
+  },
+  "KYV89hEy6w": {
+    "defaultMessage": "Translate Mailchimp campaigns and HTML templates with glossary, memory, and review, then push approved locales back as draft copies.",
+    "description": "Mailchimp integration marketing page meta description"
   },
   "KZ/vDQOwnm": {
     "defaultMessage": "Request a demo. We will connect a domain and walk through the first audit.",
@@ -22303,6 +22735,14 @@
     "defaultMessage": "Failed to upload screenshot.",
     "description": "Error when a visual context screenshot upload fails"
   },
+  "L6G5ojsAdb": {
+    "defaultMessage": "Transactional, campaign, and workflow email",
+    "description": "Loops capability title"
+  },
+  "L6LERsKeNV": {
+    "defaultMessage": "Localise Webflow CMS collection items into Webflow locales.",
+    "description": "Webflow integration description on the integrations page"
+  },
   "L7RK+vOCAe": {
     "defaultMessage": "Resend support will let teams send localized transactional email from the same workspace where copy is reviewed and approved.",
     "description": "Resend integration marketing overview paragraph"
@@ -22391,6 +22831,10 @@
     "defaultMessage": "updated project strings",
     "description": "Action for strings created or updated in bulk"
   },
+  "LCYt0G3nzP": {
+    "defaultMessage": "Approved locale pushed",
+    "description": "Webflow workflow step label"
+  },
   "LCZsgeJImu": {
     "defaultMessage": "Name",
     "description": "Label for the translation memory name field"
@@ -22418,6 +22862,10 @@
   "LD1wAP4kgm": {
     "defaultMessage": "{count, plural, one {# page affected} other {# pages affected}}",
     "description": "How many pages a deep audit check found issues on"
+  },
+  "LD3DLCY7IR": {
+    "defaultMessage": "Only fields marked Translatable in each block schema. Other fields are not imported.",
+    "description": "Storyblok integration FAQ answer"
   },
   "LD3YSKplTh": {
     "defaultMessage": "Teams",
@@ -22471,6 +22919,10 @@
     "defaultMessage": "Over 80%",
     "description": "Budget status: more than 80% of the budget is spent"
   },
+  "LGHm5c7KRm": {
+    "defaultMessage": "Which Webflow content is supported?",
+    "description": "Webflow integration FAQ question"
+  },
   "LGcKkLmwVD": {
     "defaultMessage": "Default",
     "description": "Badge on the default native version branch"
@@ -22522,6 +22974,10 @@
   "LIc/7+OiWx": {
     "defaultMessage": "Add this meta tag inside your homepage header.",
     "description": "Meta tag instruction"
+  },
+  "LIfjaG0Qb1": {
+    "defaultMessage": "Create the automation",
+    "description": "Webflow setup step title"
   },
   "LJ6zecrDM9": {
     "defaultMessage": "Load more files",
@@ -22751,6 +23207,10 @@
     "defaultMessage": "Edit project template",
     "description": "Title of the dialog that edits a project template"
   },
+  "LWVnkECyBg": {
+    "defaultMessage": "Startups can keep app strings and lifecycle email on the same glossary and memory.",
+    "description": "Loops capability description"
+  },
   "LWY4WexJvZ": {
     "defaultMessage": "Merge with every locale ready",
     "description": "github-release-localisation use case page: guide › steps › #4 › title"
@@ -22762,6 +23222,10 @@
   "LX+MrzNv6y": {
     "defaultMessage": "Restore subscription",
     "description": "Button to restore a subscription scheduled for cancellation"
+  },
+  "LXCRPDn0Pv": {
+    "defaultMessage": "Which fields get translated?",
+    "description": "Storyblok integration FAQ question"
   },
   "LXZUnn38fv": {
     "defaultMessage": "Day 1 to 2",
@@ -22802,6 +23266,10 @@
   "LbbsOcva1p": {
     "defaultMessage": "Could not save the Webflow connection.",
     "description": "Error toast when saving the Webflow connection fails."
+  },
+  "Lc7QTwd2r+": {
+    "defaultMessage": "Does Hyperlocalise change our live Braze messages?",
+    "description": "Braze integration FAQ question"
   },
   "Lc8hoen0bz": {
     "defaultMessage": "Create native projects from a template, one at a time, with the memory and glossaries you already copied. Or keep Crowdin as your system of record for good. Both work.",
@@ -22926,6 +23394,10 @@
   "LhwzVEAhB/": {
     "defaultMessage": "What the rules are checked against. Earlier steps usually fill these in.",
     "description": "Hint at the top of the Pick assignee work details"
+  },
+  "LiCnV84zaa": {
+    "defaultMessage": "Only fields marked Translatable in your block schema are imported, so structure and settings stay untouched.",
+    "description": "Storyblok capability description"
   },
   "LiPBg3SL4O": {
     "defaultMessage": "Step actions",
@@ -23142,6 +23614,10 @@
   "LxGnP5nmB2": {
     "defaultMessage": "This chat is paused",
     "description": "Title when a public web chat agent is paused"
+  },
+  "Lxv/aKAhwR": {
+    "defaultMessage": "Match locales",
+    "description": "Iterable setup step title"
   },
   "LxzxKCrG8Q": {
     "defaultMessage": "SharePoint",
@@ -23427,6 +23903,10 @@
     "defaultMessage": "Description saved",
     "description": "Toast after a job description is saved successfully"
   },
+  "MDjwBlUwkp": {
+    "defaultMessage": "Translate a monthly newsletter",
+    "description": "Mailchimp workflow example title"
+  },
   "MDlLc8yxwW": {
     "defaultMessage": "Time logged on this task",
     "description": "Accessible name of the task's time table"
@@ -23446,6 +23926,10 @@
   "MFBsxdpfed": {
     "defaultMessage": "Load more files",
     "description": "Button to load the next page of project files"
+  },
+  "MFoKrbzA4g": {
+    "defaultMessage": "Audit findings matched to top pages",
+    "description": "Google Search Console workflow step label"
   },
   "MFyr6tzoKS": {
     "defaultMessage": "Commonly used",
@@ -23502,6 +23986,10 @@
   "MJH9GKk4sA": {
     "defaultMessage": "Nothing was imported. Resolve these issues and try again:",
     "description": "Title above the list of glossary import validation errors"
+  },
+  "MJUwW0vGTH": {
+    "defaultMessage": "Connect HubSpot",
+    "description": "HubSpot setup step title"
   },
   "MJXPKuSba6": {
     "defaultMessage": "Volume",
@@ -23582,6 +24070,10 @@
   "MOBnxmS8ik": {
     "defaultMessage": "See all plans",
     "description": "Link to the available plans section from the plan usage dialog"
+  },
+  "MOXf7DEIku": {
+    "defaultMessage": "Bring Search Console clicks, impressions, and queries into Hyperlocalise Domains to see which localised pages matter most in each market.",
+    "description": "Google Search Console integration marketing page meta description"
   },
   "MOiNP4mQEn": {
     "defaultMessage": "Format",
@@ -23823,6 +24315,10 @@
     "defaultMessage": "Edit team",
     "description": "Title of the edit team dialog on the detail page"
   },
+  "McGz1jG2L2": {
+    "defaultMessage": "Yes for most messages. Add each language to the message before pushing. Design Studio emails are the exception: push adds a missing language for you.",
+    "description": "Customer.io integration FAQ answer"
+  },
   "McaXYZeuHm": {
     "defaultMessage": "Target locale",
     "description": "Accessible label for the CAT header target locale select"
@@ -23830,6 +24326,10 @@
   "McapxvtDwd": {
     "defaultMessage": "Cancel",
     "description": "Button that keeps the GitLab server connection"
+  },
+  "Md7921zQ2F": {
+    "defaultMessage": "Connect Braze",
+    "description": "Braze setup step title"
   },
   "MdMiqiLHvA": {
     "defaultMessage": "You are a localisation quality automation. Goal: validate source string and translation changes before they reach production. Check changed source strings for missing context, flag missing translations, broken ICU syntax, mismatched placeholders, and unsafe HTML. Treat locale coverage regressions as blocking findings.",
@@ -24307,6 +24807,10 @@
     "defaultMessage": "After translation, create paid ads from one API instead of rebuilding campaigns per market.",
     "description": "Zernio integration short description"
   },
+  "N8YnUfxXm6": {
+    "defaultMessage": "Translate Webflow CMS collection items with glossary, memory, and review, then push approved translations to your Webflow locales.",
+    "description": "Webflow integration marketing page meta description"
+  },
   "N8b0F0tKAl": {
     "defaultMessage": "XLSX",
     "description": "Menu option to import Queries rows from an XLSX file"
@@ -24523,6 +25027,10 @@
     "defaultMessage": "Linear",
     "description": "Linear integration name on the integrations page"
   },
+  "NJMkqYIu2S": {
+    "defaultMessage": "Import Iterable email, in-app, push, and SMS templates plus snippets, translate them with your glossary and memory, and review every locale in one place.",
+    "description": "Iterable integration marketing overview paragraph"
+  },
   "NJNmXs5MqR": {
     "defaultMessage": "Remove output {index}",
     "description": "Remove a Sequence execution output"
@@ -24566,6 +25074,10 @@
   "NMo/Dkl5Sm": {
     "defaultMessage": "No SERP snapshot for this keyword yet.",
     "description": "Empty SERP sheet body"
+  },
+  "NN0bvlbxNJ": {
+    "defaultMessage": "Do we need Search Console set up already?",
+    "description": "Google Search Console integration FAQ question"
   },
   "NNAEQbZMKU": {
     "defaultMessage": "Smartling Alternative: Own Your Market Work | Hyperlocalise",
@@ -24683,6 +25195,10 @@
     "defaultMessage": "Yes. Iris rewrites the copy inside banners and social ads, subtitles and dubs video, and checks every locale's layout for truncated text.",
     "description": "Compare page FAQ answer for Hyperlocalise vs Lokalise"
   },
+  "NURiQkLBAi": {
+    "defaultMessage": "Keep a pricing sheet current",
+    "description": "Google Drive workflow example title"
+  },
   "NUZb588wtM": {
     "defaultMessage": "Hyperlocalise for Mac, powered by Iris",
     "description": "Open Graph heading for the Iris product page"
@@ -24723,6 +25239,10 @@
     "defaultMessage": "Preview",
     "description": "Show formatted MDX preview"
   },
+  "NWM2saU9SA": {
+    "defaultMessage": "Choose an output pattern",
+    "description": "Google Drive setup step title"
+  },
   "NWpOs8l31w": {
     "defaultMessage": "No projects yet",
     "description": "Empty state when a dictionary has no attached projects"
@@ -24742,6 +25262,10 @@
   "NXwxON9LCL": {
     "defaultMessage": "Minimum volume",
     "description": "Keyword research screen: minVolume"
+  },
+  "NXzeSpxUsV": {
+    "defaultMessage": "Review before push",
+    "description": "Customer.io capability title"
   },
   "NYvATJF9mO": {
     "defaultMessage": "Deutsch",
@@ -24787,6 +25311,10 @@
     "defaultMessage": "No translation memories match your filters. <clear>Clear filters</clear>",
     "description": "Empty filter state for translation memories, with a clear-filters action"
   },
+  "NaviUI1A8M": {
+    "defaultMessage": "Story change picked up on schedule",
+    "description": "Storyblok workflow step label"
+  },
   "NaySrlINdE": {
     "defaultMessage": "Visual",
     "description": "Marketing homepage auditVisualTitle"
@@ -24818,6 +25346,10 @@
   "NccsQq74zH": {
     "defaultMessage": "Copy this key now. You will not see it again.",
     "description": "Warning shown after creating a client key"
+  },
+  "Ncqv834VIz": {
+    "defaultMessage": "Combine that traffic with localisation audit findings and keyword research, so the pages people actually visit get fixed first.",
+    "description": "Google Search Console integration marketing overview paragraph"
   },
   "NczS6RXjPB": {
     "defaultMessage": "Newest first",
@@ -25007,6 +25539,10 @@
     "defaultMessage": "Partner deck",
     "description": "localisation-operations use case page: guide › steps › #1 › visual › items › #3 › label"
   },
+  "NoRl3WTXCR": {
+    "defaultMessage": "Fix the German pages that get traffic",
+    "description": "Google Search Console workflow example title"
+  },
   "NpTAZ+fM1z": {
     "defaultMessage": "Loading issues…",
     "description": "Loading state shown while Issue Sheet rows are fetching"
@@ -25034,6 +25570,10 @@
   "NrjzWDSt6p": {
     "defaultMessage": "Start in one market.\nThen open the next.",
     "description": "Headline for the Hyperlab audience targeting section"
+  },
+  "Nrw+QXbfD8": {
+    "defaultMessage": "Campaigns, newsletters, broadcasts, and transactional messages, across email, in-app, push, SMS, WhatsApp, and Slack actions.",
+    "description": "Customer.io integration FAQ answer"
   },
   "Ns/D790J4F": {
     "defaultMessage": "Translate support articles and help center content for global customer bases.",
@@ -25279,6 +25819,10 @@
     "defaultMessage": "Reload layers",
     "description": "Image viewer: reload"
   },
+  "O8MZZnEx0N": {
+    "defaultMessage": "Campaign imported on schedule",
+    "description": "Mailchimp workflow step label"
+  },
   "O8QpBLhNQX": {
     "defaultMessage": "Keep {competitor} as the system of record",
     "description": "Compare page step title for using Hyperlocalise on top of a TMS"
@@ -25410,6 +25954,10 @@
   "OHXGeaHgF2": {
     "defaultMessage": "Open API keys",
     "description": "Link from an activity actor to the workspace API keys page"
+  },
+  "OHZTLL3Qpt": {
+    "defaultMessage": "Fields inside components resolve on push, so structured content stays in place.",
+    "description": "Webflow capability description"
   },
   "OHi5Zu5gHL": {
     "defaultMessage": "Branches for each release",
@@ -25691,6 +26239,10 @@
     "defaultMessage": "Translation Memory Imported",
     "description": "Activity log event type label for translation memory imports"
   },
+  "OaDAoLkgef": {
+    "defaultMessage": "Which Customer.io messages are supported?",
+    "description": "Customer.io integration FAQ question"
+  },
   "OaljrNEvvO": {
     "defaultMessage": "Regenerate image for {language}",
     "description": "Accessible label for the per-language regenerate button in the gallery"
@@ -25922,6 +26474,10 @@
   "OnxK2+x1Hn": {
     "defaultMessage": "External project {projectId}",
     "description": "Label for an external project id when no Hyperlocalise project is linked"
+  },
+  "Oo8BwTCtt6": {
+    "defaultMessage": "Product and email in one voice",
+    "description": "Loops capability title"
   },
   "Oo96L4uY2q": {
     "defaultMessage": "Fix or ship",
@@ -26299,6 +26855,10 @@
     "defaultMessage": "Warnings",
     "description": "Workspace QA projects list column for warning count"
   },
+  "P9e6i9Nt9u": {
+    "defaultMessage": "Localised URL inspected",
+    "description": "Google Search Console workflow step label"
+  },
   "P9hbn5Taav": {
     "defaultMessage": "Your reviewers. Agents draft. Nothing publishes from Canva until a human signs off in Hyperlocalise.",
     "description": "Canva integration FAQ answer about approval"
@@ -26354,6 +26914,10 @@
   "PDQi8zzuSM": {
     "defaultMessage": "Explore Automations",
     "description": "Link from Guidelines to the Automations product page"
+  },
+  "PDdfIlLcNY": {
+    "defaultMessage": "Localise Braze email templates, Content Blocks, campaigns, and Canvas messages.",
+    "description": "Braze integration description on the integrations page"
   },
   "PDhvQYumrb": {
     "defaultMessage": "Compare original",
@@ -26431,6 +26995,10 @@
     "defaultMessage": "Show",
     "description": "Accessibility label to show a hidden issue column"
   },
+  "PITKa9Ty3x": {
+    "defaultMessage": "Webflow locales",
+    "description": "Webflow capability title"
+  },
   "PIUF7roTXY": {
     "defaultMessage": "Last sent to this project on {date}.",
     "description": "Under the project picker: when this file's translation was last sent to the chosen project"
@@ -26450,6 +27018,10 @@
   "PJoDNnwjRj": {
     "defaultMessage": "Disconnect",
     "description": "Button label to disconnect a provider"
+  },
+  "PK9hlgWE/q": {
+    "defaultMessage": "Regular campaigns and code-your-own HTML templates. Subject line, preview text, and from name are included.",
+    "description": "Mailchimp integration FAQ answer"
   },
   "PKEVEWrTkb": {
     "defaultMessage": "Create a workspace glossary, import terms, then assign it to the projects that should use it.",
@@ -26711,6 +27283,10 @@
     "defaultMessage": "No outputs declared. The workflow will return successfully without data.",
     "description": "Empty Return output list help"
   },
+  "Pd+YF6Pa8S": {
+    "defaultMessage": "Can we reuse translations already in HubSpot?",
+    "description": "HubSpot integration FAQ question"
+  },
   "Pd3edSzEYJ": {
     "defaultMessage": "Projects",
     "description": "Pricing matrix row label for projects"
@@ -26787,6 +27363,10 @@
     "defaultMessage": "Chart shows",
     "description": "Accessible name of the switch for what the AI usage chart measures"
   },
+  "PhgvJmCPUA": {
+    "defaultMessage": "Choose Connect on Google Drive in workspace Integrations and sign in with your Google account.",
+    "description": "Google Drive setup step description"
+  },
   "PhiMU1WefX": {
     "defaultMessage": "Failed to load TMS jobs",
     "description": "Fallback error when TMS jobs fail to load"
@@ -26802,6 +27382,10 @@
   "PjwQHAKIyC": {
     "defaultMessage": "Select a bar to filter the findings, or a scan to open it.",
     "description": "Project QA hint that chart bars filter findings or open a scan"
+  },
+  "Pk7GhcyxDo": {
+    "defaultMessage": "Approved locales pushed back",
+    "description": "Customer.io workflow step label"
   },
   "PkcpFYcLp9": {
     "defaultMessage": "Generate locale-adapted copy from the brief.",
@@ -27014,6 +27598,10 @@
   "PvWb6LSHFM": {
     "defaultMessage": "Available",
     "description": "Slack integration badge when no workspace is linked yet"
+  },
+  "PvgZ7pYMuy": {
+    "defaultMessage": "Transactional message imported",
+    "description": "Customer.io workflow step label"
   },
   "PviOg+fneJ": {
     "defaultMessage": "Phrase TMS integration | Hyperlocalise",
@@ -27275,6 +27863,10 @@
     "defaultMessage": "Can Hyperlocalise replace Crowdin?",
     "description": "Compare page FAQ question for Hyperlocalise vs Crowdin"
   },
+  "QDQ84JT7ay": {
+    "defaultMessage": "Translate Loops transactional, campaign, and workflow emails with glossary, memory, and review, then push unpublished locale copies back to Loops.",
+    "description": "Loops integration marketing page meta description"
+  },
   "QDnUDnYpNK": {
     "defaultMessage": "Meta tag",
     "description": "Verification method"
@@ -27382,6 +27974,10 @@
   "QK+L1X00eN": {
     "defaultMessage": "QPS scores every segment against MQM, and 30+ MT engines are available with automatic selection.",
     "description": "Compare page description of a Phrase strength"
+  },
+  "QKJU+KFKm2": {
+    "defaultMessage": "Switch between the queries people search and the pages that rank for them.",
+    "description": "Google Search Console capability description"
   },
   "QKWLDi+L9H": {
     "defaultMessage": "Issue",
@@ -27647,6 +28243,10 @@
     "defaultMessage": "View translation",
     "description": "Expand translation loaded from the editor"
   },
+  "QdiNmbXCpO": {
+    "defaultMessage": "Snippets included",
+    "description": "Iterable capability title"
+  },
   "QdkLc6mHaX": {
     "defaultMessage": "Start a free workspace or book a demo, and take your next brief to every market with your brand voice intact.",
     "description": "marketing-localisation use case page: cta › body"
@@ -27738,6 +28338,10 @@
   "QiVWv+lSwe": {
     "defaultMessage": "10% changes a month",
     "description": "Scenario chip in the pricing worked example: monthly change rate"
+  },
+  "Qig4OWBMVe": {
+    "defaultMessage": "Localise a reusable email template",
+    "description": "Mailchimp workflow example title"
   },
   "QilddlbVEc": {
     "defaultMessage": "An engineer adds a new settings page with Cursor, including 9 new UI strings.",
@@ -27967,9 +28571,17 @@
     "defaultMessage": "This takes a moment. Keep this tab open.",
     "description": "Description while the Figma sign-in result is being saved"
   },
+  "QzKITwce9X": {
+    "defaultMessage": "Loops stores a two-letter language code, so fr-FR is sent as fr. The copy keeps the full locale tag in its name so regional versions stay easy to tell apart.",
+    "description": "Loops integration FAQ answer"
+  },
   "QzVVoUN1T8": {
     "defaultMessage": "Open link",
     "description": "Link label to open an external or linked issue URL"
+  },
+  "QzdzDh77vH": {
+    "defaultMessage": "Locale snippets updated in Iterable",
+    "description": "Iterable workflow step label"
   },
   "QzojW3g7Ka": {
     "defaultMessage": "Reset",
@@ -28427,6 +29039,10 @@
     "defaultMessage": "Failed to upload image",
     "description": "Fallback error when uploading a CAT image translation fails"
   },
+  "RUqBvxnz4y": {
+    "defaultMessage": "Approved locales go back as draft campaigns and templates. Your source stays unchanged, and you choose when to send.",
+    "description": "Mailchimp integration marketing overview paragraph"
+  },
   "RUxqjtA9CF": {
     "defaultMessage": "From {value}",
     "description": "Chip label for the modified-from filter"
@@ -28494,6 +29110,10 @@
   "RXclhblLSq": {
     "defaultMessage": "Volume",
     "description": "Keyword research column for search volume"
+  },
+  "RXfFITIraS": {
+    "defaultMessage": "No surprise publishing",
+    "description": "Webflow capability title"
   },
   "RYBotpnmvI": {
     "defaultMessage": "Clear",
@@ -28722,6 +29342,10 @@
   "Rn6kkInOe/": {
     "defaultMessage": "Billing",
     "description": "App shell breadcrumb title for the billing settings page"
+  },
+  "Rn9AWeFmzp": {
+    "defaultMessage": "Folders you choose",
+    "description": "Storyblok capability title"
   },
   "RnOw1D8AT1": {
     "defaultMessage": "Compare Hyperlocalise with Crowdin, Lokalise, Phrase, Smartling and DeepL on language, culture and regulation, and see where it runs on top of your TMS.",
@@ -29219,6 +29843,10 @@
     "defaultMessage": "Its website proxy publishes translated sites with little engineering work.",
     "description": "Compare page description of a Smartling strength"
   },
+  "SKV9Ui7cbY": {
+    "defaultMessage": "Localise Customer.io messages without rebuilding a single campaign",
+    "description": "Customer.io integration marketing page headline"
+  },
   "SKW9qV8rtN": {
     "defaultMessage": "No TMS jobs found for this project.",
     "description": "Empty state for TMS jobs in a project"
@@ -29274,6 +29902,10 @@
   "SO8brrWLCG": {
     "defaultMessage": "Copy checked against every rule",
     "description": "Title of the second point in the empty guidelines explainer"
+  },
+  "SOGL45Ogo2": {
+    "defaultMessage": "Issues shared with the team",
+    "description": "Google Search Console workflow step label"
   },
   "SOILzo2Mm+": {
     "defaultMessage": "Own key",
@@ -29339,6 +29971,10 @@
     "defaultMessage": "All sync states",
     "description": "Sync filter option for all sync states"
   },
+  "SSioIhhAMc": {
+    "defaultMessage": "Push approved",
+    "description": "Label on the integration page hero animation for approved translations moving back to the connected tool"
+  },
   "STVQxeYqgC": {
     "defaultMessage": "Choose a project",
     "description": "Placeholder of the project select in the Source upload file picker"
@@ -29350,6 +29986,10 @@
   "SU6PrFNZy4": {
     "defaultMessage": "How do editors translate from Sanity Studio?",
     "description": "Sanity integration FAQ about the Studio plugin"
+  },
+  "SU9s4H1HQw": {
+    "defaultMessage": "Localise a password reset email",
+    "description": "Customer.io workflow example title"
   },
   "SULea/W/vK": {
     "defaultMessage": "Add to dictionary",
@@ -29683,6 +30323,10 @@
     "defaultMessage": "Loading articles",
     "description": "Shown while mapped Intercom articles load"
   },
+  "Sqk5D+GLTs": {
+    "defaultMessage": "Pick folders",
+    "description": "Google Drive setup step title"
+  },
   "Sqn6+LQmY6": {
     "defaultMessage": "Target ID",
     "description": "Audit detail label for the activity target ID"
@@ -29790,6 +30434,10 @@
   "SxEDSz5VQ5": {
     "defaultMessage": "No rate card",
     "description": "Option for a budget without a rate card"
+  },
+  "SxRnDLyExq": {
+    "defaultMessage": "Which Loops emails are supported?",
+    "description": "Loops integration FAQ question"
   },
   "SxrwNdB+r9": {
     "defaultMessage": "Consistent review process",
@@ -29926,6 +30574,10 @@
   "T4FOyHapvv": {
     "defaultMessage": "Ahrefs",
     "description": "Ahrefs integration product name on marketing detail page"
+  },
+  "T4IX0sarkU": {
+    "defaultMessage": "Translate title, meta description, summary, and body, and push them as unpublished language variations of the post.",
+    "description": "HubSpot capability description"
   },
   "T4Nt0cVH3/": {
     "defaultMessage": "Unable to delete glossary",
@@ -30067,6 +30719,10 @@
     "defaultMessage": "Available to claim",
     "description": "Heading of the My jobs list of tasks given to a group the reader is in that nobody has claimed"
   },
+  "TDpb9I1OWA": {
+    "defaultMessage": "Language variants filled in Customer.io",
+    "description": "Customer.io workflow step label"
+  },
   "TDrzDV0j+Z": {
     "defaultMessage": "Project templates",
     "description": "Heading of the project templates settings page"
@@ -30086,6 +30742,10 @@
   "TEN7yEwWqi": {
     "defaultMessage": "Country A/B tests",
     "description": "market-experimentation use case page: capabilities › items › #2 › title"
+  },
+  "TEQGVj5VNW": {
+    "defaultMessage": "Localise a product launch email",
+    "description": "HubSpot workflow example title"
   },
   "TEXn81XSVY": {
     "defaultMessage": "Every day at {time} · {timezone}",
@@ -30171,6 +30831,10 @@
     "defaultMessage": "Figma",
     "description": "Alt text for the Figma mark on the OAuth consent page"
   },
+  "TJDT4kG2sZ": {
+    "defaultMessage": "For campaigns and Canvas, add each language under Localization Settings in Braze and match them to your project locales.",
+    "description": "Braze setup step description"
+  },
   "TJnxfLV5vC": {
     "defaultMessage": "You were assigned this task",
     "description": "Inbox notification preview when the reader is assigned a task and we do not know by whom"
@@ -30246,6 +30910,10 @@
   "TN1PxXk6zi": {
     "defaultMessage": "Selected entry",
     "description": "Heading for the currently selected translation memory entry"
+  },
+  "TN89d+xEoI": {
+    "defaultMessage": "Create site API access in Webflow under Site settings, Apps & integrations, with CMS read and write, then paste it in workspace Integrations.",
+    "description": "Webflow setup step description"
   },
   "TNM2OvflaH": {
     "defaultMessage": "High",
@@ -30775,6 +31443,10 @@
     "defaultMessage": "No Hyperlocalise work items found for your account.",
     "description": "Empty state for native jobs in personal workspace scope"
   },
+  "Tu9QR4WY68": {
+    "defaultMessage": "Subject lines included",
+    "description": "Mailchimp capability title"
+  },
   "TuArP1icKe": {
     "defaultMessage": "Could not send your queued message. It is still in the queue.",
     "description": "Error when sending a message that was queued while the agent answered fails"
@@ -30911,6 +31583,10 @@
     "defaultMessage": "Yes. Japan can see a new checkout while France stays on the original. You choose which markets get the change.",
     "description": "Hyperlab FAQ answer about flags"
   },
+  "U4r0cNU8vU": {
+    "defaultMessage": "Choose from the last 7 days to the last 12 months and switch between queries and pages.",
+    "description": "Google Search Console setup step description"
+  },
   "U4sr4IyxSs": {
     "defaultMessage": "{locale}: Translated {translated}% · Approved {approved}%",
     "description": "Accessible label for a locale progress bar in a Content editor push dialog"
@@ -30979,6 +31655,10 @@
     "defaultMessage": "characters",
     "description": "Plural noun for the weighted card: characters"
   },
+  "U7OAcEaZRe": {
+    "defaultMessage": "One voice across email",
+    "description": "Mailchimp capability title"
+  },
   "U7Oa7ZDE9f": {
     "defaultMessage": "P2",
     "description": "Inbox priority filter for P2 issues"
@@ -31026,6 +31706,10 @@
   "U9SOHsLtV2": {
     "defaultMessage": "Show fewer matches",
     "description": "Button under the expanded Translation Memory list that collapses it back to the top matches"
+  },
+  "U9ZI5ky3lv": {
+    "defaultMessage": "Translate Storyblok stories field by field with glossary, memory, and review, then push approved translations back into each story.",
+    "description": "Storyblok integration marketing page meta description"
   },
   "U9t/eIwVYM": {
     "defaultMessage": "recall_knowledge_files",
@@ -31154,6 +31838,10 @@
   "UGc7qcLPZM": {
     "defaultMessage": "Approved work syncs back to your TMS and repositories. Reports show volume, turnaround, and cost by market.",
     "description": "localisation-operations use case page: guide › steps › #4 › body"
+  },
+  "UGrxkyg8Wa": {
+    "defaultMessage": "Prioritise fixes",
+    "description": "Google Search Console capability title"
   },
   "UGzxeEmOxQ": {
     "defaultMessage": "Media",
@@ -31679,6 +32367,10 @@
     "defaultMessage": "Scheduled",
     "description": "Trigger mode option when automation runs on a schedule"
   },
+  "Up7E4zFuE+": {
+    "defaultMessage": "Which file types are supported?",
+    "description": "Google Drive integration FAQ question"
+  },
   "UpGnf003vw": {
     "defaultMessage": "Bidirectional sync",
     "description": "Crowdin capability title"
@@ -31831,6 +32523,10 @@
     "defaultMessage": "Select all",
     "description": "Select every mapped Iterable item in the push dialog"
   },
+  "UyvApNTsNj": {
+    "defaultMessage": "Do translations overwrite our source files?",
+    "description": "Google Drive integration FAQ question"
+  },
   "UznHMJ+o+o": {
     "defaultMessage": "Queries",
     "description": "Sidebar nav label in marketing app shell mock"
@@ -31890,6 +32586,10 @@
   "V0ZxKR31oY": {
     "defaultMessage": "Open in {providerName}",
     "description": "Tooltip for opening a project in its external TMS provider"
+  },
+  "V0i6souQyg": {
+    "defaultMessage": "Blog items imported on schedule",
+    "description": "Webflow workflow step label"
   },
   "V0wC1kY5PO": {
     "defaultMessage": "Waits for approval",
@@ -32014,6 +32714,10 @@
   "V6jqG39WLh": {
     "defaultMessage": "Check copy against your guidelines before it ships.",
     "description": "Pricing matrix detail explaining guideline checks"
+  },
+  "V6rWWbml/J": {
+    "defaultMessage": "Connect the Google Drive folders your team already works in. Hyperlocalise imports Docs, Sheets, Slides, PDFs, and plain files on a schedule and opens translation jobs for each target locale.",
+    "description": "Google Drive integration marketing overview paragraph"
   },
   "V6ysQnOxGa": {
     "defaultMessage": "Hyperlocalise for Mac",
@@ -32483,6 +33187,10 @@
     "defaultMessage": "Hyperlocalise",
     "description": "Heading for workspace translation memories"
   },
+  "VdSAAY3I9w": {
+    "defaultMessage": "Which Storyblok setup do we need?",
+    "description": "Storyblok integration FAQ question"
+  },
   "VdgwLfegQr": {
     "defaultMessage": "Merged into workspace resources",
     "description": "Crowdin alternative page: migration step 2 visual subtitle"
@@ -32646,6 +33354,10 @@
   "Vp/ZC71Tvv": {
     "defaultMessage": "What is Hyperlab, in one sentence?",
     "description": "Hyperlab FAQ question explaining the product"
+  },
+  "Vp0ApuqdOY": {
+    "defaultMessage": "Launch case studies in a new market",
+    "description": "Webflow workflow example title"
   },
   "VpKHsNzJ6d": {
     "defaultMessage": "Enable {repositoryFullName}",
@@ -32851,6 +33563,10 @@
     "defaultMessage": "Download for Mac",
     "description": "Primary marketing call-to-action that downloads the Iris desktop app on a Mac, or opens the Iris page elsewhere"
   },
+  "W2X99q810D": {
+    "defaultMessage": "The automation runs on a schedule, daily by default, or whenever you choose Run now.",
+    "description": "Google Drive integration FAQ answer"
+  },
   "W2du8IaTWw": {
     "defaultMessage": "Opening the canvas…",
     "description": "Shown on the workflow card while a new workflow is being created"
@@ -32898,6 +33614,10 @@
   "W4nOQd42DV": {
     "defaultMessage": "Not yet. Request a demo if you already ship copy behind Statsig flags. Hyperlab is available today for in-product experiments.",
     "description": "Statsig integration FAQ answer about availability"
+  },
+  "W57w2Udk+o": {
+    "defaultMessage": "Locale templates pushed back",
+    "description": "Mailchimp workflow step label"
   },
   "W5NQLGSL0c": {
     "defaultMessage": "Not approved",
@@ -34127,6 +34847,10 @@
     "defaultMessage": "Edit",
     "description": "Button to edit a glossary term"
   },
+  "XP0znjDvGR": {
+    "defaultMessage": "Jobs open automatically",
+    "description": "Google Drive capability title"
+  },
   "XP3FpNp3Sh": {
     "defaultMessage": "Must fix",
     "description": "Badge on a QA check that is blocking and cannot be dismissed"
@@ -34242,6 +34966,10 @@
   "XVzHC8py80": {
     "defaultMessage": "Processing",
     "description": "Status badge for a guideline document that is still being read"
+  },
+  "XWIsrbQLk1": {
+    "defaultMessage": "Email and in-app messages arrive as HTML. Push, SMS, WhatsApp, and Slack messages arrive as structured text.",
+    "description": "Customer.io capability description"
   },
   "XWy8pF25HN": {
     "defaultMessage": "Then publish with Domains and get found in international search and AI answers.",
@@ -34399,6 +35127,10 @@
     "defaultMessage": "e.g. Keep product names in English and preserve MDX components.",
     "description": "Placeholder for AI prompt when generating a translated Markdown/MDX document in CAT file view"
   },
+  "XerDtZZduK": {
+    "defaultMessage": "Choose Connect Search Console and sign in with the Google account that owns the property.",
+    "description": "Google Search Console setup step description"
+  },
   "Xf9/SjeVmS": {
     "defaultMessage": "Japanese",
     "description": "localisation-for-ai-coding-agents use case page: hero › visual › floating › items › #2 › label"
@@ -34454,6 +35186,10 @@
   "Xj/aHe1rki": {
     "defaultMessage": "Create a quote",
     "description": "Title of the dialog that turns a cost estimate into a quote"
+  },
+  "XjM11ye7Ar": {
+    "defaultMessage": "Translate Braze email templates, Content Blocks, campaigns, and Canvas steps with glossary, memory, and review, then push approved locales back to Braze.",
+    "description": "Braze integration marketing page meta description"
   },
   "XjY9jRzAy/": {
     "defaultMessage": "Key",
@@ -34526,6 +35262,10 @@
   "XoCdiT65X/": {
     "defaultMessage": "Only enabled repository",
     "description": "Card subtitle of a Find string context step that searches the workspace's one enabled GitHub repository"
+  },
+  "XoHGUdHRsc": {
+    "defaultMessage": "No. Import only reads. Push writes approved translations back to the stories when you run it.",
+    "description": "Storyblok integration FAQ answer"
   },
   "Xop9+UWzYg": {
     "defaultMessage": "See plans and model rates",
@@ -34799,6 +35539,10 @@
     "defaultMessage": "Add tone and terminology so agents stay consistent.",
     "description": "Sidebar prompt when the project has no translation guidance yet"
   },
+  "Y2Be0AlwBA": {
+    "defaultMessage": "The same glossary and memory used for product copy applies to every campaign.",
+    "description": "Mailchimp capability description"
+  },
   "Y2HSD0YkmQ": {
     "defaultMessage": "Metadata",
     "description": "Heading for structured metadata on a translation memory entry"
@@ -34934,6 +35678,10 @@
   "YApKomjAhZ": {
     "defaultMessage": "Short label · Avoid ambiguity around reviews",
     "description": "Constraints for the QA banner segment in the hero CAT mock"
+  },
+  "YAttWLd8q+": {
+    "defaultMessage": "Apply the Loops template, attach a project, and import on a schedule. Push approved locales when you are ready.",
+    "description": "Loops setup step description"
   },
   "YAyLRsv6r6": {
     "defaultMessage": "General",
@@ -35139,6 +35887,10 @@
     "defaultMessage": "Locale",
     "description": "Placeholder for the CAT header target locale select when empty"
   },
+  "YOkA/SNcpj": {
+    "defaultMessage": "Create the automation",
+    "description": "Braze setup step title"
+  },
   "YPJd5tje38": {
     "defaultMessage": "Warning: shows the issue. Saving is allowed.",
     "description": "Explains the Warning level of a QA check"
@@ -35146,6 +35898,10 @@
   "YPUY3Uik30": {
     "defaultMessage": "Retry",
     "description": "Button label to retry loading automation settings"
+  },
+  "YPZtO7K5B/": {
+    "defaultMessage": "Import Braze email templates, Content Blocks, campaign messages, and Canvas steps into Hyperlocalise, translate them with your glossary and memory, and review them before anything goes back.",
+    "description": "Braze integration marketing overview paragraph"
   },
   "YPbGgb/Wdr": {
     "defaultMessage": "One person",
@@ -35663,6 +36419,10 @@
     "defaultMessage": "Link",
     "description": "Slash menu item for inserting a hyperlink"
   },
+  "YySOfMGcJ4": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "HubSpot workflow step label"
+  },
   "YybxcWtrA4": {
     "defaultMessage": "Cultural adaptation and SEO",
     "description": "Smartling alternative page: comparison row 3 label"
@@ -35807,6 +36567,10 @@
     "defaultMessage": "Sending…",
     "description": "Send button label while a public web chat message is in flight"
   },
+  "Z7lBvrdw4U": {
+    "defaultMessage": "Import never changes Loops. You push after review.",
+    "description": "Loops capability description"
+  },
   "Z7pKHoBx5a": {
     "defaultMessage": "Name",
     "description": "Column header for translation memory name"
@@ -35818,6 +36582,10 @@
   "Z8MJWvTP6Q": {
     "defaultMessage": "Chained tasks, vendor roles and review gates without an Enterprise contract.",
     "description": "Crowdin alternative page: after list item 1"
+  },
+  "Z8kvBzx6k9": {
+    "defaultMessage": "Import message actions from Customer.io campaigns, broadcasts, newsletters, and transactional messages, including email, in-app, push, SMS, and WhatsApp.",
+    "description": "Customer.io integration marketing overview paragraph"
   },
   "Z8vLB9dxFv": {
     "defaultMessage": "Source",
@@ -35874,6 +36642,10 @@
   "ZAs8g5UH3m": {
     "defaultMessage": "Only workspace admins can change language groups.",
     "description": "Error when the person may not change language groups"
+  },
+  "ZBA3nO00qE": {
+    "defaultMessage": "Localise landing pages for a campaign",
+    "description": "Storyblok workflow example title"
   },
   "ZBPKpZ5WZT": {
     "defaultMessage": "({locale})",
@@ -35962,6 +36734,10 @@
   "ZHwmaO7KLF": {
     "defaultMessage": "Iris rewrites the copy in images, subtitles and dubs video, and checks each locale's layout.",
     "description": "Transifex alternative page: gain card body"
+  },
+  "ZI8EQMQFIm": {
+    "defaultMessage": "Review before write-back",
+    "description": "Google Drive capability title"
   },
   "ZIg96oUMGy": {
     "defaultMessage": "Unable to load concepts",
@@ -36431,6 +37207,10 @@
     "defaultMessage": "By task step",
     "description": "Switch option: one row per task step (translate, post-edit, proofread) and language"
   },
+  "Zm/ighP6it": {
+    "defaultMessage": "What happens to Liquid and personalisation?",
+    "description": "Braze integration FAQ question"
+  },
   "Zm6E60imOZ": {
     "defaultMessage": "Paused",
     "description": "Status toggle label when the automation is paused"
@@ -36531,6 +37311,10 @@
     "defaultMessage": "Automation",
     "description": "Label for choosing which Customer.io automation to push with"
   },
+  "ZqiAR/fZwQ": {
+    "defaultMessage": "Import Loops transactional emails, campaigns, and workflow emails, then translate them with your glossary and memory in the same workspace as your product copy.",
+    "description": "Loops integration marketing overview paragraph"
+  },
   "Zr+JVX5HFw": {
     "defaultMessage": "Finishing",
     "description": "Task run stage: writing and storing the translated files"
@@ -36590,6 +37374,10 @@
   "Zt16yXKiyN": {
     "defaultMessage": "Decide",
     "description": "Catalog title for the Decide node, which answers typed questions with a decision model"
+  },
+  "Zt3vkAkQib": {
+    "defaultMessage": "Create the automation",
+    "description": "Mailchimp setup step title"
   },
   "ZtI4YcVk7b": {
     "defaultMessage": "Cloud Service Agreement terms that govern use of Hyperlocalise websites, docs, and services.",
@@ -36747,6 +37535,10 @@
     "defaultMessage": "Create issues for this page",
     "description": "Create issues for all findings on the current page"
   },
+  "a/ndDMuK2e": {
+    "defaultMessage": "Add each language under Settings, Internationalization in Storyblok and match them to your project locales.",
+    "description": "Storyblok setup step description"
+  },
   "a/rFdmsZ+t": {
     "defaultMessage": "Send invitation",
     "description": "Submit button to send a workspace invitation"
@@ -36838,6 +37630,10 @@
   "a4y6dK5+Pq": {
     "defaultMessage": "Translation memory",
     "description": "Smartling alternative page: hero animation asset label"
+  },
+  "a4zBForRFd": {
+    "defaultMessage": "Add each locale code in Iterable project settings and use the same tags in your Hyperlocalise project.",
+    "description": "Iterable setup step description"
   },
   "a51/Gtv+h4": {
     "defaultMessage": "Enable first",
@@ -37255,6 +38051,10 @@
     "defaultMessage": "Keep editing",
     "description": "Button that closes the discard changes dialog and keeps the unsaved changes"
   },
+  "aYO/NYNLMU": {
+    "defaultMessage": "Yes. The domain must be a verified property in Google Search Console, and you sign in with a Google account that can access it.",
+    "description": "Google Search Console integration FAQ answer"
+  },
   "aYRU/3QlIh": {
     "defaultMessage": "Use OpenAI, Anthropic, Gemini, Mistral and more, or your own keys through Azure OpenAI or Bedrock. Track AI spend by project and person.",
     "description": "Transifex alternative page: gain card body"
@@ -37370,6 +38170,10 @@
   "afM0hfkHOH": {
     "defaultMessage": "Latest posts",
     "description": "Marketing homepage recent blog posts section title"
+  },
+  "afkDtMtYXQ": {
+    "defaultMessage": "Which audience do translated campaigns use?",
+    "description": "Mailchimp integration FAQ question"
   },
   "afqH1Griyu": {
     "defaultMessage": "Could not load QA results. Retry to see the current state.",
@@ -37515,6 +38319,10 @@
     "defaultMessage": "MT engine ID",
     "description": "Crowdin machine translation engine ID on the pre-translate step"
   },
+  "apD2pP0y6o": {
+    "defaultMessage": "Import the translatable fields from your Storyblok stories, translate them with your glossary and memory, and review each locale in one place.",
+    "description": "Storyblok integration marketing overview paragraph"
+  },
   "apPctURphV": {
     "defaultMessage": "Save",
     "description": "Save button in the placeholder format dialog"
@@ -37598,6 +38406,10 @@
   "awnc3dv3Xw": {
     "defaultMessage": "Key",
     "description": "Label for translation key on an issue"
+  },
+  "awsPxFvLXt": {
+    "defaultMessage": "Google Search Console",
+    "description": "Google Search Console integration product name on marketing detail page"
   },
   "awzg52dTuv": {
     "defaultMessage": "For typo or punctuation fixes. Leave it off when the meaning changed, so changed strings go back to review.",
@@ -38091,6 +38903,10 @@
     "defaultMessage": "Separate IDs with commas, for example fr, de. Leave empty for every target language of the project.",
     "description": "Help text under the Crowdin language IDs setting"
   },
+  "bLq3e3Z82Y": {
+    "defaultMessage": "Sign in to HubSpot, choose the marketing emails, blog posts, and forms you want in other languages, and translate them with your glossary and memory.",
+    "description": "HubSpot integration marketing overview paragraph"
+  },
   "bLvB8HvQZe": {
     "defaultMessage": "Guideline Uploaded",
     "description": "Activity log event type label for guideline document uploaded"
@@ -38175,6 +38991,10 @@
     "defaultMessage": "Add option",
     "description": "Button that adds an option to a Decide Choice question"
   },
+  "bS+pb9weqf": {
+    "defaultMessage": "Every locale goes through Jobs and review. Push is a separate step, and it never overwrites your source message.",
+    "description": "Braze capability description"
+  },
   "bSLGYWqIO6": {
     "defaultMessage": "DNS TXT",
     "description": "Verification method"
@@ -38186,6 +39006,10 @@
   "bSZGRrVpZH": {
     "defaultMessage": "Bring source files in from a repository and send finished translations back as a pull request or merge request.",
     "description": "Description of the project Sync panel"
+  },
+  "bShALWHaed": {
+    "defaultMessage": "Drag-and-drop emails come in with subject and preheader, and translations go back as unpublished drafts for you to publish.",
+    "description": "Customer.io capability description"
   },
   "bSkCRyyvwP": {
     "defaultMessage": "SEO fields updated",
@@ -38511,6 +39335,10 @@
     "defaultMessage": "Import filters saved. The file is being re-read.",
     "description": "Success toast after saving import filters"
   },
+  "blKlp1IB/L": {
+    "defaultMessage": "Queries and pages",
+    "description": "Google Search Console capability title"
+  },
   "blSZCCTmMt": {
     "defaultMessage": "Terminology enforcement",
     "description": "localisation-quality-monitoring use case page: capabilities › items › #2 › title"
@@ -38530,6 +39358,10 @@
   "bma1M9tQD1": {
     "defaultMessage": "Pick a Crowdin glossary or memory from the connected workspace and copy it into Hyperlocalise. It's exported as TBX or TMX and imported for you, with glossaries merged into what you already have. You can also import TBX, CSV, XLSX or TMX files by hand.",
     "description": "Crowdin alternative page: FAQ answer"
+  },
+  "bmekyIPxEi": {
+    "defaultMessage": "Glossary terms checked",
+    "description": "Customer.io workflow step label"
   },
   "bmkBpNPbnu": {
     "defaultMessage": "Player volume changes your preview only. Use Sound to direct the generated audio.",
@@ -38759,6 +39591,14 @@
     "defaultMessage": "Every project sync in this workspace uses this Bitbucket account and reaches the repositories it can see. Use an account that belongs only to the repositories you sync.",
     "description": "Note in the open Bitbucket row about what the shared connection reaches"
   },
+  "c1mqMXL49U": {
+    "defaultMessage": "Cover campaigns, newsletters, broadcasts, and transactional messages from one Customer.io connection.",
+    "description": "Customer.io capability description"
+  },
+  "c203k/1tDB": {
+    "defaultMessage": "No. Import only reads from Braze. Push writes locale copies or language variants, leaves the source untouched, and never publishes or launches anything.",
+    "description": "Braze integration FAQ answer"
+  },
   "c2AEweY0yB": {
     "defaultMessage": "Queries",
     "description": "Activity log event type group for Queries"
@@ -38983,6 +39823,10 @@
     "defaultMessage": "No projects returned for this token.",
     "description": "Empty state when project list is empty"
   },
+  "cIENUdYALr": {
+    "defaultMessage": "No. It only reads search performance and inspection results. Fixes go through your normal translation and publishing workflow.",
+    "description": "Google Search Console integration FAQ answer"
+  },
   "cIUvYdnnCL": {
     "defaultMessage": "Raise issue",
     "description": "Button to submit a new Crowdin issue on the current segment"
@@ -39099,6 +39943,10 @@
     "defaultMessage": "Localisation review",
     "description": "Automations mock UI localisation review use case title"
   },
+  "cSGMCDo2hd": {
+    "defaultMessage": "Pick content to translate",
+    "description": "HubSpot setup step title"
+  },
   "cSLAN3amsY": {
     "defaultMessage": "Documentation",
     "description": "Developer resources link title for platform getting started docs"
@@ -39202,6 +40050,10 @@
   "caOnhTFV4k": {
     "defaultMessage": "This task opens when that one is marked done or cancelled.",
     "description": "Note on a waiting task's page, under the link to the earlier task it comes after"
+  },
+  "caRzkfsNIb": {
+    "defaultMessage": "Pick the email templates or the campaigns and Canvas template, attach a project, and run it on a schedule or on demand.",
+    "description": "Braze setup step description"
   },
   "cb/1dHJtyC": {
     "defaultMessage": "Search Console",
@@ -39403,6 +40255,10 @@
     "defaultMessage": "Update term",
     "description": "Button to save edits to an existing glossary term"
   },
+  "cpsZ5wKzsF": {
+    "defaultMessage": "Connect Search Console",
+    "description": "Google Search Console setup step title"
+  },
   "cpyaLTW85o": {
     "defaultMessage": "Nodes inside Attempt",
     "description": "Visual workflow editor control"
@@ -39546,6 +40402,10 @@
   "cxb+FsoLJb": {
     "defaultMessage": "Import bilingual file…",
     "description": "Overflow menu item that opens the bilingual file re-import dialog"
+  },
+  "cxxLAU0jye": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "Google Drive workflow step label"
   },
   "cy6gCHqR4B": {
     "defaultMessage": "Scan GitHub pull requests for string changes, flag missing translations, and open localisation fix PRs without leaving your repo.",
@@ -39731,9 +40591,17 @@
     "defaultMessage": "AI prompt",
     "description": "Crowdin pre-translate method option"
   },
+  "d6cL+YYzx/": {
+    "defaultMessage": "Choose Connect on Mailchimp in workspace Integrations and sign in to your Mailchimp account.",
+    "description": "Mailchimp setup step description"
+  },
   "d79cEe2X/c": {
     "defaultMessage": "Unnamed import",
     "description": "Fallback when an import filename is unavailable"
+  },
+  "d7AeTSxuNh": {
+    "defaultMessage": "Translate with your glossary and memory, review each locale, then push approved copy back to the language variants you already set up.",
+    "description": "Customer.io integration marketing overview paragraph"
   },
   "d7IQwgk/dt": {
     "defaultMessage": "disconnected an integration",
@@ -39871,6 +40739,10 @@
     "defaultMessage": "Crowdin is a translation management system. It stores your source strings, gives translators an editor with translation memory and glossaries, and syncs files back to your repositories.",
     "description": "Compare page short answer paragraph for Hyperlocalise vs Crowdin"
   },
+  "dD4usbZjbL": {
+    "defaultMessage": "Choose how translated files are named or which folder they land in.",
+    "description": "Google Drive capability description"
+  },
   "dDYz0HQlRX": {
     "defaultMessage": "Start from a phrase this market actually searches for.",
     "description": "Empty keyword research description"
@@ -39903,6 +40775,10 @@
     "defaultMessage": "Shared guidance for agents and teams",
     "description": "Sidebar description for the Guideline navigation item"
   },
+  "dFcLV0EmvT": {
+    "defaultMessage": "Glossary and memory applied",
+    "description": "HubSpot workflow step label"
+  },
   "dGJ4DQ8pi3": {
     "defaultMessage": "Market notes\nstay in Notion.",
     "description": "Title for the Notion source panel"
@@ -39934,6 +40810,10 @@
   "dIHTtzU056": {
     "defaultMessage": "The audit could not finish for this domain.",
     "description": "Fallback error when a failed localisation audit has no error message"
+  },
+  "dIKbcTH3qi": {
+    "defaultMessage": "Import never changes Iterable. You decide when approved locales go back.",
+    "description": "Iterable capability description"
   },
   "dISZOvfUvu": {
     "defaultMessage": "GitLab",
@@ -40022,6 +40902,10 @@
   "dLjdVTBDZx": {
     "defaultMessage": "Save general settings",
     "description": "Accessible name for the general project settings save button"
+  },
+  "dM2DT1g73B": {
+    "defaultMessage": "Yes. When a locale copy already exists, import can bring it in as an approved translation so your team does not translate it twice.",
+    "description": "HubSpot integration FAQ answer"
   },
   "dMCvNb+c9R": {
     "defaultMessage": "Started {time}",
@@ -40383,6 +41267,10 @@
     "defaultMessage": "Zernio",
     "description": "Zernio integration name"
   },
+  "dhcxcZeC2N": {
+    "defaultMessage": "No. Import never publishes. Push writes approved translations to your Webflow locales, and you publish from Webflow.",
+    "description": "Webflow integration FAQ answer"
+  },
   "dhnrYKmoPZ": {
     "defaultMessage": "Make a saved chain of post-edit and proofread tasks for each file and language.",
     "description": "Catalog description for the apply job template node"
@@ -40522,6 +41410,10 @@
   "dsGyHtKeqK": {
     "defaultMessage": "Keep translations approved",
     "description": "Option that keeps approved translations approved when the source changes"
+  },
+  "dsP/Q9WKo4": {
+    "defaultMessage": "Keep every Storyblok story translated, field by field",
+    "description": "Storyblok integration marketing page headline"
   },
   "dsSZ7Ag4+b": {
     "defaultMessage": "Localisation audit",
@@ -41167,6 +42059,10 @@
     "defaultMessage": "Missing",
     "description": "Multilingual table highlight option for cells without a translation"
   },
+  "ePtxVxowWP": {
+    "defaultMessage": "Unpublished locale copy in HubSpot",
+    "description": "HubSpot workflow step label"
+  },
   "eQ9Hm8R7yH": {
     "defaultMessage": "{workflowName} will be removed from this workspace and will no longer run.",
     "description": "Delete visual workflow confirmation describing the selected workflow"
@@ -41182,6 +42078,10 @@
   "eR+n3IPBGs": {
     "defaultMessage": "Loading items",
     "description": "Shown while mapped Mailchimp items load"
+  },
+  "eRa/ZyE7B8": {
+    "defaultMessage": "Create a personal access key in Storyblok, choose your space region, and pick the space in workspace Integrations.",
+    "description": "Storyblok setup step description"
   },
   "eRajrGkYYr": {
     "defaultMessage": "Not yet. The desktop app is Mac only for now. You can still localise text, websites and apps in the Hyperlocalise web app from any browser.",
@@ -41206,6 +42106,10 @@
   "eTWHD/yEhf": {
     "defaultMessage": "Approve",
     "description": "Bulk action that approves selected translation memory drafts"
+  },
+  "eTd1UJAFbz": {
+    "defaultMessage": "Import subject, preview text, and widget copy, then push a translated draft cloned from the source email.",
+    "description": "HubSpot capability description"
   },
   "eTfP1zMvKR": {
     "defaultMessage": "No project locales configured",
@@ -41439,6 +42343,10 @@
     "defaultMessage": "AI credit for generation",
     "description": "Iris page detail title explaining that generating assets uses AI credit"
   },
+  "eiVYAXuC2v": {
+    "defaultMessage": "Braze",
+    "description": "Braze integration product name on marketing detail page"
+  },
   "eizudWzj+u": {
     "defaultMessage": "Give launch owners visibility on Smartling work without replacing the TMS.",
     "description": "Smartling TMS integration description on the integrations page"
@@ -41482,6 +42390,10 @@
   "elo92/q1ia": {
     "defaultMessage": "Monday 09:00",
     "description": "localisation-operations use case page: scenario › events › #1 › time"
+  },
+  "emL+nBAzfa": {
+    "defaultMessage": "Launch a push and SMS promo in new markets",
+    "description": "Iterable workflow example title"
   },
   "emTBdZEwuC": {
     "defaultMessage": "Paid for people's work",
@@ -41779,6 +42691,10 @@
     "defaultMessage": "14:20",
     "description": "localisation-for-ai-coding-agents use case page: scenario › events › #2 › time"
   },
+  "f1oQhaBj1Z": {
+    "defaultMessage": "Does Hyperlocalise publish our site?",
+    "description": "Webflow integration FAQ question"
+  },
   "f24Kokxqli": {
     "defaultMessage": "Not handed out",
     "description": "A vendor team manager's option that gives a team task back to the team, with no person"
@@ -41939,6 +42855,10 @@
     "defaultMessage": "Source",
     "description": "Column heading for source strings in side-by-side CAT view"
   },
+  "fD3FL62YoP": {
+    "defaultMessage": "Personalisation tags, links, and layout stay locked so translators only change the words customers read.",
+    "description": "Braze capability description"
+  },
   "fDCPSvfLDw": {
     "defaultMessage": "Link projects",
     "description": "Lokalise setup step title"
@@ -42059,6 +42979,10 @@
     "defaultMessage": "File Translations Imported",
     "description": "Activity log event type label for file translation imports"
   },
+  "fL40vwN+x4": {
+    "defaultMessage": "Connect Loops",
+    "description": "Loops setup step title"
+  },
   "fLEkjXtPgQ": {
     "defaultMessage": "Could not load CDN distributions.",
     "description": "Error when CDN distributions fail to load"
@@ -42166,6 +43090,10 @@
   "fSTcFbGhuZ": {
     "defaultMessage": "deleted a project",
     "description": "Action for a project deletion activity"
+  },
+  "fSrHIBszW7": {
+    "defaultMessage": "Check how Google last crawled a localised page, including indexing state and the canonical it chose.",
+    "description": "Google Search Console capability description"
   },
   "fT5jl51yo3": {
     "defaultMessage": "{percent}%",
@@ -42311,6 +43239,10 @@
     "defaultMessage": "Add repository",
     "description": "Button that opens the picker to link a code repository to the project"
   },
+  "fbtgAQKINt": {
+    "defaultMessage": "Google Docs, Sheets, and Slides, plus PDFs and plain files stored in the folders you connect.",
+    "description": "Google Drive integration FAQ answer"
+  },
   "fbw3y8puRl": {
     "defaultMessage": "Unknown",
     "description": "Fallback citation trigger label when no source URL is available"
@@ -42318,6 +43250,10 @@
   "fc+Pz7znHF": {
     "defaultMessage": "Proofread",
     "description": "Name of a proofread step of a job template in the create-job dialog"
+  },
+  "fcGEKy0Pvg": {
+    "defaultMessage": "Mailchimp",
+    "description": "Mailchimp integration product name on marketing detail page"
   },
   "fcLi/NB58Y": {
     "defaultMessage": "Translated {translated}% · Approved {approved}%",
@@ -42338,6 +43274,10 @@
   "fdAK5CKbNL": {
     "defaultMessage": "No glossary matches",
     "description": "Empty state title for the glossary guidance panel"
+  },
+  "fdCd5GDYtg": {
+    "defaultMessage": "Localised Docs, Sheets, Slides, and files.",
+    "description": "Google Drive integration product description on marketing detail page"
   },
   "fdNYFpldO1": {
     "defaultMessage": "All status",
@@ -42435,6 +43375,10 @@
     "defaultMessage": "Write, or type / for blocks…",
     "description": "Placeholder shown in an empty markdown description editor"
   },
+  "fkTrfhB/FZ": {
+    "defaultMessage": "Connect Customer.io",
+    "description": "Customer.io setup step title"
+  },
   "fkalHdpgw/": {
     "defaultMessage": "Select all",
     "description": "Select every imported Storyblok story in the push dialog"
@@ -42502,6 +43446,10 @@
   "fnuHA5r7aQ": {
     "defaultMessage": "$20 per month AI credit",
     "description": "Starter plan feature: included monthly AI credit"
+  },
+  "fo730mIuMB": {
+    "defaultMessage": "How is this different from Ahrefs or Semrush data?",
+    "description": "Google Search Console integration FAQ question"
   },
   "foebJc8o+q": {
     "defaultMessage": "an email provider",
@@ -42574,6 +43522,10 @@
   "ftzfpk5X6A": {
     "defaultMessage": "Replaced in {project}",
     "description": "Files list marker for a sent file whose copy in the named project was replaced since by a file added there"
+  },
+  "fu54Ed2KAz": {
+    "defaultMessage": "Docs, Sheets, and Slides",
+    "description": "Google Drive capability title"
   },
   "fu8eVhN1Ej": {
     "defaultMessage": "Show two or more versions and keep the one that works.",
@@ -42734,6 +43686,10 @@
   "g/rzrQHbSt": {
     "defaultMessage": "Visual, deterministic workflows—fixed steps and approvals instead of one-off agent chat.",
     "description": "Pricing matrix detail for Automation Workflow overview row"
+  },
+  "g0IY9399aD": {
+    "defaultMessage": "Campaigns to transactional",
+    "description": "Customer.io capability title"
   },
   "g0sQ+A4Zq7": {
     "defaultMessage": "The desktop app is coming to more platforms",
@@ -43011,6 +43967,10 @@
     "defaultMessage": "created an over-the-air distribution",
     "description": "Activity log action for ota distribution created"
   },
+  "gFn2x90q1x": {
+    "defaultMessage": "Push creates or updates draft campaigns and templates per locale. Nothing is sent for you.",
+    "description": "Mailchimp capability description"
+  },
   "gFvQ/JVP4A": {
     "defaultMessage": "Errors and warnings over time",
     "description": "QA overview chart title for errors and warnings across recent scans"
@@ -43199,6 +44159,14 @@
     "defaultMessage": "Flag forbidden and outdated terms, and suggest the approved one.",
     "description": "localisation-quality-monitoring use case page: capabilities › items › #2 › body"
   },
+  "gT+NmjHuEk": {
+    "defaultMessage": "Campaign messages imported",
+    "description": "Customer.io workflow step label"
+  },
+  "gTGmuKlxmZ": {
+    "defaultMessage": "Mailchimp campaign localisation | Hyperlocalise",
+    "description": "Mailchimp integration marketing page meta title"
+  },
   "gTSRgtU4sZ": {
     "defaultMessage": "Asset Placement",
     "description": "Section title for placement in AI drawer"
@@ -43374,6 +44342,10 @@
   "gf1qW8hspy": {
     "defaultMessage": "Sign in",
     "description": "Quiet sign-in link on an integration detail page"
+  },
+  "gfM1eNIq4l": {
+    "defaultMessage": "No. Approved translations are written as separate files using the naming or folder pattern you choose.",
+    "description": "Google Drive integration FAQ answer"
   },
   "gfTpniOS4y": {
     "defaultMessage": "Summary",
@@ -43915,6 +44887,10 @@
     "defaultMessage": "No description",
     "description": "Fallback when an agent tool has no description"
   },
+  "hDLdWmWH5o": {
+    "defaultMessage": "Your naming, your folders",
+    "description": "Google Drive capability title"
+  },
   "hDNxzYjQkl": {
     "defaultMessage": "Keep tone and terminology guidance for the next job.",
     "description": "AI feature capability body: organization memory"
@@ -44078,6 +45054,10 @@
   "hNZqDH0mYu": {
     "defaultMessage": "Merge",
     "description": "Button that merges this branch into its parent"
+  },
+  "hNgYkVGPEe": {
+    "defaultMessage": "Will Hyperlocalise send our campaigns?",
+    "description": "Mailchimp integration FAQ question"
   },
   "hO6rXhN1+W": {
     "defaultMessage": "Upload files, create jobs, check progress, and download results over HTTP.",
@@ -44263,6 +45243,10 @@
     "defaultMessage": "Pick a Phrase glossary or translation memory and copy it straight in. Phrase TBX is read as-is, including forbidden terms, and merges with your existing glossary.",
     "description": "Phrase alternative page: migration step 2 body"
   },
+  "hZljpXITVU": {
+    "defaultMessage": "Yes. One Braze connection covers both workflows: email templates with Content Blocks, and campaigns with Canvas steps. Run them as separate automations.",
+    "description": "Braze integration FAQ answer"
+  },
   "hZtUjyTrTe": {
     "defaultMessage": "Search files…",
     "description": "Search placeholder in the files picker"
@@ -44394,6 +45378,10 @@
   "hiEPeRn6WE": {
     "defaultMessage": "Add member",
     "description": "Submit button to add a member to the team"
+  },
+  "hiIaRyF7g0": {
+    "defaultMessage": "Locales written back to each template",
+    "description": "Iterable workflow step label"
   },
   "hiYjZcJoYi": {
     "defaultMessage": "A probability from 0 to 1. Answers below it go to Uncertain. Leave blank to take every answer.",
@@ -44671,6 +45659,10 @@
     "defaultMessage": "Unchanged (100%)",
     "description": "Post-edit band: the person kept the given text exactly"
   },
+  "i/5jJBCJzW": {
+    "defaultMessage": "Will this publish our emails?",
+    "description": "Customer.io integration FAQ question"
+  },
   "i/EBft9uxG": {
     "defaultMessage": "Run QA check",
     "description": "Project QA run button"
@@ -44678,6 +45670,10 @@
   "i/I7Lluh9S": {
     "defaultMessage": "That each language has a page, and that the links between those pages are correct, so French visitors do not land on English.",
     "description": "Domains FAQ answer about localisation audits"
+  },
+  "i/j8ZFQK6F": {
+    "defaultMessage": "Localise Loops transactional, campaign, and workflow emails.",
+    "description": "Loops integration description on the integrations page"
   },
   "i0E55OlP+S": {
     "defaultMessage": "Help center · English",
@@ -44842,6 +45838,10 @@
   "iBzYrQs7X5": {
     "defaultMessage": "Europe",
     "description": "Storyblok region option for Europe"
+  },
+  "iC3niqTWFP": {
+    "defaultMessage": "Localise every Loops email, from transactional to workflows",
+    "description": "Loops integration marketing page headline"
   },
   "iCP0T9Dybs": {
     "defaultMessage": "Units",
@@ -45150,6 +46150,10 @@
   "iSa9ttLMLw": {
     "defaultMessage": "Push to Webflow",
     "description": "Button that opens the dialog to write approved translations to Webflow"
+  },
+  "iSi36lc17B": {
+    "defaultMessage": "Connect Google Drive",
+    "description": "Google Drive setup step title"
   },
   "iSkR3k2Z83": {
     "defaultMessage": "Emailed images",
@@ -45547,6 +46551,10 @@
     "defaultMessage": "Warnings",
     "description": "Heading for import preview warnings"
   },
+  "iv61Y9mT//": {
+    "defaultMessage": "Every channel",
+    "description": "Iterable capability title"
+  },
   "ivA1MLtmhw": {
     "defaultMessage": "Current workspace",
     "description": "Screen-reader label for the check mark next to the active workspace"
@@ -45871,6 +46879,10 @@
     "defaultMessage": "Approved",
     "description": "Accessible label for an approved glossary term"
   },
+  "jHPsTur09d": {
+    "defaultMessage": "Memory reuses approved copy",
+    "description": "Storyblok workflow step label"
+  },
   "jHX1Qm2V+z": {
     "defaultMessage": "Template saved",
     "description": "Toast after a project template is saved"
@@ -45946,6 +46958,10 @@
   "jOYcD1Iki8": {
     "defaultMessage": "All",
     "description": "Multilingual table highlight option that shows every cell normally"
+  },
+  "jOnADVIS+5": {
+    "defaultMessage": "Localise a Canvas onboarding journey",
+    "description": "Braze workflow example title"
   },
   "jOtw3PC362": {
     "defaultMessage": "Default (general prose)",
@@ -46171,6 +47187,10 @@
     "defaultMessage": "Decision due {value}",
     "description": "Deadline for deciding a workflow approval request."
   },
+  "jc3r3hTzwE": {
+    "defaultMessage": "Updated locale copies pushed",
+    "description": "Google Drive workflow step label"
+  },
   "jcNj4fqzf9": {
     "defaultMessage": "added or changed in this sync",
     "description": "Addition to the strings part of the What sentence: only strings the sync or upload added or changed"
@@ -46295,9 +47315,17 @@
     "defaultMessage": "First Orchestrator flow replaced",
     "description": "Phrase alternative page: timeline event 3 title"
   },
+  "jkJ5V4gwTu": {
+    "defaultMessage": "Import every story or limit it to specific folders in the space.",
+    "description": "Storyblok capability description"
+  },
   "jkeryc7TRJ": {
     "defaultMessage": "View jobs",
     "description": "Link to open jobs for a project linked to a glossary"
+  },
+  "jl3k3ozZx0": {
+    "defaultMessage": "Campaigns and Canvas",
+    "description": "Braze capability title"
   },
   "jlI+vPipSu": {
     "defaultMessage": "12-hour",
@@ -46327,6 +47355,10 @@
     "defaultMessage": "Reload preview",
     "description": "Video refinement workspace: retry"
   },
+  "joDo/m2v/R": {
+    "defaultMessage": "Match locales",
+    "description": "Webflow setup step title"
+  },
   "joF0RnwLgV": {
     "defaultMessage": "Questions",
     "description": "Heading for the FAQ section on a compare page"
@@ -46342,6 +47374,10 @@
   "jodRzGHD9D": {
     "defaultMessage": "Switched off",
     "description": "Listed change the person made on the page: the automation was switched off"
+  },
+  "jp8pODdJ1g": {
+    "defaultMessage": "Update a receipt email everywhere",
+    "description": "Loops workflow example title"
   },
   "jpAyQN4Z9E": {
     "defaultMessage": "Workspace",
@@ -46407,6 +47443,10 @@
     "defaultMessage": "Marketing site",
     "description": "Crowdin alternative page: migration step 1 visual, sample project name"
   },
+  "jw+saGq6Mr": {
+    "defaultMessage": "Import items from the Webflow CMS collections you choose, translate them with your glossary and memory, and review every locale before it goes back.",
+    "description": "Webflow integration marketing overview paragraph"
+  },
   "jwBq0AHFrW": {
     "defaultMessage": "Localization",
     "description": "Placeholder for the team name field"
@@ -46430,6 +47470,10 @@
   "jy07sgszKV": {
     "defaultMessage": "Unknown",
     "description": "Fallback when a glossary term count is unavailable"
+  },
+  "jy9DxP9Gg4": {
+    "defaultMessage": "Email, in-app, push, and SMS templates, plus snippets. Campaign and journey definitions stay in Iterable and keep using the templates you localise.",
+    "description": "Iterable integration FAQ answer"
   },
   "jyBKcmaw9B": {
     "defaultMessage": "Integrations",
@@ -46558,6 +47602,10 @@
   "k3TrZpmKkB": {
     "defaultMessage": "Jobs created and tracked in this workspace.",
     "description": "Description under the native jobs section title"
+  },
+  "k3VvaR4n0d": {
+    "defaultMessage": "Loops",
+    "description": "Loops integration product name on marketing detail page"
   },
   "k3cdHmMqKB": {
     "defaultMessage": "Lokalise is known for an interface that non-specialists pick up quickly.",
@@ -46699,6 +47747,10 @@
     "defaultMessage": "Description",
     "description": "System field mapping label for issue description"
   },
+  "kAr/xvgRp/": {
+    "defaultMessage": "Localised marketing emails, blog posts, and forms.",
+    "description": "HubSpot integration product description on marketing detail page"
+  },
   "kBB5urcgnt": {
     "defaultMessage": "another issue",
     "description": "Fallback name for a related issue when its title isn't available (cross-project)"
@@ -46835,6 +47887,10 @@
     "defaultMessage": "Reset zoom",
     "description": "Accessible label for resetting zoom and pan in the image lightbox"
   },
+  "kIv+W3wSid": {
+    "defaultMessage": "Does Hyperlocalise publish to HubSpot?",
+    "description": "HubSpot integration FAQ question"
+  },
   "kJB7LZiflj": {
     "defaultMessage": "More properties",
     "description": "Aria label for the more properties button in the create issue dialog"
@@ -46947,6 +48003,10 @@
     "defaultMessage": "Week 3",
     "description": "market-entry use case page: scenario › events › #3 › time"
   },
+  "kQ7n8dLkWt": {
+    "defaultMessage": "Field-level translation, with the languages added to your space. Your plan must include Storyblok's translatable field export and import.",
+    "description": "Storyblok integration FAQ answer"
+  },
   "kQCAngZDoM": {
     "defaultMessage": "Create projects",
     "description": "Permission row for creating projects"
@@ -46974,6 +48034,10 @@
   "kRkY9YXl2W": {
     "defaultMessage": "Show every model",
     "description": "Button that expands the pricing model list to the full catalog"
+  },
+  "kRlPenbB/k": {
+    "defaultMessage": "Every message type",
+    "description": "Customer.io capability title"
   },
   "kRqXYaQzci": {
     "defaultMessage": "Localize Mailchimp campaigns and code-your-own HTML templates.",
@@ -47214,6 +48278,10 @@
   "kg1/W3O+Sr": {
     "defaultMessage": "Guidelines",
     "description": "Integrations page section heading for guideline source connectors"
+  },
+  "kgGg1AVGc6": {
+    "defaultMessage": "Connect Search Console to your verified domains in Hyperlocalise and see the clicks, impressions, CTR, and positions Google already recorded for each market.",
+    "description": "Google Search Console integration marketing overview paragraph"
   },
   "kgTonvWs7w": {
     "defaultMessage": "Workflow limits by plan",
@@ -47703,6 +48771,10 @@
     "defaultMessage": "Repository file sync",
     "description": "Bitbucket capability title"
   },
+  "lBrt5dOAkD": {
+    "defaultMessage": "Localise onboarding emails for launch",
+    "description": "Loops workflow example title"
+  },
   "lBt4D36OVV": {
     "defaultMessage": "Dismiss update",
     "description": "Accessible label for the close button on the product update announcement card"
@@ -47770,6 +48842,10 @@
   "lFIWfq6Qqr": {
     "defaultMessage": "Issue columns",
     "description": "Project settings nav item for issue sheet columns"
+  },
+  "lFXGwI/pBv": {
+    "defaultMessage": "Search Console data for the German market",
+    "description": "Google Search Console workflow step label"
   },
   "lFh1uklTox": {
     "defaultMessage": "How the score works",
@@ -47943,6 +49019,10 @@
     "defaultMessage": "Request a Demo",
     "description": "Call-to-action to request a Guidelines demo"
   },
+  "lSvb4aYyXd": {
+    "defaultMessage": "HubSpot localisation for emails, blogs and forms | Hyperlocalise",
+    "description": "HubSpot integration marketing page meta title"
+  },
   "lSzcdHw8Ko": {
     "defaultMessage": "Who can apply",
     "description": "Heading above startup program eligibility bullets"
@@ -48111,6 +49191,10 @@
     "defaultMessage": "Quality is a feeling, so you cannot show it to leadership.",
     "description": "localisation-quality-monitoring use case page: shift › before › #3"
   },
+  "lcou10MZiB": {
+    "defaultMessage": "Canvas steps tagged for translation",
+    "description": "Braze workflow step label"
+  },
   "lcsvoNXeF7": {
     "defaultMessage": "Contentful · 4 sections",
     "description": "marketing-localisation use case page: guide › steps › #1 › visual › items › #2 › meta"
@@ -48126,6 +49210,10 @@
   "le3PRUDoAE": {
     "defaultMessage": "Culture and regulation built in",
     "description": "Compare page title of a Hyperlocalise strength on machine translation pages"
+  },
+  "leyenxO6IC": {
+    "defaultMessage": "Nothing published for you",
+    "description": "HubSpot capability title"
   },
   "lf5Y/6HP3L": {
     "defaultMessage": "Sort",
@@ -48222,6 +49310,10 @@
   "ljNGkgup5P": {
     "defaultMessage": "Connect your Crowdin workspace",
     "description": "Crowdin alternative page: migration step 1 title"
+  },
+  "ljjdiYicKV": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "Customer.io workflow step label"
   },
   "ljsOVZeA0o": {
     "defaultMessage": "Add input",
@@ -48479,6 +49571,10 @@
     "defaultMessage": "Do I need Enterprise for review workflows and vendors?",
     "description": "Crowdin alternative page: FAQ question"
   },
+  "m/EAwlpmVA": {
+    "defaultMessage": "Search performance by market for localisation priorities.",
+    "description": "Google Search Console integration product description on marketing detail page"
+  },
   "m/ZGvnPBmi": {
     "defaultMessage": "Iris adapts the copy inside creative, subtitles video and dubs voiceovers for each market.",
     "description": "Compare page description of a Hyperlocalise strength on machine translation pages"
@@ -48679,6 +49775,10 @@
     "defaultMessage": "Archived",
     "description": "Experiment status archived"
   },
+  "m9qmF6OBOO": {
+    "defaultMessage": "Translate HubSpot marketing emails, blog posts, and forms with glossary, memory, and review, then push unpublished locale copies back to HubSpot.",
+    "description": "HubSpot integration marketing page meta description"
+  },
   "mA/58hOUIy": {
     "defaultMessage": "You want a TMS with AI built in, or you'd rather keep {competitor} and add the rest on top.",
     "description": "Compare page bullet: when to choose Hyperlocalise over a TMS. {competitor} is the TMS name"
@@ -48694,6 +49794,10 @@
   "mAyP67aqS8": {
     "defaultMessage": "Clear",
     "description": "Button to clear all selected target locales"
+  },
+  "mBEmTxxi67": {
+    "defaultMessage": "Blog posts",
+    "description": "HubSpot capability title"
   },
   "mBKFh3zYqD": {
     "defaultMessage": "Resources",
@@ -48922,6 +50026,10 @@
   "mOHGr3Qx1/": {
     "defaultMessage": "Activity",
     "description": "Label on a string's activity entry of any other kind"
+  },
+  "mOPBv21UQY": {
+    "defaultMessage": "Review before push",
+    "description": "Braze capability title"
   },
   "mP2HNF+0n+": {
     "defaultMessage": "Resend",
@@ -49215,6 +50323,10 @@
     "defaultMessage": "Brand-claims-policy.pdf · Google Drive",
     "description": "Tool detail while the agent reads the PDF"
   },
+  "mgqa9EP0ba": {
+    "defaultMessage": "Email templates and Content Blocks",
+    "description": "Braze capability title"
+  },
   "mhEOCKtB8V": {
     "defaultMessage": "These shortcuts work on this visual workflow while you edit it.",
     "description": "Description of the visual workflow shortcuts dialog"
@@ -49298,6 +50410,10 @@
   "mmKO3H+Z1c": {
     "defaultMessage": "Segment extraction failed: {error}",
     "description": "Empty CAT queue when source-file ingest failed with a stored error"
+  },
+  "mmbxF2J1jG": {
+    "defaultMessage": "How does Iterable pick the right language?",
+    "description": "Iterable integration FAQ question"
   },
   "mnIDIyLJHl": {
     "defaultMessage": "Flags",
@@ -49410,6 +50526,10 @@
   "msc5uhyrGn": {
     "defaultMessage": "Changed {date}",
     "description": "When a translation memory entry last changed; {date} is a date such as 3 Dec 2026"
+  },
+  "msfiQY717R": {
+    "defaultMessage": "Localised campaigns, broadcasts, newsletters, and transactional messages.",
+    "description": "Customer.io integration product description on marketing detail page"
   },
   "msm7HmNNfJ": {
     "defaultMessage": "Contentful",
@@ -49567,6 +50687,10 @@
     "defaultMessage": "Screenshots and in-context editing. Developers can add code context with the CLI and coding agents.",
     "description": "Compare table Crowdin cell for asking about a string with code context"
   },
+  "n29j3GdnWt": {
+    "defaultMessage": "Translated snippets are saved next to the original, such as Welcome_Banner_fr-FR, ready to drop into localised templates.",
+    "description": "Iterable capability description"
+  },
   "n3G74L1ESt": {
     "defaultMessage": "This audit looks stuck",
     "description": "Title when a public localisation audit appears stalled"
@@ -49699,6 +50823,10 @@
     "defaultMessage": "Template",
     "description": "Label for the read-only issue template provenance field"
   },
+  "nBfN/mFwkj": {
+    "defaultMessage": "CMS collection items. Pick the collections you want, and changed items are imported on each run.",
+    "description": "Webflow integration FAQ answer"
+  },
   "nBmnvw182I": {
     "defaultMessage": "Do we have to replace Crowdin, Lokalise, or Phrase?",
     "description": "GitHub integration FAQ about TMS replacement"
@@ -49786,6 +50914,10 @@
   "nHm2321vb2": {
     "defaultMessage": "e.g. Keep the logo visible and match the original pacing and tone.",
     "description": "Placeholder for AI prompt when generating a translated video in CAT file view"
+  },
+  "nHrS/DBzXA": {
+    "defaultMessage": "Localised email, in-app, push, and SMS templates.",
+    "description": "Iterable integration product description on marketing detail page"
   },
   "nHrUiStp91": {
     "defaultMessage": "Searched first",
@@ -50363,6 +51495,10 @@
     "defaultMessage": "Failed to approve image",
     "description": "Fallback error when approving an image translation fails"
   },
+  "nqfz5VMWxO": {
+    "defaultMessage": "Google Search Console for localisation priorities | Hyperlocalise",
+    "description": "Google Search Console integration marketing page meta title"
+  },
   "nqiSfq5i+m": {
     "defaultMessage": "Not used while GitLab is connected for the workspace. Disconnect it here to remove your sign-in.",
     "description": "Description of a member's own GitLab.com sign-in row while the workspace has a GitLab connection"
@@ -50659,6 +51795,10 @@
     "defaultMessage": "Loading messages",
     "description": "Shown while mapped Customer.io messages load"
   },
+  "oCfuNrI6bM": {
+    "defaultMessage": "New and changed files open translation jobs for your target locales right after import.",
+    "description": "Google Drive capability description"
+  },
   "oD4c197bVX": {
     "defaultMessage": "Version",
     "description": "Label for the variant field when assigning a flag"
@@ -50714,6 +51854,10 @@
   "oGG66eAqv0": {
     "defaultMessage": "Run on",
     "description": "Label of the choice of which uploads start a Source upload workflow"
+  },
+  "oGl0NaJDGS": {
+    "defaultMessage": "Labels, placeholders, help text, options, submit and thank-you copy, and consent text are all translated.",
+    "description": "HubSpot capability description"
   },
   "oGqbKb18Lb": {
     "defaultMessage": "Close the assistant",
@@ -50814,6 +51958,10 @@
   "oM8LHFdchK": {
     "defaultMessage": "Org",
     "description": "Resource type badge for an org-controlled Hyperlocalise glossary"
+  },
+  "oMDxhM647Y": {
+    "defaultMessage": "Multi-language variants written to Braze",
+    "description": "Braze workflow step label"
   },
   "oMHhdgMQGQ": {
     "defaultMessage": "Hyperlab",
@@ -51023,6 +52171,10 @@
     "defaultMessage": "Workspace access",
     "description": "Label in the workspace access illustration"
   },
+  "oZl+XeP6tq": {
+    "defaultMessage": "Any space region",
+    "description": "Storyblok capability title"
+  },
   "oZo0feDFoo": {
     "defaultMessage": "MR updated on GitLab",
     "description": "GitLab workflow step label"
@@ -51110,6 +52262,10 @@
   "oez3iejOSi": {
     "defaultMessage": "{count, plural, one {# picked file is not in the files listed here. It stays picked.} other {# picked files are not in the files listed here. They stay picked.}}",
     "description": "Note under the file list when picked files are outside the part of a large project the list loaded"
+  },
+  "ofa6/MR7XN": {
+    "defaultMessage": "Liquid tags, links, and layout are locked during translation, so reviewers only edit customer-facing text and the message still renders correctly.",
+    "description": "Braze integration FAQ answer"
   },
   "ofc7Dwq/rn": {
     "defaultMessage": "128 articles · 6 locales",
@@ -51363,6 +52519,10 @@
     "defaultMessage": "Search: {value}",
     "description": "Chip label for the active translation memory entry search"
   },
+  "orA8jq1srH": {
+    "defaultMessage": "Connect Storyblok",
+    "description": "Storyblok setup step title"
+  },
   "orN5K1E2Yc": {
     "defaultMessage": "Blocking checks can fail pull requests when combined with <link>branch protection rules</link>.",
     "description": "Description for blocking GitHub status check mode"
@@ -51374,6 +52534,10 @@
   "os5CXEuV19": {
     "defaultMessage": "Phrase Alternative: One Platform, Not a Suite | Hyperlocalise",
     "description": "Phrase alternative page: meta title"
+  },
+  "osvzFDm1VM": {
+    "defaultMessage": "Locales updated in Webflow",
+    "description": "Webflow workflow step label"
   },
   "otG0gEd/4J": {
     "defaultMessage": "tagged {tags}",
@@ -51855,6 +53019,10 @@
     "defaultMessage": "Move source files up and translations down from a laptop or CI.",
     "description": "localisation-cli-and-api use case page: capabilities › items › #3 › body"
   },
+  "pLnce01rVS": {
+    "defaultMessage": "Ship every Braze campaign and Canvas in every language",
+    "description": "Braze integration marketing page headline"
+  },
   "pM8pgX4u47": {
     "defaultMessage": "This removes the saved encrypted provider credentials. Reconnecting this provider will require entering the secret again.",
     "description": "Description for the external TMS disconnect confirmation dialog"
@@ -51966,6 +53134,10 @@
   "pQttDyq4Mr": {
     "defaultMessage": "Close glossary guidance",
     "description": "Accessible label for closing the glossary guidance panel"
+  },
+  "pRwFF0Z+LY": {
+    "defaultMessage": "Apply the Iterable template, attach your project, and import on a schedule. Push approved locales when you are ready.",
+    "description": "Iterable setup step description"
   },
   "pS3AMnaY1g": {
     "defaultMessage": "Glossary term needs review",
@@ -52111,6 +53283,10 @@
     "defaultMessage": "View affected entries",
     "description": "View entries affected by this import"
   },
+  "paKuC9ZDhp": {
+    "defaultMessage": "Cover every Loops email type from one connection.",
+    "description": "Loops capability description"
+  },
   "pbA55RTgks": {
     "defaultMessage": "{position} / {total}",
     "description": "Current string index and total count in the visual editor detail panel"
@@ -52146,6 +53322,10 @@
   "pcKbjEYb0P": {
     "defaultMessage": "Who is this for?",
     "description": "Smartling integration FAQ about audience"
+  },
+  "pcL2C4TRPa": {
+    "defaultMessage": "Storyblok localisation for stories | Hyperlocalise",
+    "description": "Storyblok integration marketing page meta title"
   },
   "pcgqyhORzm": {
     "defaultMessage": "Add design link",
@@ -52378,6 +53558,10 @@
   "pp9GGJhzXL": {
     "defaultMessage": "Slack images",
     "description": "AI feature: images sent in Slack"
+  },
+  "ppDTyEXRAj": {
+    "defaultMessage": "Loops email localisation | Hyperlocalise",
+    "description": "Loops integration marketing page meta title"
   },
   "ppXDMSLgyj": {
     "defaultMessage": "Queue panel failed to load",
@@ -52679,9 +53863,17 @@
     "defaultMessage": "Add literal",
     "description": "Add concatenate literal segment button"
   },
+  "q5S7kjWxeg": {
+    "defaultMessage": "Add languages to your messages",
+    "description": "Customer.io setup step title"
+  },
   "q5hRzvyMyo": {
     "defaultMessage": "Use 120 characters or fewer.",
     "description": "Error shown when a job template name or step title is too long"
+  },
+  "q5trUj+kVE": {
+    "defaultMessage": "Paste a Loops API key in workspace Integrations. Hyperlocalise checks it before saving.",
+    "description": "Loops setup step description"
   },
   "q6THw9gW0+": {
     "defaultMessage": "{count, plural, one {# attempt} other {# attempts}}",
@@ -52827,6 +54019,10 @@
     "defaultMessage": "Included",
     "description": "Badge and filter for a model included with paid plans"
   },
+  "qDlZxAjyRi": {
+    "defaultMessage": "Verify your domain",
+    "description": "Google Search Console setup step title"
+  },
   "qF+1+dtiXr": {
     "defaultMessage": "Market research and site audits",
     "description": "Lokalise alternative page: comparison row 7 label"
@@ -52838,6 +54034,10 @@
   "qF8Df1EKi9": {
     "defaultMessage": "published a visual workflow",
     "description": "Action for publishing a visual workflow"
+  },
+  "qFF5J2fnFc": {
+    "defaultMessage": "Webflow",
+    "description": "Webflow integration product name on marketing detail page"
   },
   "qFVbPH/1i/": {
     "defaultMessage": "Failed to load spellcheck dictionaries.",
@@ -52979,6 +54179,10 @@
     "defaultMessage": "The source file could not be found. It may have been deleted or moved.",
     "description": "Job failure reason when the source file no longer exists"
   },
+  "qNLUi4psMw": {
+    "defaultMessage": "Import regular campaigns and code-your-own HTML templates from your Mailchimp account.",
+    "description": "Mailchimp capability description"
+  },
   "qNbrHndGz/": {
     "defaultMessage": "The Search Console connection needs to be authorized again. Reconnect it here.",
     "description": "Empty state description when the Search Console pipe needs reauthorization"
@@ -53090,6 +54294,10 @@
   "qWkW//wsRc": {
     "defaultMessage": "Failed to invite member",
     "description": "Error when inviting a workspace member fails"
+  },
+  "qWqj/lxg6F": {
+    "defaultMessage": "Approved copy returns as locale copies of your templates or as Braze multi-language variants. Your source messages stay unchanged and nothing is published for you.",
+    "description": "Braze integration marketing overview paragraph"
   },
   "qWuPZZeIC0": {
     "defaultMessage": "Harder drafts",
@@ -53219,6 +54427,14 @@
     "defaultMessage": "Company",
     "description": "Marketing footer resource link label for the company page"
   },
+  "qgNrvosK1+": {
+    "defaultMessage": "Webflow CMS localisation | Hyperlocalise",
+    "description": "Webflow integration marketing page meta title"
+  },
+  "qgPZEG4m53": {
+    "defaultMessage": "Pair traffic with audit findings so a failing page with real visits is fixed before a footer link.",
+    "description": "Google Search Console capability description"
+  },
   "qh1KvSzeYI": {
     "defaultMessage": "This part of the reply hit an error. Retry it, or continue with the rest of the conversation.",
     "description": "Error boundary description when an AI element crashes"
@@ -53274,6 +54490,10 @@
   "qjx6F4ATvy": {
     "defaultMessage": "Transcribe",
     "description": "Hyperlocalise Agent transcribe capability name"
+  },
+  "qk/EX+CjCR": {
+    "defaultMessage": "Paste a server-side Iterable API key and choose the US or EU data centre in workspace Integrations.",
+    "description": "Iterable setup step description"
   },
   "qkCin2ogab": {
     "defaultMessage": "Add a line",
@@ -53355,6 +54575,10 @@
     "defaultMessage": "{count, plural, one {# language} other {# languages}} below threshold {threshold}",
     "description": "Project QA overview: languages that did not pass the quality threshold"
   },
+  "qpXD3sVXHn": {
+    "defaultMessage": "Translate Google Docs, Sheets, Slides, and files from Drive folders with glossary, memory, and review, then write approved versions back to Drive.",
+    "description": "Google Drive integration marketing page meta description"
+  },
   "qpxWkOMxRR": {
     "defaultMessage": "Name",
     "description": "Label for the dictionary name field"
@@ -53414,6 +54638,10 @@
   "qu3fWiM0Mg": {
     "defaultMessage": "Double-click",
     "description": "Hint next to Open Editor saying double-clicking a file does the same"
+  },
+  "qu4DMd/ftS": {
+    "defaultMessage": "Add and verify the domain in Hyperlocalise Domains.",
+    "description": "Google Search Console setup step description"
   },
   "quTg02JT7U": {
     "defaultMessage": "See pricing",
@@ -53807,6 +55035,10 @@
     "defaultMessage": "A reader would notice, stumble or misunderstand.",
     "description": "Explains the MQM major severity"
   },
+  "rFpmgAtRSn": {
+    "defaultMessage": "Add each target language to the message in Customer.io and match the locale keys in your project.",
+    "description": "Customer.io setup step description"
+  },
   "rGLAOwkIrN": {
     "defaultMessage": "Unsaved changes",
     "description": "Document has unsaved edits"
@@ -53858,6 +55090,10 @@
   "rI3RUd2o85": {
     "defaultMessage": "Manage projects",
     "description": "Permission row for managing projects"
+  },
+  "rI7R261wNy": {
+    "defaultMessage": "Connect spaces in Europe, the United States, Canada, Australia, or China.",
+    "description": "Storyblok capability description"
   },
   "rIEncw8pvm": {
     "defaultMessage": "Brand voice and terminology",
@@ -54023,6 +55259,10 @@
     "defaultMessage": "Research search demand, rankings, and AI visibility for up to 16 markets per domain, then create localised content that matches what each market searches for.",
     "description": "Meta description for the market-entry use case"
   },
+  "rULUhJMTc3": {
+    "defaultMessage": "Push and SMS templates imported",
+    "description": "Iterable workflow step label"
+  },
   "rUPw7LyUVG": {
     "defaultMessage": "Strikethrough",
     "description": "Bubble menu button to toggle strikethrough text"
@@ -54034,6 +55274,10 @@
   "rUU/UrqSO1": {
     "defaultMessage": "Versions",
     "description": "Heading for the variants list on an experiment"
+  },
+  "rV29XZCnIa": {
+    "defaultMessage": "Memory reuses approved wording",
+    "description": "Iterable workflow step label"
   },
   "rV5EJEYaE4": {
     "defaultMessage": "Three requests arrive",
@@ -54050,6 +55294,10 @@
   "rWC4imiuAY": {
     "defaultMessage": "Automations",
     "description": "Label for the automations usage feature on billing settings"
+  },
+  "rWJHcTMyoJ": {
+    "defaultMessage": "Which Iterable content can we translate?",
+    "description": "Iterable integration FAQ question"
   },
   "rWY8/u56v5": {
     "defaultMessage": "Redid the assistant's changes",
@@ -54162,6 +55410,10 @@
   "rdq9L36ugS": {
     "defaultMessage": "Clean up a picture before it ships. Remove a background or sharpen a small image in one step on the canvas in Hyperlocalise for Mac.",
     "description": "Story for Iris image tools (background removal, upscaling) on the pricing page"
+  },
+  "re1Nm6+JSg": {
+    "defaultMessage": "Can we localise campaigns and Canvas, not just templates?",
+    "description": "Braze integration FAQ question"
   },
   "re5SgeGMLQ": {
     "defaultMessage": "Auditing {domain}",
@@ -54434,6 +55686,10 @@
   "rw4HCHelCR": {
     "defaultMessage": "Translate in chat",
     "description": "AI feature capability title: translate in chat"
+  },
+  "rw6GWeUMxT": {
+    "defaultMessage": "Approved translations go back into the same stories as field-level translations. Import never changes your stories.",
+    "description": "Storyblok integration marketing overview paragraph"
   },
   "rw7PjV9vTg": {
     "defaultMessage": "It replaced the version added on {date}.",
@@ -54711,6 +55967,10 @@
     "defaultMessage": "Project ID",
     "description": "Label above the copyable native project ID"
   },
+  "sCtUqLc4J3": {
+    "defaultMessage": "Translate an onboarding campaign",
+    "description": "Customer.io workflow example title"
+  },
   "sCwvAHmqAI": {
     "defaultMessage": "Failed to load API keys",
     "description": "Error when the API keys list request fails"
@@ -54786,6 +56046,10 @@
   "sHVjRcdIVt": {
     "defaultMessage": "Extracting segments…",
     "description": "Hint on a selected file while source-file ingest is still extracting keys"
+  },
+  "sHhoVk02dt": {
+    "defaultMessage": "Localise a sales deck",
+    "description": "Google Drive workflow example title"
   },
   "sHr1VV4PEo": {
     "defaultMessage": "Couldn't archive the job template.",
@@ -54991,6 +56255,10 @@
     "defaultMessage": "Remember your rules",
     "description": "AI feature capability title: organization memory"
   },
+  "sWRqU6dJS0": {
+    "defaultMessage": "Localised CMS collection items.",
+    "description": "Webflow integration product description on marketing detail page"
+  },
   "sWeXphmV4h": {
     "defaultMessage": "Column deleted",
     "description": "Toast after deleting an issue column"
@@ -55187,6 +56455,10 @@
     "defaultMessage": "Draw where to change",
     "description": "Placeholder for the markup instruction before any stroke is drawn"
   },
+  "skTEQs34GV": {
+    "defaultMessage": "Localise a blog collection",
+    "description": "Webflow workflow example title"
+  },
   "skTieVqM3V": {
     "defaultMessage": "Connect Phrase Strings",
     "description": "Phrase alternative page: migration step 1 title"
@@ -55226,6 +56498,10 @@
   "smAw7U0xZ+": {
     "defaultMessage": "Change role",
     "description": "Title of the change team member role dialog"
+  },
+  "smftN6y1A8": {
+    "defaultMessage": "Translate tagged draft campaign and Canvas message variations and write approved locales into Braze multi-language variants.",
+    "description": "Braze capability description"
   },
   "smqTI7pIFq": {
     "defaultMessage": "Using Transifex Native on the web? Move to the Hyperlocalise OTA SDK for react-intl, next-intl, i18next, vue-i18n or svelte-i18n, or ship files from your repository as before.",
@@ -55275,6 +56551,10 @@
     "defaultMessage": "Off",
     "description": "Trigger mode option when automation triggers are disabled"
   },
+  "spEk7yCuIY": {
+    "defaultMessage": "Does Hyperlocalise change our site or Search Console?",
+    "description": "Google Search Console integration FAQ question"
+  },
   "spGomVccm5": {
     "defaultMessage": "No description",
     "description": "Empty state when a provider job has no description"
@@ -55282,6 +56562,10 @@
   "spO0rZndA4": {
     "defaultMessage": "Checks passed",
     "description": "Label for the checks passed stat on a localisation audit result page"
+  },
+  "spcRWH9QpA": {
+    "defaultMessage": "Iterable",
+    "description": "Iterable integration product name on marketing detail page"
   },
   "spvtTAKOGv": {
     "defaultMessage": "Which file formats are supported?",
@@ -55382,6 +56666,10 @@
   "syMBsg2OBf": {
     "defaultMessage": "Source text",
     "description": "Label for source text on an issue"
+  },
+  "syWNdUpmrL": {
+    "defaultMessage": "Memory reuses approved terms",
+    "description": "Google Drive workflow step label"
   },
   "syqWezPrib": {
     "defaultMessage": "Vendors and reviewers",
@@ -56015,6 +57303,10 @@
     "defaultMessage": "Compliance checks",
     "description": "Marketing homepage compliance section eyebrow naming the Guidelines product"
   },
+  "tapRQNsGYo": {
+    "defaultMessage": "{count, plural, one {# locale} other {# locales}}",
+    "description": "Number of target locales in the integration page hero job panel"
+  },
   "tavUVeotvU": {
     "defaultMessage": "All project languages",
     "description": "Choice of languages for a workflow step"
@@ -56103,6 +57395,10 @@
     "defaultMessage": "Import translation memory",
     "description": "Marketing homepage guideTmTitle"
   },
+  "tg7v9NOgel": {
+    "defaultMessage": "Email picked in the automation",
+    "description": "HubSpot workflow step label"
+  },
   "tgs0qbPMcK": {
     "defaultMessage": "Ask about any string, with code context",
     "description": "Compare table row label under Language"
@@ -56134,6 +57430,10 @@
   "tj9LSxTmXM": {
     "defaultMessage": "Console",
     "description": "Label for the web preview console collapsible section"
+  },
+  "tjM8tFZJC6": {
+    "defaultMessage": "Localised email templates, Content Blocks, campaigns, and Canvas.",
+    "description": "Braze integration product description on marketing detail page"
   },
   "tjz9+wGrCO": {
     "defaultMessage": "Linear localization issue tracking | Hyperlocalise",
@@ -56223,6 +57523,10 @@
     "defaultMessage": "More than words.\nYour whole campaign.",
     "description": "Headline for the Content Studio formats section"
   },
+  "tqeplZHnga": {
+    "defaultMessage": "Clicks and impressions by market",
+    "description": "Google Search Console capability title"
+  },
   "trM5T+lG0s": {
     "defaultMessage": "Chat could not be displayed",
     "description": "Title shown when the chat dock panel fails to render"
@@ -56286,6 +57590,10 @@
   "tuH9VcQWRE": {
     "defaultMessage": "Failed to load jobs",
     "description": "Fallback error when native jobs fail to load"
+  },
+  "tuMO4WDsTf": {
+    "defaultMessage": "Translate Webflow CMS items straight into your Webflow locales",
+    "description": "Webflow integration marketing page headline"
   },
   "tuNTrXyvA1": {
     "defaultMessage": "Checking the connection…",
@@ -56463,6 +57771,10 @@
     "defaultMessage": "Localise articles and in-product messaging with the same review process as product strings.",
     "description": "Intercom integration short description"
   },
+  "u44FhpTu+V": {
+    "defaultMessage": "Add languages",
+    "description": "Storyblok setup step title"
+  },
   "u4YuSwj+fI": {
     "defaultMessage": "External task ID",
     "description": "Row label for the external task ID"
@@ -56534,6 +57846,10 @@
   "u9Z5lV8isJ": {
     "defaultMessage": "Failed to download translations",
     "description": "Fallback toast when downloading translations fails"
+  },
+  "uAVyagi785": {
+    "defaultMessage": "Choose the site and collections to import. Changed items are picked up on each scheduled run.",
+    "description": "Webflow capability description"
   },
   "uArB+a1gRA": {
     "defaultMessage": "Input",
@@ -56795,6 +58111,10 @@
     "defaultMessage": "Copied!",
     "description": "Tooltip after copying the inbound email address"
   },
+  "uPZ2t4Cw8h": {
+    "defaultMessage": "Approved translations are written to the matching Webflow locales for each item.",
+    "description": "Webflow capability description"
+  },
   "uPi6FOf1vh": {
     "defaultMessage": "The tags could not be saved.",
     "description": "Error when saving tags on the ticked strings fails"
@@ -56846,6 +58166,10 @@
   "uRjXIQO0hY": {
     "defaultMessage": "Code repositories",
     "description": "Heading of the project settings section that links code repositories"
+  },
+  "uSMnjp+umu": {
+    "defaultMessage": "Unpublished locale copies",
+    "description": "Loops capability title"
   },
   "uST5+aAtqk": {
     "defaultMessage": "Pattern {number}",
@@ -57006,6 +58330,10 @@
   "uc3WQiSxaw": {
     "defaultMessage": "5 seats",
     "description": "Starter plan feature: seat limit"
+  },
+  "ucFIXhueP9": {
+    "defaultMessage": "HTML template imported",
+    "description": "Mailchimp workflow step label"
   },
   "ucZAGfu6Bg": {
     "defaultMessage": "Preserve context across languages.",
@@ -57175,6 +58503,10 @@
     "defaultMessage": "It will turn translation blockers into Linear issues so launch work stays beside the rest of your product pipeline.",
     "description": "Linear integration FAQ answer about upcoming behaviour"
   },
+  "unSxJ04uCA": {
+    "defaultMessage": "Marketing emails",
+    "description": "HubSpot capability title"
+  },
   "unWMnZBm3r": {
     "defaultMessage": "Project {projectId}",
     "description": "External project id shown in a glossary row source detail"
@@ -57182,6 +58514,10 @@
   "unxdhGd49z": {
     "defaultMessage": "Search emails",
     "description": "Placeholder for filtering mapped Loops emails"
+  },
+  "uo8GoREQpR": {
+    "defaultMessage": "Run the automation",
+    "description": "Iterable setup step title"
   },
   "uoCjhyUZ2p": {
     "defaultMessage": "Project files",
@@ -57435,6 +58771,10 @@
     "defaultMessage": "Add target locales in project settings before downloading translations.",
     "description": "Hint when the project has no target locales for download"
   },
+  "v2wp+hDoRe": {
+    "defaultMessage": "Apply the Storyblok template, attach a project, and import on a schedule.",
+    "description": "Storyblok setup step description"
+  },
   "v32CGJfAAS": {
     "defaultMessage": "Linguistic Audit",
     "description": "Label for the linguistic dimension on a localisation audit result"
@@ -57530,6 +58870,10 @@
   "v9ol+HRqV1": {
     "defaultMessage": "Leave blank to keep existing client ID",
     "description": "Placeholder when updating OAuth credentials without changing client ID"
+  },
+  "vA7cAfLitG": {
+    "defaultMessage": "Connect Webflow",
+    "description": "Webflow setup step title"
   },
   "vAB5ykBgcy": {
     "defaultMessage": "Cancel",
@@ -58051,6 +59395,10 @@
     "defaultMessage": "Resume demo rotation",
     "description": "Accessible label for resuming content ops tab autoplay"
   },
+  "vfXtNcjJt4": {
+    "defaultMessage": "Canonical and indexing confirmed",
+    "description": "Google Search Console workflow step label"
+  },
   "vfXyrNNj+X": {
     "defaultMessage": "Copy name",
     "description": "Tooltip for copying an environment variable name"
@@ -58279,6 +59627,10 @@
     "defaultMessage": "First to claim it",
     "description": "Option: anyone in the chosen people and teams can claim the task"
   },
+  "vvm6j8Vl36": {
+    "defaultMessage": "Translate HubSpot emails, blog posts, and forms in one review flow",
+    "description": "HubSpot integration marketing page headline"
+  },
   "vvty9tJfmx": {
     "defaultMessage": "Sort by",
     "description": "Label for the issue list sort field select"
@@ -58407,6 +59759,10 @@
     "defaultMessage": "Every language.\nThe right page.",
     "description": "Title for the Domains localisation solution panel"
   },
+  "w1cDt4YAjb": {
+    "defaultMessage": "Import never changes Customer.io. Push fills the language variants on each message after review.",
+    "description": "Customer.io capability description"
+  },
   "w1oESvG6DH": {
     "defaultMessage": "Job does not belong to this project",
     "description": "Error when a loaded job belongs to a different project"
@@ -58451,6 +59807,10 @@
     "defaultMessage": "Remove rule {number}",
     "description": "Button that removes a pick assignee rule"
   },
+  "w5ZS9IzcLd": {
+    "defaultMessage": "How are regional locales handled?",
+    "description": "Loops integration FAQ question"
+  },
   "w5bYY/1Eqo": {
     "defaultMessage": "Ignored a QA issue",
     "description": "Activity action"
@@ -58478,6 +59838,10 @@
   "w6stmLL+C3": {
     "defaultMessage": "Overview",
     "description": "Project sidebar navigation item for the project overview"
+  },
+  "w7AFWm5bJy": {
+    "defaultMessage": "Connect Mailchimp",
+    "description": "Mailchimp setup step title"
   },
   "w7GEIfNjc0": {
     "defaultMessage": "Footnotes",
@@ -58847,6 +60211,10 @@
     "defaultMessage": "Show shortcut hints below the editor",
     "description": "Toggle in the shortcuts dialog for the editor shortcut hint strip"
   },
+  "wSzuhmJDNy": {
+    "defaultMessage": "Translate a blog post for a new market",
+    "description": "HubSpot workflow example title"
+  },
   "wTBR5ArNlg": {
     "defaultMessage": "Median turnaround",
     "description": "localisation-operations use case page: guide › steps › #4 › visual › metrics › #2 › label"
@@ -58934,6 +60302,10 @@
   "wZxi05pu7D": {
     "defaultMessage": "Loading glossary...",
     "description": "Loading state on the glossary detail page"
+  },
+  "wa8MUTQD4p": {
+    "defaultMessage": "Bring in email HTML with subject and preheader, in-app messages, push titles and bodies, and SMS text from one connection.",
+    "description": "Iterable capability description"
   },
   "waagTqlJ5r": {
     "defaultMessage": "Manage members...",
@@ -59094,6 +60466,10 @@
   "wlOEitxlRT": {
     "defaultMessage": "Connect your Anthropic account",
     "description": "Anthropic BYOK provider description on the AI Engine page"
+  },
+  "wlTmM4FVks": {
+    "defaultMessage": "Search Console shows the clicks Google actually recorded for your site. Ahrefs and Semrush add estimates and competitor research on top.",
+    "description": "Google Search Console integration FAQ answer"
   },
   "wlnwgHWUao": {
     "defaultMessage": "Project policies",
@@ -60139,6 +61515,10 @@
     "defaultMessage": "Errors",
     "description": "Workspace QA projects list column for error count"
   },
+  "xibpKiI0vT": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "Storyblok workflow step label"
+  },
   "xisOV3z/p5": {
     "defaultMessage": "Paste a Storyblok personal access token.",
     "description": "Error when saving a new Storyblok connection without a token"
@@ -60551,6 +61931,10 @@
     "defaultMessage": "Build your terminology library",
     "description": "Primary empty state title for a workspace with no glossaries"
   },
+  "y4vjq2s50v": {
+    "defaultMessage": "Campaigns and templates",
+    "description": "Mailchimp capability title"
+  },
   "y50SdunZtN": {
     "defaultMessage": "Copy this Figma connection token",
     "description": "Title for the one-time Figma token reveal dialog"
@@ -60718,6 +62102,10 @@
   "yGq0s5/abu": {
     "defaultMessage": "Do I need Crowdin, Lokalise, or another TMS first?",
     "description": "Startups FAQ question about needing an existing TMS"
+  },
+  "yGue6NCLcO": {
+    "defaultMessage": "Review before push",
+    "description": "Iterable capability title"
   },
   "yGxOn6oNGU": {
     "defaultMessage": "{count, plural, one {# glossary} other {# glossaries}}",
@@ -60975,6 +62363,10 @@
     "defaultMessage": "Honest guides for teams leaving Crowdin, Lokalise, Phrase, Smartling or Transifex: why teams switch, what you keep, what you gain, and how the move works week by week.",
     "description": "Intro on the alternatives index page"
   },
+  "yZX7ubkBdS": {
+    "defaultMessage": "Localised campaigns and HTML templates.",
+    "description": "Mailchimp integration product description on marketing detail page"
+  },
   "yZhpu31YiJ": {
     "defaultMessage": "Collapse chat",
     "description": "Accessible label for collapsing the chat dock panel"
@@ -61110,6 +62502,10 @@
   "yjH/kYkBqE": {
     "defaultMessage": "Turn translation blockers and review feedback into Linear issues so localisation work stays beside the rest of your product pipeline.",
     "description": "Linear integration marketing page meta description"
+  },
+  "yjzVbmnasG": {
+    "defaultMessage": "Memory reuses approved wording",
+    "description": "Loops workflow step label"
   },
   "yk3F4PfHvt": {
     "defaultMessage": "Polished product and lifestyle shots",
@@ -61254,6 +62650,10 @@
   "ysR3VvwxdU": {
     "defaultMessage": "Native project · Checkout",
     "description": "Phrase alternative page: migration step 4 visual title"
+  },
+  "ysUd/39U/x": {
+    "defaultMessage": "Iterable template localisation for every channel | Hyperlocalise",
+    "description": "Iterable integration marketing page meta title"
   },
   "yt3gzzy/zO": {
     "defaultMessage": "Select projects",
@@ -61402,6 +62802,10 @@
   "z4YI595nWW": {
     "defaultMessage": "Remove Bitbucket repo tool",
     "description": "Accessible label to remove the Bitbucket agent repository tool"
+  },
+  "z4aZ9NML7C": {
+    "defaultMessage": "Locale copies refreshed",
+    "description": "Loops workflow step label"
   },
   "z4kTCke007": {
     "defaultMessage": "Terms synced to Hyperlocalise",
@@ -61610,6 +63014,10 @@
   "zEqfVrKbs/": {
     "defaultMessage": "Monthly agent, token, and translation capacity.",
     "description": "Pricing matrix section description for usage quotas"
+  },
+  "zGPLWVoypx": {
+    "defaultMessage": "Translated and reviewed in Jobs",
+    "description": "Webflow workflow step label"
   },
   "zGaGxn7T4v": {
     "defaultMessage": "Images and video",
@@ -61831,6 +63239,10 @@
     "defaultMessage": "Enabled",
     "description": "Badge for an enabled webhook endpoint"
   },
+  "zUs8zoyxcZ": {
+    "defaultMessage": "Localise HubSpot marketing emails, blog posts, and forms.",
+    "description": "HubSpot integration description on the integrations page"
+  },
   "zVQz/HoyEL": {
     "defaultMessage": "No target locale is available for this file.",
     "description": "Toast or hint when a file has no usable target locale for CAT"
@@ -61882,6 +63294,10 @@
   "zZIWeNHkBv": {
     "defaultMessage": "Save",
     "description": "Save grant button"
+  },
+  "zZIWjKct4n": {
+    "defaultMessage": "Apply the Customer.io template, attach your project, and import on a schedule. Push approved locales after review.",
+    "description": "Customer.io setup step description"
   },
   "zZIbqHg71N": {
     "defaultMessage": "Done",
@@ -62099,6 +63515,10 @@
     "defaultMessage": "Output {index}",
     "description": "Sequence execution output label"
   },
+  "zlt7GA3vp3": {
+    "defaultMessage": "Approved translations are written to your Webflow locales. Import never publishes, so you stay in control of what goes live.",
+    "description": "Webflow integration marketing overview paragraph"
+  },
   "zm2ME98OKj": {
     "defaultMessage": "Browse folders",
     "description": "Heading for the in-panel Google Drive folder tree"
@@ -62178,6 +63598,10 @@
   "ztp6SALphZ": {
     "defaultMessage": "Translations approved",
     "description": "Crowdin workflow step label"
+  },
+  "ztr7YWyjqi": {
+    "defaultMessage": "Push to Storyblok is a separate step after review.",
+    "description": "Storyblok capability description"
   },
   "zuCO/3GiEh": {
     "defaultMessage": "Documentation",
