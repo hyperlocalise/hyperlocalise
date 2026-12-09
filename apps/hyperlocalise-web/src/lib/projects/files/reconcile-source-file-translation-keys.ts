@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
 import { uploadSurfaceKeepsMissingKeys } from "@/lib/agents/content-sync/content-sync-types";
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
@@ -100,7 +100,9 @@ export async function reconcileSourceFileTranslationKeys(input: {
       return { status: "superseded" as const };
     }
 
-    if (file.reconciledSourceFileVersionId === version.id) {
+    // The published version read again, for instance after its import settings changed.
+    const rereadsReconciledVersion = file.reconciledSourceFileVersionId === version.id;
+    if (rereadsReconciledVersion && version.ingestState !== "ingesting") {
       return { status: "ingested" as const };
     }
     if (version.ingestState === "skipped") {
@@ -142,6 +144,15 @@ export async function reconcileSourceFileTranslationKeys(input: {
         projectId: input.projectId,
         repositorySourceFileId: file.id,
         sourceHtml: input.sourceHtml,
+      });
+    }
+    if (rereadsReconciledVersion) {
+      // Keys from the earlier read of this version still carry its id; the ones this read
+      // dropped must lose it, so they are deleted or hidden like keys a new upload drops.
+      await releaseKeysMissingFromReread(tx, {
+        repositorySourceFileId: file.id,
+        sourceFileVersionId: version.id,
+        keys,
       });
     }
     let missingKeys: string[] = [];
@@ -208,4 +219,33 @@ export async function reconcileSourceFileTranslationKeys(input: {
       .where(eq(schema.repositorySourceFileVersions.id, version.id));
     return { status: "ingested" as const, ...(syncReport ? { syncReport } : {}) };
   });
+}
+
+const RELEASE_BATCH_SIZE = 1000;
+
+async function releaseKeysMissingFromReread(
+  database: DatabaseClient,
+  input: { repositorySourceFileId: string; sourceFileVersionId: string; keys: Set<string> },
+) {
+  const stamped = await database
+    .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+    .from(schema.projectTranslationKeys)
+    .where(
+      and(
+        eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
+        eq(schema.projectTranslationKeys.sourceFileVersionId, input.sourceFileVersionId),
+      ),
+    );
+  const staleIds = stamped.filter((row) => !input.keys.has(row.key)).map((row) => row.id);
+  for (let start = 0; start < staleIds.length; start += RELEASE_BATCH_SIZE) {
+    await database
+      .update(schema.projectTranslationKeys)
+      .set({ sourceFileVersionId: null })
+      .where(
+        inArray(
+          schema.projectTranslationKeys.id,
+          staleIds.slice(start, start + RELEASE_BATCH_SIZE),
+        ),
+      );
+  }
 }
