@@ -48,7 +48,11 @@ export type JobEventPayloads = {
   translations_reused: { reusedCount: number; totalCount: number };
   locale_progress: { translatedCount: number; totalCount: number };
   locale_retrying: Record<string, never>;
-  locale_completed: { fileId: string };
+  locale_completed: {
+    fileId: string;
+    /** Image jobs: glossary rules the localized image still broke after QA. */
+    glossaryIssueCount?: number;
+  };
   locale_failed: Record<string, never>;
   job_succeeded: {
     completedLocales: string[];

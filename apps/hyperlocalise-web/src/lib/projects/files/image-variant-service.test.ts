@@ -43,19 +43,28 @@ vi.mock("@/lib/agents/image-generation", () => ({
   regenerateImageFromAttachment,
 }));
 
+const { extractImageText } = vi.hoisted(() => ({
+  extractImageText: vi.fn(),
+}));
+
+vi.mock("@/lib/agents/image-text-extraction", () => ({
+  extractImageText,
+}));
+
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { ManagedAiCreditAccessError } from "@/lib/billing/managed-ai-credit";
 import { db, schema } from "@/lib/database/client";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 import { MAX_PUBLIC_HTTP_RESPONSE_BYTES } from "@/lib/security/public-http-fetch";
 
-import { createStoredFile } from "@/lib/file-storage/records";
+import { createStoredFile, sha256Hex } from "@/lib/file-storage/records";
 
 import {
   editAndStoreImageVariant,
   ensureImageVariantsForSourceFile,
   fetchImageBytesFromUrl,
   localizeAndStoreImageVariant,
+  readStoredImageText,
   replaceImageVariantBytes,
 } from "./image-variant-service";
 
@@ -691,5 +700,97 @@ describe("image variant edits", () => {
     expect(isErr(result)).toBe(true);
     if (isOk(result)) throw new Error("expected missing variant to fail");
     expect(result.error).toEqual({ code: "variant_not_found" });
+  });
+});
+
+describe("readStoredImageText", () => {
+  const bounds = { x: 0.1, y: 0.1, width: 0.5, height: 0.2 };
+
+  it("reads reviewed text layers without calling the model", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const content = Buffer.from("source-with-layers");
+    const file = await createStoredFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      role: "source",
+      sourceKind: "editor_upload",
+      filename: "banner.png",
+      contentType: "image/png",
+      content,
+      metadata: {
+        imageTextLayers: {
+          version: 1,
+          sourceHash: await sha256Hex(content),
+          revision: crypto.randomUUID(),
+          extractedAt: new Date().toISOString(),
+          regions: [
+            { id: "r1", text: "Trade Futures", bounds, translations: {} },
+            { id: "r2", text: "Sign up", bounds, translations: {} },
+          ],
+        },
+      },
+    });
+
+    const result = await readStoredImageText({
+      organizationId: organization.id,
+      projectId: project.id,
+      storedFileId: file.id,
+    });
+
+    expect(isOk(result) && result.value).toBe("Trade Futures\nSign up");
+    expect(extractImageText).not.toHaveBeenCalled();
+  });
+
+  it("skips the model when extraction is not allowed and there are no text layers", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const file = await createStoredFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      role: "source",
+      sourceKind: "editor_upload",
+      filename: "banner.png",
+      contentType: "image/png",
+      content: Buffer.from("no-layers"),
+      metadata: {},
+    });
+
+    const result = await readStoredImageText({
+      organizationId: organization.id,
+      projectId: project.id,
+      storedFileId: file.id,
+      allowExtraction: false,
+    });
+
+    expect(isOk(result) && result.value).toBe("");
+    expect(extractImageText).not.toHaveBeenCalled();
+  });
+
+  it("extracts text from the pixels when the image has no text layers", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const file = await createStoredFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      role: "output",
+      sourceKind: "job_output",
+      filename: "banner-fr-fr.png",
+      contentType: "image/png",
+      content: Buffer.from("localized"),
+      metadata: {},
+    });
+    extractImageText.mockResolvedValue({
+      ok: true,
+      value: [{ id: "r1", text: "Négociez des Contrats à terme", bounds, translations: {} }],
+    });
+
+    const result = await readStoredImageText({
+      organizationId: organization.id,
+      projectId: project.id,
+      storedFileId: file.id,
+    });
+
+    expect(isOk(result) && result.value).toBe("Négociez des Contrats à terme");
+    expect(extractImageText).toHaveBeenCalledWith(
+      expect.objectContaining({ fileId: file.id, contentType: "image/png" }),
+    );
   });
 });
