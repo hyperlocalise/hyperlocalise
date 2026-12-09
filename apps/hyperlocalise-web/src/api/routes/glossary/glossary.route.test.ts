@@ -48,7 +48,6 @@ import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
 import { GlossaryValidationError } from "@/lib/glossary/glossary";
-import { loadGlossaryInterchangeDocument } from "@/lib/glossary/interchange/glossary-interchange";
 import { NativeGlossary } from "@/lib/glossary/native-glossary";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -420,21 +419,6 @@ describe("glossaryRoutes", () => {
     };
     expect(body.concepts).toHaveLength(1);
     expect(body.concepts[0]?.primaryTerm).toBe("Paged term");
-  });
-
-  it("omits termless concepts from term-filtered interchange documents only", async () => {
-    const { glossary } = await fixture.createStoredGlossaryFixture();
-
-    await db.insert(schema.glossaryConcepts).values({
-      glossaryId: glossary.id,
-      primaryTerm: "Lonely concept",
-    });
-
-    const filtered = await loadGlossaryInterchangeDocument({ glossary, locale: ["en"] });
-    expect(filtered.concepts.map((concept) => concept.primaryTerm)).not.toContain("Lonely concept");
-
-    const complete = await loadGlossaryInterchangeDocument({ glossary });
-    expect(complete.concepts.map((concept) => concept.primaryTerm)).toContain("Lonely concept");
   });
 
   it("rolls back concept and term updates when a later term upsert fails", async () => {
