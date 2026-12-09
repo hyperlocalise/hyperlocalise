@@ -21,7 +21,7 @@ concurrency:
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION }}
-  AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+  AWS_SERVICE_ENV_CHECK_ROLE_ARN: ${{ vars.AWS_SERVICE_ENV_CHECK_ROLE_ARN }}
 
 jobs:
   check:
@@ -36,7 +36,7 @@ jobs:
       - name: Authenticate with AWS
         uses: ./.github/actions/aws-auth
         with:
-          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_SERVICE_ENV_CHECK_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: github-actions-service-env-check
 
