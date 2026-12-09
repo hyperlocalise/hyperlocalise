@@ -42,10 +42,24 @@ func withReports(reports reportsReader) handlerOption {
 	return func(s *apiServer) { s.reports = reports }
 }
 
-// withPostgresConsumers serves hash-addressed OTA files and Hyperlab OFREP from Postgres.
+// withPostgresConsumers serves hash-addressed OTA files, Hyperlab OFREP, and the authenticated
+// OTA distribution list from one pool. Tests use it; production passes withAPIPool and
+// withPublicConsumers separately so public app traffic has its own connections.
 func withPostgresConsumers(pool *pgxpool.Pool) handlerOption {
 	return func(s *apiServer) {
-		s.pool = pool
+		withAPIPool(pool)(s)
+		withPublicConsumers(pool)(s)
+	}
+}
+
+// withAPIPool sets the pool that authenticated routes query directly.
+func withAPIPool(pool *pgxpool.Pool) handlerOption {
+	return func(s *apiServer) { s.pool = pool }
+}
+
+// withPublicConsumers serves the unauthenticated OTA and OFREP routes from pool.
+func withPublicConsumers(pool *pgxpool.Pool) handlerOption {
+	return func(s *apiServer) {
 		s.ota = ota.NewHandler(ota.NewPGLookup(pool))
 		s.ofrep = experiment.NewOFREPHandler(experiment.NewPGStoreFromPool(pool))
 	}
