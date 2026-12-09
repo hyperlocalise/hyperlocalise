@@ -1286,6 +1286,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     const prefilledByLocale: Record<string, Record<string, string>> = {};
     // Strings filled from the translation memory, so Reports can tell them from the model's.
     const memoryKeysByLocale: Record<string, Set<string>> = {};
+    // Strings filled from the project's saved translations. Reports counted them when they were
+    // saved, so the job does not record them again as AI work.
+    const projectKeysByLocale: Record<string, Set<string>> = {};
     // Of those, the exact (100%) matches the job confirms, and the ones it also locks.
     const approvedKeysByLocale: Record<string, Set<string>> = {};
     const lockKeysByLocale: Record<string, Set<string>> = {};
@@ -1462,6 +1465,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             });
             const merged = plan.prefilled;
             memoryKeysByLocale[targetLocale] = new Set(plan.memoryKeys);
+            projectKeysByLocale[targetLocale] = new Set(plan.projectKeys);
             approvedKeysByLocale[targetLocale] = new Set(plan.approvedKeys);
             lockKeysByLocale[targetLocale] = new Set(plan.lockKeys);
             heldKeysByLocale[targetLocale] = new Set(plan.heldKeys);
@@ -1760,6 +1764,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               approvedKeysByLocale[targetLocale]?.delete(key);
               lockKeysByLocale[targetLocale]?.delete(key);
               memoryKeysByLocale[targetLocale]?.delete(key);
+              projectKeysByLocale[targetLocale]?.delete(key);
               (heldKeysByLocale[targetLocale] ??= new Set()).add(key);
               prefilledByLocale[targetLocale] = {
                 ...prefilledByLocale[targetLocale],
@@ -1769,8 +1774,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             } else {
               invalidCount += 1;
               delete prefilledByLocale[targetLocale]?.[key];
-              // The model translates it again, so it is no longer the memory's text.
+              // The model translates it again, so it is no longer the memory's or project's text.
               memoryKeysByLocale[targetLocale]?.delete(key);
+              projectKeysByLocale[targetLocale]?.delete(key);
               approvedKeysByLocale[targetLocale]?.delete(key);
               lockKeysByLocale[targetLocale]?.delete(key);
               feedback.push(...failures.map(glossaryFailureFeedback));
@@ -1832,14 +1838,25 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
             }
           }
-          await captureFileCompletionsStep({
-            organizationId,
-            jobId: claim.job.id,
-            targetLocale,
-            sourceEntries: deltaSource,
-            targetEntries: accepted,
-            memoryKeys: acceptedKeysIn(memoryKeysByLocale[targetLocale]),
-          });
+          // The project's saved translations were counted when they were saved.
+          const projectKeys = projectKeysByLocale[targetLocale];
+          const capturedEntries = Object.fromEntries(
+            Object.entries(accepted).filter(([key]) => !projectKeys?.has(key)),
+          );
+          if (Object.keys(capturedEntries).length > 0) {
+            await captureFileCompletionsStep({
+              organizationId,
+              jobId: claim.job.id,
+              targetLocale,
+              sourceEntries: Object.fromEntries(
+                Object.keys(capturedEntries).map((key) => [key, sourceEntries[key]!]),
+              ),
+              targetEntries: capturedEntries,
+              memoryKeys: acceptedKeysIn(memoryKeysByLocale[targetLocale]).filter(
+                (key) => key in capturedEntries,
+              ),
+            });
+          }
           confirmedByLocale[targetLocale] = { ...confirmedByLocale[targetLocale], ...accepted };
           prefilledByLocale[targetLocale] = { ...prefilledByLocale[targetLocale], ...accepted };
           acceptedCount += Object.keys(accepted).length;
