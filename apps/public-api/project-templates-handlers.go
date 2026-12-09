@@ -19,9 +19,9 @@ func writeProjectTemplateError(w http.ResponseWriter, err error, operation strin
 	var fieldValidation customfield.ValidationError
 	switch {
 	case errors.As(err, &validation):
-		writeError(w, http.StatusBadRequest, "invalid_body", validation.Message)
+		writeFieldError(w, validation.Field, fieldReasonValue, validation.Message)
 	case errors.As(err, &fieldValidation):
-		writeError(w, http.StatusBadRequest, "invalid_body", fieldValidation.Error())
+		writeFieldError(w, fieldValidation.Field, fieldReasonValue, fieldValidation.Error())
 	case errors.Is(err, projecttemplate.ErrNotFound):
 		writeError(w, http.StatusNotFound, "project_template_not_found", "Project template not found")
 	case errors.Is(err, projecttemplate.ErrNameTaken):
