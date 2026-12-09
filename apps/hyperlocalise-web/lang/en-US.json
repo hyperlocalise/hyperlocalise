@@ -6183,6 +6183,10 @@
     "defaultMessage": "Method",
     "description": "HTTP node method field label"
   },
+  "42viwbcWnc": {
+    "defaultMessage": "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. On GitLab 19.2 or later you can use a fine-grained token instead: grant Code Download and Push plus Merge Request Create and Read on the selected projects. Set an expiry.",
+    "description": "Hint describing which access token to create on a company's own GitLab server"
+  },
   "43koQMqx25": {
     "defaultMessage": "Updated {date}",
     "description": "File metadata fragment showing the last updated date"
@@ -7038,6 +7042,10 @@
   "4uISQHTFH/": {
     "defaultMessage": "Available to me",
     "description": "Jobs list filter, and its chip: only tasks nobody has yet that the reader can claim"
+  },
+  "4uYwHl+rhT": {
+    "defaultMessage": "It is a fine-grained token: whether it can send merge requests depends on its permissions.",
+    "description": "Status line part for a fine-grained GitLab token, whose merge request rights GitLab doesn't report as a scope"
   },
   "4unE4dcLxy": {
     "defaultMessage": "How do I move my translation memory and glossaries from Crowdin?",
@@ -14446,10 +14454,6 @@
   "CCiH40Nrby": {
     "defaultMessage": "Upload your brand book or style guide, and Hyperlocalise checks copy against its rules for tone, wording and formatting.",
     "description": "Description of the explainer shown when the workspace has no guideline documents"
-  },
-  "CCuCNrvni7": {
-    "defaultMessage": "Use a project or group access token, or a personal access token from a dedicated account that belongs only to the projects to sync: everyone here reaches what the token reaches. Give it the Developer role to send merge requests (Reporter pulls only) and the api scope; with read_api and read_repository only, syncs pull and say translations weren't sent. On a fine-grained token, grant Code Download and Push plus Merge Request Create and Read on the selected projects instead of scopes. Set an expiry.",
-    "description": "Hint describing which access token to create on GitLab.com"
   },
   "CDJyn6ZIpR": {
     "defaultMessage": "Remove step {index}",
@@ -28375,10 +28379,6 @@
     "defaultMessage": "{name} will be removed. Projects already created from it keep their settings.",
     "description": "Description of the confirmation dialog for deleting a project template"
   },
-  "Q4mT8vZk2P": {
-    "defaultMessage": "It is a fine-grained token: whether it can send merge requests depends on its permissions.",
-    "description": "Status line part for a fine-grained GitLab token, whose merge request rights GitLab doesn't report as a scope"
-  },
   "Q5JCrL+c5X": {
     "defaultMessage": "Executed workflow graph",
     "description": "Read-only historical workflow canvas"
@@ -35207,10 +35207,6 @@
     "defaultMessage": "Translated in this project",
     "description": "Heading of the results that are strings already translated in the current project"
   },
-  "WxwypwDXoe": {
-    "defaultMessage": "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. On GitLab 19.2 or later you can use a fine-grained token instead: grant Code Download and Push plus Merge Request Create and Read on the selected projects. Set an expiry.",
-    "description": "Hint describing which access token to create on a company's own GitLab server"
-  },
   "Wy1vE+UJqV": {
     "defaultMessage": "Multilingual keyword research",
     "description": "Automations mock UI multilingual keyword research use case title"
@@ -35526,6 +35522,10 @@
   "XFpqPsul6Y": {
     "defaultMessage": "Changed: {fields}",
     "description": "Badge listing which fields changed on an agent proposal"
+  },
+  "XG8kjTAw1R": {
+    "defaultMessage": "Use a project or group access token, or a personal access token from a dedicated account that belongs only to the projects to sync: everyone here reaches what the token reaches. Give it the Developer role to send merge requests (Reporter pulls only) and the api scope; with read_api and read_repository only, syncs pull and say translations weren't sent. On a fine-grained token, grant Code Download and Push plus Merge Request Create and Read on the selected projects instead of scopes. Set an expiry.",
+    "description": "Hint describing which access token to create on GitLab.com"
   },
   "XGGC0fWZCi": {
     "defaultMessage": "Hyperlab is Hyperlocalise's built-in experiment layer. Test a locale change with some users before everyone sees it.",

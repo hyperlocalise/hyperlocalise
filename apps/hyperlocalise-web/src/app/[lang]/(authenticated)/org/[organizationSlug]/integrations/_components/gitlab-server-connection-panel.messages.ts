@@ -193,7 +193,7 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
   tokenGranularUnknown: {
     defaultMessage:
       "It is a fine-grained token: whether it can send merge requests depends on its permissions.",
-    id: "Q4mT8vZk2P",
+    id: "4uYwHl+rhT",
     description:
       "Status line part for a fine-grained GitLab token, whose merge request rights GitLab doesn't report as a scope",
   },
@@ -253,13 +253,13 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
   tokenHint: {
     defaultMessage:
       "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. On GitLab 19.2 or later you can use a fine-grained token instead: grant Code Download and Push plus Merge Request Create and Read on the selected projects. Set an expiry.",
-    id: "WxwypwDXoe",
+    id: "42viwbcWnc",
     description: "Hint describing which access token to create on a company's own GitLab server",
   },
   tokenHintGitLabCom: {
     defaultMessage:
       "Use a project or group access token, or a personal access token from a dedicated account that belongs only to the projects to sync: everyone here reaches what the token reaches. Give it the Developer role to send merge requests (Reporter pulls only) and the api scope; with read_api and read_repository only, syncs pull and say translations weren't sent. On a fine-grained token, grant Code Download and Push plus Merge Request Create and Read on the selected projects instead of scopes. Set an expiry.",
-    id: "CCuCNrvni7",
+    id: "XG8kjTAw1R",
     description: "Hint describing which access token to create on GitLab.com",
   },
   tokenReplaceHint: {

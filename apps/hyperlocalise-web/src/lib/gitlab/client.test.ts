@@ -105,9 +105,7 @@ describe("gitlab client", () => {
           Response.json({ scopes: ["read_api", "read_repository"], expires_at: "2027-01-31" }),
         )
         .mockResolvedValueOnce(Response.json({ scopes: ["api"], expires_at: null }))
-        .mockResolvedValueOnce(
-          Response.json({ scopes: ["granular"], expires_at: "2027-03-01" }),
-        )
+        .mockResolvedValueOnce(Response.json({ scopes: ["granular"], expires_at: "2027-03-01" }))
         .mockResolvedValueOnce(new Response("{}", { status: 404 }))
         .mockResolvedValueOnce(new Response("{}", { status: 400 }))
         .mockResolvedValueOnce(new Response("{}", { status: 500 })),
