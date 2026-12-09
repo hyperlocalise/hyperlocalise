@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -970,4 +971,25 @@ func TestGlossaryTermPageTotalRespectsLocaleFilter(t *testing.T) {
 	require.Equal(t, 200, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"total":1`)
 	require.Contains(t, rec.Body.String(), "Paiement")
+}
+
+func TestGlossaryImportDeduplicateLookupUsesSourceTermIndex(t *testing.T) {
+	_, scope := glossaryTestAPI(t, "admin")
+	target := scope.MustGlossary(t, "", "Target terms", "en-US")
+	tx, err := scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	// Small test tables favour a sequential scan; turn it off so the plan shows whether the index can be used.
+	_, err = tx.Exec(t.Context(), `set local enable_seqscan = off`)
+	require.NoError(t, err)
+	rows, err := tx.Query(t.Context(), "explain "+findImportConceptBySourceTermSQL, target, "en-US", "Checkout")
+	require.NoError(t, err)
+	var plan strings.Builder
+	for rows.Next() {
+		var line string
+		require.NoError(t, rows.Scan(&line))
+		plan.WriteString(line + "\n")
+	}
+	require.NoError(t, rows.Err())
+	require.Contains(t, plan.String(), "idx_glossary_terms_glossary_source_term_ci")
 }

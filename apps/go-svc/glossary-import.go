@@ -1119,6 +1119,15 @@ func lookupImportGlossaryTerm(ctx context.Context, db dictionaryDB, glossaryID, 
 	return "", false, err
 }
 
+// findImportConceptBySourceTermSQL finds the oldest live concept of a glossary with a live term in
+// the source language whose text matches, ignoring case. It filters on glossary_terms.glossary_id
+// and lower(source_term) so Postgres can use idx_glossary_terms_glossary_source_term_ci; every term
+// write keeps source_term equal to term.
+const findImportConceptBySourceTermSQL = `select c.id from glossary_terms t
+	join glossary_concepts c on c.id = t.concept_id and c.glossary_id = $1 and c.archived_at is null
+	where t.glossary_id = $1 and t.archived_at is null and lower(t.source_term) = lower($3) and lower(t.locale) = lower($2)
+	order by c.created_at, c.id limit 1`
+
 func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryActor, g glossaryRecord, payload glossaryImportPayload, mode string, concepts []glossaryImportConcept, parseDiagnostics []glossaryImportDiagnostic) ([]glossaryConceptRecord, map[string]int, []glossaryImportDiagnostic, string, error) {
 	counts := glossaryImportCounts(concepts, parseDiagnostics)
 	diagnostics := []glossaryImportDiagnostic{}
@@ -1152,10 +1161,7 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 		}
 		if !exists && payload.Deduplicate {
 			if sourceTerm := importConceptSourceTerm(incoming, g.SourceLocale); sourceTerm != "" {
-				lookupErr := tx.QueryRow(ctx, `select c.id from glossary_concepts c
-					join glossary_terms t on t.concept_id = c.id and t.archived_at is null
-					where c.glossary_id = $1 and c.archived_at is null and lower(t.locale) = lower($2) and lower(t.term) = lower($3)
-					order by c.created_at, c.id limit 1`, g.ID, g.SourceLocale, sourceTerm).Scan(&existingID)
+				lookupErr := tx.QueryRow(ctx, findImportConceptBySourceTermSQL, g.ID, g.SourceLocale, sourceTerm).Scan(&existingID)
 				exists = lookupErr == nil
 				if lookupErr != nil && !errorsIsNoRows(lookupErr) {
 					return nil, nil, nil, "", lookupErr

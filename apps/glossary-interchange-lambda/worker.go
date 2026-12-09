@@ -969,10 +969,12 @@ func glossaryTermBelongsToOtherConcept(existingConceptID, targetConceptID string
 }
 
 // findConceptBySourceTermSQL finds the oldest live concept of a glossary with a live term in the
-// source language whose text matches, ignoring case.
-const findConceptBySourceTermSQL = `select c.id from glossary_concepts c
-	join glossary_terms t on t.concept_id = c.id and t.archived_at is null
-	where c.glossary_id = $1 and c.archived_at is null and lower(t.locale) = lower($2) and lower(t.term) = lower($3)
+// source language whose text matches, ignoring case. It filters on glossary_terms.glossary_id and
+// lower(source_term) so Postgres can use idx_glossary_terms_glossary_source_term_ci; every term
+// write keeps source_term equal to term.
+const findConceptBySourceTermSQL = `select c.id from glossary_terms t
+	join glossary_concepts c on c.id = t.concept_id and c.glossary_id = $1 and c.archived_at is null
+	where t.glossary_id = $1 and t.archived_at is null and lower(t.source_term) = lower($3) and lower(t.locale) = lower($2)
 	order by c.created_at, c.id limit 1`
 
 // conceptSourceTerm returns the concept's first term in the glossary's source language.
