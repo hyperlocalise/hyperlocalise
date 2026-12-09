@@ -69,6 +69,21 @@ describe("normalizePlaceholderPatterns", () => {
 });
 
 describe("extractCustomPlaceholderSpans", () => {
+  it("interleaves matches of several patterns across a long text", () => {
+    const text = Array.from({ length: 2000 }, (_, index) =>
+      index % 2 === 0 ? `⟦AMOUNT${index}⟧` : `[[d${index}]]`,
+    ).join(" ");
+    const spans = extractCustomPlaceholderSpans(`${text} :end`, [
+      "⟦[A-Z]+\\d+⟧",
+      "\\[\\[\\w+\\]\\]",
+      ":end",
+    ]);
+    expect(spans).toHaveLength(2001);
+    expect(spans[0]!.literal).toBe("⟦AMOUNT0⟧");
+    expect(spans[1]!.literal).toBe("[[d1]]");
+    expect(spans.at(-1)!.literal).toBe(":end");
+  });
+
   it("prefers the earliest, then longest, match without overlaps", () => {
     const spans = extractCustomPlaceholderSpans("Hi [[name]], see :link and [x]", [
       "\\[\\w+\\]",

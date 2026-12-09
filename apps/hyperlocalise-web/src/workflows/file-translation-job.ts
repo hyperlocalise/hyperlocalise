@@ -36,6 +36,13 @@ import {
   sandboxEntriesLocaleOptions,
 } from "@/lib/translation/sandbox-cli-release";
 import { addCliTokenUsage, type CliTokenUsage } from "@/lib/translation/cli-token-usage";
+import {
+  customPlaceholderFeedback,
+  customPlaceholderInstructions,
+  findJobCustomPlaceholderMismatch,
+  joinInstructions,
+  partitionPrefillsByCustomPlaceholders,
+} from "@/lib/translation/custom-placeholder-protection";
 import { isSourceEditableSourcePath } from "@/lib/projects/files/source-text-editable-paths";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 import { guidelineContextEvents } from "@/lib/job-events/guideline-context-events";
@@ -54,6 +61,7 @@ import {
   getStoredFileContentStep,
   applyProjectSourceTextStep,
   getStoredFileStep,
+  getPlaceholderPatternsForStoredFileStep,
   getRepositorySourcePathForStoredFileStep,
   loadProjectTranslationsAsPrefilledEntriesStep,
   localizeImageVariantForJobStep,
@@ -1259,11 +1267,23 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     let projectAcceptedCount = 0;
     const context =
       contextFromFile ?? (await assembleContext(Object.values(sourceEntries).join("\n")));
+    // The project file's custom placeholder patterns (`⟦AMOUNT1⟧`): the model is told to copy
+    // the tokens, and answers or reused memory that break them are sent back.
+    const placeholderPatterns = repositorySourcePath
+      ? await getPlaceholderPatternsForStoredFileStep(parsedInput.sourceFileId, organizationId)
+      : [];
+    const jobInstructions = joinInstructions(
+      instructions,
+      customPlaceholderInstructions(Object.values(sourceEntries), placeholderPatterns),
+    );
     const translatableKeys = Object.keys(sourceEntries).filter((key) => sourceEntries[key]?.trim());
     const sourceEntryCount = translatableKeys.length;
     const prefilledByLocale: Record<string, Record<string, string>> = {};
     // Strings filled from the translation memory, so Reports can tell them from the model's.
     const memoryKeysByLocale: Record<string, string[]> = {};
+    // Approved project translations by language. A job keeps them even when they break a custom
+    // placeholder: approved text is never overwritten, and QA flags the placeholder instead.
+    const approvedByLocale: Record<string, Record<string, string>> = {};
     const confirmedByLocale: Record<string, Record<string, string>> = {};
     const lastReportedProgressByLocale: Record<string, number> = {};
     const countTranslated = (locale: string) =>
@@ -1315,7 +1335,23 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                   targetLocale,
                   sourceEntries,
                 });
-                tmPrefilled = tmReuse.prefilled;
+                const tmChecked = partitionPrefillsByCustomPlaceholders({
+                  sourceEntries,
+                  prefills: tmReuse.prefilled,
+                  patterns: placeholderPatterns,
+                });
+                tmPrefilled = tmChecked.kept;
+                if (tmChecked.rejectedKeys.length > 0) {
+                  console.info(
+                    "[file-translation-workflow] skipped memory matches that break placeholders",
+                    {
+                      jobId: claim.job.id,
+                      projectId: claim.job.projectId,
+                      targetLocale,
+                      skippedEntryCount: tmChecked.rejectedKeys.length,
+                    },
+                  );
+                }
                 memoryKeysByLocale[targetLocale] = Object.keys(tmPrefilled);
                 if (Object.keys(tmPrefilled).length > 0) {
                   console.info(
@@ -1351,6 +1387,12 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
               existingPrefilled = projectPrefill.prefilled;
               retryKeys = projectPrefill.retryKeys;
+              const approved: Record<string, string> = {};
+              for (const key of projectPrefill.approvedKeys ?? []) {
+                const text = existingPrefilled[key];
+                if (text !== undefined) approved[key] = text;
+              }
+              approvedByLocale[targetLocale] = approved;
               if (projectPrefill.truncated) {
                 console.warn("[file-translation-workflow] project translation prefill truncated", {
                   jobId: claim.job.id,
@@ -1482,7 +1524,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           outputPattern,
           parsedInput.sourceLocale,
           locales,
-          retryFeedback ? [instructions, retryFeedback].filter(Boolean).join("\n\n") : instructions,
+          joinInstructions(jobInstructions, retryFeedback),
           runContext,
           Object.fromEntries(
             locales
@@ -1655,10 +1697,18 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               translatedText,
               terms,
             });
-            if (failures.length > 0) {
+            const placeholderMismatch = findJobCustomPlaceholderMismatch({
+              sourceText: sourceEntries[key]!,
+              translatedText,
+              patterns: placeholderPatterns,
+              approvedText: approvedByLocale[targetLocale]?.[key],
+            });
+            if (failures.length > 0 || placeholderMismatch) {
               invalidCount += 1;
               delete prefilledByLocale[targetLocale]?.[key];
               feedback.push(...failures.map(glossaryFailureFeedback));
+              if (placeholderMismatch)
+                feedback.push(customPlaceholderFeedback(placeholderMismatch));
             } else {
               accepted[key] = translatedText;
             }

@@ -335,6 +335,17 @@ export async function getRepositorySourcePathForStoredFileStep(
   return version?.sourcePath ?? null;
 }
 
+/** The project file's custom placeholder patterns; empty for files outside a project. */
+export async function getPlaceholderPatternsForStoredFileStep(
+  fileId: string,
+  organizationId: string,
+): Promise<string[]> {
+  "use step";
+  const { getRepositorySourceFilePlaceholderPatternsForStoredFile } =
+    await import("@/lib/file-storage/records");
+  return getRepositorySourceFilePlaceholderPatternsForStoredFile({ fileId, organizationId });
+}
+
 /** `.xlsx` bytes for a legacy `.xls` source, or `null` when the workbook cannot be read. */
 export async function convertXlsSourceForSandboxStep(
   content: Buffer,

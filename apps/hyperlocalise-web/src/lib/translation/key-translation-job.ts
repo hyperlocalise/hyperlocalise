@@ -34,6 +34,10 @@ import {
   defaultTranslationMemoryMatchResolution,
 } from "@/lib/providers/capabilities/match-resolution";
 import {
+  customPlaceholderInstructions,
+  joinInstructions,
+} from "@/lib/translation/custom-placeholder-protection";
+import {
   checkTranslation,
   jobRevisionQaCheck,
   isUntranslatedCopy,
@@ -536,11 +540,16 @@ export async function translateKeyBatch(input: {
       return;
     }
     try {
-      const stringContext = joinStringContext(
-        key.context,
-        key.sourcePath
-          ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
-          : null,
+      const stringContext = joinInstructions(
+        joinStringContext(
+          key.context,
+          key.sourcePath
+            ? repositoryContexts.get(stringContextKey(key.branchName, key.sourcePath, key.key))
+            : null,
+        ),
+        // The file's custom placeholders (`⟦AMOUNT1⟧`), so the model copies them; the accept
+        // checks reject an answer that drops, changes or adds one.
+        customPlaceholderInstructions([key.sourceText], key.placeholderPatterns),
       );
       const context = await contextBuilder.build(
         input.projectId,

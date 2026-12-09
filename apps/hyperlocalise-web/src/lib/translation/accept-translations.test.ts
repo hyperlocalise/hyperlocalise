@@ -113,6 +113,25 @@ describe("formatProblems", () => {
     expect(problems).toEqual([]);
     warn.mockRestore();
   });
+
+  it("still checks custom placeholders when go-svc can't be reached", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const problems = await formatProblems(
+      {
+        sourceText: "Pay ⟦AMOUNT1⟧ by ⟦DATE1⟧",
+        translatedText: "Zahlen Sie ⟦AMOUNT1⟧ bis ⟦DATUM1⟧",
+        targetLocale: "de-DE",
+        placeholderPatterns: ["⟦[A-Z]+\\d+⟧"],
+      },
+      vi.fn<ValidateSegment>(async () => {
+        throw new Error("go-svc unavailable");
+      }),
+    );
+    expect(problems).toEqual([
+      "Placeholders: keep these placeholders exactly as written: ⟦DATE1⟧; do not add placeholders the source does not have: ⟦DATUM1⟧.",
+    ]);
+    warn.mockRestore();
+  });
 });
 
 describe("checkTranslation", () => {
@@ -239,6 +258,22 @@ describe("isUntranslatedCopy", () => {
     expect(copy("Hello {name}")).toBe(false);
     expect(copy("{first} {last}")).toBe(false);
     expect(copy("%1$s / %2$s")).toBe(false);
+  });
+
+  it("does not count custom placeholders as words", () => {
+    const patterns = ["⟦[A-Z]+\\d+⟧"];
+    const custom = (sourceText: string) =>
+      isUntranslatedCopy({
+        sourceText,
+        translatedText: sourceText,
+        sourceLocale: "en-US",
+        targetLocale: "de-DE",
+        placeholderPatterns: patterns,
+      });
+    expect(custom("⟦AMOUNT1⟧ ⟦DATE1⟧")).toBe(false);
+    expect(custom("⟦AMOUNT1⟧ USDT")).toBe(false);
+    expect(custom("Pay ⟦AMOUNT1⟧ now")).toBe(true);
+    expect(copy("⟦AMOUNT1⟧ ⟦DATE1⟧")).toBe(true);
   });
 
   it("allows a copy in the source's own language", () => {
