@@ -65,9 +65,18 @@ func TestEditorCatSaveRecordsRevisionsWithBaseline(t *testing.T) {
 	require.Equal(t, "Salut", revisions[1].Text, "the pre-history text is kept as a baseline")
 	require.False(t, revisions[1].IsCurrent)
 
-	var revisionID string
-	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select payload->>'revisionId' from organization_activity_events where target_id=$1 and event_type='string_segment_translation_updated'`, keyID).Scan(&revisionID))
-	require.Equal(t, revisions[0].ID, revisionID)
+	// The unchanged second save still logs an activity event, without a revisionId, so pick the
+	// event that carries one: two rows and no order would make the result depend on the planner.
+	var revisionIDs []string
+	rows, err := scope.Pool.Query(t.Context(), `select payload->>'revisionId' from organization_activity_events where target_id=$1 and event_type='string_segment_translation_updated' and payload ? 'revisionId'`, keyID)
+	require.NoError(t, err)
+	for rows.Next() {
+		var id string
+		require.NoError(t, rows.Scan(&id))
+		revisionIDs = append(revisionIDs, id)
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, []string{revisions[0].ID}, revisionIDs)
 }
 
 func TestEditorCatRestoreRevision(t *testing.T) {
