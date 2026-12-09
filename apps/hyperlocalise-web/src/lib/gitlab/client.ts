@@ -289,7 +289,9 @@ export async function checkGitLabProjectAccess(
 /**
  * How GitLab describes the token itself: its scopes and expiry. Null when the server can't or
  * won't say: an older server (404), a token kind the endpoint refuses (400), or any other
- * failure, because this is extra information and must never stop a save or a check.
+ * failure, because this is extra information and must never stop a save or a check. A
+ * fine-grained token answers with the single `granular` scope, which says nothing about what
+ * it may do, so its send ability stays unknown rather than reading as read-only.
  */
 export async function getGitLabTokenAbilities(
   input: GitLabAccess & { signal?: AbortSignal },
@@ -304,6 +306,9 @@ export async function getGitLabTokenAbilities(
     : null;
   if (!record || !scopes) {
     return ok(null);
+  }
+  if (scopes.includes("granular")) {
+    return ok({ scopes, canSend: null, expiresAt: asString(record.expires_at) });
   }
   return ok({ scopes, canSend: scopes.includes("api"), expiresAt: asString(record.expires_at) });
 }

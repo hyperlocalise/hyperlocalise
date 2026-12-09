@@ -41,8 +41,11 @@ export type GitLabProject = {
 /** What a token may do, as GitLab describes it; null when GitLab can't describe the token. */
 export type GitLabTokenAbilities = {
   scopes: string[];
-  /** The api scope: can push branches and open merge requests. */
-  canSend: boolean;
+  /**
+   * The api scope: can push branches and open merge requests. Null for fine-grained tokens,
+   * which GitLab reports as the single `granular` scope without saying what it may do.
+   */
+  canSend: boolean | null;
   expiresAt: string | null;
 };
 

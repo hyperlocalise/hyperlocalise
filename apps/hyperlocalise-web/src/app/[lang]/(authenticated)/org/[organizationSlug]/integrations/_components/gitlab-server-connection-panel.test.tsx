@@ -262,6 +262,23 @@ describe("GitLabServerConnectionPanel", () => {
     expect(within(code).getByText(/It can read no projects/)).toBeTruthy();
   });
 
+  it("leaves merge request rights open for a fine-grained token instead of calling it read-only", async () => {
+    listing([webConnection]);
+    mocks.checkGet.mockImplementation(async () =>
+      Response.json({
+        working: true,
+        abilities: { scopes: ["granular"], canSend: null, expiresAt: "2027-03-01" },
+        readsProjects: true,
+      }),
+    );
+    renderPanel();
+    await openRow();
+
+    await screen.findByRole("listitem", { name: "Website" });
+    expect(await screen.findByText(/whether it can send/)).toBeTruthy();
+    expect(screen.queryByText(/read-only \(no api scope\)/)).toBeNull();
+  });
+
   it("describes one connection the old way", async () => {
     listing([webConnection]);
     renderPanel();
