@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
+  "imports": {
+    "#app-i18n/catalogs": {
+      "browser": "./src/lib/app-i18n/catalogs.browser.ts",
+      "default": "./src/lib/app-i18n/catalogs.server.ts"
+    }
+  },
   "scripts": {
     "build": "next build",
     "build-storybook": "storybook build",

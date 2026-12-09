@@ -15,19 +15,32 @@
 import { useMemo } from "react";
 import { IntlProvider } from "react-intl";
 
-import { getIntlShape } from "@/lib/app-i18n/intl";
+import { getIntlShape, registerAppMessages } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 
 type I18nProviderProps = {
   locale: AppLocale;
+  /**
+   * The active locale's catalog, from `getAppMessages(locale)` on the server. The browser
+   * bundle carries no catalog, so without it client components render the source copy.
+   */
+  messages?: Record<string, string>;
   children: React.ReactNode;
 };
 
-export function I18nProvider({ locale, children }: I18nProviderProps) {
-  const intl = useMemo(() => getIntlShape(locale), [locale]);
+export function I18nProvider({ locale, messages, children }: I18nProviderProps) {
+  if (messages) {
+    // Before children render, so `getIntlShape(locale)` in client components finds it.
+    registerAppMessages(locale, messages);
+  }
+
+  const resolvedMessages = useMemo(
+    () => messages ?? getIntlShape(locale).messages,
+    [locale, messages],
+  );
 
   return (
-    <IntlProvider locale={locale} defaultLocale={DEFAULT_APP_LOCALE} messages={intl.messages}>
+    <IntlProvider locale={locale} defaultLocale={DEFAULT_APP_LOCALE} messages={resolvedMessages}>
       {children}
     </IntlProvider>
   );

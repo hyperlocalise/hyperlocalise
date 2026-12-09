@@ -176,6 +176,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "src"),
+      // Every catalog, in node and jsdom tests alike (see `imports` in package.json).
+      "#app-i18n/catalogs": path.resolve(rootDir, "src/lib/app-i18n/catalogs.server.ts"),
       "next/cache": path.resolve(rootDir, "node_modules/next/cache.js"),
       "next/headers": path.resolve(rootDir, "node_modules/next/headers.js"),
       "next/navigation": path.resolve(rootDir, "node_modules/next/navigation.js"),

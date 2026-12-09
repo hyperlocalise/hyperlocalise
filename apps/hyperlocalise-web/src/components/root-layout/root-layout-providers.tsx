@@ -18,6 +18,7 @@ import { QueryProvider } from "@/components/query-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { getAppMessages } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 import { env } from "@/lib/env";
 import { withAuth } from "@/lib/workos/server-auth";
@@ -42,7 +43,7 @@ export async function RootLayoutProviders({ children }: RootLayoutProvidersProps
       */}
       <AuthKitProvider initialAuth={initialAuth} onSessionExpired={false}>
         {env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN ? <PostHogIdentity /> : null}
-        <I18nProvider locale={locale}>
+        <I18nProvider locale={locale} messages={getAppMessages(locale)}>
           <QueryProvider>
             <ThemeProvider
               attribute="class"
