@@ -661,6 +661,42 @@ func TestGlossaryTBXExportImportKeepsForbiddenAndStatus(t *testing.T) {
 	}
 }
 
+func TestGlossaryTBXImportIntoAnotherGlossaryCreatesNewConcepts(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	source := scope.MustGlossary(t, "", "Source terms", "en-US")
+	concept := mustGlossaryConcept(t, scope, source, "Checkout", "Commerce", "Payment step")
+	mustGlossaryTerm(t, scope, source, concept, "en-US", "Checkout")
+	archived := mustGlossaryConcept(t, scope, source, "Basket", "Commerce", "Old wording")
+	mustGlossaryTerm(t, scope, source, archived, "en-US", "Basket")
+
+	rec := glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+source+"/export?format=tbx"), "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	payload, err := json.Marshal(map[string]string{"format": "tbx", "content": rec.Body.String(), "mode": "merge"})
+	require.NoError(t, err)
+
+	target := scope.MustGlossary(t, "", "Target terms", "en-US")
+	rec = glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+
+	var copied, sourceConcepts int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and id not in ($2,$3)`, target, concept, archived).Scan(&copied))
+	require.Equal(t, 2, copied, "the copies get their own IDs")
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1`, source).Scan(&sourceConcepts))
+	require.Equal(t, 2, sourceConcepts, "the source glossary is untouched")
+	var terms int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_terms where glossary_id=$1`, target).Scan(&terms))
+	require.Equal(t, 2, terms)
+
+	// An ID held by an archived concept of the same glossary is not reused either.
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_concepts set archived_at=now() where id=$1`, archived)
+	require.NoError(t, err)
+	rec = glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+source+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	var basketConcepts int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and primary_term='Basket' and archived_at is null`, source).Scan(&basketConcepts))
+	require.Equal(t, 1, basketConcepts)
+}
+
 func TestGlossaryExportXLSXHTTP(t *testing.T) {
 	api, scope := glossaryTestAPI(t, "admin")
 	id := scope.MustGlossary(t, "", "Product terms", "en-US")

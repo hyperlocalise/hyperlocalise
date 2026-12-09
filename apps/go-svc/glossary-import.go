@@ -989,6 +989,23 @@ func attrOr(values ...string) string {
 	return ""
 }
 
+// importedConceptID keeps an imported concept's ID for a new concept only when no concept holds
+// it. A file exported from another glossary, or naming an archived concept of this one, carries
+// IDs that are taken, so those concepts get fresh IDs instead of failing the import.
+func importedConceptID(ctx context.Context, db dictionaryDB, incomingID string) (string, error) {
+	if !validGlossaryID(incomingID) {
+		return uuid.NewString(), nil
+	}
+	var taken bool
+	if err := db.QueryRow(ctx, `select exists(select 1 from glossary_concepts where id=$1)`, incomingID).Scan(&taken); err != nil {
+		return "", err
+	}
+	if taken {
+		return uuid.NewString(), nil
+	}
+	return incomingID, nil
+}
+
 var errGlossaryImportTermIDConflict = errors.New("glossary import term id conflict")
 
 func isGlossaryImportTermConflict(err error) bool {
@@ -1091,9 +1108,9 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 				counts["conceptsUpdated"]++
 			}
 		} else {
-			conceptID = incoming.ID
-			if !validGlossaryID(conceptID) {
-				conceptID = uuid.NewString()
+			conceptID, err = importedConceptID(ctx, tx, incoming.ID)
+			if err != nil {
+				return nil, nil, nil, "", err
 			}
 			err = tx.QueryRow(ctx, `insert into glossary_concepts (id, glossary_id, primary_term, subject, definition, note, created_by_user_id, modified_by_user_id) values ($1,$2,$3,$4,$5,$6,$7,$7) returning id`, conceptID, g.ID, primary, incoming.Subject, incoming.Definition, incoming.Note, actor.userID).Scan(&conceptID)
 			if err != nil {
