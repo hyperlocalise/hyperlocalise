@@ -113,17 +113,9 @@ func (s *postgresStore) missingStringKeys(ctx context.Context, actor principal, 
 	return missing, rows.Err()
 }
 
-// likeEscaper escapes LIKE wildcards for patterns written with ESCAPE '\'.
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
 // likePrefix escapes LIKE wildcards so prefix matches literally.
 func likePrefix(prefix string) string {
 	return likeEscaper.Replace(prefix) + "%"
-}
-
-// likeContains escapes LIKE wildcards so term matches literally anywhere in the text.
-func likeContains(term string) string {
-	return "%" + likeEscaper.Replace(term) + "%"
 }
 
 const (
@@ -147,7 +139,7 @@ func stringSearchCondition(search string) (condition, pattern string, ok bool) {
 	if term == "" {
 		return "", "", false
 	}
-	pattern = likeContains(term)
+	pattern = escapeLikeContains(term)
 	if utf8.RuneCountInString(term) >= trigramSearchMinCharacters {
 		return stringSearchTextSQL + ` ILIKE ? ESCAPE '\'`, pattern, true
 	}
