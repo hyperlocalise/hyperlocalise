@@ -22,10 +22,13 @@ import {
   parseQualityDecision,
   planQualityDecisionBatches,
   QE_DECISION_BATCH_SIZE,
+  QE_DECISION_MAX_STATE_BYTES,
   QE_DECISION_QUESTIONS_PER_SEGMENT,
   QE_VISUAL_MAX_IMAGES_PER_BATCH,
+  qeDecisionSegmentStateBytes,
   qeNeedsExplanation,
   qeScoreForLevel,
+  qualityDecisionModel,
   unexplainedQeErrors,
   type QeDecide,
   type QeDecisionSegment,
@@ -170,6 +173,48 @@ describe("planQualityDecisionBatches", () => {
     expect(batches[0]!.map((segment) => segment.id)).toEqual(["text"]);
     expect(batches[1]).toHaveLength(QE_VISUAL_MAX_IMAGES_PER_BATCH);
     expect(batches[2]).toHaveLength(2);
+  });
+
+  // HL-971: long-text pages went over Jev's state limit, failed and fell back to the full estimate.
+  it("keeps every text call within Jev's state budget", () => {
+    const long = "Ä".repeat(2_000);
+    const many: QeDecisionSegment[] = Array.from({ length: 100 }, (_, index) => ({
+      id: `long-${index}`,
+      sourceText: long,
+      targetText: long,
+    }));
+    const batches = planQualityDecisionBatches(many);
+    expect(batches.length).toBeGreaterThan(1);
+    expect(batches.flat()).toEqual(many);
+    for (const segments of batches) {
+      const json = buildQualityDecisionState({ ...batch, segments }).find(
+        (part) => part.type === "json",
+      );
+      const bytes = new TextEncoder().encode(
+        JSON.stringify(json?.type === "json" && json.value),
+      ).length;
+      expect(bytes).toBeLessThanOrEqual(QE_DECISION_MAX_STATE_BYTES.text);
+      expect(qualityDecisionModel({ ...batch, segments })).toBe("typesafe-ai/jev");
+    }
+  });
+
+  it("gives a segment over the budget on its own a call to itself, on Gemini Decision 1", () => {
+    const huge = "x".repeat(QE_DECISION_MAX_STATE_BYTES.text);
+    const list: QeDecisionSegment[] = [
+      { id: "a", sourceText: "a", targetText: "b" },
+      { id: "huge", sourceText: huge, targetText: huge },
+      { id: "c", sourceText: "a", targetText: "b" },
+    ];
+    expect(qeDecisionSegmentStateBytes(list[1]!)).toBeGreaterThan(QE_DECISION_MAX_STATE_BYTES.text);
+    const batches = planQualityDecisionBatches(list);
+    expect(batches.map((segments) => segments.map((segment) => segment.id))).toEqual([
+      ["a"],
+      ["huge"],
+      ["c"],
+    ]);
+    expect(qualityDecisionModel({ ...batch, segments: batches[1]! })).toBe(
+      "google/gemini-decision-1",
+    );
   });
 });
 

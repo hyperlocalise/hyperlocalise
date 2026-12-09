@@ -50,6 +50,13 @@ export const QE_DECISION_BATCH_SIZE = Math.floor(990 / QE_DECISION_QUESTIONS_PER
 export const QE_DIMENSION_FLAG_PROBABILITY = 0.5;
 /** Screenshots sent with one batch; segments past this are classified on text alone. */
 export const QE_VISUAL_MAX_IMAGES_PER_BATCH = 8;
+/**
+ * UTF-8 bytes of segment JSON one call's state may carry, as the CLI's `aiqa.maxStateBytes`. Jev
+ * takes 32k tokens of state and Gemini Decision 1 262k; both leave room for the questions, which
+ * also count as input. Long-text pages over the Jev budget otherwise fail and fall back to the
+ * full language model estimate (HL-971).
+ */
+export const QE_DECISION_MAX_STATE_BYTES = { text: 64 << 10, visual: 512 << 10 } as const;
 
 const logger = createLogger("translation-quality-decision");
 
@@ -183,6 +190,33 @@ export function buildQualityDecisionQuestions(
   return questions;
 }
 
+const utf8 = new TextEncoder();
+
+/** The segment as the state's JSON carries it. */
+function qeDecisionStateSegment(segment: QeDecisionSegment, screenshotLabel: string | undefined) {
+  return {
+    id: segment.id,
+    source: segment.sourceText,
+    translation: segment.targetText,
+    ...(segment.visual
+      ? {
+          screenshot: screenshotLabel ?? "screenshot 0",
+          ...(segment.visual.marker ? { position: segment.visual.marker } : {}),
+          ...(segment.visual.figmaFrame ? { figmaFrame: segment.visual.figmaFrame } : {}),
+        }
+      : {}),
+  };
+}
+
+/** UTF-8 bytes one segment adds to the state's JSON array, its comma included. */
+export function qeDecisionSegmentStateBytes(segment: QeDecisionSegment) {
+  return utf8.encode(JSON.stringify(qeDecisionStateSegment(segment, "screenshot 00"))).length + 1;
+}
+
+function qeDecisionSegmentsStateBytes(segments: readonly QeDecisionSegment[]) {
+  return segments.reduce((total, segment) => total + qeDecisionSegmentStateBytes(segment), 0);
+}
+
 /**
  * The shared state: instructions and the segments as JSON, then each distinct screenshot once,
  * named so segments can refer to it.
@@ -214,18 +248,12 @@ export function buildQualityDecisionState(
     },
     {
       type: "json",
-      value: input.segments.map((segment) => ({
-        id: segment.id,
-        source: segment.sourceText,
-        translation: segment.targetText,
-        ...(segment.visual
-          ? {
-              screenshot: screenshotLabel.get(segment.visual.screenshotId)!,
-              ...(segment.visual.marker ? { position: segment.visual.marker } : {}),
-              ...(segment.visual.figmaFrame ? { figmaFrame: segment.visual.figmaFrame } : {}),
-            }
-          : {}),
-      })),
+      value: input.segments.map((segment) =>
+        qeDecisionStateSegment(
+          segment,
+          segment.visual ? screenshotLabel.get(segment.visual.screenshotId) : undefined,
+        ),
+      ),
     },
   ];
   for (const [id, visual] of screenshots) {
@@ -302,9 +330,15 @@ export function parseQualityDecision(
   return { score: qeScoreForLevel(level), severity, dimensions };
 }
 
-/** Jev reads text and JSON only; a batch that carries screenshots goes to Gemini Decision 1. */
+/**
+ * Jev reads text and JSON only; a batch that carries screenshots goes to Gemini Decision 1, and so
+ * does a text batch too large for Jev's state (one segment over the budget on its own).
+ */
 export function qualityDecisionModel(input: QeDecisionBatchInput) {
-  return input.segments.some((segment) => segment.visual) ? geminiDecisionModelId : jevModelId;
+  if (input.segments.some((segment) => segment.visual)) return geminiDecisionModelId;
+  return qeDecisionSegmentsStateBytes(input.segments) > QE_DECISION_MAX_STATE_BYTES.text
+    ? geminiDecisionModelId
+    : jevModelId;
 }
 
 /**
@@ -385,7 +419,8 @@ export function unexplainedQeErrors(classification: QeClassification): QeAnnotat
 /**
  * Splits one locale's segments into decision calls: segments with a screenshot together, at most
  * `QE_VISUAL_MAX_IMAGES_PER_BATCH` screenshots a call, and text-only segments in their own calls
- * so they stay on the cheaper text model.
+ * so they stay on the cheaper text model. Every call also stays within its model's
+ * `QE_DECISION_MAX_STATE_BYTES`; a segment over it on its own gets a call to itself.
  */
 export function planQualityDecisionBatches<T extends QeDecisionSegment>(segments: readonly T[]) {
   const textOnly: T[] = [];
@@ -393,24 +428,33 @@ export function planQualityDecisionBatches<T extends QeDecisionSegment>(segments
   for (const segment of segments) (segment.visual ? visual : textOnly).push(segment);
 
   const batches: T[][] = [];
-  for (let index = 0; index < textOnly.length; index += QE_DECISION_BATCH_SIZE) {
-    batches.push(textOnly.slice(index, index + QE_DECISION_BATCH_SIZE));
-  }
   let current: T[] = [];
+  let bytes = 0;
   let screenshots = new Set<string>();
-  for (const segment of visual) {
-    const id = segment.visual!.screenshotId;
+  const flush = () => {
+    if (current.length > 0) batches.push(current);
+    current = [];
+    bytes = 0;
+    screenshots = new Set();
+  };
+  const add = (segment: T, maxBytes: number) => {
+    const size = qeDecisionSegmentStateBytes(segment);
+    const id = segment.visual?.screenshotId;
     const full =
       current.length >= QE_DECISION_BATCH_SIZE ||
-      (!screenshots.has(id) && screenshots.size >= QE_VISUAL_MAX_IMAGES_PER_BATCH);
-    if (full) {
-      batches.push(current);
-      current = [];
-      screenshots = new Set();
-    }
+      bytes + size > maxBytes ||
+      (id !== undefined &&
+        !screenshots.has(id) &&
+        screenshots.size >= QE_VISUAL_MAX_IMAGES_PER_BATCH);
+    if (full) flush();
     current.push(segment);
-    screenshots.add(id);
-  }
-  if (current.length > 0) batches.push(current);
+    bytes += size;
+    if (id !== undefined) screenshots.add(id);
+  };
+
+  for (const segment of textOnly) add(segment, QE_DECISION_MAX_STATE_BYTES.text);
+  flush();
+  for (const segment of visual) add(segment, QE_DECISION_MAX_STATE_BYTES.visual);
+  flush();
   return batches;
 }
