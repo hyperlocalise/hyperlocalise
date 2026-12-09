@@ -69,7 +69,8 @@ const validateBody = validator("json", (value, c) => {
 
 /** Refusals over what the request names. */
 const BAD_REQUEST_MESSAGES = {
-  unsupported_file_format: "Only Word and Excel files can be used as another project's source.",
+  unsupported_file_format:
+    "Only Word, Excel, JSON and HTML files can be used as another project's source.",
   same_project: "The destination must be a different project.",
   project_not_native: "Both projects must store their files in the workspace.",
   locale_not_a_target:
@@ -172,6 +173,7 @@ export function createPublicTranslationSourceRoutes(
             access,
             sourceProject,
             destinationProjectId: destinationProject.id,
+            locale: destinationProject.sourceLocale,
             sourcePath: body.sourcePath,
           });
           return conflictResponse(
@@ -218,8 +220,10 @@ export function createPublicTranslationSourceRoutes(
  */
 async function describeDestinationFile(input: {
   access: ApiKeyAuthVariables["auth"]["teamAccess"];
-  sourceProject: { id: string; name: string };
+  sourceProject: { id: string; name: string; sourceLocale: string | null };
   destinationProjectId: string;
+  /** The language sent: the destination's source language. */
+  locale: string;
   sourcePath: string;
 }) {
   const organizationId = input.access.organization.localOrganizationId;
@@ -232,7 +236,10 @@ async function describeDestinationFile(input: {
   if (!sourceFile) {
     return null;
   }
-  const path = translationAsSourceDestinationPath(sourceFile.sourcePath);
+  const path = translationAsSourceDestinationPath(sourceFile.sourcePath, {
+    sourceLocale: input.sourceProject.sourceLocale,
+    locale: input.locale,
+  });
   const file = await getTranslationAsSourceDestinationFile({
     organizationId,
     destinationProjectId: input.destinationProjectId,

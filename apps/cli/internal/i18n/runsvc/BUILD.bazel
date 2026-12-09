@@ -10,6 +10,7 @@ go_library(
         "//apps/cli/internal/i18n/pathresolver",
         "//internal/mt",
         "//internal/pathguard",
+        "//internal/i18n/entrysplit",
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/srx",
         "//internal/i18n/translationfileparser",

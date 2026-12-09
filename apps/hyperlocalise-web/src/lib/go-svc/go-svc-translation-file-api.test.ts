@@ -69,4 +69,41 @@ describe("GoSvcTranslationFileApi", () => {
     expect(error).toBeInstanceOf(GoSvcClientError);
     expect((error as GoSvcClientError).status).toBe(422);
   });
+
+  it("posts a file to extract and returns its entries", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ entries: { "home.title": "Welcome" } }, { status: 200 }));
+    const api = translationFileApi(fetchMock);
+
+    const entries = await api.extract({
+      source: new TextEncoder().encode('{"home":{"title":"Welcome"}}'),
+      request: { sourcePath: "locales/en.json", locale: "en", srx: "default" },
+    });
+
+    expect(entries).toEqual({ "home.title": "Welcome" });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${DEFAULT_GO_SVC_BASE_URL}/internal/translation-files/extract`);
+    const form = init.body as FormData;
+    expect(JSON.parse(form.get("request") as string)).toEqual({
+      sourcePath: "locales/en.json",
+      locale: "en",
+      srx: "default",
+    });
+    await expect((form.get("source") as Blob).text()).resolves.toBe('{"home":{"title":"Welcome"}}');
+  });
+
+  it("reports the status of a failed extract", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ error: "extract_failed" }, { status: 422 }));
+    const api = translationFileApi(fetchMock);
+
+    const error = await api
+      .extract({ source: new Uint8Array([1]), request: { sourcePath: "en.json" } })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(GoSvcClientError);
+    expect((error as GoSvcClientError).status).toBe(422);
+  });
 });

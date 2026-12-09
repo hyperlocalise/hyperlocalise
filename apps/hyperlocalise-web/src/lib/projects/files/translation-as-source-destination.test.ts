@@ -21,14 +21,54 @@ import {
 } from "./translation-as-source-destination";
 
 describe("translationAsSourceDestinationPath", () => {
+  const zhToEn = { sourceLocale: "zh-CN", locale: "en-US" };
+
   it("keeps Word and Excel paths, including capital letters in the extension", () => {
-    expect(translationAsSourceDestinationPath("requests/report.docx")).toBe("requests/report.docx");
-    expect(translationAsSourceDestinationPath("prices.XLSX")).toBe("prices.XLSX");
+    expect(translationAsSourceDestinationPath("requests/report.docx", zhToEn)).toBe(
+      "requests/report.docx",
+    );
+    expect(translationAsSourceDestinationPath("zh-CN/prices.XLSX", zhToEn)).toBe(
+      "zh-CN/prices.XLSX",
+    );
   });
 
   it("sends an old .xls file as .xlsx so the destination reads a current workbook", () => {
-    expect(translationAsSourceDestinationPath("legacy/budget.xls")).toBe("legacy/budget.xlsx");
-    expect(translationAsSourceDestinationPath("legacy/budget.XLS")).toBe("legacy/budget.xlsx");
+    expect(translationAsSourceDestinationPath("legacy/budget.xls", zhToEn)).toBe(
+      "legacy/budget.xlsx",
+    );
+    expect(translationAsSourceDestinationPath("legacy/budget.XLS", zhToEn)).toBe(
+      "legacy/budget.xlsx",
+    );
+  });
+
+  it("names the language sent where a JSON or HTML path names the source language", () => {
+    expect(translationAsSourceDestinationPath("locales/zh-CN.json", zhToEn)).toBe(
+      "locales/en-US.json",
+    );
+    expect(translationAsSourceDestinationPath("locales/zh-cn/common.json", zhToEn)).toBe(
+      "locales/en-us/common.json",
+    );
+    expect(translationAsSourceDestinationPath("i18n/messages_zh_CN.json", zhToEn)).toBe(
+      "i18n/messages_en_US.json",
+    );
+    expect(translationAsSourceDestinationPath("site/zh/index.html", zhToEn)).toBe(
+      "site/en/index.html",
+    );
+    expect(translationAsSourceDestinationPath("pages/home.zh.htm", zhToEn)).toBe(
+      "pages/home.en.htm",
+    );
+  });
+
+  it("keeps a JSON or HTML path that does not name the source language", () => {
+    expect(translationAsSourceDestinationPath("locales/common.json", zhToEn)).toBe(
+      "locales/common.json",
+    );
+    expect(translationAsSourceDestinationPath("zhuyin/index.html", zhToEn)).toBe(
+      "zhuyin/index.html",
+    );
+    expect(
+      translationAsSourceDestinationPath("locales/zh.json", { sourceLocale: null, locale: "en" }),
+    ).toBe("locales/zh.json");
   });
 });
 

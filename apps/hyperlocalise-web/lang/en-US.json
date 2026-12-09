@@ -9779,9 +9779,9 @@
     "defaultMessage": "Music from a short description",
     "description": "Card summary for the ElevenLabs Music model on the pricing page"
   },
-  "7cZyBI8Or7": {
+  "8TIHhtJ4ET": {
     "defaultMessage": "The app could not create this file in that language, so it was not sent.",
-    "description": "Shown when a file cannot be sent because the app cannot write the Word or Excel file in the other project's source language"
+    "description": "Shown when a file cannot be sent because the app cannot write the file in the other project's source language"
   },
   "7cvqogiF4e": {
     "defaultMessage": "{count, plural, one {# missing} other {# missing}}",

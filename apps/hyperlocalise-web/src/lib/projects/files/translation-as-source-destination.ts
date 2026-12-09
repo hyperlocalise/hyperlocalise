@@ -18,7 +18,10 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import { officeTranslationDownloadFilename } from "@/lib/projects/files/office-translation-download";
 import { inferSupportedOfficeTranslationFileFormat } from "@/lib/translation/file-formats";
 
-import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "./translation-as-source-support";
+import {
+  textTranslationAsSourceFormat,
+  TRANSLATION_AS_SOURCE_UPLOAD_SURFACE,
+} from "./translation-as-source-support";
 
 /** Uploads whose next run may store their own copy again over anything sent in their place. */
 const SYNC_UPLOAD_SURFACES = new Set([
@@ -53,11 +56,72 @@ export type TranslationAsSourceDestinationFile =
       sentFrom: { projectId: string; sourcePath: string } | null;
     };
 
-/** The path a send writes to: the same path, with an old `.xls` file sent as `.xlsx`. */
-export function translationAsSourceDestinationPath(sourcePath: string): string {
-  return inferSupportedOfficeTranslationFileFormat(sourcePath) === "xls"
-    ? officeTranslationDownloadFilename(sourcePath, { extension: ".xlsx" })
-    : sourcePath;
+/**
+ * The path a send writes to: the same path, with an old `.xls` file sent as `.xlsx`. A JSON or
+ * HTML path that names the sending project's source language (`locales/zh-CN.json`,
+ * `zh/home.html`, `messages.zh_CN.json`) names the language sent instead (`locales/en-US.json`),
+ * so the destination does not hold English in a file named for Chinese. The same file always
+ * gives the same path, so a later send finds the file it sent before.
+ */
+export function translationAsSourceDestinationPath(
+  sourcePath: string,
+  locales: { sourceLocale: string | null; locale: string },
+): string {
+  if (inferSupportedOfficeTranslationFileFormat(sourcePath) === "xls") {
+    return officeTranslationDownloadFilename(sourcePath, { extension: ".xlsx" });
+  }
+  if (!textTranslationAsSourceFormat(sourcePath) || !locales.sourceLocale || !locales.locale) {
+    return sourcePath;
+  }
+  return swapPathLocale(sourcePath, locales.sourceLocale, locales.locale);
+}
+
+function localeToken(value: string): string {
+  return value.toLowerCase().replaceAll("_", "-");
+}
+
+/**
+ * `token` spelled as `to`: the whole tag, or only its language when `token` is only the
+ * source's language, in `token`'s separator and, when it is all lower case, its case.
+ */
+function swapLocaleToken(token: string, from: string, to: string): string | null {
+  const normalized = localeToken(token);
+  const fromTag = localeToken(from);
+  const fromLanguage = fromTag.split("-")[0];
+  let replacement: string;
+  if (normalized === fromTag) {
+    replacement = to;
+  } else if (normalized === fromLanguage) {
+    replacement = to.split(/[-_]/)[0];
+  } else {
+    return null;
+  }
+  if (token.includes("_")) {
+    replacement = replacement.replaceAll("-", "_");
+  }
+  return token === token.toLowerCase() ? replacement.toLowerCase() : replacement;
+}
+
+/** Each directory, then the file name's stem or a part of it after a separator, that names `from`. */
+function swapPathLocale(sourcePath: string, from: string, to: string): string {
+  const segments = sourcePath.split("/");
+  const fileName = segments.pop() ?? "";
+  const swapped = segments.map((segment) => swapLocaleToken(segment, from, to) ?? segment);
+
+  const dot = fileName.lastIndexOf(".");
+  const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+  const extension = dot > 0 ? fileName.slice(dot) : "";
+  let newStem = swapLocaleToken(stem, from, to);
+  // A suffix after a separator (`messages.zh`, `messages_zh_CN`, `app-zh-CN`), longest first.
+  for (let index = 1; newStem === null && index < stem.length; index += 1) {
+    if (".-_".includes(stem[index])) {
+      const suffix = swapLocaleToken(stem.slice(index + 1), from, to);
+      if (suffix !== null) {
+        newStem = stem.slice(0, index + 1) + suffix;
+      }
+    }
+  }
+  return [...swapped, (newStem ?? stem) + extension].join("/");
 }
 
 /**

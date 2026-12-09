@@ -92,7 +92,8 @@ const REFUSAL_MESSAGES: Record<
   >,
   string
 > = {
-  unsupported_file_format: "Only Word and Excel files can be used as another project's source.",
+  unsupported_file_format:
+    "Only Word, Excel, JSON and HTML files can be used as another project's source.",
   same_project: "Choose a different project.",
   project_not_native: "Both projects must store their files in the workspace.",
   locale_not_a_target: "The other project's source language is not a language of this project.",
@@ -154,7 +155,10 @@ export function createTranslationAsSourceRoutes(
       }
 
       // What a send would replace there, so the person sees it before sending.
-      const path = translationAsSourceDestinationPath(sourceFile.sourcePath);
+      const path = translationAsSourceDestinationPath(sourceFile.sourcePath, {
+        sourceLocale: sourceProject.sourceLocale,
+        locale: destinationProject.sourceLocale ?? "",
+      });
       const file = await getTranslationAsSourceDestinationFile({
         organizationId,
         destinationProjectId: destinationProject.id,

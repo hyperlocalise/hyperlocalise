@@ -81,7 +81,7 @@ const REFUSAL_MESSAGES: Record<Refusal, string> = {
   task_in_other_language:
     "The task is not in the source language of the project to send to, so nothing was sent for it.",
   source_file_not_found: "The task's file is not in the project any more.",
-  unsupported_file_format: "Only Word and Excel files can be sent to another project.",
+  unsupported_file_format: "Only Word, Excel, JSON and HTML files can be sent to another project.",
   no_strings: "The file has no strings to send.",
   not_on_default_branch:
     "The file is on another branch of the project. Only files on the default branch are sent.",
@@ -291,7 +291,12 @@ async function sendFileAsSource(input: {
     )
     .orderBy(sql`${schema.repositorySourceFiles.branchName} = ${DEFAULT_PROJECT_BRANCH_NAME} desc`)
     .limit(1);
-  const destinationPath = file ? translationAsSourceDestinationPath(file.sourcePath) : "";
+  const destinationPath = file
+    ? translationAsSourceDestinationPath(file.sourcePath, {
+        sourceLocale: source.sourceLocale,
+        locale,
+      })
+    : "";
   const refused = (refusal: Refusal): VisualWorkflowNodeExecutionResult => ({
     ok: true,
     output: {

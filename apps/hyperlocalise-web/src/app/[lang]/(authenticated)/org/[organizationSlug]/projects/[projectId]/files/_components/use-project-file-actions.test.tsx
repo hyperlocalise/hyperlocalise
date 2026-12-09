@@ -142,14 +142,16 @@ describe("useProjectFileActions", () => {
 });
 
 describe("canUseTranslationAsSource", () => {
-  it("allows only Word and Excel files in projects that store their own files", () => {
+  it("allows only Word, Excel, JSON and HTML files in projects that store their own files", () => {
     const wordFile = createProjectFileRecord({ sourcePath: "docs/brief.docx" });
     const file = (sourcePath: string) => createProjectFileRecord({ sourcePath });
 
     expect(canUseTranslationAsSource("project_website", wordFile)).toBe(true);
     expect(canUseTranslationAsSource("project_website", file("docs/sheet.xlsx"))).toBe(true);
     expect(canUseTranslationAsSource("project_website", file("docs/sheet.xls"))).toBe(true);
-    expect(canUseTranslationAsSource("project_website", createProjectFileRecord())).toBe(false);
+    expect(canUseTranslationAsSource("project_website", createProjectFileRecord())).toBe(true);
+    expect(canUseTranslationAsSource("project_website", file("site/index.html"))).toBe(true);
+    expect(canUseTranslationAsSource("project_website", file("locales/en.yaml"))).toBe(false);
     expect(canUseTranslationAsSource("project_website", file("docs/deck.pptx"))).toBe(false);
     expect(canUseTranslationAsSource("ext:crowdin:42", wordFile)).toBe(false);
     expect(
@@ -158,6 +160,15 @@ describe("canUseTranslationAsSource", () => {
         sourcePath: "crowdin/brief.docx",
       }),
     ).toBe(false);
+  });
+
+  it("is not offered for a file the repository sync brings in", () => {
+    const synced = createProjectFileRecord({
+      sourcePath: "locales/zh-CN.json",
+      metadata: { uploadSurface: "content_sync" },
+    });
+
+    expect(canUseTranslationAsSource("project_website", synced)).toBe(false);
   });
 
   it("is offered only on the default branch, which sends read from", () => {

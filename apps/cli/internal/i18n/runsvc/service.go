@@ -1,7 +1,6 @@
 package runsvc
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha512"
 	"encoding/hex"
@@ -18,6 +17,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/entrysplit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
@@ -1215,54 +1215,9 @@ func lockFingerprintEqual(stored, computed string) bool {
 
 // ParserModeForSource classifies a source file the same way hl run does (including strict FormatJS JSON).
 func ParserModeForSource(path string, content []byte) string {
-	return parserModeForSource(path, content)
+	return entrysplit.ParserModeForSource(path, content)
 }
 
 func parserModeForSource(path string, content []byte) string {
-	normalized := strings.ToLower(filepath.ToSlash(strings.TrimSpace(path)))
-	switch {
-	case strings.HasSuffix(normalized, ".arb"):
-		return "arb"
-	case strings.HasSuffix(normalized, ".php"):
-		return "php_array"
-	case translationfileparser.IsAndroidStringResourcePath(path):
-		return "android_xml"
-	case strings.HasSuffix(normalized, ".json"):
-		if isStrictFormatJSON(content) {
-			return "formatjs"
-		}
-		return "json"
-	default:
-		return "other"
-	}
-}
-
-func isStrictFormatJSON(content []byte) bool {
-	// BOLT OPTIMIZATION: Pre-screen for "defaultMessage" string before parsing JSON payload.
-	// FormatJS JSON keys require defaultMessage; skipping unmarshal for non-FormatJS JSON saves
-	// hundreds of map/interface allocations per file parse.
-	if !bytes.Contains(content, []byte("defaultMessage")) {
-		return false
-	}
-	var payload map[string]any
-	if err := json.Unmarshal(content, &payload); err != nil {
-		return false
-	}
-	if len(payload) == 0 {
-		return false
-	}
-	for _, value := range payload {
-		message, ok := value.(map[string]any)
-		if !ok {
-			return false
-		}
-		raw, ok := message["defaultMessage"]
-		if !ok {
-			return false
-		}
-		if _, ok := raw.(string); !ok {
-			return false
-		}
-	}
-	return true
+	return entrysplit.ParserModeForSource(path, content)
 }

@@ -2,7 +2,10 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "entrysplit",
-    srcs = ["srx.go"],
+    srcs = [
+        "extract.go",
+        "srx.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/entrysplit",
     visibility = ["//visibility:public"],
     deps = [
@@ -14,6 +17,7 @@ go_library(
 go_test(
     name = "entrysplit_test",
     srcs = [
+        "extract_test.go",
         "srx_more_test.go",
         "srx_test.go",
     ],

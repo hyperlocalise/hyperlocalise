@@ -25,10 +25,18 @@ describe("supportsTranslationAsSource", () => {
     expect(supportsTranslationAsSource("legacy/budget.XLS")).toBe(true);
   });
 
-  it("refuses other office formats and string files", () => {
+  it("allows JSON and HTML files", () => {
+    expect(supportsTranslationAsSource("locales/zh-CN.json")).toBe(true);
+    expect(supportsTranslationAsSource("config/strings.jsonc")).toBe(true);
+    expect(supportsTranslationAsSource("site/index.html")).toBe(true);
+    expect(supportsTranslationAsSource("site/about.HTM")).toBe(true);
+  });
+
+  it("refuses other formats and files the Figma plugin uploaded", () => {
     expect(supportsTranslationAsSource("requests/deck.pptx")).toBe(false);
     expect(supportsTranslationAsSource("guide.pdf")).toBe(false);
-    expect(supportsTranslationAsSource("locales/en.json")).toBe(false);
+    expect(supportsTranslationAsSource("locales/en.yaml")).toBe(false);
+    expect(supportsTranslationAsSource("figma/files/abc/page.json")).toBe(false);
     expect(supportsTranslationAsSource("")).toBe(false);
   });
 
