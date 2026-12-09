@@ -81,7 +81,13 @@ export async function extractSourceIngestEntriesStep(
     locale: options?.locale,
   });
   if (!result.ok) {
-    throw new Error(`failed to extract entries for ${filePath}: exitCode=${result.exitCode}`);
+    const { cliParserFailureReason, PARSER_ERROR_MARKER } =
+      await import("@/lib/projects/files/cli-parser-failure-reason");
+    const reason = cliParserFailureReason(result.output);
+    throw new Error(
+      `failed to extract entries for ${filePath}: exitCode=${result.exitCode}` +
+        (reason ? `; ${PARSER_ERROR_MARKER}${reason}` : ""),
+    );
   }
   return result.entries;
 }

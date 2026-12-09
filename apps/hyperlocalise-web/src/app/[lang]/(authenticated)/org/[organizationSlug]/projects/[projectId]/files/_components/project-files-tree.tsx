@@ -23,6 +23,7 @@ import type {
   ProjectFileProgressRecord,
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import { isSourceFileIngestFailed } from "@/lib/projects/files/source-file-ingest-state";
 
 import {
   buildProjectFileProgressDecoration,
@@ -411,6 +412,16 @@ function ProjectFilesTreeView({
       const file = files.get(context.item.path);
       if (!file) {
         return null;
+      }
+
+      if (!file.provider && isSourceFileIngestFailed(file.ingestState)) {
+        const ingestError = file.ingestError?.trim();
+        return {
+          text: latestIntl.formatMessage(messages.extractionFailed),
+          title: ingestError
+            ? latestIntl.formatMessage(messages.extractionFailedTitle, { error: ingestError })
+            : fileListMetadata(file, latestIntl),
+        };
       }
 
       const progressDecoration = buildProjectFileProgressDecoration(

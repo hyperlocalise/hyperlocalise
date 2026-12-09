@@ -284,6 +284,22 @@ describe("sourceFileIngestWorkflow Office files", () => {
     );
   });
 
+  it("stores the parser's own reason when hl entries cannot parse the file", async () => {
+    mocks.extractSourceIngestEntriesStep.mockRejectedValue(
+      new Error(
+        "failed to extract entries for strings.json: exitCode=1; parser error: json decode: unexpected end of JSON input",
+      ),
+    );
+
+    await expect(sourceFileIngestWorkflow(event)).rejects.toThrow("failed to extract entries");
+    expect(mocks.markSourceFileIngestStateStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ingestState: "failed",
+        ingestError: "the file could not be parsed: json decode: unexpected end of JSON input",
+      }),
+    );
+  });
+
   it("parses Excel segments with hl entries once the sandbox CLI reads workbooks", async () => {
     cliRelease.parsesOffice = true;
     mocks.getStoredFileMetadataStep.mockResolvedValue({ filename: "strings.xlsx" });

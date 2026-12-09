@@ -26,6 +26,7 @@ import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-relea
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
+import { PARSER_ERROR_MARKER } from "@/lib/projects/files/cli-parser-failure-reason";
 import {
   addFigmaKeyTagsStep,
   applyFigmaKeyMetadataStep,
@@ -69,13 +70,18 @@ function userFacingIngestFailureReason(error: unknown): string {
   ) {
     return "failed to prepare the translation parser environment";
   }
-  if (
-    message.includes("failed to extract entries") ||
-    message.includes("pdf has no readable text layer")
-  ) {
-    return message.includes("pdf has no readable text layer")
-      ? "the PDF has no selectable text layer (scanned PDFs are not supported)"
-      : "the file format could not be parsed into translation keys";
+  if (message.includes("pdf has no readable text layer")) {
+    return "the PDF has no selectable text layer (scanned PDFs are not supported)";
+  }
+  if (message.includes("failed to extract entries")) {
+    const parserErrorAt = message.indexOf(PARSER_ERROR_MARKER);
+    if (parserErrorAt !== -1) {
+      const reason = message.slice(parserErrorAt + PARSER_ERROR_MARKER.length).trim();
+      if (reason) {
+        return `the file could not be parsed: ${reason}`;
+      }
+    }
+    return "the file format could not be parsed into translation keys";
   }
   return message;
 }
