@@ -1,6 +1,6 @@
 ---
 title: "v1.12.2"
-description: "Go CLI release notes for v1.12.2."
+description: "Hyperlocalise CLI v1.12.2: extract keeps more FormatJS and react-intl messages, and --max-translations keeps SRX spans together."
 ---
 
 `hl extract` keeps more FormatJS/react-intl messages that 1.12.1 dropped: numeric and Unicode `defineMessages` keys, wrapped and optional calls, static concatenations and array `defaultMessage` values, and JSX / `FormattedHTMLMessage` children. Dynamic leftovers such as `("Hello ") + name` stay unextracted. `hl run --max-translations` keeps SRX sibling spans together so a limit cannot write a mixed translated/source sentence.

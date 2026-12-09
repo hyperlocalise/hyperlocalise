@@ -1,29 +1,24 @@
 ---
 title: "Azure OpenAI"
-description: "Configure Azure OpenAI as an LLM provider for translation generation."
+description: "Translate i18n files with Azure OpenAI deployments in Hyperlocalise CLI: set the resource URL and key, then add an LLM profile."
 ---
 
-## Provider value
+Use models deployed in your Azure OpenAI resource to translate app strings and content with Hyperlocalise CLI. Requests stay in your Azure tenant and region, which helps when your organization requires Azure data residency.
 
-Use `azure_openai` in `llm.profiles.<name>.provider`.
+## Before you begin
 
-## Example profile
+- An Azure OpenAI resource with a deployed chat model.
+- The resource endpoint and an API key from **Keys and Endpoint** in the Azure portal.
+- Hyperlocalise CLI installed and an `i18n.yml` in your project. See [Install](/cli/getting-started/install) and [First project](/cli/getting-started/first-project).
 
-```json
-{
-  "llm": {
-    "profiles": {
-      "default": {
-        "provider": "azure_openai",
-        "model": "gpt-4.1-mini",
-        "prompt": "Translate from {{source}} to {{target}}:\n\n{{input}}"
-      }
-    }
-  }
-}
-```
+## Set credentials
 
-## Required environment variables
+| Variable | Required | Default |
+| --- | --- | --- |
+| `AZURE_OPENAI_BASE_URL` | Yes | None. Use the v1 endpoint, for example `https://<resource>.openai.azure.com/openai/v1`. |
+| `AZURE_OPENAI_API_KEY` | Yes | None |
+
+Export the variables in your shell, or add them to `.env.local` in the directory where you run the CLI. Exported variables win over `.env.local`, and `.env.local` wins over `.env`. See [Provider credentials](/cli/configuration/provider-credentials).
 
 <CodeGroup>
 ```bash Export
@@ -36,3 +31,56 @@ AZURE_OPENAI_BASE_URL="https://<resource>.openai.azure.com/openai/v1"
 AZURE_OPENAI_API_KEY="your-azure-openai-api-key"
 ```
 </CodeGroup>
+
+Keep `.env.local` out of version control.
+
+## Add an LLM profile
+
+Set `provider: azure_openai` in an `llm.profiles` entry in `i18n.yml`:
+
+```yaml
+llm:
+  profiles:
+    default:
+      provider: azure_openai
+      model: gpt-4.1-mini
+```
+
+The built-in prompt already tells the model to keep placeholders, ICU plural and select syntax, and formatting unchanged. Add `system_prompt` or `user_prompt` only when you need a custom tone or rules. See [LLM profiles](/cli/configuration/i18n-config#llm-profiles) for prompt variables and for routing groups to different profiles.
+
+## Choose a model
+
+Set `model` to the **deployment name** you created in Azure, not the underlying model family. If you named the deployment `gpt-4.1-mini`, use that.
+
+## Test the setup
+
+Preview the plan first. A dry run does not call the provider:
+
+```bash
+hyperlocalise run --dry-run
+```
+
+Then translate one file into one locale to check credentials and the model:
+
+```bash
+hyperlocalise run --file path/to/en.json --locale fr-FR
+```
+
+To compare models on the same strings before you switch, use [`hyperlocalise eval`](/cli/commands/eval).
+
+## Troubleshooting
+
+| Error | What to do |
+| --- | --- |
+| `azure openai provider: base URL is required (AZURE_OPENAI_BASE_URL)` | Set the resource endpoint. Include the `/openai/v1` path. |
+| `azure openai provider: API key is required (AZURE_OPENAI_API_KEY)` | Set the key from **Keys and Endpoint**. |
+| `404` or `DeploymentNotFound` | `model` does not match a deployment name in that resource, or the base URL points to a different resource. |
+| `429` or rate limit errors | Lower `--workers` on `hyperlocalise run`. Start with `1`, then raise it. |
+
+Provider errors include the provider's own message after the status code. For more fixes, see [Common errors](/cli/troubleshooting/common-errors).
+
+## Related
+
+- [LLM providers overview](/cli/providers/overview)
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [`run` command](/cli/commands/run)

@@ -1,0 +1,77 @@
+---
+title: "Hyperlocalise limits: file sizes, imports, and API"
+sidebarTitle: "Limits"
+description: "File size, import, dictionary, string selection, and API rate limits in Hyperlocalise Platform, and what to do when you reach one."
+---
+
+These are the fixed limits in Hyperlocalise Platform. Plan limits, such as seats and AI credit, depend on your plan; see [Billing and usage](/platform/workspace/billing).
+
+## Files and uploads
+
+| What | Limit |
+| --- | --- |
+| Source file upload to a project | 25 MB per file |
+| Upload through the public API or MCP | 25 MB per file |
+| Guideline document | 25 MB, one `.pdf`, `.docx`, `.md`, or `.txt` file per upload |
+| Screenshot for visual context | 10 MB, PNG, JPEG, or WebP |
+| Image pasted in the editor | 10 MB |
+| Issue sheet import | CSV, XLS, or XLSX up to 2 MB and 2,000 rows |
+| Google Drive file | 100 MB |
+| Custom placeholder patterns | 20 patterns per file, 200 characters each |
+
+When a file is too large, split it into smaller files, for example one file per feature or page.
+
+## Translation memory and glossaries
+
+| What | Limit |
+| --- | --- |
+| Translation memory import | 100 MB per CSV or TMX file |
+| Very long segments | Not stored in translation memory, because they cannot be reused as exact matches |
+| Pre-translation match threshold | 50% to 100% |
+
+Split a large TMX into several files to import it.
+
+## Dictionaries
+
+| What | Limit |
+| --- | --- |
+| Words per dictionary | 20,000 |
+| Word length | 64 characters, no spaces |
+| Accepted words a project checks per locale | 5,000, across all its dictionaries |
+
+## Jobs and strings
+
+| What | Limit |
+| --- | --- |
+| Strings in one key job | 5,000 |
+| Strings in one tag, design-link, or batch review update | 1,000 |
+| Key names in one string search | 1,000 |
+| Tasks in one cost estimate | 50 |
+
+## Automations
+
+| What | Limit |
+| --- | --- |
+| File read in a visual workflow | 5 MB |
+| Image for a **Decide** step | 5 MB, PNG, JPEG, WebP, or GIF |
+| Video for a **Decide** step | 20 MB, MP4, WebM, or MOV |
+
+## API
+
+| What | Limit |
+| --- | --- |
+| Reports | 30 requests a minute, in bursts of 10 |
+| Jobs per hour | A workspace can start a limited number of jobs each hour. A request that needs more returns `429 organization_job_budget_exceeded`. |
+| CDN content | Cached for one hour. Poll no more often than every 15 minutes. |
+
+On `429`, wait for the number of seconds in the `Retry-After` header before you retry. See [Public API](/platform/api).
+
+## Hyperlocalise CLI
+
+The CLI runs on your machine, so it has no file size limits of its own. Your AI provider's rate limits apply. Lower `--workers` on `hyperlocalise run` if you hit them. See [`run`](/cli/commands/run).
+
+## Related
+
+- [Billing and usage](/platform/workspace/billing)
+- [Upload problems](/platform/help/uploads)
+- [Contact support](/platform/help/contact-support)

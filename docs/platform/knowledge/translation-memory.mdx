@@ -1,0 +1,73 @@
+---
+title: "Translation memory: reuse approved translations"
+sidebarTitle: "Translation memory"
+description: "How Hyperlocalise translation memory stores approved translations, scores exact and fuzzy matches, and fills new jobs to cut cost."
+---
+
+A translation memory (TM) stores pairs of source text and approved translations. When the same or similar text appears again, Hyperlocalise reuses the stored translation instead of translating from scratch. That keeps wording consistent across releases and lowers cost, because reused strings need less work.
+
+## Create a memory and attach it to projects
+
+You need the **Admin** or **Localization manager** role.
+
+1. Open **Translation Memories** in the workspace sidebar and select **Create translation memory**.
+2. Name it. Optionally upload a TMX or CSV file to start from your existing translations.
+3. On the memory page, select **Assign to project** for each project that should use it.
+
+A memory is used only by the projects listed on its page. One memory can serve many projects, which is useful when products share wording.
+
+## How a memory grows
+
+- **From translation jobs.** Jobs save each new translation to the memory as a **Draft**.
+- **From review.** Drafts are not reused until someone approves them. Approving strings in the Content Editor and approving drafts on the memory page both count.
+- **From imports.** Import CSV or TMX files of up to 100 MB, or copy a memory from a connected TMS. See [Translation memory import and export](/platform/translation-memory-import-export).
+- **By hand.** Select **Add entry** to save a source and target pair yourself.
+
+Very long segments, such as a whole rich-text article in one field, are not stored. They would never match a new string exactly anyway.
+
+## Review drafts
+
+The memory page shows how many draft entries need review. Open **Review drafts** to filter them, check each pair, and **Approve**, **Reject**, or **Delete** in bulk. You need the **Reviewer**, **Localization manager**, or **Admin** role.
+
+Use **Cleanup** to find entries worth removing: rejected entries, translations that only copy the source, and entries written by jobs. Open an entry to see where it came from, its variants, and its change history before you edit it.
+
+## How matches are scored
+
+Each string gets a match score from 0 to 100 against the memory:
+
+- **100** means the memory holds exactly the same source text.
+- **Under 100** is a fuzzy match. The score measures how many characters would have to change, relative to the longer text, after ignoring differences in case and spacing. A string that differs only in case or spacing scores at most 99, never 100.
+
+Reports and cost estimates group scores into match bands:
+
+| Band | Score |
+| --- | --- |
+| Repetition | The same source text already appeared earlier in the same job, for the same language |
+| Exact | 100 |
+| High | 95–99 |
+| Fuzzy | 75–94 |
+| Low | 50–74 |
+| New | Under 50, or no match |
+
+## Where matches are used
+
+- **Pre-translation.** Before AI runs, a job fills strings from the memory. By default it uses exact matches only. Lower the threshold to as far as 50% to also fill close matches. See [Pre-translation](/platform/projects/pre-translation).
+- **Content Editor.** Matches appear next to the string you edit. Press <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>3</kbd> to use one. Select text and press <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> to search the memory for it. See [Keyboard shortcuts](/platform/translation/keyboard-shortcuts).
+- **Agents and automations** can query the same memory during a run.
+- **Reports and quotes** price work by match band. See [Estimate translation cost](/platform/workspace/cost-estimates).
+
+## Provider memories
+
+When Crowdin, Phrase, Smartling, or Lokalise is connected, their memories appear under **Translation Memories** after sync. They are read-only in Hyperlocalise.
+
+## Tips
+
+- Import your existing TMX before the first job, so the first job already reuses past work.
+- Review drafts often. Unapproved drafts do not help later jobs.
+- Keep one memory per product family rather than one per project, so shared wording is reused.
+
+## Related
+
+- [Translation memory import and export](/platform/translation-memory-import-export)
+- [Pre-translation](/platform/projects/pre-translation)
+- [Glossaries](/platform/knowledge/glossaries)

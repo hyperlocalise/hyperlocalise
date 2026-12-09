@@ -1,30 +1,80 @@
 ---
 title: "Ollama"
-description: "Configure Ollama as an LLM provider for translation generation."
+description: "Translate i18n files offline with local Ollama models in Hyperlocalise CLI. No API key or cloud account needed; data stays on your machine."
 ---
 
-## Provider value
+Use Ollama to translate app strings and content with models that run on your own machine. Source text never leaves your computer, and there is no per-token cost, which makes Ollama a good choice for private content, offline work, and trying the CLI without a cloud account.
 
-Use `ollama` in `llm.profiles.<name>.provider`.
+## Before you begin
 
-## Example profile
+- [Ollama](https://ollama.com/download) installed and running.
+- A model pulled locally, for example `ollama pull qwen2.5:7b`.
+- Hyperlocalise CLI installed and an `i18n.yml` in your project. See [Install](/cli/getting-started/install) and [First project](/cli/getting-started/first-project).
 
-```json
-{
-  "llm": {
-    "profiles": {
-      "default": {
-        "provider": "ollama",
-        "model": "qwen2.5:7b",
-        "prompt": "Translate from {{source}} to {{target}}:\n\n{{input}}"
-      }
-    }
-  }
-}
+## Set credentials
+
+| Variable | Required | Default |
+| --- | --- | --- |
+| `OLLAMA_BASE_URL` | No | `http://127.0.0.1:11434/v1` |
+| `OLLAMA_API_KEY` | No | `ollama`. Ollama ignores it unless a proxy in front of it checks keys. |
+
+Export the variables in your shell, or add them to `.env.local` in the directory where you run the CLI. Exported variables win over `.env.local`, and `.env.local` wins over `.env`. See [Provider credentials](/cli/configuration/provider-credentials).
+
+## Add an LLM profile
+
+Set `provider: ollama` in an `llm.profiles` entry in `i18n.yml`:
+
+```yaml
+llm:
+  profiles:
+    default:
+      provider: ollama
+      model: qwen2.5:7b
 ```
 
-## Optional environment variables
+The built-in prompt already tells the model to keep placeholders, ICU plural and select syntax, and formatting unchanged. Add `system_prompt` or `user_prompt` only when you need a custom tone or rules. See [LLM profiles](/cli/configuration/i18n-config#llm-profiles) for prompt variables and for routing groups to different profiles.
 
-`OLLAMA_BASE_URL` defaults to `http://127.0.0.1:11434/v1`.
+## Choose a model
 
-`OLLAMA_API_KEY` defaults to `ollama`.
+Set `model` to the exact tag you pulled, such as `qwen2.5:7b`. List the tags you have with `ollama list`.
+
+Translation quality depends heavily on model size and how well the model knows your target languages. Multilingual models such as Qwen 2.5 or Gemma work better than English-focused ones. Check output for each locale before you rely on it.
+
+To use Ollama on another machine, point the base URL at it:
+
+```bash
+export OLLAMA_BASE_URL="http://gpu-box.local:11434/v1"
+```
+
+## Test the setup
+
+Preview the plan first. A dry run does not call the provider:
+
+```bash
+hyperlocalise run --dry-run
+```
+
+Then translate one file into one locale to check credentials and the model:
+
+```bash
+hyperlocalise run --file path/to/en.json --locale fr-FR
+```
+
+To compare models on the same strings before you switch, use [`hyperlocalise eval`](/cli/commands/eval).
+
+## Troubleshooting
+
+| Error | What to do |
+| --- | --- |
+| `connection refused` | Ollama is not running. Start it with `ollama serve` or open the Ollama app. |
+| `model ... not found` | Pull the model first with `ollama pull <tag>`, and match the tag exactly. |
+| Slow runs or timeouts | Local models share your CPU or GPU. Run with `--workers 1` and raise it slowly. |
+| `429` or rate limit errors | Lower `--workers` on `hyperlocalise run`. Start with `1`, then raise it. |
+
+Provider errors include the provider's own message after the status code. For more fixes, see [Common errors](/cli/troubleshooting/common-errors).
+
+## Related
+
+- [LLM providers overview](/cli/providers/overview)
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [`run` command](/cli/commands/run)

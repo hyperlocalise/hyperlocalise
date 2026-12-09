@@ -1,0 +1,44 @@
+---
+title: "Spellcheck dictionaries: stop false typos"
+sidebarTitle: "Dictionaries"
+description: "Add product names and industry terms to a spellcheck dictionary so the Content Editor, QA scans, and hl check stop flagging them."
+---
+
+A dictionary lists words that are spelled right even though a spellchecker does not know them, such as product names, feature names, and industry jargon. Once a project uses the dictionary, those words are no longer flagged as typos, so reviewers only see the spelling mistakes that need fixing.
+
+A dictionary only affects spelling. To control how a term is translated, use a [glossary](/platform/knowledge/glossaries).
+
+## Create a dictionary
+
+You need the **Admin** or **Localization manager** role.
+
+1. Open **Dictionaries** in the workspace sidebar and select **Create dictionary**.
+2. Enter a name, such as `Brand names`, and an optional description of where it should be used.
+3. Add words for each locale, or import them.
+4. Under **Used in**, select **Assign project** for each project that should use it.
+
+## Add words
+
+Words are kept per locale. Pick the locale, type a word in **Add an accepted word**, and select **Add word**. A word is a single token with no spaces, up to 64 characters.
+
+To add many words at once, select **Import** and choose a `.txt` file with one word per line. Duplicate words are skipped. **Export** downloads the words for the selected locale.
+
+A dictionary holds up to 20,000 words.
+
+## Where dictionaries apply
+
+- **Content Editor.** The **Spelling** check skips accepted words while you translate.
+- **Project QA scans.** Accepted words are not reported as spelling findings. See [QA checks reference](/platform/translation/qa-checks).
+- **Hyperlocalise CLI.** The `hl check` runs Hyperlocalise starts for a project skip the same words. When you run `hl check` or `hl validate` yourself, list words under `acceptedWordsByLocale` in the policy file. See [`validate`](/cli/commands/validate#checks).
+
+A project can use several dictionaries. Their words for the target locale are combined, up to 5,000 words per locale. Keep dictionaries focused so the words that matter fit.
+
+## Delete a dictionary
+
+Open **More actions** → **Delete dictionary**. This permanently deletes the dictionary and all its words, and projects that used it start flagging those words again.
+
+## Related
+
+- [Glossaries](/platform/knowledge/glossaries)
+- [QA checks reference](/platform/translation/qa-checks)
+- [Improve translation quality](/platform/help/quality)

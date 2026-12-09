@@ -1,0 +1,53 @@
+---
+title: "AI Engine: choose the AI models your workspace uses"
+sidebarTitle: "AI Engine"
+description: "See which AI models power translation, chat, and coding in Hyperlocalise, and connect your own OpenAI, Anthropic, or Gemini API key."
+---
+
+**AI Engine** shows which AI models Hyperlocalise uses for each kind of work in your workspace, and lets you bring your own model provider. Open **Settings** → **AI Engine**.
+
+## Capabilities
+
+The Hyperlocalise Agent groups its work into capabilities:
+
+| Capability | What it covers |
+| --- | --- |
+| **Ask** | Chat, Slack, and general workspace questions, with project and glossary context. |
+| **Translation** | Translating strings in chat, and file and batch translation jobs. |
+| **Coding** | The repository agent, GitHub automations, patches, and code changes for localization fixes. |
+| **Text to speech** | Spoken audio for localized voice-overs, previews, and agent replies. |
+| **Transcribe** | Speech to text for uploaded audio, meetings, and voice notes. |
+| **Image generation** | Localized images and regenerated campaign assets. |
+| **Video generation** | Localized video, including on-screen text and spoken audio. |
+
+**Ask**, **Translation**, and **Coding** use the workspace default model. **Text to speech**, **Transcribe**, **Image generation**, and **Video generation** use models included with Hyperlocalise. Workspace automations use the same models as **Translation** and **Coding**.
+
+## Included models
+
+Every workspace starts on **Included models**, managed by Hyperlocalise. You do not need an API key, and usage counts toward your plan's AI credit. See [Billing and usage](/platform/workspace/billing).
+
+## Use your own provider
+
+Connect your own OpenAI, Anthropic, or Google Gemini account to run **Ask**, **Translation**, and **Coding** on your provider key, for example to use a model your company has approved or to keep usage on your own contract.
+
+You need the **Admin** or **Localization manager** role.
+
+1. In **AI Engine**, find the provider and select **Configure**.
+2. Choose the **Default model**.
+3. Paste an **API key** for that provider and select **Save provider**.
+
+Hyperlocalise validates the key before saving it and encrypts it at rest. **Last validated** shows when the key last worked. The key is shared by everyone in the workspace.
+
+To go back to included models, open the provider and select **Disconnect**.
+
+## Troubleshooting
+
+- **The key does not save.** The provider rejected it. Check that the key is active and has access to the model you chose.
+- **Translations stop working after a while.** The key may have been revoked or run out of quota. Open the provider in **AI Engine** to check **Last validated**, then save a new key.
+- **You cannot change providers.** Your role does not allow it. Ask an admin or localization manager.
+
+## Related
+
+- [Billing and usage](/platform/workspace/billing)
+- [Roles and permissions](/platform/workspace/roles)
+- [Hyperlocalise CLI providers](/cli/providers/overview) — models for translating on your own machine

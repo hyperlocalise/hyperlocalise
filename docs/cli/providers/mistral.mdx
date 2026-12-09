@@ -1,27 +1,23 @@
 ---
 title: "Mistral"
-description: "Configure hyperlocalise to use Mistral's OpenAI-compatible API."
+description: "Translate i18n files with Mistral AI models in Hyperlocalise CLI: set MISTRAL_API_KEY, add an LLM profile, and run a test."
 ---
 
-Use `mistral` in `llm.profiles.<name>.provider`.
+Use Mistral AI models to translate app strings and content with Hyperlocalise CLI. The CLI calls Mistral's OpenAI-compatible API with your key, which suits teams that prefer an EU-based model provider.
 
-## Config example
+## Before you begin
 
-```json
-{
-  "llm": {
-    "profiles": {
-      "default": {
-        "provider": "mistral",
-        "model": "mistral-large-latest",
-        "prompt": "Translate from {{source}} to {{target}}:\n\n{{input}}"
-      }
-    }
-  }
-}
-```
+- A Mistral API key from [La Plateforme](https://console.mistral.ai/api-keys).
+- Hyperlocalise CLI installed and an `i18n.yml` in your project. See [Install](/cli/getting-started/install) and [First project](/cli/getting-started/first-project).
 
-## Required environment variable
+## Set credentials
+
+| Variable | Required | Default |
+| --- | --- | --- |
+| `MISTRAL_API_KEY` | Yes | None |
+| `MISTRAL_BASE_URL` | No | `https://api.mistral.ai/v1` |
+
+Export the variables in your shell, or add them to `.env.local` in the directory where you run the CLI. Exported variables win over `.env.local`, and `.env.local` wins over `.env`. See [Provider credentials](/cli/configuration/provider-credentials).
 
 <CodeGroup>
 ```bash Export
@@ -33,6 +29,54 @@ MISTRAL_API_KEY="your-mistral-api-key"
 ```
 </CodeGroup>
 
-## Optional environment variable
+Keep `.env.local` out of version control.
 
-`MISTRAL_BASE_URL` defaults to `https://api.mistral.ai/v1`.
+## Add an LLM profile
+
+Set `provider: mistral` in an `llm.profiles` entry in `i18n.yml`:
+
+```yaml
+llm:
+  profiles:
+    default:
+      provider: mistral
+      model: mistral-large-latest
+```
+
+The built-in prompt already tells the model to keep placeholders, ICU plural and select syntax, and formatting unchanged. Add `system_prompt` or `user_prompt` only when you need a custom tone or rules. See [LLM profiles](/cli/configuration/i18n-config#llm-profiles) for prompt variables and for routing groups to different profiles.
+
+## Choose a model
+
+Set `model` to a Mistral model ID such as `mistral-large-latest` or `mistral-small-latest`. The CLI passes the ID to Mistral unchanged.
+
+## Test the setup
+
+Preview the plan first. A dry run does not call the provider:
+
+```bash
+hyperlocalise run --dry-run
+```
+
+Then translate one file into one locale to check credentials and the model:
+
+```bash
+hyperlocalise run --file path/to/en.json --locale fr-FR
+```
+
+To compare models on the same strings before you switch, use [`hyperlocalise eval`](/cli/commands/eval).
+
+## Troubleshooting
+
+| Error | What to do |
+| --- | --- |
+| `mistral provider: API key is required (MISTRAL_API_KEY)` | The variable is not set in the shell or in a `.env`/`.env.local` file in the directory where you ran the command. |
+| `401 Unauthorized` | The key was revoked, or the workspace has no active billing plan. |
+| `429` or rate limit errors | Lower `--workers` on `hyperlocalise run`. Start with `1`, then raise it. |
+
+Provider errors include the provider's own message after the status code. For more fixes, see [Common errors](/cli/troubleshooting/common-errors).
+
+## Related
+
+- [LLM providers overview](/cli/providers/overview)
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [`run` command](/cli/commands/run)

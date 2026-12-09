@@ -1,0 +1,71 @@
+---
+title: "QA checks reference: every translation quality check"
+sidebarTitle: "QA checks reference"
+description: "Every automated QA check in Hyperlocalise: what it catches, its default severity, and how to turn it on, off, or make it block saving."
+---
+
+Hyperlocalise checks translations automatically, in the Content Editor while you translate and in project QA scans. This page lists every check, what it catches, and how to configure it. To read scan results and the quality score, see [Improve translation quality](/platform/help/quality).
+
+## Where checks run
+
+- **Content Editor.** Checks run on the string you are editing and show the problem next to it.
+- **Project QA scans.** On a native project, open **QA** and run a scan, or turn on the daily scan. A scan checks every stored translation and saves each problem as a finding.
+- **Hyperlocalise CLI.** `hl check` and `hl validate` run the same policy on repository files. See [`validate`](/cli/commands/validate).
+
+## Warnings and errors
+
+Each check is on or off, with a severity:
+
+- **Warning** shows the issue and allows saving.
+- **Error** asks the translator to confirm before saving or approving a string the editor has already flagged.
+
+Change checks in **QA** → **Check settings**. You need a role that can edit projects: **Admin**, **Localization manager**, or **Developer**. After saving, run a new scan to apply the settings to existing translations.
+
+## Checks
+
+| Check | CLI ID | Default | What it catches |
+| --- | --- | --- | --- |
+| **Missing translation** | `not_localized` | Error | The translation is empty. |
+| **Only spaces** | `whitespace_only` | Warning | The translation contains only spaces. |
+| **Same as source** | `same_as_source` | Warning | The translation is identical to the source text. |
+| **Unexpected escape characters** | `escaped_char_mismatch` | Warning | The translation adds escapes or control characters, such as `\n`, that the source does not have. |
+| **Character limit exceeded** | `length` | Error | The translation is longer than the string's character limit. |
+| **Placeholder mismatch** | `placeholder_mismatch` | Error | A placeholder such as `{name}`, `%s`, or a [custom placeholder](/platform/projects/files#import-filters-and-placeholders) is missing, changed, or added. |
+| **Glossary terminology** | `glossary_violation` | Warning | A required [glossary](/platform/knowledge/glossaries) term is missing, or a forbidden term appears. |
+| **Format, tags & ICU** | `format` | Error | Broken ICU syntax, unbalanced HTML or XML tags, or invalid markup for the file format. |
+| **Spelling** | `spelling` | Warning | A word is not in the target language's spellcheck dictionary. Add product names to a [dictionary](/platform/knowledge/dictionaries). |
+| **Numbers** | `numbers_mismatch` | Off | Digits in the translation differ from the source. |
+| **Ending punctuation** | `punctuation_mismatch` | Off | The final punctuation differs from the source. |
+| **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
+| **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
+| **Guidelines** | `guideline` | Off | The translation breaks your [translation guidelines](/platform/knowledge/guidelines). Uses AI. |
+| **Estimated quality** | Platform only | Off | AI scores each segment from 0 to 100 for how ready it is to publish. Segments under the threshold become findings. |
+
+**Numbers**, **Ending punctuation**, and **Capitalization** are off by default because many languages legitimately change them, for example by writing numbers in words or using different punctuation.
+
+### Spaces
+
+The QA view marks spacing problems so you can see them. Select **Show spaces** to display:
+
+- Spaces at the start or end of the translation that differ from the source.
+- A dropped non-breaking space that the source uses to keep words together, such as a number and its unit.
+
+### Checks that use AI
+
+**Guidelines** and **Estimated quality** send translations to AI and use AI credit. **Guidelines** also counts toward your weekly guideline allowance. A flagged row shows a short warning; select **Explain** for the full reason, which spends AI credit. If a scan hits the allowance or a check stops, it keeps the findings it saved and notes that the check is incomplete.
+
+## Work with findings
+
+In **QA** → **Findings**, filter by project, language, check, severity, and review status.
+
+- **Fix in editor** opens the string in the Content Editor.
+- **Ignore** a finding that is not a real problem. Pick a reason: **Not a real issue**, **Intentional for this market**, **Brand or product term**, or another reason. An ignored finding applies only to that translation and check; it comes back if the text or check changes.
+- **Create issue** turns a finding into an [issue](/platform/translation/issues) for someone to fix.
+
+After you fix translations, run a new scan to verify.
+
+## Related
+
+- [Improve translation quality](/platform/help/quality) — quality score, MQM review, and severities
+- [Import filters and placeholders](/platform/projects/files#import-filters-and-placeholders)
+- [`hl validate` policy file](/cli/commands/validate#policy-file)

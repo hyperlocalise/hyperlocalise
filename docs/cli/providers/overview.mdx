@@ -1,37 +1,36 @@
 ---
 title: "LLM providers overview"
-description: "Shared profile fields, prompt variables, and links to each provider-specific configuration page."
+description: "Compare the AI providers Hyperlocalise CLI supports for translation, from OpenAI and Claude to local Ollama, and set up an LLM profile."
 ---
 
-Use one provider page below for exact setup and examples:
+Hyperlocalise CLI translates your files with a large language model (LLM) from the provider you choose. You bring your own API key, so usage is billed to your provider account, and you can switch providers by changing one line in `i18n.yml`.
 
-- [OpenAI](/cli/providers/openai)
-- [Azure OpenAI](/cli/providers/azure-openai)
-- [Gemini](/cli/providers/gemini)
-- [Anthropic](/cli/providers/anthropic)
-- [AWS Bedrock](/cli/providers/bedrock)
-- [LM Studio](/cli/providers/lmstudio)
-- [Groq](/cli/providers/groq)
-- [Mistral](/cli/providers/mistral)
-- [Ollama](/cli/providers/ollama)
-- [OpenRouter](/cli/providers/openrouter)
-- [Vercel AI Gateway](/cli/providers/ai-gateway)
+## Supported providers
 
-## Supported provider values
+| Provider | `provider` value | Credentials | Runs locally |
+| --- | --- | --- | --- |
+| [OpenAI](/cli/providers/openai) | `openai` | `OPENAI_API_KEY` | No |
+| [Azure OpenAI](/cli/providers/azure-openai) | `azure_openai` | `AZURE_OPENAI_BASE_URL`, `AZURE_OPENAI_API_KEY` | No |
+| [Anthropic](/cli/providers/anthropic) | `anthropic` | `ANTHROPIC_API_KEY` | No |
+| [Gemini](/cli/providers/gemini) | `gemini` | `GEMINI_API_KEY` | No |
+| [AWS Bedrock](/cli/providers/bedrock) | `bedrock` | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | No |
+| [Groq](/cli/providers/groq) | `groq` | `GROQ_API_KEY` | No |
+| [Mistral](/cli/providers/mistral) | `mistral` | `MISTRAL_API_KEY` | No |
+| [OpenRouter](/cli/providers/openrouter) | `openrouter` | `OPENROUTER_API_KEY` | No |
+| [Vercel AI Gateway](/cli/providers/ai-gateway) | `ai_gateway` | `AI_GATEWAY_API_KEY` | No |
+| [Ollama](/cli/providers/ollama) | `ollama` | None | Yes |
+| [LM Studio](/cli/providers/lmstudio) | `lmstudio` | None | Yes |
 
-- `openai`
-- `azure_openai`
-- `gemini`
-- `anthropic`
-- `bedrock`
-- `lmstudio`
-- `groq`
-- `mistral`
-- `ollama`
-- `openrouter`
-- `ai_gateway`
+## Choose a provider
 
-## Required profile fields
+- **Already have a provider account:** use it. Every provider runs the same translation pipeline and prompts.
+- **Data must stay in your cloud:** use [Azure OpenAI](/cli/providers/azure-openai) or [AWS Bedrock](/cli/providers/bedrock).
+- **Data must stay on your machine, or you work offline:** use [Ollama](/cli/providers/ollama) or [LM Studio](/cli/providers/lmstudio).
+- **You want to compare many models with one key:** use [OpenRouter](/cli/providers/openrouter) or [Vercel AI Gateway](/cli/providers/ai-gateway).
+
+To measure quality before you switch, run the same strings through each candidate with [`hyperlocalise eval`](/cli/commands/eval).
+
+## Profile fields
 
 Each `llm.profiles.<name>` entry requires:
 
@@ -44,6 +43,16 @@ Optional profile fields:
 - `user_prompt`
 - `prompt` (deprecated)
 
+```yaml
+llm:
+  profiles:
+    default:
+      provider: openai
+      model: gpt-5.2
+```
+
+Without custom prompts, the CLI uses a built-in prompt that keeps placeholders, ICU syntax, and formatting unchanged.
+
 ## Prompt variables
 
 These placeholders are available in `prompt`, `system_prompt`, and `user_prompt`:
@@ -51,3 +60,9 @@ These placeholders are available in `prompt`, `system_prompt`, and `user_prompt`
 - `{{source}}`
 - `{{target}}`
 - `{{input}}`
+
+## Related
+
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [LLM profiles and routing](/cli/configuration/i18n-config#llm-profiles)
+- [`run` command](/cli/commands/run)

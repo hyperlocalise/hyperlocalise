@@ -1,0 +1,70 @@
+---
+title: "Glossaries: keep brand and product terms consistent"
+sidebarTitle: "Glossaries"
+description: "Create a glossary of brand and product terms, set how each one is translated per language, and enforce it in AI translation and QA."
+---
+
+A glossary lists your brand names, product terms, and industry words, and says how each one should read in every language. Hyperlocalise uses it when AI translates, when people edit in the Content Editor, and when QA checks translations, so every market sees the same names.
+
+## How a glossary is organized
+
+A glossary groups terms by meaning:
+
+- A **concept** is one idea, such as "the button that saves a document". It has an optional **Subject**, **Definition**, **Note**, and **URL**. Turn off **Translatable** for names that stay the same in every language.
+- Each concept holds **terms**: one or more words for that idea in each locale. The source term and its translations live in the same concept.
+
+Each term can carry:
+
+| Property | Use it for |
+| --- | --- |
+| **Status** | **Preferred**, **Draft**, or **Not recommended**, so reviewers know which wording to use. |
+| **Forbidden** | A word translations must not use, such as a competitor's name or an old product name. |
+| **Part of speech** | Noun, verb, and other categories, so reviewers know which form is meant. |
+| **Type** | Full form, acronym, abbreviation, short form, phrase, or variant. |
+| **Gender** | Grammatical gender for languages that need it. |
+| **Pronunciation** | How voice-overs should say it, for example `hyper-LOW-ka-lize`. |
+
+## Create a glossary
+
+You need the **Admin** or **Localization manager** role.
+
+1. Open **Glossaries** in the workspace sidebar and select **Create glossary**.
+2. Enter a name and the source and target locales.
+3. Optionally pick the projects that should use it. You can attach projects later.
+4. Add concepts and terms by hand, or import a TBX, CSV, or XLSX file. See [Glossary import and export](/platform/glossary-import-export).
+
+## Use a glossary in projects
+
+A glossary applies only to the projects listed under **Used in**. On the glossary page, select **Assign project** to add one, or remove a project to stop using the glossary there.
+
+Once assigned, the glossary works in four places:
+
+- **AI translation.** Translation jobs and Hyperlocalise agents receive the matching terms. If an AI translation still breaks a term, the job asks the model once more.
+- **Content Editor.** Matching terms show as suggestions next to the string you edit.
+- **QA.** The **Glossary terminology** check flags a missing required term or a forbidden one. See [QA checks reference](/platform/translation/qa-checks).
+- **Strict terminology.** Turn on **Strict terminology** in the project's [pre-translation settings](/platform/projects/pre-translation) to leave a string empty for your team when AI cannot follow the glossary, instead of saving it for review.
+
+Glossary matching is literal. A correctly inflected form, such as a plural or a different case ending, can read as a missing term. Review these findings before you treat them as errors.
+
+## Find and edit terms
+
+Search concepts, then filter by locale, review status, term status, part of speech, type, or source. **Forbidden only** shows the terms translations must avoid.
+
+Open a concept to edit its terms. Select **View history** to see every import and change to the glossary.
+
+## Provider glossaries
+
+When Crowdin, Phrase, Smartling, or Lokalise is connected, their glossaries and term bases appear under **Glossaries** after sync. They are read-only in Hyperlocalise; edit them in the provider. To edit a copy here, import the provider glossary into a workspace glossary. See [Glossary import and export](/platform/glossary-import-export#import-from-a-connected-tms).
+
+## Tips
+
+- Start with the 20 to 50 terms that matter most: product names, plan names, and features. Add more as reviewers report problems.
+- Add a definition or example sentence to ambiguous terms, so translators and AI pick the right meaning.
+- Mark names that never change as not translatable, rather than adding the same word in every locale.
+- Use a [spellcheck dictionary](/platform/knowledge/dictionaries) for words that are spelled right but unknown to the spellchecker. A glossary controls translation; a dictionary only stops false typos.
+
+## Related
+
+- [Glossary import and export](/platform/glossary-import-export)
+- [Translation memory](/platform/knowledge/translation-memory)
+- [Add translation guidelines](/platform/knowledge/guidelines)

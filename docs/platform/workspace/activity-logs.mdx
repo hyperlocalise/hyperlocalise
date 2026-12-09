@@ -1,0 +1,49 @@
+---
+title: "Activity logs: audit changes in your workspace"
+sidebarTitle: "Activity logs"
+description: "Audit who changed what in your Hyperlocalise workspace: members, API keys, integrations, projects, glossaries, jobs, and strings."
+---
+
+**Activity logs** record the changes people, agents, automations, and API keys make in your workspace. Use them to answer questions such as who revoked an API key, who changed a project's settings, or when a glossary was imported.
+
+You need the **Admin** or **Localization manager** role. Open **Settings** → **Activity logs**.
+
+## Filter the log
+
+- **Event types.** Pick one or more events, or whole groups such as **Membership** or **Jobs**.
+- **Actor.** **Everyone**, a selected person, **System**, **Agent**, or an **API credential**.
+- **Time range.** The last 24 hours, 7 days, 30 days, or **All time**.
+
+Select a person's or key's name on a row to show only their activity. Select **Show details** to see the full record: the actor, the API key name and prefix when a key made the change, the target, the time, and the event payload.
+
+## What is recorded
+
+| Group | Events |
+| --- | --- |
+| **Membership** | Invitations sent, resent, and revoked; members joining, leaving, removed, and role changes |
+| **Workspace** | Workspace settings updated or archived |
+| **Access** | Personal access tokens and API keys created or revoked |
+| **Integrations** | Integrations connected or disconnected; credentials revealed or rotated |
+| **Projects** | Projects created or deleted; project settings and strings changed |
+| **Glossaries** | Created, deleted, imported, exported, attached to or detached from projects |
+| **Translation memory** | Created, deleted, imported, exported, attached or detached; denied actions |
+| **Dictionaries** | Created, deleted, imported, attached to projects |
+| **Jobs** | Created, updated, cancelled, deleted, failed, retried, completed; tasks claimed, given back, and opened |
+| **Automations** | Created, deleted, enabled, disabled, runs started |
+| **Visual workflows** | Created, deleted, published, enabled, disabled, runs started, approvals requested and decided |
+| **Queries** | Created, deleted, imported |
+| **Files** | Uploaded; translations imported |
+| **Strings** | Translations updated, approved, status changed, hidden, locked, commented |
+| QA findings | Findings ignored, reopened, or reclassified; errors marked or removed by reviewers |
+| **Linked domains** | Created, verified, cancelled, markets changed |
+
+## Tips
+
+- Name API keys after the system that uses them, such as `GitHub Actions`, so log entries made through a key are easy to read.
+- To investigate a leaked key, filter **Actor** by that **API credential**, then revoke it on **API keys**. See [Workspace settings](/platform/settings#api-keys).
+
+## Related
+
+- [Roles and permissions](/platform/workspace/roles)
+- [Workspace settings](/platform/settings)
+- [Webhooks](/platform/developers/webhooks) — send events to your own systems as they happen
