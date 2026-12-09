@@ -50,6 +50,8 @@ describe("planFilePretranslation", () => {
     });
     // The project's saved translation wins over the memory, so it is not memory work.
     expect(plan.memoryKeys.sort()).toEqual(["exact", "fuzzy", "retry"]);
+    // A retry key's source-copy draft gives way to the memory, so only `saved` is the project's.
+    expect(plan.projectKeys).toEqual(["saved"]);
     expect(plan.approvedKeys).toEqual([]);
     expect(plan.lockKeys).toEqual([]);
     expect(plan.heldKeys).toEqual([]);
@@ -84,5 +86,16 @@ describe("planFilePretranslation", () => {
     expect(plan.heldKeys).toEqual(["empty"]);
     expect(plan.prefilled.empty).toBe("Delete this project");
     expect(plan.memoryKeys).not.toContain("empty");
+    expect(plan.projectKeys).not.toContain("empty");
+  });
+
+  it("lets the project's saved translation win over copied-source HTML cells", () => {
+    const plan = planFilePretranslation({
+      ...base,
+      copySourcePrefilled: { saved: "Welcome back", year: "2026" },
+      policy: DEFAULT_PRETRANSLATION_POLICY,
+    });
+    expect(plan.prefilled.saved).toBe("Bon retour");
+    expect(plan.projectKeys).toEqual(["saved"]);
   });
 });

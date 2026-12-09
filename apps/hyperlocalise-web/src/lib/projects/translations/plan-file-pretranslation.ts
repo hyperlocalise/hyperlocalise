@@ -22,6 +22,11 @@ export type FilePretranslationPlan = {
   prefilled: Record<string, string>;
   /** Keys holding the memory's text, which Reports counts as memory work. */
   memoryKeys: string[];
+  /**
+   * Keys holding the project's saved translation. Reports already counted that work when it was
+   * saved, so the job does not record it again.
+   */
+  projectKeys: string[];
   /** Exact memory matches saved as approved. */
   approvedKeys: string[];
   /** Approved keys also locked. */
@@ -59,6 +64,10 @@ export function planFilePretranslation(input: {
     }),
   };
   const memoryKeys = memoryPrefilledKeys({ tmPrefilled: input.tmPrefilled, merged: prefilled });
+  const retryKeys = new Set(input.retryKeys);
+  const projectKeys = Object.keys(input.projectPrefilled).filter(
+    (key) => !retryKeys.has(key) && prefilled[key] === input.projectPrefilled[key],
+  );
   const approvedKeys = input.policy.confirmExactMatches
     ? memoryKeys.filter((key) => input.tmScores[key] === EXACT_MEMORY_MATCH_SCORE)
     : [];
@@ -68,5 +77,5 @@ export function planFilePretranslation(input: {
     ? []
     : input.translatableKeys.filter((key) => !(key in prefilled));
   for (const key of heldKeys) prefilled[key] = input.sourceEntries[key]!;
-  return { prefilled, memoryKeys, approvedKeys, lockKeys, heldKeys };
+  return { prefilled, memoryKeys, projectKeys, approvedKeys, lockKeys, heldKeys };
 }
