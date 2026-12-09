@@ -1,12 +1,13 @@
 ---
 title: "Translate HTML files with Hyperlocalise"
 sidebarTitle: "HTML"
-description: "Translate visible HTML text with tag-path keys such as html.p and html.p.strong."
+description: "Translate HTML one sentence at a time, with inline tags kept as placeholders and page titles included."
 ---
 
-HTML combines visible page content with markup. Hyperlocalise translates text
-nodes and keeps tags as structure. Review the rendered page as well as the text
-diff.
+HTML combines visible page content with markup. Hyperlocalise translates each
+block of text, such as a paragraph, list item or table cell, as one sentence.
+Inline tags inside it stay in place. Review the rendered page as well as the
+text diff.
 
 Supported extensions: `.html`, `.htm`.
 
@@ -15,10 +16,16 @@ Supported extensions: `.html`, `.htm`.
 Save this example as `locales/en-US/messages.html`.
 
 ```html
-<main>
-    <h1>Welcome</h1>
-    <p>Open <strong>your project</strong> to get started.</p>
-</main>
+<html>
+    <head>
+        <title>Welcome</title>
+        <meta name="description" content="Start your first project." />
+    </head>
+    <body>
+        <h1>Welcome</h1>
+        <p>Open <strong>your project</strong> to get started.</p>
+    </body>
+</html>
 ```
 
 ## Configure your files
@@ -61,29 +68,43 @@ configured target path and updates the lockfile.
 
 ## Behavior and limitations
 
-- Keys are dotted tag paths, like markdown slots: `html.body.h1`, `html.p`,
-  `html.p.strong`, `html.p.strong.2`, `html.body.img.alt`. The first occurrence
-  of a path has no suffix.
+- Each block of text is one string. Keys are dotted paths of block tags:
+  `html.body.h1`, `html.body.p`, `html.body.p.2`, `html.body.ul.li`. The first
+  occurrence of a path has no suffix. Custom elements such as `<x-paragraph>`
+  count as blocks.
 
-- Inline tags start a new segment. For
-  `<p>Open <strong>your project</strong> to get started.</p>` the keys are
-  `html.p` (`Open `), `html.p.strong` (`your project`), and `html.p.2`
-  (` to get started.`). Punctuation-only text and entity-only cells such as
-  `&nbsp;` are skipped. Tags stay in the file around those text nodes.
+- Inline tags such as `<strong>`, `<a>`, `<em>`, `<span>` and `<br>` stay inside
+  the sentence as placeholders, and the translated file puts them back. For
+  `<p>Open <strong>your project</strong> to get started.</p>` there is one key,
+  `html.body.p`, with a placeholder at each tag. A translation can move the
+  placeholders to suit the target language. If it drops or adds a placeholder,
+  or adds raw HTML, that sentence keeps its source text.
+
+- `<title>` is extracted as `html.head.title`, and
+  `<meta name="description" content="...">` as `html.head.meta.description`.
+  The rest of `head` is not translated.
+
+- `<img alt="...">` is extracted as `html.*.img.alt`. Other attributes,
+  including `title`, are not translated. Review the rendered result.
+
+- Translations written by CLI 1.15 and earlier, where every inline tag started
+  a new key (`html.p`, `html.p.strong`, `html.p.2`), still render. In
+  Hyperlocalise Cloud they move onto the sentence key the next time the file is
+  uploaded or synced, and they go to review.
+
+- Punctuation-only text and entity-only cells such as `&nbsp;` are skipped.
 
 - In Hyperlocalise Cloud file jobs, strings with no letters, such as `2026`,
   `© 2026`, or `+12.5%`, are copied from the source without calling the model.
   A string that comes back the same as its source, such as `BTC/USDT`, counts
   as translated when it is a single word with no inline tags.
 
-- `script`, `style`, `pre`, and `head` content are excluded, including
-  `<title>`. Comments and whitespace-only text are preserved.
-
-- `<img alt="...">` is extracted as `html.*.img.alt`. Do not assume every
-  attribute is translatable. Review the rendered result.
+- `script`, `style` and `pre` content is excluded. Comments and
+  whitespace-only text are preserved.
 
 - `hl entries page.html --import-settings settings.json` applies extra HTML
-  filters. `html.excludedElements` names more tags to skip. `html.icuSubfilter`
+  filters. `html.excludedElements` names more tags to skip. Add `title` or `meta` to
+  keep the page title or meta description untranslated. `html.icuSubfilter`
   marks ICU-shaped values.
 
 ## Next steps
