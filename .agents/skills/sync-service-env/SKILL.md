@@ -68,13 +68,19 @@ Every code PR that adds an env must include:
 * Secrets Manager action (`prod/hyperlocalise` JSON key to add — value set out of band);
 * local fallback behavior when the var is empty (warn + disable vs hard fail).
 
-Also update `scripts/service-env-contract.json` in this repo so CI stays green — it mirrors infra `origin/main`. CI (`service-env-check.yml`) runs `node scripts/check-service-env.mjs` and fails on any code env missing from the contract.
+## 5. Verify against live prod
 
-## 5. Validate code side
+Run the live check (needs `aws sso login --profile HL`). It diffs the envs
+read by Go code against the real ECS task definitions and fails on any code
+env missing from the live task definition:
 
 ```sh
-node scripts/check-service-env.mjs
-node --test scripts/check-service-env.test.mjs
+bash scripts/check-service-env-live.sh
+```
+
+Then validate code side:
+
+```sh
 make fmt
 make lint
 make test
