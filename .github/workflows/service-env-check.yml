@@ -1,0 +1,47 @@
+name: Service Env Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - apps/go-svc/**
+      - apps/public-api/**
+      - internal/objectstore/**
+      - internal/publicauth/**
+      - scripts/check-service-env-live.sh
+      - .github/workflows/service-env-check.yml
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: service-env-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  AWS_SERVICE_ENV_CHECK_ROLE_ARN: ${{ vars.AWS_SERVICE_ENV_CHECK_ROLE_ARN }}
+
+jobs:
+  check:
+    name: Live service env check
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Authenticate with AWS
+        # Same OIDC mechanism as ./.github/actions/aws-auth, minus the ECR
+        # login: this read-only role has no ecr:GetAuthorizationToken.
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        with:
+          role-to-assume: ${{ env.AWS_SERVICE_ENV_CHECK_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-service-env-check
+
+      - name: Diff code envs against live task definitions
+        run: bash scripts/check-service-env-live.sh
