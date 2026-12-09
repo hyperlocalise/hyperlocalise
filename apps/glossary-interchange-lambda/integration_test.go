@@ -477,3 +477,41 @@ func TestImportFileFromAnotherGlossaryCreatesNewConcepts(t *testing.T) {
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select glossary_id::text from glossary_concepts where id=$1`, conceptID).Scan(&otherGlossaryConcept))
 	require.Equal(t, otherGlossaryID, otherGlossaryConcept, "the other glossary keeps its concept")
 }
+
+func TestImportWithDeduplicateMergesBySourceTerm(t *testing.T) {
+	f := newGlossaryFixture(t)
+	body, err := glossaryexport.SerializeTBX("en-US", "External", []glossaryexport.Concept{{
+		ID: "ext-1", PrimaryTerm: "Checkout",
+		Terms: []glossaryexport.Term{
+			{ID: "ext-t1", Locale: "en-US", Term: "Checkout", Status: "preferred"},
+			{ID: "ext-t2", Locale: "fr-FR", Term: "Paiement", Status: "preferred"},
+		},
+	}})
+	require.NoError(t, err)
+
+	first := f.importRun(t, "tbx", "merge", body, `{}`)
+	require.NoError(t, f.process(t, first, "import"))
+	require.Equal(t, "completed", f.state(t, first).Status)
+	before := f.terms(t)
+	require.Len(t, before, 2)
+
+	// The second file is another tool's export: same source term in different case, IDs unknown to us.
+	body2, err := glossaryexport.SerializeTBX("en-US", "External", []glossaryexport.Concept{{
+		ID: "other-1", PrimaryTerm: "checkout",
+		Terms: []glossaryexport.Term{
+			{ID: "other-t1", Locale: "en-US", Term: "checkout", Status: "preferred"},
+			{ID: "other-t2", Locale: "de-DE", Term: "Kasse", Status: "preferred"},
+		},
+	}})
+	require.NoError(t, err)
+	second := f.importRun(t, "tbx", "merge", body2, `{"deduplicate":true}`)
+	require.NoError(t, f.process(t, second, "import"))
+	require.Equal(t, "completed", f.state(t, second).Status)
+
+	var concepts int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and archived_at is null`, f.glossaryID).Scan(&concepts))
+	require.Equal(t, 1, concepts, "the matching entry merges into the existing concept")
+	var german int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse' and archived_at is null`, f.glossaryID).Scan(&german))
+	require.Equal(t, 1, german)
+}

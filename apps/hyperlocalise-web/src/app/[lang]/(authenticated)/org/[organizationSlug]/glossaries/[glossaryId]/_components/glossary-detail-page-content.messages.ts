@@ -75,6 +75,19 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "JkMnd1m3E/",
     description: "Loading label shown while importing a glossary file",
   },
+  importDeduplicate: {
+    defaultMessage: "Merge entries that are already in the glossary",
+    id: "Tnu8zR3u89",
+    description:
+      "Glossary import option: merge imported entries into existing ones with the same source term",
+  },
+  importDeduplicateDescription: {
+    defaultMessage:
+      "An entry whose source term matches an existing one, ignoring case, is added to it instead of being imported again.",
+    id: "UK53vyc7Hy",
+    description:
+      "Explains the glossary import option that merges entries with matching source terms",
+  },
   importFormats: {
     defaultMessage: "Choose a TBX, XLSX, or CSV file",
     id: "tOAFgS8YTm",

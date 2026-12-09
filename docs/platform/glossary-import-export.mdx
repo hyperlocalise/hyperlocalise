@@ -24,6 +24,20 @@ Imports also accept Phrase TBX 2 (`martif` / `termEntry` / `langSet` / `tig` or 
 3. The file uploads directly to object storage, then the import is queued for asynchronous processing.
 4. Review the preview report, then confirm. Imports support preview, create, update, merge, and replace modes; destructive modes create a downloadable TBX backup before applying changes.
 
+### Entries that are already in the glossary
+
+An import matches each entry to an existing concept in this order:
+
+1. The concept ID in the file, when it belongs to this glossary.
+2. The primary term, ignoring case.
+3. With **Merge entries that are already in the glossary** selected, the term in the glossary's source locale, ignoring case.
+
+An entry that matches nothing becomes a new concept. Files from other terminology tools carry their own IDs, so without the third step, importing the same terms twice can create a second copy. The option is selected by default in Platform. Clear it when two concepts may share a source term on purpose, for example the same word in two subjects.
+
+Through the public API, send the multipart field `deduplicate=true` with `POST /v1/glossaries/{glossaryId}/import`. It defaults to `false` there.
+
+TBX exports keep each term's status, forbidden flag, and review status, and imports read them back, so a glossary survives a round trip through TBX.
+
 The UI polls the import report until it reaches a terminal state. Refreshing the page is safe: the report ID identifies the durable run and does not re-upload or re-apply the import.
 
 Open **Import/export history** from the glossary detail page to review past and in-flight runs. The list shows imports and exports with format, status, timestamps, and error summaries. Active runs refresh automatically. Open a run to read the full report. Completed exports offer a download; completed **replace** imports offer a TBX backup when one was created. You can leave the page while a run is queued—the history entry remains after the dialog closes.

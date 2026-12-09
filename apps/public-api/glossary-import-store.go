@@ -33,6 +33,7 @@ type glossaryImportInput struct {
 	Format         string
 	Mode           string
 	StrictLocale   *bool
+	Deduplicate    bool
 	SourceFilename *string
 	Body           []byte
 }
@@ -146,7 +147,7 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 		return glossaryImportReport{}, fmt.Errorf("store glossary import: %w", err)
 	}
 	options, err := json.Marshal(map[string]any{
-		"mode": input.Mode, "strictLocale": input.StrictLocale,
+		"mode": input.Mode, "strictLocale": input.StrictLocale, "deduplicate": input.Deduplicate,
 		"actor": map[string]string{"kind": "api_key", "credentialId": actor.TokenID},
 	})
 	if err != nil {

@@ -87,7 +87,7 @@ func (s apiServer) glossaryImportReport(w http.ResponseWriter, r *http.Request) 
 }
 
 // readGlossaryImport reads a multipart form with a `file` part and optional `format`, `mode`
-// (default merge), and `strictLocale` fields. The format defaults to the file extension.
+// (default merge), `strictLocale`, and `deduplicate` fields. The format defaults to the file extension.
 func readGlossaryImport(w http.ResponseWriter, r *http.Request) (glossaryImportInput, bool) {
 	invalid := func(message string) (glossaryImportInput, bool) {
 		writeError(w, http.StatusBadRequest, "invalid_body", message)
@@ -159,6 +159,12 @@ func readGlossaryImport(w http.ResponseWriter, r *http.Request) (glossaryImportI
 				return invalid("strictLocale must be true or false")
 			}
 			input.StrictLocale = &strict
+		case "deduplicate":
+			deduplicate, err := strconv.ParseBool(text)
+			if err != nil {
+				return invalid("deduplicate must be true or false")
+			}
+			input.Deduplicate = deduplicate
 		default:
 			return invalid("Unknown form field: " + name)
 		}

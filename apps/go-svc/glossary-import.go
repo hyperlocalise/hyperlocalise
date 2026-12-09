@@ -30,6 +30,9 @@ type glossaryImportPayload struct {
 	PreviewForMode  *string           `json:"previewForMode"`
 	StrictLocale    *bool             `json:"strictLocale"`
 	LocaleMapping   map[string]string `json:"localeMapping"`
+	// Deduplicate merges a concept the file does not identify into an existing concept whose
+	// source-language term has the same text, instead of adding a copy.
+	Deduplicate bool `json:"deduplicate"`
 }
 
 type glossaryImportConcept struct {
@@ -206,7 +209,7 @@ func (api *glossaryAPI) importGlossaryConcepts(r *http.Request, actor glossaryAc
 		return nil, 0, err
 	}
 	var payload glossaryImportPayload
-	if err := readGlossaryBody(r, []string{"format", "content", "contentEncoding", "sourceFilename", "mode", "previewForMode", "strictLocale", "localeMapping"}, &payload); err != nil {
+	if err := readGlossaryBody(r, []string{"format", "content", "contentEncoding", "sourceFilename", "mode", "previewForMode", "strictLocale", "localeMapping", "deduplicate"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	format := strings.ToLower(trimGlossaryInput(payload.Format))
@@ -989,6 +992,17 @@ func attrOr(values ...string) string {
 	return ""
 }
 
+// importConceptSourceTerm returns the concept's first term in the glossary's source language.
+func importConceptSourceTerm(concept glossaryImportConcept, sourceLocale string) string {
+	for _, term := range concept.Terms {
+		locale := strings.ReplaceAll(trimGlossaryInput(term.Locale), "_", "-")
+		if strings.EqualFold(locale, sourceLocale) && trimGlossaryInput(term.Term) != "" {
+			return trimGlossaryInput(term.Term)
+		}
+	}
+	return ""
+}
+
 // importedConceptID keeps an imported concept's ID for a new concept only when no concept holds
 // it. A file exported from another glossary, or naming an archived concept of this one, carries
 // IDs that are taken, so those concepts get fresh IDs instead of failing the import.
@@ -1071,6 +1085,18 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 			exists = lookupErr == nil
 			if lookupErr != nil && !errorsIsNoRows(lookupErr) {
 				return nil, nil, nil, "", lookupErr
+			}
+		}
+		if !exists && payload.Deduplicate {
+			if sourceTerm := importConceptSourceTerm(incoming, g.SourceLocale); sourceTerm != "" {
+				lookupErr := tx.QueryRow(ctx, `select c.id from glossary_concepts c
+					join glossary_terms t on t.concept_id = c.id and t.archived_at is null
+					where c.glossary_id = $1 and c.archived_at is null and lower(t.locale) = lower($2) and lower(t.term) = lower($3)
+					order by c.created_at, c.id limit 1`, g.ID, g.SourceLocale, sourceTerm).Scan(&existingID)
+				exists = lookupErr == nil
+				if lookupErr != nil && !errorsIsNoRows(lookupErr) {
+					return nil, nil, nil, "", lookupErr
+				}
 			}
 		}
 		switch mode {

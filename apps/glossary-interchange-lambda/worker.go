@@ -43,6 +43,10 @@ type interchangeTerm struct {
 type interchangeImportOptions struct {
 	StrictLocale  *bool             `json:"strictLocale"`
 	LocaleMapping map[string]string `json:"localeMapping"`
+	// Deduplicate merges a concept the file does not identify (by ID or primary term) into an
+	// existing concept whose source-language term has the same text, instead of adding a copy.
+	// For files from other tools, which carry none of our IDs.
+	Deduplicate bool `json:"deduplicate"`
 	// Actor names a public API token that started the import. Without it, the run's creator
 	// is recorded as a user.
 	Actor *interchangeImportActor `json:"actor"`
@@ -358,7 +362,10 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	}
 	var mutationCounts importMutationCounts
 	for _, concept := range concepts {
-		counts, err := saveConcept(ctx, tx, glossaryID, concept, mode)
+		counts, err := saveConcept(ctx, tx, glossaryID, concept, mode, saveConceptOptions{
+			sourceLocale: sourceLocale,
+			deduplicate:  importOptions.Deduplicate,
+		})
 		if err != nil {
 			return err
 		}
@@ -516,7 +523,12 @@ type importMutationCounts struct {
 	TermsMerged     int
 }
 
-func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchangeConcept, mode string) (importMutationCounts, error) {
+type saveConceptOptions struct {
+	sourceLocale string
+	deduplicate  bool
+}
+
+func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchangeConcept, mode string, options saveConceptOptions) (importMutationCounts, error) {
 	var counts importMutationCounts
 	var conceptID string
 	lookupErr := pgx.ErrNoRows
@@ -529,6 +541,11 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 	// identity would merge unrelated concepts because primary_term is not unique.
 	if lookupErr == pgx.ErrNoRows && shouldLookupConceptByPrimaryTerm(c) {
 		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and primary_term=$2 and archived_at is null limit 1`, glossaryID, c.PrimaryTerm).Scan(&conceptID)
+	}
+	if lookupErr == pgx.ErrNoRows && options.deduplicate {
+		if sourceTerm := conceptSourceTerm(c, options.sourceLocale); sourceTerm != "" {
+			lookupErr = tx.QueryRow(ctx, findConceptBySourceTermSQL, glossaryID, options.sourceLocale, sourceTerm).Scan(&conceptID)
+		}
 	}
 	if lookupErr != nil && lookupErr != pgx.ErrNoRows {
 		return counts, lookupErr
@@ -949,6 +966,28 @@ func rowIsBlank(row []string) bool {
 
 func glossaryTermBelongsToOtherConcept(existingConceptID, targetConceptID string) bool {
 	return existingConceptID != targetConceptID
+}
+
+// findConceptBySourceTermSQL finds the oldest live concept of a glossary with a live term in the
+// source language whose text matches, ignoring case.
+const findConceptBySourceTermSQL = `select c.id from glossary_concepts c
+	join glossary_terms t on t.concept_id = c.id and t.archived_at is null
+	where c.glossary_id = $1 and c.archived_at is null and lower(t.locale) = lower($2) and lower(t.term) = lower($3)
+	order by c.created_at, c.id limit 1`
+
+// conceptSourceTerm returns the concept's first term in the glossary's source language.
+func conceptSourceTerm(c interchangeConcept, sourceLocale string) string {
+	canonical, ok := canonicalGlossaryImportLocale(sourceLocale)
+	if !ok {
+		return ""
+	}
+	sourceKey := localeKey(canonical)
+	for _, term := range c.Terms {
+		if localeKey(term.Locale) == sourceKey && strings.TrimSpace(term.Term) != "" {
+			return strings.TrimSpace(term.Term)
+		}
+	}
+	return ""
 }
 
 func shouldLookupConceptByPrimaryTerm(c interchangeConcept) bool {

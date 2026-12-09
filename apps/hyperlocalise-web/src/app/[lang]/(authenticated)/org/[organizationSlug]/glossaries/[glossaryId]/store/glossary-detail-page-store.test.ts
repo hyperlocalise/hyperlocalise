@@ -151,11 +151,14 @@ describe("GlossaryDetailPageStore", () => {
     const file = new File(["term"], "terms.csv", { type: "text/csv" });
     store.setImportDialogOpen(true);
     store.setImportFile(file);
+    expect(store.importDeduplicate).toBe(true);
+    store.setImportDeduplicate(false);
     store.setImportDiagnostics([{ severity: "error", code: "bad_row", message: "Invalid" }]);
 
     store.setImportDialogOpen(false);
     expect(store.importDialogOpen).toBe(false);
     expect(store.importFile).toBeNull();
+    expect(store.importDeduplicate).toBe(true);
     expect(store.importDiagnostics).toEqual([]);
   });
 });

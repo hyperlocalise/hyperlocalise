@@ -697,6 +697,33 @@ func TestGlossaryTBXImportIntoAnotherGlossaryCreatesNewConcepts(t *testing.T) {
 	require.Equal(t, 1, basketConcepts)
 }
 
+func TestGlossaryImportDeduplicateMergesBySourceTerm(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	target := scope.MustGlossary(t, "", "Target terms", "en-US")
+	concept := mustGlossaryConcept(t, scope, target, "Checkout page", "Commerce", "Payment step")
+	mustGlossaryTerm(t, scope, target, concept, "en-US", "Checkout")
+
+	tbx := `<?xml version="1.0" encoding="UTF-8"?>
+<tbx type="TBX-Basic" style="dca" xml:lang="en-US" xmlns="urn:iso:std:iso:30042:ed-2">
+<text><body>
+<conceptEntry id="other-1">
+<langSec xml:lang="en-US"><termSec><term>checkout</term></termSec></langSec>
+<langSec xml:lang="de-DE"><termSec><term>Kasse</term></termSec></langSec>
+</conceptEntry>
+</body></text></tbx>`
+	payload, err := json.Marshal(map[string]any{"format": "tbx", "content": tbx, "mode": "merge", "deduplicate": true})
+	require.NoError(t, err)
+	rec := glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+
+	var concepts int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and archived_at is null`, target).Scan(&concepts))
+	require.Equal(t, 1, concepts, "the matching entry merges into the existing concept")
+	var german string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select concept_id::text from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse'`, target).Scan(&german))
+	require.Equal(t, concept, german)
+}
+
 func TestGlossaryExportXLSXHTTP(t *testing.T) {
 	api, scope := glossaryTestAPI(t, "admin")
 	id := scope.MustGlossary(t, "", "Product terms", "en-US")

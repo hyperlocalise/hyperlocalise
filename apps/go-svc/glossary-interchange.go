@@ -29,6 +29,7 @@ type glossaryImportFinalizeRequest struct {
 	PreviewForMode *string           `json:"previewForMode"`
 	StrictLocale   *bool             `json:"strictLocale"`
 	LocaleMapping  map[string]string `json:"localeMapping"`
+	Deduplicate    bool              `json:"deduplicate"`
 }
 
 type glossaryInterchangeDownloadResponse struct {
@@ -99,7 +100,7 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 		return nil, 0, err
 	}
 	var payload glossaryImportFinalizeRequest
-	if err := readGlossaryBody(r, []string{"reportId", "mode", "previewForMode", "strictLocale", "localeMapping"}, &payload); err != nil {
+	if err := readGlossaryBody(r, []string{"reportId", "mode", "previewForMode", "strictLocale", "localeMapping", "deduplicate"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if !validGlossaryID(payload.ReportID) {
@@ -117,6 +118,7 @@ func (api *glossaryAPI) importGlossaryConceptsAsync(r *http.Request, actor gloss
 	options, err := json.Marshal(map[string]any{
 		"mode": mode, "previewForMode": payload.PreviewForMode,
 		"strictLocale": payload.StrictLocale, "localeMapping": payload.LocaleMapping,
+		"deduplicate": payload.Deduplicate,
 	})
 	if err != nil {
 		return nil, 0, err
