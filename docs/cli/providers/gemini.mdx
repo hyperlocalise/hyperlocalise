@@ -1,29 +1,23 @@
 ---
 title: "Gemini"
-description: "Configure Gemini as an LLM provider for translation generation."
+description: "Translate i18n files with Google Gemini models in Hyperlocalise CLI: set GEMINI_API_KEY, add an LLM profile, and run a test."
 ---
 
-## Provider value
+Use Google Gemini models to translate app strings and content files with Hyperlocalise CLI. The CLI calls the Gemini API through its OpenAI-compatible endpoint with your API key.
 
-Use `gemini` in `llm.profiles.<name>.provider`.
+## Before you begin
 
-## Example profile
+- A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
+- Hyperlocalise CLI installed and an `i18n.yml` in your project. See [Install](/cli/getting-started/install) and [First project](/cli/getting-started/first-project).
 
-```json
-{
-  "llm": {
-    "profiles": {
-      "default": {
-        "provider": "gemini",
-        "model": "gemini-2.5-flash",
-        "prompt": "Translate from {{source}} to {{target}}:\n\n{{input}}"
-      }
-    }
-  }
-}
-```
+## Set credentials
 
-## Required environment variable
+| Variable | Required | Default |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Yes | None |
+| `GEMINI_BASE_URL` | No | `https://generativelanguage.googleapis.com/v1beta/openai` |
+
+Export the variables in your shell, or add them to `.env.local` in the directory where you run the CLI. Exported variables win over `.env.local`, and `.env.local` wins over `.env`. See [Provider credentials](/cli/configuration/provider-credentials).
 
 <CodeGroup>
 ```bash Export
@@ -35,6 +29,53 @@ GEMINI_API_KEY="your-gemini-api-key"
 ```
 </CodeGroup>
 
-## Optional environment variable
+Keep `.env.local` out of version control.
 
-`GEMINI_BASE_URL` defaults to `https://generativelanguage.googleapis.com/v1beta/openai`.
+## Add an LLM profile
+
+Set `provider: gemini` in an `llm.profiles` entry in `i18n.yml`:
+
+```yaml
+llm:
+  profiles:
+    default:
+      provider: gemini
+      model: gemini-2.5-flash
+```
+
+The built-in prompt already tells the model to keep placeholders, ICU plural and select syntax, and formatting unchanged. Add `system_prompt` or `user_prompt` only when you need a custom tone or rules. See [LLM profiles](/cli/configuration/i18n-config#llm-profiles) for prompt variables and for routing groups to different profiles.
+
+## Choose a model
+
+Set `model` to a Gemini model ID such as `gemini-2.5-flash` or `gemini-2.5-pro`. The CLI passes the ID to Gemini unchanged.
+
+## Test the setup
+
+Preview the plan first. A dry run does not call the provider:
+
+```bash
+hyperlocalise run --dry-run
+```
+
+Then translate one file into one locale to check credentials and the model:
+
+```bash
+hyperlocalise run --file path/to/en.json --locale fr-FR
+```
+
+To compare models on the same strings before you switch, use [`hyperlocalise eval`](/cli/commands/eval).
+
+## Troubleshooting
+
+| Error | What to do |
+| --- | --- |
+| `gemini provider: API key is required (GEMINI_API_KEY)` | The variable is not set in the shell or in a `.env`/`.env.local` file in the directory where you ran the command. |
+| `429` or `RESOURCE_EXHAUSTED` | You hit the key's quota. Lower `--workers`, or raise the quota in Google AI Studio. |
+
+Provider errors include the provider's own message after the status code. For more fixes, see [Common errors](/cli/troubleshooting/common-errors).
+
+## Related
+
+- [LLM providers overview](/cli/providers/overview)
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [`run` command](/cli/commands/run)

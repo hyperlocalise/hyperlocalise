@@ -159,6 +159,7 @@
                     "group": "Getting started",
                     "pages": [
                       "index",
+                      "platform/getting-started/admins",
                       "platform/getting-started/managers",
                       "platform/getting-started/translators",
                       "platform/getting-started/developers",
@@ -174,10 +175,13 @@
                       "platform/translation/workflows",
                       "platform/translation/start",
                       "platform/cat",
+                      "platform/translation/keyboard-shortcuts",
                       "platform/translation/merge-strings",
                       "platform/translation/jobs",
                       "platform/translation/job-templates",
-                      "platform/translation/issues"
+                      "platform/translation/qa-checks",
+                      "platform/translation/issues",
+                      "platform/guides/work-with-agencies"
                     ],
                     "expanded": false
                   },
@@ -187,6 +191,7 @@
                       "platform/projects/create-project",
                       "platform/projects/templates",
                       "platform/projects/settings",
+                      "platform/projects/pre-translation",
                       "platform/projects/languages",
                       {
                         "group": "Sources",
@@ -216,8 +221,11 @@
                     "pages": [
                       "platform/knowledge",
                       "platform/knowledge/guidelines",
+                      "platform/knowledge/glossaries",
                       "platform/glossary-import-export",
-                      "platform/translation-memory-import-export"
+                      "platform/knowledge/translation-memory",
+                      "platform/translation-memory-import-export",
+                      "platform/knowledge/dictionaries"
                     ],
                     "expanded": false
                   },
@@ -306,7 +314,8 @@
                       "platform/research/verify-domain",
                       "platform/research/keywords-and-ranks",
                       "platform/research/localisation-audit",
-                      "platform/research/localisation-audit-checks"
+                      "platform/research/localisation-audit-checks",
+                      "platform/hyperlab"
                     ],
                     "expanded": false
                   },
@@ -315,8 +324,13 @@
                     "pages": [
                       "platform/settings",
                       "platform/workspace/members",
+                      "platform/workspace/teams",
                       "platform/workspace/roles",
+                      "platform/workspace/ai-engine",
+                      "platform/workspace/notifications",
+                      "platform/workspace/activity-logs",
                       "platform/workspace/reports",
+                      "platform/workspace/cost-estimates",
                       "platform/workspace/billing"
                     ],
                     "expanded": false
@@ -325,6 +339,9 @@
                     "group": "Troubleshooting and support",
                     "pages": [
                       "platform/help/overview",
+                      "platform/help/faq",
+                      "platform/help/terms",
+                      "platform/help/limits",
                       "platform/help/uploads",
                       "platform/help/translation-failures",
                       "platform/help/quality",

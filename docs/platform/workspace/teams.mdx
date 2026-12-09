@@ -1,0 +1,57 @@
+---
+title: "Teams: group people and scope project access"
+sidebarTitle: "Teams"
+description: "Create teams in Hyperlocalise to group workspace members, scope which projects they can open, and set up vendor teams for agencies."
+---
+
+Teams group workspace members and decide which projects they can open. Use them to mirror how your organization works, such as one team per product line or per region, and to bring in outside agencies through [vendor teams](#vendor-teams).
+
+A person's workspace [role](/platform/workspace/roles) decides what they can do. Their teams decide where they can do it.
+
+## Create a team
+
+You need the **Admin** or **Localization manager** role.
+
+1. Open **Teams** and select **Create team**.
+2. Enter a **Name**, such as `Localization`.
+3. Check the **Slug**. It is used in URLs and project scoping: lowercase letters, numbers, and hyphens, up to 120 characters.
+4. Leave **Vendor team** off for your own staff.
+
+## Add people
+
+People must already be in the workspace. [Invite them](/platform/workspace/members) on **Members** first.
+
+Open the team, select **Add member**, and pick a person. Each person gets a team role:
+
+| Team role | What it allows |
+| --- | --- |
+| **Manager** | Adds or removes people and changes their team roles. In a vendor team, also sees all of the team's tasks and hands each one to a person. |
+| **Member** | Opens the projects and work assigned to the team. In a vendor team, sees only the tasks given to them. |
+
+Removing someone from a team removes their access to projects scoped to that team.
+
+## Scope projects to a team
+
+Each project has an owning team. People in that team can open the project. To share a project with another team or a single person for selected languages, add a [project access grant](/platform/projects/access#share-a-project-beyond-the-owning-team).
+
+The team page lists the projects its people also work on through grants, with the languages each grant covers.
+
+## Vendor teams
+
+Make a vendor team for an outside agency or freelancer. Tick **Vendor team** when you create it; you cannot change it later.
+
+- People in a vendor team see only the tasks given to them. Its **Manager** also sees the tasks given to the team and hands them out.
+- Joining a vendor team removes someone from their other teams.
+- Each person in a vendor team uses one of your workspace's seats.
+
+See [Work with a translation agency](/platform/guides/work-with-agencies) for the full workflow, and [Vendors](/platform/workspace/roles#vendors) for exactly what vendors can and cannot open.
+
+## Delete a team
+
+Deleting a team removes team-scoped access for its people. In a vendor team, its people get back what their role allows in the workspace, and tasks given to the team that no one has yet become unassigned.
+
+## Related
+
+- [Invite teammates and manage access](/platform/workspace/members)
+- [Roles and permissions](/platform/workspace/roles)
+- [Manage project access](/platform/projects/access)

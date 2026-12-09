@@ -1,6 +1,6 @@
 ---
 title: "v1.14.0"
-description: "Go CLI release notes for v1.14.0."
+description: "Hyperlocalise CLI v1.14.0: much faster check on large catalogs, Ctrl+C cancellation, and unreachable ICU plurals as warnings."
 ---
 
 `hl check` finishes large catalogs in milliseconds instead of tens of seconds, and Ctrl+C stops `check`, `run`, `status`, and `sync`. Unreachable ICU plural categories are warnings, so `--quiet` no longer fails a run that only has leftover `one`/`few` cases.

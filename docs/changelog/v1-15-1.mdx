@@ -1,6 +1,6 @@
 ---
 title: "v1.15.1"
-description: "Go CLI release notes for v1.15.1."
+description: "Hyperlocalise CLI v1.15.1: checks for reused Markdown translations and segment-level retranslation of broken Markdown files."
 ---
 
 `hl run` now checks markdown translations passed in with `--prefilled-entries` before reusing them, and when a composed markdown file doesn't match the source's structure, it retranslates only the segments that break it instead of the whole file. `hl check` no longer reports `<Tag />` inside a markdown code span as raw HTML.

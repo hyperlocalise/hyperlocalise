@@ -1,30 +1,78 @@
 ---
 title: "LM Studio"
-description: "Configure LM Studio as an LLM provider for translation generation."
+description: "Translate i18n files offline with local models in LM Studio and Hyperlocalise CLI. Start the local server, add a profile, and run."
 ---
 
-## Provider value
+Use LM Studio to translate app strings and content with models that run on your own machine. Source text never leaves your computer and there is no per-token cost. LM Studio's desktop app makes it easy to download and compare models before you pick one.
 
-Use `lmstudio` in `llm.profiles.<name>.provider`.
+## Before you begin
 
-## Example profile
+- [LM Studio](https://lmstudio.ai/) installed, with a model downloaded.
+- The local server running. Start it from the **Developer** tab, or run `lms server start`.
+- Hyperlocalise CLI installed and an `i18n.yml` in your project. See [Install](/cli/getting-started/install) and [First project](/cli/getting-started/first-project).
 
-```json
-{
-  "llm": {
-    "profiles": {
-      "default": {
-        "provider": "lmstudio",
-        "model": "qwen2.5-7b-instruct",
-        "prompt": "Translate from {{source}} to {{target}}:\n\n{{input}}"
-      }
-    }
-  }
-}
+## Set credentials
+
+| Variable | Required | Default |
+| --- | --- | --- |
+| `LM_STUDIO_BASE_URL` | No | `http://127.0.0.1:1234/v1` |
+| `LM_STUDIO_API_KEY` | No | `lm-studio`. LM Studio ignores it unless you turn on authentication. |
+
+Export the variables in your shell, or add them to `.env.local` in the directory where you run the CLI. Exported variables win over `.env.local`, and `.env.local` wins over `.env`. See [Provider credentials](/cli/configuration/provider-credentials).
+
+## Add an LLM profile
+
+Set `provider: lmstudio` in an `llm.profiles` entry in `i18n.yml`:
+
+```yaml
+llm:
+  profiles:
+    default:
+      provider: lmstudio
+      model: qwen2.5-7b-instruct
 ```
 
-## Optional environment variables
+The built-in prompt already tells the model to keep placeholders, ICU plural and select syntax, and formatting unchanged. Add `system_prompt` or `user_prompt` only when you need a custom tone or rules. See [LLM profiles](/cli/configuration/i18n-config#llm-profiles) for prompt variables and for routing groups to different profiles.
 
-`LM_STUDIO_BASE_URL` defaults to `http://127.0.0.1:1234/v1`.
+## Choose a model
 
-`LM_STUDIO_API_KEY` defaults to `lm-studio`.
+Set `model` to the model identifier the local server reports. List the identifiers with:
+
+```bash
+curl http://127.0.0.1:1234/v1/models
+```
+
+Multilingual models such as Qwen 2.5 or Gemma usually translate better than English-focused ones. Check output for each locale before you rely on it.
+
+## Test the setup
+
+Preview the plan first. A dry run does not call the provider:
+
+```bash
+hyperlocalise run --dry-run
+```
+
+Then translate one file into one locale to check credentials and the model:
+
+```bash
+hyperlocalise run --file path/to/en.json --locale fr-FR
+```
+
+To compare models on the same strings before you switch, use [`hyperlocalise eval`](/cli/commands/eval).
+
+## Troubleshooting
+
+| Error | What to do |
+| --- | --- |
+| `connection refused` | The local server is not running, or it listens on a different port. Check the **Developer** tab. |
+| `model not found` | Use the identifier from `/v1/models`, and load the model in LM Studio if just-in-time loading is off. |
+| Slow runs or timeouts | Local models share your CPU or GPU. Run with `--workers 1` and raise it slowly. |
+| `429` or rate limit errors | Lower `--workers` on `hyperlocalise run`. Start with `1`, then raise it. |
+
+Provider errors include the provider's own message after the status code. For more fixes, see [Common errors](/cli/troubleshooting/common-errors).
+
+## Related
+
+- [LLM providers overview](/cli/providers/overview)
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [`run` command](/cli/commands/run)

@@ -1,0 +1,54 @@
+---
+title: "Pre-translation: fill strings from memory, then AI"
+sidebarTitle: "Pre-translation"
+description: "Set how translation jobs fill strings from translation memory before AI runs: match threshold, auto-approval, locking, and strict glossary rules."
+---
+
+Pre-translation is the first thing a translation job does. It fills each string from [translation memory](/platform/knowledge/translation-memory) when a good enough match exists, then has AI translate the rest. Your project's pre-translation settings decide how close a match must be, whether exact matches skip review, and what happens to strings AI cannot translate within your glossary.
+
+## What a job does, in order
+
+1. **Match against memory.** Each string is scored against the memories attached to the project. See [How matches are scored](/platform/knowledge/translation-memory#how-matches-are-scored).
+2. **Fill from memory.** Strings whose best match meets the **match threshold** are filled with the stored translation.
+3. **Confirm and lock.** If you turned them on, exact (100%) matches are saved as approved, and optionally locked.
+4. **Translate the rest with AI.** Strings with no usable match go to AI, with your [guidelines](/platform/knowledge/guidelines) and [glossary](/platform/knowledge/glossaries).
+5. **Check terminology.** When AI's translation breaks a glossary term, the job asks AI once more. **Strict terminology** decides what happens if it still breaks the term.
+
+## Change the project's settings
+
+You need the **Admin** or **Localization manager** role.
+
+Open the project, then **Settings**, and find **Pre-translation**.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| **Translation memory match threshold** | 100% (exact only) | The lowest match score a job fills a string with, from 50% to 100%. Strings filled from a match under 100% always need review. |
+| **Confirm exact matches** | Off | Saves 100% matches as approved instead of sending them to review. |
+| **Lock confirmed exact matches** | Off | Also locks those strings, so they skip post-editing. Needs **Confirm exact matches**. |
+| **Translate the rest with AI** | On | Off, strings without a memory match stay empty for your team. The translated file keeps their source text. |
+| **Strict terminology** | Off | On, a string whose AI translation still breaks a glossary term after the retry is left empty for your team. Off, the translation is saved for review and kept out of translation memory. |
+
+Changes apply to jobs created afterwards. They do not change strings that are already translated.
+
+## Change settings for one job
+
+In **Create translation job**, select **Change pre-translation for this job** and adjust any setting. Settings you leave alone come from the project. A job that turns off **Confirm exact matches** does not lock anything either.
+
+## Recommended setups
+
+| Goal | Settings |
+| --- | --- |
+| **Fast updates to a mature product** | Threshold 100%, **Confirm exact matches** and **Lock confirmed exact matches** on. Reviewers only see new and changed text. |
+| **Maximum reuse on similar content** | Threshold 85% to 95%. Close matches are filled but still go to review. |
+| **Human translation only** | **Translate the rest with AI** off. Memory fills what it can, and your team translates the rest. |
+| **Regulated or brand-critical copy** | **Strict terminology** on. A string never ships with a broken required term. See [Regulated content](/platform/guides/regulated-content). |
+
+## How it shows in Reports
+
+Strings a job confirms or locks from memory count as memory work. Strings left empty count when someone translates them. Match bands drive [cost estimates](/platform/workspace/cost-estimates), so a lower threshold does not change how a string is priced, only whether it arrives pre-filled.
+
+## Related
+
+- [Translation memory](/platform/knowledge/translation-memory)
+- [Manage project settings](/platform/projects/settings)
+- [Start a translation job](/platform/translation/start)

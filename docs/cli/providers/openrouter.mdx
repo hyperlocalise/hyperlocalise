@@ -1,36 +1,23 @@
 ---
 title: "OpenRouter"
-description: "Configure OpenRouter as an LLM provider for translation generation."
+description: "Translate i18n files with hundreds of models through OpenRouter in Hyperlocalise CLI using one API key. Set up a profile and test."
 ---
 
-## Provider value
+Use OpenRouter to reach models from OpenAI, Anthropic, Google, Meta, and others with one API key and one bill. It is a convenient way to compare models for each language before you commit to one provider.
 
-Use `openrouter` in `llm.profiles.<name>.provider`.
+## Before you begin
 
-## Model IDs
+- An OpenRouter API key from [OpenRouter settings](https://openrouter.ai/settings/keys), with credits on the account.
+- Hyperlocalise CLI installed and an `i18n.yml` in your project. See [Install](/cli/getting-started/install) and [First project](/cli/getting-started/first-project).
 
-`model` is passed through to OpenRouter unchanged, for example `openai/gpt-5`,
-`anthropic/claude-opus-5`, or `google/gemini-2.5-flash-lite`. Hyperlocalise does
-not maintain its own catalogue of OpenRouter models; any model ID your
-OpenRouter account can access will work.
+## Set credentials
 
-## Example profile
+| Variable | Required | Default |
+| --- | --- | --- |
+| `OPENROUTER_API_KEY` | Yes | None |
+| `OPENROUTER_BASE_URL` | No | `https://openrouter.ai/api/v1` |
 
-```json
-{
-  "llm": {
-    "profiles": {
-      "default": {
-        "provider": "openrouter",
-        "model": "google/gemini-2.5-flash-lite",
-        "prompt": "Translate from {{source}} to {{target}}:\n\n{{input}}"
-      }
-    }
-  }
-}
-```
-
-## Required environment variable
+Export the variables in your shell, or add them to `.env.local` in the directory where you run the CLI. Exported variables win over `.env.local`, and `.env.local` wins over `.env`. See [Provider credentials](/cli/configuration/provider-credentials).
 
 <CodeGroup>
 ```bash Export
@@ -42,9 +29,55 @@ OPENROUTER_API_KEY="your-openrouter-api-key"
 ```
 </CodeGroup>
 
-## Optional environment variable
+Keep `.env.local` out of version control.
 
-`OPENROUTER_BASE_URL` defaults to `https://openrouter.ai/api/v1`.
+## Add an LLM profile
+
+Set `provider: openrouter` in an `llm.profiles` entry in `i18n.yml`:
+
+```yaml
+llm:
+  profiles:
+    default:
+      provider: openrouter
+      model: google/gemini-2.5-flash-lite
+```
+
+The built-in prompt already tells the model to keep placeholders, ICU plural and select syntax, and formatting unchanged. Add `system_prompt` or `user_prompt` only when you need a custom tone or rules. See [LLM profiles](/cli/configuration/i18n-config#llm-profiles) for prompt variables and for routing groups to different profiles.
+
+## Choose a model
+
+`model` is passed through to OpenRouter unchanged, for example `openai/gpt-5`,
+`anthropic/claude-opus-5`, or `google/gemini-2.5-flash-lite`. Hyperlocalise does
+not maintain its own catalogue of OpenRouter models; any model ID your
+OpenRouter account can access will work.
+
+## Test the setup
+
+Preview the plan first. A dry run does not call the provider:
+
+```bash
+hyperlocalise run --dry-run
+```
+
+Then translate one file into one locale to check credentials and the model:
+
+```bash
+hyperlocalise run --file path/to/en.json --locale fr-FR
+```
+
+To compare models on the same strings before you switch, use [`hyperlocalise eval`](/cli/commands/eval).
+
+## Troubleshooting
+
+| Error | What to do |
+| --- | --- |
+| `openrouter provider: API key is required (OPENROUTER_API_KEY)` | The variable is not set in the shell or in a `.env`/`.env.local` file in the directory where you ran the command. |
+| `402 Payment Required` | The account is out of credits. |
+| `400` with an unknown model | Copy the full `vendor/model` ID from the OpenRouter models page. |
+| `429` or rate limit errors | Lower `--workers` on `hyperlocalise run`. Start with `1`, then raise it. |
+
+Provider errors include the provider's own message after the status code. For more fixes, see [Common errors](/cli/troubleshooting/common-errors).
 
 ## Attribution headers
 
@@ -52,3 +85,9 @@ OpenRouter supports optional `HTTP-Referer` and `X-OpenRouter-Title` request
 headers (`X-Title` is accepted as an alias for the latter) to attribute usage
 to your app on OpenRouter's leaderboards. Hyperlocalise does not set these
 today; there is no per-provider custom-header configuration yet.
+
+## Related
+
+- [LLM providers overview](/cli/providers/overview)
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [`run` command](/cli/commands/run)

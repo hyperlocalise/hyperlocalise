@@ -1,0 +1,58 @@
+---
+title: "Estimate translation cost and create a quote"
+sidebarTitle: "Cost estimates"
+description: "Price translation work before it starts with rate cards and translation memory discounts, then send a client an Excel or PDF quote."
+---
+
+Before work starts, estimate what a set of tasks or a whole project will cost, see how much translation memory saves, and turn the estimate into a quote for a client. Estimates use your **rate cards** and each string's translation memory **match band**.
+
+You need billing access to see money in Reports: the **Admin** or **Localization manager** role. Only admins can change rate cards.
+
+## How a price is calculated
+
+1. **Count the work.** Every word or character in the selected work is counted, finished or not, for each target language.
+2. **Band each string.** Each string gets a [translation memory match band](/platform/knowledge/translation-memory#how-matches-are-scored): repetition, 100%, 95–99%, 85–94%, 75–84%, 50–74%, or new.
+3. **Apply the rate card.** The card's line for that language pair and step sets the rate, and a paid share for each band. For example, a card might pay new words in full, 95–99% matches at 30%, and exact matches at 10%.
+4. **Add fixed fees and hourly work.** Fixed fees on tasks are added. Hourly work needs a time estimate on the task, or it is left out.
+
+The result shows **weighted** words or characters (after the card's match discounts), the cost, and **Saved by the memory**: what you save compared with paying every band in full.
+
+## Set up a rate card
+
+Open **Reports** and select **Manage rates**.
+
+1. Create a rate card and give it a name, such as `Agency A 2027`.
+2. Add a line for each language pair and step (translate, post-edit, or proofread). Each pair and step can have one rate on a card.
+3. Choose the basis: per word, per character, per character with spaces, or per hour.
+4. Enter the rate in US dollars, such as `0.12`.
+5. Set what share is paid for each match band.
+
+Rate changes apply to work recorded from then on. Work already priced keeps its rate.
+
+Which card prices a task: the task's own card first, then its project budget's card, then the card you pick on the page.
+
+## Run an estimate
+
+1. Open **Reports** → **Cost estimate**.
+2. Pick up to 50 tasks, or choose one project to estimate everything it holds now.
+3. Optionally pick a rate card for work that has none of its own.
+
+Nothing is saved when you run an estimate.
+
+A language with no line on the chosen card is shown as **not priced**, not zero, so a missing rate is never mistaken for free work. Strings that could not be matched against memory are priced as new.
+
+## Create a quote
+
+Select **Create quote** on an estimate. The quote lists the work by language and step, with each rate and amount. Set how many days it is **Valid for** (1 to 365), then download it as an Excel workbook or select **Print or save as PDF**.
+
+## Lower the cost
+
+- **Import past translations** into [translation memory](/platform/knowledge/translation-memory) before the first job, so more strings fall into discounted bands.
+- **Approve memory drafts** regularly. Only approved entries are reused.
+- **Fill close matches** with a lower [pre-translation threshold](/platform/projects/pre-translation), so translators edit instead of starting from scratch.
+
+## Related
+
+- [Reports](/platform/workspace/reports)
+- [Billing and usage](/platform/workspace/billing)
+- [Work with a translation agency](/platform/guides/work-with-agencies)

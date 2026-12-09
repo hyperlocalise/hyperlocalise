@@ -1,0 +1,95 @@
+---
+title: "Localization glossary: terms used in Hyperlocalise"
+sidebarTitle: "Glossary of terms"
+description: "Plain-language definitions of localization terms: i18n, locale, translation memory, fuzzy match, ICU, XLIFF, TMX, TBX, MQM, post-editing, and more."
+---
+
+Definitions of the localization terms used across Hyperlocalise docs, in alphabetical order.
+
+## A–F
+
+**AI translation.** Translation by a large language model that follows your guidelines, glossary, and context. Hyperlocalise uses it to draft translations for people to review. Compare **machine translation**.
+
+**Approval.** A reviewer's sign-off that a translation is ready to ship. Only approved translations are reused from translation memory.
+
+**BCP 47.** The standard format for language tags, such as `fr-FR` or `zh-Hant-TW`. Hyperlocalise uses it for every locale.
+
+**CAT tool.** Computer-assisted translation tool: an editor that shows source and target side by side with memory and glossary suggestions. In Hyperlocalise, this is the [Content Editor](/platform/cat).
+
+**CDN distribution.** A published snapshot of approved translations that apps download at runtime, without a new release. See [CDN distributions](/platform/developers/cdn-distributions).
+
+**Concept.** One idea in a glossary, holding its terms in every language. See [Glossaries](/platform/knowledge/glossaries).
+
+**Exact match.** A translation memory entry whose source text is identical to the new string. Scores 100%.
+
+**Fuzzy match.** A translation memory entry whose source is similar but not identical. Scores under 100% and always needs review. See [How matches are scored](/platform/knowledge/translation-memory#how-matches-are-scored).
+
+## G–L
+
+**Glossary (termbase).** A list of approved terms and how each one is translated. See [Glossaries](/platform/knowledge/glossaries).
+
+**Guideline (style guide).** Instructions on tone, audience, and rules for each language. See [Guidelines](/platform/knowledge/guidelines).
+
+**i18n (internationalization).** Preparing software so it can be translated: moving text into resource files, using placeholders, and supporting plurals and different scripts.
+
+**ICU MessageFormat.** A syntax for messages with placeholders, plurals, and selections, such as `{count, plural, one {# file} other {# files}}`. Used by react-intl, FormatJS, and many other libraries.
+
+**Job.** A unit of translation work on a project, made of one or more tasks. See [Track and recover jobs](/platform/translation/jobs).
+
+**Key.** The identifier of a string in a resource file, such as `checkout.button.pay`.
+
+**l10n (localization).** Adapting content for a market: translation, plus formats, images, and cultural fit.
+
+**Locale.** A language for a specific region, such as `pt-BR` (Portuguese for Brazil) versus `pt-PT` (Portuguese for Portugal).
+
+**Locked string.** A string that is excluded from editing, for example an exact memory match confirmed by pre-translation.
+
+**LQA (language quality assessment).** Reviewing translation quality against a set of error types and severities. See **MQM**.
+
+## M–P
+
+**Machine translation (MT).** Translation by a dedicated engine such as Google Translate or DeepL, without your guidelines or brand context. Compare **AI translation**.
+
+**Match band.** A range of translation memory match scores, such as 95–99%, used to price work. See [Estimate translation cost](/platform/workspace/cost-estimates).
+
+**MQM (Multidimensional Quality Metrics).** A standard way to classify translation errors by type, such as accuracy or terminology, and severity. Hyperlocalise uses it for the [quality score](/platform/help/quality).
+
+**OTA (over the air).** Updating an app's translations at runtime from a CDN instead of shipping a new release. See [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk).
+
+**Placeholder.** A token in a string that the app replaces at runtime, such as `{name}` or `%s`. It must stay unchanged in every translation.
+
+**Plural forms.** The different grammatical forms languages use for counts. English has two (`one`, `other`); Arabic has six.
+
+**Post-editing.** A person correcting an AI or machine translation, rather than translating from scratch.
+
+**Pre-translation.** Filling strings from translation memory before AI or people translate the rest. See [Pre-translation](/platform/projects/pre-translation).
+
+**Proofreading.** A final review step after translation or post-editing, usually by a second linguist.
+
+**Pseudo-localization.** Replacing text with stretched, accented look-alikes to find layout and encoding problems before translation. See [Figma](/platform/connections/figma#test-layouts-with-pseudo-localization).
+
+## R–Z
+
+**Rate card.** Prices per language pair and step, with discounts by match band. See [Estimate translation cost](/platform/workspace/cost-estimates).
+
+**Repetition.** A string whose source text already appeared earlier in the same job. Usually priced like an exact match.
+
+**Segment.** A unit of text that is translated and stored on its own, such as a sentence or a string.
+
+**Source and target.** The source is the original text; the target is its translation in another locale.
+
+**String.** One piece of translatable text, usually with a key.
+
+**Task.** One step of a job for a person or team, such as post-edit or proofread.
+
+**TBX.** The standard file format for exchanging glossaries. See [Glossary import and export](/platform/glossary-import-export).
+
+**TMS (translation management system).** A system that manages translation projects, files, and workflows. Hyperlocalise works as one, or connects to Crowdin, Phrase, Smartling, and Lokalise. See [TMS integrations](/platform/tms).
+
+**TMX.** The standard file format for exchanging translation memories. See [Translation memory import and export](/platform/translation-memory-import-export).
+
+**Translation memory (TM).** A database of approved source and target pairs that are reused when the same or similar text appears again. See [Translation memory](/platform/knowledge/translation-memory).
+
+**Vendor.** An outside agency or freelancer. See [Work with a translation agency](/platform/guides/work-with-agencies).
+
+**XLIFF.** The standard file format for exchanging bilingual content between translation tools. See [XLIFF tutorial](/platform/tutorials/xliff).

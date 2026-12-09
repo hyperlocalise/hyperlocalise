@@ -1,0 +1,89 @@
+---
+title: "Hyperlab: A/B test localized copy by market"
+sidebarTitle: "Hyperlab"
+description: "Run A/B tests and feature flags for localized content with Hyperlab: target audiences by country or plan and serve the winning translations."
+---
+
+Hyperlab lets you test changes on your website or app with real visitors in each market, then keep the version that works. Show a new headline to visitors in Japan, try two checkout buttons with paid users, or ship a different set of translations to half your audience.
+
+If **Hyperlab** is not in your workspace sidebar, ask [support](/platform/help/contact-support) to turn it on.
+
+## How a test fits together
+
+| Part | What it is |
+| --- | --- |
+| **Experiment** | A timed test with a start date, an audience, and the versions you want to try. |
+| **Audience** | Who should see the test, such as visitors in Japan, paid plans, or a traffic source. |
+| **Flag** | The site change itself: a new button, headline, or checkout. Your site looks it up by name. |
+| **API key** | Lets your website ask Hyperlab which version each visitor gets. |
+
+A test usually goes like this:
+
+1. A developer creates an API key and connects your site. See [For developers](#for-developers).
+2. You create a flag for the change you want to try.
+3. You create an experiment, choose who sees it, and add the versions.
+4. You turn it on, and keep the version that works.
+
+Everyone in the workspace can view Hyperlab. The **Admin**, **Localization manager**, and **Developer** roles can create and change tests.
+
+## Create a flag
+
+Open **Hyperlab** → **Flags** and select **New flag**.
+
+- **Name on the site.** A short lowercase name your developer uses, such as `japan-checkout-cta`.
+- **How you will use it.** Choose **Used in a test** to try versions. Choose **Always-on setting** for a value the site should always read, and enter that value as JSON.
+- **Note.** Optional, for your team.
+
+## Create an audience
+
+Open **Hyperlab** → **Audiences** and select **New audience**. Name the group, such as `Visitors in Japan`, then add rules your site already knows about each visitor, such as `country is JP` or `plan is paid`.
+
+- Choose **Match all rules** or **Match any rule**.
+- For several values in one rule, separate them with commas.
+
+Save the audience once and reuse it in any experiment.
+
+## Create an experiment
+
+Open **Hyperlab** → **Experiments** and select **New experiment**.
+
+1. **Name and schedule.** Enter a name, such as `Japan checkout headline`, and pick a type:
+   - **On or off**: show a change to some visitors; everyone else stays on the current site.
+   - **A/B test**: show two or more versions and keep the one that works.
+
+   Set the start and end date, time, and timezone.
+2. **Who sees it, and how many.** Leave the audience on **Everyone**, or pick a saved audience. Set **Share of visitors**: 100% means everyone in the audience can enter the test.
+3. **Versions.** Add each version, give it a short name such as `new-headline`, and attach the flags it should turn on. Set **How traffic is split**; the shares must add up to 100%. 50% and 50% is an even A/B test.
+4. **String distribution.** Optionally bind a version to a [CDN distribution](/platform/developers/cdn-distributions#hyperlab), so visitors in that version load a different set of translations.
+5. Select **Turn on**.
+
+An experiment moves through **Draft**, **On**, **Ended**, and **Archived**.
+
+Each visitor is placed by their ID, so they keep seeing the same version on every visit as long as you do not change the split.
+
+## For developers
+
+Create a key in **Hyperlab** → **API keys**. Name it after the site or environment, such as `Production website`. Copy the key when it is shown; you will not see it again. Turn a key off to stop it working.
+
+Hyperlab follows the [OpenFeature Remote Evaluation Protocol (OFREP)](https://github.com/open-feature/protocol), so any OpenFeature SDK with an OFREP provider can read flags. Send the key in an `X-API-Key` header or as `Authorization: Bearer <key>`.
+
+Evaluate one flag:
+
+```bash
+curl -X POST https://public-api.hyperlocalise.com/ofrep/v1/evaluate/flags/checkout-cta \
+  -H "X-API-Key: $HYPERLAB_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"context": {"targetingKey": "visitor-123", "country": "JP", "plan": "paid"}}'
+```
+
+Or evaluate every flag at once with `POST /ofrep/v1/evaluate/flags`.
+
+- `targetingKey` is required. Use a stable visitor or user ID. Hyperlab uses it to keep each visitor in the same version.
+- Every other `context` field is an attribute your audience rules can match, such as `country` or `plan`.
+
+When a version is bound to a CDN distribution, the response includes the translation pack in `metadata.ota`. See [CDN distributions](/platform/developers/cdn-distributions#hyperlab) and the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk).
+
+## Related
+
+- [CDN distributions](/platform/developers/cdn-distributions)
+- [Localization SEO and market research with Domains](/platform/domains)

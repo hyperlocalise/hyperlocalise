@@ -1,0 +1,68 @@
+---
+title: "For workspace admins: set up Hyperlocalise for your team"
+sidebarTitle: "For admins"
+description: "Set up a Hyperlocalise workspace as an admin: invite people, assign roles and teams, connect AI and tools, secure API keys, and audit activity."
+---
+
+As an admin, you set up the workspace that everyone else works in. Work through these steps once, then revisit them as your team grows.
+
+## 1. Invite people and choose roles
+
+[Invite teammates](/platform/workspace/members) from **Settings** → **Members**. Give each person the smallest [role](/platform/workspace/roles) that fits their job:
+
+| Person | Role |
+| --- | --- |
+| Runs localization, owns glossaries and vendors | **Localization manager** |
+| Connects repositories and CI | **Developer** |
+| Approves translations | **Reviewer** |
+| Drafts translations | **Translator** |
+| Only needs to look | **Member** |
+
+Keep **Admin** for the few people who manage billing and the workspace itself.
+
+## 2. Organize people into teams
+
+Create [teams](/platform/workspace/teams) that match how your company works, such as one per product or region. Each project belongs to a team, so team membership decides who can open it. Put outside agencies in a [vendor team](/platform/guides/work-with-agencies) so they see only the tasks you give them.
+
+## 3. Set up shared language resources
+
+Before the first project, set up the resources every project shares:
+
+- [Guidelines](/platform/knowledge/guidelines) for tone and audience
+- [Glossaries](/platform/knowledge/glossaries) for brand and product terms
+- [Translation memory](/platform/knowledge/translation-memory), imported from your past translations
+- [Dictionaries](/platform/knowledge/dictionaries) for words the spellchecker should accept
+
+## 4. Choose AI models
+
+Hyperlocalise works out of the box with included models. To use your company's own OpenAI, Anthropic, or Gemini account, connect it in [AI Engine](/platform/workspace/ai-engine).
+
+## 5. Connect your tools
+
+Connect the repositories, CMSs, and TMSs your content lives in from **Settings** → **Integrations**. See [Integrations](/platform/integrations).
+
+## 6. Secure API access
+
+- Create [API keys](/platform/settings#api-keys) per system, such as one for GitHub Actions, and name them after it.
+- Give each key only the scopes it needs.
+- Revoke keys you no longer use.
+
+## 7. Plan spend
+
+Check plan usage and AI credit in [Billing and usage](/platform/workspace/billing). If you pay vendors, set up rate cards and [estimate costs](/platform/workspace/cost-estimates) before work starts.
+
+## 8. Audit activity
+
+Review [Activity logs](/platform/workspace/activity-logs) to see who invited people, changed roles, created API keys, or connected integrations.
+
+## Single sign-on
+
+Single sign-on with SAML is available on the Enterprise plan. [Contact support](/platform/help/contact-support) to set it up.
+
+Workspace roles are always assigned in Hyperlocalise. They are not synced from your identity provider's directory groups, so set each person's role on **Members** after they join.
+
+## Next
+
+- [For localization managers](/platform/getting-started/managers)
+- [Limits](/platform/help/limits)
+- [FAQ](/platform/help/faq)

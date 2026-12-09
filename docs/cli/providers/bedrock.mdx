@@ -1,29 +1,27 @@
 ---
 title: "AWS Bedrock"
-description: "Configure AWS Bedrock as an LLM provider for translation generation."
+description: "Translate i18n files with AWS Bedrock models in Hyperlocalise CLI: set AWS region and credentials, enable model access, and test."
 ---
 
-## Provider value
+Use foundation models hosted on Amazon Bedrock to translate app strings and content with Hyperlocalise CLI. The CLI signs requests with your AWS credentials and calls the Bedrock Runtime Converse API in the region you choose, so traffic and billing stay in your AWS account.
 
-Use `bedrock` in `llm.profiles.<name>.provider`.
+## Before you begin
 
-## Example profile
+- An AWS account with model access enabled for your model in the Bedrock console, in the same region you set below.
+- IAM credentials allowed to call `bedrock:InvokeModel` on that model.
+- A model that supports the Bedrock Converse API.
+- Hyperlocalise CLI installed and an `i18n.yml` in your project. See [Install](/cli/getting-started/install) and [First project](/cli/getting-started/first-project).
 
-```json
-{
-  "llm": {
-    "profiles": {
-      "default": {
-        "provider": "bedrock",
-        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
-        "prompt": "Translate from {{source}} to {{target}}:\n\n{{input}}"
-      }
-    }
-  }
-}
-```
+## Set credentials
 
-## Required environment variables
+| Variable | Required | Default |
+| --- | --- | --- |
+| `AWS_REGION` | Yes | Falls back to `AWS_DEFAULT_REGION` |
+| `AWS_ACCESS_KEY_ID` | Yes | None |
+| `AWS_SECRET_ACCESS_KEY` | Yes | None |
+| `AWS_SESSION_TOKEN` | No | Set it when you use temporary credentials, such as from AWS SSO or an assumed role. |
+
+Export the variables in your shell, or add them to `.env.local` in the directory where you run the CLI. Exported variables win over `.env.local`, and `.env.local` wins over `.env`. See [Provider credentials](/cli/configuration/provider-credentials).
 
 <CodeGroup>
 ```bash Export
@@ -39,6 +37,63 @@ AWS_SECRET_ACCESS_KEY="your-secret-access-key"
 ```
 </CodeGroup>
 
-## Optional environment variable
+Keep `.env.local` out of version control.
 
-`AWS_SESSION_TOKEN` when using temporary credentials.
+## Add an LLM profile
+
+Set `provider: bedrock` in an `llm.profiles` entry in `i18n.yml`:
+
+```yaml
+llm:
+  profiles:
+    default:
+      provider: bedrock
+      model: anthropic.claude-3-5-sonnet-20241022-v2:0
+```
+
+The built-in prompt already tells the model to keep placeholders, ICU plural and select syntax, and formatting unchanged. Add `system_prompt` or `user_prompt` only when you need a custom tone or rules. See [LLM profiles](/cli/configuration/i18n-config#llm-profiles) for prompt variables and for routing groups to different profiles.
+
+## Choose a model
+
+Set `model` to a Bedrock model ID or inference profile ID, such as `anthropic.claude-3-5-sonnet-20241022-v2:0`. Copy it from the model's page in the Bedrock console.
+
+The CLI reads credentials from environment variables only. It does not read `~/.aws/credentials` profiles. If you sign in with AWS SSO, export the temporary credentials first, for example:
+
+```bash
+eval "$(aws configure export-credentials --format env)"
+```
+
+## Test the setup
+
+Preview the plan first. A dry run does not call the provider:
+
+```bash
+hyperlocalise run --dry-run
+```
+
+Then translate one file into one locale to check credentials and the model:
+
+```bash
+hyperlocalise run --file path/to/en.json --locale fr-FR
+```
+
+To compare models on the same strings before you switch, use [`hyperlocalise eval`](/cli/commands/eval).
+
+## Troubleshooting
+
+| Error | What to do |
+| --- | --- |
+| `bedrock provider: AWS region is required (AWS_REGION or AWS_DEFAULT_REGION)` | Set one of the region variables. |
+| `bedrock provider: invalid AWS region` | Use a region code such as `us-east-1`, not a display name. |
+| `bedrock provider: AWS credentials are required (AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY)` | Export both variables, plus `AWS_SESSION_TOKEN` for temporary credentials. |
+| `unexpected status 403` | The IAM identity cannot invoke the model, or model access is not enabled in that region. |
+| `unexpected status 400` mentioning the model | The model ID is wrong for the region, or the model does not support Converse. |
+| `429` or rate limit errors | Lower `--workers` on `hyperlocalise run`. Start with `1`, then raise it. |
+
+Provider errors include the provider's own message after the status code. For more fixes, see [Common errors](/cli/troubleshooting/common-errors).
+
+## Related
+
+- [LLM providers overview](/cli/providers/overview)
+- [Provider credentials](/cli/configuration/provider-credentials)
+- [`run` command](/cli/commands/run)
