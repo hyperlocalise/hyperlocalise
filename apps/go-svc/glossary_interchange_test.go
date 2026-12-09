@@ -155,6 +155,7 @@ func TestParseGlossaryTBXRoundTripsExportedStatusFlags(t *testing.T) {
 		require.Equal(t, want.ID, got.ID, want.Term)
 		require.Equal(t, want.Status, got.Status, want.Term)
 		require.Equal(t, want.Forbidden, got.Forbidden, want.Term)
+		require.Equal(t, want.ReviewStatus, got.ReviewStatus, want.Term)
 		require.Empty(t, got.Note, want.Term)
 	}
 }
@@ -617,7 +618,7 @@ func TestGlossaryExportTBXHTTP(t *testing.T) {
 	require.Contains(t, rec.Header().Get("Content-Disposition"), ".tbx")
 }
 
-func TestGlossaryTBXExportImportKeepsForbiddenAndStatus(t *testing.T) {
+func TestGlossaryTBXExportImportKeepsForbiddenAndStatuses(t *testing.T) {
 	api, scope := glossaryTestAPI(t, "admin")
 	source := scope.MustGlossary(t, "", "Product terms", "en-US")
 	concept := mustGlossaryConcept(t, scope, source, "Checkout", "Commerce", "Payment step")
@@ -637,7 +638,7 @@ func TestGlossaryTBXExportImportKeepsForbiddenAndStatus(t *testing.T) {
 	require.Contains(t, exported, `[Hyperlocalise::reviewStatus]::&#34;approved&#34;`)
 
 	// Scramble the stored flags, then re-import the export: the file alone must restore them.
-	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set status='admitted', forbidden=false where glossary_id=$1`, source)
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set status='admitted', forbidden=false, review_status='rejected' where glossary_id=$1`, source)
 	require.NoError(t, err)
 	payload, err := json.Marshal(map[string]string{"format": "tbx", "content": exported, "mode": "merge"})
 	require.NoError(t, err)
@@ -645,20 +646,30 @@ func TestGlossaryTBXExportImportKeepsForbiddenAndStatus(t *testing.T) {
 	require.Equal(t, 201, rec.Code, rec.Body.String())
 
 	for term, want := range map[string]struct {
-		status    string
-		forbidden bool
+		status       string
+		forbidden    bool
+		reviewStatus string
 	}{
-		"Checkout": {"preferred", false},
-		"Basket":   {"preferred", true},
-		"Trolley":  {"draft", false},
+		"Checkout": {"preferred", false, "approved"},
+		"Basket":   {"preferred", true, "approved"},
+		"Trolley":  {"draft", false, "proposed"},
 	} {
-		var status string
+		var status, reviewStatus string
 		var forbidden bool
-		err := scope.Pool.QueryRow(t.Context(), `select status, forbidden from glossary_terms where glossary_id=$1 and term=$2`, source, term).Scan(&status, &forbidden)
+		err := scope.Pool.QueryRow(t.Context(), `select status, forbidden, review_status from glossary_terms where glossary_id=$1 and term=$2`, source, term).Scan(&status, &forbidden, &reviewStatus)
 		require.NoError(t, err, term)
 		require.Equal(t, want.status, status, term)
 		require.Equal(t, want.forbidden, forbidden, term)
+		require.Equal(t, want.reviewStatus, reviewStatus, term)
 	}
+
+	// A new term created by the import takes its review status from the file too.
+	target := scope.MustGlossary(t, "", "Copy", "en-US")
+	rec = glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	var copiedReview string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select review_status from glossary_terms where glossary_id=$1 and term='Trolley'`, target).Scan(&copiedReview))
+	require.Equal(t, "proposed", copiedReview)
 }
 
 func TestGlossaryTBXImportIntoAnotherGlossaryCreatesNewConcepts(t *testing.T) {

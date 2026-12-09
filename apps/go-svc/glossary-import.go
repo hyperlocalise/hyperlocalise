@@ -11,6 +11,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,6 +53,7 @@ type glossaryImportTerm struct {
 	Note         string
 	PartOfSpeech string
 	Status       string
+	ReviewStatus string
 	Forbidden    bool
 }
 
@@ -952,7 +954,8 @@ func applyGlossaryTBXTermNotes(term *glossaryImportTerm, notes []tbxTermNote, de
 }
 
 // applyGlossaryTBXTermLabels reads the Hyperlocalise labels in a term's notes. They hold the
-// exact status and forbidden flag that TBX-Basic termNotes can only approximate, so they win.
+// exact status, forbidden flag and review status that TBX-Basic termNotes can only approximate,
+// so they win. A review status the app does not know is ignored.
 func applyGlossaryTBXTermLabels(term *glossaryImportTerm, notes []string) {
 	plain := make([]string, 0, len(notes))
 	for _, raw := range notes {
@@ -962,6 +965,9 @@ func applyGlossaryTBXTermLabels(term *glossaryImportTerm, notes []string) {
 		}
 		if labels.Forbidden != nil {
 			term.Forbidden = *labels.Forbidden
+		}
+		if labels.ReviewStatus != nil && slices.Contains(glossaryConceptReviewStatuses, *labels.ReviewStatus) {
+			term.ReviewStatus = *labels.ReviewStatus
 		}
 		if note != "" {
 			plain = append(plain, note)
@@ -1171,8 +1177,8 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 					counts["skipped"]++
 					continue
 				}
-				_, err = tx.Exec(ctx, `update glossary_terms set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, status=$9, forbidden=$10, modified_by_user_id=$11, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3`,
-					termExists, conceptID, g.ID, locale, text, term.Description, term.Note, term.PartOfSpeech, firstNonEmpty(term.Status, "draft"), term.Forbidden, actor.userID)
+				_, err = tx.Exec(ctx, `update glossary_terms set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, status=$9, forbidden=$10, review_status=coalesce($12, review_status), modified_by_user_id=$11, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3`,
+					termExists, conceptID, g.ID, locale, text, term.Description, term.Note, term.PartOfSpeech, firstNonEmpty(term.Status, "draft"), term.Forbidden, actor.userID, emptyToNil(&term.ReviewStatus))
 				if err != nil {
 					return nil, nil, nil, "", err
 				}
@@ -1181,11 +1187,16 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 			}
 			status := firstNonEmpty(term.Status, "draft")
 			forbidden := term.Forbidden
-			_, err = insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, glossaryConceptTermInput{
+			inserted, err := insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, glossaryConceptTermInput{
 				Locale: locale, Term: text, Description: &term.Description, Note: &term.Note, PartOfSpeech: &term.PartOfSpeech, Status: &status, Forbidden: &forbidden,
 			})
 			if err != nil {
 				return nil, nil, nil, "", err
+			}
+			if term.ReviewStatus != "" {
+				if _, err = tx.Exec(ctx, `update glossary_terms set review_status=$2 where id=$1`, inserted.ID, term.ReviewStatus); err != nil {
+					return nil, nil, nil, "", err
+				}
 			}
 			counts["termsCreated"]++
 			counts["created"]++
