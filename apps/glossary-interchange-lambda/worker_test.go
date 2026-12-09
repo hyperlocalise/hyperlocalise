@@ -170,6 +170,64 @@ func TestDecodeCSVKeepsLaterNonEmptyConceptFields(t *testing.T) {
 	require.True(t, concepts[0].Present.Figure)
 }
 
+func TestDecodeCSVUsesLaterExplicitPrimaryTerm(t *testing.T) {
+	csv := "conceptId,locale,term,primaryTerm\n" +
+		"c1,fr-FR,Payer,\n" +
+		"c1,en-US,Checkout,Checkout\n"
+
+	concepts, diagnostics, err := decodeDocument("csv", []byte(csv))
+	require.NoError(t, err)
+	require.Empty(t, diagnostics)
+	require.Len(t, concepts, 1)
+	require.Equal(t, "Checkout", concepts[0].PrimaryTerm)
+	require.True(t, concepts[0].Present.PrimaryTerm)
+	require.True(t, shouldLookupConceptByPrimaryTerm(concepts[0]))
+}
+
+func TestDecodeCSVKeepsFirstExplicitPrimaryTerm(t *testing.T) {
+	csv := "conceptId,locale,term,primaryTerm\n" +
+		"c1,en-US,Checkout,Checkout\n" +
+		"c1,fr-FR,Payer,Payer\n"
+
+	concepts, diagnostics, err := decodeDocument("csv", []byte(csv))
+	require.NoError(t, err)
+	require.Empty(t, diagnostics)
+	require.Len(t, concepts, 1)
+	require.Equal(t, "Checkout", concepts[0].PrimaryTerm)
+	require.True(t, concepts[0].Present.PrimaryTerm)
+}
+
+func TestDecodeCSVDefaultsPrimaryTermAfterAllRows(t *testing.T) {
+	csv := "conceptId,locale,term,primaryTerm\n" +
+		"c1,en-US,Checkout,\n" +
+		"c1,fr-FR,Payer,\n"
+
+	concepts, diagnostics, err := decodeDocument("csv", []byte(csv))
+	require.NoError(t, err)
+	require.Empty(t, diagnostics)
+	require.Len(t, concepts, 1)
+	require.Equal(t, "Checkout", concepts[0].PrimaryTerm)
+	require.False(t, concepts[0].Present.PrimaryTerm)
+	require.False(t, shouldLookupConceptByPrimaryTerm(concepts[0]))
+}
+
+func TestDecodeCSVFillsLaterConceptTextFields(t *testing.T) {
+	csv := "conceptId,locale,term,subject,definition,conceptNote\n" +
+		"c1,en-US,Checkout,Commerce,,\n" +
+		"c1,fr-FR,Payer,Billing,Pay now,Keep this\n"
+
+	concepts, diagnostics, err := decodeDocument("csv", []byte(csv))
+	require.NoError(t, err)
+	require.Empty(t, diagnostics)
+	require.Len(t, concepts, 1)
+	require.Equal(t, "Commerce", concepts[0].Subject)
+	require.Equal(t, "Pay now", concepts[0].Definition)
+	require.Equal(t, "Keep this", concepts[0].Note)
+	require.True(t, concepts[0].Present.Subject)
+	require.True(t, concepts[0].Present.Definition)
+	require.True(t, concepts[0].Present.Note)
+}
+
 func TestDecodeXLSXKeepsOmittedConceptFieldsUnset(t *testing.T) {
 	f := excelize.NewFile()
 	require.NoError(t, f.SetSheetName(f.GetSheetName(0), "Concepts"))
