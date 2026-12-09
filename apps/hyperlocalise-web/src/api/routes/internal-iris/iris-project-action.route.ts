@@ -16,6 +16,7 @@ import { createRequestBodyLimitMiddleware } from "@/api/middleware/request-body-
 import { maxProjectFileUploadBytes } from "@/api/routes/project/project.schema";
 import { verifyGoSvcServiceToken } from "@/lib/go-svc/go-svc-service-token";
 import { runIrisAutomationAction } from "@/lib/automations/iris-automation-actions";
+import { runGoSvcCdnDestinationAction } from "@/lib/ota/go-svc-cdn-destination-actions";
 import {
   runIrisProjectAction,
   type IrisProjectActionDeps,
@@ -85,6 +86,21 @@ export function createIrisProjectActionRoutes(deps: IrisProjectActionDeps & GoSv
           );
         }
         const result = await runIrisAutomationAction(body.action, body.payload);
+        return c.json(result.body, result.status as 200);
+      })
+      // CDN destination writes from go-svc's settings routes: this app holds the credential key.
+      .post("/cdn-destination-action", async (c) => {
+        const body = (await c.req.json().catch(() => null)) as {
+          action?: string;
+          payload?: Record<string, unknown>;
+        } | null;
+        if (!body?.action || !body.payload) {
+          return c.json(
+            { error: "invalid_request_body", message: "Invalid CDN destination action" },
+            400,
+          );
+        }
+        const result = await runGoSvcCdnDestinationAction(body.action, body.payload);
         return c.json(result.body, result.status as 200);
       })
   );

@@ -122,8 +122,8 @@ func TestMintWebhookSigningSecretRequiresMinter(t *testing.T) {
 func TestMintedWebhookSigningSecretValidate(t *testing.T) {
 	t.Parallel()
 	ok := mintedWebhookSigningSecret{Secret: "whsec_ok", Encrypted: json.RawMessage(validMintedEncrypted)}
-	require.NoError(t, ok.validate())
-	require.ErrorIs(t, mintedWebhookSigningSecret{Secret: "nope", Encrypted: json.RawMessage(validMintedEncrypted)}.validate(), errWebhookSecretEncryptionFailed)
-	require.ErrorIs(t, mintedWebhookSigningSecret{Secret: "whsec_ok", Encrypted: json.RawMessage(`{}`)}.validate(), errWebhookSecretEncryptionFailed)
-	require.ErrorIs(t, mintedWebhookSigningSecret{Secret: "whsec_ok", Encrypted: json.RawMessage(`not-json`)}.validate(), errWebhookSecretEncryptionFailed)
+	require.NoError(t, ok.Validate())
+	require.ErrorIs(t, mintedWebhookSigningSecret{Secret: "nope", Encrypted: json.RawMessage(validMintedEncrypted)}.Validate(), errWebhookSecretEncryptionFailed)
+	require.ErrorIs(t, mintedWebhookSigningSecret{Secret: "whsec_ok", Encrypted: json.RawMessage(`{}`)}.Validate(), errWebhookSecretEncryptionFailed)
+	require.ErrorIs(t, mintedWebhookSigningSecret{Secret: "whsec_ok", Encrypted: json.RawMessage(`not-json`)}.Validate(), errWebhookSecretEncryptionFailed)
 }
