@@ -280,8 +280,8 @@ func (s *postgresStore) listStrings(ctx context.Context, actor principal, projec
 	if filters.FilePath != "" {
 		where.add("f.source_path = ?", filters.FilePath)
 	}
-	if filters.Search != "" {
-		where.add("(k.key ILIKE ? OR k.source_text ILIKE ?)", "%"+filters.Search+"%")
+	if condition, pattern, ok := stringSearchCondition(filters.Search); ok {
+		where.add(condition, pattern)
 	}
 	if len(filters.Keys) > 0 {
 		where.add("k.key = ANY(?::text[])", filters.Keys)
