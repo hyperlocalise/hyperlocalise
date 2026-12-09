@@ -19,7 +19,6 @@ func BenchmarkGlossaryParseCSV(b *testing.B) {
 			}
 			b.ReportAllocs()
 			b.SetBytes(int64(len(content)))
-			b.ResetTimer()
 			for b.Loop() {
 				concepts, diagnostics := parseGlossaryCSV(content)
 				if len(concepts) != size || len(diagnostics) != 0 {
@@ -35,7 +34,6 @@ func BenchmarkGlossarySerializeCSV(b *testing.B) {
 		b.Run(fmt.Sprint(size), func(b *testing.B) {
 			concepts := sampleGlossaryExportConcepts(size)
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				body, err := serializeGlossaryCSV(concepts)
 				if err != nil || len(body) == 0 {
@@ -52,7 +50,6 @@ func BenchmarkGlossarySerializeTBX(b *testing.B) {
 			concepts := sampleGlossaryExportConcepts(size)
 			g := glossaryRecord{ID: testGlossaryID, Name: "Benchmark", SourceLocale: "en-US"}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				body, err := serializeGlossaryTBX(g, concepts)
 				if err != nil || len(body) == 0 {
@@ -68,7 +65,6 @@ func BenchmarkGlossarySerializeXLSX(b *testing.B) {
 		b.Run(fmt.Sprint(size), func(b *testing.B) {
 			concepts := sampleGlossaryExportConcepts(size)
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				body, err := serializeGlossaryXLSX(concepts)
 				if err != nil || len(body) < 100 {
@@ -91,7 +87,6 @@ func BenchmarkGlossaryParseTBX(b *testing.B) {
 			content := string(body)
 			b.ReportAllocs()
 			b.SetBytes(int64(len(content)))
-			b.ResetTimer()
 			for b.Loop() {
 				parsed, diagnostics := parseGlossaryTBX(content)
 				if len(parsed) != size || len(diagnostics) != 0 {

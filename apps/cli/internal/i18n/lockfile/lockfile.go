@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/atomicfile"
 )
 
 const DefaultPath = ".hyperlocalise.lock.json"
@@ -154,36 +155,10 @@ func Save(path string, f File) error {
 	}
 	content = append(content, '\n')
 
-	if err := writeFileAtomic(path, content); err != nil {
+	// The lockfile is the record of what is translated: sync it, so a power loss cannot leave
+	// an empty file in place of a committed one.
+	if err := atomicfile.WriteFile(path, content, atomicfile.Options{Sync: true}); err != nil {
 		return fmt.Errorf("write lockfile: %w", err)
-	}
-	return nil
-}
-
-// writeFileAtomic writes to a temp file in the same directory and renames it over path, so an
-// interrupted save leaves the previous lockfile intact instead of a truncated one.
-func writeFileAtomic(path string, content []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	if _, err := tmp.Write(content); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Chmod(tmpPath, 0o644); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		_ = os.Remove(tmpPath)
-		return err
 	}
 	return nil
 }

@@ -60,6 +60,12 @@ func (p *irisPrice) UnmarshalJSON(raw []byte) error {
 	if err != nil {
 		return err
 	}
+	// ParseFloat reads "NaN" and "Inf"; neither, nor a negative amount, is a price. Refusing it
+	// leaves the model unpriced, or the generation to the price table, rather than billing
+	// nothing or a NaN.
+	if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
+		return fmt.Errorf("gateway price %q is not a non-negative amount", text)
+	}
 	*p = irisPrice(value)
 	return nil
 }

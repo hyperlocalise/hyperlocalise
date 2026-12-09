@@ -1,0 +1,8 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "atomicfile",
+    srcs = ["atomicfile.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/atomicfile",
+    visibility = ["//apps/cli:__subpackages__"],
+)

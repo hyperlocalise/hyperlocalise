@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
@@ -644,7 +645,7 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 	indices := newCSVHeaderIndices()
 	hasHeader := false
 	for _, cell := range firstRow {
-		key := strings.ToLower(strings.TrimSpace(cell))
+		key := glossaryCSVHeaderKey(cell)
 		if key == "conceptid" || key == "locale" || key == "term" || key == "primaryterm" {
 			hasHeader = true
 			break
@@ -653,7 +654,7 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 
 	if hasHeader {
 		for j, cell := range firstRow {
-			key := strings.ToLower(strings.TrimSpace(cell))
+			key := glossaryCSVHeaderKey(cell)
 			switch key {
 			case "conceptid":
 				indices.conceptID = j
@@ -709,6 +710,9 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 	byConcept := make(map[string]*glossaryImportConcept, hint)
 	order := make([]string, 0, hint)
 
+	// termKeys spots a term a file lists twice in one concept. The import would merge the two
+	// anyway; dropping the copy here keeps the preview's counts honest and says why.
+	termKeys := make(map[string]struct{}, hint)
 	rowNum := 1
 	processRow := func(row []string) {
 		conceptID := cellVal(row, indices.conceptID)
@@ -739,7 +743,46 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 			}
 			byConcept[conceptID] = concept
 			order = append(order, conceptID)
+		} else {
+			// A concept spans one row per term. Concept fields usually sit on its first row
+			// only, but a file may put them on a later one: fill what is still empty, and say
+			// so when two rows disagree rather than silently keeping the first.
+			conceptFields := []struct {
+				name     string
+				target   *string
+				incoming string
+			}{
+				{"primaryTerm", &concept.PrimaryTerm, cellVal(row, indices.primaryTerm)},
+				{"subject", &concept.Subject, cellVal(row, indices.subject)},
+				{"definition", &concept.Definition, cellVal(row, indices.definition)},
+				{"conceptNote", &concept.Note, cellVal(row, indices.conceptNote)},
+			}
+			for _, field := range conceptFields {
+				switch {
+				case field.incoming == "" || field.incoming == *field.target:
+				case *field.target == "":
+					*field.target = field.incoming
+				default:
+					n, id, name := rowNum, conceptID, field.name
+					diagnostics = append(diagnostics, glossaryImportDiagnostic{
+						Severity: "warning", Code: "conflicting_concept_field",
+						Message:   "Concept field differs from an earlier row; the earlier value is kept",
+						SourceRow: &n, ConceptID: &id, Field: &name,
+					})
+				}
+			}
 		}
+		termKey := conceptID + "\x00" + strings.ToLower(locale) + "\x00" + strings.ToLower(termText)
+		if _, dup := termKeys[termKey]; dup {
+			n, id := rowNum, conceptID
+			diagnostics = append(diagnostics, glossaryImportDiagnostic{
+				Severity: "warning", Code: "duplicate_term",
+				Message:   "Term is listed twice for this concept and locale; the later row is skipped",
+				SourceRow: &n, ConceptID: &id,
+			})
+			return
+		}
+		termKeys[termKey] = struct{}{}
 		termID := cellVal(row, indices.termID)
 		if termID == "" {
 			termID = uuid.NewString()
@@ -756,7 +799,6 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 	}
 
 	for {
-		rowNum++
 		row, err := reader.Read()
 		if err == io.EOF {
 			break
@@ -764,6 +806,9 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 		if err != nil {
 			return nil, []glossaryImportDiagnostic{{Severity: "error", Code: "invalid_csv", Message: "Unable to parse CSV content"}}
 		}
+		// Report the line the record starts on: a quoted cell may span lines, so counting
+		// records would point past the row a user sees in their editor.
+		rowNum, _ = reader.FieldPos(0)
 		processRow(row)
 	}
 
@@ -772,6 +817,18 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 		concepts = append(concepts, *byConcept[id])
 	}
 	return concepts, diagnostics
+}
+
+// glossaryCSVHeaderKey folds a header cell so "Concept ID", "concept_id" and "conceptId" all
+// name the same column.
+func glossaryCSVHeaderKey(cell string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '_', '-', '\t':
+			return -1
+		}
+		return unicode.ToLower(r)
+	}, strings.TrimSpace(cell))
 }
 
 func firstNonEmpty(values ...string) string {

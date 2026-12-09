@@ -23,22 +23,28 @@ func BenchmarkSnapshotStagedOutputsForPath(b *testing.B) {
 		for _, locale := range []string{"de", "es", "fr", "ja"} {
 			staged[stagedOutputKey("sheets/all.xlsx", locale)] = stagedOutput{}
 		}
-		b.Run(fmt.Sprintf("targets=%d/plain", targets), func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if len(snapshotStagedOutputsForPath(staged, "locales/fr/file-00042.json")) != 1 {
-					b.Fatal("missing output")
+		index := buildSharedStagedIndex(staged, nil)
+		for _, mode := range []struct {
+			name  string
+			index sharedStagedIndex
+		}{{name: "scan"}, {name: "indexed", index: index}} {
+			b.Run(fmt.Sprintf("targets=%d/plain/%s", targets, mode.name), func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					if len(snapshotStagedOutputsForPath(staged, mode.index, "locales/fr/file-00042.json")) != 1 {
+						b.Fatal("missing output")
+					}
 				}
-			}
-		})
-		b.Run(fmt.Sprintf("targets=%d/shared", targets), func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if len(snapshotStagedOutputsForPath(staged, "sheets/all.xlsx")) != 4 {
-					b.Fatal("missing outputs")
+			})
+			b.Run(fmt.Sprintf("targets=%d/shared/%s", targets, mode.name), func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					if len(snapshotStagedOutputsForPath(staged, mode.index, "sheets/all.xlsx")) != 4 {
+						b.Fatal("missing outputs")
+					}
 				}
-			}
-		})
+			})
+		}
 	}
 }
 
@@ -62,7 +68,6 @@ func BenchmarkRunManyTargets(b *testing.B) {
 				return nil
 			}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				if _, err := svc.Run(context.Background(), Input{Force: true, Workers: 4}); err != nil {
 					b.Fatalf("run: %v", err)
@@ -76,29 +81,33 @@ func BenchmarkRunManyTargets(b *testing.B) {
 // lockfile one run writes. That grows with saves x lockfile size, so it shows how mid-run saves
 // scale with run size.
 func BenchmarkRunLockfileWrites(b *testing.B) {
-	for _, keys := range []int{500, 2_000} {
+	for _, keys := range []int{500, 2_000, 10_000} {
 		b.Run(fmt.Sprintf("keys=%d", keys), func(b *testing.B) {
 			svc, _ := multiTargetService(keys/50, 50)
+			// Measure with the settings a real run uses, not the test service's small batch.
+			svc.lockPersistBatchSize = lockPersistBatchSize
+			svc.lockPersistFlushInterval = lockPersistFlushInterval
 			svc.writeFile = func(_ string, _ []byte) error { return nil }
 			path := filepath.Join(b.TempDir(), "bench.lock.json")
-			var written atomic.Int64
+			var written, saves atomic.Int64
 			svc.saveLock = func(_ string, f lockfile.File) error {
 				if err := lockfile.Save(path, f); err != nil {
 					return err
 				}
+				saves.Add(1)
 				if info, err := os.Stat(path); err == nil {
 					written.Add(info.Size())
 				}
 				return nil
 			}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				if _, err := svc.Run(context.Background(), Input{Force: true, Workers: 8}); err != nil {
 					b.Fatalf("run: %v", err)
 				}
 			}
 			b.ReportMetric(float64(written.Load())/float64(b.N)/1e6, "lockMB/op")
+			b.ReportMetric(float64(saves.Load())/float64(b.N), "saves/op")
 		})
 	}
 }

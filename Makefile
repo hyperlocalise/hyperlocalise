@@ -108,8 +108,8 @@ test: test-workspace test-cli-race ## run workspace-wide tests
 
 
 .PHONY: bench-runsvc
-bench-runsvc: ## run focused runsvc benchmarks
-	go test -run '^$$' -bench 'Benchmark(PlanTasksSharedSourceMappings|PlanTasksLarge|RunLargeBatch|RunManyTargets|RunLockfileWrites|SnapshotStagedOutputsForPath)' -benchmem -benchtime=20x ./apps/cli/internal/i18n/runsvc
+bench-runsvc: ## run runsvc benchmarks
+	go test -run '^$$' -bench . -benchmem -benchtime=20x ./apps/cli/internal/i18n/runsvc
 
 .PHONY: bench-lockfile
 bench-lockfile: ## run lockfile save/load benchmarks
@@ -134,8 +134,8 @@ bench-public-api: ## run focused public-api request-path benchmarks
 
 
 .PHONY: bench-go-svc
-bench-go-svc: ## run focused go-svc request-path benchmarks
-	go test -run '^$$' -bench 'Benchmark(USDUnits|USDString|WordCost|ReportingCSVCell|ReportingNumber|RewriteHashedHTMLSegmentKeys|UniqueEditorCatIDs|ParseLatestPublicJobQuery|ParsePublicJobAnalysisUnit|ParseAutomationListQuery|ParseWorkspaceAutomationCreate|ParseVisualWorkflowCreate|NormalizeVisualWorkflowDefinition|EmptyVisualWorkflowDefinition|ParseSkillIDs)' -benchmem -benchtime=20x ./apps/go-svc
+bench-go-svc: ## run go-svc benchmarks (none need Postgres or Valkey)
+	go test -run '^$$' -bench . -benchmem -benchtime=20x ./apps/go-svc/...
 
 
 .PHONY: clean

@@ -741,15 +741,15 @@ func TestSanitizePromptContext(t *testing.T) {
 func BenchmarkSanitizePromptContext(b *testing.B) {
 	b.Run("Multiline", func(b *testing.B) {
 		input := "  Header title for button \r\n\r\n Line 2 description of UI element \n  Line 3 extra details here  \n"
-		b.ResetTimer()
-		for i := 0; i < b.N; i++ {
+		b.ReportAllocs()
+		for b.Loop() {
 			_ = sanitizePromptContext(input, 800)
 		}
 	})
 	b.Run("SingleLine", func(b *testing.B) {
 		input := "Header title for button description"
-		b.ResetTimer()
-		for i := 0; i < b.N; i++ {
+		b.ReportAllocs()
+		for b.Loop() {
 			_ = sanitizePromptContext(input, 800)
 		}
 	})

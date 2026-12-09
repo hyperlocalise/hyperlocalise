@@ -13,7 +13,6 @@ func BenchmarkMemoryParseCSV(b *testing.B) {
 			content := sampleMemoryCSV(size)
 			b.ReportAllocs()
 			b.SetBytes(int64(len(content)))
-			b.ResetTimer()
 			for b.Loop() {
 				candidates, issues, _ := parseMemoryImport("csv", content)
 				if len(candidates) != size || len(issues) != 0 {
@@ -30,7 +29,6 @@ func BenchmarkMemoryParseTMX(b *testing.B) {
 			content := sampleMemoryTMX(size)
 			b.ReportAllocs()
 			b.SetBytes(int64(len(content)))
-			b.ResetTimer()
 			for b.Loop() {
 				candidates, issues, _ := parseMemoryImport("tmx", content)
 				if len(candidates) != size || len(issues) != 0 {
@@ -55,7 +53,6 @@ func BenchmarkMemorySerializeTMX(b *testing.B) {
 				}
 			}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				body := editor_export.SerializeTMX(rows)
 				if len(body) == 0 {
