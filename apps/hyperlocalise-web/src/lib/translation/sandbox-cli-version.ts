@@ -20,6 +20,13 @@ export const sandboxHyperlocaliseReleaseVersion = "1.15.1";
  */
 export const hyperlocaliseCliOfficeReleaseVersion = "1.13.4";
 
+/**
+ * First CLI release whose HTML parser keeps each block-level sentence as one string, with
+ * inline tags as placeholders, and reads the head `<title>` and `<meta name="description">`.
+ * Earlier releases split a sentence at every inline tag (`html.p`, `html.p.strong`, `html.p.2`).
+ */
+export const hyperlocaliseCliHtmlSentenceReleaseVersion = "1.16.0";
+
 function parseReleaseVersion(version: string): number[] {
   return version
     .trim()
@@ -50,4 +57,14 @@ export function sandboxCliParsesOffice(
   version: string = sandboxHyperlocaliseReleaseVersion,
 ): boolean {
   return isReleaseVersionAtLeast(version, hyperlocaliseCliOfficeReleaseVersion);
+}
+
+/**
+ * Whether the sandbox CLI writes HTML sentence keys. The web extractor must emit the same keys
+ * as the pinned `hl run`, or collect waits on keys the CLI never writes and the job stalls.
+ */
+export function sandboxCliFoldsHtmlSentences(
+  version: string = sandboxHyperlocaliseReleaseVersion,
+): boolean {
+  return isReleaseVersionAtLeast(version, hyperlocaliseCliHtmlSentenceReleaseVersion);
 }

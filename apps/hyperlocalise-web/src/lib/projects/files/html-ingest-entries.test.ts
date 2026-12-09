@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   applyHtmlIngestEntryKeys,
@@ -22,22 +22,29 @@ import {
   extractHtmlIngestEntries,
   htmlCliPrefillsFromPathEntries,
   htmlCompletedPathKeysFromLock,
+  htmlPlaceholdersMatch,
   htmlSourceFallbackPathKeys,
   isHashedHtmlEntryKey,
   isHtmlTranslationSourcePath,
   legacyHtmlSegmentKey,
+  remapHtmlEntriesToSentenceKeys,
   rewriteHashedHtmlSegmentKey,
   rewriteHashedHtmlSegmentKeys,
   utf8FromStoredFileContent,
 } from "./html-ingest-entries";
 
-const formattingFixture = readFileSync(
-  join(
-    dirname(fileURLToPath(import.meta.url)),
-    "../../../../../../tests/html/formatting-test.html",
-  ),
-  "utf8",
-);
+// Calls without a layout follow the pinned CLI. Pin split layout here so these tests keep
+// describing CLI 1.13.4–1.15.x keys after the pin moves; sentence tests pass the layout.
+vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
+  sandboxCliFoldsHtmlSentences: () => false,
+}));
+
+const testsHtmlDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../../../tests/html");
+const formattingFixture = readFileSync(join(testsHtmlDir, "formatting-test.html"), "utf8");
+// oxlint-disable-next-line no-control-regex
+const PLACEHOLDER = /\x1eHLHTPH_[0-9A-F]{12}_\d+\x1f/g;
+const SENTENCES = { sentences: true } as const;
 
 describe("extractHtmlIngestEntries", () => {
   it("assigns dotted tag-path keys like markdown slots", () => {
@@ -485,5 +492,174 @@ describe("rewriteHashedHtmlSegmentKeys", () => {
         { key: "html.deadbeefdeadbeef", sourceText: "Hello" },
       ]),
     ).toEqual(["html.p", "html.deadbeefdeadbeef"]);
+  });
+});
+
+describe("sentence layout (CLI 1.16.0+)", () => {
+  it("emits exactly the keys the Go parser emits", () => {
+    // tests/html/sentence-keys.json is asserted by html_parser_test.go too.
+    const html = readFileSync(join(testsHtmlDir, "sentence-keys.html"), "utf8");
+    const golden = JSON.parse(readFileSync(join(testsHtmlDir, "sentence-keys.json"), "utf8"));
+    expect(extractHtmlIngestEntries(html, SENTENCES)).toEqual(golden);
+  });
+
+  it("keeps a block-level sentence as one string and round-trips it", () => {
+    const html = "<p>Follow a <b>top trader</b> and copy every trade <a>automatically</a>.</p>";
+    const got = extractHtmlIngestEntries(html, SENTENCES);
+
+    expect(Object.keys(got)).toEqual(["html.p"]);
+    const text = got["html.p"] ?? "";
+    expect(text.match(PLACEHOLDER)).toHaveLength(4);
+    expect(text.replace(PLACEHOLDER, "")).toBe(
+      "Follow a top trader and copy every trade automatically.",
+    );
+    expect(applyHtmlIngestTranslations(html, got, SENTENCES)).toBe(html);
+
+    const translated = text
+      .replace("Follow a ", "Suivez un ")
+      .replace("top trader", "trader de haut niveau")
+      .replace(" and copy every trade ", " et copiez chaque trade ")
+      .replace("automatically", "automatiquement");
+    expect(applyHtmlIngestTranslations(html, { "html.p": translated }, SENTENCES)).toBe(
+      "<p>Suivez un <b>trader de haut niveau</b> et copiez chaque trade <a>automatiquement</a>.</p>",
+    );
+  });
+
+  it("keeps the source sentence when a translation drops a tag or adds markup", () => {
+    const html = "<p>Hello <strong>world</strong>!</p>";
+    const text = extractHtmlIngestEntries(html, SENTENCES)["html.p"] ?? "";
+    const [open] = text.match(PLACEHOLDER) ?? [];
+
+    expect(
+      applyHtmlIngestTranslations(html, { "html.p": `Bonjour ${open}monde !` }, SENTENCES),
+    ).toBe(html);
+    expect(
+      applyHtmlIngestTranslations(
+        html,
+        { "html.p": text.replace("Hello", "<script>x</script>") },
+        SENTENCES,
+      ),
+    ).toBe(html);
+  });
+
+  it("reads and writes the head title and meta description", () => {
+    const html = `<html><head><meta charset="utf-8"><title>Page Title</title><meta name="description" content="A description"><meta name="keywords" content="a, b"></head><body><p>Body</p></body></html>`;
+    const got = extractHtmlIngestEntries(html, SENTENCES);
+
+    expect(got).toEqual({
+      "html.head.title": "Page Title",
+      "html.head.meta.description": "A description",
+      "html.body.p": "Body",
+    });
+    expect(
+      applyHtmlIngestTranslations(
+        html,
+        {
+          "html.head.title": "Titre",
+          "html.head.meta.description": 'Une "description"',
+          "html.body.p": "Corps",
+        },
+        SENTENCES,
+      ),
+    ).toBe(
+      `<html><head><meta charset="utf-8"><title>Titre</title><meta name="description" content="Une &quot;description&quot;"><meta name="keywords" content="a, b"></head><body><p>Corps</p></body></html>`,
+    );
+  });
+
+  it("leaves the head alone when title and meta are excluded", () => {
+    const html = `<html><head><title>T</title><meta name="description" content="D"></head><body><p>Body</p></body></html>`;
+    expect(
+      extractHtmlIngestEntries(html, { ...SENTENCES, excludedElements: ["title", "meta"] }),
+    ).toEqual({ "html.body.p": "Body" });
+  });
+
+  it("reads Mailchimp head metadata once", () => {
+    const html = `<!doctype html><html><head>
+<title data-hl-mailchimp-field="subject">Campaign subject</title>
+<meta data-hl-mailchimp-field="previewText" name="description" content="Preview line">
+<meta data-hl-mailchimp-field="fromName" name="author" content="Brand">
+</head><body><div data-hl-mailchimp-field="htmlBody"><p>Shop the sale</p></div></body></html>`;
+    const got = extractHtmlIngestEntries(html, SENTENCES);
+
+    expect(got).toEqual({
+      "html.head.title": "Campaign subject",
+      "html.head.meta.description": "Preview line",
+      "html.head.meta.author": "Brand",
+      "html.body.div.p": "Shop the sale",
+    });
+    const out = applyHtmlIngestTranslations(
+      html,
+      {
+        "html.head.title": "Objet",
+        "html.head.meta.description": "Aperçu",
+        "html.head.meta.author": "Marque",
+      },
+      SENTENCES,
+    );
+    expect(out).toContain(">Objet</title>");
+    expect(out).toContain('content="Aperçu"');
+    expect(out).toContain('content="Marque"');
+  });
+
+  it("maps CLI lock keys and source fallbacks onto sentence keys", () => {
+    const html = "<p>Hello <strong>world</strong>!</p><p>Second line</p>";
+    const hash = legacyHtmlSegmentKey(
+      extractHtmlIngestEntries(html, SENTENCES)["html.p"] ?? "",
+      new Map(),
+    );
+
+    expect(htmlCompletedPathKeysFromLock(html, [hash, "html.p.2#srx.1"], SENTENCES)).toEqual([
+      "html.p",
+      "html.p.2",
+    ]);
+    const source = extractHtmlIngestEntries(html, SENTENCES);
+    expect([
+      ...htmlSourceFallbackPathKeys(html, { ...source, "html.p.2": "Deuxième ligne" }, SENTENCES),
+    ]).toEqual(["html.p"]);
+  });
+});
+
+describe("remapHtmlEntriesToSentenceKeys", () => {
+  const html = "<p>This page tests <strong>tables</strong>, numbered lists.</p><p>Second line</p>";
+  const split = {
+    "html.p": "Cette page teste ",
+    "html.p.strong": "les tableaux",
+    "html.p.2": ", les listes numérotées.",
+    "html.p.3": "Deuxième ligne",
+  };
+
+  it("rebuilds sentences from split keys stored by CLI 1.13.4–1.15.x", () => {
+    const got = remapHtmlEntriesToSentenceKeys(html, split);
+
+    expect(Object.keys(got).sort()).toEqual(["html.p", "html.p.2"]);
+    expect(got["html.p.2"]).toBe("Deuxième ligne");
+    expect(applyHtmlIngestTranslations(html, got, SENTENCES)).toBe(
+      "<p>Cette page teste <strong>les tableaux</strong>, les listes numérotées.</p><p>Deuxième ligne</p>",
+    );
+    // Applying the stored split keys directly remaps them the same way.
+    expect(applyHtmlIngestTranslations(html, split, SENTENCES)).toBe(
+      applyHtmlIngestTranslations(html, got, SENTENCES),
+    );
+  });
+
+  it("leaves out a sentence with a missing piece instead of half translating it", () => {
+    const { "html.p.strong": _, ...missing } = split;
+    expect(remapHtmlEntriesToSentenceKeys(html, missing)).toEqual({ "html.p.2": "Deuxième ligne" });
+  });
+
+  it("returns sentence-keyed entries unchanged", () => {
+    const sentences = extractHtmlIngestEntries(html, SENTENCES);
+    expect(remapHtmlEntriesToSentenceKeys(html, sentences)).toBe(sentences);
+  });
+
+  it("prefills the sentence-layout CLI by sentence key", () => {
+    const prefills = htmlCliPrefillsFromPathEntries(html, split, SENTENCES);
+    expect(Object.keys(prefills).sort()).toEqual(["html.p", "html.p.2"]);
+    expect(
+      htmlPlaceholdersMatch(
+        extractHtmlIngestEntries(html, SENTENCES)["html.p"] ?? "",
+        prefills["html.p"] ?? "",
+      ),
+    ).toBe(true);
   });
 });

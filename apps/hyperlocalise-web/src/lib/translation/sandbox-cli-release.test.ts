@@ -14,8 +14,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { isSandboxFileTranslationFormat, sandboxEntriesLocaleOptions } from "./sandbox-cli-release";
 import {
+  hyperlocaliseCliHtmlSentenceReleaseVersion,
   hyperlocaliseCliOfficeReleaseVersion,
   isReleaseVersionAtLeast,
+  sandboxCliFoldsHtmlSentences,
   sandboxCliParsesOffice,
 } from "./sandbox-cli-version";
 
@@ -75,5 +77,13 @@ describe("sandboxEntriesLocaleOptions", () => {
     expect(sandboxEntriesLocaleOptions("en.json", "en-US", "fr-FR")).toEqual({});
     expect(sandboxEntriesLocaleOptions("deck.pptx", "en-US", "fr-FR")).toEqual({});
     expect(sandboxEntriesLocaleOptions("strings.xlsx", null, "fr-FR")).toEqual({});
+  });
+});
+
+describe("sandboxCliFoldsHtmlSentences", () => {
+  it("turns on at the first CLI release that keeps HTML sentences whole", () => {
+    expect(sandboxCliFoldsHtmlSentences("1.15.1")).toBe(false);
+    expect(sandboxCliFoldsHtmlSentences(hyperlocaliseCliHtmlSentenceReleaseVersion)).toBe(true);
+    expect(sandboxCliFoldsHtmlSentences("1.16.1")).toBe(true);
   });
 });
