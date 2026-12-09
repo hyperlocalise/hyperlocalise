@@ -43,15 +43,34 @@ func ExtractCustomPlaceholders(patterns []*regexp.Regexp, text string) []string 
 		return nil
 	}
 	var out []string
+	// next holds each pattern's match found at or after the position it was
+	// searched from. A match that still starts at or after pos is reused, so a
+	// pattern is not rescanned over the same text after every other pattern's
+	// match (which made long texts quadratic). A pattern that found nothing is
+	// skipped from then on.
+	type cachedMatch struct {
+		start, end int
+		searched   bool
+		exhausted  bool
+	}
+	next := make([]cachedMatch, len(patterns))
 	pos := 0
 	for pos < len(text) {
 		bestStart, bestEnd := -1, -1
-		for _, re := range patterns {
-			loc := re.FindStringIndex(text[pos:])
-			if loc == nil {
+		for i, re := range patterns {
+			cached := &next[i]
+			if cached.exhausted {
 				continue
 			}
-			start, end := pos+loc[0], pos+loc[1]
+			if !cached.searched || cached.start < pos {
+				loc := re.FindStringIndex(text[pos:])
+				if loc == nil {
+					cached.exhausted = true
+					continue
+				}
+				cached.start, cached.end, cached.searched = pos+loc[0], pos+loc[1], true
+			}
+			start, end := cached.start, cached.end
 			if bestStart < 0 || start < bestStart || (start == bestStart && end > bestEnd) {
 				bestStart, bestEnd = start, end
 			}
