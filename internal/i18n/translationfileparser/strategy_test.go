@@ -899,9 +899,12 @@ func TestStrategyParseIngestEntriesKeepsDeveloperContext(t *testing.T) {
 	})
 }
 
-func TestJSONParserRejectsInvalidShape(t *testing.T) {
-	_, err := (JSONParser{}).Parse([]byte(`{"count":1}`))
-	if err == nil {
-		t.Fatalf("expected invalid json translation error")
+func TestJSONParserSkipsNonStringScalars(t *testing.T) {
+	got, err := (JSONParser{}).Parse([]byte(`{"count":1,"enabled":true,"note":null,"title":"Hello"}`))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(got) != 1 || got["title"] != "Hello" {
+		t.Fatalf("expected only the string entry, got %v", got)
 	}
 }

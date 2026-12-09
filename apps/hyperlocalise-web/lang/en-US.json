@@ -21555,6 +21555,10 @@
     "defaultMessage": "Save source text",
     "description": "Saves the edited source text"
   },
+  "JFn0km+KLn": {
+    "defaultMessage": "Extraction failed",
+    "description": "Status badge when segment extraction failed for a native project file"
+  },
   "JFrmFtTCwm": {
     "defaultMessage": "Choose at least one target language.",
     "description": "Validation error when a project template has no target locales"
@@ -49530,6 +49534,10 @@
   "klJCqIQ+RC": {
     "defaultMessage": "Other",
     "description": "Task run stage: time outside every stage, for runs without stage events, such as image and video runs"
+  },
+  "klLgOaggNz": {
+    "defaultMessage": "Segment extraction failed: {error}",
+    "description": "Tooltip on the failed-extraction badge in the files tree, with the parser's reason"
   },
   "klx3Z6LqU/": {
     "defaultMessage": "Google Drive files queued",

@@ -40,6 +40,17 @@ export const projectFilesTreeMessages = defineMessages({
     id: "7mOZ9ibLkT",
     description: "Status badge when a native project file has no latest job",
   },
+  extractionFailed: {
+    defaultMessage: "Extraction failed",
+    id: "JFn0km+KLn",
+    description: "Status badge when segment extraction failed for a native project file",
+  },
+  extractionFailedTitle: {
+    defaultMessage: "Segment extraction failed: {error}",
+    id: "klLgOaggNz",
+    description:
+      "Tooltip on the failed-extraction badge in the files tree, with the parser's reason",
+  },
   hidden: {
     defaultMessage: "Hidden",
     id: "5My8WoUYP+",

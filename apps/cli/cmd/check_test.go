@@ -1895,7 +1895,7 @@ func TestReadCheckTargetEntries(t *testing.T) {
 	if err := os.WriteFile(sourcePath, []byte(`{"hello":"Hello"}`), 0o600); err != nil {
 		t.Fatalf("write source file: %v", err)
 	}
-	if err := os.WriteFile(invalidTargetPath, []byte(`{"hello":1}`), 0o600); err != nil {
+	if err := os.WriteFile(invalidTargetPath, []byte(`{"hello":`), 0o600); err != nil {
 		t.Fatalf("write invalid target file: %v", err)
 	}
 

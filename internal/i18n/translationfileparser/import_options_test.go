@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -121,6 +122,78 @@ func TestJSONParserSiblingNumberDoesNotFailParse(t *testing.T) {
 	}
 	if entries["home.title"].MaxLength != 12 {
 		t.Fatalf("maxLength=%d", entries["home.title"].MaxLength)
+	}
+}
+
+func TestJSONParserNonStringSiblingsParseWithoutImportSettings(t *testing.T) {
+	t.Parallel()
+
+	content := []byte(`{
+  "promo.title": {
+    "content": "Trade with zero fees for {days} days",
+    "context": "Banner headline",
+    "char_limit": 24,
+    "draft": false,
+    "owner": null
+  }
+}`)
+
+	values, err := (JSONParser{}).Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if values["promo.title.content"] != "Trade with zero fees for {days} days" {
+		t.Fatalf("content=%q", values["promo.title.content"])
+	}
+	for _, key := range []string{"promo.title.char_limit", "promo.title.draft", "promo.title.owner"} {
+		if _, ok := values[key]; ok {
+			t.Fatalf("non-string value %q must not be a translatable entry", key)
+		}
+	}
+
+	entries, err := NewDefaultStrategy().ParseIngestEntries("promo.json", content, "")
+	if err != nil {
+		t.Fatalf("strategy parse: %v", err)
+	}
+	if _, ok := entries["promo.title.content"]; !ok {
+		t.Fatalf("strategy entries missing promo.title.content: %v", entries)
+	}
+}
+
+func TestJSONParserCharLimitNumberAndStringWithImportSettings(t *testing.T) {
+	t.Parallel()
+
+	opts := JSONImportOptions{
+		KeyPaths:             []string{"*.content"},
+		ContextFields:        []string{"context"},
+		CharacterLimitFields: []string{"char_limit"},
+	}
+	for name, limit := range map[string]string{"number": `24`, "string": `"24"`} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			content := []byte(`{"promo_title":{"content":"Trade with zero fees","context":"Banner headline","char_limit":` + limit + `}}`)
+			entries, err := (JSONParser{}).ParseIngestEntries(content, opts)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if len(entries) != 1 {
+				t.Fatalf("entries=%v", entries)
+			}
+			entry := entries["promo_title.content"]
+			if entry.Text != "Trade with zero fees" || entry.Context != "Banner headline" || entry.MaxLength != 24 {
+				t.Fatalf("entry=%+v", entry)
+			}
+		})
+	}
+}
+
+func TestJSONParserInvalidJSONReturnsDecodeError(t *testing.T) {
+	t.Parallel()
+
+	_, err := NewDefaultStrategy().ParseIngestEntries("broken.json", []byte(`{"a": "b",}`), "")
+	if err == nil || !strings.Contains(err.Error(), "json decode") {
+		t.Fatalf("expected json decode error, got %v", err)
 	}
 }
 

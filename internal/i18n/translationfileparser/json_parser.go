@@ -205,6 +205,11 @@ func flattenJSONWithOptions(state *jsonCollectState, prefix string, input map[st
 			if err := flattenJSONWithOptions(state, nextKey, typed); err != nil {
 				return err
 			}
+		case float64, json.Number, bool, nil:
+			// Numbers, booleans and null are not translatable text. They are
+			// often metadata beside the source string, such as a character
+			// limit, so skip them instead of rejecting the whole file.
+			continue
 		default:
 			return fmt.Errorf("json key %q must be string, string array, or object, got %T", nextKey, value)
 		}
