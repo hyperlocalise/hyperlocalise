@@ -117,18 +117,31 @@ export const jobTemplateStepsSchema = z
     message: "Each step needs its own id",
   });
 
-export const jobTemplateBodySchema = z.object({
+const jobTemplateFields = {
   name: z.string().trim().min(1).max(120),
-  description: z.string().trim().max(2000).default(""),
-  head: z.enum(JOB_TEMPLATE_HEADS).default("none"),
+  description: z.string().trim().max(2000),
+  head: z.enum(JOB_TEMPLATE_HEADS),
   steps: jobTemplateStepsSchema,
+};
+
+export const jobTemplateBodySchema = z.object({
+  ...jobTemplateFields,
+  description: jobTemplateFields.description.default(""),
+  head: jobTemplateFields.head.default("none"),
 });
 export type JobTemplateBody = z.infer<typeof jobTemplateBodySchema>;
 
-export const jobTemplateUpdateSchema = jobTemplateBodySchema.partial().extend({
-  /** The revision the edit started from; a stale one is refused with 409. */
-  expectedRevision: z.number().int().min(1),
-});
+/**
+ * Built from the fields without their create defaults: zod applies a default inside
+ * `.partial()`, so a save that left out the description or head would reset them.
+ */
+export const jobTemplateUpdateSchema = z
+  .object(jobTemplateFields)
+  .partial()
+  .extend({
+    /** The revision the edit started from; a stale one is refused with 409. */
+    expectedRevision: z.number().int().min(1),
+  });
 
 /** What to apply a template to, and how this apply differs from the template. */
 export const jobTemplateApplyBodySchema = z.object({

@@ -99,6 +99,20 @@ describe("job template routes", () => {
     expect(((await edited.json()) as { jobTemplate: JobTemplateRecord }).jobTemplate.revision).toBe(
       2,
     );
+    // A save that leaves fields out keeps their saved values.
+    const renamed = await templatesApi[":templateId"].$patch(
+      { param, json: { expectedRevision: 2, name: "TEP v2" } },
+      { headers },
+    );
+    expect(renamed.status).toBe(200);
+    expect(
+      ((await renamed.json()) as { jobTemplate: JobTemplateRecord }).jobTemplate,
+    ).toMatchObject({
+      name: "TEP v2",
+      description: "Translate, edit, proofread",
+      head: "none",
+      revision: 3,
+    });
     const stale = await templatesApi[":templateId"].$patch(
       { param, json: { expectedRevision: 1, name: "Old" } },
       { headers },
@@ -106,7 +120,7 @@ describe("job template routes", () => {
     expect(stale.status).toBe(409);
     expect(await stale.json()).toMatchObject({
       error: "job_template_revision_conflict",
-      details: { revision: 2 },
+      details: { revision: 3 },
     });
 
     const archived = await templatesApi[":templateId"].archive.$post({ param }, { headers });
