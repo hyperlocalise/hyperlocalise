@@ -30,6 +30,11 @@ export type PretranslationPolicy = {
   lockExactMatches: boolean;
   /** The model translates the strings the memory did not fill; off, they stay empty for people. */
   aiFill: boolean;
+  /**
+   * A string whose answer still breaks a glossary term after its retry is left empty for people.
+   * Off, the answer is saved for review, since a correctly inflected term reads as missing.
+   */
+  strictTerminology: boolean;
 };
 
 /** How jobs behaved before the settings existed: exact matches for review, the model for the rest. */
@@ -38,6 +43,7 @@ export const DEFAULT_PRETRANSLATION_POLICY: PretranslationPolicy = {
   confirmExactMatches: false,
   lockExactMatches: false,
   aiFill: true,
+  strictTerminology: false,
 };
 
 const memoryThresholdSchema = z
@@ -53,6 +59,7 @@ export const pretranslationOverrideSchema = z
     confirmExactMatches: z.boolean().optional(),
     lockExactMatches: z.boolean().optional(),
     aiFill: z.boolean().optional(),
+    strictTerminology: z.boolean().optional(),
   })
   .strict();
 export type PretranslationOverride = z.infer<typeof pretranslationOverrideSchema>;

@@ -404,7 +404,8 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
 			p.approved_translations_on_source_change, p.source_text_editable,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
-			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill
+			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
+			p.pretranslation_strict_terminology
 		from projects p
 		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2),
 		projectID,
@@ -414,7 +415,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
 		&behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
-		&behavior.pretranslation.AIFill)
+		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology)
 	return behavior, err
 }
 

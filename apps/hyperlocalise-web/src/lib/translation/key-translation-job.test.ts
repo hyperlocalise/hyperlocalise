@@ -685,6 +685,34 @@ describe("translateKeyBatch when things change mid-run", () => {
     });
   });
 
+  it("leaves the string empty when the project's terminology is strict", async () => {
+    const job = await createJob([{ key: "a" }]);
+    await db
+      .update(schema.projects)
+      .set({ pretranslationStrictTerminology: true })
+      .where(eq(schema.projects.id, job.projectId));
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    expect(plan!.strictTerminology).toBe(true);
+    mocks.glossaryTerms.push({
+      sourceTerm: "Text",
+      targetTerm: "Texte",
+      targetLocale: "fr-FR",
+      forbidden: false,
+    });
+    mocks.translateStringJob.mockResolvedValue({
+      translations: [{ locale: "fr-FR", text: "Libellé a" }],
+    });
+
+    const result = await translateKeyBatch({
+      ...batchInput(job, plan!.plannedAt, [job.ids.a!]),
+      strictTerminology: plan!.strictTerminology,
+    });
+
+    expect(mocks.translateStringJob).toHaveBeenCalledTimes(2);
+    expect(result.failed).toEqual({ "fr-FR": 1 });
+    await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
+  });
+
   it("fails a language whose format is still broken after the retry", async () => {
     const job = await createJob([{ key: "a" }]);
     const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });

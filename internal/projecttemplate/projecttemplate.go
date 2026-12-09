@@ -417,6 +417,7 @@ const templateColumns = `
 	t.approved_translations_on_source_change,
 	t.pretranslation_memory_threshold, t.pretranslation_confirm_exact_matches,
 	t.pretranslation_lock_exact_matches, t.pretranslation_ai_fill,
+	t.pretranslation_strict_terminology,
 	coalesce((select jsonb_agg(m.memory_id::text order by m.priority, m.memory_id)
 		from project_template_memories m where m.template_id = t.id), '[]'::jsonb),
 	coalesce((select jsonb_agg(g.glossary_id::text order by g.priority, g.glossary_id)
@@ -431,7 +432,7 @@ func scan(row pgx.Row) (Template, error) {
 		&t.AutomaticallyGroupIdenticalStrings, &t.SourceTextEditable,
 		&t.ApprovedTranslationsOnSourceChange,
 		&t.Pretranslation.MemoryThreshold, &t.Pretranslation.ConfirmExactMatches,
-		&t.Pretranslation.LockExactMatches, &t.Pretranslation.AIFill,
+		&t.Pretranslation.LockExactMatches, &t.Pretranslation.AIFill, &t.Pretranslation.StrictTerminology,
 		&memories, &glossaries,
 		&t.DefaultJobTemplateID, &t.CreatedAt, &t.UpdatedAt); err != nil {
 		return Template{}, err
@@ -504,15 +505,15 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 			automatically_group_identical_strings, source_text_editable,
 			approved_translations_on_source_change, default_job_template_id,
 			pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
-			pretranslation_lock_exact_matches, pretranslation_ai_fill
-		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+			pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology
+		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
 		returning id::text`,
 		organizationID, userID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
 		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange,
 		f.DefaultJobTemplateID,
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
-		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill,
+		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology,
 	).Scan(&id)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
@@ -559,14 +560,15 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 			approved_translations_on_source_change=$12, updated_by_user_id=$13,
 			default_job_template_id=$14,
 			pretranslation_memory_threshold=$15, pretranslation_confirm_exact_matches=$16,
-			pretranslation_lock_exact_matches=$17, pretranslation_ai_fill=$18, updated_at=now()
+			pretranslation_lock_exact_matches=$17, pretranslation_ai_fill=$18,
+			pretranslation_strict_terminology=$19, updated_at=now()
 		where organization_id=$1 and id=$2`,
 		organizationID, templateID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
 		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange, userID,
 		f.DefaultJobTemplateID,
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
-		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill)
+		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
 	}
@@ -613,6 +615,7 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 			p.approved_translations_on_source_change,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
+			p.pretranslation_strict_terminology,
 			coalesce((select jsonb_agg(m.memory_id::text order by m.priority, m.created_at)
 				from project_memories m where m.project_id = p.id), '[]'::jsonb),
 			coalesce((select jsonb_agg(g.glossary_id::text order by g.priority, g.created_at)
@@ -626,7 +629,7 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 	).Scan(&sourceLocale, &targets, &f.ProjectDescription, &f.TranslationContext, &f.TeamID,
 		&f.AutomaticallyGroupIdenticalStrings, &f.SourceTextEditable, &f.ApprovedTranslationsOnSourceChange,
 		&f.Pretranslation.MemoryThreshold, &f.Pretranslation.ConfirmExactMatches,
-		&f.Pretranslation.LockExactMatches, &f.Pretranslation.AIFill,
+		&f.Pretranslation.LockExactMatches, &f.Pretranslation.AIFill, &f.Pretranslation.StrictTerminology,
 		&memories, &glossaries, &f.DefaultJobTemplateID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Fields{}, ErrNotFound

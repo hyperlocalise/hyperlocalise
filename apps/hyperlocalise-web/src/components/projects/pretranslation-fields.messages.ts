@@ -67,4 +67,15 @@ export const pretranslationFieldsMessages = defineMessages({
     id: "9uLFUwwD5Z",
     description: "Description of the AI fill setting",
   },
+  strictTerminologyLabel: {
+    defaultMessage: "Strict terminology",
+    id: "agFs7K/lV3",
+    description: "Label for whether translations must follow the glossary to be saved",
+  },
+  strictTerminologyDescription: {
+    defaultMessage:
+      "Leave a string empty for your team when its AI translation still breaks a glossary term after a retry. Off, the translation is saved for review.",
+    id: "yq5NmFWqty",
+    description: "Description of the strict terminology setting",
+  },
 });

@@ -135,6 +135,7 @@ describe("CreateTranslationJobDialog", () => {
         confirmExactMatches: true,
         lockExactMatches: false,
         aiFill: true,
+        strictTerminology: false,
       },
     });
 

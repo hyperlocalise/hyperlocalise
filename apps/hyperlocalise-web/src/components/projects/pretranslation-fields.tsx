@@ -129,6 +129,20 @@ export function PretranslationFields({
           onCheckedChange={(checked) => onChange({ aiFill: checked })}
         />
       </Row>
+      <Row
+        id={`${idPrefix}-strict-terminology`}
+        label={<FormattedMessage {...pretranslationFieldsMessages.strictTerminologyLabel} />}
+        description={
+          <FormattedMessage {...pretranslationFieldsMessages.strictTerminologyDescription} />
+        }
+      >
+        <Switch
+          id={`${idPrefix}-strict-terminology`}
+          checked={value.strictTerminology}
+          disabled={disabled}
+          onCheckedChange={(checked) => onChange({ strictTerminology: checked })}
+        />
+      </Row>
     </div>
   );
 }

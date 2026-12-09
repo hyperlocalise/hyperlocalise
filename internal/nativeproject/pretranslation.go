@@ -26,6 +26,9 @@ type Pretranslation struct {
 	// AIFill has the model translate the strings the memory did not fill. Off, they stay empty
 	// for people.
 	AIFill bool `json:"aiFill"`
+	// StrictTerminology leaves a string untranslated for people when the model's answer still
+	// breaks a glossary term after its retry. Off, such an answer is saved for review.
+	StrictTerminology bool `json:"strictTerminology"`
 }
 
 // DefaultPretranslation is how jobs behaved before the settings existed: exact memory matches
@@ -52,12 +55,13 @@ type PretranslationPatch struct {
 	ConfirmExactMatches *bool `json:"confirmExactMatches"`
 	LockExactMatches    *bool `json:"lockExactMatches"`
 	AIFill              *bool `json:"aiFill"`
+	StrictTerminology   *bool `json:"strictTerminology"`
 }
 
 // Empty reports whether the patch sets no field.
 func (p PretranslationPatch) Empty() bool {
 	return p.MemoryThreshold == nil && p.ConfirmExactMatches == nil && p.LockExactMatches == nil &&
-		p.AIFill == nil
+		p.AIFill == nil && p.StrictTerminology == nil
 }
 
 // ApplyTo returns base with the patch's fields set. Turning confirmation off also turns
@@ -78,6 +82,9 @@ func (p PretranslationPatch) ApplyTo(base Pretranslation) Pretranslation {
 	}
 	if p.AIFill != nil {
 		out.AIFill = *p.AIFill
+	}
+	if p.StrictTerminology != nil {
+		out.StrictTerminology = *p.StrictTerminology
 	}
 	return out
 }

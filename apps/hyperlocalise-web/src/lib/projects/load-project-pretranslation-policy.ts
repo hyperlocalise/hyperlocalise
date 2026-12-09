@@ -29,6 +29,7 @@ export async function loadProjectPretranslationPolicy(input: {
       confirmExactMatches: schema.projects.pretranslationConfirmExactMatches,
       lockExactMatches: schema.projects.pretranslationLockExactMatches,
       aiFill: schema.projects.pretranslationAiFill,
+      strictTerminology: schema.projects.pretranslationStrictTerminology,
     })
     .from(schema.projects)
     .where(

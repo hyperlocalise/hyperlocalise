@@ -36,6 +36,7 @@ Under **Pre-translation**, choose how translation jobs fill strings from transla
 - **Confirm exact matches.** Saves 100% matches as approved instead of sending them to review.
 - **Lock confirmed exact matches.** Also locks those strings, so they skip post-editing. Turn on **Confirm exact matches** first.
 - **Translate the rest with AI.** On by default. Turn it off to leave strings without a memory match empty for your team. The translated file keeps their source text.
+- **Strict terminology.** When AI's translation of a string breaks a glossary term, the job asks AI once more. Off by default: a translation that still breaks a term is saved for review and stays out of translation memory, since a correctly inflected term can read as missing. Turn it on to leave such strings empty for your team instead. The translated file keeps their source text.
 
 A job can change these settings for itself: in **Create translation job**, select **Change pre-translation for this job**. Reports count memory, AI and people's work the same way as before. Strings a job confirms or locks show as memory work, and strings left empty count when someone translates them.
 

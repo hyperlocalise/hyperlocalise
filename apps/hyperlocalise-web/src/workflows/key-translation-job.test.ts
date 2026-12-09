@@ -81,6 +81,7 @@ describe("keyTranslationJobWorkflow", () => {
       stringCount: 20,
       plannedAt: "2026-11-10 00:00:00+00",
       knowledgeMemoryEnabled: false,
+      strictTerminology: false,
     });
   });
 

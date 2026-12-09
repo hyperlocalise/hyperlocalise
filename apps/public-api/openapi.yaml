@@ -3710,7 +3710,7 @@ components:
         updatedAt: { type: string, format: date-time }
     Pretranslation:
       type: object
-      required: [memoryThreshold, confirmExactMatches, lockExactMatches, aiFill]
+      required: [memoryThreshold, confirmExactMatches, lockExactMatches, aiFill, strictTerminology]
       properties:
         memoryThreshold:
           type: integer
@@ -3726,6 +3726,11 @@ components:
         aiFill:
           type: boolean
           description: The model translates the strings the memory did not fill. `false` leaves them empty for people.
+        strictTerminology:
+          type: boolean
+          description: >-
+            A string whose translation still breaks a glossary term after its retry is left empty
+            for people. `false` saves it for review instead.
     PretranslationInput:
       type: object
       additionalProperties: false
@@ -3738,6 +3743,7 @@ components:
         confirmExactMatches: { type: boolean }
         lockExactMatches: { type: boolean }
         aiFill: { type: boolean }
+        strictTerminology: { type: boolean }
     ProjectTemplateFields:
       type: object
       additionalProperties: false

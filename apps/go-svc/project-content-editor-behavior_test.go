@@ -30,13 +30,16 @@ func TestUpdateContentEditorBehaviorPretranslation(t *testing.T) {
 	path := scope.OrgPath("/projects/" + scope.ProjectID + "/content-editor-behavior")
 
 	rec := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{
-		"pretranslation": map[string]any{"memoryThreshold": 85, "confirmExactMatches": true, "lockExactMatches": true},
+		"pretranslation": map[string]any{
+			"memoryThreshold": 85, "confirmExactMatches": true, "lockExactMatches": true, "strictTerminology": true,
+		},
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var resp contentEditorBehaviorResponseBody
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	require.Equal(t, nativeproject.Pretranslation{
 		MemoryThreshold: 85, ConfirmExactMatches: true, LockExactMatches: true, AIFill: true,
+		StrictTerminology: true,
 	}, resp.ContentEditorBehavior.Pretranslation)
 
 	// Turning confirmation off turns locking off with it.
@@ -45,7 +48,8 @@ func TestUpdateContentEditorBehaviorPretranslation(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	require.Equal(t, nativeproject.Pretranslation{MemoryThreshold: 85}, resp.ContentEditorBehavior.Pretranslation)
+	// Fields the patch leaves out keep their values.
+	require.Equal(t, nativeproject.Pretranslation{MemoryThreshold: 85, StrictTerminology: true}, resp.ContentEditorBehavior.Pretranslation)
 
 	for _, invalid := range []map[string]any{
 		{"memoryThreshold": 49},

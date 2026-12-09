@@ -50,6 +50,7 @@ import {
 } from "@/lib/projects/string-context/project-string-context-service";
 import type { StringTranslationJobResult } from "@/lib/translation/domain";
 import { resolveWorkspaceKnowledgeFlag } from "@/lib/flags/workspace-flags";
+import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";
 import { captureAnalysis, captureJobStatus, recordCompletions } from "@/lib/reporting/capture";
 import {
   OrganizationModelResolver,
@@ -84,6 +85,8 @@ export type KeyTranslationJobPlan = {
   /** Database time of the plan. A translation changed after it was written by someone else. */
   plannedAt: string;
   knowledgeMemoryEnabled: boolean;
+  /** The project's Strict terminology setting: a retry that still breaks a glossary term is dropped. */
+  strictTerminology: boolean;
 };
 
 /**
@@ -179,6 +182,10 @@ export async function planKeyTranslationJob(input: {
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
     organizationId: job.organizationId,
   }).catch(() => false);
+  const { strictTerminology } = await loadProjectPretranslationPolicy({
+    organizationId: job.organizationId,
+    projectId: input.projectId,
+  });
 
   const keys = schema.projectTranslationKeys;
   const rows = await db
@@ -205,6 +212,7 @@ export async function planKeyTranslationJob(input: {
       stringCount: 0,
       plannedAt,
       knowledgeMemoryEnabled,
+      strictTerminology,
     };
   }
 
@@ -262,6 +270,7 @@ export async function planKeyTranslationJob(input: {
     stringCount: keyIds.length,
     plannedAt,
     knowledgeMemoryEnabled,
+    strictTerminology,
   };
 }
 
@@ -462,6 +471,8 @@ export async function translateKeyBatch(input: {
   sourceLocale: string;
   overwriteUnapproved: boolean;
   knowledgeMemoryEnabled: boolean;
+  /** Drops a retry that still breaks a glossary term instead of saving it for review. */
+  strictTerminology?: boolean;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
 }): Promise<KeyTranslationBatchResult> {
@@ -593,7 +604,8 @@ export async function translateKeyBatch(input: {
       const acceptedChecks = new Map<string, TranslationRevisionQaCheck | null>();
       // Calls the model for some of the string's languages, keeps the answers that pass the
       // checks, and returns the problems of those worth a retry. On the retry an answer whose
-      // only problem is a glossary term is kept for review.
+      // only problem is a glossary term is kept for review, unless the project's terminology is
+      // strict.
       const translate = async (targetLocales: string[], retryContext?: string) => {
         let translation: StringTranslationJobResult;
         const retry = new Map<string, string[]>();
@@ -645,7 +657,7 @@ export async function translateKeyBatch(input: {
         );
         answers.forEach((entry, index) => {
           const check = checks[index]!;
-          if (check.ok || (retryContext && !check.blocking)) {
+          if (check.ok || (retryContext && !check.blocking && !input.strictTerminology)) {
             accepted.set(entry.locale, entry.text);
             acceptedChecks.set(entry.locale, jobRevisionQaCheck(check));
             return;
@@ -659,7 +671,11 @@ export async function translateKeyBatch(input: {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
             locale: entry.locale,
-            reason: check.copy ? "copy_of_source" : "failed_checks",
+            reason: check.copy
+              ? "copy_of_source"
+              : check.blocking
+                ? "failed_checks"
+                : "strict_terminology",
           });
         });
         return retry;
