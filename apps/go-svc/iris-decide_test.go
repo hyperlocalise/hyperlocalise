@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
@@ -59,6 +60,45 @@ func TestValidateIrisDecideRequest(t *testing.T) {
 	}
 	_, err := validateIrisGenerateRequest(irisGenerateRequest{"model": "decide", "images": tooMany, "questions": decideQuestionsField()})
 	require.ErrorContains(t, err, "at most")
+
+	// `image` counts with `images`: the cap is on what the job loads.
+	_, err = validateIrisGenerateRequest(irisGenerateRequest{"model": "decide", "image": assetField(), "images": tooMany[:irisDecideMaxImages], "questions": decideQuestionsField()})
+	require.ErrorContains(t, err, "at most")
+	_, err = validateIrisGenerateRequest(irisGenerateRequest{"model": "decide", "image": assetField(), "images": tooMany[:irisDecideMaxImages-1], "questions": decideQuestionsField()})
+	require.NoError(t, err)
+}
+
+func TestIrisDecideLoadInputsCapsBytes(t *testing.T) {
+	api := newIrisGenerationFixture(t, &stubIrisProvider{})
+	small := strings.Repeat("a", 64)
+	large := strings.Repeat("b", 64)
+	full := strings.Repeat("c", 64)
+	require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", small), "image/png", []byte("hello")))
+	require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", large), "image/jpeg", make([]byte, irisDecideMaxImageBytes+1)))
+	require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", full), "image/png", make([]byte, irisDecideMaxImageBytes)))
+	ref := func(id string) map[string]any { return map[string]any{"kind": "asset", "id": id} }
+	job := func(req irisGenerateRequest) irisJobRecord {
+		req["model"] = "decide"
+		req["questions"] = decideQuestionsField()
+		return irisJobRecord{Model: "decide", OrgID: "org_local", Request: req}
+	}
+
+	inputs, err := api.loadInputs(t.Context(), job(irisGenerateRequest{"image": ref(small), "images": []any{ref(small)}}))
+	require.NoError(t, err)
+	require.Len(t, inputs, 2)
+
+	_, err = api.loadInputs(t.Context(), job(irisGenerateRequest{"images": []any{ref(small), ref(large)}}))
+	require.ErrorContains(t, err, "decide image 2")
+
+	_, err = api.loadInputs(t.Context(), job(irisGenerateRequest{"image": ref(large)}))
+	require.ErrorContains(t, err, "decide image 1")
+
+	many := make([]any, irisDecideMaxTotalBytes/irisDecideMaxImageBytes+1)
+	for i := range many {
+		many[i] = ref(full)
+	}
+	_, err = api.loadInputs(t.Context(), job(irisGenerateRequest{"images": many}))
+	require.ErrorContains(t, err, "together")
 }
 
 func TestIrisDecideModelIsGeminiDecision(t *testing.T) {
