@@ -147,6 +147,8 @@ export function ProjectFileImportSettingsDialog({
       toast.success(intl.formatMessage(messages.saveSuccess));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
+        // The file is read again, so the tree shows it ingesting and polls until it is done.
+        queryClient.invalidateQueries({ queryKey: ["project-files", organizationSlug, projectId] }),
         queryClient.invalidateQueries({
           queryKey: ["project-file-detail", organizationSlug, projectId, sourcePath],
         }),

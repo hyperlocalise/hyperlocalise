@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type { RepositorySourceFileSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
@@ -130,38 +130,18 @@ export async function updateRepositorySourceFileSegmentation(input: {
   };
 }
 
+/**
+ * Reads a file's latest stored version again, so changed import or segmentation settings
+ * take effect without a new upload.
+ */
 export async function requestSourceFileReingest(input: {
   organizationId: string;
   projectId: string;
   repositorySourceFileId: string;
   reconciledSourceFileVersionId: string | null;
 }) {
-  let versionId = input.reconciledSourceFileVersionId;
-  if (!versionId) {
-    const [latest] = await db
-      .select({ id: schema.repositorySourceFileVersions.id })
-      .from(schema.repositorySourceFileVersions)
-      .where(
-        and(
-          eq(
-            schema.repositorySourceFileVersions.repositorySourceFileId,
-            input.repositorySourceFileId,
-          ),
-          eq(schema.repositorySourceFileVersions.organizationId, input.organizationId),
-          eq(schema.repositorySourceFileVersions.projectId, input.projectId),
-        ),
-      )
-      .orderBy(
-        desc(schema.repositorySourceFileVersions.createdAt),
-        desc(schema.repositorySourceFileVersions.id),
-      )
-      .limit(1);
-    versionId = latest?.id ?? null;
-  }
-  if (!versionId) {
-    return { queued: false as const, reason: "no_reconciled_version" as const };
-  }
-
+  // The latest version, not the published one: when the newest upload failed under the old
+  // settings it is the one to read again, and an older version would only be superseded.
   const [version] = await db
     .select({
       id: schema.repositorySourceFileVersions.id,
@@ -169,11 +149,13 @@ export async function requestSourceFileReingest(input: {
       storedFileId: schema.repositorySourceFileVersions.storedFileId,
       sourceHash: schema.repositorySourceFileVersions.sourceHash,
       ingestState: schema.repositorySourceFileVersions.ingestState,
+      ingestError: schema.repositorySourceFileVersions.ingestError,
+      ingestWorkflowRunId: schema.repositorySourceFileVersions.ingestWorkflowRunId,
+      ingestedAt: schema.repositorySourceFileVersions.ingestedAt,
     })
     .from(schema.repositorySourceFileVersions)
     .where(
       and(
-        eq(schema.repositorySourceFileVersions.id, versionId),
         eq(
           schema.repositorySourceFileVersions.repositorySourceFileId,
           input.repositorySourceFileId,
@@ -182,17 +164,19 @@ export async function requestSourceFileReingest(input: {
         eq(schema.repositorySourceFileVersions.projectId, input.projectId),
       ),
     )
+    .orderBy(
+      desc(schema.repositorySourceFileVersions.createdAt),
+      desc(schema.repositorySourceFileVersions.id),
+    )
     .limit(1);
 
   if (!version) {
-    return { queued: false as const, reason: "version_not_found" as const };
+    return { queued: false as const, reason: "no_reconciled_version" as const };
   }
 
-  if (version.ingestState === "ingesting") {
-    return { queued: false as const, reason: "already_ingesting" as const };
-  }
-
-  await db
+  // A read already under way started with the old settings, so it is taken over: once the
+  // version is pending again, that run no longer owns it and cannot publish its keys.
+  const [claimed] = await db
     .update(schema.repositorySourceFileVersions)
     .set({
       ingestState: "pending",
@@ -200,18 +184,51 @@ export async function requestSourceFileReingest(input: {
       ingestWorkflowRunId: null,
       ingestedAt: null,
     })
-    .where(eq(schema.repositorySourceFileVersions.id, version.id));
+    .where(
+      and(
+        eq(schema.repositorySourceFileVersions.id, version.id),
+        eq(schema.repositorySourceFileVersions.ingestState, version.ingestState),
+      ),
+    )
+    .returning({ id: schema.repositorySourceFileVersions.id });
+  if (!claimed) {
+    // Its state moved since it was read: another request or run has it.
+    return { queued: false as const, reason: "already_ingesting" as const };
+  }
 
-  const { enqueueSourceFileIngestAfterUpload } =
-    await import("@/lib/projects/files/source-file-ingest");
-  await enqueueSourceFileIngestAfterUpload({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    storedFileId: version.storedFileId,
-    sourceFileVersionId: version.id,
-    sourcePath: version.sourcePath,
-    sourceHash: version.sourceHash,
-  });
+  try {
+    const { enqueueSourceFileIngestAfterUpload } =
+      await import("@/lib/projects/files/source-file-ingest");
+    await enqueueSourceFileIngestAfterUpload({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      storedFileId: version.storedFileId,
+      sourceFileVersionId: version.id,
+      sourcePath: version.sourcePath,
+      sourceHash: version.sourceHash,
+      // A published version already ran its upload automations; a version that never
+      // finished reading has not, so those still run once it does.
+      ...(input.reconciledSourceFileVersionId === version.id ? { reingest: true } : {}),
+    });
+  } catch (error) {
+    // Nothing would ever claim the pending row, so it goes back to how it was.
+    await db
+      .update(schema.repositorySourceFileVersions)
+      .set({
+        ingestState: version.ingestState,
+        ingestError: version.ingestError,
+        ingestWorkflowRunId: version.ingestWorkflowRunId,
+        ingestedAt: version.ingestedAt,
+      })
+      .where(
+        and(
+          eq(schema.repositorySourceFileVersions.id, version.id),
+          eq(schema.repositorySourceFileVersions.ingestState, "pending"),
+          isNull(schema.repositorySourceFileVersions.ingestWorkflowRunId),
+        ),
+      );
+    throw error;
+  }
 
   return { queued: true as const, sourceFileVersionId: version.id };
 }
