@@ -116,6 +116,8 @@ export const keysTranslationJobInputSchema = z
     needing: keyJobNeedingSchema.optional(),
     /** AI translation only: also replace translations that are not approved yet. */
     overwriteUnapproved: z.boolean().optional(),
+    /** AI translation only: changes to the project's pre-translation settings for this job. */
+    pretranslation: pretranslationOverrideSchema.optional(),
     /**
      * The branch whose strings `keys` and `tags` match; the default branch when omitted. Picked
      * `stringIds` are on their own branch, which must then be this one when it is given.

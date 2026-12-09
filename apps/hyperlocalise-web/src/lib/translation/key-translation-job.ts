@@ -51,7 +51,16 @@ import {
 import type { StringTranslationJobResult } from "@/lib/translation/domain";
 import { resolveWorkspaceKnowledgeFlag } from "@/lib/flags/workspace-flags";
 import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";
+import {
+  DEFAULT_PRETRANSLATION_POLICY,
+  pretranslationOverrideSchema,
+  resolvePretranslationPolicy,
+  type PretranslationPolicy,
+} from "@/lib/projects/pretranslation-policy";
 import { captureAnalysis, captureJobStatus, recordCompletions } from "@/lib/reporting/capture";
+import { findCustomPlaceholderMismatch } from "@/lib/translation/custom-placeholder-protection";
+import { reuseFileTranslationMemoryEntries } from "@/lib/translation/file-memory";
+import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import {
   OrganizationModelResolver,
   StringTranslationOutputError,
@@ -72,6 +81,7 @@ const keyTranslationJobInputSchema = z.object({
   sourceLocale: z.string().min(1),
   targetLocales: z.array(z.string().min(1)).min(1),
   overwriteUnapproved: z.boolean().optional(),
+  pretranslation: pretranslationOverrideSchema.optional(),
 });
 
 export type KeyTranslationJobPlan = {
@@ -87,6 +97,12 @@ export type KeyTranslationJobPlan = {
   knowledgeMemoryEnabled: boolean;
   /** The project's Strict terminology setting: a retry that still breaks a glossary term is dropped. */
   strictTerminology: boolean;
+  /**
+   * The project's pre-translation settings with the job's overrides: how far the memory fills
+   * strings, which exact matches are confirmed and locked, and whether the model fills the rest.
+   * Missing on plans stored before the settings applied to key jobs.
+   */
+  pretranslation?: PretranslationPolicy;
 };
 
 /**
@@ -182,10 +198,14 @@ export async function planKeyTranslationJob(input: {
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
     organizationId: job.organizationId,
   }).catch(() => false);
-  const { strictTerminology } = await loadProjectPretranslationPolicy({
-    organizationId: job.organizationId,
-    projectId: input.projectId,
-  });
+  const pretranslation = resolvePretranslationPolicy(
+    await loadProjectPretranslationPolicy({
+      organizationId: job.organizationId,
+      projectId: input.projectId,
+    }),
+    parsed.data.pretranslation,
+  );
+  const { strictTerminology } = pretranslation;
 
   const keys = schema.projectTranslationKeys;
   const rows = await db
@@ -213,6 +233,7 @@ export async function planKeyTranslationJob(input: {
       plannedAt,
       knowledgeMemoryEnabled,
       strictTerminology,
+      pretranslation,
     };
   }
 
@@ -271,11 +292,13 @@ export async function planKeyTranslationJob(input: {
     plannedAt,
     knowledgeMemoryEnabled,
     strictTerminology,
+    pretranslation,
   };
 }
 
 /**
- * Saves one string's machine translations as Needs review. The rules of `planKeyTranslationJob`
+ * Saves one string's machine translations as Needs review, or as approved (and locked) when the
+ * project confirms the exact memory match they came from. The rules of `planKeyTranslationJob`
  * are checked again under the key lock, and a translation someone else changed after the plan is
  * kept, so work approved, typed or locked while the job ran survives. Returns the languages
  * written, or null when the job no longer runs under this workflow run.
@@ -294,6 +317,10 @@ export async function persistKeyJobTranslations(input: {
     text: string;
     /** QA checks the job ran on the text, stored on its revision. */
     qaCheck?: TranslationRevisionQaCheck | null;
+    /** Saved as approved: an exact memory match the project confirms. */
+    approved?: boolean;
+    /** With `approved`: also locked, so it skips post-editing. */
+    lock?: boolean;
   }>;
   /** Shown in the activity log next to each translation the agent wrote. */
   activity?: { modelId: string | null; sourcePath: string | null };
@@ -369,6 +396,7 @@ export async function persistKeyJobTranslations(input: {
         }
       }
 
+      const reviewedAt = new Date();
       const saved = await tx
         .insert(schema.projectTranslations)
         .values(
@@ -378,10 +406,11 @@ export async function persistKeyJobTranslations(input: {
             translationKeyId: input.translationKeyId,
             targetLocale: translation.locale,
             text: translation.text,
-            status: "needs_review" as const,
+            status: translation.approved ? ("approved" as const) : ("needs_review" as const),
             provenance: "translation_job" as const,
             origin: "machine" as const,
             sourceJobId: input.jobId,
+            reviewedAt: translation.approved ? reviewedAt : null,
           })),
         )
         .onConflictDoUpdate({
@@ -395,7 +424,7 @@ export async function persistKeyJobTranslations(input: {
             provenance: sql`excluded.provenance`,
             origin: sql`excluded.origin`,
             sourceJobId: sql`excluded.source_job_id`,
-            reviewedAt: null,
+            reviewedAt: sql`excluded.reviewed_at`,
             reviewedByUserId: null,
             updatedAt: new Date(),
           },
@@ -410,26 +439,113 @@ export async function persistKeyJobTranslations(input: {
         if (qaCheck) qaChecks.set(row.id, qaCheck);
       }
       await recordProjectTranslationRevisions(tx, { before, saved, qaChecks });
+      // Confirmed exact matches the project locks skip post-editing, as in a file job.
+      const lockLocales = writable
+        .filter((translation) => translation.approved && translation.lock)
+        .map((translation) => translation.locale);
+      if (lockLocales.length > 0) {
+        await tx
+          .insert(schema.projectContentEditorSegmentLocks)
+          .values(
+            lockLocales.map((targetLocale) => ({
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              targetLocale,
+              externalStringId: input.translationKeyId,
+              lockedByUserId: null,
+            })),
+          )
+          .onConflictDoNothing();
+      }
       return writable.map((translation) => translation.locale);
     },
   );
 
   if (written && written.length > 0 && input.activity?.sourcePath) {
-    await enqueueAgentTranslationActivities({
-      jobId: input.jobId,
-      modelId: input.activity.modelId,
-      nextStatus: "needs_review",
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      segmentId: input.translationKeyId,
-      sourcePath: input.activity.sourcePath,
-      translations: written.map((targetLocale) => ({
-        change: addedLocales.has(targetLocale) ? ("added" as const) : ("updated" as const),
-        targetLocale,
-      })),
-    });
+    const approvedLocales = new Set(
+      candidates.flatMap((translation) => (translation.approved ? [translation.locale] : [])),
+    );
+    for (const nextStatus of ["needs_review", "approved"] as const) {
+      const locales = written.filter(
+        (locale) => approvedLocales.has(locale) === (nextStatus === "approved"),
+      );
+      if (locales.length === 0) continue;
+      await enqueueAgentTranslationActivities({
+        jobId: input.jobId,
+        modelId: input.activity.modelId,
+        nextStatus,
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        segmentId: input.translationKeyId,
+        sourcePath: input.activity.sourcePath,
+        translations: locales.map((targetLocale) => ({
+          change: addedLocales.has(targetLocale) ? ("added" as const) : ("updated" as const),
+          targetLocale,
+        })),
+      });
+    }
   }
   return written;
+}
+
+type KeyMemoryMatch = { text: string; score: number };
+
+/**
+ * The memory's text for each string and language of the batch, keyed by `lockKey`: exact matches,
+ * and with a threshold under 100 the closest entry scoring at least it, as a file job reuses them.
+ * A match that breaks one of the file's custom placeholders is left for the model. A lookup that
+ * fails leaves its language to the model.
+ */
+async function findKeyMemoryMatches(input: {
+  jobId: string;
+  projectId: string;
+  sourceLocale: string;
+  memoryThreshold: number;
+  items: KeyTranslationJobPlan["items"];
+  keysById: ReadonlyMap<
+    string,
+    { id: string; sourceText: string; isHidden: boolean; placeholderPatterns: string[] | null }
+  >;
+}): Promise<Map<string, KeyMemoryMatch>> {
+  const entriesByLocale = new Map<string, Record<string, string>>();
+  for (const item of input.items) {
+    const key = input.keysById.get(item.translationKeyId);
+    if (!key || key.isHidden || !key.sourceText.trim()) continue;
+    for (const locale of item.targetLocales) {
+      const entries = entriesByLocale.get(locale) ?? {};
+      entries[key.id] = key.sourceText;
+      entriesByLocale.set(locale, entries);
+    }
+  }
+  const matches = new Map<string, KeyMemoryMatch>();
+  for (const [targetLocale, sourceEntries] of entriesByLocale) {
+    try {
+      const reuse = await reuseFileTranslationMemoryEntries({
+        projectId: input.projectId,
+        sourceLocale: input.sourceLocale,
+        targetLocale,
+        sourceEntries,
+        memoryThreshold: input.memoryThreshold,
+      });
+      for (const [translationKeyId, text] of Object.entries(reuse.prefilled)) {
+        const key = input.keysById.get(translationKeyId);
+        if (!key || findCustomPlaceholderMismatch(key.sourceText, text, key.placeholderPatterns)) {
+          continue;
+        }
+        matches.set(lockKey(translationKeyId, targetLocale), {
+          text,
+          score: reuse.scoresByKey[translationKeyId] ?? 0,
+        });
+      }
+    } catch (error) {
+      console.warn("[key-translation-job] translation memory lookup failed", {
+        jobId: input.jobId,
+        targetLocale,
+        error: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+  }
+  return matches;
 }
 
 /** Most characters of saved repository context sent with a string, so prompts stay small. */
@@ -456,9 +572,11 @@ export function joinStringContext(
 }
 
 /**
- * Translates a batch of the job's strings through the string job's path (context builder and
- * the workspace's model), one model call per string for all the languages it needs, and saves
- * each result as it arrives. Each answer passes the accept checks (`accept-translations.ts`);
+ * Fills a batch of the job's strings from the translation memory, then translates the rest through
+ * the string job's path (context builder and the workspace's model), one model call per string for
+ * all the languages it needs, and saves each result as it arrives. The project's pre-translation
+ * settings decide how close a memory match must be, which exact matches are approved and locked,
+ * and whether the model fills what the memory did not; off, those strings stay empty for people. Each answer passes the accept checks (`accept-translations.ts`);
  * languages that came back unusable or failed a check get one retry with the problems described.
  * A string that fails counts as failed in its languages; the others carry on.
  */
@@ -473,6 +591,8 @@ export async function translateKeyBatch(input: {
   knowledgeMemoryEnabled: boolean;
   /** Drops a retry that still breaks a glossary term instead of saving it for review. */
   strictTerminology?: boolean;
+  /** The plan's pre-translation settings; the defaults for plans stored before them. */
+  pretranslation?: PretranslationPolicy;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
 }): Promise<KeyTranslationBatchResult> {
@@ -517,6 +637,94 @@ export async function translateKeyBatch(input: {
       ),
     );
   const keysById = new Map(keyRows.map((row) => [row.id, row] as const));
+  const policy: PretranslationPolicy = input.pretranslation ?? {
+    ...DEFAULT_PRETRANSLATION_POLICY,
+    strictTerminology: input.strictTerminology === true,
+  };
+  const strictTerminology = policy.strictTerminology;
+
+  const memoryMatches = await findKeyMemoryMatches({
+    jobId: input.jobId,
+    projectId: input.projectId,
+    sourceLocale: input.sourceLocale,
+    memoryThreshold: policy.memoryThreshold,
+    items: input.items,
+    keysById,
+  });
+  await mapWithConcurrency(input.items, KEY_TRANSLATION_CONCURRENCY, async (item) => {
+    const key = keysById.get(item.translationKeyId);
+    if (result.stopped || !key || key.isHidden) return;
+    const matched = item.targetLocales.flatMap((locale) => {
+      const match = memoryMatches.get(lockKey(key.id, locale));
+      return match ? [{ locale, ...match }] : [];
+    });
+    if (matched.length === 0) return;
+    try {
+      const written = await persistKeyJobTranslations({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        jobId: input.jobId,
+        workflowRunId: input.workflowRunId,
+        plannedAt: input.plannedAt,
+        translationKeyId: key.id,
+        sourceLocale: input.sourceLocale,
+        overwriteUnapproved: input.overwriteUnapproved,
+        translations: matched.map((match) => {
+          const approved = policy.confirmExactMatches && match.score === EXACT_MEMORY_MATCH_SCORE;
+          return {
+            locale: match.locale,
+            text: match.text,
+            approved,
+            lock: approved && policy.lockExactMatches,
+          };
+        }),
+        activity: { modelId: null, sourcePath: key.sourcePath },
+      });
+      if (written === null) {
+        result.stopped = true;
+        return;
+      }
+      for (const locale of written) {
+        result.translated[locale] = (result.translated[locale] ?? 0) + 1;
+        result.memory = { ...result.memory, [locale]: (result.memory?.[locale] ?? 0) + 1 };
+      }
+      if (written.length > 0) {
+        await recordKeyTranslationCompletions({
+          organizationId: input.organizationId,
+          jobId: input.jobId,
+          translationKeyId: key.id,
+          sourceText: key.sourceText,
+          locales: written,
+          source: "memory",
+        });
+      }
+    } catch (error) {
+      console.warn("[key-translation-job] memory translation save failed", {
+        jobId: input.jobId,
+        translationKeyId: item.translationKeyId,
+        error: error instanceof Error ? error.message : "unknown error",
+      });
+      countFailed(matched.map((match) => match.locale));
+    }
+  });
+  if (result.stopped) {
+    return result;
+  }
+
+  // What the memory did not fill goes to the model, or with AI fill off stays empty for people:
+  // neither translated nor failed.
+  const modelItems = policy.aiFill
+    ? input.items.flatMap((item) => {
+        const rest = item.targetLocales.filter(
+          (locale) => !memoryMatches.has(lockKey(item.translationKeyId, locale)),
+        );
+        return rest.length > 0 ? [{ ...item, targetLocales: rest }] : [];
+      })
+    : [];
+  if (modelItems.length === 0) {
+    return result;
+  }
+
   // Context the repository agent saved for these strings (CAT editor lookups and the Find string
   // context workflow step), added after the string's own note.
   const repositoryContexts = await listCachedProjectStringRepositoryContexts({
@@ -539,13 +747,13 @@ export async function translateKeyBatch(input: {
   const generator = await new OrganizationModelResolver().resolve(input.projectId);
   if (!generator.ok) {
     // The workspace's model can't be reached; no call was made for this batch.
-    countFailed(input.items.flatMap((item) => item.targetLocales));
+    countFailed(modelItems.flatMap((item) => item.targetLocales));
     return result;
   }
   const contextBuilder = new TranslationContextBuilder();
   let provenancePending = input.recordProvenance;
 
-  await mapWithConcurrency(input.items, KEY_TRANSLATION_CONCURRENCY, async (item) => {
+  await mapWithConcurrency(modelItems, KEY_TRANSLATION_CONCURRENCY, async (item) => {
     const key = keysById.get(item.translationKeyId);
     if (result.stopped || !key || key.isHidden || !key.sourceText.trim()) {
       return;
@@ -657,7 +865,7 @@ export async function translateKeyBatch(input: {
         );
         answers.forEach((entry, index) => {
           const check = checks[index]!;
-          if (check.ok || (retryContext && !check.blocking && !input.strictTerminology)) {
+          if (check.ok || (retryContext && !check.blocking && !strictTerminology)) {
             accepted.set(entry.locale, entry.text);
             acceptedChecks.set(entry.locale, jobRevisionQaCheck(check));
             return;
@@ -749,13 +957,17 @@ export async function translateKeyBatch(input: {
   return result;
 }
 
-/** Records a string's saved languages for Reports as the AI's finished work: no person's cost. */
+/**
+ * Records a string's saved languages for Reports as automated work, the model's or the memory's:
+ * no person's cost.
+ */
 async function recordKeyTranslationCompletions(input: {
   organizationId: string;
   jobId: string;
   translationKeyId: string;
   sourceText: string;
   locales: string[];
+  source?: "ai" | "memory";
 }) {
   for (const targetLocale of input.locales) {
     try {
@@ -765,7 +977,7 @@ async function recordKeyTranslationCompletions(input: {
         targetLocale,
         sourceEntries: { [input.translationKeyId]: input.sourceText },
         provenance: "automated",
-        source: "ai",
+        source: input.source ?? "ai",
       });
     } catch (error) {
       console.warn("[key-translation-job] Reports completion failed", {

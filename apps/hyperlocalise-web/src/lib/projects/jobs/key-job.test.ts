@@ -69,6 +69,21 @@ describe("keyJobInputPayload", () => {
     ).toEqual({ sourceLocale: "en-US", targetLocales: ["de-DE"] });
   });
 
+  it("stores the job's pre-translation changes, and nothing when there are none", () => {
+    const input = { sourceLocale: "en-US", targetLocales: ["fr-FR"], tags: ["web"] };
+    expect(
+      keyJobInputPayload({ ...input, pretranslation: { memoryThreshold: 85, aiFill: false } }),
+    ).toEqual({
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      pretranslation: { memoryThreshold: 85, aiFill: false },
+    });
+    expect(keyJobInputPayload({ ...input, pretranslation: {} })).toEqual({
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    });
+  });
+
   it("names a post-edit step only when the server asks for one", () => {
     const input = {
       sourceLocale: "en-US",
