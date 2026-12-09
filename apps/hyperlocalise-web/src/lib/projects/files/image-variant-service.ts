@@ -24,6 +24,8 @@ import {
   localizedImageOutputFilename,
 } from "@/lib/agents/image-localization";
 import { regenerateImageFromAttachment } from "@/lib/agents/image-generation";
+import { extractImageText } from "@/lib/agents/image-text-extraction";
+import { imageTextFromRegions } from "@/lib/projects/files/image-translation-context";
 import { mediaLocalizationOperationKey } from "@/lib/billing/media-localization-operation-key";
 import { ManagedAiCreditAccessError } from "@/lib/billing/managed-ai-credit";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -250,6 +252,73 @@ async function loadSourceImageBytes(input: {
   }
 }
 
+/**
+ * The text in a stored image, in reading order: its reviewed text layers when they
+ * match the file, otherwise text extracted from the pixels. Used to match glossary
+ * terms against an image source and to run glossary QA on a localized image.
+ */
+export async function readStoredImageText(input: {
+  organizationId: string;
+  projectId?: string;
+  storedFileId: string;
+  /** When false, an image without text layers reads as empty instead of calling the model. */
+  allowExtraction?: boolean;
+  signal?: AbortSignal;
+}): Promise<
+  Result<string, { code: "source_file_not_found" } | { code: "image_text_unavailable" }>
+> {
+  const [file] = await db
+    .select({
+      id: schema.storedFiles.id,
+      contentType: schema.storedFiles.contentType,
+      metadata: schema.storedFiles.metadata,
+      sha256: schema.storedFiles.sha256,
+    })
+    .from(schema.storedFiles)
+    .where(
+      and(
+        eq(schema.storedFiles.id, input.storedFileId),
+        eq(schema.storedFiles.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+
+  if (!file) {
+    return err({ code: "source_file_not_found" });
+  }
+
+  const layers = readImageTextLayers(file.metadata, file.sha256);
+  if (layers) {
+    return ok(imageTextFromRegions(layers.regions));
+  }
+  if (input.allowExtraction === false) {
+    return ok("");
+  }
+
+  let content: Buffer;
+  try {
+    ({ content } = await getStoredFileContent({
+      organizationId: input.organizationId,
+      fileId: file.id,
+    }));
+  } catch {
+    return err({ code: "image_text_unavailable" });
+  }
+
+  const extracted = await extractImageText({
+    content,
+    contentType: file.contentType,
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    fileId: file.id,
+    signal: input.signal,
+  });
+  if (!extracted.ok) {
+    return err({ code: "image_text_unavailable" });
+  }
+  return ok(imageTextFromRegions(extracted.value));
+}
+
 export async function fetchImageBytesFromUrl(
   url: string,
   options: { signal?: AbortSignal } = {},
@@ -324,6 +393,8 @@ export async function localizeAndStoreImageVariant(input: {
   repositorySourceFileId?: string | null;
   externalTmsFileId?: string | null;
   instructions?: string | null;
+  /** Project context for the prompt: glossary, guidelines, project instructions. */
+  contextLines?: Array<string | null | undefined>;
   provenance: ProjectImageVariantProvenance;
   sourceJobId?: string | null;
   createdByUserId?: string | null;
@@ -383,7 +454,7 @@ export async function localizeAndStoreImageVariant(input: {
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     instructions: input.instructions,
-    contextLines: [sourceBytes.layerContext],
+    contextLines: [sourceBytes.layerContext, ...(input.contextLines ?? [])],
   });
 
   let localized: { image: Buffer; mimeType: string };
