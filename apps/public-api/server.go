@@ -32,6 +32,8 @@ type apiServer struct {
 	platform *platformClient
 	// ingest queues the import of an uploaded source file in the web app; nil refuses uploads.
 	ingest sourceIngestQueue
+	// uploads bounds the upload routes that read whole bodies into memory.
+	uploads *uploadLimiter
 }
 
 // handlerOption sets a dependency only some routes need.
@@ -85,7 +87,10 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	if outbound == nil {
 		outbound = &liveOutboundIP{}
 	}
-	s := apiServer{auth: auth, store: store, outbound: outbound, reportLimits: newReportLimiter()}
+	s := apiServer{
+		auth: auth, store: store, outbound: outbound, reportLimits: newReportLimiter(),
+		uploads: newUploadLimiter(defaultConcurrentUploads),
+	}
 	for _, option := range options {
 		option(&s)
 	}
@@ -118,7 +123,7 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments", s.projectFigmaAttachments)
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments/{attachmentId}", s.projectFigmaAttachment)
 	mux.HandleFunc("/v1/projects/{projectId}/figma-attachments/{attachmentId}/strings", s.projectFigmaAttachmentStrings)
-	mux.HandleFunc("/v1/projects/{projectId}/bilingual-file", s.projectBilingualFile)
+	mux.HandleFunc("/v1/projects/{projectId}/bilingual-file", s.uploads.limit(s.projectBilingualFile))
 	mux.HandleFunc("/v1/projects/{projectId}/branches", s.projectBranches)
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}", s.projectBranch)
 	mux.HandleFunc("/v1/projects/{projectId}/branches/{branchName}/merge-preview", s.projectBranchMergePreview)
@@ -127,13 +132,13 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/glossaries/{glossaryId}", s.glossary)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/terms", s.glossaryTerms)
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/export", s.glossaryExport)
-	mux.HandleFunc("/v1/glossaries/{glossaryId}/import", s.glossaryImport)
+	mux.HandleFunc("/v1/glossaries/{glossaryId}/import", s.uploads.limit(s.glossaryImport))
 	mux.HandleFunc("/v1/glossaries/{glossaryId}/import-reports/{reportId}", s.glossaryImportReport)
 	mux.HandleFunc("/v1/translation-memories", s.memories)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}", s.memory)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/entries", s.memoryEntries)
 	mux.HandleFunc("/v1/translation-memories/{memoryId}/export", s.memoryExport)
-	mux.HandleFunc("/v1/translation-memories/{memoryId}/import", s.memoryImport)
+	mux.HandleFunc("/v1/translation-memories/{memoryId}/import", s.uploads.limit(s.memoryImport))
 	mux.HandleFunc("/v1/jobs", s.jobs)
 	mux.HandleFunc("/v1/jobs/bulk-update", s.jobsBulkUpdate)
 	mux.HandleFunc("/v1/jobs/{jobId}", s.job)
@@ -149,7 +154,7 @@ func newHandlerWithOutbound(auth authenticator, store resourceStore, outbound ou
 	mux.HandleFunc("/v1/projects/{projectId}/source-files/{fileId}", s.projectSourceFile)
 	mux.HandleFunc("/v1/projects/{projectId}/content-sync", s.projectContentSyncRoute)
 	mux.HandleFunc("/v1/string-metadata-keys", s.stringMetadataKeys)
-	mux.HandleFunc("/v1/files", s.fileUpload)
+	mux.HandleFunc("/v1/files", s.uploads.limit(s.fileUpload))
 	mux.HandleFunc("/v1/files/{fileId}/download", s.fileDownload)
 	mux.HandleFunc("/v1/projects/{projectId}/translations/download", s.translationsDownload)
 	mux.HandleFunc("/v1/reports/{report}", s.report)

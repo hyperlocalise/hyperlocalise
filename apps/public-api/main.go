@@ -86,10 +86,15 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("configure Vercel Blob: %w", err)
 	}
+	concurrentUploads, err := concurrentUploadsFromEnv(os.Getenv(maxConcurrentUploadsEnv))
+	if err != nil {
+		return err
+	}
 	options := []handlerOption{
 		withReports(newPostgresReports(pool)), withAPIPool(pool), withPublicConsumers(consumerPool),
 		withPlatform(newPlatformClientFromEnv()),
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
+		withUploadLimit(concurrentUploads),
 	}
 	if blobs != nil {
 		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}
