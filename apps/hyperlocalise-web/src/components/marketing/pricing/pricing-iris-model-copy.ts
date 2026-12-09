@@ -345,6 +345,11 @@ export function getPricingIrisModelSummaries(intl: IntlShape): Record<PricingIri
       id: "o/WNblFvuF",
       description: "Card summary for the ElevenLabs Voice Changer model on the pricing page",
     }),
+    "elevenlabs-stem-separation": intl.formatMessage({
+      defaultMessage: "Split a mix into vocals and backing stems",
+      id: "rXX3EL29EV",
+      description: "Card summary for the ElevenLabs Stem Separation model on the pricing page",
+    }),
     "elevenlabs-dialogue": intl.formatMessage({
       defaultMessage: "Several speakers in one natural take",
       id: "yb/kMUJ7+w",
