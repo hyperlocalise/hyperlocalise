@@ -1738,6 +1738,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "429": { $ref: "#/components/responses/TooManyUploads" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/files/{fileId}/download:
     parameters:
@@ -2377,6 +2378,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "429": { $ref: "#/components/responses/TooManyUploads" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/jobs:
     get:
@@ -3315,6 +3317,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "429": { $ref: "#/components/responses/TooManyUploads" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/glossaries/{glossaryId}/import-reports/{reportId}:
     parameters:
@@ -3509,6 +3512,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "429": { $ref: "#/components/responses/TooManyUploads" }
         "503": { $ref: "#/components/responses/Unavailable" }
 components:
   securitySchemes:
@@ -4537,6 +4541,16 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
     ReportTooLarge:
       description: The report is too large to send; choose fewer days or a narrower filter.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooManyUploads:
+      description: >-
+        The workspace already has its share of uploads in progress (`too_many_uploads`);
+        `Retry-After` says when to try again.
+      headers:
+        Retry-After:
+          schema: { type: integer }
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
