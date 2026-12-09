@@ -1,0 +1,238 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import "dotenv/config";
+
+import { randomUUID } from "node:crypto";
+
+import { and, eq } from "drizzle-orm";
+import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+
+import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import { db, schema } from "@/lib/database/client";
+import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
+import {
+  persistFileJobTranslations,
+  upsertProjectTranslationKeysFromEntries,
+} from "@/lib/projects/translations/project-translation-service";
+import { reuseFileTranslationMemoryEntries } from "@/lib/translation/file-memory";
+import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+
+const projectFixture = createProjectTestFixture();
+const SOURCE_PATH = "locales/en.json";
+
+beforeAll(async () => {
+  await db.$client.query("select 1");
+});
+
+afterEach(async () => {
+  await projectFixture.cleanup();
+});
+
+async function attachMemory(
+  input: { organizationId: string; projectId: string; userId: string; priority: number },
+  entries: Array<{ sourceText: string; targetText: string; reviewStatus?: "approved" | "pending" }>,
+) {
+  const [memory] = await db
+    .insert(schema.memories)
+    .values({
+      organizationId: input.organizationId,
+      createdByUserId: input.userId,
+      name: `TM ${input.priority}`,
+    })
+    .returning();
+  await db.insert(schema.projectMemories).values({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    memoryId: memory!.id,
+    priority: input.priority,
+  });
+  if (entries.length > 0) {
+    await db.insert(schema.memoryEntries).values(
+      entries.map((entry) => ({
+        memoryId: memory!.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceText: entry.sourceText,
+        normalizedSourceText: normalizeTranslationMemorySourceText(entry.sourceText),
+        targetText: entry.targetText,
+        reviewStatus: entry.reviewStatus ?? "approved",
+      })),
+    );
+  }
+  return memory!;
+}
+
+describe("reuseFileTranslationMemoryEntries with a threshold", () => {
+  it("reuses only exact matches by default and fuzzy matches above the threshold", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    await attachMemory(
+      { organizationId: organization.id, projectId: project.id, userId: user.id, priority: 0 },
+      [
+        { sourceText: "Save your changes", targetText: "Enregistrez vos modifications" },
+        {
+          sourceText: "Download the translated files once every language is approved",
+          targetText: "Téléchargez les fichiers traduits une fois chaque langue approuvée",
+        },
+        {
+          sourceText: "Delete this project",
+          targetText: "Supprimer ce projet",
+          reviewStatus: "pending",
+        },
+      ],
+    );
+    const sourceEntries = {
+      exact: "Save your changes",
+      close: "Download the translated files once every language is approved!",
+      far: "Something completely different here",
+      pending: "Delete this project",
+    };
+    const input = {
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries,
+    };
+
+    const exactOnly = await reuseFileTranslationMemoryEntries(input);
+    expect(exactOnly.prefilled).toEqual({ exact: "Enregistrez vos modifications" });
+    expect(exactOnly.scoresByKey).toEqual({ exact: 100 });
+
+    const fuzzy = await reuseFileTranslationMemoryEntries({ ...input, memoryThreshold: 90 });
+    expect(fuzzy.prefilled).toEqual({
+      exact: "Enregistrez vos modifications",
+      close: "Téléchargez les fichiers traduits une fois chaque langue approuvée",
+    });
+    expect(fuzzy.scoresByKey.exact).toBe(100);
+    expect(fuzzy.scoresByKey.close).toBeGreaterThanOrEqual(90);
+    expect(fuzzy.scoresByKey.close).toBeLessThan(100);
+    expect(fuzzy.matchesByKey.close?.[0]?.matchScore).toBe(fuzzy.scoresByKey.close);
+
+    // A threshold above the close match's score leaves it to the model.
+    const strict = await reuseFileTranslationMemoryEntries({ ...input, memoryThreshold: 99 });
+    expect(Object.keys(strict.prefilled)).toEqual(["exact"]);
+  });
+
+  it("takes the match from the memory the project searches first", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const ids = { organizationId: organization.id, projectId: project.id, userId: user.id };
+    await attachMemory({ ...ids, priority: 1 }, [
+      { sourceText: "Save your changes", targetText: "Second" },
+    ]);
+    await attachMemory({ ...ids, priority: 0 }, [
+      { sourceText: "Save your changes", targetText: "First" },
+    ]);
+    const result = await reuseFileTranslationMemoryEntries({
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: { save: "Save your changes" },
+    });
+    expect(result.prefilled).toEqual({ save: "First" });
+  });
+});
+
+describe("persistFileJobTranslations pre-translation", () => {
+  async function seedKeys() {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const sourceFile = await ensureRepositorySourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: SOURCE_PATH,
+    });
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile.id,
+      entries: [
+        { key: "exact", text: "Save your changes", context: null },
+        { key: "ai", text: "Welcome back", context: null },
+        { key: "locked", text: "Sign out", context: null },
+      ],
+    });
+    const keys = await db
+      .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.repositorySourceFileId, sourceFile.id));
+    const keyId = Object.fromEntries(keys.map((row) => [row.key, row.id]));
+    const [job] = await db
+      .insert(schema.jobs)
+      .values({
+        id: `job_${randomUUID()}`,
+        organizationId: organization.id,
+        projectId: project.id,
+        createdByUserId: user.id,
+        kind: "translation",
+        status: "running",
+        workflowRunId: `run_${randomUUID()}`,
+        inputPayload: {},
+      })
+      .returning();
+    return { organization, project, keyId, job: job! };
+  }
+
+  it("approves and locks confirmed exact matches, and leaves locked strings alone", async () => {
+    const { organization, project, keyId, job } = await seedKeys();
+    // Someone locked this string in the content editor.
+    await db.insert(schema.projectContentEditorSegmentLocks).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      targetLocale: "fr-FR",
+      externalStringId: keyId.locked!,
+    });
+
+    await persistFileJobTranslations({
+      organizationId: organization.id,
+      projectId: project.id,
+      jobId: job.id,
+      sourcePath: SOURCE_PATH,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: { exact: "Save your changes", ai: "Welcome back", locked: "Sign out" },
+      targetEntries: {
+        exact: "Enregistrez vos modifications",
+        ai: "Bon retour",
+        locked: "Se déconnecter",
+      },
+      approvedKeys: ["exact"],
+      lockKeys: ["exact"],
+    });
+
+    const rows = await db
+      .select({
+        translationKeyId: schema.projectTranslations.translationKeyId,
+        status: schema.projectTranslations.status,
+        reviewedAt: schema.projectTranslations.reviewedAt,
+      })
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.projectId, project.id));
+    const byKey = new Map(rows.map((row) => [row.translationKeyId, row]));
+    expect(byKey.get(keyId.exact!)?.status).toBe("approved");
+    expect(byKey.get(keyId.exact!)?.reviewedAt).not.toBeNull();
+    expect(byKey.get(keyId.ai!)?.status).toBe("needs_review");
+    expect(byKey.get(keyId.ai!)?.reviewedAt).toBeNull();
+    expect(byKey.has(keyId.locked!)).toBe(false);
+
+    const locks = await db
+      .select({ externalStringId: schema.projectContentEditorSegmentLocks.externalStringId })
+      .from(schema.projectContentEditorSegmentLocks)
+      .where(
+        and(
+          eq(schema.projectContentEditorSegmentLocks.projectId, project.id),
+          eq(schema.projectContentEditorSegmentLocks.targetLocale, "fr-FR"),
+        ),
+      );
+    expect(locks.map((lock) => lock.externalStringId).sort()).toEqual(
+      [keyId.exact!, keyId.locked!].sort(),
+    );
+  });
+});

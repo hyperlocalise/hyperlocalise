@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
@@ -814,6 +815,8 @@ export type ProjectTemplateRecord = {
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** How new projects' translation jobs fill strings before the model runs. */
+  pretranslation: PretranslationPolicy;
   /** Highest priority first. */
   memoryIds: string[];
   /** Highest priority first. */
@@ -872,6 +875,8 @@ export type ProjectContentEditorBehavior = {
   canEditSourceText: boolean;
   /** Whether this person may edit strings' tags and design links in the content editor. */
   canEditKeyDetails: boolean;
+  /** How translation jobs fill strings before the model runs. */
+  pretranslation: PretranslationPolicy;
 };
 
 export type ProjectContentEditorBehaviorPreview = {

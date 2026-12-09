@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,6 +47,18 @@ func TestUpdateProjectRoute(t *testing.T) {
 		require.Equal(t, []string{"es-419", "az"}, store.projectPatch.TargetLocales)
 	})
 
+	t.Run("passes pre-translation settings", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(projectWriteScopes...), store, http.MethodPatch, "/v1/projects/project-1",
+			`{"pretranslation":{"memoryThreshold":80,"aiFill":false}}`)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.NotNil(t, store.projectPatch.Pretranslation)
+		require.Equal(t, 80, *store.projectPatch.Pretranslation.MemoryThreshold)
+		require.False(t, *store.projectPatch.Pretranslation.AIFill)
+		require.Nil(t, store.projectPatch.Pretranslation.ConfirmExactMatches)
+		require.Equal(t, []string{"pretranslation"}, store.projectPatch.changedFields())
+	})
+
 	t.Run("get still works", func(t *testing.T) {
 		store := &fakeResourceStore{project: project{ID: "project-1", TargetLocales: []string{}}}
 		w := sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet, "/v1/projects/project-1", "")
@@ -59,14 +72,15 @@ func TestUpdateProjectRoute(t *testing.T) {
 	})
 
 	t.Run("rejects invalid bodies and maps errors", func(t *testing.T) {
-		for _, body := range []string{`{}`, `{"name":""}`, `{"sourceLocale":"en"}`} {
+		for _, body := range []string{`{}`, `{"name":""}`, `{"sourceLocale":"en"}`, `{"pretranslation":{}}`} {
 			w := sendResource(t, resourcePrincipal(projectWriteScopes...), &fakeResourceStore{}, http.MethodPatch, "/v1/projects/project-1", body)
 			require.Equal(t, http.StatusBadRequest, w.Code, body)
 		}
 		for err, code := range map[error]string{
-			errInvalidTargetLocales: "invalid_target_locales",
-			errSourceInTargets:      "source_in_targets",
-			errProjectNotNative:     "project_not_native",
+			errInvalidTargetLocales:                "invalid_target_locales",
+			errSourceInTargets:                     "source_in_targets",
+			errProjectNotNative:                    "project_not_native",
+			nativeproject.ErrInvalidPretranslation: "invalid_pretranslation",
 		} {
 			store := &fakeResourceStore{}
 			store.adminErr = err

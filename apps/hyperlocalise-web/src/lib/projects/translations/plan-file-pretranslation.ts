@@ -1,0 +1,72 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
+import {
+  memoryPrefilledKeys,
+  mergeTranslationPrefills,
+} from "@/lib/projects/translations/should-retry-same-as-source-prefill";
+import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
+
+export type FilePretranslationPlan = {
+  /** What `hl run` gets for the locale; the model translates the rest. */
+  prefilled: Record<string, string>;
+  /** Keys holding the memory's text, which Reports counts as memory work. */
+  memoryKeys: string[];
+  /** Exact memory matches saved as approved. */
+  approvedKeys: string[];
+  /** Approved keys also locked. */
+  lockKeys: string[];
+  /**
+   * With AI fill off, the keys left for people. They are prefilled with their source so the
+   * output file is written without the model, and nothing is saved for them.
+   */
+  heldKeys: string[];
+};
+
+/**
+ * How one locale of a file job is filled before the model runs: copied-source HTML cells, then
+ * memory matches, then the project's saved translations (a same-as-source draft gives way to the
+ * memory). The project's pre-translation policy then decides which exact matches are confirmed
+ * and locked, and whether the model fills the rest.
+ */
+export function planFilePretranslation(input: {
+  policy: PretranslationPolicy;
+  sourceEntries: Record<string, string>;
+  translatableKeys: readonly string[];
+  copySourcePrefilled: Record<string, string>;
+  tmPrefilled: Record<string, string>;
+  /** The memory match score of each key in `tmPrefilled`. */
+  tmScores: Record<string, number>;
+  projectPrefilled: Record<string, string>;
+  retryKeys: readonly string[];
+}): FilePretranslationPlan {
+  const prefilled = {
+    ...input.copySourcePrefilled,
+    ...mergeTranslationPrefills({
+      tmPrefilled: input.tmPrefilled,
+      projectPrefilled: input.projectPrefilled,
+      retryKeys: input.retryKeys,
+    }),
+  };
+  const memoryKeys = memoryPrefilledKeys({ tmPrefilled: input.tmPrefilled, merged: prefilled });
+  const approvedKeys = input.policy.confirmExactMatches
+    ? memoryKeys.filter((key) => input.tmScores[key] === EXACT_MEMORY_MATCH_SCORE)
+    : [];
+  const lockKeys =
+    input.policy.confirmExactMatches && input.policy.lockExactMatches ? approvedKeys : [];
+  const heldKeys = input.policy.aiFill
+    ? []
+    : input.translatableKeys.filter((key) => !(key in prefilled));
+  for (const key of heldKeys) prefilled[key] = input.sourceEntries[key]!;
+  return { prefilled, memoryKeys, approvedKeys, lockKeys, heldKeys };
+}

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/language"
@@ -27,7 +28,8 @@ type projectPatch struct {
 	TargetLocales      []string
 	// Active archives (false) or restores (true) the project. A restored project must fit
 	// the workspace's project limit.
-	Active *bool
+	Active         *bool // Pretranslation sets the pre-translation fields that are not nil.
+	Pretranslation *nativeproject.PretranslationPatch
 }
 
 // canonicalLocale follows canonicalizeLocale in the web app, which uses
@@ -100,6 +102,23 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 		if patch.TranslationContext != nil {
 			set.add("translation_context = ?", *patch.TranslationContext)
 		}
+		if patch.Pretranslation != nil {
+			var current nativeproject.Pretranslation
+			if err := tx.QueryRow(ctx, `SELECT pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
+				pretranslation_lock_exact_matches, pretranslation_ai_fill FROM projects WHERE id = $1`, scope.ID).Scan(
+				&current.MemoryThreshold, &current.ConfirmExactMatches, &current.LockExactMatches, &current.AIFill,
+			); err != nil {
+				return fmt.Errorf("load pre-translation settings: %w", err)
+			}
+			next := patch.Pretranslation.ApplyTo(current)
+			if err := next.Validate(); err != nil {
+				return err
+			}
+			set.add("pretranslation_memory_threshold = ?", next.MemoryThreshold)
+			set.add("pretranslation_confirm_exact_matches = ?", next.ConfirmExactMatches)
+			set.add("pretranslation_lock_exact_matches = ?", next.LockExactMatches)
+			set.add("pretranslation_ai_fill = ?", next.AIFill)
+		}
 		if patch.TargetLocales != nil {
 			locales, err := normalizeTargetLocales(patch.TargetLocales, scope.SourceLocale)
 			if err != nil {
@@ -150,6 +169,9 @@ func (patch projectPatch) changedFields() []string {
 	}
 	if patch.Active != nil {
 		fields = append(fields, "active")
+	}
+	if patch.Pretranslation != nil {
+		fields = append(fields, "pretranslation")
 	}
 	return fields
 }

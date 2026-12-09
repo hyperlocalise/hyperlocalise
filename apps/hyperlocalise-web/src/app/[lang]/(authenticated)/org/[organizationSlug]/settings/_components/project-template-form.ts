@@ -18,6 +18,10 @@ import type {
   ProjectTemplateRecord,
 } from "@/lib/go-svc/go-svc-client.types";
 import { normalizeProjectLocales } from "@/lib/i18n/locales";
+import {
+  DEFAULT_PRETRANSLATION_POLICY,
+  type PretranslationPolicy,
+} from "@/lib/projects/pretranslation-policy";
 
 import { projectTemplateFormMessages as messages } from "./project-template-form.messages";
 
@@ -38,6 +42,8 @@ export type ProjectTemplateFormValues = {
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** How new projects' translation jobs fill strings before the model runs. */
+  pretranslation: PretranslationPolicy;
   /** Highest priority first. */
   memoryIds: string[];
   /** Highest priority first. */
@@ -63,6 +69,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
     automaticallyGroupIdenticalStrings: false,
     sourceTextEditable: false,
     approvedTranslationsOnSourceChange: "stay_approved",
+    pretranslation: { ...DEFAULT_PRETRANSLATION_POLICY },
     memoryIds: [],
     glossaryIds: [],
     defaultJobTemplateId: null,
@@ -83,6 +90,7 @@ export function projectTemplateFormFromRecord(
     automaticallyGroupIdenticalStrings: template.automaticallyGroupIdenticalStrings,
     sourceTextEditable: template.sourceTextEditable,
     approvedTranslationsOnSourceChange: template.approvedTranslationsOnSourceChange,
+    pretranslation: { ...(template.pretranslation ?? DEFAULT_PRETRANSLATION_POLICY) },
     memoryIds: [...template.memoryIds],
     glossaryIds: [...template.glossaryIds],
     defaultJobTemplateId: template.defaultJobTemplateId ?? null,
@@ -179,6 +187,7 @@ export function toProjectTemplateBody(values: ProjectTemplateFormValues): Projec
     automaticallyGroupIdenticalStrings: values.automaticallyGroupIdenticalStrings,
     sourceTextEditable: values.sourceTextEditable,
     approvedTranslationsOnSourceChange: values.approvedTranslationsOnSourceChange,
+    pretranslation: values.pretranslation,
     memoryIds: values.memoryIds,
     glossaryIds: values.glossaryIds,
     defaultJobTemplateId: values.defaultJobTemplateId,

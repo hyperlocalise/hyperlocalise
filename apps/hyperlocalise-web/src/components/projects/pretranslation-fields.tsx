@@ -1,0 +1,160 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { FormattedMessage, useIntl } from "react-intl";
+import type { ReactNode } from "react";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { TypographyP } from "@/components/ui/typography";
+import {
+  MAX_PRETRANSLATION_MEMORY_THRESHOLD,
+  PRETRANSLATION_MEMORY_THRESHOLD_OPTIONS,
+  type PretranslationPolicy,
+} from "@/lib/projects/pretranslation-policy";
+
+import { pretranslationFieldsMessages } from "./pretranslation-fields.messages";
+
+/**
+ * The pre-translation settings, for a project, a template or one job. `onChange` gets only the
+ * fields that changed; turning confirmation off also turns locking off, as the server does.
+ */
+export function PretranslationFields({
+  idPrefix,
+  value,
+  disabled,
+  onChange,
+}: {
+  idPrefix: string;
+  value: PretranslationPolicy;
+  disabled?: boolean;
+  onChange: (change: Partial<PretranslationPolicy>) => void;
+}) {
+  const intl = useIntl();
+  const thresholdOptions = PRETRANSLATION_MEMORY_THRESHOLD_OPTIONS.map((threshold) => ({
+    value: String(threshold),
+    label:
+      threshold === MAX_PRETRANSLATION_MEMORY_THRESHOLD
+        ? intl.formatMessage(pretranslationFieldsMessages.thresholdExact)
+        : intl.formatMessage(pretranslationFieldsMessages.thresholdAtLeast, { threshold }),
+  }));
+  const threshold = String(value.memoryThreshold);
+
+  return (
+    <div className="grid gap-3">
+      <Row
+        id={`${idPrefix}-threshold`}
+        label={<FormattedMessage {...pretranslationFieldsMessages.thresholdLabel} />}
+        description={<FormattedMessage {...pretranslationFieldsMessages.thresholdDescription} />}
+      >
+        <Select
+          value={threshold}
+          items={thresholdOptions}
+          disabled={disabled}
+          onValueChange={(next) => {
+            if (next && next !== threshold) onChange({ memoryThreshold: Number(next) });
+          }}
+        >
+          <SelectTrigger id={`${idPrefix}-threshold`} className="h-9 w-full shrink-0 sm:w-44">
+            <SelectValue>
+              {thresholdOptions.find((option) => option.value === threshold)?.label ??
+                `${value.memoryThreshold}%`}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {thresholdOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value} label={option.label}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Row>
+      <Row
+        id={`${idPrefix}-confirm`}
+        label={<FormattedMessage {...pretranslationFieldsMessages.confirmLabel} />}
+        description={<FormattedMessage {...pretranslationFieldsMessages.confirmDescription} />}
+      >
+        <Switch
+          id={`${idPrefix}-confirm`}
+          checked={value.confirmExactMatches}
+          disabled={disabled}
+          onCheckedChange={(checked) =>
+            onChange(
+              checked
+                ? { confirmExactMatches: true }
+                : { confirmExactMatches: false, lockExactMatches: false },
+            )
+          }
+        />
+      </Row>
+      <Row
+        id={`${idPrefix}-lock`}
+        label={<FormattedMessage {...pretranslationFieldsMessages.lockLabel} />}
+        description={<FormattedMessage {...pretranslationFieldsMessages.lockDescription} />}
+      >
+        <Switch
+          id={`${idPrefix}-lock`}
+          checked={value.confirmExactMatches && value.lockExactMatches}
+          disabled={disabled || !value.confirmExactMatches}
+          onCheckedChange={(checked) => onChange({ lockExactMatches: checked })}
+        />
+      </Row>
+      <Row
+        id={`${idPrefix}-ai-fill`}
+        label={<FormattedMessage {...pretranslationFieldsMessages.aiFillLabel} />}
+        description={<FormattedMessage {...pretranslationFieldsMessages.aiFillDescription} />}
+      >
+        <Switch
+          id={`${idPrefix}-ai-fill`}
+          checked={value.aiFill}
+          disabled={disabled}
+          onCheckedChange={(checked) => onChange({ aiFill: checked })}
+        />
+      </Row>
+    </div>
+  );
+}
+
+function Row({
+  id,
+  label,
+  description,
+  children,
+}: {
+  id: string;
+  label: ReactNode;
+  description: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      <div className="min-w-0">
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+        <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
+          {description}
+        </TypographyP>
+      </div>
+      {children}
+    </div>
+  );
+}

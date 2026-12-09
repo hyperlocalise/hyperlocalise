@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { PretranslationOverride } from "@/lib/projects/pretranslation-policy";
 import { randomUUID } from "node:crypto";
 
 import { and, eq, ne } from "drizzle-orm";
@@ -61,6 +62,8 @@ export type CreateFileTranslationJobInput = {
   context?: string;
   idempotency?: { key: string; requestHash: string };
   ignoreTranslationMemory?: boolean;
+  /** This job's changes to the project's pre-translation settings. */
+  pretranslation?: PretranslationOverride;
   branchName?: string | null;
   dueAt?: Date | null;
 };
@@ -382,6 +385,9 @@ export async function createFileTranslationJob(
       ...input.metadata,
     }),
     ...(input.ignoreTranslationMemory ? { ignoreTranslationMemory: true } : {}),
+    ...(input.pretranslation && Object.keys(input.pretranslation).length > 0
+      ? { pretranslation: input.pretranslation }
+      : {}),
     ...(input.context ? { context: input.context } : {}),
     ...(branchName ? { branch: branchName } : {}),
   };

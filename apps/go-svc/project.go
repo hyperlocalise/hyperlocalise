@@ -392,6 +392,7 @@ type contentEditorBehavior struct {
 	groupingRevision                   int
 	approvedTranslationsOnSourceChange string
 	sourceTextEditable                 bool
+	pretranslation                     nativeproject.Pretranslation
 }
 
 func loadContentEditorBehavior(ctx context.Context, db interface {
@@ -401,7 +402,9 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
-			p.approved_translations_on_source_change, p.source_text_editable
+			p.approved_translations_on_source_change, p.source_text_editable,
+			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
+			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill
 		from projects p
 		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2),
 		projectID,
@@ -409,7 +412,9 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 		actor.canReadAllTeams(),
 		actor.userID,
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
-		&behavior.sourceTextEditable)
+		&behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
+		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
+		&behavior.pretranslation.AIFill)
 	return behavior, err
 }
 
@@ -420,6 +425,7 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"groupingRevision":                   b.groupingRevision,
 			"approvedTranslationsOnSourceChange": b.approvedTranslationsOnSourceChange,
 			"sourceTextEditable":                 b.sourceTextEditable,
+			"pretranslation":                     b.pretranslation,
 			"canManage":                          actor.canManageContentEditorBehavior(),
 			// The content editor's source text control; the same roles the editor route allows.
 			"canEditSourceText": b.sourceTextEditable && actor.canMutateProjects(),

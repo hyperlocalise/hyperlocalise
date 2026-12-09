@@ -1504,6 +1504,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
     targetLocale: string;
     sourceEntries: Record<string, string>;
     targetEntries: Record<string, string>;
+    /** Keys saved as approved: exact memory matches the project confirms. */
+    approvedKeys?: readonly string[];
+    /** Approved keys also locked, so they skip post-editing. */
+    lockKeys?: readonly string[];
   }): Promise<{ matchedKeyCount: number } | null> {
     const sourceFileId = await this.resolveFileJobSourceFileId(input);
     if (!sourceFileId) {
@@ -1538,8 +1542,17 @@ export class ProjectTranslationService extends ProjectServiceBase {
       keys.push(...rows);
     }
 
+    // A segment someone locked in the content editor keeps its text, as key jobs leave it.
+    const lockedKeyIds = await this.listLockedTranslationKeyIds({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      targetLocale: input.targetLocale,
+      translationKeyIds: keys.map((key) => key.id),
+    });
+    const approvedKeys = new Set(input.approvedKeys ?? []);
+    const reviewedAt = new Date();
     const translationValues = keys.flatMap((key) => {
-      if (key.isHidden) {
+      if (key.isHidden || lockedKeyIds.has(key.id)) {
         return [];
       }
 
@@ -1548,6 +1561,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         return [];
       }
 
+      const approved = approvedKeys.has(key.key);
       return [
         {
           organizationId: input.organizationId,
@@ -1555,10 +1569,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
           translationKeyId: key.id,
           targetLocale: input.targetLocale,
           text: targetText,
-          status: "needs_review" as const,
+          status: approved ? ("approved" as const) : ("needs_review" as const),
           provenance: "translation_job" as const,
           origin: "machine" as const,
           sourceJobId: input.jobId,
+          reviewedAt: approved ? reviewedAt : null,
         },
       ];
     });
@@ -1593,7 +1608,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
                 provenance: sql`CASE WHEN project_translations.status = 'approved' THEN project_translations.provenance ELSE excluded.provenance END`,
                 origin: sql`CASE WHEN project_translations.status = 'approved' THEN project_translations.origin ELSE excluded.origin END`,
                 sourceJobId: sql`CASE WHEN project_translations.status = 'approved' THEN project_translations.source_job_id ELSE excluded.source_job_id END`,
-                reviewedAt: sql`CASE WHEN project_translations.status = 'approved' THEN project_translations.reviewed_at ELSE NULL END`,
+                reviewedAt: sql`CASE WHEN project_translations.status = 'approved' THEN project_translations.reviewed_at ELSE excluded.reviewed_at END`,
                 reviewedByUserId: sql`CASE WHEN project_translations.status = 'approved' THEN project_translations.reviewed_by_user_id ELSE NULL END`,
                 updatedAt: sql`CASE WHEN project_translations.status = 'approved' THEN project_translations.updated_at ELSE now() END`,
               },
@@ -1603,20 +1618,109 @@ export class ProjectTranslationService extends ProjectServiceBase {
           return agentTranslationChanges(before, saved);
         },
       );
-      if (changes.length > 0) {
-        await enqueueFileJobAgentTranslationActivities({
-          jobId: input.jobId,
-          modelId: null,
-          nextStatus: "needs_review",
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          sourcePath: input.sourcePath,
-          targetLocale: input.targetLocale,
-          segments: changes,
-        });
+      const approvedKeyIds = new Set(
+        translationBatch.flatMap((translation) =>
+          translation.status === "approved" ? [translation.translationKeyId] : [],
+        ),
+      );
+      for (const nextStatus of ["needs_review", "approved"] as const) {
+        const segments = changes.filter(
+          (change) => approvedKeyIds.has(change.segmentId) === (nextStatus === "approved"),
+        );
+        if (segments.length > 0) {
+          await enqueueFileJobAgentTranslationActivities({
+            jobId: input.jobId,
+            modelId: null,
+            nextStatus,
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            sourcePath: input.sourcePath,
+            targetLocale: input.targetLocale,
+            segments,
+          });
+        }
       }
     }
+
+    const lockKeys = new Set((input.lockKeys ?? []).filter((key) => approvedKeys.has(key)));
+    const lockKeyIds = keys
+      .filter((key) => lockKeys.has(key.key) && !key.isHidden && !lockedKeyIds.has(key.id))
+      .map((key) => key.id);
+    await this.lockApprovedTranslations({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      jobId: input.jobId,
+      targetLocale: input.targetLocale,
+      translationKeyIds: lockKeyIds,
+    });
     return { matchedKeyCount: keys.length };
+  }
+
+  private async listLockedTranslationKeyIds(input: {
+    organizationId: string;
+    projectId: string;
+    targetLocale: string;
+    translationKeyIds: string[];
+  }): Promise<Set<string>> {
+    const locked = new Set<string>();
+    const locks = schema.projectContentEditorSegmentLocks;
+    for (const batch of chunkItems(input.translationKeyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+      const rows = await this.database
+        .select({ externalStringId: locks.externalStringId })
+        .from(locks)
+        .where(
+          and(
+            eq(locks.organizationId, input.organizationId),
+            eq(locks.projectId, input.projectId),
+            eq(locks.targetLocale, input.targetLocale),
+            inArray(locks.externalStringId, batch),
+          ),
+        );
+      for (const row of rows) locked.add(row.externalStringId);
+    }
+    return locked;
+  }
+
+  /**
+   * Locks the translations a job confirmed from an exact memory match, so they skip post-editing.
+   * Only translations this job approved are locked: one a person approved before stays theirs to
+   * lock.
+   */
+  private async lockApprovedTranslations(input: {
+    organizationId: string;
+    projectId: string;
+    jobId: string;
+    targetLocale: string;
+    translationKeyIds: string[];
+  }) {
+    for (const batch of chunkItems(input.translationKeyIds, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+      const approved = await this.database
+        .select({ translationKeyId: schema.projectTranslations.translationKeyId })
+        .from(schema.projectTranslations)
+        .where(
+          and(
+            eq(schema.projectTranslations.organizationId, input.organizationId),
+            eq(schema.projectTranslations.projectId, input.projectId),
+            eq(schema.projectTranslations.targetLocale, input.targetLocale),
+            eq(schema.projectTranslations.status, "approved"),
+            eq(schema.projectTranslations.sourceJobId, input.jobId),
+            inArray(schema.projectTranslations.translationKeyId, batch),
+          ),
+        );
+      if (approved.length === 0) continue;
+      await this.database
+        .insert(schema.projectContentEditorSegmentLocks)
+        .values(
+          approved.map((row) => ({
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            targetLocale: input.targetLocale,
+            externalStringId: row.translationKeyId,
+            lockedByUserId: null,
+          })),
+        )
+        .onConflictDoNothing();
+    }
   }
 
   /**

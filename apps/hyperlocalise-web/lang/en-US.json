@@ -231,6 +231,10 @@
     "defaultMessage": "No Overview snapshot yet. Refresh to capture this market.",
     "description": "Overview has no cached provider snapshot"
   },
+  "+C3B/Oy2VP": {
+    "defaultMessage": "Starts from the project's settings. Changes apply to this job only.",
+    "description": "Explains the per-job pre-translation override"
+  },
   "+CRu8NfvtB": {
     "defaultMessage": "JSON",
     "description": "JSON format option for a CDN distribution"
@@ -5090,6 +5094,10 @@
   "3+U5IQ9tdO": {
     "defaultMessage": "Do I still need human translators with Hyperlocalise?",
     "description": "Compare page FAQ question for Hyperlocalise vs Smartling"
+  },
+  "3+VqUePFFT": {
+    "defaultMessage": "Pre-translation",
+    "description": "Project settings section title for how translation jobs fill strings"
   },
   "3+pjmT77Xm": {
     "defaultMessage": "Cancel",
@@ -12123,6 +12131,10 @@
     "defaultMessage": "Delete project?",
     "description": "Title of the delete project confirmation dialog"
   },
+  "9uLFUwwD5Z": {
+    "defaultMessage": "Off, strings without a memory match stay empty for your team to translate.",
+    "description": "Description of the AI fill setting"
+  },
   "9uLeJ8mf3J": {
     "defaultMessage": "All priorities",
     "description": "Issue list priority filter option to show every priority"
@@ -12990,6 +13002,10 @@
   "Ajr/yjqPyf": {
     "defaultMessage": "Body",
     "description": "HTTP node body field label"
+  },
+  "Ak4wy2nlUB": {
+    "defaultMessage": "Translate the rest with AI",
+    "description": "Label for whether AI translates the strings translation memory did not fill"
   },
   "AkRNBWljz9": {
     "defaultMessage": "Add condition",
@@ -14502,6 +14518,10 @@
   "CFK4BGiWin": {
     "defaultMessage": "Review state",
     "description": "Label for the review status filter"
+  },
+  "CFK7wGgf2H": {
+    "defaultMessage": "Confirm exact matches",
+    "description": "Label for saving exact translation memory matches as approved"
   },
   "CFsDuWk+re": {
     "defaultMessage": "Stop scan",
@@ -16238,6 +16258,10 @@
   "E/tbzQlD1j": {
     "defaultMessage": "Launch coordination",
     "description": "Phrase capability title"
+  },
+  "E02w8nO5kk": {
+    "defaultMessage": "Save 100% memory matches as approved instead of sending them to review.",
+    "description": "Description of the confirm exact matches setting"
   },
   "E03pcB7RV3": {
     "defaultMessage": "Test different translations or market-specific messaging before global rollout.",
@@ -21491,6 +21515,10 @@
     "defaultMessage": "Localisation from your coding agent.",
     "description": "FAQ subheading on the localisation-for-ai-coding-agents use case page"
   },
+  "JCy020+8Np": {
+    "defaultMessage": "Choose how translation jobs fill strings from translation memory before AI translates the rest. A job can change these for itself.",
+    "description": "Project settings pre-translation section description"
+  },
   "JDEFlC3OT2": {
     "defaultMessage": "What you need",
     "description": "Header for the capability column in the quick comparison table"
@@ -22295,6 +22323,10 @@
     "defaultMessage": "Choose a repository",
     "description": "Bitbucket setup step title"
   },
+  "K3G0hDcAja": {
+    "defaultMessage": "Lock confirmed exact matches",
+    "description": "Label for locking confirmed exact translation memory matches"
+  },
   "K3Hic0nQfc": {
     "defaultMessage": "No progress for a while. You can safely retry — we will reclaim the stalled run and start a fresh attempt.",
     "description": "Body when a public localisation audit appears stalled"
@@ -22782,6 +22814,10 @@
   "KZDkAG0zXs": {
     "defaultMessage": "More actions for this finding",
     "description": "QA review: accessible label of a finding's actions menu"
+  },
+  "KZDyH/8BxQ": {
+    "defaultMessage": "{threshold}% or higher",
+    "description": "Threshold option that reuses translation memory matches scoring at least this"
   },
   "KZGNl24qqC": {
     "defaultMessage": "For brand and marketing video, yes. Iris subtitles and dubs video with lip sync, keeps names and terms the way your glossary sets them, and handles the images and on-screen text in the same campaign.",
@@ -27066,6 +27102,10 @@
   "OmVf26hhof": {
     "defaultMessage": "Provider project",
     "description": "Metadata label for a glossary's live provider project"
+  },
+  "OmdeTkR4uP": {
+    "defaultMessage": "Change pre-translation for this job",
+    "description": "Checkbox that lets one job use its own pre-translation settings"
   },
   "Omhk26keD1": {
     "defaultMessage": "Repository",
@@ -32186,6 +32226,10 @@
   "TwmdWkBj1D": {
     "defaultMessage": "Score each scan out of 100 with MQM. Every finding is an error with a type and a severity, and costs points per source word: neutral 0, minor 1, major 5, critical 25. Reviewers can mark errors in a translation themselves and change a finding's type or severity; the score updates at once. A language passes when it reaches the threshold and has no critical error. Run QA steps in workflows pass or fail on this score.",
     "description": "Project QA settings: help text for MQM quality scoring"
+  },
+  "Tx153iAZQW": {
+    "defaultMessage": "Strings whose best memory match scores below this are not filled from memory. Matches under 100% need review.",
+    "description": "Description of the translation memory match threshold setting"
   },
   "TxLzteAQOy": {
     "defaultMessage": "Translated and checked",
@@ -43555,6 +43599,10 @@
     "defaultMessage": "One i18n.yml in the repo defines locales, files, and mappings.",
     "description": "localisation-cli-and-api use case page: shift › after › #1"
   },
+  "ewhECg3d7Q": {
+    "defaultMessage": "Translation memory match threshold",
+    "description": "Label for the lowest translation memory match score a job reuses"
+  },
   "ewsP3JcRhN": {
     "defaultMessage": "All projects",
     "description": "Project filter option for every project"
@@ -50055,6 +50103,10 @@
     "defaultMessage": "Iris rewrites the copy in images, adds subtitles, dubs video with saved voices and checks each locale's layout.",
     "description": "Crowdin alternative page: gain card body"
   },
+  "lJ8sb0K3zs": {
+    "defaultMessage": "Lock the strings a job confirms, so they skip post-editing. Needs exact matches to be confirmed.",
+    "description": "Description of the lock confirmed exact matches setting"
+  },
   "lJWf7wqFSd": {
     "defaultMessage": "Editor, translation memory and glossary",
     "description": "Smartling alternative page: comparison row 1 label"
@@ -50602,6 +50654,10 @@
   "lrOssJMmfp": {
     "defaultMessage": "6 sizes",
     "description": "ad-creative-localisation use case page: guide › steps › #1 › visual › items › #2 › meta"
+  },
+  "lrX3Gabgs6": {
+    "defaultMessage": "100% (exact only)",
+    "description": "Threshold option that reuses exact translation memory matches only"
   },
   "ls6eXbtmYv": {
     "defaultMessage": "Cancel job",

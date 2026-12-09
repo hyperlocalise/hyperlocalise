@@ -69,6 +69,7 @@ import { ProjectCdnDistributionsPanel } from "./project-cdn-distributions-panel"
 import { ProjectNativeConnectCliPanel } from "./project-native-connect-cli-panel";
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
+import { ProjectPretranslationSettings } from "./project-pretranslation-settings";
 import { ProjectContentSyncPanel } from "./project-content-sync-panel";
 import { ProjectDefaultJobTemplateSettings } from "./project-default-job-template-settings";
 import { ProjectRepositoriesPanel } from "./project-repositories-panel";
@@ -773,11 +774,18 @@ export function ProjectSettingsPageContent({
           ) : null}
 
           {activeNavItem === "content-editor" ? (
-            <ProjectContentEditorBehaviorSettings
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              canManage={canManageCatBehavior}
-            />
+            <div className="grid gap-6">
+              <ProjectContentEditorBehaviorSettings
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                canManage={canManageCatBehavior}
+              />
+              <ProjectPretranslationSettings
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                canManage={canManageCatBehavior}
+              />
+            </div>
           ) : null}
 
           {metadataEditable ? (

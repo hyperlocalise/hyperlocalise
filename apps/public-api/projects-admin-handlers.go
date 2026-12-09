@@ -5,11 +5,14 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
 
 var projectAdminErrorResponses = []storeErrorResponse{
 	{errInvalidTargetLocales, http.StatusBadRequest, "invalid_target_locales", "targetLocales must hold 1 to 50 valid locale tags"},
 	{errSourceInTargets, http.StatusBadRequest, "source_in_targets", "targetLocales cannot include the project source locale"},
+	{nativeproject.ErrInvalidPretranslation, http.StatusBadRequest, "invalid_pretranslation", "pretranslation.memoryThreshold must be 50 to 100, and lockExactMatches needs confirmExactMatches"},
 	{errStringSourceTextRequired, http.StatusBadRequest, "invalid_body", "sourceText is required to create a string"},
 	{errProjectLimitReached, http.StatusForbidden, "workspace_resource_limit_reached", "The workspace has reached its project limit"},
 	{errProjectLimitCheck, http.StatusServiceUnavailable, "workspace_resource_limit_check_failed", "Could not check the workspace's project limit"},
@@ -62,6 +65,8 @@ func (s apiServer) projectDetail(w http.ResponseWriter, r *http.Request) {
 		TranslationContext *string  `json:"translationContext"`
 		TargetLocales      []string `json:"targetLocales"`
 		Active             *bool    `json:"active"`
+		// Pretranslation sets the fields given and keeps the rest.
+		Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
 	}
 	if !decodeJSONBody(w, r, &body) {
 		return
@@ -70,12 +75,15 @@ func (s apiServer) projectDetail(w http.ResponseWriter, r *http.Request) {
 		trimmed := strings.TrimSpace(*body.Name)
 		body.Name = &trimmed
 	}
+	if body.Pretranslation != nil && body.Pretranslation.Empty() {
+		body.Pretranslation = nil
+	}
 	empty := body.Name == nil && body.Description == nil && body.TranslationContext == nil && body.TargetLocales == nil &&
-		body.Active == nil
+		body.Active == nil && body.Pretranslation == nil
 	if empty || (body.Name != nil && (*body.Name == "" || len(*body.Name) > 200)) ||
 		!validOptionalText(body.Description, 10_000) || !validOptionalText(body.TranslationContext, 20_000) ||
 		len(body.TargetLocales) > 200 {
-		writeError(w, http.StatusBadRequest, "invalid_body", "Provide name, description, translationContext, targetLocales, or active with valid values")
+		writeError(w, http.StatusBadRequest, "invalid_body", "Provide name, description, translationContext, targetLocales, active, or pretranslation with valid values")
 		return
 	}
 	item, err := s.store.updateProject(r.Context(), p, projectID, projectPatch(body))

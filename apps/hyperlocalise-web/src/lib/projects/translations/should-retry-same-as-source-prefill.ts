@@ -56,23 +56,35 @@ export function shouldRetrySameAsSourcePrefill(input: {
   return isSameAsSourceMemoryPrefill(input);
 }
 
-/** Project translations win; TM fills untranslated keys when a reusable match exists. */
+/**
+ * Project translations win; TM fills untranslated keys when a reusable match exists. A retry key's
+ * project draft is a copy of the source, so it is dropped and the memory's translation, if any,
+ * fills the key. Memory copies of the source never reach here (`isSameAsSourceMemoryPrefill`).
+ */
 export function mergeTranslationPrefills(input: {
   tmPrefilled: Record<string, string>;
   projectPrefilled: Record<string, string>;
   retryKeys?: Iterable<string>;
 }): Record<string, string> {
   const retryKeys = new Set(input.retryKeys ?? []);
-  const merged = { ...input.tmPrefilled, ...input.projectPrefilled };
-  if (retryKeys.size === 0) {
-    return merged;
-  }
-
-  const next: Record<string, string> = {};
-  for (const [key, value] of Object.entries(merged)) {
+  const merged = { ...input.tmPrefilled };
+  for (const [key, value] of Object.entries(input.projectPrefilled)) {
     if (!retryKeys.has(key)) {
-      next[key] = value;
+      merged[key] = value;
     }
   }
-  return next;
+  return merged;
+}
+
+/**
+ * The keys whose merged prefill is the memory's text, so Reports can tell them from the project's
+ * saved translations and the model's.
+ */
+export function memoryPrefilledKeys(input: {
+  tmPrefilled: Record<string, string>;
+  merged: Record<string, string>;
+}): string[] {
+  return Object.keys(input.tmPrefilled).filter(
+    (key) => key in input.merged && input.merged[key] === input.tmPrefilled[key],
+  );
 }

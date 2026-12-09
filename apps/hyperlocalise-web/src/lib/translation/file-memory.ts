@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
 import { db, schema } from "@/lib/database/client";
@@ -30,16 +30,28 @@ import {
 } from "@/lib/providers/contracts/translation-memory-match";
 import { listHiddenProjectTranslationKeysForSourcePath } from "@/lib/projects/translations/project-translation-service";
 import { isSameAsSourceMemoryPrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
+import {
+  type MemoryMatch,
+  MemoryMatchIndex,
+  MemorySourceScan,
+} from "@/lib/reporting/memory-match-index";
+import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
 export type FileTranslationMemoryReuseResult = {
   prefilled: Record<string, string>;
   matchesByKey: Record<string, AgentRunTranslationMemoryMatchUsage[]>;
+  /**
+   * The match score of each prefilled key, 0 to 100 on the scale Reports uses
+   * (`memoryMatchScore`): 100 only when the memory holds exactly this source text.
+   */
+  scoresByKey: Record<string, number>;
 };
 
 const emptyFileTranslationMemoryReuseResult = (): FileTranslationMemoryReuseResult => ({
   prefilled: {},
   matchesByKey: {},
+  scoresByKey: {},
 });
 
 /** Ten bind values per row; stay under PostgreSQL's 65,535-parameter limit. */
@@ -57,6 +69,17 @@ export const FILE_TRANSLATION_MEMORY_WRITE_BATCH_SIZE = 500;
  */
 export const FILE_TRANSLATION_MEMORY_MAX_NORMALIZED_BYTES = 2000;
 
+/**
+ * No memory entry's normalized source can be longer than the btree index allows, so longer
+ * strings are not looked up: they cannot match, and they would only bloat the lookup's bind values.
+ */
+const MEMORY_LOOKUP_MAX_NORMALIZED_BYTES = 2712;
+const MEMORY_LOOKUP_BATCH_SIZE = 500;
+/** Memory entries scored per slice in the fuzzy pass, as Reports slices them. */
+const FUZZY_MEMORY_SLICE_ENTRIES = 300_000;
+/** Below this many strings a scan of the slice is cheaper than indexing it. */
+const FUZZY_MEMORY_INDEX_MIN_QUERIES = 4;
+
 function chunkItems<T>(items: readonly T[], size: number): T[][] {
   const chunks: T[][] = [];
   const chunkSize = Math.max(size, 1);
@@ -70,20 +93,68 @@ function sourceTextHash(sourceText: string) {
   return createHash("sha256").update(sourceText, "utf8").digest("hex");
 }
 
+function isLookupSized(normalizedSourceText: string) {
+  return Buffer.byteLength(normalizedSourceText, "utf8") <= MEMORY_LOOKUP_MAX_NORMALIZED_BYTES;
+}
+
+type MemoryLookupRow = {
+  id: string;
+  memoryId: string;
+  sourceText: string;
+  normalizedSourceText: string;
+  sourceLocale: string;
+  targetLocale: string;
+  targetText: string;
+  provenance: string;
+  matchScore: number;
+  externalKey: string | null;
+  memoryName: string;
+  externalProviderKind: typeof schema.memories.$inferSelect.externalProviderKind;
+  externalMemoryId: string | null;
+};
+
+function toMatchUsage(row: MemoryLookupRow, matchScore: number) {
+  return toAgentRunTranslationMemoryMatchUsage(
+    normalizeSyncedDatabaseTranslationMemoryMatch({
+      id: row.id,
+      memoryId: row.memoryId,
+      memoryName: row.memoryName,
+      sourceText: row.sourceText,
+      targetText: row.targetText,
+      sourceLocale: row.sourceLocale,
+      targetLocale: row.targetLocale,
+      matchScore,
+      provenance: row.provenance,
+      rank: 1,
+      providerKind: row.externalProviderKind,
+      externalResourceId: row.externalMemoryId,
+      externalSegmentId: row.externalKey,
+    }),
+  );
+}
+
 export class FileTranslationMemoryStore {
+  /**
+   * Fills strings from the project's approved memory entries. Exact matches always count; with a
+   * `memoryThreshold` under 100, the closest entry scoring at least the threshold fills the rest.
+   */
   async reuseEntries(input: {
     projectId: string;
     sourceLocale: string;
     targetLocale: string;
     sourceEntries: Record<string, string>;
-  }) {
+    /** The lowest match score reused, 50 to 100. Defaults to exact matches only. */
+    memoryThreshold?: number;
+  }): Promise<FileTranslationMemoryReuseResult> {
     const units = Object.entries(input.sourceEntries)
       .map(([key, sourceText]) => ({
         key,
         sourceText,
         normalizedSourceText: normalizeTranslationMemorySourceText(sourceText),
       }))
-      .filter((unit) => unit.sourceText.trim().length > 0);
+      .filter(
+        (unit) => unit.sourceText.trim().length > 0 && isLookupSized(unit.normalizedSourceText),
+      );
     if (units.length === 0) {
       return emptyFileTranslationMemoryReuseResult();
     }
@@ -105,82 +176,34 @@ export class FileTranslationMemoryStore {
       .where(
         and(inArray(schema.memories.id, attachedMemoryIds), eq(schema.memories.status, "active")),
       );
-    const memoryIds = searchableMemories
-      .filter(isMemorySearchableForExecution)
-      .map((memory) => memory.id);
+    // Keep the project's attachment order: the first memory with a match wins.
+    const searchableIds = new Set(
+      searchableMemories.filter(isMemorySearchableForExecution).map((memory) => memory.id),
+    );
+    const memoryIds = attachedMemoryIds.filter((id) => searchableIds.has(id));
     if (memoryIds.length === 0) {
       return emptyFileTranslationMemoryReuseResult();
     }
 
-    const normalizedSourceTexts = [...new Set(units.map((unit) => unit.normalizedSourceText))];
-    const rows: Array<{
-      id: string;
-      memoryId: string;
-      sourceText: string;
-      normalizedSourceText: string;
-      sourceLocale: string;
-      targetLocale: string;
-      targetText: string;
-      provenance: string;
-      matchScore: number;
-      externalKey: string | null;
-      metadata: Record<string, unknown>;
-      memoryName: string;
-      externalProviderKind: typeof schema.memories.$inferSelect.externalProviderKind;
-      externalMemoryId: string | null;
-    }> = [];
-    const MEMORY_LOOKUP_BATCH_SIZE = 500;
-    for (
-      let offset = 0;
-      offset < normalizedSourceTexts.length;
-      offset += MEMORY_LOOKUP_BATCH_SIZE
-    ) {
-      const batch = await db
-        .select({
-          id: schema.memoryEntries.id,
-          memoryId: schema.memoryEntries.memoryId,
-          sourceText: schema.memoryEntries.sourceText,
-          normalizedSourceText: schema.memoryEntries.normalizedSourceText,
-          sourceLocale: schema.memoryEntries.sourceLocale,
-          targetLocale: schema.memoryEntries.targetLocale,
-          targetText: schema.memoryEntries.targetText,
-          provenance: schema.memoryEntries.provenance,
-          matchScore: schema.memoryEntries.matchScore,
-          externalKey: schema.memoryEntries.externalKey,
-          metadata: schema.memoryEntries.metadata,
-          memoryName: schema.memories.name,
-          externalProviderKind: schema.memories.externalProviderKind,
-          externalMemoryId: schema.memories.externalMemoryId,
-        })
-        .from(schema.memoryEntries)
-        .innerJoin(schema.memories, eq(schema.memoryEntries.memoryId, schema.memories.id))
-        .where(
-          and(
-            eq(schema.memoryEntries.sourceLocale, input.sourceLocale),
-            eq(schema.memoryEntries.targetLocale, input.targetLocale),
-            eq(schema.memoryEntries.reviewStatus, "approved"),
-            inArray(schema.memoryEntries.memoryId, memoryIds),
-            inArray(
-              schema.memoryEntries.normalizedSourceText,
-              normalizedSourceTexts.slice(offset, offset + MEMORY_LOOKUP_BATCH_SIZE),
-            ),
-          ),
-        );
-
-      rows.push(...batch);
-    }
+    const lookup = {
+      memoryIds,
+      sourceLocale: input.sourceLocale,
+      targetLocale: input.targetLocale,
+    };
+    const rows = await this.loadEntriesByNormalizedSource(lookup, [
+      ...new Set(units.map((unit) => unit.normalizedSourceText)),
+    ]);
 
     // Exact approved text remains reusable when a key was renamed or the TM
     // came from an import without file-job metadata. Keep raw source equality
     // so normalization cannot erase placeholder/case differences.
-    const reusableByUnit = new Map<string, (typeof rows)[number]>();
+    const reusableByUnit = new Map<string, MemoryLookupRow>();
     for (const row of rows) {
       if (!row.targetText?.trim()) continue;
       reusableByUnit.set([row.memoryId, row.sourceText, row.targetLocale].join("\0"), row);
     }
 
-    const prefilled: Record<string, string> = {};
-    const matchesByKey: Record<string, AgentRunTranslationMemoryMatchUsage[]> = {};
+    const result = emptyFileTranslationMemoryReuseResult();
     for (const unit of units) {
       for (const memoryId of memoryIds) {
         const row = reusableByUnit.get([memoryId, unit.sourceText, input.targetLocale].join("\0"));
@@ -196,31 +219,155 @@ export class FileTranslationMemoryStore {
           continue;
         }
 
-        prefilled[unit.key] = row.targetText;
-        matchesByKey[unit.key] = [
-          toAgentRunTranslationMemoryMatchUsage(
-            normalizeSyncedDatabaseTranslationMemoryMatch({
-              id: row.id,
-              memoryId: row.memoryId,
-              memoryName: row.memoryName,
-              sourceText: row.sourceText,
-              targetText: row.targetText,
-              sourceLocale: row.sourceLocale,
-              targetLocale: row.targetLocale,
-              matchScore: row.matchScore,
-              provenance: row.provenance,
-              rank: 1,
-              providerKind: row.externalProviderKind,
-              externalResourceId: row.externalMemoryId,
-              externalSegmentId: row.externalKey,
-            }),
-          ),
-        ];
+        result.prefilled[unit.key] = row.targetText;
+        result.matchesByKey[unit.key] = [toMatchUsage(row, EXACT_MEMORY_MATCH_SCORE)];
+        result.scoresByKey[unit.key] = EXACT_MEMORY_MATCH_SCORE;
         break;
       }
     }
 
-    return { prefilled, matchesByKey };
+    const threshold = input.memoryThreshold ?? EXACT_MEMORY_MATCH_SCORE;
+    if (threshold >= EXACT_MEMORY_MATCH_SCORE) {
+      return result;
+    }
+    const remaining = units.filter((unit) => !(unit.key in result.prefilled));
+    if (remaining.length === 0) {
+      return result;
+    }
+    const best = await this.bestFuzzyMatches(lookup, [
+      ...new Set(remaining.map((unit) => unit.sourceText)),
+    ]);
+    const wanted = new Set<string>();
+    for (const match of best.values()) {
+      if (match.score >= threshold && match.normalizedText) wanted.add(match.normalizedText);
+    }
+    if (wanted.size === 0) {
+      return result;
+    }
+    // Rows for the normalized texts the exact pass already loaded are reused.
+    const loaded = new Set(rows.map((row) => row.normalizedSourceText));
+    const fuzzyRows = [
+      ...rows.filter((row) => wanted.has(row.normalizedSourceText)),
+      ...(await this.loadEntriesByNormalizedSource(
+        lookup,
+        [...wanted].filter((text) => !loaded.has(text)),
+      )),
+    ];
+    const rowsByNormalized = new Map<string, MemoryLookupRow[]>();
+    for (const row of fuzzyRows) {
+      // A memory row that copies its own source is no translation.
+      if (
+        !row.targetText?.trim() ||
+        isSameAsSourceMemoryPrefill({ sourceText: row.sourceText, targetText: row.targetText })
+      ) {
+        continue;
+      }
+      const list = rowsByNormalized.get(row.normalizedSourceText) ?? [];
+      list.push(row);
+      rowsByNormalized.set(row.normalizedSourceText, list);
+    }
+    const memoryRank = new Map(memoryIds.map((id, index) => [id, index] as const));
+    for (const unit of remaining) {
+      const match = best.get(unit.sourceText);
+      if (!match?.normalizedText || match.score < threshold) continue;
+      const candidates = rowsByNormalized.get(match.normalizedText);
+      if (!candidates?.length) continue;
+      const row = candidates.reduce((winner, candidate) =>
+        (memoryRank.get(candidate.memoryId) ?? 0) < (memoryRank.get(winner.memoryId) ?? 0)
+          ? candidate
+          : winner,
+      );
+      if (
+        isSameAsSourceMemoryPrefill({ sourceText: unit.sourceText, targetText: row.targetText })
+      ) {
+        continue;
+      }
+      result.prefilled[unit.key] = row.targetText;
+      result.matchesByKey[unit.key] = [toMatchUsage(row, match.score)];
+      result.scoresByKey[unit.key] = match.score;
+    }
+    return result;
+  }
+
+  private async loadEntriesByNormalizedSource(
+    input: { memoryIds: string[]; sourceLocale: string; targetLocale: string },
+    normalizedSourceTexts: string[],
+  ): Promise<MemoryLookupRow[]> {
+    const rows: MemoryLookupRow[] = [];
+    for (const batchTexts of chunkItems(normalizedSourceTexts, MEMORY_LOOKUP_BATCH_SIZE)) {
+      const batch = await db
+        .select({
+          id: schema.memoryEntries.id,
+          memoryId: schema.memoryEntries.memoryId,
+          sourceText: schema.memoryEntries.sourceText,
+          normalizedSourceText: schema.memoryEntries.normalizedSourceText,
+          sourceLocale: schema.memoryEntries.sourceLocale,
+          targetLocale: schema.memoryEntries.targetLocale,
+          targetText: schema.memoryEntries.targetText,
+          provenance: schema.memoryEntries.provenance,
+          matchScore: schema.memoryEntries.matchScore,
+          externalKey: schema.memoryEntries.externalKey,
+          memoryName: schema.memories.name,
+          externalProviderKind: schema.memories.externalProviderKind,
+          externalMemoryId: schema.memories.externalMemoryId,
+        })
+        .from(schema.memoryEntries)
+        .innerJoin(schema.memories, eq(schema.memoryEntries.memoryId, schema.memories.id))
+        .where(
+          and(
+            eq(schema.memoryEntries.sourceLocale, input.sourceLocale),
+            eq(schema.memoryEntries.targetLocale, input.targetLocale),
+            eq(schema.memoryEntries.reviewStatus, "approved"),
+            inArray(schema.memoryEntries.memoryId, input.memoryIds),
+            inArray(schema.memoryEntries.normalizedSourceText, batchTexts),
+          ),
+        );
+      rows.push(...batch);
+    }
+    return rows;
+  }
+
+  /**
+   * The closest approved entry source for each text, scored as Reports scores match bands. The
+   * locale pair's sources are read a slice at a time, so a large memory is never held whole.
+   */
+  private async bestFuzzyMatches(
+    input: { memoryIds: string[]; sourceLocale: string; targetLocale: string },
+    sourceTexts: string[],
+  ): Promise<Map<string, MemoryMatch>> {
+    const best = new Map<string, MemoryMatch>(
+      sourceTexts.map((text) => [text, { score: 0, normalizedText: null }]),
+    );
+    let after: string | undefined;
+    for (;;) {
+      const slice = await db
+        .select({ id: schema.memoryEntries.id, source: schema.memoryEntries.sourceText })
+        .from(schema.memoryEntries)
+        .where(
+          and(
+            inArray(schema.memoryEntries.memoryId, input.memoryIds),
+            eq(schema.memoryEntries.sourceLocale, input.sourceLocale),
+            eq(schema.memoryEntries.targetLocale, input.targetLocale),
+            eq(schema.memoryEntries.reviewStatus, "approved"),
+            after ? gt(schema.memoryEntries.id, after) : undefined,
+          ),
+        )
+        .orderBy(asc(schema.memoryEntries.id))
+        .limit(FUZZY_MEMORY_SLICE_ENTRIES);
+      if (slice.length > 0) {
+        const sources = slice.map((row) => row.source);
+        const scorer =
+          sourceTexts.length < FUZZY_MEMORY_INDEX_MIN_QUERIES
+            ? new MemorySourceScan(sources)
+            : new MemoryMatchIndex(sources);
+        for (const text of sourceTexts) {
+          const match = scorer.bestMatch(text);
+          if (match.score > best.get(text)!.score) best.set(text, match);
+        }
+      }
+      if (slice.length < FUZZY_MEMORY_SLICE_ENTRIES) return best;
+      after = slice[slice.length - 1]!.id;
+    }
   }
 
   async persistEntries(input: {

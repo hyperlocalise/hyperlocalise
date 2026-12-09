@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { pretranslationOverrideSchema } from "@/lib/projects/pretranslation-policy";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { z } from "zod";
 
@@ -70,6 +71,8 @@ export const fileTranslationJobInputSchema = z.object({
   metadata: metadataSchema,
   /** Skip TM reuse so the agent translates untranslated strings. */
   ignoreTranslationMemory: z.boolean().optional(),
+  /** Changes to the project's pre-translation settings for this job only. */
+  pretranslation: pretranslationOverrideSchema.optional(),
   /** Native version branch. Omitted jobs bind to `main`. */
   branch: fileJobBranchSchema.optional(),
 });

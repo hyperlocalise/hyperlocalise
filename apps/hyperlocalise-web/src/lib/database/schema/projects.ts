@@ -159,6 +159,23 @@ export const projects = pgTable(
       .$type<import("@/lib/qa/qa-scoring").QaScoringPolicy>()
       .notNull()
       .default(sql`'{"enabled":false,"passThreshold":95,"penalties":{}}'::jsonb`),
+    /**
+     * Pre-translation (HL-1011): how a translation job fills strings before the model runs.
+     * The lowest memory match score reused, 50 to 100; 100 reuses exact matches only.
+     */
+    pretranslationMemoryThreshold: integer("pretranslation_memory_threshold")
+      .notNull()
+      .default(100),
+    /** Whether exact (100%) memory matches are saved as approved instead of needing review. */
+    pretranslationConfirmExactMatches: boolean("pretranslation_confirm_exact_matches")
+      .notNull()
+      .default(false),
+    /** Whether confirmed exact matches are also locked, so they skip post-editing. */
+    pretranslationLockExactMatches: boolean("pretranslation_lock_exact_matches")
+      .notNull()
+      .default(false),
+    /** Whether the model fills the strings the memory did not; off, they stay empty for people. */
+    pretranslationAiFill: boolean("pretranslation_ai_fill").notNull().default(true),
     qaScanLastRunAt: timestamp("qa_scan_last_run_at", { withTimezone: true }),
     // When the project record was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -188,6 +205,10 @@ export const projects = pgTable(
     check(
       "projects_approved_translations_on_source_change_check",
       sql`${table.approvedTranslationsOnSourceChange} in ('stay_approved', 'needs_review')`,
+    ),
+    check(
+      "projects_pretranslation_memory_threshold_check",
+      sql`${table.pretranslationMemoryThreshold} between 50 and 100`,
     ),
   ],
 );

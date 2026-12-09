@@ -37,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { PretranslationFields } from "@/components/projects/pretranslation-fields";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApprovedTranslationsOnSourceChange } from "@/lib/go-svc/go-svc-client.types";
@@ -361,6 +362,15 @@ export function ProjectTemplateDialog({
                 </Select>
               </Field>
             </div>
+
+            <PretranslationFields
+              idPrefix="project-template-pretranslation"
+              value={values.pretranslation}
+              disabled={isSaving}
+              onChange={(change) =>
+                update({ pretranslation: { ...values.pretranslation, ...change } })
+              }
+            />
           </div>
           <DialogFooter className="shrink-0 border-t border-border px-6 pt-4 pb-6">
             <Button

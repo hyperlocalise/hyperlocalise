@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   isSameAsSourceMemoryPrefill,
+  memoryPrefilledKeys,
   mergeTranslationPrefills,
   shouldRetrySameAsSourcePrefill,
 } from "./should-retry-same-as-source-prefill";
@@ -145,14 +146,30 @@ describe("mergeTranslationPrefills", () => {
     });
   });
 
-  it("drops TM copies for keys marked for same-as-source retry", () => {
+  it("fills a same-as-source retry key from the memory instead of the project's copy", () => {
     expect(
       mergeTranslationPrefills({
         tmPrefilled: {
+          workspace_knowledge: "Activer les connaissances",
+        },
+        projectPrefilled: {
           workspace_knowledge: "Enable workspace knowledge",
           brand: "Hyperlocalise",
         },
+        retryKeys: ["workspace_knowledge"],
+      }),
+    ).toEqual({
+      workspace_knowledge: "Activer les connaissances",
+      brand: "Hyperlocalise",
+    });
+  });
+
+  it("drops a retry key's project copy when the memory has nothing for it", () => {
+    expect(
+      mergeTranslationPrefills({
+        tmPrefilled: {},
         projectPrefilled: {
+          workspace_knowledge: "Enable workspace knowledge",
           brand: "Hyperlocalise",
         },
         retryKeys: ["workspace_knowledge"],
@@ -160,5 +177,16 @@ describe("mergeTranslationPrefills", () => {
     ).toEqual({
       brand: "Hyperlocalise",
     });
+  });
+});
+
+describe("memoryPrefilledKeys", () => {
+  it("counts only keys whose prefill is the memory's text", () => {
+    expect(
+      memoryPrefilledKeys({
+        tmPrefilled: { greeting: "Bonjour", farewell: "Au revoir", retry: "Réessayer" },
+        merged: { greeting: "Salut", farewell: "Au revoir", other: "Autre" },
+      }),
+    ).toEqual(["farewell"]);
   });
 });

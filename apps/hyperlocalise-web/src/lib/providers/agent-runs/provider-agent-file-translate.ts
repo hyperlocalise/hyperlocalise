@@ -716,7 +716,11 @@ export async function translateProviderJobFiles(input: {
               units: prepared.fileUnits,
               targetLocale,
             });
-            let tmReuse: FileTranslationMemoryReuseResult = { prefilled: {}, matchesByKey: {} };
+            let tmReuse: FileTranslationMemoryReuseResult = {
+              prefilled: {},
+              matchesByKey: {},
+              scoresByKey: {},
+            };
             if (prepared.sourceEntries) {
               tmReuse = await reuseFileTranslationMemoryEntries({
                 projectId: input.projectId,

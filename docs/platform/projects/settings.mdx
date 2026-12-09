@@ -28,6 +28,17 @@ Under **Translation & Content Editor behavior**, use **Automatically merge ident
 
 For tone and terminology, configure [guidelines, glossaries, and translation memories](/platform/knowledge).
 
+## Choose how jobs pre-translate
+
+Under **Pre-translation**, choose how translation jobs fill strings from translation memory before AI translates the rest. Admins and localization managers can change these settings.
+
+- **Translation memory match threshold.** The lowest match a job fills a string with, from 50% to 100%. At **100% (exact only)**, the default, only strings whose source text is exactly in the memory are filled. Lower it to also fill close matches. Strings filled from a match under 100% always need review.
+- **Confirm exact matches.** Saves 100% matches as approved instead of sending them to review.
+- **Lock confirmed exact matches.** Also locks those strings, so they skip post-editing. Turn on **Confirm exact matches** first.
+- **Translate the rest with AI.** On by default. Turn it off to leave strings without a memory match empty for your team. The translated file keeps their source text.
+
+A job can change these settings for itself: in **Create translation job**, select **Change pre-translation for this job**. Reports count memory, AI and people's work the same way as before. Strings a job confirms or locks show as memory work, and strings left empty count when someone translates them.
+
 ## Connect delivery tools
 
 For a native project, **Sync** moves source files in from a GitLab or Bitbucket repository when you select **Sync now** or on a schedule, and sends approved translations back as a merge request (GitLab) or pull request (Bitbucket). A GitHub repository syncs from its **Automation** settings under **Integrations** instead. See [Sync content with a repository](/platform/automation/content-sync).

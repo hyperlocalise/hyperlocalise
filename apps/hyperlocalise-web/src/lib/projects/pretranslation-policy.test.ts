@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  DEFAULT_PRETRANSLATION_POLICY,
+  pretranslationOverrideSchema,
+  resolvePretranslationPolicy,
+} from "./pretranslation-policy";
+
+describe("resolvePretranslationPolicy", () => {
+  it("keeps the project's settings when the job overrides nothing", () => {
+    const project = {
+      memoryThreshold: 80,
+      confirmExactMatches: true,
+      lockExactMatches: true,
+      aiFill: false,
+    };
+    expect(resolvePretranslationPolicy(project)).toEqual(project);
+  });
+
+  it("applies the job's overrides over the project's settings", () => {
+    expect(
+      resolvePretranslationPolicy(DEFAULT_PRETRANSLATION_POLICY, {
+        memoryThreshold: 75,
+        aiFill: false,
+      }),
+    ).toEqual({
+      memoryThreshold: 75,
+      confirmExactMatches: false,
+      lockExactMatches: false,
+      aiFill: false,
+    });
+  });
+
+  it("does not lock when the job turns confirmation off", () => {
+    expect(
+      resolvePretranslationPolicy(
+        { memoryThreshold: 100, confirmExactMatches: true, lockExactMatches: true, aiFill: true },
+        { confirmExactMatches: false },
+      ),
+    ).toMatchObject({ confirmExactMatches: false, lockExactMatches: false });
+  });
+
+  it("never locks what it does not confirm", () => {
+    expect(
+      resolvePretranslationPolicy(DEFAULT_PRETRANSLATION_POLICY, { lockExactMatches: true }),
+    ).toMatchObject({ confirmExactMatches: false, lockExactMatches: false });
+  });
+});
+
+describe("pretranslationOverrideSchema", () => {
+  it("accepts thresholds from 50 to 100", () => {
+    expect(pretranslationOverrideSchema.safeParse({ memoryThreshold: 50 }).success).toBe(true);
+    expect(pretranslationOverrideSchema.safeParse({ memoryThreshold: 100 }).success).toBe(true);
+    expect(pretranslationOverrideSchema.safeParse({ memoryThreshold: 49 }).success).toBe(false);
+    expect(pretranslationOverrideSchema.safeParse({ memoryThreshold: 101 }).success).toBe(false);
+  });
+
+  it("refuses unknown fields", () => {
+    expect(pretranslationOverrideSchema.safeParse({ threshold: 90 }).success).toBe(false);
+  });
+});
