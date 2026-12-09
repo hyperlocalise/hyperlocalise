@@ -102,6 +102,7 @@ func (s apiServer) importBilingualFile(w http.ResponseWriter, r *http.Request, p
 	if !ok {
 		return
 	}
+	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, maxBilingualFileBytes+64*1024)
 	form, ok := readBilingualForm(w, r)
 	if !ok {

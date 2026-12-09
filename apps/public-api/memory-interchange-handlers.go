@@ -104,6 +104,7 @@ func readMemoryImport(w http.ResponseWriter, r *http.Request) (memoryImportInput
 		writeError(w, http.StatusBadRequest, "invalid_body", message)
 		return memoryImportInput{}, false
 	}
+	extendUploadDeadlines(w)
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	var input memoryImportInput
 	switch mediaType {
