@@ -83,7 +83,8 @@ func callWebWorkflow(ctx context.Context, path, action string, payload map[strin
 		if message == "" {
 			message = "The web app workflow service rejected the action."
 		}
-		return nil, 0, projectFailure(resp.StatusCode, code, message)
+		details, _ := decoded["details"].(map[string]any)
+		return nil, 0, projectFailureDetails(resp.StatusCode, code, message, details)
 	}
 	if result, ok := decoded["result"]; ok {
 		return result, resp.StatusCode, nil
