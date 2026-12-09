@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -199,7 +201,9 @@ func TestIrisNearestAspect(t *testing.T) {
 func TestIrisMatchOutputsToFirstImage(t *testing.T) {
 	frame := irisTestPNG(t, 64, 36)
 	outputs := []irisProviderOutput{{Bytes: irisTestPNG(t, 100, 100), Filename: "image.png", ContentType: "image/png"}}
-	matched, err := irisMatchOutputsToFirstImage(outputs, []irisProviderInput{{Role: "image", Bytes: frame, ContentType: "image/png"}})
+	tw, th, err := irisMatchSizeTarget([]irisProviderInput{{Role: "image", Bytes: frame, ContentType: "image/png"}})
+	require.NoError(t, err)
+	matched, err := irisMatchOutputsToSize(outputs, tw, th)
 	require.NoError(t, err)
 	w, h, ok := irisImageDimensions(matched[0].Bytes)
 	require.True(t, ok)
@@ -297,4 +301,72 @@ func TestIrisGenerationContinuesAnEditAndMatchesSize(t *testing.T) {
 	})
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "job not found")
+}
+
+// irisTestPNGHeader is a PNG whose header says w×h: enough for the size
+// check, without allocating the pixels.
+func irisTestPNGHeader(t *testing.T, w, h int) []byte {
+	t.Helper()
+	data := irisTestPNG(t, 1, 1)
+	// The signature is 8 bytes, then IHDR: length (4), type (4), data (13), CRC (4).
+	binary.BigEndian.PutUint32(data[16:20], uint32(w))
+	binary.BigEndian.PutUint32(data[20:24], uint32(h))
+	binary.BigEndian.PutUint32(data[29:33], crc32.ChecksumIEEE(data[12:29]))
+	return data
+}
+
+func TestIrisMatchSizeTarget(t *testing.T) {
+	inputs := func(data []byte) []irisProviderInput {
+		return []irisProviderInput{{Role: "image", Bytes: data, ContentType: "image/png"}}
+	}
+	w, h, err := irisMatchSizeTarget(inputs(irisTestPNGHeader(t, 7680, 4320)))
+	require.NoError(t, err)
+	require.Equal(t, []int{7680, 4320}, []int{w, h})
+
+	_, _, err = irisMatchSizeTarget(inputs(irisTestPNGHeader(t, 12000, 6000)))
+	require.ErrorContains(t, err, "12000x6000")
+	_, _, err = irisMatchSizeTarget(inputs([]byte("not an image")))
+	require.ErrorContains(t, err, "could not read the size")
+	_, _, err = irisMatchSizeTarget(nil)
+	require.ErrorContains(t, err, "needs an image")
+}
+
+// A first image matchSize can't use fails the job before the paid generation
+// runs, so nothing is generated without being billed (HL-1029).
+func TestIrisGenerationRefusesMatchSizeBeforeGenerating(t *testing.T) {
+	// Tests register the GIF decoder; the service does not, so a TIFF header
+	// stands in for an image the service can't read.
+	for name, first := range map[string][]byte{
+		"panorama":   irisTestPNGHeader(t, 12000, 6000),
+		"unreadable": []byte("II*\x00not decodable"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			provider := &stubIrisProvider{outputs: []irisProviderOutput{{
+				Bytes: irisTestPNG(t, 8, 8), Filename: "image.png", ContentType: "image/png",
+			}}}
+			api := newIrisGenerationFixture(t, provider)
+			sum := sha256.Sum256(first)
+			sha := hex.EncodeToString(sum[:])
+			require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", sha), "image/png", first))
+
+			rec := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+				"idempotencyKey": "match-" + name,
+				"request": map[string]any{
+					"model": "nano-banana-3", "prompt": "x", "count": 4,
+					"images":    []any{map[string]any{"kind": "asset", "id": sha}},
+					"matchSize": true,
+				},
+			})
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var job irisJobRecord
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &job))
+
+			done, err := api.loadJob(t.Context(), "org_local", job.ID)
+			require.NoError(t, err)
+			require.Equal(t, "failed", done.Status)
+			require.NotNil(t, done.Error)
+			require.Equal(t, "INVALID_INPUT", done.Error.Code)
+			require.Zero(t, provider.calls)
+		})
+	}
 }

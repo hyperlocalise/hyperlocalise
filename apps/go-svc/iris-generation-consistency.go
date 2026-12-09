@@ -46,8 +46,10 @@ const (
 	// irisMaxEditHistory is how many earlier instructions a continued edit
 	// carries forward, newest kept.
 	irisMaxEditHistory = 8
-	// irisMaxMatchPixels bounds the size matchSize scales an output to.
-	irisMaxMatchPixels = 8192 * 8192
+	// irisMaxMatchPixels bounds the size matchSize scales an output to: 8K
+	// UHD, about 33 megapixels, so one upscaled output stays near 130 MB of
+	// RGBA. A first image past it is refused before anything is generated.
+	irisMaxMatchPixels = 7680 * 4320
 )
 
 var irisHexColor = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
@@ -304,17 +306,26 @@ func irisImageContentType(format string) string {
 	}
 }
 
-// irisMatchOutputsToFirstImage resizes every image output to the size of the
-// first image input.
-func irisMatchOutputsToFirstImage(outputs []irisProviderOutput, inputs []irisProviderInput) ([]irisProviderOutput, error) {
+// irisMatchSizeTarget is the size matchSize scales outputs to: the first image
+// input's. It fails when that image can't be read or is too large to match, so
+// the job is refused before the paid generation runs.
+func irisMatchSizeTarget(inputs []irisProviderInput) (int, int, error) {
 	first, ok := firstInput(inputs, "image")
 	if !ok {
-		return outputs, nil
+		return 0, 0, fmt.Errorf("matchSize needs an image to match")
 	}
 	w, h, ok := irisImageDimensions(first.Bytes)
 	if !ok {
-		return nil, fmt.Errorf("matchSize: could not read the size of the first image")
+		return 0, 0, fmt.Errorf("matchSize: could not read the size of the first image (use PNG, JPEG or WebP)")
 	}
+	if w*h > irisMaxMatchPixels {
+		return 0, 0, fmt.Errorf("matchSize: the first image is %dx%d; matchSize takes images up to %d megapixels", w, h, irisMaxMatchPixels/1_000_000)
+	}
+	return w, h, nil
+}
+
+// irisMatchOutputsToSize resizes every image output to w×h.
+func irisMatchOutputsToSize(outputs []irisProviderOutput, w, h int) ([]irisProviderOutput, error) {
 	for i, output := range outputs {
 		if !strings.HasPrefix(output.ContentType, "image/") {
 			continue
@@ -342,20 +353,6 @@ func irisReplaceExt(filename, contentType string) string {
 		filename = filename[:dot]
 	}
 	return filename + ext
-}
-
-// irisFirstImageAspect is the standard aspect ratio nearest the first image
-// input, for matchSize when the request names none.
-func irisFirstImageAspect(inputs []irisProviderInput) string {
-	first, ok := firstInput(inputs, "image")
-	if !ok {
-		return ""
-	}
-	w, h, ok := irisImageDimensions(first.Bytes)
-	if !ok {
-		return ""
-	}
-	return irisNearestAspect(w, h)
 }
 
 // irisGatewayError is a Gateway response that was not a success.

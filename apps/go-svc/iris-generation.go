@@ -879,10 +879,19 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 	prompt := job.Request.prompt()
 	aspect := job.Request.stringField("aspectRatio")
 	consistent := irisImageConsistencyModel(model)
+	matchSize := consistent && job.Request.matchSize()
+	var matchW, matchH int
 	if consistent {
 		prompt = irisComposeImagePrompt(prompt, job.Request.imageLabels(), job.Request.palette(), job.EditHistory)
-		if job.Request.matchSize() && aspect == "" {
-			aspect = irisFirstImageAspect(inputs)
+	}
+	if matchSize {
+		// Check the first image before the paid generation, not after it.
+		if matchW, matchH, err = irisMatchSizeTarget(inputs); err != nil {
+			api.failJob(ctx, job, "INVALID_INPUT", err.Error())
+			return
+		}
+		if aspect == "" {
+			aspect = irisNearestAspect(matchW, matchH)
 		}
 	}
 	outputs, err := api.provider.Generate(ctx, irisProviderRequest{
@@ -904,8 +913,8 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 		api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
 		return
 	}
-	if consistent && job.Request.matchSize() {
-		if outputs, err = irisMatchOutputsToFirstImage(outputs, inputs); err != nil {
+	if matchSize {
+		if outputs, err = irisMatchOutputsToSize(outputs, matchW, matchH); err != nil {
 			api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
 			return
 		}
