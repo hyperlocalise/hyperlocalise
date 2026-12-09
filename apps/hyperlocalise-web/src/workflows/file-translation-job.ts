@@ -15,8 +15,10 @@ import { getWorkflowMetadata } from "workflow";
 import { validateGlossaryTermsInTranslation } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { mergeTranslationPrefills } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
+import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
   inferSupportedFileTranslationFileFormat,
+  inferSupportedTranslationFileFormat,
   isImageTranslationFileFormat,
   isOfficeTranslationFileFormat,
   isPdfTranslationFileFormat,
@@ -1304,11 +1306,20 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               }
             }
 
-            const merged = mergeTranslationPrefills({
-              tmPrefilled,
-              projectPrefilled: existingPrefilled,
-              retryKeys,
-            });
+            // HTML cells with nothing to translate (`2026`, `©`) keep their
+            // source, so the model never sees them. Saved translations still win.
+            const copySourcePrefilled =
+              sourceEntries && inferSupportedTranslationFileFormat(hlSourceFilename) === "html"
+                ? htmlCopySourcePrefills(sourceEntries)
+                : {};
+            const merged = {
+              ...copySourcePrefilled,
+              ...mergeTranslationPrefills({
+                tmPrefilled,
+                projectPrefilled: existingPrefilled,
+                retryKeys,
+              }),
+            };
             if (Object.keys(merged).length > 0) {
               prefilledByLocale[targetLocale] = merged;
             }

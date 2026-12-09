@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted. Implemented on the HTML CAT File view branch.
+Accepted. Implemented on the HTML CAT File view branch. The key layout below
+(inline tags start a new segment, `head` fully skipped) is superseded by
+[2026-12-09 Native HTML sentence keys and head metadata](2026-12-09-html-sentence-keys-design.md)
+from CLI 1.16.0.
 
 ## Context
 

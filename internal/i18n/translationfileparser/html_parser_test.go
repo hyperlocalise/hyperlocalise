@@ -1,6 +1,8 @@
 package translationfileparser
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -20,15 +22,13 @@ func TestHTMLParserSegmentKeysUseTagPath(t *testing.T) {
 	}
 
 	want := map[string]string{
+		"html.head.title":       "Page Title",
 		"html.body.h1":          "Welcome",
 		"html.body.p":           "First",
 		"html.body.p.2":         "Second",
 		"html.body.img.alt":     "A red cat",
 		"html.body.table.tr.th": "Name",
 		"html.body.table.tr.td": "Value",
-	}
-	if _, ok := got["html.head.title"]; ok {
-		t.Fatal("head/title must stay untranslated")
 	}
 	for key, text := range want {
 		if got[key] != text {
@@ -83,12 +83,16 @@ func TestHTMLParserParseExcludesScriptAndStyleContent(t *testing.T) {
 	}
 }
 
-func TestHTMLParserParseExcludesHeadContent(t *testing.T) {
+func TestHTMLParserParseExtractsHeadTitleAndMetaDescription(t *testing.T) {
 	content := []byte(`<!DOCTYPE html>
 <html>
 <head>
+  <meta charset="UTF-8">
   <title>Page Title</title>
-  <meta name="description" content="A description">
+  <meta name="description" content="A description &amp; more">
+  <meta name="keywords" content="alpha, beta">
+  <meta property="og:title" content="Open Graph title">
+  <style>.foo { color: red; }</style>
 </head>
 <body><p>Body text</p></body>
 </html>`)
@@ -98,67 +102,200 @@ func TestHTMLParserParseExcludesHeadContent(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 
-	combined := strings.Join(mapValues(got), "\n")
-	if strings.Contains(combined, "Page Title") {
-		t.Fatalf("expected head/title content excluded, got %q", combined)
+	want := map[string]string{
+		"html.head.title":            "Page Title",
+		"html.head.meta.description": "A description & more",
+		"html.body.p":                "Body text",
 	}
-	if strings.Contains(combined, "A description") {
-		t.Fatalf("expected meta content excluded, got %q", combined)
+	if len(got) != len(want) {
+		t.Fatalf("got %d entries, want %d: %v", len(got), len(want), got)
 	}
-	if !strings.Contains(combined, "Body text") {
-		t.Fatalf("expected body text included, got %q", combined)
-	}
-}
-
-func TestHTMLParserSplitsInlineTagsIntoPathKeys(t *testing.T) {
-	content := []byte(`<p>This page tests <strong>tables</strong>, <strong>bullet lists</strong>, numbered lists, and basic HTML styling.</p>`)
-
-	got, err := HTMLParser{}.Parse(content)
-	if err != nil {
-		t.Fatalf("parse: %v", err)
-	}
-	if !strings.Contains(got["html.p"], "This page tests ") {
-		t.Fatalf("expected html.p leading text, got %q", got["html.p"])
-	}
-	if !strings.Contains(got["html.p.strong"], "tables") {
-		t.Fatalf("expected html.p.strong tables, got %q", got["html.p.strong"])
-	}
-	if !strings.Contains(got["html.p.strong.2"], "bullet lists") {
-		t.Fatalf("expected html.p.strong.2 bullet lists, got %q", got["html.p.strong.2"])
-	}
-	if !strings.Contains(got["html.p.2"], "numbered lists, and basic HTML styling.") {
-		t.Fatalf("expected html.p.2 trailing text, got %q", got["html.p.2"])
-	}
-	if _, ok := got["html.p.strong"]; !ok {
-		t.Fatalf("expected html.p.strong, got %v", got)
-	}
-	for _, text := range got {
-		if strings.Contains(text, "<strong>") {
-			t.Fatalf("expected tags as literals, not segment text, got %q", text)
+	for key, text := range want {
+		if got[key] != text {
+			t.Fatalf("key %q: got %q, want %q (entries=%v)", key, got[key], text, got)
 		}
 	}
 }
 
-func TestHTMLParserParseSplitsInlineTagsAsPathKeys(t *testing.T) {
-	content := []byte(`<p>Hello <strong>world</strong>!</p>`)
+func TestHTMLMarshalWritesHeadTitleAndMetaDescription(t *testing.T) {
+	template := []byte(`<html><head><title>Page Title</title><meta name="description" content="A description"></head><body><p>Body text</p></body></html>`)
+
+	out, diags := MarshalHTML(template, map[string]string{
+		"html.head.title":            "Titre & page",
+		"html.head.meta.description": `Une "description"`,
+		"html.body.p":                "Texte",
+	})
+	if len(diags.SourceFallbackKeys) != 0 {
+		t.Fatalf("unexpected fallbacks: %v", diags.SourceFallbackKeys)
+	}
+	want := `<html><head><title>Titre & page</title><meta name="description" content="Une &#34;description&#34;"></head><body><p>Texte</p></body></html>`
+	if string(out) != want {
+		t.Fatalf("got\n%s\nwant\n%s", out, want)
+	}
+}
+
+func TestHTMLMarshalRejectsMarkupInHeadTitle(t *testing.T) {
+	template := []byte(`<html><head><title>Page Title</title></head><body></body></html>`)
+
+	out, diags := MarshalHTML(template, map[string]string{"html.head.title": "</title><script>x</script>"})
+	if len(diags.SourceFallbackKeys) != 1 {
+		t.Fatalf("expected title to fall back, got %v", diags.SourceFallbackKeys)
+	}
+	if string(out) != string(template) {
+		t.Fatalf("expected source kept, got %s", out)
+	}
+}
+
+func TestHTMLIngestEntriesExcludedTitleStaysInHead(t *testing.T) {
+	content := []byte(`<html><head><title>Page Title</title><meta name="description" content="A description"></head><body><p>Body</p></body></html>`)
+
+	got, err := parseHTMLIngestEntries(content, HTMLImportOptions{ExcludedElements: []string{"title", "meta"}})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if _, ok := got["html.head.title"]; ok {
+		t.Fatalf("excluded title must not be extracted: %v", got)
+	}
+	if _, ok := got["html.head.meta.description"]; ok {
+		t.Fatalf("excluded meta must not be extracted: %v", got)
+	}
+	if got["html.body.p"].Text != "Body" {
+		t.Fatalf("expected body text, got %v", got)
+	}
+}
+
+func TestHTMLParserFoldsInlineTagsIntoOneSentence(t *testing.T) {
+	content := []byte(`<p>Follow a <b>top trader</b> and copy every trade <a>automatically</a>.</p>`)
 
 	got, err := HTMLParser{}.Parse(content)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
+	if len(got) != 1 {
+		t.Fatalf("expected one sentence, got %v", got)
+	}
+	text := got["html.p"]
+	if n := len(htmlPlaceholderToken.FindAllString(text, -1)); n != 4 {
+		t.Fatalf("expected 4 placeholder tokens (two tag pairs), got %d in %q", n, text)
+	}
+	plain := htmlPlaceholderToken.ReplaceAllString(text, "")
+	if plain != "Follow a top trader and copy every trade automatically." {
+		t.Fatalf("unexpected sentence text %q", plain)
+	}
 
-	if got["html.p"] != "Hello " {
-		t.Fatalf("expected html.p leading text, got %q", got["html.p"])
+	translated := strings.NewReplacer(
+		"Follow a ", "Suivez un ",
+		"top trader", "trader de haut niveau",
+		" and copy every trade ", " et copiez chaque trade ",
+		"automatically", "automatiquement",
+	).Replace(text)
+	out, diags := MarshalHTML(content, map[string]string{"html.p": translated})
+	if len(diags.SourceFallbackKeys) != 0 {
+		t.Fatalf("unexpected fallbacks: %v", diags.SourceFallbackKeys)
 	}
-	if got["html.p.strong"] != "world" {
-		t.Fatalf("expected html.p.strong world, got %q", got["html.p.strong"])
+	want := `<p>Suivez un <b>trader de haut niveau</b> et copiez chaque trade <a>automatiquement</a>.</p>`
+	if string(out) != want {
+		t.Fatalf("got %s, want %s", out, want)
 	}
-	if _, ok := got["html.p.2"]; ok {
-		t.Fatalf("expected punctuation-only trailing text skipped, got %v", got)
+
+	identity, diags := MarshalHTML(content, got)
+	if len(diags.SourceFallbackKeys) != 0 || string(identity) != string(content) {
+		t.Fatalf("round trip changed the file: %s (fallbacks %v)", identity, diags.SourceFallbackKeys)
 	}
 }
 
-func TestHTMLParserParseSplitsNestedInlineTags(t *testing.T) {
+func TestHTMLMarshalTranslatorMayReorderPlaceholders(t *testing.T) {
+	content := []byte(`<p>Open <b>settings</b> then <i>save</i>.</p>`)
+	got, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	tokens := htmlPlaceholderToken.FindAllString(got["html.p"], -1)
+	if len(tokens) != 4 {
+		t.Fatalf("expected 4 tokens, got %q", got["html.p"])
+	}
+	reordered := tokens[2] + "Speichern" + tokens[3] + " nach " + tokens[0] + "Einstellungen" + tokens[1] + "."
+	out, diags := MarshalHTML(content, map[string]string{"html.p": reordered})
+	if len(diags.SourceFallbackKeys) != 0 {
+		t.Fatalf("unexpected fallbacks: %v", diags.SourceFallbackKeys)
+	}
+	if string(out) != `<p><i>Speichern</i> nach <b>Einstellungen</b>.</p>` {
+		t.Fatalf("got %s", out)
+	}
+}
+
+func TestHTMLMarshalFallsBackWhenPlaceholderDropped(t *testing.T) {
+	content := []byte(`<p>Hello <strong>world</strong>!</p>`)
+	parsed, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	first := htmlPlaceholderToken.FindString(parsed["html.p"])
+	out, diags := MarshalHTML(content, map[string]string{"html.p": "Bonjour " + first + "le monde !"})
+	if len(diags.SourceFallbackKeys) != 1 || string(out) != string(content) {
+		t.Fatalf("expected source fallback, got %s (%v)", out, diags.SourceFallbackKeys)
+	}
+}
+
+func TestHTMLParserTreatsCustomElementsAsBlocks(t *testing.T) {
+	content := []byte(`<x-heading-1>Welcome</x-heading-1><x-paragraph>Read <a href="/x">more</a>.</x-paragraph>`)
+
+	got, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if got["html.x-heading-1"] != "Welcome" {
+		t.Fatalf("expected heading component, got %v", got)
+	}
+	if plain := htmlPlaceholderToken.ReplaceAllString(got["html.x-paragraph"], ""); plain != "Read more." {
+		t.Fatalf("expected paragraph component, got %v", got)
+	}
+}
+
+func TestMarshalHTMLAcceptsSplitPathKeys(t *testing.T) {
+	// Translations stored by CLI 1.13.4–1.15.x: one key per text node.
+	template := []byte(`<p>This page tests <strong>tables</strong>, <strong>bullet lists</strong>, numbered lists.</p>`)
+	values := map[string]string{
+		"html.p":          "Cette page teste ",
+		"html.p.strong":   "les tableaux",
+		"html.p.strong.2": "les listes",
+		"html.p.2":        ", les listes numérotées.",
+	}
+
+	out, diags := MarshalHTML(template, values)
+	if len(diags.SourceFallbackKeys) != 0 {
+		t.Fatalf("unexpected fallbacks: %v", diags.SourceFallbackKeys)
+	}
+	want := `<p>Cette page teste <strong>les tableaux</strong>, <strong>les listes</strong>, les listes numérotées.</p>`
+	if string(out) != want {
+		t.Fatalf("got %s, want %s", out, want)
+	}
+}
+
+func TestMarshalHTMLWithTargetFallbackAcceptsSplitPathKeys(t *testing.T) {
+	template := []byte(`<p>Hello <strong>world</strong>, friend.</p>`)
+	target := []byte(`<p>Hallo <strong>Welt</strong>, Freund.</p>`)
+	out, diags := MarshalHTMLWithTargetFallback(template, target, map[string]string{
+		"html.p":        "Bonjour ",
+		"html.p.strong": "le monde",
+	})
+	if len(diags.SourceFallbackKeys) != 0 {
+		t.Fatalf("unexpected fallbacks: %v", diags.SourceFallbackKeys)
+	}
+	if string(out) != `<p>Bonjour <strong>le monde</strong>, Freund.</p>` {
+		t.Fatalf("got %s", out)
+	}
+}
+
+func TestMarshalHTMLPrefersSentenceKeysOnTie(t *testing.T) {
+	template := []byte(`<p>Plain sentence.</p>`)
+	out, diags := MarshalHTML(template, map[string]string{"html.p": "Phrase simple."})
+	if len(diags.SourceFallbackKeys) != 0 || string(out) != `<p>Phrase simple.</p>` {
+		t.Fatalf("got %s (%v)", out, diags.SourceFallbackKeys)
+	}
+}
+
+func TestHTMLParserParseFoldsNestedInlineTags(t *testing.T) {
 	content := []byte(`<p>Text with <em><strong>nested</strong></em> tags.</p>`)
 
 	got, err := HTMLParser{}.Parse(content)
@@ -166,14 +303,14 @@ func TestHTMLParserParseSplitsNestedInlineTags(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 
-	if got["html.p"] != "Text with " {
-		t.Fatalf("expected html.p leading text, got %q", got["html.p"])
+	if len(got) != 1 {
+		t.Fatalf("expected one sentence, got %v", got)
 	}
-	if got["html.p.em.strong"] != "nested" {
-		t.Fatalf("expected html.p.em.strong nested, got %q", got["html.p.em.strong"])
+	if plain := htmlPlaceholderToken.ReplaceAllString(got["html.p"], ""); plain != "Text with nested tags." {
+		t.Fatalf("expected folded sentence, got %q", got["html.p"])
 	}
-	if got["html.p.2"] != " tags." {
-		t.Fatalf("expected html.p.2 trailing text, got %q", got["html.p.2"])
+	if n := len(htmlPlaceholderToken.FindAllString(got["html.p"], -1)); n != 4 {
+		t.Fatalf("expected 4 placeholders, got %d", n)
 	}
 }
 
@@ -451,23 +588,18 @@ func TestHTMLParserParseFormattingFixtureExtractsTablesAndLists(t *testing.T) {
 			t.Fatalf("expected %q in entries, got %q", want, combined)
 		}
 	}
-	if strings.Contains(combined, "HTML Table and List Test") {
-		t.Fatalf("expected head/title content excluded, got %q", combined)
+	if got["html.head.title"] != "HTML Table and List Test" {
+		t.Fatalf("expected head title, got %q", got["html.head.title"])
 	}
 	if strings.Contains(combined, "font-family") {
 		t.Fatalf("expected style content excluded, got %q", combined)
 	}
-	if strings.Contains(combined, "\x1e") {
-		t.Fatalf("expected no inline-tag placeholders in entries, got %q", combined)
+	intro := htmlPlaceholderToken.ReplaceAllString(got["html.body.p"], "")
+	if intro != "This page tests tables, bullet lists, numbered lists, and basic HTML styling." {
+		t.Fatalf("expected html.body.p as one sentence, got %q", got["html.body.p"])
 	}
-	if !strings.Contains(got["html.body.p"], "This page tests ") {
-		t.Fatalf("expected html.body.p leading text, got %q", got["html.body.p"])
-	}
-	if !strings.Contains(got["html.body.p.strong"], "tables") {
-		t.Fatalf("expected html.body.p.strong tables, got %q", got["html.body.p.strong"])
-	}
-	if !strings.Contains(got["html.body.p.strong.2"], "bullet lists") {
-		t.Fatalf("expected html.body.p.strong.2 bullet lists, got %q", got["html.body.p.strong.2"])
+	if _, ok := got["html.body.p.strong"]; ok {
+		t.Fatalf("inline tags must not start segments, got %v", got)
 	}
 	if got["html.body.h1"] != "HTML Formatting Test" {
 		t.Fatalf("expected html.body.h1 heading, got %q", got["html.body.h1"])
@@ -1017,5 +1149,31 @@ func TestMarshalHTMLAcceptsLegacyHashedKeysForInlineTags(t *testing.T) {
 	}
 	if !strings.Contains(string(output), "Bonjour") || !strings.Contains(string(output), "<strong>world</strong>") {
 		t.Fatalf("expected folded legacy values applied, got %q", string(output))
+	}
+}
+
+// tests/html/sentence-keys.json is shared with the web extractor
+// (apps/hyperlocalise-web/src/lib/projects/files/html-ingest-entries.test.ts),
+// which must emit the same keys as the CLI that the sandbox pins.
+func TestHTMLParserSentenceKeysMatchSharedGolden(t *testing.T) {
+	content := readFixture(t, "tests/html/sentence-keys.html")
+	var want map[string]string
+	if err := json.Unmarshal(readFixture(t, "tests/html/sentence-keys.json"), &want); err != nil {
+		t.Fatalf("golden: %v", err)
+	}
+
+	got, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("keys drifted from tests/html/sentence-keys.json\ngot:  %q\nwant: %q", got, want)
+	}
+
+	identity, diags := MarshalHTML(content, got)
+	// Attribute values are re-escaped with html.EscapeString, which writes &#34; for &quot;.
+	normalized := strings.ReplaceAll(string(identity), "&#34;", "&quot;")
+	if len(diags.SourceFallbackKeys) != 0 || normalized != string(content) {
+		t.Fatalf("round trip changed the file (fallbacks %v):\n%s", diags.SourceFallbackKeys, identity)
 	}
 }

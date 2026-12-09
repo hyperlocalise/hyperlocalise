@@ -30,6 +30,12 @@ vi.mock("@/lib/agents/workspace-automation-dispatcher", () => ({
   dispatchWorkspaceAutomationsForSourceUpload: dispatchWorkspaceAutomationsForSourceUploadMock,
 }));
 
+const htmlSentenceCli = vi.hoisted(() => ({ enabled: false }));
+vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
+  sandboxCliFoldsHtmlSentences: () => htmlSentenceCli.enabled,
+}));
+
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { db, schema } from "@/lib/database/client";
@@ -39,6 +45,7 @@ import type { SourceFileIngestQueue } from "@/lib/workflow/types";
 
 import { GITLAB_CONTENT_SYNC_UPLOAD_SURFACE } from "@/lib/agents/content-sync/content-sync-types";
 import { hideKeysMissingFromSync } from "./hide-keys-missing-from-sync";
+import { applyHtmlIngestTranslations, extractHtmlIngestEntries } from "./html-ingest-entries";
 import { reconcileSourceFileTranslationKeys } from "./reconcile-source-file-translation-keys";
 import { settleUnchangedSourceFile } from "./settle-unchanged-source-file";
 import { SYNC_REPORT_KEY_LIMIT } from "./source-file-sync-report";
@@ -64,6 +71,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  htmlSentenceCli.enabled = false;
   dispatchWorkspaceAutomationForSourceUploadMock.mockResolvedValue(null);
   dispatchWorkspaceAutomationsForSourceUploadMock.mockResolvedValue([]);
 });
@@ -626,6 +634,95 @@ describe("reconcileSourceFileTranslationKeys", () => {
         .from(schema.projectTranslationComments)
         .where(eq(schema.projectTranslationComments.projectId, project.id)),
     ).toHaveLength(1);
+  });
+
+  it("carries split-key HTML translations onto sentence keys before deleting the split keys", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const sourcePath = "pages/home.html";
+    const sourceHtml = "<p>Follow a <b>top trader</b> today.</p><p>Second line</p>";
+    await snapshot(
+      organization.id,
+      project.id,
+      [
+        { key: "html.p", text: "Follow a " },
+        { key: "html.p.b", text: "top trader" },
+        { key: "html.p.2", text: " today." },
+        { key: "html.p.3", text: "Second line" },
+      ],
+      sourcePath,
+    );
+    const splitKeys = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    const splitText: Record<string, string> = {
+      "html.p": "Suivez un ",
+      "html.p.b": "trader de haut niveau",
+      "html.p.2": " aujourd'hui.",
+      "html.p.3": "Deuxième ligne",
+    };
+    await db.insert(schema.projectTranslations).values(
+      splitKeys.map((key) => ({
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: key.id,
+        targetLocale: "fr",
+        text: splitText[key.key]!,
+        status: "approved" as const,
+        provenance: "translation_job" as const,
+        origin: "machine" as const,
+      })),
+    );
+
+    htmlSentenceCli.enabled = true;
+    const sentences = extractHtmlIngestEntries(sourceHtml, { sentences: true });
+    const version = await createSourceVersion({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath,
+      ingestState: "ingesting",
+      ingestWorkflowRunId: "run_reconcile",
+    });
+    await reconcileSourceFileTranslationKeys({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: version.repositorySourceFileId,
+      sourceFileVersionId: version.id,
+      workflowRunId: "run_reconcile",
+      entries: Object.entries(sentences).map(([key, text]) => ({ key, text, context: null })),
+      sourceHtml,
+    });
+
+    const keys = await db
+      .select()
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    expect(keys.map((key) => key.key).sort()).toEqual(["html.p", "html.p.2"]);
+    const translations = await db
+      .select()
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.projectId, project.id));
+    const byKey = new Map(
+      translations.map((row) => [keys.find((key) => key.id === row.translationKeyId)!.key, row]),
+    );
+    expect(byKey.get("html.p")).toMatchObject({
+      status: "needs_review",
+      provenance: "import",
+      origin: "machine",
+    });
+    expect(byKey.get("html.p.2")).toMatchObject({ text: "Deuxième ligne", status: "needs_review" });
+    expect(
+      applyHtmlIngestTranslations(
+        sourceHtml,
+        { "html.p": byKey.get("html.p")!.text, "html.p.2": byKey.get("html.p.2")!.text },
+        { sentences: true },
+      ),
+    ).toBe("<p>Suivez un <b>trader de haut niveau</b> aujourd'hui.</p><p>Deuxième ligne</p>");
+    const revisions = await db
+      .select()
+      .from(schema.projectTranslationRevisions)
+      .where(eq(schema.projectTranslationRevisions.projectId, project.id));
+    expect(revisions.length).toBeGreaterThan(0);
   });
 
   async function reimportWithApprovedTranslations(input: {

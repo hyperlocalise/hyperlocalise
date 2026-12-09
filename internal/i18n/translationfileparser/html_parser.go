@@ -1,8 +1,14 @@
 package translationfileparser
 
 // HTML file parser: extracts translatable text from open/close tag content.
-// Block and inline tags join the dotted path (html.p, html.p.strong, html.p.strong.2).
-// Markup is emitted as literals between text nodes so marshal can restore it.
+// Each block-level sentence is one segment keyed by its block path (html.p,
+// html.body.p.2). Inline tags inside it (<b>, <a>, <span>, …) become
+// placeholders that marshal restores. The head <title> and
+// <meta name="description"> content are segments too (html.head.title,
+// html.head.meta.description).
+//
+// Marshal also reads the earlier layouts: html.<hash> keys (CLI 1.13.3) and
+// split path keys where each inline tag started a segment (CLI 1.13.4–1.15.x).
 
 import (
 	"bytes"
@@ -54,8 +60,7 @@ type HTMLRenderDiagnostics struct {
 }
 
 // htmlBlockElements flush the accumulated inline buffer when their start or end
-// tag is encountered in fold-inline mode (Liquid). Native HTML splits on inline
-// tags too, so this set is unused there.
+// tag is encountered in fold-inline mode (native HTML and Liquid).
 var htmlBlockElements = map[string]bool{
 	"address": true, "article": true, "aside": true, "blockquote": true,
 	"caption": true, "dd": true, "details": true, "dialog": true,
@@ -70,7 +75,8 @@ var htmlBlockElements = map[string]bool{
 }
 
 // htmlSkipElements cause all content until the matching close tag to be emitted
-// verbatim without any translation extraction.
+// verbatim without any translation extraction. Native HTML still reads <title>
+// and <meta name="description"> directly inside head.
 var htmlSkipElements = map[string]bool{
 	"head": true, "script": true, "style": true, "pre": true,
 }
@@ -182,8 +188,12 @@ var htmlVoidTranslatableAttrs = map[string]string{
 var splitVoidAttrTagPats map[string][2]*regexp.Regexp
 
 func init() {
-	splitVoidAttrTagPats = make(map[string][2]*regexp.Regexp, len(htmlVoidTranslatableAttrs))
+	attrs := []string{"content"} // <meta name="description" content="...">
 	for _, attr := range htmlVoidTranslatableAttrs {
+		attrs = append(attrs, attr)
+	}
+	splitVoidAttrTagPats = make(map[string][2]*regexp.Regexp, len(attrs))
+	for _, attr := range attrs {
 		a := regexp.QuoteMeta(attr)
 		splitVoidAttrTagPats[attr] = [2]*regexp.Regexp{
 			regexp.MustCompile(`(?i)[\s]` + a + `\s*=\s*"([^"]*)"`),
@@ -208,33 +218,57 @@ func splitVoidAttrTag(raw, attrName string) (prefix, rawVal, suffix string, ok b
 	return "", "", "", false
 }
 
-// parseHTMLDocument tokenizes content into literal and translatable parts,
-// returning the document, a map of key → source (with placeholders), and any
-// non-EOF tokenizer error.
+// htmlParseOptions selects how inline markup and the document head are read.
+type htmlParseOptions struct {
+	// foldInline buffers inline tags into the surrounding block's text as
+	// placeholders. Off, every inline tag starts a new segment (legacy split keys).
+	foldInline bool
+	// sentences is native HTML: fold inline tags, treat x-* custom elements as
+	// blocks, and extract <title> and <meta name="description"> from head.
+	sentences bool
+	skip      map[string]bool
+}
+
+// parseHTMLDocument reads native HTML: one segment per block-level sentence,
+// with inline tags as placeholders, plus the head title and meta description.
 func parseHTMLDocument(content []byte) (htmlDocument, map[string]string, error) {
-	return parseHTMLDocumentWithOptions(content, false)
+	return parseHTMLDocumentWithOptions(content, htmlParseOptions{foldInline: true, sentences: true})
 }
 
+// parseHTMLDocumentFoldingInline folds inline tags without head extraction.
+// Liquid uses it, and CLI 1.13.3 hashed these segments (legacy html.<hash> keys).
 func parseHTMLDocumentFoldingInline(content []byte) (htmlDocument, map[string]string, error) {
-	return parseHTMLDocumentWithOptions(content, true)
+	return parseHTMLDocumentWithOptions(content, htmlParseOptions{foldInline: true})
 }
 
-func parseHTMLDocumentWithOptions(content []byte, foldInline bool) (htmlDocument, map[string]string, error) {
-	return parseHTMLDocumentWithSkip(content, foldInline, htmlSkipElements)
+// parseHTMLDocumentSplittingInline is the CLI 1.13.4–1.15.x layout: every inline
+// tag starts a new segment (html.p, html.p.strong, html.p.2). Marshal still reads
+// it so translations stored under those keys keep rendering.
+func parseHTMLDocumentSplittingInline(content []byte) (htmlDocument, map[string]string, error) {
+	return parseHTMLDocumentWithOptions(content, htmlParseOptions{})
 }
 
 func parseHTMLIngestEntries(content []byte, opts HTMLImportOptions) (map[string]IngestEntry, error) {
-	_, values, err := parseHTMLDocumentWithSkip(content, false, htmlSkipElementSet(opts.ExcludedElements))
+	_, values, err := parseHTMLDocumentWithOptions(content, htmlParseOptions{
+		foldInline: true,
+		sentences:  true,
+		skip:       htmlSkipElementSet(opts.ExcludedElements),
+	})
 	if err != nil {
 		return nil, err
 	}
 	return applyContentSubfiltersByKey(IngestEntriesFromStringMap(values), false, opts.ICUSubfilter), nil
 }
 
-func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]bool) (htmlDocument, map[string]string, error) {
+// htmlHeadMetaNames lists <meta name="..."> values whose content is translated.
+var htmlHeadMetaNames = map[string]bool{"description": true}
+
+func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDocument, map[string]string, error) {
+	skip := opts.skip
 	if skip == nil {
 		skip = htmlSkipElements
 	}
+	foldInline := opts.foldInline
 	// BOLT OPTIMIZATION: Heuristic capacity hints to minimize re-allocations.
 	doc := htmlDocument{
 		parts:       make([]htmlPart, 0, len(content)/128),
@@ -246,6 +280,8 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 	z := html.NewTokenizer(bytes.NewReader(content))
 
 	skipDepth := 0
+	skipRoot := ""
+	inHeadTitle := false
 	var stack []string
 	var buffer strings.Builder
 
@@ -261,6 +297,30 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 		if len(stack) > 0 && stack[len(stack)-1] == tag {
 			stack = stack[:len(stack)-1]
 		}
+	}
+
+	isFoldBoundary := func(tag string) bool {
+		if htmlBlockElements[tag] || htmlStructuralElements[tag] {
+			return true
+		}
+		// Custom elements such as Customer.io <x-paragraph> are their own unit.
+		return opts.sentences && strings.HasPrefix(tag, "x-")
+	}
+
+	// inHead reports whether the tokenizer sits directly inside <head>, where
+	// sentence mode reads <title> and translatable <meta> tags.
+	inHead := func() bool {
+		return opts.sentences && skipDepth == 1 && skipRoot == "head"
+	}
+
+	appendText := func(key, placeholdered string, placeholders map[string]string) {
+		entries[key] = placeholdered
+		doc.parts = append(doc.parts, htmlPart{
+			key:               key,
+			source:            placeholdered,
+			placeholders:      placeholders,
+			sourceSyntaxCount: rawHTMLSyntaxStartCount(placeholdered),
+		})
 	}
 
 	flushBuffer := func() {
@@ -279,13 +339,18 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 			appendLiteral(raw)
 			return
 		}
-		key := htmlSlotKey(htmlPathFromStack(stack), occurrences)
-		entries[key] = placeholdered
+		appendText(htmlSlotKey(htmlPathFromStack(stack), occurrences), placeholdered, placeholders)
+	}
+
+	appendVoidAttr := func(key, prefix, decoded, suffix string) {
+		entries[key] = decoded
 		doc.parts = append(doc.parts, htmlPart{
 			key:               key,
-			source:            placeholdered,
-			placeholders:      placeholders,
-			sourceSyntaxCount: rawHTMLSyntaxStartCount(placeholdered),
+			source:            decoded,
+			isVoidAttr:        true,
+			voidTagPrefix:     prefix,
+			voidTagSuffix:     suffix,
+			sourceSyntaxCount: rawHTMLSyntaxStartCount(decoded),
 		})
 	}
 
@@ -294,19 +359,36 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 		decoded := html.UnescapeString(rawVal)
 		if found && isTranslatableChunk(decoded) {
 			flushBuffer()
-			key := htmlSlotKey(htmlPathFromStack(stack, tag, attrName), occurrences)
-			entries[key] = decoded
-			doc.parts = append(doc.parts, htmlPart{
-				key:               key,
-				source:            decoded,
-				isVoidAttr:        true,
-				voidTagPrefix:     prefix,
-				voidTagSuffix:     suffix,
-				sourceSyntaxCount: rawHTMLSyntaxStartCount(decoded),
-			})
+			appendVoidAttr(htmlSlotKey(htmlPathFromStack(stack, tag, attrName), occurrences), prefix, decoded, suffix)
 		} else {
 			buffer.WriteString(raw)
 		}
+	}
+
+	// handleHeadMeta extracts <meta name="description" content="...">. It
+	// reports false when the tag is left as a literal.
+	handleHeadMeta := func(raw string, hasAttr bool) bool {
+		if !hasAttr || skip["meta"] {
+			return false
+		}
+		name := ""
+		for more := true; more; {
+			var k, v []byte
+			k, v, more = z.TagAttr()
+			if string(k) == "name" {
+				name = strings.ToLower(strings.TrimSpace(string(v)))
+			}
+		}
+		if !htmlHeadMetaNames[name] {
+			return false
+		}
+		prefix, rawVal, suffix, found := splitVoidAttrTag(raw, "content")
+		decoded := html.UnescapeString(rawVal)
+		if !found || !isTranslatableChunk(decoded) {
+			return false
+		}
+		appendVoidAttr(htmlSlotKey("head.meta."+name, occurrences), prefix, decoded, suffix)
+		return true
 	}
 
 	for {
@@ -327,14 +409,30 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 		if skipDepth > 0 {
 			raw := string(rawBytes)
 			switch tt {
+			case html.TextToken:
+				// The tokenizer reads <title> as RCDATA, so its text is one token.
+				if inHeadTitle && !isAllHTMLWhitespace(raw) && isHTMLTranslatableText(raw) {
+					appendText(htmlSlotKey("head.title", occurrences), raw, nil)
+					continue
+				}
 			case html.EndTagToken:
 				tn, _ := z.TagName()
-				if skip[string(tn)] {
+				tag := string(tn)
+				if tag == "title" {
+					inHeadTitle = false
+				}
+				if skip[tag] {
 					skipDepth--
 				}
-			case html.StartTagToken:
-				tn, _ := z.TagName()
-				if skip[string(tn)] {
+			case html.StartTagToken, html.SelfClosingTagToken:
+				tn, hasAttr := z.TagName()
+				tag := string(tn)
+				if inHead() && tag == "title" && tt == html.StartTagToken && !skip["title"] {
+					inHeadTitle = true
+				} else if inHead() && tag == "meta" && handleHeadMeta(raw, hasAttr) {
+					continue
+				}
+				if tt == html.StartTagToken && skip[tag] && !htmlVoidElements[tag] {
 					skipDepth++
 				}
 			}
@@ -354,11 +452,16 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 			raw := string(rawBytes)
 			tn, _ := z.TagName()
 			tag := string(tn)
-			if skip[tag] {
+			if skip[tag] && !htmlVoidElements[tag] {
 				flushBuffer()
 				skipDepth++
+				skipRoot = tag
 				appendLiteral(raw)
-			} else if foldInline && (htmlBlockElements[tag] || htmlStructuralElements[tag]) {
+			} else if skip[tag] {
+				// An excluded void element (<meta>, <img>) has no close tag to wait for.
+				flushBuffer()
+				appendLiteral(raw)
+			} else if foldInline && isFoldBoundary(tag) {
 				flushBuffer()
 				appendLiteral(raw)
 				pushTag(tag)
@@ -378,7 +481,7 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 			raw := string(rawBytes)
 			tn, _ := z.TagName()
 			tag := string(tn)
-			if foldInline && !htmlBlockElements[tag] && !htmlStructuralElements[tag] {
+			if foldInline && !isFoldBoundary(tag) {
 				buffer.WriteString(raw)
 			} else {
 				flushBuffer()
@@ -390,7 +493,7 @@ func parseHTMLDocumentWithSkip(content []byte, foldInline bool, skip map[string]
 			raw := string(rawBytes)
 			tn, _ := z.TagName()
 			tag := string(tn)
-			if foldInline && (htmlBlockElements[tag] || htmlStructuralElements[tag]) {
+			if foldInline && isFoldBoundary(tag) {
 				flushBuffer()
 				appendLiteral(raw)
 			} else if attrName, isVoid := htmlVoidTranslatableAttrs[tag]; isVoid {
@@ -526,17 +629,57 @@ func htmlValuesUsePathKeys(values map[string]string) bool {
 	return false
 }
 
-func parseHTMLDocumentForValues(template []byte, values map[string]string) (htmlDocument, map[string]string, error) {
-	if htmlValuesUsePathKeys(values) {
-		return parseHTMLDocument(template)
+var htmlPlaceholderToken = regexp.MustCompile("\x1eHLHTPH_[0-9A-F]{12}_\\d+\x1f")
+
+// htmlLayoutForValues picks the layout the stored values were written for.
+// Sentence keys and split keys share names (html.p is a whole sentence in one
+// and its first text node in the other), so it counts the values each layout
+// can render: the key exists and the value carries exactly that part's
+// placeholders. Sentence layout wins ties. Hashed keys alone render through the
+// sentence layout, whose body segments are the ones CLI 1.13.3 hashed.
+func htmlLayoutForValues(template []byte, values map[string]string) htmlParseOptions {
+	sentences := htmlParseOptions{foldInline: true, sentences: true}
+	if !htmlValuesUsePathKeys(values) {
+		return sentences
 	}
-	return parseHTMLDocumentFoldingInline(template)
+	sentenceDoc, _, _ := parseHTMLDocumentWithOptions(template, sentences)
+	splitDoc, _, _ := parseHTMLDocumentSplittingInline(template)
+	if htmlValuesFit(splitDoc, values) > htmlValuesFit(sentenceDoc, values) {
+		return htmlParseOptions{}
+	}
+	return sentences
+}
+
+func htmlValuesFit(doc htmlDocument, values map[string]string) int {
+	fit := 0
+	for _, part := range doc.parts {
+		if part.key == "" {
+			continue
+		}
+		value, ok := values[part.key]
+		if ok && htmlPlaceholdersMatch(part.placeholders, value) {
+			fit++
+		}
+	}
+	return fit
+}
+
+func htmlPlaceholdersMatch(placeholders map[string]string, value string) bool {
+	tokens := htmlPlaceholderToken.FindAllString(value, -1)
+	seen := make(map[string]bool, len(tokens))
+	for _, token := range tokens {
+		if _, ok := placeholders[token]; !ok {
+			return false
+		}
+		seen[token] = true
+	}
+	return len(seen) == len(placeholders)
 }
 
 // MarshalHTML reconstructs template with translated values applied.
 // Keys missing from values fall back to source text and are recorded in diagnostics.
 func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
-	doc, _, _ := parseHTMLDocumentForValues(template, values)
+	doc, _, _ := parseHTMLDocumentWithOptions(template, htmlLayoutForValues(template, values))
 	return doc.render(values)
 }
 
@@ -553,8 +696,9 @@ func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderD
 // in the source, the fallback may associate the wrong target translation with some
 // segments. Affected segments beyond the end of targetParts fall back to source text.
 func MarshalHTMLWithTargetFallback(sourceTemplate, targetTemplate []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
-	sourceDoc, _, _ := parseHTMLDocumentForValues(sourceTemplate, values)
-	targetDoc, _, _ := parseHTMLDocumentForValues(targetTemplate, values)
+	layout := htmlLayoutForValues(sourceTemplate, values)
+	sourceDoc, _, _ := parseHTMLDocumentWithOptions(sourceTemplate, layout)
+	targetDoc, _, _ := parseHTMLDocumentWithOptions(targetTemplate, layout)
 
 	// Collect target translatable parts in document order.
 	targetParts := make([]htmlPart, 0)
@@ -598,7 +742,8 @@ func expandLegacyHTMLValues(doc htmlDocument, values map[string]string) map[stri
 	}
 	occurrences := make(map[string]int)
 	for _, part := range doc.parts {
-		if part.key == "" {
+		// CLI 1.13.3 never hashed head segments, so they must not shift the count.
+		if part.key == "" || strings.HasPrefix(part.key, "html.head.") {
 			continue
 		}
 		legacy := htmlSegmentKey(part.source, occurrences)
