@@ -87,6 +87,35 @@ func TestParseGlossaryCSVWarnsOnConflictingConceptFields(t *testing.T) {
 	require.Equal(t, 3, *diagnostics[0].SourceRow)
 }
 
+func TestParseGlossaryCSVTakesPrimaryTermFromALaterRow(t *testing.T) {
+	content := "conceptId,locale,term,primaryTerm\n" +
+		"c1,de,Auto,\n" +
+		"c1,en,Car,Car\n"
+	concepts, diagnostics := parseGlossaryCSV(content)
+	require.Empty(t, diagnostics, "a later explicit primaryTerm is not a conflict")
+	require.Len(t, concepts, 1)
+	require.Equal(t, "Car", concepts[0].PrimaryTerm)
+}
+
+func TestParseGlossaryCSVDefaultsPrimaryTermToTheFirstTerm(t *testing.T) {
+	content := "conceptId,locale,term,primaryTerm\n" +
+		"c1,de,Auto,\n" +
+		"c1,en,Car,\n"
+	concepts, diagnostics := parseGlossaryCSV(content)
+	require.Empty(t, diagnostics)
+	require.Equal(t, "Auto", concepts[0].PrimaryTerm)
+}
+
+func TestParseGlossaryCSVWarnsOnConflictingPrimaryTerms(t *testing.T) {
+	content := "conceptId,locale,term,primaryTerm\n" +
+		"c1,de,Auto,Auto\n" +
+		"c1,en,Car,Car\n"
+	concepts, diagnostics := parseGlossaryCSV(content)
+	require.Equal(t, "Auto", concepts[0].PrimaryTerm, "the first explicit value is kept")
+	require.Equal(t, []string{"conflicting_concept_field"}, diagnosticCodes(diagnostics))
+	require.Equal(t, "primaryTerm", *diagnostics[0].Field)
+}
+
 func TestParseGlossaryCSVSkipsDuplicateTerms(t *testing.T) {
 	content := "conceptId,locale,term\n" +
 		"c1,en-US,Checkout\n" +

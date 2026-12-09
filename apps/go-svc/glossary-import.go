@@ -738,9 +738,6 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 				Definition:  cellVal(row, indices.definition),
 				Note:        firstNonEmpty(cellVal(row, indices.conceptNote), cellVal(row, indices.note)),
 			}
-			if concept.PrimaryTerm == "" {
-				concept.PrimaryTerm = termText
-			}
 			byConcept[conceptID] = concept
 			order = append(order, conceptID)
 		} else {
@@ -814,7 +811,13 @@ func parseGlossaryCSV(content string) ([]glossaryImportConcept, []glossaryImport
 
 	concepts := make([]glossaryImportConcept, 0, len(order))
 	for _, id := range order {
-		concepts = append(concepts, *byConcept[id])
+		concept := byConcept[id]
+		// Default the primary term only once every row is read: an explicit primaryTerm
+		// on a later row must win over the first row's term, not conflict with it.
+		if concept.PrimaryTerm == "" && len(concept.Terms) > 0 {
+			concept.PrimaryTerm = concept.Terms[0].Term
+		}
+		concepts = append(concepts, *concept)
 	}
 	return concepts, diagnostics
 }
