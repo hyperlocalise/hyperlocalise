@@ -86,6 +86,11 @@ import {
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
 import {
+  readXlsxColumnMappingSourceStep,
+  renderXlsxTranslationStep,
+  xlsxHlSourceFilename,
+} from "./file-translation-xlsx";
+import {
   readTranslationModelChoice,
   TRANSLATION_MODEL_KEY_MISSING,
   type TranslationModelChoice,
@@ -1138,19 +1143,46 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       sandboxId,
     });
 
-    const sourceEntries = await extractEntriesStep(
-      sandboxId,
-      inputFilename,
-      sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
-    );
+    // A workbook whose import settings map its columns is read as the editor reads it, so
+    // only the source column is translated and results match the project's string keys.
+    const xlsxMapping =
+      repositorySourcePath &&
+      (parsedInput.fileFormat === "xlsx" || parsedInput.fileFormat === "xls")
+        ? await readXlsxColumnMappingSourceStep({
+            organizationId,
+            projectId: claim.job.projectId,
+            sourcePath: repositorySourcePath,
+            branchName: parsedInput.branch,
+            content: sourceContent,
+          })
+        : null;
+    const sourceEntries = xlsxMapping
+      ? xlsxMapping.sourceEntries
+      : await extractEntriesStep(
+          sandboxId,
+          inputFilename,
+          sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
+        );
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
-    // translates a JSON copy and the PDF is rendered from its output.
-    const hlSourceFilename = sourceIsPdf ? pdfHlSourceFilename(inputFilename) : inputFilename;
-    const hlSourceContent = sourceIsPdf ? pdfHlSourceContent(sourceEntries) : sourceContent;
-    if (sourceIsPdf) {
+    // translates a JSON copy and the PDF is rendered from its output. Mapped
+    // workbooks are translated from a FormatJS copy the same way.
+    const hlSourceFilename = sourceIsPdf
+      ? pdfHlSourceFilename(inputFilename)
+      : xlsxMapping
+        ? xlsxHlSourceFilename(inputFilename)
+        : inputFilename;
+    const hlSourceContent = sourceIsPdf
+      ? pdfHlSourceContent(sourceEntries)
+      : (xlsxMapping?.hlSourceContent ?? sourceContent);
+    if (sourceIsPdf || xlsxMapping) {
       await writeSourceFileStep(sandboxId, hlSourceFilename, hlSourceContent);
     }
-    const hlOutputBaseFilename = sourceIsPdf ? hlSourceFilename : sandboxSourceFilename;
+    const hlOutputBaseFilename =
+      sourceIsPdf || xlsxMapping ? hlSourceFilename : sandboxSourceFilename;
+    // Strings the project stores for this file that the job's results matched, so a job
+    // whose results reach none of them does not report success.
+    let projectMatchedKeyCount = 0;
+    let projectAcceptedCount = 0;
     const context =
       contextFromFile ?? (await assembleContext(Object.values(sourceEntries).join("\n")));
     const translatableKeys = Object.keys(sourceEntries).filter((key) => sourceEntries[key]?.trim());
@@ -1561,17 +1593,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             Object.keys(accepted).map((key) => [key, sourceEntries[key]!]),
           );
           if (repositorySourcePath) {
-            await persistFileTranslationMemoryEntriesStep({
-              projectId: claim.job.projectId,
-              jobId: claim.job.id,
-              sourceLocale: parsedInput.sourceLocale,
-              targetLocale,
-              sourcePath: repositorySourcePath,
-              sourceFileHash: sourceFile.sha256,
-              sourceEntries: deltaSource,
-              targetEntries: accepted,
-            });
-            await persistFileProjectTranslationsStep({
+            const persisted = await persistFileProjectTranslationsStep({
               organizationId,
               projectId: claim.job.projectId,
               jobId: claim.job.id,
@@ -1581,6 +1603,24 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               sourceEntries: deltaSource,
               targetEntries: accepted,
             });
+            if (persisted) {
+              projectAcceptedCount += Object.keys(accepted).length;
+              projectMatchedKeyCount += persisted.matchedKeyCount;
+            }
+            // Strings the project file does not have (keys read differently from the
+            // editor) stay out of translation memory.
+            if (!persisted || persisted.matchedKeyCount > 0) {
+              await persistFileTranslationMemoryEntriesStep({
+                projectId: claim.job.projectId,
+                jobId: claim.job.id,
+                sourceLocale: parsedInput.sourceLocale,
+                targetLocale,
+                sourcePath: repositorySourcePath,
+                sourceFileHash: sourceFile.sha256,
+                sourceEntries: deltaSource,
+                targetEntries: accepted,
+              });
+            }
           }
           await captureFileCompletionsStep({
             organizationId,
@@ -1728,6 +1768,28 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       }
     }
 
+    // Results that reach none of the file's project strings leave the editor at 0%, so
+    // the job fails instead of reporting success.
+    if (projectAcceptedCount > 0 && projectMatchedKeyCount === 0) {
+      console.error("[file-translation-workflow] translations matched no project strings", {
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        storedFileId: parsedInput.sourceFileId,
+        fileFormat: parsedInput.fileFormat,
+        acceptedCount: projectAcceptedCount,
+        usedImportSettings: Boolean(xlsxMapping),
+      });
+      await failTranslationJobStep({
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        workflowRunId: claim.job.workflowRunId,
+        code: "project_write_back_failed",
+        message:
+          "The translations did not match any string in the project file, so nothing was saved to the project. Check the file's import filters, then run the job again.",
+      });
+      return { status: "failed" as const, reason: "project_write_back_failed" };
+    }
+
     for (const targetLocale of parsedInput.targetLocales) {
       if (failedLocales.includes(targetLocale)) continue;
       try {
@@ -1757,6 +1819,15 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             });
           }
           translatedContent = rendered.content;
+        } else if (xlsxMapping) {
+          translatedContent = await renderXlsxTranslationStep({
+            sandboxId,
+            valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
+            template: sourceContent,
+            sourceLocale: parsedInput.sourceLocale,
+            targetLocale,
+            importSettings: xlsxMapping.importSettings,
+          });
         } else {
           translatedContent = await readOutputStep(sandboxId, outputFilename, 2);
         }
