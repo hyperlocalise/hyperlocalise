@@ -63,7 +63,7 @@ export const ManyLocales: Story = {
     await expect(body.queryByRole("checkbox", { name: "da-DK" })).not.toBeInTheDocument();
     await expect(
       body.getByRole("checkbox", { name: /Force translate untranslated strings/i }),
-    ).toBeChecked();
+    ).not.toBeChecked();
 
     await userEvent.click(body.getByRole("button", { name: "Clear" }));
     await expect(body.getByRole("button", { name: "Translate with agent" })).toBeDisabled();
