@@ -74,21 +74,6 @@ func isEnvName(s string) bool {
 	return true
 }
 
-func listGoFiles(dir string) ([]string, error) {
-	var out []string
-	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
-			return nil
-		}
-		out = append(out, p)
-		return nil
-	})
-	return out, err
-}
-
 func (a *analyzer) site(path string, n ast.Node) Site {
 	rel, err := filepath.Rel(a.root, path)
 	if err != nil {
@@ -716,18 +701,18 @@ func (a *analyzer) checkIf(path string, s *ast.IfStmt, rest []ast.Stmt) {
 		if !ok || !returnsHolder(s.Body, holder) {
 			return
 		}
-		for _, r := range rest {
-			ret, ok := r.(*ast.ReturnStmt)
-			if !ok || len(ret.Results) == 0 {
-				break
-			}
-			if id, isIdent := ret.Results[0].(*ast.Ident); isIdent && id.Name == holder {
-				break
-			}
-			if kind, detail, ok := classifyDefault(ret.Results[0], env); ok && kind != "derived" {
-				a.flagFallback(path, env, kind, detail, ret.Results[0])
-			}
-			break
+		if len(rest) == 0 {
+			return
+		}
+		ret, ok := rest[0].(*ast.ReturnStmt)
+		if !ok || len(ret.Results) == 0 {
+			return
+		}
+		if id, isIdent := ret.Results[0].(*ast.Ident); isIdent && id.Name == holder {
+			return
+		}
+		if kind, detail, ok := classifyDefault(ret.Results[0], env); ok && kind != "derived" {
+			a.flagFallback(path, env, kind, detail, ret.Results[0])
 		}
 	}
 }
