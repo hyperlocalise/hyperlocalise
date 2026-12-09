@@ -27,7 +27,6 @@ import { IntlProvider, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { navigateToAppLocale } from "@/components/locale-toggle/navigate-to-app-locale";
-import { getIntlShape } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE } from "@/lib/app-i18n/locales";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import type { SessionAccount } from "@/lib/go-svc/go-svc-account-api";
@@ -151,7 +150,8 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     [clientLoading, preferences, query.isLoading, saveMutation.isPending, update],
   );
 
-  const messagesCatalog = useMemo(() => getIntlShape(locale).messages, [locale]);
+  // Same locale as the parent I18nProvider (a locale change navigates), so reuse its catalog.
+  const messagesCatalog = intl.messages;
   const formattingLocale = formattingLocaleForHourCycle(locale, preferences.hourCycle);
 
   return (

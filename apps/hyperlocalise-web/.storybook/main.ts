@@ -23,6 +23,7 @@ const config: StorybookConfig = {
     const workosWidgetsMock = path.resolve(storybookDir, "./mocks/workos-widgets.tsx");
     const emptyCssMock = path.resolve(storybookDir, "./mocks/empty.css");
     const aiFeaturesAccessMock = path.resolve(storybookDir, "./mocks/use-ai-features-access.ts");
+    const allLocaleCatalogs = path.resolve(storybookDir, "../src/lib/app-i18n/catalogs.server.ts");
     const autoAnimateReactMock = path.resolve(storybookDir, "./mocks/auto-animate-react.ts");
     const leaveWorkspaceActionsMock = path.resolve(
       storybookDir,
@@ -35,6 +36,11 @@ const config: StorybookConfig = {
     if (Array.isArray(existingAlias)) {
       // Ahead of the app's own aliases: the first match wins, and "@" matches every app path.
       viteConfig.resolve.alias = [
+        {
+          // Stories switch locale without a server, so load every catalog.
+          find: "#app-i18n/catalogs",
+          replacement: allLocaleCatalogs,
+        },
         {
           find: "@workos-inc/authkit-nextjs/components",
           replacement: authkitComponentsMock,
@@ -68,6 +74,7 @@ const config: StorybookConfig = {
     } else {
       viteConfig.resolve.alias = Object.assign(
         {
+          "#app-i18n/catalogs": allLocaleCatalogs,
           "@workos-inc/authkit-nextjs/components": authkitComponentsMock,
           "@workos-inc/widgets/styles.css": emptyCssMock,
           "@radix-ui/themes/styles.css": emptyCssMock,
