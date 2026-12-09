@@ -604,7 +604,9 @@ export class ProjectStringContextService extends ProjectServiceBase {
   /**
    * The repositories to search for a string, in search order: the ones the caller named, or the
    * project's linked repositories ranked by path hint, or the workspace's enabled GitHub
-   * repositories when the project links none.
+   * repositories when the project links none. Named repositories may be on any connected
+   * provider: `repositories` carry their provider, and a legacy `repositoryFullName` may be a
+   * `provider:fullName` key or a bare GitHub `owner/repo`.
    */
   async resolveCandidates(input: {
     organizationId: string;
@@ -623,9 +625,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
 
     const named = dedupeRepositoryRefs([
       ...(input.repositories ?? []),
-      ...(input.repositoryFullName
-        ? [{ provider: "github" as const, fullName: input.repositoryFullName }]
-        : []),
+      ...(input.repositoryFullName ? [repositoryRefFromCacheName(input.repositoryFullName)] : []),
     ]);
     if (named.length > 0) {
       return ok(
@@ -641,7 +641,7 @@ export class ProjectStringContextService extends ProjectServiceBase {
       return err({
         code: "repository_not_enabled",
         message:
-          "Link a code repository to this project, or enable a GitHub repository in Agent → GitHub, before looking up string context.",
+          "Link a code repository to this project, or connect GitHub in Agent → GitHub, GitLab or Bitbucket in Integrations, before looking up string context.",
       });
     }
     return ok(

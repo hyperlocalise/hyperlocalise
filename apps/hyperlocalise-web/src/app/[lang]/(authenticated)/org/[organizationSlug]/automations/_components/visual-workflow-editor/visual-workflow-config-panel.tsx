@@ -3250,7 +3250,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-find-string-context-repository"
-              label={intl.formatMessage(messages.githubRepository)}
+              label={intl.formatMessage(messages.codeRepository)}
               description={intl.formatMessage(messages.findStringContextRepositoryHint)}
               value={config.repositoryFullName || ONLY_ENABLED_REPOSITORY_VALUE}
               items={[
@@ -3261,6 +3261,14 @@ export function VisualWorkflowConfigPanel({
                 ...resources.repositories.map((repository) => ({
                   value: repository.fullName,
                   label: repository.fullName,
+                })),
+                ...resources.gitlabProjects.map((project) => ({
+                  value: `gitlab:${project.pathWithNamespace}`,
+                  label: `GitLab · ${project.pathWithNamespace}`,
+                })),
+                ...resources.bitbucketRepositories.map((repository) => ({
+                  value: `bitbucket:${repository.fullName}`,
+                  label: `Bitbucket · ${repository.fullName}`,
                 })),
               ]}
               onValueChange={(value) => {

@@ -29363,6 +29363,10 @@
     "defaultMessage": "Use DeepL for the translation. Use Hyperlocalise when someone has to sign off that it's compliant.",
     "description": "Compare page takeaway for the regulation section on the DeepL page"
   },
+  "R7pL2mQx9Z": {
+    "defaultMessage": "Code repository",
+    "description": "Label for the code repository picker on the find string context step"
+  },
   "R7vhxRuwOx": {
     "defaultMessage": "Scheduled",
     "description": "Run history trigger source for scheduled runs"
@@ -36080,8 +36084,8 @@
     "description": "Crowdin glossary ordering option for newest glossaries"
   },
   "XoCdiT65X/": {
-    "defaultMessage": "Only enabled repository",
-    "description": "Card subtitle of a Find string context step that searches the workspace's one enabled GitHub repository"
+    "defaultMessage": "All project repositories",
+    "description": "Card subtitle of a Find string context step that searches every linked code repository of the project"
   },
   "XoHGUdHRsc": {
     "defaultMessage": "No. Import only reads. Push writes approved translations back to the stories when you run it.",
@@ -39924,7 +39928,7 @@
     "description": "Verification method"
   },
   "bSO/Rw0xv6": {
-    "defaultMessage": "All project repositories searches the project's code repositories (up to three), or the workspace's enabled GitHub repositories when the project links none.",
+    "defaultMessage": "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
     "description": "Help text under the repository setting of the find string context step"
   },
   "bSZGRrVpZH": {
@@ -52672,7 +52676,7 @@
     "description": "Statsig integration FAQ about availability"
   },
   "nqMUHl72yz": {
-    "defaultMessage": "Search your GitHub repository for where new strings are used and save context for translators.",
+    "defaultMessage": "Search your GitHub, GitLab or Bitbucket repository for where new strings are used and save context for translators.",
     "description": "Catalog description for the find string context step"
   },
   "nqNDxngDZS": {

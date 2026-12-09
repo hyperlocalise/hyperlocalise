@@ -42,6 +42,9 @@ const resourceOptionsMock = vi.hoisted(() => ({
     provider: string;
     defaultModel: string;
   }[],
+  repositories: [{ id: "repo-1", fullName: "acme/web", enabled: true, archived: false }],
+  gitlabProjects: [{ id: 42, pathWithNamespace: "acme/platform" }],
+  bitbucketRepositories: [{ uuid: "{r1}", fullName: "acme/site" }],
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -95,6 +98,9 @@ vi.mock("./visual-workflow-resource-options", () => ({
       },
     ],
     resourceOptionsFor: resourceOptionsMock.resourceOptionsFor,
+    repositories: resourceOptionsMock.repositories,
+    gitlabProjects: resourceOptionsMock.gitlabProjects,
+    bitbucketRepositories: resourceOptionsMock.bitbucketRepositories,
     modelKeys: resourceOptionsMock.modelKeys,
     defaultModelKey: resourceOptionsMock.modelKeys[0] ?? null,
     modelKeysLoading: false,
@@ -524,6 +530,33 @@ describe("VisualWorkflowConfigPanel", () => {
     resourceOptionsMock.resourceOptionsFor.mockImplementation(() => [
       { id: "repo-1", label: "acme/web", resourceKey: "acme/web" },
     ]);
+  });
+
+  it("offers GitLab and Bitbucket repositories for find string context", async () => {
+    const user = userEvent.setup();
+    const onChangeConfig = vi.fn();
+    renderPanel(
+      <VisualWorkflowConfigPanel
+        node={triggerNode("action.find_string_context")}
+        organizationSlug="acme"
+        issues={[]}
+        onBack={vi.fn()}
+        onChangeConfig={onChangeConfig}
+        onChangeNodeType={vi.fn()}
+        onDeleteNode={vi.fn()}
+      />,
+    );
+
+    const repository = screen.getByRole("combobox", { name: "Code repository" });
+    expect(repository).toHaveTextContent("All project repositories");
+    await user.click(repository);
+    expect(await screen.findByRole("option", { name: "acme/web" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "GitLab · acme/platform" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Bitbucket · acme/site" })).toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "GitLab · acme/platform" }));
+    expect(onChangeConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ repositoryFullName: "gitlab:acme/platform" }),
+    );
   });
 
   it("configures a Wait node and changes its mode", async () => {

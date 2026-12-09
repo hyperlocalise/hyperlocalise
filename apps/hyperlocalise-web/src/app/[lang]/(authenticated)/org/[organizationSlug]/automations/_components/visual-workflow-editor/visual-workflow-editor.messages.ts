@@ -290,8 +290,8 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   nodeFindStringContextHint: {
     defaultMessage:
-      "Search your GitHub repository for where new strings are used and save context for translators.",
-    id: "nqMUHl72yz",
+      "Search your GitHub, GitLab or Bitbucket repository for where new strings are used and save context for translators.",
+    id: "bpJ1xythNM",
     description: "Catalog description for the find string context step",
   },
   findStringContextHint: {
@@ -311,10 +311,15 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "uSt5V3Uke0",
     description: "Setting on the find string context step: the project branch of the source file",
   },
+  codeRepository: {
+    defaultMessage: "Code repository",
+    id: "FuYV4j4Nxx",
+    description: "Label for the code repository picker on the find string context step",
+  },
   findStringContextRepositoryHint: {
     defaultMessage:
-      "All project repositories searches the project's code repositories (up to three), or the workspace's enabled GitHub repositories when the project links none.",
-    id: "bSO/Rw0xv6",
+      "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
+    id: "3mYcpQiqOI",
     description: "Help text under the repository setting of the find string context step",
   },
   findStringContextOnlyEnabledRepository: {

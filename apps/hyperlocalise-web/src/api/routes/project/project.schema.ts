@@ -594,7 +594,7 @@ export const projectFileContentSchema = z.object({
 });
 
 export const projectFileStringContextBodySchema = z.object({
-  /** One GitHub repository, as before multi-repository lookups. */
+  /** One repository, as before multi-repository lookups: a `provider:fullName` key or a bare GitHub `owner/repo`. */
   repositoryFullName: z.string().trim().min(1).max(256).optional(),
   /** Repositories to search; omitted means the project's repositories. */
   repositories: repositoryRefListSchema.optional(),
