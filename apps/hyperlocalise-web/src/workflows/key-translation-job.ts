@@ -13,6 +13,7 @@
 import { getWorkflowMetadata } from "workflow";
 
 import type { JobEventInput } from "@/lib/job-events/job-events-contract";
+import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type { KeyTranslationJobPlan } from "@/lib/translation/key-translation-job";
 import {
   KEY_TRANSLATION_BATCH_SIZE,
@@ -58,6 +59,7 @@ async function translateKeyBatchStep(input: {
   overwriteUnapproved: boolean;
   knowledgeMemoryEnabled: boolean;
   strictTerminology?: boolean;
+  pretranslation?: PretranslationPolicy;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
 }): Promise<KeyTranslationBatchResult> {
@@ -170,6 +172,8 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     );
 
     const translatedTotal = sumCounts(translated);
+    // Strings filled from the memory alone made no model call, so they do not charge the job.
+    const modelTranslatedTotal = translatedTotal - sumCounts(totals.memory ?? {});
     if (translatedTotal === 0 && sumCounts(failed) > 0) {
       if (tokenUsage) {
         await chargeTokens(current);
@@ -198,7 +202,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         failed,
       },
       tokenUsage,
-      madeModelCalls: tokenUsage !== null || translatedTotal > 0,
+      madeModelCalls: tokenUsage !== null || modelTranslatedTotal > 0,
     });
     if (!completed) {
       return stop(current);
@@ -256,6 +260,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         overwriteUnapproved: plan.overwriteUnapproved,
         knowledgeMemoryEnabled: plan.knowledgeMemoryEnabled || job.knowledgeMemoryEnabled,
         strictTerminology: plan.strictTerminology,
+        pretranslation: plan.pretranslation,
         recordProvenance: start === 0,
         items: plan.items.slice(start, start + KEY_TRANSLATION_BATCH_SIZE),
       });

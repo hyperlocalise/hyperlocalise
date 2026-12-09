@@ -160,4 +160,34 @@ describe("keyTranslationJobWorkflow", () => {
     );
     expect(mocks.chargeFailedKeyTranslationRun).not.toHaveBeenCalled();
   });
+
+  it("does not charge a job whose strings all came from the translation memory", async () => {
+    mocks.translateKeyBatch.mockResolvedValue({
+      translated: { "fr-FR": 10 },
+      memory: { "fr-FR": 10 },
+      failed: {},
+      tokenUsage: null,
+    });
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    const result = await keyTranslationJobWorkflow(event);
+
+    expect(result).toEqual({ status: "succeeded" });
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledWith(
+      expect.objectContaining({ madeModelCalls: false }),
+    );
+  });
+
+  it("succeeds without a charge when AI fill is off and the memory filled nothing", async () => {
+    mocks.translateKeyBatch.mockResolvedValue({ translated: {}, failed: {}, tokenUsage: null });
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    const result = await keyTranslationJobWorkflow(event);
+
+    expect(result).toEqual({ status: "succeeded" });
+    expect(mocks.failTranslationJobStep).not.toHaveBeenCalled();
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledWith(
+      expect.objectContaining({ madeModelCalls: false }),
+    );
+  });
 });

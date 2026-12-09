@@ -175,6 +175,14 @@ describe("hashPublicJobRequest key jobs", () => {
       hashPublicJobRequest(parsedKeys({ keysInput: { ...keyJob.keysInput, keys: ["a", "b"] } })),
     );
   });
+
+  it("refuses pre-translation changes, as public key jobs are tasks for people", () => {
+    const result = createPublicJobBodySchema.safeParse({
+      ...keyJob,
+      keysInput: { ...keyJob.keysInput, pretranslation: { aiFill: false } },
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("hashPublicJobRequest assignees", () => {

@@ -77,6 +77,9 @@ export function keyJobInputPayload(
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
     ...(input.overwriteUnapproved ? { overwriteUnapproved: true } : {}),
+    ...(input.pretranslation && Object.keys(input.pretranslation).length > 0
+      ? { pretranslation: input.pretranslation }
+      : {}),
     ...(input.branch && resolvedProjectBranchName(input.branch) !== DEFAULT_PROJECT_BRANCH_NAME
       ? { branch: resolvedProjectBranchName(input.branch) }
       : {}),

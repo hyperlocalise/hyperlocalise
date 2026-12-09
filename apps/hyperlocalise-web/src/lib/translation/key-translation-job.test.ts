@@ -20,6 +20,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import { ok } from "@/lib/primitives/result/results";
+import {
+  DEFAULT_PRETRANSLATION_POLICY,
+  type PretranslationOverride,
+} from "@/lib/projects/pretranslation-policy";
 
 const mocks = vi.hoisted(() => ({
   translateStringJob: vi.fn(),
@@ -31,6 +35,7 @@ const mocks = vi.hoisted(() => ({
   recordJobGenerationProvenance: vi.fn(async () => null),
   enqueueAgentTranslationActivities: vi.fn(async (_input: unknown) => []),
   validateSegment: vi.fn(),
+  reuseFileTranslationMemoryEntries: vi.fn(),
   glossaryTerms: [] as Array<{
     sourceTerm: string;
     targetTerm: string;
@@ -80,6 +85,9 @@ vi.mock("@/lib/reporting/capture", () => ({
 vi.mock("@/lib/activity-log/file-segment-events", () => ({
   enqueueAgentTranslationActivities: mocks.enqueueAgentTranslationActivities,
 }));
+vi.mock("@/lib/translation/file-memory", () => ({
+  reuseFileTranslationMemoryEntries: mocks.reuseFileTranslationMemoryEntries,
+}));
 vi.mock("@/lib/flags/workspace-flags", () => ({
   resolveWorkspaceKnowledgeFlag: async () => true,
 }));
@@ -112,6 +120,11 @@ beforeAll(async () => {
 
 beforeEach(() => {
   mocks.validateSegment.mockResolvedValue({ checks: [] });
+  mocks.reuseFileTranslationMemoryEntries.mockResolvedValue({
+    prefilled: {},
+    matchesByKey: {},
+    scoresByKey: {},
+  });
 });
 
 afterEach(async () => {
@@ -123,6 +136,8 @@ afterEach(async () => {
   mocks.captureJobStatus.mockClear();
   mocks.recordJobGenerationProvenance.mockReset();
   mocks.validateSegment.mockReset();
+  mocks.reuseFileTranslationMemoryEntries.mockReset();
+  mocks.enqueueAgentTranslationActivities.mockClear();
   mocks.glossaryTerms.length = 0;
   await projectFixture.cleanup();
 });
@@ -139,6 +154,7 @@ async function createJob(
   specs: KeySpec[],
   overwriteUnapproved = false,
   placeholderPatterns: string[] = [],
+  pretranslation?: PretranslationOverride,
 ) {
   const { organization, project } = await projectFixture.createStoredProjectFixture();
   const [sourceFile] = await db
@@ -199,6 +215,7 @@ async function createJob(
       sourceLocale: "en-US",
       targetLocales: ["fr-FR", "de-DE"],
       ...(overwriteUnapproved ? { overwriteUnapproved: true } : {}),
+      ...(pretranslation ? { pretranslation } : {}),
     },
   });
   await db.insert(schema.translationJobDetails).values({ jobId, type: "keys" });
@@ -463,6 +480,193 @@ describe("translateKeyBatch", () => {
       "fr-FR": { [ids.a!]: "Text a" },
       "de-DE": { [ids.a!]: "Text a", [ids.b!]: "Text b" },
     });
+  });
+});
+
+describe("key jobs and the project's pre-translation settings", () => {
+  async function readLockedLocales(translationKeyId: string) {
+    const rows = await db
+      .select({ targetLocale: schema.projectContentEditorSegmentLocks.targetLocale })
+      .from(schema.projectContentEditorSegmentLocks)
+      .where(eq(schema.projectContentEditorSegmentLocks.externalStringId, translationKeyId));
+    return rows.map((row) => row.targetLocale).sort();
+  }
+
+  function memoryFor(byLocale: Record<string, Record<string, { text: string; score: number }>>) {
+    mocks.reuseFileTranslationMemoryEntries.mockImplementation(
+      async (input: { targetLocale: string }) => {
+        const matches = byLocale[input.targetLocale] ?? {};
+        return {
+          prefilled: Object.fromEntries(
+            Object.entries(matches).map(([key, match]) => [key, match.text]),
+          ),
+          matchesByKey: {},
+          scoresByKey: Object.fromEntries(
+            Object.entries(matches).map(([key, match]) => [key, match.score]),
+          ),
+        };
+      },
+    );
+  }
+
+  function echoModel(usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 }) {
+    mocks.translateStringJob.mockImplementation(
+      async (input: { jobInput: { translationKeyId: string; targetLocales: string[] } }) => ({
+        translations: input.jobInput.targetLocales.map((locale) => ({
+          locale,
+          text: `${locale} model`,
+        })),
+        tokenUsage: { ...usage, modelId: "openai/gpt-5" },
+      }),
+    );
+  }
+
+  async function runBatch(job: Awaited<ReturnType<typeof createJob>>, keyIds: string[]) {
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    return translateKeyBatch({
+      jobId: job.jobId,
+      workflowRunId: "run_1",
+      plannedAt: plan!.plannedAt,
+      projectId: job.projectId,
+      organizationId: job.organizationId,
+      sourceLocale: "en-US",
+      overwriteUnapproved: false,
+      knowledgeMemoryEnabled: false,
+      strictTerminology: plan!.strictTerminology,
+      pretranslation: plan!.pretranslation,
+      recordProvenance: false,
+      items: plan!.items.filter((item) => keyIds.includes(item.translationKeyId)),
+    });
+  }
+
+  it("plans with the project's settings and the job's changes on top", async () => {
+    const job = await createJob([{ key: "a" }], false, [], { memoryThreshold: 80 });
+    await db
+      .update(schema.projects)
+      .set({
+        pretranslationMemoryThreshold: 90,
+        pretranslationConfirmExactMatches: true,
+        pretranslationLockExactMatches: true,
+        pretranslationAiFill: false,
+      })
+      .where(eq(schema.projects.id, job.projectId));
+
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+
+    expect(plan?.pretranslation).toEqual({
+      ...DEFAULT_PRETRANSLATION_POLICY,
+      memoryThreshold: 80,
+      confirmExactMatches: true,
+      lockExactMatches: true,
+      aiFill: false,
+    });
+  });
+
+  it("fills strings from memory first, confirms and locks exact matches, and translates the rest", async () => {
+    const job = await createJob([{ key: "exact" }, { key: "fuzzy" }, { key: "none" }], false, [], {
+      memoryThreshold: 80,
+      confirmExactMatches: true,
+      lockExactMatches: true,
+    });
+    const { ids } = job;
+    memoryFor({
+      "fr-FR": {
+        [ids.exact!]: { text: "Exact FR", score: 100 },
+        [ids.fuzzy!]: { text: "Fuzzy FR", score: 85 },
+      },
+    });
+    echoModel();
+
+    const result = await runBatch(job, [ids.exact!, ids.fuzzy!, ids.none!]);
+
+    expect(mocks.reuseFileTranslationMemoryEntries).toHaveBeenCalledWith(
+      expect.objectContaining({ targetLocale: "fr-FR", memoryThreshold: 80 }),
+    );
+    await expect(readTranslation(ids.exact!, "fr-FR")).resolves.toMatchObject({
+      text: "Exact FR",
+      status: "approved",
+      sourceJobId: job.jobId,
+    });
+    await expect(readTranslation(ids.fuzzy!, "fr-FR")).resolves.toMatchObject({
+      text: "Fuzzy FR",
+      status: "needs_review",
+    });
+    await expect(readTranslation(ids.none!, "fr-FR")).resolves.toMatchObject({
+      text: "fr-FR model",
+      status: "needs_review",
+    });
+    expect(await readLockedLocales(ids.exact!)).toEqual(["fr-FR"]);
+    expect(await readLockedLocales(ids.fuzzy!)).toEqual([]);
+    // The model is asked only for the languages the memory left.
+    const asked = Object.fromEntries(
+      mocks.translateStringJob.mock.calls.map(([call]) => {
+        const input = call as { jobInput: { translationKeyId: string; targetLocales: string[] } };
+        return [input.jobInput.translationKeyId, input.jobInput.targetLocales];
+      }),
+    );
+    expect(asked).toEqual({
+      [ids.exact!]: ["de-DE"],
+      [ids.fuzzy!]: ["de-DE"],
+      [ids.none!]: ["fr-FR", "de-DE"],
+    });
+    expect(result.translated).toEqual({ "fr-FR": 3, "de-DE": 3 });
+    expect(result.memory).toEqual({ "fr-FR": 2 });
+    // Reports tells the memory's work from the model's.
+    const memoryWork = mocks.recordCompletions.mock.calls
+      .map(([call]) => call as { targetLocale: string; source: string; sourceEntries: object })
+      .filter((call) => call.source === "memory");
+    expect(memoryWork.map((call) => Object.keys(call.sourceEntries)[0]).sort()).toEqual(
+      [ids.exact!, ids.fuzzy!].sort(),
+    );
+    // The activity log shows the confirmed match as approved, with no model.
+    expect(mocks.enqueueAgentTranslationActivities).toHaveBeenCalledWith(
+      expect.objectContaining({ segmentId: ids.exact, modelId: null, nextStatus: "approved" }),
+    );
+  });
+
+  it("leaves what the memory did not fill for people when AI fill is off", async () => {
+    const job = await createJob([{ key: "hit" }, { key: "miss" }], false, [], { aiFill: false });
+    const { ids } = job;
+    memoryFor({ "fr-FR": { [ids.hit!]: { text: "Hit FR", score: 100 } } });
+
+    const result = await runBatch(job, [ids.hit!, ids.miss!]);
+
+    expect(mocks.translateStringJob).not.toHaveBeenCalled();
+    await expect(readTranslation(ids.hit!, "fr-FR")).resolves.toMatchObject({
+      text: "Hit FR",
+      status: "needs_review",
+    });
+    await expect(readTranslation(ids.miss!, "fr-FR")).resolves.toBeUndefined();
+    expect(result).toMatchObject({
+      translated: { "fr-FR": 1 },
+      memory: { "fr-FR": 1 },
+      failed: {},
+      tokenUsage: null,
+    });
+  });
+
+  it("sends a memory match that breaks a custom placeholder to the model instead", async () => {
+    const job = await createJob([{ key: "amount", sourceText: "Pay ⟦AMOUNT1⟧ now" }], false, [
+      "⟦[A-Z]+\\d+⟧",
+    ]);
+    const { ids } = job;
+    memoryFor({ "fr-FR": { [ids.amount!]: { text: "Payez maintenant", score: 100 } } });
+    mocks.translateStringJob.mockImplementation(
+      async (input: { jobInput: { targetLocales: string[] } }) => ({
+        translations: input.jobInput.targetLocales.map((locale) => ({
+          locale,
+          text: `${locale} ⟦AMOUNT1⟧`,
+        })),
+        tokenUsage: { inputTokens: 1, outputTokens: 1, totalTokens: 2, modelId: "openai/gpt-5" },
+      }),
+    );
+
+    const result = await runBatch(job, [ids.amount!]);
+
+    await expect(readTranslation(ids.amount!, "fr-FR")).resolves.toMatchObject({
+      text: "fr-FR ⟦AMOUNT1⟧",
+    });
+    expect(result.memory).toBeUndefined();
   });
 });
 

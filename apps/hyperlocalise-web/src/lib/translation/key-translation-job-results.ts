@@ -20,6 +20,8 @@ export type KeyTranslationTokenUsage = NonNullable<StringTranslationJobResult["t
 export type KeyTranslationBatchResult = {
   /** Translations saved, per language. */
   translated: Record<string, number>;
+  /** Of `translated`, those filled from the translation memory without a model call. */
+  memory?: Record<string, number>;
   /** Translations a model call or save did not produce, per language. */
   failed: Record<string, number>;
   tokenUsage: KeyTranslationTokenUsage | null;
@@ -61,6 +63,9 @@ export function mergeKeyTranslationBatchResults(
     }
     for (const [locale, count] of Object.entries(result.failed)) {
       merged.failed[locale] = (merged.failed[locale] ?? 0) + count;
+    }
+    for (const [locale, count] of Object.entries(result.memory ?? {})) {
+      merged.memory = { ...merged.memory, [locale]: (merged.memory?.[locale] ?? 0) + count };
     }
     merged.tokenUsage = addTokenUsage(merged.tokenUsage, result.tokenUsage ?? undefined);
     if (result.stopped) merged.stopped = true;
