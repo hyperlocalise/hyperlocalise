@@ -35,6 +35,12 @@ function percent(part: number, whole: number | undefined) {
   return String(Math.round((part / whole) * 1000) / 10);
 }
 
+/** How many per 1,000 scored words, to compare languages and scans of different sizes. */
+function perThousandWords(count: number, words: number) {
+  if (!words) return "";
+  return String(Math.round((count / words) * 10_000) / 10);
+}
+
 /**
  * An LQA scorecard for one scan as CSV rows: the score per language, the scored errors by MQM
  * dimension and severity, and every finding with what it cost. Column names are a stable
@@ -102,6 +108,8 @@ export function buildQaScorecardRows(input: {
         "Scored words",
         "Total words",
         "Completion %",
+        "Penalty points per 1,000 words",
+        "Findings per 1,000 words",
         "Reviewed score",
         "Reviewed passed",
         "Reviewed findings",
@@ -120,6 +128,9 @@ export function buildQaScorecardRows(input: {
         String(row.wordCount),
         row.totalWordCount == null ? "" : String(row.totalWordCount),
         percent(row.wordCount, row.totalWordCount),
+        perThousandWords(row.penaltyPoints, row.wordCount),
+        // Every finding in the scan, not only the ones this export read.
+        perThousandWords(report.summary.byLocale[locale] ?? 0, row.wordCount),
         human ? String(human.score) : "",
         human ? (human.passed ? "yes" : "no") : "",
         human ? String(human.findingCount) : "",
@@ -134,6 +145,8 @@ export function buildQaScorecardRows(input: {
       String(quality.wordCount),
       quality.totalWordCount == null ? "" : String(quality.totalWordCount),
       percent(quality.wordCount, quality.totalWordCount),
+      perThousandWords(quality.penaltyPoints, quality.wordCount),
+      perThousandWords(report.findingCount, quality.wordCount),
       quality.human ? String(quality.human.score) : "",
       quality.human ? (quality.human.passed ? "yes" : "no") : "",
       quality.human ? String(quality.human.findingCount) : "",

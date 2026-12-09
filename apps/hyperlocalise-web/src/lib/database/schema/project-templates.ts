@@ -98,6 +98,13 @@ export const projectTemplates = pgTable(
       .default(false),
     /** Whether the model fills the strings the memory did not; off, they stay empty for people. */
     pretranslationAiFill: boolean("pretranslation_ai_fill").notNull().default(true),
+    /**
+     * Whether a string whose answer still breaks a glossary term after its retry is left empty
+     * for people; off, the answer is saved for review.
+     */
+    pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
+      .notNull()
+      .default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

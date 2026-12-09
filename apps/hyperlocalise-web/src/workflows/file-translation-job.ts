@@ -18,6 +18,7 @@ import {
   validateGlossaryTermsInTranslation,
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pretranslation";
+import { fileTranslationAnswerOutcome } from "@/workflows/file-translation-answer-outcome";
 import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
@@ -1291,6 +1292,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     // With AI fill off, the strings left for people: the output file keeps their source text,
     // and the project, memory and Reports get nothing for them.
     const heldKeysByLocale: Record<string, Set<string>> = {};
+    // Strings whose answer already broke a glossary term once, so the next answer is their retry.
+    const glossaryRetriedKeysByLocale: Record<string, Set<string>> = {};
+    // Strings saved for review although their retry still breaks a glossary term; they stay out
+    // of translation memory.
+    const glossaryReviewKeysByLocale: Record<string, Set<string>> = {};
     // Approved project translations by language. A job keeps them even when they break a custom
     // placeholder: approved text is never overwritten, and QA flags the placeholder instead.
     const approvedByLocale: Record<string, Record<string, string>> = {};
@@ -1734,7 +1740,33 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               patterns: placeholderPatterns,
               approvedText: approvedByLocale[targetLocale]?.[key],
             });
-            if (failures.length > 0 || placeholderMismatch) {
+            const retried = (glossaryRetriedKeysByLocale[targetLocale] ??= new Set());
+            const outcome = fileTranslationAnswerOutcome({
+              glossaryFailureCount: failures.length,
+              placeholderMismatch: Boolean(placeholderMismatch),
+              glossaryRetried: retried.has(key),
+              strictTerminology: pretranslation.strictTerminology,
+            });
+            if (failures.length > 0) retried.add(key);
+            if (outcome === "accept") {
+              accepted[key] = translatedText;
+            } else if (outcome === "review") {
+              approvedKeysByLocale[targetLocale]?.delete(key);
+              lockKeysByLocale[targetLocale]?.delete(key);
+              (glossaryReviewKeysByLocale[targetLocale] ??= new Set()).add(key);
+              accepted[key] = translatedText;
+            } else if (outcome === "hold") {
+              // Left for people like AI fill's held strings: the output keeps the source text.
+              approvedKeysByLocale[targetLocale]?.delete(key);
+              lockKeysByLocale[targetLocale]?.delete(key);
+              memoryKeysByLocale[targetLocale]?.delete(key);
+              (heldKeysByLocale[targetLocale] ??= new Set()).add(key);
+              prefilledByLocale[targetLocale] = {
+                ...prefilledByLocale[targetLocale],
+                [key]: sourceEntries[key]!,
+              };
+              heldDone[key] = sourceEntries[key]!;
+            } else {
               invalidCount += 1;
               delete prefilledByLocale[targetLocale]?.[key];
               // The model translates it again, so it is no longer the memory's text.
@@ -1744,8 +1776,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               feedback.push(...failures.map(glossaryFailureFeedback));
               if (placeholderMismatch)
                 feedback.push(customPlaceholderFeedback(placeholderMismatch));
-            } else {
-              accepted[key] = translatedText;
             }
           }
           if (feedback.length > 0)
@@ -1780,7 +1810,14 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             }
             // Strings the project file does not have (keys read differently from the
             // editor) stay out of translation memory.
-            if (!persisted || persisted.matchedKeyCount > 0) {
+            const reviewKeys = glossaryReviewKeysByLocale[targetLocale];
+            const memoryEntries = Object.fromEntries(
+              Object.entries(accepted).filter(([key]) => !reviewKeys?.has(key)),
+            );
+            if (
+              (!persisted || persisted.matchedKeyCount > 0) &&
+              Object.keys(memoryEntries).length > 0
+            ) {
               await persistFileTranslationMemoryEntriesStep({
                 projectId: claim.job.projectId,
                 jobId: claim.job.id,
@@ -1788,8 +1825,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                 targetLocale,
                 sourcePath: repositorySourcePath,
                 sourceFileHash: sourceFile.sha256,
-                sourceEntries: deltaSource,
-                targetEntries: accepted,
+                sourceEntries: Object.fromEntries(
+                  Object.keys(memoryEntries).map((key) => [key, sourceEntries[key]!]),
+                ),
+                targetEntries: memoryEntries,
               });
             }
           }

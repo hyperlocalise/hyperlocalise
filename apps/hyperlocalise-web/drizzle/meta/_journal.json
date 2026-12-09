@@ -1618,6 +1618,13 @@
       "when": 1796804941171,
       "tag": "0230_pretranslation_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1796807175902,
+      "tag": "0231_pretranslation_strict_terminology",
+      "breakpoints": true
     }
   ]
 }

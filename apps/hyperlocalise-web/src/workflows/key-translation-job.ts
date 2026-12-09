@@ -57,6 +57,7 @@ async function translateKeyBatchStep(input: {
   sourceLocale: string;
   overwriteUnapproved: boolean;
   knowledgeMemoryEnabled: boolean;
+  strictTerminology?: boolean;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
 }): Promise<KeyTranslationBatchResult> {
@@ -254,6 +255,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         sourceLocale: plan.sourceLocale,
         overwriteUnapproved: plan.overwriteUnapproved,
         knowledgeMemoryEnabled: plan.knowledgeMemoryEnabled || job.knowledgeMemoryEnabled,
+        strictTerminology: plan.strictTerminology,
         recordProvenance: start === 0,
         items: plan.items.slice(start, start + KEY_TRANSLATION_BATCH_SIZE),
       });

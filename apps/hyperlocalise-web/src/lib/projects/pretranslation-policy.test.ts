@@ -25,6 +25,7 @@ describe("resolvePretranslationPolicy", () => {
       confirmExactMatches: true,
       lockExactMatches: true,
       aiFill: false,
+      strictTerminology: true,
     };
     expect(resolvePretranslationPolicy(project)).toEqual(project);
   });
@@ -34,19 +35,21 @@ describe("resolvePretranslationPolicy", () => {
       resolvePretranslationPolicy(DEFAULT_PRETRANSLATION_POLICY, {
         memoryThreshold: 75,
         aiFill: false,
+        strictTerminology: true,
       }),
     ).toEqual({
       memoryThreshold: 75,
       confirmExactMatches: false,
       lockExactMatches: false,
       aiFill: false,
+      strictTerminology: true,
     });
   });
 
   it("does not lock when the job turns confirmation off", () => {
     expect(
       resolvePretranslationPolicy(
-        { memoryThreshold: 100, confirmExactMatches: true, lockExactMatches: true, aiFill: true },
+        { ...DEFAULT_PRETRANSLATION_POLICY, confirmExactMatches: true, lockExactMatches: true },
         { confirmExactMatches: false },
       ),
     ).toMatchObject({ confirmExactMatches: false, lockExactMatches: false });

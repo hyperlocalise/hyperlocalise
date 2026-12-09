@@ -57,10 +57,14 @@ func TestPretranslationPatchSetsFields(t *testing.T) {
 		ConfirmExactMatches: &on,
 		LockExactMatches:    &on,
 		AIFill:              &off,
+		StrictTerminology:   &on,
 	}.ApplyTo(DefaultPretranslation())
-	want := Pretranslation{MemoryThreshold: 75, ConfirmExactMatches: true, LockExactMatches: true}
+	want := Pretranslation{MemoryThreshold: 75, ConfirmExactMatches: true, LockExactMatches: true, StrictTerminology: true}
 	if got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	if (PretranslationPatch{StrictTerminology: &off}).Empty() {
+		t.Fatal("a patch that sets strict terminology is not empty")
 	}
 	if (PretranslationPatch{}).Empty() != true {
 		t.Fatal("empty patch should report empty")

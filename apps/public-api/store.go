@@ -241,6 +241,7 @@ const projectColumns = `
 	p.target_locales, p.external_project_url, p.is_active,
 	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
+	p.pretranslation_strict_terminology,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
@@ -297,7 +298,7 @@ func scanProject(row rowScanner) (project, error) {
 		&item.ExternalProviderKind, &item.ExternalProjectID, &item.SourceLocale,
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
 		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
-		&pretranslation.LockExactMatches, &pretranslation.AIFill,
+		&pretranslation.LockExactMatches, &pretranslation.AIFill, &pretranslation.StrictTerminology,
 		&item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err

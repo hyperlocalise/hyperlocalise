@@ -176,6 +176,13 @@ export const projects = pgTable(
       .default(false),
     /** Whether the model fills the strings the memory did not; off, they stay empty for people. */
     pretranslationAiFill: boolean("pretranslation_ai_fill").notNull().default(true),
+    /**
+     * Whether a string whose answer still breaks a glossary term after its retry is left empty
+     * for people; off, the answer is saved for review.
+     */
+    pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
+      .notNull()
+      .default(false),
     qaScanLastRunAt: timestamp("qa_scan_last_run_at", { withTimezone: true }),
     // When the project record was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -117,11 +117,12 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 					automatically_group_identical_strings, source_text_editable,
 					approved_translations_on_source_change, default_job_template_id,
 					pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
-					pretranslation_lock_exact_matches, pretranslation_ai_fill
+					pretranslation_lock_exact_matches, pretranslation_ai_fill,
+					pretranslation_strict_terminology
 				) values ($1,$2,$3,$4,$5,$6,$7,$8,'native',$9,$10::jsonb,$11,$12,$13,
 					(select jt.id from job_templates jt
 						where jt.id::text = $14 and jt.organization_id = $2 and jt.archived_at is null),
-					$15,$16,$17,$18)
+					$15,$16,$17,$18,$19)
 				on conflict (organization_id, identifier) do nothing
 				returning id`,
 				projectID, actor.OrganizationID, teamID, actor.UserID, in.Name, identifier,
@@ -129,7 +130,7 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 				in.Settings.AutomaticallyGroupIdenticalStrings, in.Settings.SourceTextEditable, sourceChange,
 				in.DefaultJobTemplateID,
 				pretranslation.MemoryThreshold, pretranslation.ConfirmExactMatches,
-				pretranslation.LockExactMatches, pretranslation.AIFill,
+				pretranslation.LockExactMatches, pretranslation.AIFill, pretranslation.StrictTerminology,
 			).Scan(&id)
 			return id, err
 		},

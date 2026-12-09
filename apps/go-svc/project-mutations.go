@@ -956,14 +956,16 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 				pretranslation_confirm_exact_matches=$4,
 				pretranslation_lock_exact_matches=$5,
 				pretranslation_ai_fill=$6,
-				updated_by_user_id=$7,
+				pretranslation_strict_terminology=$7,
+				updated_by_user_id=$8,
 				updated_at=now()
-			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(8, 9, 2)+`
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(9, 10, 2)+`
 				and (p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
-					p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill)
-					is distinct from ($3, $4, $5, $6)`,
+					p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
+					p.pretranslation_strict_terminology)
+					is distinct from ($3, $4, $5, $6, $7)`,
 			projectID, actor.organizationID, next.MemoryThreshold, next.ConfirmExactMatches,
-			next.LockExactMatches, next.AIFill, actor.userID,
+			next.LockExactMatches, next.AIFill, next.StrictTerminology, actor.userID,
 			actor.canReadAllTeams(), actor.userID,
 		); err != nil {
 			return nil, 0, err

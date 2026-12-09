@@ -29,7 +29,7 @@ const report: ProjectQaReport = {
   summary: {
     byCheckType: {},
     bySeverity: {},
-    byLocale: {},
+    byLocale: { "de-DE": 3 },
     quality: {
       model: "mqm",
       version: 3,
@@ -151,11 +151,15 @@ describe("buildQaScorecardRows", () => {
       "500",
       "1000",
       "50",
+      "12",
+      "6",
       "100",
       "yes",
       "0",
     ]);
-    expect(rows[header + 2]?.[0]).toBe("All");
+    expect(rows[header + 2]?.slice(0, 1)).toEqual(["All"]);
+    // Penalty points and findings per 1,000 scored words.
+    expect(rows[header + 2]?.slice(8, 10)).toEqual(["12", "6"]);
     expect(rows).toContainEqual(["Severity points", "neutral 0; minor 1; major 5; critical 10"]);
   });
 

@@ -105,8 +105,10 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 		if patch.Pretranslation != nil {
 			var current nativeproject.Pretranslation
 			if err := tx.QueryRow(ctx, `SELECT pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
-				pretranslation_lock_exact_matches, pretranslation_ai_fill FROM projects WHERE id = $1`, scope.ID).Scan(
+				pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology
+				FROM projects WHERE id = $1`, scope.ID).Scan(
 				&current.MemoryThreshold, &current.ConfirmExactMatches, &current.LockExactMatches, &current.AIFill,
+				&current.StrictTerminology,
 			); err != nil {
 				return fmt.Errorf("load pre-translation settings: %w", err)
 			}
@@ -118,6 +120,7 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 			set.add("pretranslation_confirm_exact_matches = ?", next.ConfirmExactMatches)
 			set.add("pretranslation_lock_exact_matches = ?", next.LockExactMatches)
 			set.add("pretranslation_ai_fill = ?", next.AIFill)
+			set.add("pretranslation_strict_terminology = ?", next.StrictTerminology)
 		}
 		if patch.TargetLocales != nil {
 			locales, err := normalizeTargetLocales(patch.TargetLocales, scope.SourceLocale)
