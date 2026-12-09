@@ -215,7 +215,7 @@ func (s *postgresStore) listGlossaryTerms(ctx context.Context, actor principal, 
 		where.add("gt.locale = ?", filters.Locale)
 	}
 	if filters.Search != "" {
-		where.add("gt.term ILIKE ?", "%"+filters.Search+"%")
+		where.add(`gt.term ILIKE ? ESCAPE '\'`, escapeLikeContains(filters.Search))
 	}
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) `+glossaryTermFrom+` WHERE `+where.sql(), where.args...).Scan(&total); err != nil {
@@ -307,7 +307,7 @@ func (s *postgresStore) listMemoryEntries(ctx context.Context, actor principal, 
 		where.add("e.target_locale = ?", filters.TargetLocale)
 	}
 	if filters.Search != "" {
-		where.add("(e.source_text ILIKE ? OR e.target_text ILIKE ?)", "%"+filters.Search+"%")
+		where.add(`(e.source_text ILIKE ? ESCAPE '\' OR e.target_text ILIKE ? ESCAPE '\')`, escapeLikeContains(filters.Search))
 	}
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries e WHERE `+where.sql(), where.args...).Scan(&total); err != nil {

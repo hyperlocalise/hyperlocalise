@@ -391,7 +391,8 @@ func buildQueryWhere(actor principal, filters queryFilters) (string, []any) {
 		add("i.assignee_user_id = ?", filters.Assignee)
 	}
 	if filters.Search != "" {
-		add("(i.identifier ILIKE ? OR i.title ILIKE ? OR i.description ILIKE ? OR i.source_path ILIKE ? OR p.name ILIKE ?)", "%"+filters.Search+"%")
+		add(`(i.identifier ILIKE ? ESCAPE '\' OR i.title ILIKE ? ESCAPE '\' OR i.description ILIKE ? ESCAPE '\'
+			OR i.source_path ILIKE ? ESCAPE '\' OR p.name ILIKE ? ESCAPE '\')`, escapeLikeContains(filters.Search))
 	}
 	return strings.Join(conditions, " AND "), args
 }
