@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { useIsMac } from "@/hooks/use-is-mac";
-import type { CatBilingualImportCounts } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import { ContentEditorExportDialog } from "./content-editor-export-dialog";
@@ -57,7 +57,7 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
   filterLabel: string;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
-  onImportBilingualFile?: (file: File) => Promise<CatBilingualImportCounts>;
+  onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
 }) {
   const intl = useIntl();

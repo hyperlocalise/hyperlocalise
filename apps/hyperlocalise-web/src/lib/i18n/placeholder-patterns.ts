@@ -162,18 +162,37 @@ export function extractCustomPlaceholderSpans(
     return [];
   }
   const spans: CustomPlaceholderSpan[] = [];
+  // Each pattern's next match at or after the position it was searched from. A match that still
+  // starts at or after the current position is reused, so a pattern is not rescanned over the
+  // same text after every other pattern's match (which made long texts quadratic). A pattern that
+  // found nothing from one position finds nothing from a later one, so it is skipped.
+  const nextStart: number[] = new Array(compiled.length).fill(-1);
+  const nextEnd: number[] = new Array(compiled.length).fill(-1);
+  const exhausted: boolean[] = new Array(compiled.length).fill(false);
   let position = 0;
   while (position < text.length) {
     let bestStart = -1;
     let bestEnd = -1;
-    for (const regex of compiled) {
-      regex.lastIndex = position;
-      const match = regex.exec(text);
-      if (!match || match[0] === "") {
+    for (const [index, regex] of compiled.entries()) {
+      if (exhausted[index]) {
         continue;
       }
-      const start = match.index;
-      const end = start + match[0].length;
+      if (nextStart[index]! < position) {
+        regex.lastIndex = position;
+        const match = regex.exec(text);
+        if (!match) {
+          exhausted[index] = true;
+          continue;
+        }
+        if (match[0] === "") {
+          // An empty match is never a placeholder; search again from the next position.
+          continue;
+        }
+        nextStart[index] = match.index;
+        nextEnd[index] = match.index + match[0].length;
+      }
+      const start = nextStart[index]!;
+      const end = nextEnd[index]!;
       if (bestStart < 0 || start < bestStart || (start === bestStart && end > bestEnd)) {
         bestStart = start;
         bestEnd = end;

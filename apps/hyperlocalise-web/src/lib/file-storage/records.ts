@@ -13,6 +13,7 @@
 import { and, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
@@ -441,6 +442,44 @@ export async function getRepositorySourceFileVersionForStoredFile(input: StoredF
     .limit(1);
 
   return row?.version ?? null;
+}
+
+/**
+ * Custom placeholder patterns of the project file a stored file is a version of, picked the way
+ * {@link getRepositorySourceFileVersionForStoredFile} picks the version. Empty when the stored file
+ * is not a project file or the file has none.
+ */
+export async function getRepositorySourceFilePlaceholderPatternsForStoredFile(
+  input: StoredFileScopeInput,
+): Promise<string[]> {
+  const dbClient = input.db ?? db;
+  const [row] = await dbClient
+    .select({ placeholderPatterns: schema.repositorySourceFiles.placeholderPatterns })
+    .from(schema.repositorySourceFileVersions)
+    .innerJoin(
+      schema.repositorySourceFiles,
+      eq(
+        schema.repositorySourceFiles.id,
+        schema.repositorySourceFileVersions.repositorySourceFileId,
+      ),
+    )
+    .where(
+      and(
+        eq(schema.repositorySourceFileVersions.storedFileId, input.fileId),
+        eq(schema.repositorySourceFileVersions.organizationId, input.organizationId),
+        input.projectId
+          ? eq(schema.repositorySourceFileVersions.projectId, input.projectId)
+          : undefined,
+      ),
+    )
+    .orderBy(
+      sql`case when ${schema.repositorySourceFiles.branchName} = ${DEFAULT_PROJECT_BRANCH_NAME} then 0 else 1 end`,
+      desc(schema.repositorySourceFileVersions.createdAt),
+      desc(schema.repositorySourceFileVersions.id),
+    )
+    .limit(1);
+
+  return normalizePlaceholderPatterns(row?.placeholderPatterns);
 }
 
 export async function ensureRepositorySourceFileVersionForStoredFile(

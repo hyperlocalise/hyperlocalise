@@ -35,7 +35,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
-import type { CatBilingualImportCounts } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
@@ -155,7 +155,7 @@ export function ContentEditorQueueToolbar({
   isQueueLoading?: boolean;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
-  onImportBilingualFile?: (file: File) => Promise<CatBilingualImportCounts>;
+  onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
   /** When true, the View menu offers the adaptive workspace persona switch. Off by default. */
   adaptiveWorkspaceEnabled?: boolean;

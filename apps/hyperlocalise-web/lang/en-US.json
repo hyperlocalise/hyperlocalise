@@ -4595,6 +4595,10 @@
     "defaultMessage": "API key ending in {suffix}",
     "description": "Hint that a Zernio API key is already stored"
   },
+  "2SVmX9uPhc": {
+    "defaultMessage": "Rows whose text changed are approved. Unchanged rows keep their status and label.",
+    "description": "Help text under the import approval control when Changed rows is picked"
+  },
   "2SvRw0YeMm": {
     "defaultMessage": "Jira localization issue tracking | Hyperlocalise",
     "description": "Jira integration marketing page meta title"
@@ -10535,6 +10539,10 @@
     "defaultMessage": "The Contentful connector lets Hyperlocalise agents translate structured content and write drafts back into your space.",
     "description": "Contentful integration marketing overview paragraph"
   },
+  "8Mm54Id+jP": {
+    "defaultMessage": "All rows",
+    "description": "Import option that approves every imported row, including unchanged ones"
+  },
   "8O+tkwHLGv": {
     "defaultMessage": "Add pattern",
     "description": "Button that adds an empty path pattern to the Source upload filter"
@@ -11334,6 +11342,10 @@
   "982/NDmKgK": {
     "defaultMessage": "From one global version to what each market prefers",
     "description": "market-experimentation use case page: shift › title"
+  },
+  "98bsbC4bQh": {
+    "defaultMessage": "Rows whose text changed need review in the Content Editor. Unchanged rows keep their status.",
+    "description": "Help text under the import approval control when None is picked"
   },
   "98krmAHTt0": {
     "defaultMessage": "Column created",
@@ -15042,10 +15054,6 @@
   "CkyeuxhCTF": {
     "defaultMessage": "{provider} translation memories appear here after sync. Connect or resync from Integrations if you expected to see one.",
     "description": "Empty state description when a TMS provider is connected but no memories exist"
-  },
-  "CkzJ46WuI5": {
-    "defaultMessage": "Import as",
-    "description": "Label of the control that picks the status imported translations take"
   },
   "CluVavzlk9": {
     "defaultMessage": "Description",
@@ -23691,10 +23699,6 @@
     "defaultMessage": "Checks ICU arguments, plurals, and selects only. Double braces and nesting such as $t(key) are treated as plain text.",
     "description": "Explanation of the strict ICU placeholder syntax"
   },
-  "LSloL5oS0G": {
-    "defaultMessage": "Approved translations are ready to download.",
-    "description": "Help text under the import status control when Approved is picked"
-  },
   "LSs2GWeMba": {
     "defaultMessage": "Live Google results in {market}. Your domain is highlighted when it appears.",
     "description": "SERP sheet description"
@@ -26426,6 +26430,10 @@
   "O6LhF+oetb": {
     "defaultMessage": "Routing rules",
     "description": "localisation-operations use case page: guide › steps › #2 › visual › title"
+  },
+  "O6f69vTmb0": {
+    "defaultMessage": "Changed rows",
+    "description": "Import option that approves only rows whose text differs from the current translation"
   },
   "O7B5and18u": {
     "defaultMessage": "Reload layers",
@@ -29218,6 +29226,10 @@
   "Qw3AuwhQJ4": {
     "defaultMessage": "String Hidden",
     "description": "Activity log event type label for hiding strings"
+  },
+  "QwO1K5FdM8": {
+    "defaultMessage": "Every row is approved and ready to download, including rows the file did not change.",
+    "description": "Help text under the import approval control when All rows is picked"
   },
   "QwdmCJl7Sx": {
     "defaultMessage": "Play the product walkthrough",
@@ -33690,10 +33702,6 @@
   "VGmQfcA1bL": {
     "defaultMessage": "Remove this Zernio connection from automations before deleting it.",
     "description": "Error when deleting a Zernio connection still used by automations"
-  },
-  "VH4h83wlBX": {
-    "defaultMessage": "Translated strings still need review in the Content Editor.",
-    "description": "Help text under the import status control when Translated is picked"
   },
   "VH9bOCu5nr": {
     "defaultMessage": "Create API key",
@@ -42411,6 +42419,10 @@
     "defaultMessage": "Failed",
     "description": "Failed translation memory import status"
   },
+  "dqobvAelbr": {
+    "defaultMessage": "{unchanged, plural, one {Left # unchanged row as it was.} other {Left # unchanged rows as they were.}}",
+    "description": "Follow-on toast text after bilingual import. {unchanged} is rows whose text matched the current translation, so their status was kept"
+  },
   "dqsMLe+pG9": {
     "defaultMessage": "Describe the task in plain language. The agent finds the right project, files, and keys.",
     "description": "localisation-for-ai-coding-agents use case page: guide › steps › #2 › body"
@@ -43682,10 +43694,6 @@
   "f+aTLZyByF": {
     "defaultMessage": "Legal",
     "description": "Project QA settings: legal content domain option"
-  },
-  "f+aX1sx5sP": {
-    "defaultMessage": "Approved",
-    "description": "Option to import translations as approved"
   },
   "f+cpbxZH+C": {
     "defaultMessage": "Sync localized strings and run validation on push.",
@@ -47747,6 +47755,10 @@
     "defaultMessage": "No files available in this project.",
     "description": "Empty state when the project has no selectable files"
   },
+  "j+f6MEB67g": {
+    "defaultMessage": "Approve",
+    "description": "Label of the control that picks which imported rows are approved: changed rows, all rows, or none"
+  },
   "j+ggKPYEzH": {
     "defaultMessage": "Posting…",
     "description": "Button label while a segment comment is being posted to the TMS"
@@ -50958,6 +50970,10 @@
   "m872VstnSl": {
     "defaultMessage": "Redid the latest change",
     "description": "Notice after an undone step was put back when nothing is known about it"
+  },
+  "m8M5STxHul": {
+    "defaultMessage": "{count, number} unchanged, status kept",
+    "description": "Number of rows an import left as they were because their text matched the current translation"
   },
   "m8NpAC200k": {
     "defaultMessage": "QA reports run on native projects. Provider jobs are not scanned here.",
@@ -62615,10 +62631,6 @@
     "defaultMessage": "Cannot save translation because the provider file identifier is missing.",
     "description": "Error when a CAT save cannot resolve the TMS provider file identifier"
   },
-  "xN5eRC7ipk": {
-    "defaultMessage": "Translated",
-    "description": "Option to import translations as translated, so they still need review"
-  },
   "xNyLesbCJO": {
     "defaultMessage": "Could not load segmentation settings.",
     "description": "Error when segmentation settings fail to load"
@@ -63610,6 +63622,10 @@
   "yIJ8L6HdUp": {
     "defaultMessage": "Translate with agent",
     "description": "Context menu action to translate a project file with an agent"
+  },
+  "yILyJOAt/9": {
+    "defaultMessage": "None",
+    "description": "Import option that approves nothing, so changed rows still need review"
   },
   "yIlgFUYLPm": {
     "defaultMessage": "Segments the AI estimate scores below this, from 0 to 100, become findings.",

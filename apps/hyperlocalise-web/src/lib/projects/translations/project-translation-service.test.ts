@@ -94,6 +94,7 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
     expect(result).toEqual({
       prefilled: {},
       retryKeys: [],
+      approvedKeys: [],
       truncated: false,
       loadedKeyCount: 0,
       maxKeyCount: 5_000,
@@ -140,6 +141,7 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
         farewell: "Au revoir",
       },
       retryKeys: [],
+      approvedKeys: ["greeting"],
       truncated: false,
       loadedKeyCount: 3,
       maxKeyCount: 5_000,
@@ -522,6 +524,7 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
         farewell: "Goodbye",
       },
       retryKeys: [],
+      approvedKeys: [],
       truncated: false,
       loadedKeyCount: 2,
       maxKeyCount: 5_000,

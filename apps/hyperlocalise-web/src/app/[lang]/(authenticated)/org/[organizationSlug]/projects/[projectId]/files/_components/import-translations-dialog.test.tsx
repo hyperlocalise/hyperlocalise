@@ -128,7 +128,7 @@ describe("ImportTranslationsDialog", () => {
     expect(form?.get("sourcePath")).toBe("locales/en.json");
     expect(form?.get("locale")).toBe("fr");
     expect(form?.get("branch")).toBe("feature-checkout");
-    expect(form?.get("status")).toBe("approved");
+    expect(form?.get("status")).toBe("approve_changed");
   });
 
   it("omits branch when the files page is on the default line", async () => {
@@ -154,16 +154,27 @@ describe("ImportTranslationsDialog", () => {
     );
   });
 
-  it("imports as translated when review is still wanted", async () => {
+  it("approves nothing when review is still wanted", async () => {
     render(dialogTree(createQueryClient()));
     await chooseFiles([jsonFile()]);
-    await userEvent.click(screen.getByRole("button", { name: "Translated" }));
+    await userEvent.click(screen.getByRole("button", { name: "None" }));
     expect(
-      screen.getByText("Translated strings still need review in the Content Editor."),
+      screen.getByText(
+        "Rows whose text changed need review in the Content Editor. Unchanged rows keep their status.",
+      ),
     ).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(postedForms()[0]?.get("status")).toBe("needs_review");
+  });
+
+  it("approves every row only when asked", async () => {
+    render(dialogTree(createQueryClient()));
+    await chooseFiles([jsonFile()]);
+    await userEvent.click(screen.getByRole("button", { name: "All rows" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
+
+    expect(postedForms()[0]?.get("status")).toBe("approved");
   });
 
   it("reads the target locale and source file from a bilingual XLIFF file", async () => {

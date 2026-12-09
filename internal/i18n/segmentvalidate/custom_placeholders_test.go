@@ -1,7 +1,9 @@
 package segmentvalidate
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -18,6 +20,26 @@ func TestExtractCustomPlaceholdersPrefersEarliestLongestMatch(t *testing.T) {
 	want := []string{":link", "[[name]]", "[x]"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestExtractCustomPlaceholdersInterleavesPatternsAcrossLongText(t *testing.T) {
+	var sb strings.Builder
+	for i := range 2000 {
+		if i%2 == 0 {
+			fmt.Fprintf(&sb, "⟦AMOUNT%d⟧ ", i)
+		} else {
+			fmt.Fprintf(&sb, "[[d%d]] ", i)
+		}
+	}
+	sb.WriteString(":end")
+	compiled := CompileCustomPlaceholderPatterns([]string{`⟦[A-Z]+\d+⟧`, `\[\[\w+\]\]`, `:end`})
+	got := ExtractCustomPlaceholders(compiled, sb.String())
+	if len(got) != 2001 {
+		t.Fatalf("expected 2001 placeholders, got %d", len(got))
+	}
+	if !slices.Contains(got, ":end") || !slices.Contains(got, "⟦AMOUNT0⟧") || !slices.Contains(got, "[[d1999]]") {
+		t.Fatalf("missing expected placeholders: %v", got[:3])
 	}
 }
 

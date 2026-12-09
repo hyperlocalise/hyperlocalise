@@ -51,6 +51,7 @@ describe("importCatBilingualRows", () => {
       async (input: { entries: Record<string, string> }) => ({
         matched: Object.keys(input.entries).length,
         imported: Object.keys(input.entries).length,
+        unchanged: 0,
         skipped: 0,
       }),
     );
@@ -73,7 +74,7 @@ describe("importCatBilingualRows", () => {
           row({ key: "empty", sourcePath: "a.json", targetText: "  " }),
         ],
       }),
-    ).resolves.toEqual({ matched: 2, imported: 2, skipped: 1, files: 2 });
+    ).resolves.toEqual({ matched: 2, imported: 2, unchanged: 0, skipped: 1, files: 2 });
 
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledTimes(2);
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith({
@@ -84,6 +85,7 @@ describe("importCatBilingualRows", () => {
       entries: { keep: tagged },
       actorUserId: "user-1",
       branchName: undefined,
+      status: "approve_changed",
     });
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith({
       organizationId: "org-1",
@@ -93,6 +95,7 @@ describe("importCatBilingualRows", () => {
       entries: { other: "Autre" },
       actorUserId: "user-1",
       branchName: undefined,
+      status: "approve_changed",
     });
     expect(mocks.enqueueFileTranslationsImportedActivity).toHaveBeenCalledTimes(2);
   });
@@ -108,7 +111,7 @@ describe("importCatBilingualRows", () => {
         branchName: "feature-checkout",
         rows: [row({ key: "keep" })],
       }),
-    ).resolves.toEqual({ matched: 1, imported: 1, skipped: 0, files: 1 });
+    ).resolves.toEqual({ matched: 1, imported: 1, unchanged: 0, skipped: 0, files: 1 });
 
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith({
       organizationId: "org-1",
@@ -118,13 +121,40 @@ describe("importCatBilingualRows", () => {
       entries: { keep: "Bonjour" },
       actorUserId: "user-1",
       branchName: "feature-checkout",
+      status: "approve_changed",
     });
+  });
+
+  it("passes the chosen approval through and adds up unchanged rows", async () => {
+    mocks.importApprovedProjectTranslationsFromEntries.mockResolvedValue({
+      matched: 9,
+      imported: 1,
+      unchanged: 8,
+      skipped: 0,
+    });
+
+    await expect(
+      importCatBilingualRows({
+        organizationId: "org-1",
+        projectId: "project-1",
+        sourcePath: "a.json",
+        targetLocale: "fr",
+        actorUserId: "user-1",
+        status: "needs_review",
+        rows: [row({ key: "keep" })],
+      }),
+    ).resolves.toEqual({ matched: 9, imported: 1, unchanged: 8, skipped: 0, files: 1 });
+
+    expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "needs_review" }),
+    );
   });
 
   it("does not enqueue activity when a file imports nothing", async () => {
     mocks.importApprovedProjectTranslationsFromEntries.mockResolvedValue({
       matched: 1,
       imported: 0,
+      unchanged: 0,
       skipped: 1,
     });
 
@@ -136,7 +166,7 @@ describe("importCatBilingualRows", () => {
         targetLocale: "fr",
         rows: [row({ key: "keep" })],
       }),
-    ).resolves.toEqual({ matched: 1, imported: 0, skipped: 1, files: 1 });
+    ).resolves.toEqual({ matched: 1, imported: 0, unchanged: 0, skipped: 1, files: 1 });
     expect(mocks.enqueueFileTranslationsImportedActivity).not.toHaveBeenCalled();
   });
 

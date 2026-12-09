@@ -217,6 +217,13 @@ export const contentEditorImportDialogMessages = defineMessages({
     id: "h7ecP3kpVa",
     description: "Toast after bilingual import. {imported} is the number of saved translations",
   },
+  importUnchanged: {
+    defaultMessage:
+      "{unchanged, plural, one {Left # unchanged row as it was.} other {Left # unchanged rows as they were.}}",
+    id: "dqobvAelbr",
+    description:
+      "Follow-on toast text after bilingual import. {unchanged} is rows whose text matched the current translation, so their status was kept",
+  },
   importSkipped: {
     defaultMessage:
       "{skipped, plural, one {Skipped # unmatched or empty row.} other {Skipped # unmatched or empty rows.}}",

@@ -70,7 +70,7 @@ describe("postCatBilingualImport", () => {
     vi.unstubAllGlobals();
   });
 
-  it("posts the bilingual file and returns import counts", async () => {
+  it("posts the bilingual file and reads a missing unchanged count as zero", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(
@@ -88,7 +88,7 @@ describe("postCatBilingualImport", () => {
         file,
         fallbackMessage: "import failed",
       }),
-    ).resolves.toEqual({ matched: 2, imported: 1, skipped: 1, files: 1 });
+    ).resolves.toEqual({ matched: 2, imported: 1, unchanged: 0, skipped: 1, files: 1 });
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -100,6 +100,31 @@ describe("postCatBilingualImport", () => {
     expect(form.get("locale")).toBe("fr");
     expect(form.get("file")).toBe(file);
     expect(form.get("branch")).toBeNull();
+    expect(form.get("status")).toBeNull();
+  });
+
+  it("sends the chosen approval and returns the unchanged count", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({
+        import: { matched: 9, imported: 1, unchanged: 8, skipped: 0, files: 1 },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      postCatBilingualImport({
+        organizationSlug: "acme",
+        projectId: "project_1",
+        sourcePath: "locales/en.json",
+        locale: "fr",
+        file: new File(["<xliff/>"], "queue-fr.xliff", { type: "application/xliff+xml" }),
+        fallbackMessage: "import failed",
+        status: "needs_review",
+      }),
+    ).resolves.toEqual({ matched: 9, imported: 1, unchanged: 8, skipped: 0, files: 1 });
+
+    const form = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
+    expect(form.get("status")).toBe("needs_review");
   });
 
   it("sends the open version branch when one is selected", async () => {

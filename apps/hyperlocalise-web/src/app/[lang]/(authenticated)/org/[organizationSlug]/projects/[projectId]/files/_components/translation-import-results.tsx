@@ -144,6 +144,11 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
       <span>
         <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
       </span>
+      {state.unchanged ? (
+        <span className="text-muted-foreground">
+          <FormattedMessage {...messages.unchangedCount} values={{ count: state.unchanged }} />
+        </span>
+      ) : null}
       {state.empty > 0 ? (
         <span className="text-muted-foreground">
           <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />

@@ -35,6 +35,10 @@ import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-servic
 import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
+  defaultTranslationImportStatus,
+  translationImportStatusSchema,
+} from "@/lib/projects/files/translation-file-import-state-schema";
+import {
   getRepositorySourceFileImportSettings,
   updateRepositorySourceFileImportSettings,
 } from "@/lib/projects/files/source-file-import-settings";
@@ -504,6 +508,16 @@ async function importTranslations(
   if (!sourcePath || !locale || !bytes) {
     return fail(400, "invalid_request_body", "File, source path, and locale are required");
   }
+  const importStatus = translationImportStatusSchema.safeParse(
+    payload.status ?? defaultTranslationImportStatus,
+  );
+  if (!importStatus.success) {
+    return fail(
+      400,
+      "invalid_request_body",
+      "status must be approve_changed, approved or needs_review",
+    );
+  }
   if (bytes.byteLength > maxProjectFileUploadBytes) {
     return fail(400, "file_upload_too_large", "File upload is too large");
   }
@@ -517,7 +531,13 @@ async function importTranslations(
     filename: importFilename,
     contentType: sourceContentType(importFilename || sourcePath),
     content: bytes,
-    metadata: { sourcePath, targetLocale: locale, uploadSurface: "iris", branch: branchName },
+    metadata: {
+      sourcePath,
+      targetLocale: locale,
+      importStatus: importStatus.data,
+      uploadSurface: "iris",
+      branch: branchName,
+    },
     adapter: getFileStorageAdapter(),
   });
   await deps.importQueue.enqueue({
@@ -528,8 +548,9 @@ async function importTranslations(
     targetLocale: locale,
     actorUserId: userId,
     branchName,
+    importStatus: importStatus.data,
   });
-  return ok({ imported: true, sourcePath, locale }, 201);
+  return ok({ imported: true, sourcePath, locale, importStatus: importStatus.data }, 201);
 }
 
 async function translateFile(

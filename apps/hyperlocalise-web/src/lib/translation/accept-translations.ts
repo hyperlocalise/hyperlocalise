@@ -22,10 +22,15 @@ import {
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { ValidateSegmentBody } from "@/lib/go-svc/go-svc-client.types";
 import type { MessageFormat } from "@/lib/i18n/message-format";
+import { extractCustomPlaceholderSpans } from "@/lib/i18n/placeholder-patterns";
 import type {
   TranslationRevisionQaCheck,
   TranslationRevisionQaFailure,
 } from "@/lib/qa/revision-qa-check";
+import {
+  customPlaceholderFeedback,
+  findCustomPlaceholderMismatch,
+} from "@/lib/translation/custom-placeholder-protection";
 
 const FORMAT_CHECK_TIMEOUT_MS = 10_000;
 
@@ -42,21 +47,34 @@ function baseLanguage(locale: string) {
  * string. Like the file job's rule (#1843) it needs two or more words, as one-word copies such as
  * brand names are often meant; words are counted outside placeholders, so `{first} {last}` can be
  * copied, and a target in the source's language (en-US to en-GB) may match it word for word.
+ * The file's custom placeholders (`⟦AMOUNT1⟧ ⟦DATE1⟧`) are not words either.
  */
 export function isUntranslatedCopy(input: {
   sourceText: string;
   translatedText: string;
   sourceLocale: string;
   targetLocale: string;
+  placeholderPatterns?: readonly string[] | null;
 }) {
   const source = input.sourceText.trim();
   if (!source || source !== input.translatedText.trim()) return false;
   if (baseLanguage(input.sourceLocale) === baseLanguage(input.targetLocale)) return false;
-  const words = source
+  const words = withoutCustomPlaceholders(source, input.placeholderPatterns)
     .replace(PLACEHOLDER_PATTERN, " ")
     .split(/\s+/)
     .filter((word) => /\p{L}/u.test(word));
   return words.length >= 2;
+}
+
+function withoutCustomPlaceholders(
+  text: string,
+  patterns: readonly string[] | null | undefined,
+): string {
+  let out = text;
+  for (const span of extractCustomPlaceholderSpans(text, patterns).toReversed()) {
+    out = `${out.slice(0, span.start)} ${out.slice(span.end)}`;
+  }
+  return out;
 }
 
 export type ValidateSegment = (body: ValidateSegmentBody) => Promise<{ checks: unknown[] }>;
@@ -159,7 +177,20 @@ async function formatCheck(
     console.warn("[accept-translations] go-svc format check failed; skipping it", {
       error: error instanceof Error ? error.message : "unknown error",
     });
-    return { problems: [], failed: [], unavailable: true };
+    // Custom placeholders need no go-svc, so they are still checked: a job must not save an
+    // answer that drops one just because the format check was down.
+    const mismatch = findCustomPlaceholderMismatch(
+      input.sourceText,
+      input.translatedText,
+      input.placeholderPatterns,
+    );
+    return mismatch
+      ? {
+          problems: [customPlaceholderFeedback(mismatch)],
+          failed: [{ id: "custom-placeholder-mismatch", status: "fail", category: "placeholder" }],
+          unavailable: true,
+        }
+      : { problems: [], failed: [], unavailable: true };
   }
 }
 

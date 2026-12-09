@@ -40,7 +40,16 @@ Provider-backed projects browse files from the connected TMS. Upload or organize
 
 On a native file’s menu, **Import filters** control which strings ingest. HTML can skip extra tags. JSON and JSONC can include or exclude key paths, copy sibling fields as context or character limits, and mark HTML or ICU values. Excel can map key, source, context, and limit columns. Saving re-reads the file.
 
-**Placeholder format** sets ICU, i18next, or auto-detect for QA and the Content Editor. Add **Custom placeholder patterns** (one regular expression per line) when the file uses extra placeholder syntax such as `[[name]]`. Import and export are not affected. See [i18next and interpolation placeholders](/platform/tutorials/i18next).
+**Placeholder format** sets ICU, i18next, or auto-detect for QA and the Content Editor. Add **Custom placeholder patterns** (one regular expression per line) when the file uses extra placeholder syntax such as `[[name]]` or `⟦AMOUNT1⟧`. See [i18next and interpolation placeholders](/platform/tutorials/i18next).
+
+Custom placeholders are protected from import to export, in every format, including Excel, JSON, HTML, and XLIFF:
+
+- **Import** keeps each match as written, and the Content Editor shows it as a placeholder.
+- **Translation jobs** tell the model which tokens are placeholders. An AI answer that drops, changes, or adds one is sent back with the problem. If the retry still breaks it, the string is left untranslated. Translation memory matches and earlier unapproved translations that break a placeholder are translated again rather than reused. Approved translations are kept as they are, and QA flags the broken placeholder for a reviewer to fix. A token may move to suit the target language's word order.
+- **QA** flags a translation with a missing or extra placeholder.
+- **Export** writes the original token text back.
+
+Patterns use regular expression syntax that both JavaScript and Go accept, so lookaround and backreferences are not allowed. Each file can have up to 20 patterns of up to 200 characters.
 
 ## Translate through another language first
 

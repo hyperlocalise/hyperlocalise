@@ -28,6 +28,7 @@ import {
   projectTargetLocalesSchema,
 } from "@/lib/i18n/locales";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
+import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
 import { placeholderPatternsSchema } from "@/lib/i18n/placeholder-patterns";
 import {
   repositorySourceFileImportSettingsSchema,
@@ -564,8 +565,11 @@ export const projectFileTranslationImportBodySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   locale: z.string().trim().min(1).max(32),
   branch: z.string().trim().min(1).max(128).optional(),
-  /** Status imported translations take. Approved when omitted. */
-  status: z.enum(["approved", "needs_review"]).optional(),
+  /**
+   * What the import does: `approve_changed` (the default) approves only rows whose text changed,
+   * `approved` approves every row, and `needs_review` puts changed rows in review.
+   */
+  status: translationImportStatusSchema.optional(),
 });
 
 export const projectFileTranslationImportParamsSchema = projectIdParamsSchema.extend({

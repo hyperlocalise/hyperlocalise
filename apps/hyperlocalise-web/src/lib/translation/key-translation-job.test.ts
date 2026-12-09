@@ -135,11 +135,20 @@ type KeySpec = {
   lockedIn?: string[];
 };
 
-async function createJob(specs: KeySpec[], overwriteUnapproved = false) {
+async function createJob(
+  specs: KeySpec[],
+  overwriteUnapproved = false,
+  placeholderPatterns: string[] = [],
+) {
   const { organization, project } = await projectFixture.createStoredProjectFixture();
   const [sourceFile] = await db
     .insert(schema.repositorySourceFiles)
-    .values({ organizationId: organization.id, projectId: project.id, sourcePath: "en.json" })
+    .values({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "en.json",
+      placeholderPatterns,
+    })
     .returning({ id: schema.repositorySourceFiles.id });
   const keyRows = await db
     .insert(schema.projectTranslationKeys)
@@ -737,6 +746,34 @@ describe("translateKeyBatch when things change mid-run", () => {
 
     expect(result.translated).toEqual({ "fr-FR": 1 });
     expect(mocks.translateStringJob).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the model about custom placeholders and retries an answer that drops one", async () => {
+    const job = await createJob([{ key: "a", sourceText: "Pay ⟦AMOUNT1⟧ now" }], false, [
+      "⟦[A-Z]+\\d+⟧",
+    ]);
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+    // The custom check runs without go-svc too.
+    mocks.validateSegment.mockRejectedValue(new Error("go-svc unavailable"));
+    mocks.translateStringJob
+      .mockResolvedValueOnce({ translations: [{ locale: "fr-FR", text: "Payez maintenant" }] })
+      .mockResolvedValueOnce({
+        translations: [{ locale: "fr-FR", text: "Payez ⟦AMOUNT1⟧ maintenant" }],
+      });
+
+    const result = await translateKeyBatch(batchInput(job, plan!.plannedAt, [job.ids.a!]));
+
+    expect(result.translated).toEqual({ "fr-FR": 1 });
+    const [first, retry] = mocks.translateStringJob.mock.calls.map(
+      ([call]) => call as { jobInput: { context?: string } },
+    );
+    expect(first!.jobInput.context).toContain("such as ⟦AMOUNT1⟧.");
+    expect(retry!.jobInput.context).toContain(
+      "- fr-FR: Placeholders: keep these placeholders exactly as written: ⟦AMOUNT1⟧.",
+    );
+    await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({
+      text: "Payez ⟦AMOUNT1⟧ maintenant",
+    });
   });
 
   it("makes no retry call once the job is cancelled", async () => {

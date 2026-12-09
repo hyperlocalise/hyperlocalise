@@ -14,14 +14,24 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 import { readApiResponseError } from "@/lib/api-error";
 import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
 
+import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+
 import type { ContentEditorFilteredExportRow } from "./content-editor-filtered-export";
 
 export type CatBilingualImportCounts = {
   matched: number;
   imported: number;
+  /** Rows whose text matched the current translation, left as they were. */
+  unchanged: number;
   skipped: number;
   files: number;
 };
+
+/** Imports a bilingual file with the approval choice the person picked. */
+export type CatBilingualImportHandler = (
+  file: File,
+  status: TranslationImportStatus,
+) => Promise<CatBilingualImportCounts>;
 
 export function localesMatch(left: string, right: string) {
   return left.trim().toLowerCase() === right.trim().toLowerCase();
@@ -78,10 +88,15 @@ export async function postCatBilingualImport(input: {
   fallbackMessage: string;
   /** Native version branch; omit for the default branch. */
   branch?: string | null;
+  /** What the import does with each row; the server approves changed rows when omitted. */
+  status?: TranslationImportStatus;
 }): Promise<CatBilingualImportCounts> {
   const form = new FormData();
   form.set("sourcePath", input.sourcePath);
   form.set("locale", input.locale);
+  if (input.status) {
+    form.set("status", input.status);
+  }
   await setProjectUploadFile(form, {
     organizationSlug: input.organizationSlug,
     projectId: input.projectId,
@@ -110,7 +125,8 @@ export async function postCatBilingualImport(input: {
   ) {
     throw new Error(input.fallbackMessage);
   }
-  return (body as { import: CatBilingualImportCounts }).import;
+  const counts = (body as { import: CatBilingualImportCounts }).import;
+  return { ...counts, unchanged: typeof counts.unchanged === "number" ? counts.unchanged : 0 };
 }
 
 function isCatBilingualImportCounts(value: unknown): value is CatBilingualImportCounts {
