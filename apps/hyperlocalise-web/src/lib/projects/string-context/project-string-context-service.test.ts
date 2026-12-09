@@ -70,6 +70,7 @@ import {
   lookupProjectFileStringRepositoryContextBatch,
   describeNotFound,
   parseBatchFindContextAnswer,
+  resolveProjectFileStringContextCandidates,
   saveProjectFileStringRepositoryContext,
   stringContextKey,
 } from "./project-string-context-service";
@@ -598,6 +599,68 @@ describe("lookupProjectFileStringRepositoryContext", () => {
       organizationId: organization.id,
       repositoryFullName: "hyperlocalise/two",
     });
+  });
+});
+
+describe("resolveProjectFileStringContextCandidates", () => {
+  afterEach(async () => {
+    vi.clearAllMocks();
+    await fixture.cleanup();
+  });
+
+  it("reads a prefixed legacy repository name as its provider", async () => {
+    const { organization, project } = await fixture.createStoredProjectFixture();
+
+    for (const [repositoryFullName, provider, fullName] of [
+      ["gitlab:acme/platform", "gitlab", "acme/platform"],
+      ["bitbucket:acme/app", "bitbucket", "acme/app"],
+      ["hyperlocalise/web", "github", "hyperlocalise/web"],
+    ] as const) {
+      const result = await resolveProjectFileStringContextCandidates({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "locales/en.json",
+        repositoryFullName,
+      });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        throw new Error("expected candidates to resolve");
+      }
+      expect(result.value).toEqual([{ repository: { provider, fullName }, label: null }]);
+    }
+  });
+
+  it("prefers explicitly named repositories over linked and workspace ones", async () => {
+    const { organization, project } = await fixture.createStoredProjectFixture();
+    await insertRepository({
+      organizationId: organization.id,
+      githubRepositoryId: "5001",
+      fullName: "hyperlocalise/workspace-only",
+    });
+    await db.insert(schema.projectRepositories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      provider: "gitlab",
+      repositoryFullName: "acme/platform",
+      label: "Platform",
+      position: 0,
+    });
+
+    const result = await resolveProjectFileStringContextCandidates({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/en.json",
+      repositories: [{ provider: "gitlab", fullName: "acme/other" }],
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error("expected candidates to resolve");
+    }
+    expect(result.value).toEqual([
+      { repository: { provider: "gitlab", fullName: "acme/other" }, label: null },
+    ]);
   });
 });
 

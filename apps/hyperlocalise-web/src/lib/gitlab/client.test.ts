@@ -105,6 +105,7 @@ describe("gitlab client", () => {
           Response.json({ scopes: ["read_api", "read_repository"], expires_at: "2027-01-31" }),
         )
         .mockResolvedValueOnce(Response.json({ scopes: ["api"], expires_at: null }))
+        .mockResolvedValueOnce(Response.json({ scopes: ["granular"], expires_at: "2027-03-01" }))
         .mockResolvedValueOnce(new Response("{}", { status: 404 }))
         .mockResolvedValueOnce(new Response("{}", { status: 400 }))
         .mockResolvedValueOnce(new Response("{}", { status: 500 })),
@@ -119,6 +120,14 @@ describe("gitlab client", () => {
     });
     const full = await getGitLabTokenAbilities(access);
     expect(isOk(full) && full.value).toEqual({ scopes: ["api"], canSend: true, expiresAt: null });
+    // A fine-grained token reports the single granular scope, which says nothing about what it
+    // may do: its send ability stays unknown rather than reading as read-only.
+    const granular = await getGitLabTokenAbilities(access);
+    expect(isOk(granular) && granular.value).toEqual({
+      scopes: ["granular"],
+      canSend: null,
+      expiresAt: "2027-03-01",
+    });
     // Extra information only: an old server, a refused token kind or a failing server say nothing.
     for (const _status of [404, 400, 500]) {
       const unknown = await getGitLabTokenAbilities(access);

@@ -936,7 +936,7 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
     case "action.translation_as_source":
       return config.destinationProjectId ? "Send to project" : "Select project";
     case "action.find_string_context":
-      return config.repositoryFullName.trim() || "Only enabled repository";
+      return config.repositoryFullName.trim() || "All project repositories";
     case "action.file_read":
       return config.encoding === "base64" ? "Read as base64" : "Read as UTF-8";
     case "action.file_write":

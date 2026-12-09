@@ -224,8 +224,8 @@ export async function runFindStringContextAction(input: {
     };
   }
 
-  // The step's repository is a GitHub `owner/repo`, a `provider:fullName` key, or empty for the
-  // project's repositories.
+  // The step's repository is a `provider:fullName` key (a bare `owner/repo` still means
+  // GitHub), or empty for the project's repositories.
   const namedRepository = input.repositoryFullName
     ? (parseRepositoryRefKey(input.repositoryFullName) ?? {
         provider: "github" as const,

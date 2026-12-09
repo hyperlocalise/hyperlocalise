@@ -313,6 +313,10 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     /** Whether the keys above are the workspace's real list, not unknown to this person. */
     modelKeysKnown: modelKeysQuery.isSuccess && modelKeysQuery.data !== null,
     repositories,
+    /** GitLab projects on the workspace's connected server, for repository pickers. */
+    gitlabProjects,
+    /** Bitbucket repositories on the workspace's connection, for repository pickers. */
+    bitbucketRepositories,
     contentfulConnections,
     workflows: (workflowsQuery.data ?? []).filter(
       (workflow) => workflow.publishedVersion !== null && workflow.publishedDefinition !== null,

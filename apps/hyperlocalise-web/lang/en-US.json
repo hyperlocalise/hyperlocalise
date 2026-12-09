@@ -6195,6 +6195,10 @@
     "defaultMessage": "Method",
     "description": "HTTP node method field label"
   },
+  "42viwbcWnc": {
+    "defaultMessage": "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. On GitLab 19.2 or later you can use a fine-grained token instead: grant Code Download and Push plus Merge Request Create and Read on the selected projects. Set an expiry.",
+    "description": "Hint describing which access token to create on a company's own GitLab server"
+  },
   "43koQMqx25": {
     "defaultMessage": "Updated {date}",
     "description": "File metadata fragment showing the last updated date"
@@ -7050,6 +7054,10 @@
   "4uISQHTFH/": {
     "defaultMessage": "Available to me",
     "description": "Jobs list filter, and its chip: only tasks nobody has yet that the reader can claim"
+  },
+  "4uYwHl+rhT": {
+    "defaultMessage": "It is a fine-grained token: whether it can send merge requests depends on its permissions.",
+    "description": "Status line part for a fine-grained GitLab token, whose merge request rights GitLab doesn't report as a scope"
   },
   "4unE4dcLxy": {
     "defaultMessage": "How do I move my translation memory and glossaries from Crowdin?",
@@ -14474,10 +14482,6 @@
   "CCiH40Nrby": {
     "defaultMessage": "Upload your brand book or style guide, and Hyperlocalise checks copy against its rules for tone, wording and formatting.",
     "description": "Description of the explainer shown when the workspace has no guideline documents"
-  },
-  "CCuCNrvni7": {
-    "defaultMessage": "Use a project or group access token, or a dedicated account that belongs only to the projects to sync: everyone here reaches what the token reaches. Role: Developer to send merge requests, Reporter to pull only. Scopes: api to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. Set an expiry.",
-    "description": "Hint describing which access token to create on GitLab.com"
   },
   "CDJyn6ZIpR": {
     "defaultMessage": "Remove step {index}",
@@ -29419,6 +29423,10 @@
     "defaultMessage": "Use DeepL for the translation. Use Hyperlocalise when someone has to sign off that it's compliant.",
     "description": "Compare page takeaway for the regulation section on the DeepL page"
   },
+  "R7pL2mQx9Z": {
+    "defaultMessage": "Code repository",
+    "description": "Label for the code repository picker on the find string context step"
+  },
   "R7vhxRuwOx": {
     "defaultMessage": "Scheduled",
     "description": "Run history trigger source for scheduled runs"
@@ -35255,10 +35263,6 @@
     "defaultMessage": "Translated in this project",
     "description": "Heading of the results that are strings already translated in the current project"
   },
-  "WxwypwDXoe": {
-    "defaultMessage": "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. Set an expiry.",
-    "description": "Hint describing which access token to create on a company's own GitLab server"
-  },
   "Wy1vE+UJqV": {
     "defaultMessage": "Multilingual keyword research",
     "description": "Automations mock UI multilingual keyword research use case title"
@@ -35574,6 +35578,10 @@
   "XFpqPsul6Y": {
     "defaultMessage": "Changed: {fields}",
     "description": "Badge listing which fields changed on an agent proposal"
+  },
+  "XG8kjTAw1R": {
+    "defaultMessage": "Use a project or group access token, or a personal access token from a dedicated account that belongs only to the projects to sync: everyone here reaches what the token reaches. Give it the Developer role to send merge requests (Reporter pulls only) and the api scope; with read_api and read_repository only, syncs pull and say translations weren't sent. On a fine-grained token, grant Code Download and Push plus Merge Request Create and Read on the selected projects instead of scopes. Set an expiry.",
+    "description": "Hint describing which access token to create on GitLab.com"
   },
   "XGGC0fWZCi": {
     "defaultMessage": "Hyperlab is Hyperlocalise's built-in experiment layer. Test a locale change with some users before everyone sees it.",
@@ -36136,8 +36144,8 @@
     "description": "Crowdin glossary ordering option for newest glossaries"
   },
   "XoCdiT65X/": {
-    "defaultMessage": "Only enabled repository",
-    "description": "Card subtitle of a Find string context step that searches the workspace's one enabled GitHub repository"
+    "defaultMessage": "All project repositories",
+    "description": "Card subtitle of a Find string context step that searches every linked code repository of the project"
   },
   "XoHGUdHRsc": {
     "defaultMessage": "No. Import only reads. Push writes approved translations back to the stories when you run it.",
@@ -39984,7 +39992,7 @@
     "description": "Verification method"
   },
   "bSO/Rw0xv6": {
-    "defaultMessage": "All project repositories searches the project's code repositories (up to three), or the workspace's enabled GitHub repositories when the project links none.",
+    "defaultMessage": "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
     "description": "Help text under the repository setting of the find string context step"
   },
   "bSZGRrVpZH": {
@@ -52756,7 +52764,7 @@
     "description": "Statsig integration FAQ about availability"
   },
   "nqMUHl72yz": {
-    "defaultMessage": "Search your GitHub repository for where new strings are used and save context for translators.",
+    "defaultMessage": "Search your GitHub, GitLab or Bitbucket repository for where new strings are used and save context for translators.",
     "description": "Catalog description for the find string context step"
   },
   "nqNDxngDZS": {

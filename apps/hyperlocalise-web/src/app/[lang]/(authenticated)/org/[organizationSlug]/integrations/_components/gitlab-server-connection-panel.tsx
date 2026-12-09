@@ -48,7 +48,7 @@ type GitLabConnection = NonNullable<ReturnType<typeof useGitLabConnections>["dat
 /** A passed live check, as the check route and a save answer it. */
 type GitLabConnectionCheckResult = {
   working: true;
-  abilities: { scopes: string[]; canSend: boolean; expiresAt: string | null } | null;
+  abilities: { scopes: string[]; canSend: boolean | null; expiresAt: string | null } | null;
   readsProjects: boolean;
 };
 
@@ -131,7 +131,11 @@ function TokenAbilities({ check }: { check: GitLabConnectionCheckResult }) {
     <>
       {abilities ? (
         <FormattedMessage
-          {...(abilities.canSend ? messages.tokenCanSend : messages.tokenReadOnly)}
+          {...(abilities.canSend === true
+            ? messages.tokenCanSend
+            : abilities.canSend === false
+              ? messages.tokenReadOnly
+              : messages.tokenGranularUnknown)}
         />
       ) : null}
       {abilities?.expiresAt ? (

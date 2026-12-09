@@ -36,6 +36,7 @@ import {
   saveProjectFileStringRepositoryContext,
   type StringContextBatchItem,
 } from "@/lib/projects/string-context/project-string-context-service";
+import { repositoryCacheName, type RepositoryRef } from "@/lib/repositories/repository-ref";
 
 import { planFindStringContext, runFindStringContextAction } from "./find-string-context-node";
 import { WORKFLOW_LIMITS } from "./limits";
@@ -169,7 +170,11 @@ describe("runFindStringContextAction", () => {
         sourcePath: string;
         items: StringContextBatchItem[];
         visualWorkflowRunId: string;
+        repositories?: RepositoryRef[] | null;
       }) => {
+        const repositoryName = input.repositories?.[0]
+          ? repositoryCacheName(input.repositories[0])
+          : REPOSITORY;
         const found: string[] = [];
         const notFound: string[] = [];
         for (const [index, item] of input.items.entries()) {
@@ -180,7 +185,7 @@ describe("runFindStringContextAction", () => {
             branchName: input.branchName,
             sourcePath: input.sourcePath,
             stringKey: item.stringKey,
-            repositoryFullName: REPOSITORY,
+            repositoryFullName: repositoryName,
             sourceText: item.sourceText,
             summary: `Context for ${item.stringKey}`,
             status,
@@ -189,7 +194,7 @@ describe("runFindStringContextAction", () => {
           });
           (status === "found" ? found : notFound).push(item.stringKey);
         }
-        return { ok: true, value: { repositoryFullNames: [REPOSITORY], found, notFound } };
+        return { ok: true, value: { repositoryFullNames: [repositoryName], found, notFound } };
       },
     );
   });
@@ -320,6 +325,38 @@ describe("runFindStringContextAction", () => {
     expect(result).toEqual({
       ok: true,
       output: expect.objectContaining({ foundCount: 1, notFoundCount: 2, truncated: true }),
+    });
+  });
+
+  it("looks up a prefixed step repository on its provider", async () => {
+    const { scope } = await setUp(2);
+    const runId = randomUUID();
+
+    const result = await runFindStringContextAction({
+      ...scope,
+      sourcePath: SOURCE_PATH,
+      branchName: "",
+      repositoryFullName: "gitlab:acme/platform",
+      refresh: false,
+      maxKeys: 10,
+      visualWorkflowRunId: runId,
+      idempotencyKey: `${runId}/find_string_context/-1`,
+    });
+
+    expect(lookupBatchMock).toHaveBeenCalledTimes(1);
+    expect(lookupBatchMock.mock.calls[0]![0]).toEqual(
+      expect.objectContaining({
+        repositories: [{ provider: "gitlab", fullName: "acme/platform" }],
+      }),
+    );
+    expect(result).toEqual({
+      ok: true,
+      output: expect.objectContaining({
+        repositoryFullName: "gitlab:acme/platform",
+        foundCount: 1,
+        notFoundCount: 1,
+        truncated: false,
+      }),
     });
   });
 
