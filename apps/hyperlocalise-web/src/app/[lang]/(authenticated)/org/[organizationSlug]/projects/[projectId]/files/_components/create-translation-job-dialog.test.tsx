@@ -155,6 +155,34 @@ describe("CreateTranslationJobDialog", () => {
     });
   });
 
+  it("hides confirming and locking exact matches from people who cannot manage the project", async () => {
+    apiMocks.contentEditorBehavior.mockResolvedValue({
+      canManage: false,
+      pretranslation: {
+        memoryThreshold: 100,
+        confirmExactMatches: false,
+        lockExactMatches: false,
+        aiFill: true,
+        strictTerminology: false,
+      },
+    });
+
+    renderDialog();
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Change pre-translation for this job/i }),
+    );
+    expect(
+      await screen.findByRole("switch", { name: /Translate the rest with AI/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("switch", { name: /Confirm exact matches/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("switch", { name: /Lock confirmed exact matches/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("leaves pre-translation to the project unless the user changes it", async () => {
     apiMocks.jobsPost.mockResolvedValue(
       new Response(JSON.stringify({ job: { id: "job_1" } }), { status: 200 }),

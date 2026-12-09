@@ -70,6 +70,14 @@ export function isReviewApproveAllowed(role: OrganizationMembershipRole): boolea
   return hasCapability(role, "reviews:approve");
 }
 
+/**
+ * Whether this role may make a job confirm or lock exact memory matches. The same people who may
+ * change the project's pre-translation settings in go-svc (`canManageContentEditorBehavior`).
+ */
+export function isPretranslationApprovalOverrideAllowed(role: OrganizationMembershipRole): boolean {
+  return role === "admin" || role === "localization_manager";
+}
+
 export function isWriteBackApproveAllowed(role: OrganizationMembershipRole): boolean {
   return hasCapability(role, "write_back:approve");
 }

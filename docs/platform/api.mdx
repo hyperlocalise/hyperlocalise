@@ -252,7 +252,7 @@ JSON body. Discriminate on `type`.
 
 `sourceFileId` must already exist in the project (upload first). Locales must match the project.
 
-Add `pretranslation` to `fileInput` to change the project's [pre-translation settings](/platform/projects/settings#choose-how-jobs-pre-translate) for this job only. Each field is optional, and fields left out come from the project: `memoryThreshold` (50 to 100), `confirmExactMatches`, `lockExactMatches` (only with confirmed matches), `aiFill` and `strictTerminology`. For example, `"pretranslation": { "memoryThreshold": 85, "aiFill": false }`. Read and change a project's own settings with the `pretranslation` field of `GET` and `PATCH /v1/projects/{projectId}` and of project templates.
+Add `pretranslation` to `fileInput` to change the project's [pre-translation settings](/platform/projects/settings#choose-how-jobs-pre-translate) for this job only. Each field is optional, and fields left out come from the project: `memoryThreshold` (50 to 100), `confirmExactMatches`, `lockExactMatches` (only with confirmed matches), `aiFill` and `strictTerminology`. For example, `"pretranslation": { "memoryThreshold": 85, "aiFill": false }`. Turning on `confirmExactMatches` or `lockExactMatches` skips review, so only admins and localization managers may do it: for anyone else the request returns `403` with `pretranslation_approval_forbidden`. Anyone may turn them off. Read and change a project's own settings with the `pretranslation` field of `GET` and `PATCH /v1/projects/{projectId}` and of project templates.
 
 `201` response:
 

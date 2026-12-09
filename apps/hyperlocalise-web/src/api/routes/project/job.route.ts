@@ -20,7 +20,11 @@ import { and, eq, notExists, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
-import { isJobCreateAllowed, isJobMutationAllowed } from "@/api/auth/capability-guards";
+import {
+  isJobCreateAllowed,
+  isJobMutationAllowed,
+  isPretranslationApprovalOverrideAllowed,
+} from "@/api/auth/capability-guards";
 import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
@@ -78,9 +82,11 @@ import { enrichJobWithSourceFileDisplay } from "@/lib/projects/jobs/enrich-jobs-
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
+import { overrideApprovesExactMatches } from "@/lib/projects/pretranslation-policy";
 
 import {
   projectForbiddenResponse,
+  pretranslationApprovalForbiddenResponse,
   getOwnedProjectRecord,
   projectNotFoundResponse,
   scheduleProjectNotFoundDiagnostics,
@@ -327,6 +333,18 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
 
       const params = c.req.valid("param");
       const payload = c.req.valid("json");
+      const pretranslation =
+        payload.type === "file"
+          ? payload.fileInput.pretranslation
+          : payload.type === "keys"
+            ? payload.keysInput.pretranslation
+            : undefined;
+      if (
+        overrideApprovesExactMatches(pretranslation) &&
+        !isPretranslationApprovalOverrideAllowed(c.var.auth.membership.role)
+      ) {
+        return pretranslationApprovalForbiddenResponse(c);
+      }
       const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
 
       if (!project) {

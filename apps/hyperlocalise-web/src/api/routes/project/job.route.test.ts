@@ -1143,6 +1143,45 @@ describe("project job create", () => {
     );
   });
 
+  it("refuses a job that confirms or locks exact matches from a translator", async () => {
+    const { identity: owner, project } = await createFixture.createStoredProjectFixture();
+    const translator = createFixture.createWorkosIdentityForOrganization(
+      owner.organization,
+      "translator",
+    );
+    const headers = await createFixture.authHeadersFor(translator);
+
+    for (const pretranslation of [{ confirmExactMatches: true }, { lockExactMatches: true }]) {
+      const response = await createClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].jobs.$post(
+        {
+          param: {
+            organizationSlug: owner.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            fileInput: {
+              sourceFileId: "file_1",
+              fileFormat: "xliff",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+              pretranslation,
+            },
+          },
+        },
+        { headers },
+      );
+
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({
+        error: "pretranslation_approval_forbidden",
+      });
+    }
+    expect(enqueueJob).not.toHaveBeenCalled();
+  });
+
   it("returns 404 when a translator enqueues another user's workspace file", async () => {
     const {
       identity: uploader,

@@ -76,6 +76,33 @@ afterEach(async () => {
 });
 
 describe("publicJobRoutes", () => {
+  it("refuses a file job that confirms exact matches from a caller who cannot approve", async () => {
+    const { apiKey, project } = await createPublicApiFixture({ role: "translator" });
+
+    const response = await client.api.v1.jobs.$post(
+      {
+        json: {
+          type: "file",
+          projectId: project.id,
+          fileInput: {
+            sourceFileId: "file_1",
+            fileFormat: "xliff",
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            pretranslation: { confirmExactMatches: true, lockExactMatches: true },
+          },
+        },
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "pretranslation_approval_forbidden",
+    });
+    expect(enqueueJob).not.toHaveBeenCalled();
+  });
+
   it("rejects job creation when AI features are not allowed", async () => {
     ensureAiFeaturesAllowedMock.mockResolvedValue(
       err({

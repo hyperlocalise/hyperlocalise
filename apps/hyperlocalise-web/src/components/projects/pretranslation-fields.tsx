@@ -35,16 +35,20 @@ import { pretranslationFieldsMessages } from "./pretranslation-fields.messages";
 /**
  * The pre-translation settings, for a project, a template or one job. `onChange` gets only the
  * fields that changed; turning confirmation off also turns locking off, as the server does.
+ * `hideExactMatchApproval` leaves out confirming and locking exact matches, which a job may only
+ * turn on for admins and localization managers.
  */
 export function PretranslationFields({
   idPrefix,
   value,
   disabled,
+  hideExactMatchApproval,
   onChange,
 }: {
   idPrefix: string;
   value: PretranslationPolicy;
   disabled?: boolean;
+  hideExactMatchApproval?: boolean;
   onChange: (change: Partial<PretranslationPolicy>) => void;
 }) {
   const intl = useIntl();
@@ -87,36 +91,40 @@ export function PretranslationFields({
           </SelectContent>
         </Select>
       </Row>
-      <Row
-        id={`${idPrefix}-confirm`}
-        label={<FormattedMessage {...pretranslationFieldsMessages.confirmLabel} />}
-        description={<FormattedMessage {...pretranslationFieldsMessages.confirmDescription} />}
-      >
-        <Switch
-          id={`${idPrefix}-confirm`}
-          checked={value.confirmExactMatches}
-          disabled={disabled}
-          onCheckedChange={(checked) =>
-            onChange(
-              checked
-                ? { confirmExactMatches: true }
-                : { confirmExactMatches: false, lockExactMatches: false },
-            )
-          }
-        />
-      </Row>
-      <Row
-        id={`${idPrefix}-lock`}
-        label={<FormattedMessage {...pretranslationFieldsMessages.lockLabel} />}
-        description={<FormattedMessage {...pretranslationFieldsMessages.lockDescription} />}
-      >
-        <Switch
-          id={`${idPrefix}-lock`}
-          checked={value.confirmExactMatches && value.lockExactMatches}
-          disabled={disabled || !value.confirmExactMatches}
-          onCheckedChange={(checked) => onChange({ lockExactMatches: checked })}
-        />
-      </Row>
+      {hideExactMatchApproval ? null : (
+        <>
+          <Row
+            id={`${idPrefix}-confirm`}
+            label={<FormattedMessage {...pretranslationFieldsMessages.confirmLabel} />}
+            description={<FormattedMessage {...pretranslationFieldsMessages.confirmDescription} />}
+          >
+            <Switch
+              id={`${idPrefix}-confirm`}
+              checked={value.confirmExactMatches}
+              disabled={disabled}
+              onCheckedChange={(checked) =>
+                onChange(
+                  checked
+                    ? { confirmExactMatches: true }
+                    : { confirmExactMatches: false, lockExactMatches: false },
+                )
+              }
+            />
+          </Row>
+          <Row
+            id={`${idPrefix}-lock`}
+            label={<FormattedMessage {...pretranslationFieldsMessages.lockLabel} />}
+            description={<FormattedMessage {...pretranslationFieldsMessages.lockDescription} />}
+          >
+            <Switch
+              id={`${idPrefix}-lock`}
+              checked={value.confirmExactMatches && value.lockExactMatches}
+              disabled={disabled || !value.confirmExactMatches}
+              onCheckedChange={(checked) => onChange({ lockExactMatches: checked })}
+            />
+          </Row>
+        </>
+      )}
       <Row
         id={`${idPrefix}-ai-fill`}
         label={<FormattedMessage {...pretranslationFieldsMessages.aiFillLabel} />}
