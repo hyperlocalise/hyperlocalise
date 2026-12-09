@@ -4430,7 +4430,10 @@ components:
           additionalProperties: true
   responses:
     BadRequest:
-      description: Invalid query parameters or request body.
+      description: >-
+        Invalid query parameters or request body. A JSON body field the operation does not define
+        is refused, not ignored: `invalid_body` with a message that names it, such as
+        `Unknown field: customFields`.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

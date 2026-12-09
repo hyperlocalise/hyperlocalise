@@ -6,6 +6,8 @@ description: "Define project fields such as a request reference or target market
 
 Custom fields add your own structured data to projects: a request reference, the requester, a link to the brief, or the markets a request is for. You define each field once for the workspace, then set values on projects. Select fields offer a fixed list of options, so every project uses the same spelling.
 
+Custom fields belong to projects, not jobs. Creating a job with a `customFields` object is refused with `400`, because a job has nowhere to store it. Set the values on the job's project instead.
+
 ## Base URL and authentication
 
 ```

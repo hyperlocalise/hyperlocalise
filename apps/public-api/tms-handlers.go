@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -619,6 +620,20 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (string, bool) 
 	return value, true
 }
 
+// unknownJSONField returns the field a decoder with DisallowUnknownFields refused. encoding/json
+// reports it only in the error text, as `json: unknown field "name"`.
+func unknownJSONField(err error) (string, bool) {
+	field, ok := strings.CutPrefix(err.Error(), `json: unknown field `)
+	if !ok {
+		return "", false
+	}
+	unquoted, unquoteErr := strconv.Unquote(field)
+	if unquoteErr != nil || unquoted == "" {
+		return "", false
+	}
+	return unquoted, true
+}
+
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 	return decodeJSONBodyLimit(w, r, dst, maxRequestBodyBytes)
 }
@@ -635,6 +650,10 @@ func decodeJSONBodyLimit(w http.ResponseWriter, r *http.Request, dst any, limit 
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
 			writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Request body is too large")
+			return false
+		}
+		if field, ok := unknownJSONField(err); ok {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Unknown field: "+field)
 			return false
 		}
 		writeError(w, http.StatusBadRequest, "invalid_body", "Request body must be a valid JSON object")

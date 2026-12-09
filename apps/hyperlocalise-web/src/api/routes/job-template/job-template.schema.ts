@@ -12,9 +12,26 @@
  */
 import { z } from "zod";
 
+import {
+  jobTemplateApplyAssignmentSchema,
+  jobTemplateApplyBodySchema,
+} from "@/lib/projects/job-templates/job-template-types";
+
 export const jobTemplateIdParamSchema = z.object({ templateId: z.uuid() });
 
 export const jobTemplateIdempotencyKeySchema = z.string().trim().min(1).max(255);
+
+/**
+ * The apply body for `POST /api/v1/job-templates/{templateId}/apply`: the app's, but strict, so a
+ * field the API does not know is refused instead of dropped.
+ */
+export const publicJobTemplateApplyBodySchema = jobTemplateApplyBodySchema
+  .extend({
+    steps: z
+      .record(z.string(), z.object({ assignment: jobTemplateApplyAssignmentSchema }).strict())
+      .optional(),
+  })
+  .strict();
 
 /** The HTTP status for each error the job template services return. */
 export function jobTemplateErrorStatus(code: string): 400 | 404 | 409 | 429 {

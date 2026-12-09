@@ -25,6 +25,7 @@ import {
   internalErrorResponse,
   notFoundResponse,
 } from "@/api/response.schema";
+import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { projectIdParamsSchema } from "@/api/routes/project/project.schema";
 import { getOwnedProjectRecord } from "@/api/routes/project/project.shared";
 import { sendTranslationAsSourceBodySchema } from "@/api/routes/project/translation-as-source.schema";
@@ -54,9 +55,14 @@ const validateParams = validator("param", (value, c) => {
 });
 
 const validateBody = validator("json", (value, c) => {
-  const parsed = sendTranslationAsSourceBodySchema.safeParse(value);
+  const parsed = sendTranslationAsSourceBodySchema.strict().safeParse(value);
   if (!parsed.success) {
-    return badRequestResponse(c, "invalid_translation_as_source_payload");
+    return invalidPublicBodyResponse(
+      c,
+      "invalid_translation_as_source_payload",
+      parsed.error,
+      "Invalid request body",
+    );
   }
   return parsed.data;
 });
