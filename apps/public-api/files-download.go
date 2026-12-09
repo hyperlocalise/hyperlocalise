@@ -60,7 +60,7 @@ func (s *postgresStore) openStoredFile(ctx context.Context, actor principal, fil
 			}
 			return storedFileDownload{}, err
 		}
-	} else if actor.Role != "admin" && actor.Role != "localization_manager" && createdBy != nil && *createdBy != actor.UserID {
+	} else if !isWorkspaceOperator(actor) && createdBy != nil && *createdBy != actor.UserID {
 		return storedFileDownload{}, errStoredFileNotFound
 	}
 	store := s.fileStores[provider]

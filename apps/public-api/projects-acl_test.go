@@ -63,4 +63,20 @@ func TestListProjectsRespectsWorkspaceAndTeamAccess(t *testing.T) {
 	outsider := f.member(t, "translator")
 	_, err = f.store.getProject(ctx, outsider, f.project)
 	require.ErrorIs(t, err, errResourceNotFound)
+
+	// Org-wide access follows the live WorkOS role, not the stored membership role: a manager
+	// demoted in WorkOS loses it before the database copy catches up, and a promoted member gains it.
+	demoted := f.member(t, "localization_manager")
+	demoted.Role = "translator"
+	_, err = f.store.getProject(ctx, demoted, f.project)
+	require.ErrorIs(t, err, errResourceNotFound)
+	promoted := f.member(t, "translator")
+	promoted.Role = "admin"
+	_, err = f.store.getProject(ctx, promoted, teamedProject)
+	require.NoError(t, err)
+
+	// An operator role still needs a membership row in the workspace.
+	stranger := principal{UserID: uuid.NewString(), OrganizationID: f.actor.OrganizationID, Role: "admin"}
+	_, err = f.store.getProject(ctx, stranger, f.project)
+	require.ErrorIs(t, err, errResourceNotFound)
 }

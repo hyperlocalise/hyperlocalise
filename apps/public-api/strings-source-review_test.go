@@ -234,6 +234,8 @@ func TestSourceTextEditsFollowTheFileAndTheRole(t *testing.T) {
 	require.ErrorIs(t, err, errSourceTextNotEditable)
 	f.exec(t, `UPDATE repository_source_file_versions SET upload_surface = 'gitlab_content_sync' WHERE repository_source_file_id = $1`, jsonFile)
 
+	// Org-wide access follows the live role, so the translator reaches the project through a team.
+	f.joinDefaultTeam(t, f.actor.UserID)
 	translator := f.actor
 	translator.Role = "translator"
 	_, err = f.store.updateString(ctx, translator, f.project, json.ID, stringPatch{SourceText: ptr("Start")})
