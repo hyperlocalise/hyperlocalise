@@ -922,17 +922,24 @@ func decodeCSV(data []byte) ([]interchangeConcept, []string, error) {
 		c := by[id]
 		if c == nil {
 			c = &interchangeConcept{ID: id}
-			if primaryTerm := get(r, "primaryterm"); primaryTerm != "" {
-				applyPresentConceptString(&c.PrimaryTerm, &c.Present.PrimaryTerm, primaryTerm, header, "primaryterm")
-			}
-			applyPresentConceptString(&c.Subject, &c.Present.Subject, get(r, "subject"), header, "subject")
-			applyPresentConceptString(&c.Definition, &c.Present.Definition, get(r, "definition"), header, "definition")
-			applyPresentConceptString(&c.Note, &c.Present.Note, get(r, "conceptnote"), header, "conceptnote")
-			if c.PrimaryTerm == "" {
-				c.PrimaryTerm = term
-			}
 			by[id] = c
 			order = append(order, id)
+		}
+		// A concept spans one row per term. Concept fields usually sit on its
+		// first row, but a file may put them on a later one: fill what is still
+		// empty and keep the earliest non-empty value. primaryTerm is defaulted
+		// only after every row is read, so a later explicit value still wins.
+		if primaryTerm := get(r, "primaryterm"); primaryTerm != "" && c.PrimaryTerm == "" {
+			applyPresentConceptString(&c.PrimaryTerm, &c.Present.PrimaryTerm, primaryTerm, header, "primaryterm")
+		}
+		if c.Subject == "" {
+			applyPresentConceptString(&c.Subject, &c.Present.Subject, get(r, "subject"), header, "subject")
+		}
+		if c.Definition == "" {
+			applyPresentConceptString(&c.Definition, &c.Present.Definition, get(r, "definition"), header, "definition")
+		}
+		if c.Note == "" {
+			applyPresentConceptString(&c.Note, &c.Present.Note, get(r, "conceptnote"), header, "conceptnote")
 		}
 		applyPresentConceptBool(&c.Translatable, &c.Present.Translatable, get(r, "translatable"), header, "translatable", true)
 		if c.URL == "" {
@@ -950,7 +957,14 @@ func decodeCSV(data []byte) ([]interchangeConcept, []string, error) {
 	}
 	out := make([]interchangeConcept, 0, len(order))
 	for _, id := range order {
-		out = append(out, *by[id])
+		c := by[id]
+		// Same rule as XLSX/TBX and the native importer: derive primaryTerm from
+		// the first term only when no row supplied one. Present stays false so
+		// merge treats it as omitted and identity lookup ignores it.
+		if c.PrimaryTerm == "" && len(c.Terms) > 0 {
+			c.PrimaryTerm = c.Terms[0].Term
+		}
+		out = append(out, *c)
 	}
 	return out, diagnostics, nil
 }
