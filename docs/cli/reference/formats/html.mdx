@@ -71,6 +71,11 @@ configured target path and updates the lockfile.
   (` to get started.`). Punctuation-only text and entity-only cells such as
   `&nbsp;` are skipped. Tags stay in the file around those text nodes.
 
+- In Hyperlocalise Cloud file jobs, strings with no letters, such as `2026`,
+  `© 2026`, or `+12.5%`, are copied from the source without calling the model.
+  A string that comes back the same as its source, such as `BTC/USDT`, counts
+  as translated when it is a single word with no inline tags.
+
 - `script`, `style`, `pre`, and `head` content are excluded, including
   `<title>`. Comments and whitespace-only text are preserved.
 

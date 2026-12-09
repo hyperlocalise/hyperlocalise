@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 
 import type { HlEntriesPayload } from "./hl-entries";
+import { hasHtmlInlinePlaceholders, isHtmlCopySourceText, unescapeHtml } from "./html-copy-source";
 
 const HEX_UPPER = "0123456789ABCDEF";
 const HASHED_HTML_KEY = /^html\.([0-9a-f]{16})(?:\.(\d+))?(#srx\.\d+)?$/;
@@ -255,7 +256,12 @@ export function htmlCompletedPathKeysFromLock(
 /** The CLI renderer writes source text for a whole folded unit when a translation
  * drops placeholders or adds raw HTML, yet the lock still lists the unit as
  * completed. Treat units whose every path key still reads as source as fallbacks.
- * A genuine identity translation is skipped too; it stays editable in CAT. */
+ *
+ * Some units translate to themselves, so identical output is not a fallback:
+ * - nothing to translate (`2026`, `©`, `—`): source is the only answer;
+ * - one token with no inline tags (`BTC/USDT`, brand names): no placeholder
+ *   can be dropped, and a code or ticker usually stays as it is.
+ * Without this, those units never count as translated and the job stalls. */
 export function htmlSourceFallbackPathKeys(
   sourceHtml: string,
   extracted: Record<string, string>,
@@ -265,7 +271,7 @@ export function htmlSourceFallbackPathKeys(
   );
   const out = new Set<string>();
   for (const unit of extractFoldedHtmlUnits(sourceHtml)) {
-    if (unit.pathKeys.length === 0) {
+    if (unit.pathKeys.length === 0 || isHtmlIdentityTranslatable(unit.text)) {
       continue;
     }
     const allSource = unit.pathKeys.every(
@@ -278,6 +284,13 @@ export function htmlSourceFallbackPathKeys(
     }
   }
   return out;
+}
+
+function isHtmlIdentityTranslatable(unitText: string): boolean {
+  if (isHtmlCopySourceText(unitText)) {
+    return true;
+  }
+  return !hasHtmlInlinePlaceholders(unitText) && !/\s/.test(unescapeHtml(unitText).trim());
 }
 
 export function htmlCliPrefillsFromPathEntries(
@@ -704,138 +717,6 @@ function protectHTMLInlineSyntax(segment: string): { placeholdered: string; plai
   rendered += tail;
   plain += tail;
   return { placeholdered: rendered, plainText: plain };
-}
-
-const HTML_NAMED_ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: "\u00a0",
-  iexcl: "¡",
-  cent: "¢",
-  pound: "£",
-  curren: "¤",
-  yen: "¥",
-  brvbar: "¦",
-  sect: "§",
-  uml: "¨",
-  copy: "©",
-  ordf: "ª",
-  laquo: "«",
-  not: "¬",
-  shy: "\u00ad",
-  reg: "®",
-  macr: "¯",
-  deg: "°",
-  plusmn: "±",
-  sup2: "²",
-  sup3: "³",
-  acute: "´",
-  micro: "µ",
-  para: "¶",
-  middot: "·",
-  cedil: "¸",
-  sup1: "¹",
-  ordm: "º",
-  raquo: "»",
-  frac14: "¼",
-  frac12: "½",
-  frac34: "¾",
-  iquest: "¿",
-  Agrave: "À",
-  Aacute: "Á",
-  Acirc: "Â",
-  Atilde: "Ã",
-  Auml: "Ä",
-  Aring: "Å",
-  AElig: "Æ",
-  Ccedil: "Ç",
-  Egrave: "È",
-  Eacute: "É",
-  Ecirc: "Ê",
-  Euml: "Ë",
-  Igrave: "Ì",
-  Iacute: "Í",
-  Icirc: "Î",
-  Iuml: "Ï",
-  ETH: "Ð",
-  Ntilde: "Ñ",
-  Ograve: "Ò",
-  Oacute: "Ó",
-  Ocirc: "Ô",
-  Otilde: "Õ",
-  Ouml: "Ö",
-  times: "×",
-  Oslash: "Ø",
-  Ugrave: "Ù",
-  Uacute: "Ú",
-  Ucirc: "Û",
-  Uuml: "Ü",
-  Yacute: "Ý",
-  THORN: "Þ",
-  szlig: "ß",
-  agrave: "à",
-  aacute: "á",
-  acirc: "â",
-  atilde: "ã",
-  auml: "ä",
-  aring: "å",
-  aelig: "æ",
-  ccedil: "ç",
-  egrave: "è",
-  eacute: "é",
-  ecirc: "ê",
-  euml: "ë",
-  igrave: "ì",
-  iacute: "í",
-  icirc: "î",
-  iuml: "ï",
-  eth: "ð",
-  ntilde: "ñ",
-  ograve: "ò",
-  oacute: "ó",
-  ocirc: "ô",
-  otilde: "õ",
-  ouml: "ö",
-  divide: "÷",
-  oslash: "ø",
-  ugrave: "ù",
-  uacute: "ú",
-  ucirc: "û",
-  uuml: "ü",
-  yacute: "ý",
-  thorn: "þ",
-  yuml: "ÿ",
-  ndash: "–",
-  mdash: "—",
-  hellip: "…",
-  lsquo: "‘",
-  rsquo: "’",
-  ldquo: "“",
-  rdquo: "”",
-  euro: "€",
-  trade: "™",
-};
-
-function unescapeHtml(value: string): string {
-  return value.replace(
-    /&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);/g,
-    (matched, entity: string) => {
-      if (entity.startsWith("#")) {
-        const code =
-          entity[1] === "x" || entity[1] === "X"
-            ? Number.parseInt(entity.slice(2), 16)
-            : Number.parseInt(entity.slice(1), 10);
-        if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) {
-          return matched;
-        }
-        return String.fromCodePoint(code);
-      }
-      return HTML_NAMED_ENTITIES[entity] ?? matched;
-    },
-  );
 }
 
 function replaceVoidAttrValue(raw: string, attrName: string, value: string): string {

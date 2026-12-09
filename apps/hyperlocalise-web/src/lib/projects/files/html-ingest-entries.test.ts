@@ -246,6 +246,26 @@ describe("htmlSourceFallbackPathKeys", () => {
     const fallbacks = htmlSourceFallbackPathKeys(html, extractHtmlIngestEntries(target));
     expect([...fallbacks]).toEqual([]);
   });
+
+  it("accepts identical output for cells with nothing to translate or a single token", () => {
+    // HL-1002: `2026` and `BTC/USDT` translate to themselves. Treating them as
+    // renderer fallbacks left the job stuck at 10 of 12 strings.
+    const source =
+      "<p>Follow a <b>top trader</b> and copy every trade <a>automatically</a>.</p>" +
+      "<table><tr><td>2026</td><td>BTC/USDT</td><td>&copy; 2026</td></tr></table>";
+    const target =
+      "<p>Sigue a un <b>trader destacado</b> y copia cada operación <a>automáticamente</a>.</p>" +
+      "<table><tr><td>2026</td><td>BTC/USDT</td><td>&copy; 2026</td></tr></table>";
+    const fallbacks = htmlSourceFallbackPathKeys(source, extractHtmlIngestEntries(target));
+    expect([...fallbacks]).toEqual([]);
+  });
+
+  it("still flags a multi-word unit without inline tags rendered as source", () => {
+    const source = "<div>Copy every trade</div><div>Other</div>";
+    const target = "<div>Copy every trade</div><div>Autre</div>";
+    const fallbacks = htmlSourceFallbackPathKeys(source, extractHtmlIngestEntries(target));
+    expect([...fallbacks]).toEqual(["html.div"]);
+  });
 });
 
 describe("htmlCompletedPathKeysFromLock", () => {
