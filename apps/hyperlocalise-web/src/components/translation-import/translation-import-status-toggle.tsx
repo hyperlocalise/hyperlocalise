@@ -13,17 +13,33 @@
 "use client";
 
 import { useId } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { cn } from "@/lib/primitives/cn";
 
-import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
+import { translationImportStatusToggleMessages as messages } from "./translation-import-status-toggle.messages";
 
-const STATUS_CHOICES: readonly TranslationImportStatus[] = ["approved", "needs_review"];
+const STATUS_CHOICES: readonly TranslationImportStatus[] = [
+  "approve_changed",
+  "approved",
+  "needs_review",
+];
 
-/** Picks whether imported translations arrive approved or still need review. */
+const CHOICE_LABELS: Record<TranslationImportStatus, MessageDescriptor> = {
+  approve_changed: messages.approveChanged,
+  approved: messages.approveAll,
+  needs_review: messages.approveNone,
+};
+
+const CHOICE_HELP: Record<TranslationImportStatus, MessageDescriptor> = {
+  approve_changed: messages.approveChangedHelp,
+  approved: messages.approveAllHelp,
+  needs_review: messages.approveNoneHelp,
+};
+
+/** Picks which imported rows are approved: changed rows, all rows, or none. */
 export function TranslationImportStatusToggle({
   value,
   onChange,
@@ -45,7 +61,7 @@ export function TranslationImportStatusToggle({
     <div className={cn("space-y-1.5", className)}>
       <div className="flex flex-wrap items-center gap-3">
         <span id={labelId} className="text-sm text-muted-foreground">
-          <FormattedMessage {...messages.importAsLabel} />
+          <FormattedMessage {...messages.label} />
         </span>
         <ToggleGroup<TranslationImportStatus>
           size="sm"
@@ -61,20 +77,14 @@ export function TranslationImportStatusToggle({
         >
           {STATUS_CHOICES.map((choice) => (
             <ToggleGroupItem<TranslationImportStatus> key={choice} value={choice}>
-              {intl.formatMessage(
-                choice === "approved" ? messages.statusApproved : messages.statusTranslated,
-              )}
+              {intl.formatMessage(CHOICE_LABELS[choice])}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
       {showHelp ? (
         <p id={helpId} className="text-xs text-muted-foreground">
-          <FormattedMessage
-            {...(value === "approved"
-              ? messages.statusApprovedHelp
-              : messages.statusTranslatedHelp)}
-          />
+          <FormattedMessage {...CHOICE_HELP[value]} />
         </p>
       ) : null}
     </div>

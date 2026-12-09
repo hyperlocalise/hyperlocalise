@@ -73,6 +73,7 @@ import {
 import { importCatBilingualRows } from "@/lib/projects/content-editor/content-editor-bilingual-import-apply";
 import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
 import { getTranslationFileImport } from "@/lib/projects/files/translation-file-import-state";
+import { defaultTranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import {
   inferCatBilingualFormat,
   maxCatFilteredExportSegments,
@@ -4889,7 +4890,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return uploadedProjectFileErrorResponse(c, resolvedFile.error);
         }
         const file = resolvedFile.value;
-        const importStatus = parsed.data.status ?? "approved";
+        const importStatus = parsed.data.status ?? defaultTranslationImportStatus;
         if (!isTranslationFileCompatible(file.name, parsed.data.sourcePath)) {
           return badRequestResponse(
             c,
@@ -5051,6 +5052,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           sourcePath: asString(body.sourcePath),
           locale: asString(body.locale),
           branch: asString(body.branch),
+          status: asString(body.status),
         });
         if (!parsed.success) {
           return invalidProjectPayloadResponse(c);
@@ -5160,6 +5162,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             rows,
             actorUserId: c.var.auth.user.localUserId,
             branchName: parsed.data.branch,
+            status: parsed.data.status ?? defaultTranslationImportStatus,
           });
           return c.json({ import: result }, 200);
         } catch (error) {

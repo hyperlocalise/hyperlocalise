@@ -152,7 +152,7 @@ describe("project file translation import route", () => {
         status: "queued",
         sourcePath: "locales/en.json",
         locale: "fr",
-        importStatus: "approved",
+        importStatus: "approve_changed",
       },
     });
 
@@ -164,7 +164,7 @@ describe("project file translation import route", () => {
       sourcePath: "locales/en.json",
       targetLocale: "fr",
       branchName: "main",
-      importStatus: "approved",
+      importStatus: "approve_changed",
     });
     expect(enqueueFileTranslationsImportedActivityMock).not.toHaveBeenCalled();
 

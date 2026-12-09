@@ -59,7 +59,7 @@ export async function importTranslationsFromEntriesStep(input: {
   entries: Record<string, string>;
   actorUserId?: string | null;
   branchName?: string | null;
-  status?: "approved" | "needs_review";
+  status?: "approve_changed" | "approved" | "needs_review";
   keyAliases?: Record<string, string>;
 }) {
   "use step";

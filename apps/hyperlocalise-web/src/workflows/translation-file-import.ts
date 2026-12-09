@@ -180,13 +180,15 @@ async function importAndRecord(
     entries,
     actorUserId: event.actorUserId ?? null,
     branchName: event.branchName,
-    status: event.importStatus,
+    // A person's upload approves only the rows it changed unless they chose otherwise.
+    status: event.importStatus ?? "approve_changed",
     ...(keyAliases ? { keyAliases } : {}),
   });
 
   await recordState(event, {
     status: "imported",
     imported: result.imported,
+    unchanged: result.unchanged,
     empty: result.empty,
     unmatched: result.unmatched,
   });

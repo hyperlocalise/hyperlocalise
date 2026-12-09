@@ -219,7 +219,7 @@ export const ReadyToUploadBilingual: Story = {
     await expect(
       canvas.getByRole("checkbox", { name: "Also import the fr-FR translations" }),
     ).toBeChecked();
-    await expect(canvas.getByRole("button", { name: "Approved" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: "Changed rows" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

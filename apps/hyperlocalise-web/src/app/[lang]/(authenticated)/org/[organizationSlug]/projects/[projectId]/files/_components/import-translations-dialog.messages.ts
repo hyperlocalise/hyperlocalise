@@ -106,31 +106,6 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "oNz0Z5CJKk",
     description: "How many units of a bilingual XLIFF file already carry a translation",
   },
-  importAsLabel: {
-    defaultMessage: "Import as",
-    id: "CkzJ46WuI5",
-    description: "Label of the control that picks the status imported translations take",
-  },
-  statusApproved: {
-    defaultMessage: "Approved",
-    id: "f+aX1sx5sP",
-    description: "Option to import translations as approved",
-  },
-  statusTranslated: {
-    defaultMessage: "Translated",
-    id: "xN5eRC7ipk",
-    description: "Option to import translations as translated, so they still need review",
-  },
-  statusApprovedHelp: {
-    defaultMessage: "Approved translations are ready to download.",
-    id: "LSloL5oS0G",
-    description: "Help text under the import status control when Approved is picked",
-  },
-  statusTranslatedHelp: {
-    defaultMessage: "Translated strings still need review in the Content Editor.",
-    id: "VH4h83wlBX",
-    description: "Help text under the import status control when Translated is picked",
-  },
   cancel: {
     defaultMessage: "Cancel",
     id: "XzCAhLx62S",
@@ -185,6 +160,12 @@ export const importTranslationsDialogMessages = defineMessages({
     defaultMessage: "{count, number} imported",
     id: "f19014LSal",
     description: "Number of translations an import saved",
+  },
+  unchangedCount: {
+    defaultMessage: "{count, number} unchanged, status kept",
+    id: "m8M5STxHul",
+    description:
+      "Number of rows an import left as they were because their text matched the current translation",
   },
   emptyCount: {
     defaultMessage: "{count, number} empty, skipped",

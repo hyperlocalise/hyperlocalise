@@ -13,6 +13,7 @@
 import "server-only";
 
 import { enqueueFileTranslationsImportedActivity } from "@/lib/activity-log/file-segment-events";
+import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { importApprovedProjectTranslationsFromEntries } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -33,6 +34,8 @@ export async function importCatBilingualRows(input: {
   actorUserId?: string | null;
   /** Native version branch; the default branch when omitted. */
   branchName?: string | null;
+  /** What the import does with each row; only changed rows are approved when omitted. */
+  status?: TranslationImportStatus;
 }): Promise<CatBilingualImportCounts> {
   if (input.rows.length > maxCatFilteredExportSegments) {
     throw new Error("too many rows");
@@ -46,6 +49,7 @@ export async function importCatBilingualRows(input: {
 
   let matched = 0;
   let imported = 0;
+  let unchanged = 0;
   let skipped = grouped.skipped;
 
   for (const [sourcePath, entries] of grouped.entriesByPath) {
@@ -57,9 +61,11 @@ export async function importCatBilingualRows(input: {
       entries,
       actorUserId: input.actorUserId ?? null,
       branchName: input.branchName,
+      status: input.status ?? "approve_changed",
     });
     matched += result.matched;
     imported += result.imported;
+    unchanged += result.unchanged;
     skipped += result.skipped;
     if (result.imported > 0) {
       await enqueueFileTranslationsImportedActivity({
@@ -74,5 +80,5 @@ export async function importCatBilingualRows(input: {
     }
   }
 
-  return { matched, imported, skipped, files: grouped.entriesByPath.size };
+  return { matched, imported, unchanged, skipped, files: grouped.entriesByPath.size };
 }

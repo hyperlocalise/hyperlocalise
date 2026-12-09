@@ -48,7 +48,11 @@ import {
   matchProjectLocale,
   type BilingualFileSummary,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
+import {
+  defaultTranslationImportStatus,
+  type TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { setProjectUploadFile } from "@/lib/projects/files/staged-upload-client";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
@@ -64,7 +68,6 @@ import { ProjectFileDeleteDialog } from "./project-file-delete-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 import { importTranslationsDialogMessages } from "./import-translations-dialog.messages";
 import type { StartedTranslationImport } from "./translation-import-results";
-import { TranslationImportStatusToggle } from "./translation-import-status-toggle";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import { ProjectFilesBranchFilter } from "./project-files-branch-filter";
 import {
@@ -380,8 +383,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     ReadonlyMap<string, BilingualFileSummary>
   >(() => new Map());
   const [bilingualExcluded, setBilingualExcluded] = useState<ReadonlySet<string>>(() => new Set());
-  const [bilingualImportStatus, setBilingualImportStatus] =
-    useState<TranslationImportStatus>("approved");
+  const [bilingualImportStatus, setBilingualImportStatus] = useState<TranslationImportStatus>(
+    defaultTranslationImportStatus,
+  );
   const [importDialog, setImportDialog] = useState<{
     initialImports?: readonly StartedTranslationImport[];
   } | null>(null);
@@ -490,7 +494,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     onSuccess: async ({ started }, { files }) => {
       setKeepApprovedTranslations(false);
       setBilingualExcluded(new Set());
-      setBilingualImportStatus("approved");
+      setBilingualImportStatus(defaultTranslationImportStatus);
       if (started.length > 0) {
         setImportDialog({ initialImports: started });
       }
@@ -863,7 +867,7 @@ export function ProjectFilesPageContentView({
   keepApprovedTranslations = false,
   onKeepApprovedTranslationsChange,
   bilingualUploads,
-  bilingualImportStatus = "approved",
+  bilingualImportStatus = defaultTranslationImportStatus,
   onBilingualImportStatusChange,
   onBilingualIncludeChange,
   onImportTranslations,
