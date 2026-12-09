@@ -132,7 +132,7 @@ RUN set -eux; \
 
 # hyperlocalise CLI release (hl).
 FROM fetch-base AS hl
-ARG HYPERLOCALISE_VERSION=1.15.1
+ARG HYPERLOCALISE_VERSION=1.16.0
 RUN set -eux; \
     ARCHIVE="hyperlocalise_${HYPERLOCALISE_VERSION}_linux_amd64.tar.gz"; \
     TMP="$(mktemp -d)"; \
