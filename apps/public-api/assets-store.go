@@ -92,10 +92,11 @@ type memoryEntryFilters struct {
 
 // accessibleGlossaryPredicate mirrors go-svc's glossaryAccessPredicate: org glossaries are
 // visible to every member, team glossaries to their team and to teams of attached projects.
-const accessibleGlossaryPredicate = `
+func accessibleGlossaryPredicate(actor principal) string {
+	return `
 	g.organization_id = $1
 	AND (
-		` + workspaceOperatorPredicate + `
+		` + workspaceOperatorPredicate(actor) + `
 		OR g.control_level = 'org'
 		OR EXISTS (
 			SELECT 1 FROM team_memberships tm JOIN teams t ON t.id = tm.team_id
@@ -107,13 +108,15 @@ const accessibleGlossaryPredicate = `
 				AND ` + projectTeamMemberPredicate + `
 		)
 	)`
+}
 
 // accessibleMemoryPredicate mirrors go-svc's memoryAccessPredicate: unattached memories are
 // org libraries, attached ones are visible to teams of attached projects.
-const accessibleMemoryPredicate = `
+func accessibleMemoryPredicate(actor principal) string {
+	return `
 	m.organization_id = $1
 	AND (
-		` + workspaceOperatorPredicate + `
+		` + workspaceOperatorPredicate(actor) + `
 		OR NOT EXISTS (
 			SELECT 1 FROM project_memories pm0 WHERE pm0.memory_id = m.id AND pm0.organization_id = $1
 		)
@@ -123,6 +126,7 @@ const accessibleMemoryPredicate = `
 				AND ` + projectTeamMemberPredicate + `
 		)
 	)`
+}
 
 const glossaryColumns = `
 	g.id, g.name, g.description, g.source_locale, g.locale_coverage, g.status::text, g.source::text,
@@ -155,13 +159,13 @@ func decodeLocales(raw []byte) ([]string, error) {
 
 func (s *postgresStore) listGlossaries(ctx context.Context, actor principal, limit, offset int) ([]glossary, int, error) {
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM glossaries g WHERE `+accessibleGlossaryPredicate,
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM glossaries g WHERE `+accessibleGlossaryPredicate(actor),
 		actor.OrganizationID, actor.UserID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count glossaries: %w", err)
 	}
 	rows, err := s.pool.Query(ctx, `SELECT `+glossaryColumns+`
 		FROM glossaries g
-		WHERE `+accessibleGlossaryPredicate+`
+		WHERE `+accessibleGlossaryPredicate(actor)+`
 		ORDER BY g.created_at DESC, g.id ASC
 		LIMIT $3 OFFSET $4`, actor.OrganizationID, actor.UserID, limit, offset)
 	if err != nil {
@@ -177,7 +181,7 @@ func (s *postgresStore) getGlossary(ctx context.Context, actor principal, glossa
 	}
 	item, err := scanGlossary(s.pool.QueryRow(ctx, `SELECT `+glossaryColumns+`
 		FROM glossaries g
-		WHERE `+accessibleGlossaryPredicate+` AND g.id = $3`,
+		WHERE `+accessibleGlossaryPredicate(actor)+` AND g.id = $3`,
 		actor.OrganizationID, actor.UserID, glossaryID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return glossary{}, errGlossaryNotFound
@@ -215,7 +219,7 @@ func (s *postgresStore) listGlossaryTerms(ctx context.Context, actor principal, 
 		where.add("gt.locale = ?", filters.Locale)
 	}
 	if filters.Search != "" {
-		where.add("gt.term ILIKE ?", "%"+filters.Search+"%")
+		where.add(`gt.term ILIKE ? ESCAPE '\'`, escapeLikeContains(filters.Search))
 	}
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) `+glossaryTermFrom+` WHERE `+where.sql(), where.args...).Scan(&total); err != nil {
@@ -251,13 +255,13 @@ func scanMemory(row rowScanner) (translationMemory, error) {
 
 func (s *postgresStore) listMemories(ctx context.Context, actor principal, limit, offset int) ([]translationMemory, int, error) {
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM memories m WHERE `+accessibleMemoryPredicate,
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM memories m WHERE `+accessibleMemoryPredicate(actor),
 		actor.OrganizationID, actor.UserID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count memories: %w", err)
 	}
 	rows, err := s.pool.Query(ctx, `SELECT `+memoryColumns+`
 		FROM memories m
-		WHERE `+accessibleMemoryPredicate+`
+		WHERE `+accessibleMemoryPredicate(actor)+`
 		ORDER BY m.created_at DESC, m.id ASC
 		LIMIT $3 OFFSET $4`, actor.OrganizationID, actor.UserID, limit, offset)
 	if err != nil {
@@ -273,7 +277,7 @@ func (s *postgresStore) getMemory(ctx context.Context, actor principal, memoryID
 	}
 	item, err := scanMemory(s.pool.QueryRow(ctx, `SELECT `+memoryColumns+`
 		FROM memories m
-		WHERE `+accessibleMemoryPredicate+` AND m.id = $3`,
+		WHERE `+accessibleMemoryPredicate(actor)+` AND m.id = $3`,
 		actor.OrganizationID, actor.UserID, memoryID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return translationMemory{}, errMemoryNotFound
@@ -307,7 +311,7 @@ func (s *postgresStore) listMemoryEntries(ctx context.Context, actor principal, 
 		where.add("e.target_locale = ?", filters.TargetLocale)
 	}
 	if filters.Search != "" {
-		where.add("(e.source_text ILIKE ? OR e.target_text ILIKE ?)", "%"+filters.Search+"%")
+		where.add(`(e.source_text ILIKE ? ESCAPE '\' OR e.target_text ILIKE ? ESCAPE '\')`, escapeLikeContains(filters.Search))
 	}
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries e WHERE `+where.sql(), where.args...).Scan(&total); err != nil {

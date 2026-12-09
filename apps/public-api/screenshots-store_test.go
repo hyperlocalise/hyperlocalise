@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/png"
 	"net/http"
@@ -182,6 +183,71 @@ func TestScreenshotStoreRequiresNativeAndStorage(t *testing.T) {
 		Filename: "a.png", ContentType: "image/png", ByteSize: 12,
 	})
 	require.ErrorIs(t, err, errProjectNotNative)
+}
+
+// failingDeleteStore refuses to delete one key.
+type failingDeleteStore struct {
+	screenshotSigningStore
+	failKey *string
+}
+
+func (s failingDeleteStore) Delete(ctx context.Context, key string) error {
+	if key == *s.failKey {
+		return errors.New("delete refused")
+	}
+	return s.screenshotSigningStore.Delete(ctx, key)
+}
+
+func TestSweepStaleScreenshotUploadsKeepsRowsWhoseObjectSurvives(t *testing.T) {
+	f := newDBFixture(t)
+	failKey := ""
+	backing := screenshotSigningStore{Store: memory.New()}
+	registry, err := objectstore.NewRegistry("r2-primary", map[string]objectstore.Store{
+		"r2-primary": failingDeleteStore{screenshotSigningStore: backing, failKey: &failKey},
+	})
+	require.NoError(t, err)
+	f.store.objects = registry
+	png := mustScreenshotPNG(t, 2, 2)
+
+	keys := make([]string, 0, 2)
+	ids := make([]string, 0, 2)
+	for range 2 {
+		created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
+			Filename: "shot.png", ContentType: "image/png", ByteSize: int64(len(png)),
+		})
+		require.NoError(t, err)
+		key := strings.TrimPrefix(created.Upload.URL, "https://objects.test/upload/")
+		_, _, err = registry.Put(t.Context(), objectstore.PutInput{
+			Key: key, Body: bytes.NewReader(png), Size: int64(len(png)), ContentType: "image/png",
+		})
+		require.NoError(t, err)
+		keys = append(keys, key)
+		ids = append(ids, created.Screenshot.ID)
+	}
+	// Let the creates' own background sweeps finish before the rows turn stale.
+	require.Eventually(t, func() bool { return len(screenshotSweepSlots) == 0 }, 5*time.Second, 10*time.Millisecond)
+	f.exec(t, `UPDATE project_visual_context_screenshots SET created_at = now() - interval '2 hours'
+		WHERE id = ANY($1::uuid[])`, ids)
+
+	failKey = keys[1]
+	scope, err := loadProjectScope(t.Context(), f.pool, f.actor, f.project)
+	require.NoError(t, err)
+	f.store.sweepStaleScreenshotUploads(t.Context(), f.actor, scope)
+
+	_, err = f.store.getScreenshot(t.Context(), f.actor, f.project, ids[0])
+	require.ErrorIs(t, err, errScreenshotNotFound)
+	_, _, err = backing.Get(t.Context(), keys[0])
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
+
+	// The object that failed to delete keeps its row, so the next sweep retries it.
+	_, err = f.store.getScreenshot(t.Context(), f.actor, f.project, ids[1])
+	require.NoError(t, err)
+	failKey = ""
+	f.store.sweepStaleScreenshotUploads(t.Context(), f.actor, scope)
+	_, err = f.store.getScreenshot(t.Context(), f.actor, f.project, ids[1])
+	require.ErrorIs(t, err, errScreenshotNotFound)
+	_, _, err = backing.Get(t.Context(), keys[1])
+	require.ErrorIs(t, err, objectstore.ErrNotFound)
 }
 
 func strPtr(v string) *string { return &v }

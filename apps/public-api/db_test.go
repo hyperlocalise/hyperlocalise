@@ -83,6 +83,17 @@ func newDBFixture(t *testing.T) dbFixture {
 	return f
 }
 
+// joinDefaultTeam gives a user the default team's access to the fixture's team-less project, so
+// tests can act as a non-operator role without losing project access.
+func (f dbFixture) joinDefaultTeam(t *testing.T, userID string) {
+	t.Helper()
+	f.exec(t, `INSERT INTO teams (organization_id, slug, name)
+		SELECT $1, 'default', 'Default'
+		WHERE NOT EXISTS (SELECT 1 FROM teams WHERE organization_id = $1 AND slug = 'default')`, f.actor.OrganizationID)
+	f.exec(t, `INSERT INTO team_memberships (team_id, user_id, role)
+		SELECT id, $2, 'member' FROM teams WHERE organization_id = $1 AND slug = 'default'`, f.actor.OrganizationID, userID)
+}
+
 func (f dbFixture) exec(t *testing.T, sql string, args ...any) {
 	t.Helper()
 	_, err := f.pool.Exec(t.Context(), sql, args...)

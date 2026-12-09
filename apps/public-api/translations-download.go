@@ -29,6 +29,9 @@ func (s apiServer) translationsDownload(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	// The web app authenticates the token again. This local check stays so a bad token or a key
+	// without files:read is refused here with the public API's own errors, and so unauthenticated
+	// traffic is not proxied to the web app. Membership lookups are cached, so the repeat is cheap.
 	if _, ok := s.authenticate(w, r, "files:read"); !ok {
 		return
 	}
@@ -45,7 +48,12 @@ func (s apiServer) translationsDownload(w http.ResponseWriter, r *http.Request) 
 	}
 	target := strings.Replace(translationsDownloadPathTemplate, "%s", url.PathEscape(projectID), 1) +
 		"?" + url.Values{"sourcePath": {sourcePath}, "locale": {locale}}.Encode()
-	req, err := s.platform.newRequest(r, http.MethodGet, target, nil)
+	// HEAD goes to the platform as HEAD, so no file body crosses back to this service.
+	method := http.MethodGet
+	if r.Method == http.MethodHead {
+		method = http.MethodHead
+	}
+	req, err := s.platform.newRequest(r, method, target, nil)
 	if err != nil {
 		writeError(w, http.StatusServiceUnavailable, "translations_download_unavailable", "Translation downloads are temporarily unavailable")
 		return

@@ -426,7 +426,7 @@ func loadJobSourceFile(ctx context.Context, db queryRower, actor principal, proj
 	if err != nil {
 		return jobSourceStoredFile{}, fmt.Errorf("load job source file: %w", err)
 	}
-	orgWide := actor.Role == "admin" || actor.Role == "localization_manager"
+	orgWide := isWorkspaceOperator(actor)
 	if file.ProjectID == nil && !orgWide && file.CreatedBy != nil && *file.CreatedBy != actor.UserID {
 		return jobSourceStoredFile{}, errJobSourceFileNotFound
 	}

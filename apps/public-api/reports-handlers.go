@@ -36,7 +36,7 @@ const (
 	// How long a report's answer may take to write: the shared package's 30 s and encoding.
 	reportsWriteTimeout = 45 * time.Second
 	// Reports are the heaviest reads this service serves: a workspace may ask for this many
-	// a minute per copy, in bursts of up to reportsBurst.
+	// a minute per task (see reportLimiter), in bursts of up to reportsBurst.
 	reportsPerMinute = 30
 	reportsBurst     = 10
 	// How soon to ask again when Reports is busy.
@@ -179,6 +179,12 @@ func writeReportAnswer(w http.ResponseWriter, kind string, answer reportAnswer) 
 
 // reportLimiter is a token bucket per workspace: reportsPerMinute a minute, reportsBurst at
 // once. Buckets that have refilled are dropped as the map grows, so it holds only busy workspaces.
+//
+// The buckets live in this process, so the limit is per task: with N public-api tasks behind the
+// load balancer a workspace may get up to N times reportsPerMinute (and N bursts). It is a guard
+// against one client hammering a task, not a workspace-wide quota. A shared limit needs shared
+// state (a Postgres counter table, which needs a web app migration, or Valkey); the reporting
+// package's concurrency caps (reports_busy) remain the backstop for the database.
 type reportLimiter struct {
 	mu      sync.Mutex
 	buckets map[string]*reportBucket

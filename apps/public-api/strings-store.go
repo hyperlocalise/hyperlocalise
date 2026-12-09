@@ -158,7 +158,7 @@ func loadProjectScope(ctx context.Context, db queryRower, actor principal, proje
 	err := db.QueryRow(ctx, `SELECT p.id, p.source, p.source_locale, p.target_locales,
 			p.approved_translations_on_source_change = 'needs_review', p.source_text_editable
 		FROM projects p
-		WHERE `+accessibleProjectPredicate+` AND p.id = $3`,
+		WHERE `+accessibleProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID,
 	).Scan(&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview, &scope.SourceTextEditable)
 	if errors.Is(err, pgx.ErrNoRows) {

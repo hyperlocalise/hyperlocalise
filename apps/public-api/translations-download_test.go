@@ -47,6 +47,23 @@ func TestTranslationsDownloadRoute(t *testing.T) {
 		require.Empty(t, w.Header().Get("Set-Cookie"))
 	})
 
+	t.Run("forwards HEAD as HEAD and sends no body", func(t *testing.T) {
+		h := translationsHandler(t, resourcePrincipal(readScopes...), func(w http.ResponseWriter, r *http.Request) {
+			require.Equal(t, http.MethodHead, r.Method)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''en-fr.json")
+			w.Header().Set("Content-Length", "19")
+			w.WriteHeader(http.StatusOK)
+		})
+		r := httptest.NewRequest(http.MethodHead, "/v1/projects/p/translations/download?sourcePath=en.json&locale=fr", nil)
+		r.Header.Set("X-Api-Key", "hl_test")
+		w := serve(h, r)
+		require.Equal(t, http.StatusOK, w.Code)
+		require.Empty(t, w.Body.String())
+		require.Equal(t, "19", w.Header().Get("Content-Length"))
+		require.Equal(t, "attachment; filename*=UTF-8''en-fr.json", w.Header().Get("Content-Disposition"))
+	})
+
 	t.Run("passes the platform's JSON errors through", func(t *testing.T) {
 		h := translationsHandler(t, resourcePrincipal(readScopes...), func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")

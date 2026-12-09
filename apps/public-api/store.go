@@ -194,11 +194,25 @@ type postgresStore struct {
 	webhookSecrets webhookSecretMinter
 }
 
-// workspaceOperatorPredicate matches go-svc's org-wide glossary, memory, and project access roles.
-const workspaceOperatorPredicate = `EXISTS (
+// isWorkspaceOperator reports go-svc's org-wide glossary, memory, and project access roles.
+func isWorkspaceOperator(actor principal) bool {
+	return actor.Role == "admin" || actor.Role == "localization_manager"
+}
+
+// workspaceOperatorPredicate grants org-wide access from the actor's live WorkOS role (as
+// go-svc does), not from organization_memberships.role, which can lag a demotion. The user must
+// still have a membership row. The role is rendered as a SQL boolean literal rather than a bound
+// parameter so every query that embeds it keeps its $1 organization / $2 user numbering; the
+// literal comes from a Go bool, never from request input.
+func workspaceOperatorPredicate(actor principal) string {
+	if !isWorkspaceOperator(actor) {
+		return "FALSE"
+	}
+	return `EXISTS (
 	SELECT 1 FROM organization_memberships om
-	WHERE om.organization_id = $1 AND om.user_id = $2 AND om.role IN ('admin', 'localization_manager')
+	WHERE om.organization_id = $1 AND om.user_id = $2
 )`
+}
 
 // projectTeamMemberPredicate expects a `p` projects alias. Projects without a team belong to
 // the default team, matching go-svc's project, glossary, and memory access rules.
@@ -208,12 +222,15 @@ const projectTeamMemberPredicate = `EXISTS (
 		AND (t.id = p.team_id OR (p.team_id IS NULL AND t.slug = 'default'))
 )`
 
-const accessibleProjectPredicate = `
+// accessibleProjectPredicate expects a `p` projects alias, $1 organization and $2 user.
+func accessibleProjectPredicate(actor principal) string {
+	return `
 	p.organization_id = $1
 	AND (
-		` + workspaceOperatorPredicate + `
+		` + workspaceOperatorPredicate(actor) + `
 		OR ` + projectTeamMemberPredicate + `
 	)`
+}
 
 const projectColumns = `
 	p.id, p.name, p.identifier, p.description, p.source,
@@ -223,14 +240,14 @@ const projectColumns = `
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM projects p WHERE `+accessibleProjectPredicate,
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM projects p WHERE `+accessibleProjectPredicate(actor),
 		actor.OrganizationID, actor.UserID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count projects: %w", err)
 	}
 
 	rows, err := s.pool.Query(ctx, `SELECT `+projectColumns+`
 		FROM projects p
-		WHERE `+accessibleProjectPredicate+`
+		WHERE `+accessibleProjectPredicate(actor)+`
 		ORDER BY p.created_at DESC, p.id ASC
 		LIMIT $3 OFFSET $4`, actor.OrganizationID, actor.UserID, limit, offset)
 	if err != nil {
@@ -255,7 +272,7 @@ func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit
 func (s *postgresStore) getProject(ctx context.Context, actor principal, projectID string) (project, error) {
 	row := s.pool.QueryRow(ctx, `SELECT `+projectColumns+`
 		FROM projects p
-		WHERE `+accessibleProjectPredicate+` AND p.id = $3`,
+		WHERE `+accessibleProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID)
 	item, err := scanProject(row)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -334,7 +351,7 @@ func (s *postgresStore) listQueries(ctx context.Context, actor principal, filter
 
 func (s *postgresStore) getQuery(ctx context.Context, actor principal, queryID string) (queryRecord, error) {
 	row := s.pool.QueryRow(ctx, `SELECT `+queryColumns+queryFrom+`
-		WHERE `+accessibleProjectPredicate+` AND (i.id::text = $3 OR i.identifier = $3)`,
+		WHERE `+accessibleProjectPredicate(actor)+` AND (i.id::text = $3 OR i.identifier = $3)`,
 		actor.OrganizationID, actor.UserID, queryID)
 	item, err := scanQuery(row)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -359,7 +376,7 @@ func scanQuery(row rowScanner) (queryRecord, error) {
 }
 
 func buildQueryWhere(actor principal, filters queryFilters) (string, []any) {
-	conditions := []string{accessibleProjectPredicate}
+	conditions := []string{accessibleProjectPredicate(actor)}
 	args := []any{actor.OrganizationID, actor.UserID}
 	add := func(condition string, value any) {
 		args = append(args, value)
@@ -391,7 +408,8 @@ func buildQueryWhere(actor principal, filters queryFilters) (string, []any) {
 		add("i.assignee_user_id = ?", filters.Assignee)
 	}
 	if filters.Search != "" {
-		add("(i.identifier ILIKE ? OR i.title ILIKE ? OR i.description ILIKE ? OR i.source_path ILIKE ? OR p.name ILIKE ?)", "%"+filters.Search+"%")
+		add(`(i.identifier ILIKE ? ESCAPE '\' OR i.title ILIKE ? ESCAPE '\' OR i.description ILIKE ? ESCAPE '\'
+			OR i.source_path ILIKE ? ESCAPE '\' OR p.name ILIKE ? ESCAPE '\')`, escapeLikeContains(filters.Search))
 	}
 	return strings.Join(conditions, " AND "), args
 }
