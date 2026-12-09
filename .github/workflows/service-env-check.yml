@@ -34,7 +34,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Authenticate with AWS
-        uses: ./.github/actions/aws-auth
+        # Same OIDC mechanism as ./.github/actions/aws-auth, minus the ECR
+        # login: this read-only role has no ecr:GetAuthorizationToken.
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
         with:
           role-to-assume: ${{ env.AWS_SERVICE_ENV_CHECK_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
