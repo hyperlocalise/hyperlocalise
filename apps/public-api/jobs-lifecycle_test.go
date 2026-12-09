@@ -200,6 +200,8 @@ func TestJobLifecycleDatabase(t *testing.T) {
 
 	t.Run("only reviewers and managers complete someone else's task", func(t *testing.T) {
 		jobID := insertJob(t, "proofread", "waiting_for_review", `{}`, nil)
+		// Org-wide access follows the live role, so non-operators reach the job through a team.
+		f.joinDefaultTeam(t, f.actor.UserID)
 		translator := f.actor
 		translator.Role = "translator"
 		_, err := f.store.completeJob(ctx, translator, jobID)

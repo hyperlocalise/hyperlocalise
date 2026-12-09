@@ -346,6 +346,19 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		code, ok := nativeproject.AsError(err)
 		require.True(t, ok, err)
 		require.Equal(t, "protected_branch", code)
+		require.Empty(t, blobs.deleted, "nothing was stored, so nothing is cleaned up")
+	})
+
+	t.Run("deletes the stored bytes when recording fails", func(t *testing.T) {
+		_, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
+			ProjectID: f.project, SourcePath: "en.json", Filename: "en.json", ContentType: "application/json",
+			Content: []byte("{}"), WorkflowRunID: "run\x00",
+		})
+		require.Error(t, err)
+		require.Len(t, blobs.deleted, 1)
+		_, _, err = blobs.store.Get(ctx, blobs.deleted[0])
+		require.Error(t, err)
+		blobs.deleted = nil
 	})
 
 	t.Run("refuses a project of another TMS", func(t *testing.T) {

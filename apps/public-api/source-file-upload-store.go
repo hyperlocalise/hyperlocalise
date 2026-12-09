@@ -20,8 +20,8 @@ import (
 )
 
 // A source file upload to a native project, as the web app's uploadNativeSourceFile records one:
-// the bytes in the workspace's Vercel Blob store, a stored file, a version of the file's path on
-// the branch, and a file_uploaded activity event, in one transaction. The import that turns the
+// the bytes in the workspace's Vercel Blob store, then a stored file, a version of the file's path
+// on the branch, and a file_uploaded activity event, in one transaction. The import that turns the
 // file into strings runs in the web app's workflow, which the handler queues afterwards.
 
 // sourceFileBlobs writes source files where the web app reads them.
@@ -96,9 +96,36 @@ func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, i
 	digest := sha256.Sum256(input.Content)
 	sha := hex.EncodeToString(digest[:])
 	fileID := "file_" + uuid.NewString()
-	var written string
+
+	// Store the bytes before the transaction opens, so a slow upload of up to 25 MiB holds
+	// neither a pooled connection nor the rows the transaction locks. A cheap access check
+	// first keeps refused callers from writing; the transaction checks again before recording.
+	preScope, err := loadProjectScope(ctx, s.pool, actor, input.ProjectID)
+	if err != nil {
+		return uploadedSourceFile{}, err
+	}
+	if err := preScope.requireNative(); err != nil {
+		return uploadedSourceFile{}, err
+	}
+	if _, err := nativeproject.AssertWritable(ctx, s.pool, preScope.ID, input.Branch); err != nil {
+		// The transaction creates a missing default branch, so only that refusal waits for it.
+		code, _ := nativeproject.AsError(err)
+		branch := nativeproject.NormalizeBranchName(input.Branch)
+		if code != "branch_not_found" || (branch != "" && branch != nativeproject.DefaultBranchName) {
+			return uploadedSourceFile{}, err
+		}
+	}
+	key := sourceFileStorageKey(actor.OrganizationID, preScope.ID, fileID, input.Filename)
+	blob, err := s.sourceBlobs.PutBlob(ctx, objectstore.PutInput{
+		Key: key, Body: bytes.NewReader(input.Content), Size: int64(len(input.Content)),
+		ContentType: input.ContentType, IfAbsent: true,
+	})
+	if err != nil {
+		return uploadedSourceFile{}, fmt.Errorf("store source file: %w", err)
+	}
+
 	var result uploadedSourceFile
-	err := s.withNativeProject(ctx, actor, input.ProjectID, func(tx pgx.Tx, scope projectScope) error {
+	err = s.withNativeProject(ctx, actor, preScope.ID, func(tx pgx.Tx, scope projectScope) error {
 		if err := nativeproject.EnsureDefaultBranch(ctx, tx, actor.OrganizationID, scope.ID, actor.UserID); err != nil {
 			return fmt.Errorf("ensure default branch: %w", err)
 		}
@@ -106,15 +133,6 @@ func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, i
 		if err != nil {
 			return err
 		}
-		key := sourceFileStorageKey(actor.OrganizationID, scope.ID, fileID, input.Filename)
-		blob, err := s.sourceBlobs.PutBlob(ctx, objectstore.PutInput{
-			Key: key, Body: bytes.NewReader(input.Content), Size: int64(len(input.Content)),
-			ContentType: input.ContentType, IfAbsent: true,
-		})
-		if err != nil {
-			return fmt.Errorf("store source file: %w", err)
-		}
-		written = blob.Pathname
 		metadata, err := json.Marshal(map[string]any{
 			"sourcePath":    input.SourcePath,
 			"sourceHash":    nullableText(input.SourceHash),
@@ -181,11 +199,11 @@ func (s *postgresStore) uploadSourceFile(ctx context.Context, actor principal, i
 		}
 		return nil
 	})
-	if err != nil && written != "" {
+	if err != nil {
 		// The transaction did not commit, so nothing refers to the stored bytes.
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
-		if deleteErr := s.sourceBlobs.Delete(cleanup, written); deleteErr != nil {
+		if deleteErr := s.sourceBlobs.Delete(cleanup, blob.Pathname); deleteErr != nil {
 			slog.Warn("delete unrecorded source file failed", "error", deleteErr)
 		}
 	}

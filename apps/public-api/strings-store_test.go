@@ -136,6 +136,18 @@ func TestStringsStoreDatabase(t *testing.T) {
 	require.Equal(t, 1, total)
 	require.Equal(t, loose.ID, found[0].ID)
 
+	// Wildcards match literally, and a term cannot span fields through their separator.
+	for _, search := range []string{"%", "_", "s_art", "st%t", "cta\x1fst"} {
+		_, total, err = f.store.listStrings(ctx, f.actor, f.project, stringFilters{Search: search, IncludeHidden: true, Limit: 10})
+		require.NoError(t, err)
+		require.Zero(t, total, search)
+	}
+	for _, search := range []string{"ST", "hidden.ban"} {
+		_, total, err = f.store.listStrings(ctx, f.actor, f.project, stringFilters{Search: search, IncludeHidden: true, Limit: 10})
+		require.NoError(t, err)
+		require.Equal(t, 1, total, search)
+	}
+
 	keys, total, err := f.store.listStrings(ctx, f.actor, f.project, stringFilters{Keys: []string{"hidden.banner", "missing"}, IncludeHidden: true, Limit: 10})
 	require.NoError(t, err)
 	require.Equal(t, 1, total)

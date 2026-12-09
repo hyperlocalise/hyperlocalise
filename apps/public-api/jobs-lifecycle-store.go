@@ -142,7 +142,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 				COALESCE(j.input_payload->'metadata'->>'workflowTaskStep', '')
 			FROM jobs j
 			LEFT JOIN external_job_details x ON x.job_id = j.id
-			WHERE `+jobAccessPredicate+` AND j.id = $3
+			WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 			FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&locked.ProjectID, &locked.Kind,
 			&locked.Status, &locked.OwnerUserID, &locked.AssigneeType, &locked.External, &locked.WorkflowTaskStep)
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -115,7 +115,7 @@ type stringMetadataKey struct {
 // listStringMetadataKeys lists the custom metadata keys on strings of the projects the token
 // can access, or of one project.
 func (s *postgresStore) listStringMetadataKeys(ctx context.Context, actor principal, projectID string) ([]stringMetadataKey, error) {
-	where := newSQLFilter(accessibleProjectPredicate+" AND p.source = 'native'", actor.OrganizationID, actor.UserID)
+	where := newSQLFilter(accessibleProjectPredicate(actor)+" AND p.source = 'native'", actor.OrganizationID, actor.UserID)
 	if projectID != "" {
 		if _, err := loadProjectScope(ctx, s.pool, actor, projectID); err != nil {
 			return nil, err

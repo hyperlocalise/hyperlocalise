@@ -195,6 +195,27 @@ func uploadReadError(err error) error {
 	return errUploadInvalid
 }
 
+// extendUploadDeadlines gives a large request body fileUploadTimeout to arrive and be answered:
+// the server's read and write timeouts count from the request, and a 25 MiB body takes longer.
+// Call it before reading the body.
+func extendUploadDeadlines(w http.ResponseWriter) {
+	controller := http.NewResponseController(w)
+	deadline := time.Now().Add(fileUploadTimeout)
+	if err := controller.SetReadDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		slog.Warn("extend upload read deadline failed", "error", err)
+	}
+	extendWriteDeadline(w, fileUploadTimeout)
+}
+
+// extendWriteDeadline gives the handler timeout from now to finish its response, past the
+// server's write timeout, which counts from the request.
+func extendWriteDeadline(w http.ResponseWriter, timeout time.Duration) {
+	err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(timeout))
+	if err != nil && !errors.Is(err, http.ErrNotSupported) {
+		slog.Warn("extend write deadline failed", "error", err)
+	}
+}
+
 func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 	if !allowMethods(w, r, http.MethodPost) {
 		return
@@ -219,14 +240,7 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, "file_upload_unavailable", "File uploads are temporarily unavailable")
 		return
 	}
-	// The server's read and write timeouts count from the request, and a 25 MiB body takes longer.
-	controller := http.NewResponseController(w)
-	deadline := time.Now().Add(fileUploadTimeout)
-	for _, extend := range []func(time.Time) error{controller.SetReadDeadline, controller.SetWriteDeadline} {
-		if err := extend(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
-			slog.Warn("extend upload deadline failed", "error", err)
-		}
-	}
+	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, maxFileUploadBytes)
 	upload, err := readSourceUpload(r)
 	switch {

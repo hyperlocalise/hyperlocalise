@@ -651,6 +651,9 @@ func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, 
 	if idempotencyKey != "" {
 		req.Header.Set("Idempotency-Key", idempotencyKey)
 	}
+	// The platform may take up to its client timeout to record the job; keep the connection
+	// writable that long, plus the usual write timeout to relay its answer.
+	extendWriteDeadline(w, platformRequestTimeout+writeTimeout)
 	resp, err := s.platform.http.Do(req)
 	if err != nil {
 		slog.Warn("create translation job request failed", "error", err)

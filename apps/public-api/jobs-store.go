@@ -107,13 +107,15 @@ type jobPatch struct {
 
 // jobAccessPredicate expects a `j` jobs alias. Operators see every workspace job; others see
 // jobs of projects their teams can access, as go-svc's public job reads do.
-const jobAccessPredicate = `j.organization_id = $1 AND (
-	` + workspaceOperatorPredicate + `
+func jobAccessPredicate(actor principal) string {
+	return `j.organization_id = $1 AND (
+	` + workspaceOperatorPredicate(actor) + `
 	OR EXISTS (
 		SELECT 1 FROM projects p
 		WHERE p.id = j.project_id AND p.organization_id = $1 AND ` + projectTeamMemberPredicate + `
 	)
 )`
+}
 
 const jobColumns = `
 	j.id, j.project_id, j.kind::text, d.type::text, j.status::text, d.outcome_kind::text,
@@ -230,7 +232,7 @@ func jobOutputFiles(jobType, outcomeKind *string, payload []byte) *[]jobOutputFi
 }
 
 func (s *postgresStore) listJobs(ctx context.Context, actor principal, filters jobFilters) ([]job, int, error) {
-	where := newSQLFilter(jobAccessPredicate, actor.OrganizationID, actor.UserID)
+	where := newSQLFilter(jobAccessPredicate(actor), actor.OrganizationID, actor.UserID)
 	if filters.ProjectID != "" {
 		where.add("j.project_id = ?", filters.ProjectID)
 	}
@@ -260,7 +262,7 @@ func (s *postgresStore) getJob(ctx context.Context, actor principal, jobID strin
 
 func loadJob(ctx context.Context, db queryRower, actor principal, jobID string) (job, error) {
 	item, err := scanJob(db.QueryRow(ctx, `SELECT `+jobColumns+jobFrom+`
-		WHERE `+jobAccessPredicate+` AND j.id = $3`, actor.OrganizationID, actor.UserID, jobID))
+		WHERE `+jobAccessPredicate(actor)+` AND j.id = $3`, actor.OrganizationID, actor.UserID, jobID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return job{}, errJobNotFound
 	}
@@ -334,7 +336,7 @@ func applyJobPatch(ctx context.Context, tx pgx.Tx, actor principal, jobID string
 			j.due_at, j.input_payload->'metadata'->>'title', j.input_payload->'metadata'->>'description'
 		FROM jobs j
 		LEFT JOIN external_job_details x ON x.job_id = j.id
-		WHERE `+jobAccessPredicate+` AND j.id = $3
+		WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 		FOR UPDATE OF j`, actor.OrganizationID, actor.UserID, jobID).Scan(&projectID, &kind, &external, &fileTask, &assignmentMode, &before.OwnerUserID, &before.AssigneeType,
 		&beforeDetails.DueAt, &beforeDetails.Title, &beforeDetails.Description)
 	if errors.Is(err, pgx.ErrNoRows) {

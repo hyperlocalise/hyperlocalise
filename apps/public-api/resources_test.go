@@ -95,6 +95,11 @@ func TestQueryRoutes(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, w.Code)
 	require.Contains(t, w.Body.String(), "feature_unavailable")
 
+	p.Entitlements.QueriesUnknown = true
+	w = requestResource(t, p, store, "/v1/queries")
+	require.Equal(t, http.StatusServiceUnavailable, w.Code)
+	require.Contains(t, w.Body.String(), "service_unavailable")
+
 	w = requestResource(t, resourcePrincipal("queries:read"), store, "/v1/queries?assignee=not-a-uuid")
 	require.Equal(t, http.StatusBadRequest, w.Code)
 

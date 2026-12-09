@@ -35,7 +35,10 @@ const (
 	screenshotMaxMarkers     = 1000
 	screenshotStaleUploadAge = screenshotUploadTTL + 45*time.Minute
 	screenshotStaleUploadN   = 20
-	screenshotMarkerEpsilon  = 1e-9
+	// A background stale-upload sweep may run this long, and this many may run at once.
+	screenshotSweepTimeout     = 30 * time.Second
+	screenshotSweepConcurrency = 2
+	screenshotMarkerEpsilon    = 1e-9
 )
 
 var (
@@ -250,7 +253,7 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 	if err := scope.requireNative(); err != nil {
 		return screenshotCreateResult{}, err
 	}
-	s.sweepStaleScreenshotUploads(ctx, actor, scope)
+	s.sweepStaleScreenshotUploadsInBackground(ctx, actor, scope)
 	location := s.objects.DefaultLocationID()
 	signer, err := s.objects.Presigner(location)
 	if err != nil {
@@ -721,51 +724,98 @@ func (s *postgresStore) discardRejectedScreenshotUpload(ctx context.Context, act
 	s.deleteScreenshotObject(ctx, location, key)
 }
 
+// screenshotSweepSlots bounds the stale-upload sweeps running in the background across the
+// process; a create that finds every slot busy skips its sweep, and a later create catches up.
+var screenshotSweepSlots = make(chan struct{}, screenshotSweepConcurrency)
+
+// sweepStaleScreenshotUploadsInBackground starts sweepStaleScreenshotUploads off the request
+// path, detached from the request's cancellation but bounded by screenshotSweepTimeout.
+func (s *postgresStore) sweepStaleScreenshotUploadsInBackground(ctx context.Context, actor principal, scope projectScope) {
+	select {
+	case screenshotSweepSlots <- struct{}{}:
+	default:
+		return
+	}
+	sweepCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), screenshotSweepTimeout)
+	go func() {
+		defer func() {
+			cancel()
+			<-screenshotSweepSlots
+		}()
+		s.sweepStaleScreenshotUploads(sweepCtx, actor, scope)
+	}()
+}
+
+// sweepStaleScreenshotUploads removes up to screenshotStaleUploadN uploads that were never
+// finalized. It deletes each object first and then only the rows whose object is gone, so an
+// object that fails to delete keeps its row and is retried by a later sweep instead of being
+// orphaned.
 func (s *postgresStore) sweepStaleScreenshotUploads(ctx context.Context, actor principal, scope projectScope) {
 	rows, err := s.pool.Query(ctx, `
-		DELETE FROM project_visual_context_screenshots
-		WHERE id IN (
-			SELECT id FROM project_visual_context_screenshots
-			WHERE organization_id=$1 AND project_id=$2 AND status='upload_pending'
-			  AND created_at < now() - make_interval(secs => $3)
-			ORDER BY created_at
-			LIMIT $4
-		)
-		RETURNING object_location, object_key`,
+		SELECT id, object_location, object_key FROM project_visual_context_screenshots
+		WHERE organization_id=$1 AND project_id=$2 AND status='upload_pending'
+		  AND created_at < now() - make_interval(secs => $3)
+		ORDER BY created_at
+		LIMIT $4`,
 		actor.OrganizationID, scope.ID, screenshotStaleUploadAge.Seconds(), screenshotStaleUploadN,
 	)
 	if err != nil {
 		slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
 		return
 	}
-	type staleObject struct{ location, key string }
-	stale := make([]staleObject, 0)
+	type staleUpload struct{ id, location, key string }
+	stale := make([]staleUpload, 0)
 	for rows.Next() {
-		var object staleObject
-		if err := rows.Scan(&object.location, &object.key); err != nil {
+		var upload staleUpload
+		if err := rows.Scan(&upload.id, &upload.location, &upload.key); err != nil {
 			rows.Close()
 			slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
 			return
 		}
-		stale = append(stale, object)
+		stale = append(stale, upload)
 	}
 	rows.Close()
-	for _, object := range stale {
-		s.deleteScreenshotObject(ctx, object.location, object.key)
+	if err := rows.Err(); err != nil {
+		slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
+		return
+	}
+	removed := make([]string, 0, len(stale))
+	for _, upload := range stale {
+		if err := s.removeScreenshotObject(ctx, upload.location, upload.key); err != nil {
+			slog.WarnContext(ctx, "screenshot_object_delete_failed", "object_location", upload.location, "error", err)
+			continue
+		}
+		removed = append(removed, upload.id)
+	}
+	if len(removed) == 0 {
+		return
+	}
+	if _, err := s.pool.Exec(ctx, `
+		DELETE FROM project_visual_context_screenshots
+		WHERE id = ANY($1::uuid[]) AND organization_id=$2 AND project_id=$3 AND status='upload_pending'`,
+		removed, actor.OrganizationID, scope.ID,
+	); err != nil {
+		slog.WarnContext(ctx, "screenshot_stale_upload_sweep_failed", "project_id", scope.ID, "error", err)
 	}
 }
 
 func (s *postgresStore) deleteScreenshotObject(ctx context.Context, location, key string) {
-	if s.objects == nil {
-		return
-	}
-	store, err := s.objects.Resolve(location)
-	if err == nil {
-		err = store.Delete(ctx, key)
-	}
-	if err != nil {
+	if err := s.removeScreenshotObject(ctx, location, key); err != nil {
 		slog.WarnContext(ctx, "screenshot_object_delete_failed", "object_location", location, "error", err)
 	}
+}
+
+// removeScreenshotObject deletes a stored screenshot; an object that is already gone is not an
+// error. With no object storage configured there is nothing to delete.
+func (s *postgresStore) removeScreenshotObject(ctx context.Context, location, key string) error {
+	if s.objects == nil {
+		return nil
+	}
+	store, err := s.objects.Resolve(location)
+	if err != nil {
+		return err
+	}
+	return store.Delete(ctx, key)
 }
 
 func hashScreenshotUpload(ctx context.Context, store objectstore.Store, key, contentType string) (string, image.Config, error) {

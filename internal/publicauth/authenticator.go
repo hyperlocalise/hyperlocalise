@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -27,7 +28,27 @@ const (
 	InvalidKeyMessage = "Invalid or revoked API key"
 
 	lastUsedTimeout = 5 * time.Second
+	// lastUsedInterval is how stale last_used_at may get: a busy key writes it at most this often.
+	lastUsedInterval = time.Minute
 )
+
+// lastUsedTouches maps an API key ID to when this process last wrote its last_used_at, so most
+// requests skip the write without a goroutine or a connection. It holds one entry per key used.
+var lastUsedTouches sync.Map
+
+// shouldTouchLastUsed reports whether keyID's last_used_at is due for a write at now, and claims
+// that write if so.
+func shouldTouchLastUsed(keyID string, now time.Time) bool {
+	previous, loaded := lastUsedTouches.LoadOrStore(keyID, now)
+	if !loaded {
+		return true
+	}
+	last := previous.(time.Time)
+	if now.Sub(last) < lastUsedInterval {
+		return false
+	}
+	return lastUsedTouches.CompareAndSwap(keyID, last, now)
+}
 
 // DB is the subset of a pgx pool authentication uses.
 type DB interface {
@@ -178,11 +199,18 @@ func parsePermissions(raw []byte) ([]string, error) {
 	return permissions, nil
 }
 
+// touchLastUsedAt records that the key was used, at most about once a minute per key: the
+// in-process debounce skips most requests, and the WHERE clause skips a row another process
+// wrote recently, so a busy key is not a row-lock hot spot.
 func (a Authenticator) touchLastUsedAt(ctx context.Context, apiKeyID string) {
+	if !shouldTouchLastUsed(apiKeyID, time.Now()) {
+		return
+	}
 	go func() {
 		touchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), lastUsedTimeout)
 		defer cancel()
-		if _, err := a.DB.Exec(touchCtx, `update organization_api_keys set last_used_at = now(), updated_at = now() where id = $1`, apiKeyID); err != nil {
+		if _, err := a.DB.Exec(touchCtx, `update organization_api_keys set last_used_at = now(), updated_at = now()
+			where id = $1 and (last_used_at is null or last_used_at < now() - interval '1 minute')`, apiKeyID); err != nil {
 			slog.DebugContext(touchCtx, "api_key_last_used_update_failed")
 		}
 	}()

@@ -119,7 +119,7 @@ func (s *postgresStore) createProject(ctx context.Context, actor principal, req 
 	projectID, err := nativeproject.Create(ctx, tx, nativeproject.Actor{
 		OrganizationID:  actor.OrganizationID,
 		UserID:          actor.UserID,
-		CanReadAllTeams: actor.Role == "admin" || actor.Role == "localization_manager",
+		CanReadAllTeams: isWorkspaceOperator(actor),
 	}, input)
 	if err != nil {
 		return project{}, err

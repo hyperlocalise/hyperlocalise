@@ -51,6 +51,13 @@ func run(ctx context.Context) error {
 	if err := pool.Ping(ctx); err != nil {
 		return fmt.Errorf("connect database: %w", err)
 	}
+	// OTA and OFREP are public app traffic; their own small pool keeps a spike there from
+	// starving the authenticated API, and the other way round.
+	consumerPool, err := openPublicConsumerDatabase(ctx, databaseURL, os.Getenv(publicConsumerMaxDBConnsEnv))
+	if err != nil {
+		return fmt.Errorf("open public consumer database: %w", err)
+	}
+	defer consumerPool.Close()
 	autumn := autumnClientFromEnv(os.Getenv("AUTUMN_API_KEY"))
 	membership := publicauth.NewWorkOSMembershipLookup(os.Getenv("WORKOS_API_KEY"))
 	if membership == nil {
@@ -79,9 +86,15 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("configure Vercel Blob: %w", err)
 	}
+	concurrentUploads, err := concurrentUploadsFromEnv(os.Getenv(maxConcurrentUploadsEnv))
+	if err != nil {
+		return err
+	}
 	options := []handlerOption{
-		withReports(newPostgresReports(pool)), withPostgresConsumers(pool), withPlatform(newPlatformClientFromEnv()),
+		withReports(newPostgresReports(pool)), withAPIPool(pool), withPublicConsumers(consumerPool),
+		withPlatform(newPlatformClientFromEnv()),
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
+		withUploadLimit(concurrentUploads),
 	}
 	if blobs != nil {
 		store.fileStores = map[string]objectstore.Store{storageProviderVercelBlob: blobs}

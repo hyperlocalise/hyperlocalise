@@ -204,7 +204,7 @@ func loadKeyJob(ctx context.Context, tx pgx.Tx, actor principal, jobID string, l
 					THEN j.input_payload->'targetLocales' ELSE '[]'::jsonb END)), '{}')
 		FROM jobs j
 		LEFT JOIN translation_job_details d ON d.job_id = j.id
-		WHERE `+jobAccessPredicate+` AND j.id = $3
+		WHERE `+jobAccessPredicate(actor)+` AND j.id = $3
 		`+lockClause, actor.OrganizationID, actor.UserID, jobID).
 		Scan(&scope.JobID, &projectID, &scope.Status, &jobType, &scope.TargetLocales)
 	if errors.Is(err, pgx.ErrNoRows) {

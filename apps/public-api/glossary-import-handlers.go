@@ -97,6 +97,7 @@ func readGlossaryImport(w http.ResponseWriter, r *http.Request) (glossaryImportI
 		writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "Use Content-Type: multipart/form-data")
 		return glossaryImportInput{}, false
 	}
+	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, maxGlossaryImportBytes+64*1024)
 	reader, err := r.MultipartReader()
 	if err != nil {

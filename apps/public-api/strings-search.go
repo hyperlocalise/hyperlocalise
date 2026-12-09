@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"golang.org/x/text/unicode/norm"
 )
 
 const (
@@ -113,5 +115,34 @@ func (s *postgresStore) missingStringKeys(ctx context.Context, actor principal, 
 
 // likePrefix escapes LIKE wildcards so prefix matches literally.
 func likePrefix(prefix string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(prefix) + "%"
+	return likeEscaper.Replace(prefix) + "%"
+}
+
+const (
+	// stringSearchSeparator joins a key's fields in its search text.
+	stringSearchSeparator = "\x1f"
+	// trigramSearchMinCharacters is the shortest search with trigrams to look up in the index.
+	trigramSearchMinCharacters = 3
+	// stringSearchTextSQL is a key's key, source text, and context joined by a unit separator,
+	// exactly as the trigram index idx_project_translation_keys_search_trgm stores it, so the
+	// planner can use the index. The web app's string search matches the same text.
+	stringSearchTextSQL = `normalize(k.key || chr(31) || k.source_text || chr(31) || coalesce(k.context, ''), NFC)`
+)
+
+// stringSearchCondition is the free-text filter on strings, as the web app's
+// translationKeysSearchCondition builds it: three characters or more match the indexed search
+// text; shorter terms, which have no trigrams, match each field directly. Both sides are NFC so a
+// combining accent matches the same letter stored precomposed. ok is false for a blank term.
+func stringSearchCondition(search string) (condition, pattern string, ok bool) {
+	// The separator only joins fields, so a term must not span them through it.
+	term := norm.NFC.String(strings.ReplaceAll(strings.TrimSpace(search), stringSearchSeparator, ""))
+	if term == "" {
+		return "", "", false
+	}
+	pattern = escapeLikeContains(term)
+	if utf8.RuneCountInString(term) >= trigramSearchMinCharacters {
+		return stringSearchTextSQL + ` ILIKE ? ESCAPE '\'`, pattern, true
+	}
+	return `(normalize(k.key, NFC) ILIKE ? ESCAPE '\' OR normalize(k.source_text, NFC) ILIKE ? ESCAPE '\'` +
+		` OR normalize(k.context, NFC) ILIKE ? ESCAPE '\')`, pattern, true
 }
