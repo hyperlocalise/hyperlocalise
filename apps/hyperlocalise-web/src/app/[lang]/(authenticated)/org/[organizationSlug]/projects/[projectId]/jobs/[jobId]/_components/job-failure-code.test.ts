@@ -22,6 +22,9 @@ describe("jobFailureCodeMessage", () => {
       jobFailureCodeMessages.creditsExhausted,
     );
     expect(jobFailureCodeMessage("parse_failed")).toBe(jobFailureCodeMessages.sourceFileInvalid);
+    expect(jobFailureCodeMessage("project_write_back_failed")).toBe(
+      jobFailureCodeMessages.projectWriteBackFailed,
+    );
   });
 
   it("returns null for unknown or missing codes so the recorded message is used", () => {

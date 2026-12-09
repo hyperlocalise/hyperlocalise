@@ -80,6 +80,13 @@ export const jobFailureCodeMessages = defineMessages({
     id: "4kR6n0D7eD",
     description: "Job failure reason for office files that need manual translation",
   },
+  projectWriteBackFailed: {
+    defaultMessage:
+      "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again.",
+    id: "d2Vw1I8vz1",
+    description:
+      "Job failure reason when a file job's translations matched none of the file's strings in the project, usually because of the file's Import filters",
+  },
   translationFailed: {
     defaultMessage: "The translation model returned an error. Retrying usually works.",
     id: "9ewv+9iYs3",

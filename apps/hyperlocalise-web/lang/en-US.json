@@ -41459,6 +41459,10 @@
     "defaultMessage": "Missing AI disclosure",
     "description": "Third compliance flag title"
   },
+  "d2Vw1I8vz1": {
+    "defaultMessage": "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again.",
+    "description": "Job failure reason when a file job's translations matched none of the file's strings in the project, usually because of the file's Import filters"
+  },
   "d2e41ztTvV": {
     "defaultMessage": "How does Hyperlocalise check regulated content?",
     "description": "Phrase alternative page: FAQ question"

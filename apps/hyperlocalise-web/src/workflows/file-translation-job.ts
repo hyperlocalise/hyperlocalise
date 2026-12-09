@@ -1862,7 +1862,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         workflowRunId: claim.job.workflowRunId,
         code: "project_write_back_failed",
         message:
-          "The translations did not match any string in the project file, so nothing was saved to the project. Check the file's import filters, then run the job again.",
+          "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again.",
       });
       return { status: "failed" as const, reason: "project_write_back_failed" };
     }
