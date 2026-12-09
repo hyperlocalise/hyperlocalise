@@ -57,7 +57,19 @@ JSON errors use this envelope:
 
 Branch on `error`. `message` is for debugging and may change. File downloads return the raw body instead of JSON.
 
-JSON request bodies are strict. A field the endpoint does not define, such as `customFields` on a job, is refused with `400` instead of being ignored, so a typo or an unsupported field is never dropped silently. The message names the field, and on `https://hyperlocalise.com/api/v1` endpoints `details.unknownFields` lists every one as a dotted path:
+JSON request bodies are strict. A field the endpoint does not define, such as `customFields` on a job, is refused with `400` instead of being ignored, so a typo or an unsupported field is never dropped silently.
+
+On `https://public-api.hyperlocalise.com` endpoints, `details.field` names the field, as the path you sent:
+
+```json
+{
+  "error": "invalid_body",
+  "message": "customFields is not a field this request accepts",
+  "details": { "field": "customFields", "reason": "unknown_field" }
+}
+```
+
+On `https://hyperlocalise.com/api/v1` endpoints, the error keeps the route's own code, and `details.unknownFields` lists every unknown field as a dotted path:
 
 ```json
 {

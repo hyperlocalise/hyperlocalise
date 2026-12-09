@@ -4444,8 +4444,8 @@ components:
     BadRequest:
       description: >-
         Invalid query parameters or request body. A JSON body field the operation does not define
-        is refused, not ignored: `invalid_body` with a message that names it, such as
-        `Unknown field: customFields`.
+        is refused, not ignored: `invalid_body` with `details.field` naming it and
+        `details.reason` set to `unknown_field`.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

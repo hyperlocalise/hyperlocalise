@@ -180,7 +180,7 @@ func TestJobCreateRoutes(t *testing.T) {
 			store := &fakeResourceStore{}
 			w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs", body)
 			require.Equal(t, http.StatusBadRequest, w.Code, body)
-			require.JSONEq(t, `{"error":"invalid_body","message":"Unknown field: `+field+`"}`, w.Body.String())
+			require.JSONEq(t, `{"error":"invalid_body","message":"`+field+` is not a field this request accepts","details":{"field":"`+field+`","reason":"unknown_field"}}`, w.Body.String())
 			require.Empty(t, store.createInput.ProjectID, "nothing is created")
 		}
 	})
