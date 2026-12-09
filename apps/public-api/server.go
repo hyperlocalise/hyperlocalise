@@ -343,6 +343,10 @@ func requireQueriesEntitlement(w http.ResponseWriter, p principal) bool {
 	if p.Entitlements.Queries {
 		return true
 	}
+	if p.Entitlements.QueriesUnknown {
+		writeError(w, http.StatusServiceUnavailable, "service_unavailable", "The workspace plan is temporarily unavailable")
+		return false
+	}
 	writeError(w, http.StatusForbidden, "feature_unavailable", "Queries is not included in the workspace plan")
 	return false
 }

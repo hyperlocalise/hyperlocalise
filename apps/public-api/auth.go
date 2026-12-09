@@ -10,6 +10,8 @@ import (
 
 type entitlements struct {
 	Queries bool `json:"queries"`
+	// QueriesUnknown means the plan could not be checked, so Queries routes answer 503, not 403.
+	QueriesUnknown bool `json:"-"`
 }
 
 type principal struct {
