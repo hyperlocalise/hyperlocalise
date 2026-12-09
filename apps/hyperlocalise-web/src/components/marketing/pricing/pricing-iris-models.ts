@@ -136,6 +136,7 @@ export const PRICING_IRIS_MODELS: readonly PricingIrisModel[] = [
   model("listen", "Listen", "google", "listen"),
   model("elevenlabs-voice-isolator", "ElevenLabs Voice Isolator", "elevenlabs", "voice-tool"),
   model("elevenlabs-voice-changer", "ElevenLabs Voice Changer", "elevenlabs", "voice-tool"),
+  model("elevenlabs-stem-separation", "ElevenLabs Stem Separation", "elevenlabs", "voice-tool"),
   model("elevenlabs-dialogue", "ElevenLabs Dialogue", "elevenlabs", "voice"),
   model("elevenlabs-voice-design", "ElevenLabs Voice Design", "elevenlabs", "voice"),
   model("elevenlabs-scribe", "ElevenLabs Scribe", "elevenlabs", "listen"),

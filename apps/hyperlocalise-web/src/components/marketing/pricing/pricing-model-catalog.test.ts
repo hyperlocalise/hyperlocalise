@@ -459,6 +459,10 @@ describe("pricing model catalog", () => {
           "ElevenLabs Voice Changer",
         ],
         [
+          "elevenlabs-stem-separation",
+          "ElevenLabs Stem Separation",
+        ],
+        [
           "elevenlabs-dialogue",
           "ElevenLabs Dialogue",
         ],
