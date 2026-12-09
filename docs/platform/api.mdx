@@ -136,7 +136,7 @@ Returns the file bytes with `Content-Type` and `Content-Disposition`.
 
 Permission: `files:write`, and a role that can manage projects (admin, localization manager or developer) with access to both projects
 
-The same action as **Use translation as source…** on the Files page. It builds a Word or Excel file of project `projectId` from its approved translations in the other project's source language, and uploads it to the other project as a source file under the same path. An `.xls` file arrives as `.xlsx`. The other project's source language must be one of this project's target languages. See [Translate through another language first](/platform/projects/files#translate-through-another-language-first) for how the two projects work together.
+The same action as **Use translation as source…** on the Files page. It builds a Word, Excel, JSON or HTML file of project `projectId` from its approved translations in the other project's source language, and uploads it to the other project as a source file under the same path. An `.xls` file arrives as `.xlsx`, and a JSON or HTML path that names this project's source language names the language sent instead (`locales/zh-CN.json` arrives as `locales/en-US.json`). The other project's source language must be one of this project's target languages. See [Translate through another language first](/platform/projects/files#translate-through-another-language-first) for how the two projects work together.
 
 ```json
 {
@@ -194,7 +194,7 @@ Refusals:
 | Status | `error` | When |
 |---|---|---|
 | 400 | `invalid_translation_as_source_payload` | The body is not valid, or has a field the endpoint does not define (`details.unknownFields`) |
-| 400 | `unsupported_file_format` | The file is not a Word or Excel file |
+| 400 | `unsupported_file_format` | The file is not a Word, Excel, JSON or HTML file |
 | 400 | `same_project`, `project_not_native` | The other project is this one, or either project is in a connected TMS |
 | 400 | `locale_not_a_target`, `destination_source_locale_mismatch` | The other project's source language is not one of this project's target languages |
 | 403 | `forbidden` | The key lacks `files:write`, or its owner's role cannot manage projects |

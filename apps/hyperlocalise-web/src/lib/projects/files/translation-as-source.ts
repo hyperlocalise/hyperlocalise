@@ -15,14 +15,20 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 
 import { db, type schema } from "@/lib/database/client";
-import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
+import {
+  getLatestRepositorySourceFileVersion,
+  getStoredFileContent,
+} from "@/lib/file-storage/records";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
-import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { readOfficeSourceTexts } from "@/lib/projects/files/office-source-entries";
 import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
 import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
+import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import { loadSegmentationForIngest } from "@/lib/projects/files/source-file-segmentation";
+import { normalizeSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
 import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
 import {
   getTranslationAsSourceDestinationFile,
@@ -32,8 +38,13 @@ import {
 import { translationSourceFingerprintSql } from "@/lib/projects/files/translation-as-source-fingerprint";
 import {
   supportsTranslationAsSource,
+  textTranslationAsSourceFormat,
   TRANSLATION_AS_SOURCE_UPLOAD_SURFACE,
 } from "@/lib/projects/files/translation-as-source-support";
+import {
+  buildTextTranslationAsSource,
+  readTextSourceTexts,
+} from "@/lib/projects/files/translation-as-source-text-file";
 import {
   getProjectTranslationsByKeyIds,
   getRepositorySourceFileByPath,
@@ -244,6 +255,132 @@ function readBackProblem(
   return null;
 }
 
+type BuiltFile = {
+  file: { content: Buffer | Uint8Array; contentType: string };
+  /** The built file's strings, as the destination's ingest will read them. */
+  readBack: Record<string, string>;
+};
+
+type BuildError = Extract<
+  TranslationAsSourceError,
+  {
+    code:
+      | "file_build_failed"
+      | "file_cannot_be_written"
+      | "file_reads_differently"
+      | "source_file_not_ready";
+  }
+>;
+
+/** A Word or Excel file, built the way its download is and read with the app's Office reader. */
+async function buildAndReadOfficeFile(input: {
+  scope: { organizationId: string; projectId: string; sourcePath: string; branchName: string };
+  versionId: string;
+  destinationPath: string;
+  locale: string;
+  importSettings: RepositorySourceFileImportSettings | undefined;
+}): Promise<Result<BuiltFile, BuildError>> {
+  const built = await loadProjectOfficeTranslationDownload({
+    ...input.scope,
+    targetLocale: input.locale,
+    approvedTranslationsOnly: true,
+  });
+  // The writer refused this file: the same file and translations are refused again.
+  if (
+    isErr(built) &&
+    built.error.code !== "project_not_found" &&
+    built.error.code !== "source_content_not_found"
+  ) {
+    return err({ code: "file_cannot_be_written" });
+  }
+  if (isErr(built) || !built.value) {
+    return err({ code: "file_build_failed" });
+  }
+
+  // The builder takes the newest version as its template, which must still be the one checked.
+  const builtFrom = await getLatestRepositorySourceFileVersion(input.scope);
+  if (builtFrom?.id !== input.versionId) {
+    return err({ code: "source_file_not_ready" });
+  }
+
+  const readBack = await readOfficeSourceTexts({
+    sourcePath: input.destinationPath,
+    content: built.value.content,
+    sourceLocale: input.locale,
+    importSettings: input.importSettings,
+  });
+  if (isErr(readBack)) {
+    return err({ code: "file_reads_differently" });
+  }
+  return ok({ file: built.value, readBack: readBack.value });
+}
+
+/**
+ * A JSON or HTML file: the approved translations written into the checked version's own upload,
+ * then read as the destination's ingest will read the file at `destinationPath`, with the
+ * import settings the send gives it and the segmentation that file has there.
+ */
+async function buildAndReadTextFile(input: {
+  organizationId: string;
+  sourceProjectId: string;
+  destinationProjectId: string;
+  destinationPath: string;
+  storedFileId: string;
+  strings: ReadonlyMap<string, SentString>;
+  importSettings: RepositorySourceFileImportSettings | undefined;
+}): Promise<Result<BuiltFile, BuildError>> {
+  // Read where the Office and HTML download builders read the original from.
+  const template = await fromThrowableAsync(
+    getStoredFileContent({
+      organizationId: input.organizationId,
+      projectId: input.sourceProjectId,
+      fileId: input.storedFileId,
+    }),
+  );
+  if (isErr(template)) {
+    return err({ code: "file_build_failed" });
+  }
+
+  const translations: Record<string, string> = {};
+  for (const [key, sent] of input.strings) {
+    if (sent.translation !== null) {
+      translations[key] = sent.translation;
+    }
+  }
+  const built = buildTextTranslationAsSource({
+    sourcePath: input.destinationPath,
+    template: Buffer.from(template.value.content),
+    translations,
+  });
+  if (isErr(built)) {
+    return err(built.error);
+  }
+
+  const destinationFile = await getRepositorySourceFileByPath({
+    organizationId: input.organizationId,
+    projectId: input.destinationProjectId,
+    sourcePath: input.destinationPath,
+    branchName: DEFAULT_PROJECT_BRANCH_NAME,
+  });
+  const segmentation = destinationFile
+    ? await loadSegmentationForIngest({
+        organizationId: input.organizationId,
+        projectId: input.destinationProjectId,
+        repositorySourceFileId: destinationFile.id,
+      })
+    : normalizeSegmentationSettings(null);
+  const readBack = await readTextSourceTexts({
+    sourcePath: input.destinationPath,
+    content: built.value.content,
+    importSettings: input.importSettings,
+    segmentation,
+  });
+  if (isErr(readBack)) {
+    return err({ code: "file_reads_differently" });
+  }
+  return ok({ file: built.value, readBack: readBack.value });
+}
+
 /** Whether the destination's default branch, which a send writes to, takes uploads. */
 async function destinationBranchIsProtected(input: {
   organizationId: string;
@@ -357,8 +494,11 @@ export async function sendTranslationAsSource(input: {
     return err({ code: "translations_not_approved", ...unapproved });
   }
 
-  // Only an .xls file changes its name; any other keeps its path as it is written.
-  const destinationPath = translationAsSourceDestinationPath(version.sourcePath);
+  // An .xls file is sent as .xlsx, and a JSON or HTML path names the language sent.
+  const destinationPath = translationAsSourceDestinationPath(version.sourcePath, {
+    sourceLocale: sourceProject.sourceLocale,
+    locale: input.locale,
+  });
   const destination = {
     organizationId: input.organizationId,
     destinationProjectId: destinationProject.id,
@@ -382,40 +522,30 @@ export async function sendTranslationAsSource(input: {
     return err(replacing);
   }
 
-  const built = await loadProjectOfficeTranslationDownload({
-    ...scope,
-    targetLocale: input.locale,
-    approvedTranslationsOnly: true,
-  });
-  // The writer refused this file: the same file and translations are refused again.
-  if (
-    isErr(built) &&
-    built.error.code !== "project_not_found" &&
-    built.error.code !== "source_content_not_found"
-  ) {
-    return err({ code: "file_cannot_be_written" });
-  }
-  if (isErr(built) || !built.value) {
-    return err({ code: "file_build_failed" });
-  }
-
-  // The builder takes the newest version as its template, which must still be the one checked.
-  const builtFrom = await getLatestRepositorySourceFileVersion(scope);
-  if (builtFrom?.id !== version.id) {
-    return err({ code: "source_file_not_ready" });
-  }
-
   const importSettings = (await getRepositorySourceFileImportSettings(scope))?.importSettings;
-  const readBack = await readOfficeSourceTexts({
-    sourcePath: destinationPath,
-    content: built.value.content,
-    sourceLocale: input.locale,
-    importSettings,
-  });
-  if (isErr(readBack)) {
-    return err({ code: "file_reads_differently" });
+  const textFormat = textTranslationAsSourceFormat(version.sourcePath);
+  const built = textFormat
+    ? await buildAndReadTextFile({
+        organizationId: input.organizationId,
+        sourceProjectId: sourceProject.id,
+        destinationProjectId: destinationProject.id,
+        destinationPath,
+        storedFileId: version.storedFileId,
+        strings,
+        importSettings,
+      })
+    : await buildAndReadOfficeFile({
+        scope,
+        versionId: version.id,
+        destinationPath,
+        locale: input.locale,
+        importSettings,
+      });
+  if (isErr(built)) {
+    return err(built.error);
   }
-  const problem = readBackProblem(readBack.value, strings);
+  const { file, readBack } = built.value;
+  const problem = readBackProblem(readBack, strings);
   if (problem) {
     return err(problem);
   }
@@ -434,8 +564,8 @@ export async function sendTranslationAsSource(input: {
     project: destinationProject,
     file: {
       filename: path.posix.basename(destinationPath),
-      contentType: built.value.contentType,
-      content: built.value.content,
+      contentType: file.contentType,
+      content: file.content,
     },
     sourcePath: destinationPath,
     branch: DEFAULT_PROJECT_BRANCH_NAME,
@@ -466,6 +596,6 @@ export async function sendTranslationAsSource(input: {
     destinationProjectId: destinationProject.id,
     sourcePath: destinationPath,
     sourceFileVersionId: uploaded.value.file.sourceFileVersionId,
-    stringCount: Object.keys(readBack.value).length,
+    stringCount: Object.keys(readBack).length,
   });
 }

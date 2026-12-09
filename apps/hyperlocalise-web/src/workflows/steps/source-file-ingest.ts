@@ -136,34 +136,8 @@ export async function parseHlEntriesStep(
   },
 ): Promise<ProjectSourceStringEntry[]> {
   "use step";
-  const { entriesFromHlOutput } = await import("@/lib/projects/files/source-file-ingest");
-  const { applyHtmlIngestEntryKeys, utf8FromStoredFileContent } =
-    await import("@/lib/projects/files/html-ingest-entries");
-  const { applyJsonIngestEntries } = await import("@/lib/projects/files/json-ingest-entries");
-  const { importSettingsAreActive, normalizeImportSettings } =
-    await import("@/lib/projects/files/source-file-import-settings-schema");
-  const sourceText = utf8FromStoredFileContent(options?.sourceContent);
-  const settings = normalizeImportSettings(options?.importSettings);
-  let payload = extractedEntries;
-  if (options?.sourcePath && sourceText) {
-    payload = applyHtmlIngestEntryKeys(options.sourcePath, sourceText, payload, {
-      excludedElements: settings.html.excludedElements,
-      icuSubfilter: settings.html.icuSubfilter,
-    });
-    if (importSettingsAreActive(settings)) {
-      payload = applyJsonIngestEntries(options.sourcePath, sourceText, payload, settings.json);
-    }
-  }
-  if (options?.sourcePath && options.sourceContent && importSettingsAreActive(settings)) {
-    const { applyXlsxIngestEntries } = await import("@/lib/projects/files/xlsx-ingest-entries");
-    payload = await applyXlsxIngestEntries(
-      options.sourcePath,
-      options.sourceContent,
-      payload,
-      settings.excel,
-    );
-  }
-  return entriesFromHlOutput(payload, true);
+  const { applyIngestKeyLayout } = await import("@/lib/projects/files/ingest-key-layout");
+  return applyIngestKeyLayout(extractedEntries, options);
 }
 
 /**

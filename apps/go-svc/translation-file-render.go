@@ -97,13 +97,20 @@ func (h *handler) renderTranslationFile(w http.ResponseWriter, r *http.Request) 
 // part. Unknown parts and fields are ignored, so a newer web server can add them.
 func readTranslationFileRenderRequest(r *http.Request) ([]byte, translationFileRenderRequest, error) {
 	var req translationFileRenderRequest
+	source, err := readTranslationFileForm(r, &req)
+	return source, req, err
+}
+
+// readTranslationFileForm reads the "source" file part and decodes the "request" JSON part
+// into req. Unknown parts and fields are ignored.
+func readTranslationFileForm(r *http.Request, req any) ([]byte, error) {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || mediaType != "multipart/form-data" {
-		return nil, req, errTranslationFileRenderInvalid
+		return nil, errTranslationFileRenderInvalid
 	}
 	reader, err := r.MultipartReader()
 	if err != nil {
-		return nil, req, errTranslationFileRenderInvalid
+		return nil, errTranslationFileRenderInvalid
 	}
 
 	var source []byte
@@ -114,7 +121,7 @@ func readTranslationFileRenderRequest(r *http.Request) ([]byte, translationFileR
 			break
 		}
 		if err != nil {
-			return nil, req, err
+			return nil, err
 		}
 		switch part.FormName() {
 		case translationFileRenderSourceFormName:
@@ -132,19 +139,19 @@ func readTranslationFileRenderRequest(r *http.Request) ([]byte, translationFileR
 			seenRequest = true
 			var raw []byte
 			raw, err = readTranslationFileRenderPart(part, maxTranslationFileRenderRequestBytes)
-			if err == nil && json.Unmarshal(raw, &req) != nil {
+			if err == nil && json.Unmarshal(raw, req) != nil {
 				err = errTranslationFileRenderInvalid
 			}
 		}
 		_ = part.Close()
 		if err != nil {
-			return nil, req, err
+			return nil, err
 		}
 	}
 	if !seenSource || !seenRequest {
-		return nil, req, errTranslationFileRenderInvalid
+		return nil, errTranslationFileRenderInvalid
 	}
-	return source, req, nil
+	return source, nil
 }
 
 func readTranslationFileRenderPart(part io.Reader, limit int64) ([]byte, error) {

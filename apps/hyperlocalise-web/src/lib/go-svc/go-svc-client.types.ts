@@ -759,6 +759,17 @@ export type RenderTranslationFileRequest = {
   sourceSpans: Record<string, string>;
 };
 
+/** The "request" part of an extract; the file's bytes go in their own part. */
+export type ExtractTranslationFileRequest = {
+  sourcePath: string;
+  sourceLocale?: string;
+  locale?: string;
+  /** A built-in segmentation template (`default`, `html`, `markdown`). */
+  srx?: string;
+  /** A custom SRX 2.0 file; wins over `srx`. */
+  srxXml?: string;
+};
+
 export type EditorExportBody = {
   format: "csv" | "tmx" | "xlf" | "xliff" | "xlsx";
   rows: GoSvcRecord[];

@@ -59,6 +59,7 @@ const {
   resolveApiAuthContextFromSessionMock,
   enqueueSourceFileIngestAfterUploadMock,
   enqueueFileUploadedActivityMock,
+  extractTranslationFileMock,
 } = vi.hoisted(() => ({
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
@@ -68,6 +69,7 @@ const {
   ),
   enqueueSourceFileIngestAfterUploadMock: vi.fn(async (_input: { projectId: string }) => {}),
   enqueueFileUploadedActivityMock: vi.fn(async () => {}),
+  extractTranslationFileMock: vi.fn(),
 }));
 
 vi.mock("@/api/auth/workos-session", async (importOriginal) => {
@@ -85,6 +87,11 @@ vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => {
     enqueueSourceFileIngestAfterUpload: enqueueSourceFileIngestAfterUploadMock,
   };
 });
+
+// go-svc reads a sent JSON or HTML file as `hl entries` does; see `flatJsonEntries`.
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ translationFile: { extract: extractTranslationFileMock } }),
+}));
 
 // Each send is an upload; without this, every upload waits on the activity log's queue.
 vi.mock("@/lib/activity-log/file-segment-events", async (importOriginal) => {
@@ -155,6 +162,29 @@ async function excelFile(
       : readXlsxEntries(workbook.value, "zh-CN", "zh-CN", options.importSettings?.excel),
     importSettings: options.importSettings,
     english: options.english,
+  };
+}
+
+/** A JSON file's strings keyed by path (`a.b`, `a[0]`), as the Go JSON parser keys them. */
+function flatJsonEntries(value: unknown, prefix = "", out: Record<string, string> = {}) {
+  if (typeof value === "string") {
+    out[prefix] = value;
+  } else if (Array.isArray(value)) {
+    value.forEach((item, index) => flatJsonEntries(item, `${prefix}[${index}]`, out));
+  } else if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      flatJsonEntries(child, prefix ? `${prefix}.${key}` : key, out);
+    }
+  }
+  return out;
+}
+
+function jsonFile(sourcePath: string, value: unknown): FixtureFile {
+  return {
+    sourcePath,
+    contentType: "application/json",
+    content: Buffer.from(`${JSON.stringify(value, null, 2)}\n`),
+    entries: Object.entries(flatJsonEntries(value)).map(([key, text]) => ({ key, text })),
   };
 }
 
@@ -1291,7 +1321,86 @@ describe("translation as source routes", () => {
     expect(await changedSinceSent(fixture)).toEqual([true]);
   });
 
-  it("refuses files that are not Word or Excel files", async () => {
+  it("sends a JSON file in place under the path for the language sent", async () => {
+    const original = {
+      home: { title: "欢迎", items: ["一", "二"] },
+      cta: "注册 {count} 个席位",
+    };
+    const fixture = await chainedProjectsFixture({
+      file: jsonFile("locales/zh-CN.json", original),
+    });
+    extractTranslationFileMock.mockImplementation(async ({ source }: { source: Uint8Array }) =>
+      flatJsonEntries(JSON.parse(Buffer.from(source).toString("utf8"))),
+    );
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      file: { sourcePath: "locales/en-US.json", stringCount: 4 },
+    });
+    expect(extractTranslationFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ request: { sourcePath: "locales/en-US.json" } }),
+      expect.anything(),
+    );
+    const sent = await fixture.sentFile();
+    expect(sent.version.sourcePath).toBe("locales/en-US.json");
+    expect(JSON.parse(Buffer.from(sent.content).toString("utf8"))).toEqual({
+      home: {
+        title: "English for home.title",
+        items: ["English for home.items[0]", "English for home.items[1]"],
+      },
+      cta: "English for cta",
+    });
+
+    // A second send finds the file the first one put there.
+    const again = await fixture.send();
+    expect(again.status).toBe(201);
+    expect(await fixture.destinationVersions()).toHaveLength(2);
+  });
+
+  it("sends an HTML file with each translation in its place", async () => {
+    const html = "<html><body><h1>欢迎</h1><p>请登录后继续。</p></body></html>";
+    const { extractHtmlIngestEntries } = await import("@/lib/projects/files/html-ingest-entries");
+    const entries = Object.entries(extractHtmlIngestEntries(html)).map(([key, text]) => ({
+      key,
+      text,
+    }));
+    const fixture = await chainedProjectsFixture({
+      file: {
+        sourcePath: "site/zh/index.html",
+        contentType: "text/html",
+        content: Buffer.from(html),
+        entries,
+      },
+    });
+    // Ingest keys HTML by element path itself, from the file.
+    extractTranslationFileMock.mockResolvedValue({});
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(201);
+    const sent = await fixture.sentFile();
+    expect(sent.version.sourcePath).toBe("site/en/index.html");
+    expect(extractHtmlIngestEntries(Buffer.from(sent.content).toString("utf8"))).toEqual(
+      Object.fromEntries(entries.map((entry) => [entry.key, `English for ${entry.key}`])),
+    );
+  });
+
+  it("refuses a JSON file the other project would read with other strings", async () => {
+    const fixture = await chainedProjectsFixture({
+      file: jsonFile("locales/zh-CN.json", { title: "欢迎" }),
+    });
+    extractTranslationFileMock.mockResolvedValue({ "title#srx.0": "English", "title#srx.1": "x" });
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "file_reads_differently" });
+    expect(await fixture.destinationVersions()).toHaveLength(0);
+  });
+
+  it("refuses files that are not Word, Excel, JSON or HTML files", async () => {
     const fixture = await chainedProjectsFixture();
 
     const response = await fixture.send({ sourcePath: "requests/deck.pptx" });

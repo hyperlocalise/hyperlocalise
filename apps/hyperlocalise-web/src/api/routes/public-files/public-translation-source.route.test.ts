@@ -575,7 +575,7 @@ describe("public translation source route", () => {
 
     const cases = [
       [await fixture.send({ sourcePath: "requests/missing.docx" }), 404, "source_file_not_found"],
-      [await fixture.send({ sourcePath: "locales/en.json" }), 400, "unsupported_file_format"],
+      [await fixture.send({ sourcePath: "slides/deck.pptx" }), 400, "unsupported_file_format"],
       [await fixture.send({ destinationProjectId: french.id }), 400, "locale_not_a_target"],
       [await fixture.send({ destinationProjectId: fixture.original.id }), 400, "same_project"],
       [

@@ -10,7 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { GoSvcRequestOptions, RenderTranslationFileRequest } from "./go-svc-client.types";
+import type {
+  ExtractTranslationFileRequest,
+  GoSvcRequestOptions,
+  RenderTranslationFileRequest,
+} from "./go-svc-client.types";
 import type { GoSvcRequest } from "./go-svc-request";
 
 export class GoSvcTranslationFileApi {
@@ -21,17 +25,36 @@ export class GoSvcTranslationFileApi {
     input: { source: Uint8Array; request: RenderTranslationFileRequest },
     options: GoSvcRequestOptions = {},
   ) {
-    const form = new FormData();
-    form.set("request", JSON.stringify(input.request));
-    form.set(
-      "source",
-      new Blob([Buffer.from(input.source)], { type: "application/octet-stream" }),
-      "source",
-    );
     return this.request.download("/internal/translation-files/render", {
       method: "POST",
-      body: form,
+      body: translationFileForm(input.source, input.request),
       ...options,
     });
   }
+
+  /**
+   * Reads a source file as ingest's `hl entries` does: the `hl entries` JSON of each key. Pass
+   * the result to `parseHlEntriesJson`.
+   */
+  async extract(
+    input: { source: Uint8Array; request: ExtractTranslationFileRequest },
+    options: GoSvcRequestOptions = {},
+  ): Promise<unknown> {
+    const body = await this.request.json<{ entries?: unknown }>(
+      "/internal/translation-files/extract",
+      { method: "POST", body: translationFileForm(input.source, input.request), ...options },
+    );
+    return body?.entries ?? {};
+  }
+}
+
+function translationFileForm(source: Uint8Array, request: object): FormData {
+  const form = new FormData();
+  form.set("request", JSON.stringify(request));
+  form.set(
+    "source",
+    new Blob([Buffer.from(source)], { type: "application/octet-stream" }),
+    "source",
+  );
+  return form;
 }

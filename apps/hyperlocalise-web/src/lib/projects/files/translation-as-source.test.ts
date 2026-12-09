@@ -88,7 +88,7 @@ describe("sendTranslationAsSource", () => {
   it("refuses before reading files when the projects or file cannot be sent", async () => {
     const cases = [
       {
-        sourcePath: "locales/en.json",
+        sourcePath: "slides/deck.pptx",
         destination: english,
         locale: "en-US",
         code: "unsupported_file_format",

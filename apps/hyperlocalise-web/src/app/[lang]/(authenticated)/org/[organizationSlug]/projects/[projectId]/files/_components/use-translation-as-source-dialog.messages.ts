@@ -127,9 +127,9 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   cannotBeWritten: {
     defaultMessage: "The app could not create this file in that language, so it was not sent.",
-    id: "7cZyBI8Or7",
+    id: "8TIHhtJ4ET",
     description:
-      "Shown when a file cannot be sent because the app cannot write the Word or Excel file in the other project's source language",
+      "Shown when a file cannot be sent because the app cannot write the file in the other project's source language",
   },
   readsDifferently: {
     defaultMessage:

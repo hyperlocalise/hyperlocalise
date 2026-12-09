@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/runsvc"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/entrysplit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/spf13/cobra"
@@ -161,38 +160,12 @@ func readEntriesCommandOutput(
 		}
 	}
 
-	if translationfileparser.IsMarkdownDocumentExtension(path) {
-		doc := translationfileparser.ParseMarkdownDocumentIR(content, translationfileparser.IsMarkdownDocumentMDX(path))
-		return encodeDocumentEntriesCommandOutput(doc, path, content, locale, srxSpec)
-	}
-	if translationfileparser.IsAsciiDocDocumentExtension(path) {
-		doc := translationfileparser.ParseAsciiDocDocumentIR(content)
-		return encodeDocumentEntriesCommandOutput(doc, path, content, locale, srxSpec)
-	}
-	if translationfileparser.IsPlainTextDocumentExtension(path) {
-		doc := translationfileparser.ParsePlainTextDocumentIR(content)
-		return encodeDocumentEntriesCommandOutput(doc, path, content, locale, srxSpec)
-	}
-
-	strategy := translationfileparser.NewDefaultStrategy()
-	entries, err := strategy.ParseIngestEntriesWithOptions(path, content, sourceLocale, locale, importOptions)
-	if err != nil {
-		return nil, err
-	}
-
-	if strings.TrimSpace(srxSpec) != "" {
-		doc, err := entrysplit.CompileSpec(srxSpec)
-		if err != nil {
-			return nil, err
-		}
-		parserMode := runsvc.ParserModeForSource(path, content)
-		entries, _, err = entrysplit.ApplyToIngestEntries(doc, path, parserMode, locale, entries)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	return translationfileparser.EncodeEntriesCommandOutput(entries), nil
+	return entrysplit.ExtractEntries(path, content, entrysplit.ExtractOptions{
+		SourceLocale:  sourceLocale,
+		Locale:        locale,
+		SRX:           srxSpec,
+		ImportOptions: importOptions,
+	})
 }
 
 func encodeDocumentEntriesCommandOutput(
@@ -202,20 +175,9 @@ func encodeDocumentEntriesCommandOutput(
 	locale string,
 	srxSpec string,
 ) (map[string]translationfileparser.EntriesCommandOutputValue, error) {
-	entries := doc.IngestEntries()
-	if entries == nil {
-		entries = map[string]translationfileparser.IngestEntry{}
+	srxDoc, err := entrysplit.CompileSpec(srxSpec)
+	if err != nil {
+		return nil, err
 	}
-	if strings.TrimSpace(srxSpec) != "" {
-		srxDoc, err := entrysplit.CompileSpec(srxSpec)
-		if err != nil {
-			return nil, err
-		}
-		parserMode := runsvc.ParserModeForSource(path, content)
-		entries, _, err = entrysplit.ApplyToIngestEntries(srxDoc, path, parserMode, locale, entries)
-		if err != nil {
-			return nil, err
-		}
-	}
-	return translationfileparser.EncodeDocumentEntriesCommandOutputFromEntries(doc, entries), nil
+	return entrysplit.EncodeDocumentEntries(doc, path, content, locale, srxDoc)
 }

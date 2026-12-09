@@ -133,7 +133,7 @@ To [translate through another language first](/platform/projects/files#translate
 
 When a reviewer selects **Mark done** on the task, the run starts within a minute and sends the task's file to the project to send to, as **Use translation as source…** on **Files** does. Create the tasks with an **Assign task** step as **Proofread** tasks, for example in a **Source upload** workflow that machine translates each new file and assigns a **Proofread** task in the in-between language. **Post-edit** is a job kind of its own on this trigger, so marking a post-edit task done does not send the file before it is proofread.
 
-The step sends Word and Excel files on the project's default branch only, and never replaces a file in the project to send to that it did not send.
+The step sends Word, Excel, JSON and HTML files on the project's default branch only, and never replaces a file in the project to send to that it did not send.
 
 When a person must act before the file can go, the step fails. With **If this step fails** on **Stop workflow**, the run shows as failed: fix the cause, then retry the run from its history. With **Error branch**, connect the step's error path to **Notify Slack** or **Send email** with `{{ nodes.<step id>.error.message }}`. With **Error branch** or **Continue workflow**, the run counts as handled and cannot be retried, so once the cause is fixed, send the file with **Use translation as source…** on **Files**. To try the error path with **Test workflow**, set this step's test data to fail first.
 
@@ -155,7 +155,7 @@ When there is nothing to send, the step succeeds with `sent` set to `false`, and
 | `sent_from_destination` | The file's content came from the project to send to, so it is not sent back. |
 | `task_has_no_file`, `task_in_other_language` | The task is not about one file, or not in the source language of the project to send to. A project to send to whose source language is none of the task's languages also ends here, so check it if every run says this. |
 | `source_file_not_found` | The task's file was removed from the project. |
-| `unsupported_file_format`, `no_strings` | Not a Word or Excel file, or a file with no strings. |
+| `unsupported_file_format`, `no_strings` | Not a Word, Excel, JSON or HTML file, or a file with no strings. |
 | `not_on_default_branch` | The file is on another branch of the project; only the default branch is sent. |
 
 Each finished task sends its file once. A translation changed after the send is not sent again by itself: the file shows **Changed since sent** on **Files**, and **Use translation as source…** sends it again. In the second project, a file the workflow sent reads **Sent here automatically from** the first project.

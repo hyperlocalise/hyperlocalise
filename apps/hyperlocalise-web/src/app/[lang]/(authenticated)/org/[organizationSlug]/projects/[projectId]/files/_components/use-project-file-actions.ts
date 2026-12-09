@@ -65,9 +65,10 @@ export function isRepositorySyncedProjectFile(file: ProjectFileRecord) {
 }
 
 /**
- * Only Word and Excel files in projects that store their own files can send their translation
- * to another project as its source, and only from the default branch, which sends read from;
- * see the chained stages design record.
+ * Only Word, Excel, JSON and HTML files in projects that store their own files can send their
+ * translation to another project as its source, and only from the default branch, which sends
+ * read from. A file the repository sync brings in is not sent, since the repository owns its
+ * source text; see the chained stages design record.
  */
 export function canUseTranslationAsSource(
   projectId: string,
@@ -78,6 +79,7 @@ export function canUseTranslationAsSource(
     !file.provider &&
     getProjectWorkspaceCapabilities({ projectId }).canUploadFiles &&
     resolvedProjectBranchName(branch) === DEFAULT_PROJECT_BRANCH_NAME &&
+    !isRepositorySyncedProjectFile(file) &&
     supportsTranslationAsSource(file.sourcePath)
   );
 }
