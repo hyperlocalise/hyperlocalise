@@ -1004,6 +1004,11 @@ func (api *irisGenerationAPI) restoreCanceled(ctx context.Context, job irisJobRe
 }
 
 func (api *irisGenerationAPI) loadInputs(ctx context.Context, job irisJobRecord) ([]irisProviderInput, error) {
+	if job.Model == "decide" {
+		if err := api.checkDecideImageSizes(ctx, job); err != nil {
+			return nil, err
+		}
+	}
 	var inputs []irisProviderInput
 	add := func(role string, ref irisAssetRef, ok bool) error {
 		if !ok {
@@ -1062,6 +1067,26 @@ func (api *irisGenerationAPI) readRef(ctx context.Context, orgID string, ref iri
 		return nil, "", fmtError("unsupported asset ref")
 	}
 	return api.getBytes(ctx, irisUploadKey(orgID, ref.ID))
+}
+
+// refSize is the stored size of an uploaded asset, without reading it.
+func (api *irisGenerationAPI) refSize(ctx context.Context, orgID string, ref irisAssetRef) (int64, error) {
+	if ref.Kind != "asset" || !isSHA256(ref.ID) {
+		return 0, fmtError("unsupported asset ref")
+	}
+	reg, err := api.registry()
+	if err != nil {
+		return 0, err
+	}
+	store, err := reg.Resolve(reg.DefaultLocationID())
+	if err != nil {
+		return 0, err
+	}
+	info, err := store.Stat(ctx, irisUploadKey(orgID, ref.ID))
+	if err != nil {
+		return 0, err
+	}
+	return info.Size, nil
 }
 
 func decodeIrisRequest(r *http.Request) (irisGenerateRequest, error) {

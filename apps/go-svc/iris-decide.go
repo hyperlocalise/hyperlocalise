@@ -22,6 +22,11 @@ const (
 	irisDecideMaxContext   = 32_000
 	irisDecideMaxOptions   = 255
 	irisDecideMaxLevels    = 11
+	// irisDecideMaxImageBytes and irisDecideMaxTotalBytes bound what one
+	// decide job reads into memory: the raw bytes, then their base64 copy in
+	// the decision payload.
+	irisDecideMaxImageBytes = 10 << 20
+	irisDecideMaxTotalBytes = 64 << 20
 )
 
 var irisDecideQuestionID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,63}$`)
@@ -103,14 +108,18 @@ func decideStrings(value any) []string {
 
 func validateIrisDecideRequest(req irisGenerateRequest) error {
 	images := req.assets("images")
-	if len(images) > irisDecideMaxImages {
+	count := len(images)
+	if _, ok := req.asset("image"); ok {
+		count++
+	}
+	if count > irisDecideMaxImages {
 		return fmt.Errorf("decide takes at most %d images", irisDecideMaxImages)
 	}
 	if raw, ok := req["images"].([]any); ok && len(raw) != len(images) {
 		return fmt.Errorf("images must be uploaded assets")
 	}
 	context := req.decideContext()
-	if len(images) == 0 && context == "" {
+	if count == 0 && context == "" {
 		return fmt.Errorf("decide needs images or context")
 	}
 	if len([]rune(context)) > irisDecideMaxContext {
@@ -118,6 +127,36 @@ func validateIrisDecideRequest(req irisGenerateRequest) error {
 	}
 	_, err := req.decideQuestions()
 	return err
+}
+
+// decideImageRefs is `image` then `images`, the pictures a decide job reads.
+func (req irisGenerateRequest) decideImageRefs() []irisAssetRef {
+	var refs []irisAssetRef
+	if ref, ok := req.asset("image"); ok {
+		refs = append(refs, ref)
+	}
+	return append(refs, req.assets("images")...)
+}
+
+// checkDecideImageSizes stats a decide job's images before any is read, and
+// refuses one over irisDecideMaxImageBytes or all of them over
+// irisDecideMaxTotalBytes.
+func (api *irisGenerationAPI) checkDecideImageSizes(ctx context.Context, job irisJobRecord) error {
+	var total int64
+	for i, ref := range job.Request.decideImageRefs() {
+		size, err := api.refSize(ctx, job.OrgID, ref)
+		if err != nil {
+			return err
+		}
+		if size > irisDecideMaxImageBytes {
+			return fmt.Errorf("decide image %d is %d MB; images take at most %d MB each", i+1, (size+(1<<20)-1)>>20, irisDecideMaxImageBytes>>20)
+		}
+		total += size
+		if total > irisDecideMaxTotalBytes {
+			return fmt.Errorf("decide images take at most %d MB together", irisDecideMaxTotalBytes>>20)
+		}
+	}
+	return nil
 }
 
 // decideContext is `context`: a string, or JSON the client sends as an object.
