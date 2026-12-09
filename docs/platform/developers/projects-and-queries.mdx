@@ -105,6 +105,7 @@ The [Public API reference](/api) lists every field and error code. File upload a
 
 | Status | Next step |
 | --- | --- |
+| `400` | Fix the field named in the error. When the body has a field the route does not take, a value of the wrong type, or an invalid value, `details.field` names it and `details.reason` is `unknown_field`, `invalid_type`, or `invalid_value`. |
 | `401` | Check the token value and whether it has been revoked. |
 | `403` | Check effective permissions, workspace access, and Queries entitlement. |
 | `404` | Check the resource ID and project access; inaccessible resources also return this status. |

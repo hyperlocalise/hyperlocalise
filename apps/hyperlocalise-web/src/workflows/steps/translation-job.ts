@@ -11,7 +11,11 @@
  * Version 2.0 or later.
  */
 import type { AiFeaturesError } from "@/lib/billing/ai-features";
-import type { StringTranslationJobResult } from "@/lib/translation/domain";
+import type {
+  SandboxTranslationContext,
+  StringTranslationJobResult,
+} from "@/lib/translation/domain";
+import type { GlossaryValidationFailure } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ClaimedTranslationJob } from "@/lib/translation/jobs";
 import type { RecordJobEventsInput } from "@/lib/job-events/job-events-writer";
@@ -705,6 +709,16 @@ export async function completeFileTranslationJobStep(input: {
   }
 }
 
+export type LocalizeImageVariantForJobStepResult = {
+  fileId: string;
+  locale: string;
+  filename: string;
+  /** Glossary rules the localized image broke; empty when it passed or was not checked. */
+  glossaryFailures: GlossaryValidationFailure[];
+  /** Whether glossary QA read the localized image. */
+  glossaryChecked: boolean;
+};
+
 export async function localizeImageVariantForJobStep(input: {
   organizationId: string;
   projectId: string;
@@ -714,13 +728,23 @@ export async function localizeImageVariantForJobStep(input: {
   sourceStoredFileId: string;
   sourceJobId: string;
   createdByUserId?: string | null;
-}) {
+  /** Project context assembled for the job: glossary, guidelines, project context. */
+  context?: SandboxTranslationContext | null;
+  /** The job's translation instructions. */
+  instructions?: string | null;
+  /** Text read off the source image, for glossary matching and QA. */
+  sourceText?: string | null;
+  /** Glossary feedback from a previous attempt that failed QA. */
+  retryFeedback?: string | null;
+}): Promise<LocalizeImageVariantForJobStepResult> {
   "use step";
   const { getRepositorySourceFileVersionForStoredFile } =
     await import("@/lib/file-storage/records");
-  const { getImageVariant, localizeAndStoreImageVariant } =
+  const { getImageVariant, localizeAndStoreImageVariant, readStoredImageText } =
     await import("@/lib/projects/files/image-variant-service");
   const { localizedImageOutputFilename } = await import("@/lib/agents/image-localization");
+  const { buildImageTranslationContextLines, checkableImageGlossaryTerms, validateImageGlossary } =
+    await import("@/lib/projects/files/image-translation-context");
 
   const version = await getRepositorySourceFileVersionForStoredFile({
     fileId: input.sourceStoredFileId,
@@ -741,6 +765,12 @@ export async function localizeImageVariantForJobStep(input: {
     sourceLocale: input.sourceLocale,
     sourceStoredFileId: input.sourceStoredFileId,
     repositorySourceFileId: version?.repositorySourceFileId ?? null,
+    contextLines: buildImageTranslationContextLines({
+      context: input.context,
+      targetLocale: input.targetLocale,
+      instructions: input.instructions,
+      retryFeedback: input.retryFeedback,
+    }),
     provenance: "translation_job",
     sourceJobId: input.sourceJobId,
     createdByUserId: input.createdByUserId,
@@ -759,10 +789,13 @@ export async function localizeImageVariantForJobStep(input: {
         throw new Error("image localization failed: approved_locked");
       }
 
+      // An approved image was reviewed by a person; QA does not second-guess it.
       return {
         fileId: existing.storedFileId,
         locale: input.targetLocale,
         filename,
+        glossaryFailures: [],
+        glossaryChecked: false,
       };
     }
 
@@ -773,11 +806,70 @@ export async function localizeImageVariantForJobStep(input: {
     throw new Error("image localization produced no stored file");
   }
 
+  const sourceText = input.sourceText ?? "";
+  const checkable = checkableImageGlossaryTerms({
+    context: input.context,
+    targetLocale: input.targetLocale,
+    sourceText,
+  });
+  let glossaryFailures: GlossaryValidationFailure[] = [];
+  let glossaryChecked = false;
+  if (checkable.length > 0) {
+    const targetText = await readStoredImageText({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      storedFileId: result.value.storedFileId,
+    });
+    if (targetText.ok) {
+      glossaryChecked = true;
+      glossaryFailures = validateImageGlossary({
+        context: input.context,
+        targetLocale: input.targetLocale,
+        sourceText,
+        targetText: targetText.value,
+      });
+    }
+  }
+
   return {
     fileId: result.value.storedFileId,
     locale: input.targetLocale,
     filename,
+    glossaryFailures,
+    glossaryChecked,
   };
+}
+
+/** Text read off a project image, for glossary matching; empty when none could be read. */
+export async function readImageSourceTextForJobStep(input: {
+  organizationId: string;
+  projectId: string;
+  storedFileId: string;
+  sourceLocale: string;
+  targetLocales: string[];
+}): Promise<string> {
+  "use step";
+  const { readStoredImageText } = await import("@/lib/projects/files/image-variant-service");
+  const { listGlossaryTermsForProject } = await import("@/lib/glossary/query-glossary-terms");
+  // Reviewed text layers are free to read. Extraction is a model call, so it runs
+  // only when the project has glossary terms to match.
+  const hasGlossaryTerms =
+    (
+      await listGlossaryTermsForProject({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        sourceLocale: input.sourceLocale,
+        targetLocales: input.targetLocales,
+        maxPairs: 1,
+      })
+    ).length > 0;
+  const result = await readStoredImageText({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    storedFileId: input.storedFileId,
+    allowExtraction: hasGlossaryTerms,
+  });
+  return result.ok ? result.value : "";
 }
 
 export async function localizeVideoVariantForJobStep(input: {

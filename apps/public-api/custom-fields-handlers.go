@@ -13,7 +13,7 @@ func writeCustomFieldError(w http.ResponseWriter, err error, operation string) {
 	var validation customfield.ValidationError
 	switch {
 	case errors.As(err, &validation):
-		writeError(w, http.StatusBadRequest, "invalid_body", validation.Error())
+		writeFieldError(w, validation.Field, fieldReasonValue, validation.Error())
 	case errors.Is(err, customfield.ErrNotFound):
 		writeError(w, http.StatusNotFound, "custom_field_not_found", "Custom field not found")
 	case errors.Is(err, customfield.ErrKeyTaken):

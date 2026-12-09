@@ -12,11 +12,16 @@
  */
 import { getWorkflowMetadata } from "workflow";
 
-import { validateGlossaryTermsInTranslation } from "@/lib/glossary/validate-glossary-terms-in-translation";
+import {
+  glossaryFailureFeedback,
+  validateGlossaryTermsInTranslation,
+} from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { mergeTranslationPrefills } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
 import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
+import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
   inferSupportedFileTranslationFileFormat,
+  inferSupportedTranslationFileFormat,
   isImageTranslationFileFormat,
   isOfficeTranslationFileFormat,
   isPdfTranslationFileFormat,
@@ -34,6 +39,8 @@ import { addCliTokenUsage, type CliTokenUsage } from "@/lib/translation/cli-toke
 import { isSourceEditableSourcePath } from "@/lib/projects/files/source-text-editable-paths";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 import { guidelineContextEvents } from "@/lib/job-events/guideline-context-events";
+import { imageGlossaryRetryFeedback } from "@/lib/projects/files/image-translation-context";
+import { hyperlocaliseImageModelId } from "@/lib/providers/managed-model-ids";
 import type { JobEventInput } from "@/lib/job-events/job-events-contract";
 import {
   captureFileAnalysisStep,
@@ -51,6 +58,7 @@ import {
   loadProjectTranslationsAsPrefilledEntriesStep,
   localizeImageVariantForJobStep,
   localizeVideoVariantForJobStep,
+  readImageSourceTextForJobStep,
   persistFileProjectTranslationsStep,
   persistFileTranslationMemoryEntriesStep,
   persistDocumentVariantBytesStep,
@@ -85,6 +93,11 @@ import {
   pdfHlSourceFilename,
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
+import {
+  readXlsxColumnMappingSourceStep,
+  renderXlsxTranslationStep,
+  xlsxHlSourceFilename,
+} from "./file-translation-xlsx";
 import {
   readTranslationModelChoice,
   TRANSLATION_MODEL_KEY_MISSING,
@@ -645,10 +658,15 @@ async function assembleFileTranslationContextStep(input: {
   projectId: string;
   sourceLocale: string;
   targetLocales: string[];
-  sourceContent: Buffer;
+  sourceContent?: Buffer;
   /** Text to match glossary terms against when the file bytes are not text. */
   sourceText?: string;
   metadata?: Record<string, string>;
+  /**
+   * Gateway model that generates the output when it is not the sandbox text model,
+   * such as the image model. Recorded as the job's generation model.
+   */
+  generationModelId?: string;
 }) {
   "use step";
 
@@ -686,7 +704,7 @@ async function assembleFileTranslationContextStep(input: {
     await import("@/lib/translation/generation-provenance-store");
 
   const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(
-    input.sourceText ?? input.sourceContent.toString("utf8"),
+    input.sourceText ?? input.sourceContent?.toString("utf8") ?? "",
   );
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
     organizationId: project.organizationId,
@@ -709,7 +727,12 @@ async function assembleFileTranslationContextStep(input: {
           metadata: input.metadata,
         })
       : null,
-    loadSandboxByokCredential(project.organizationId, readTranslationModelChoice(input.metadata)),
+    input.generationModelId
+      ? null
+      : loadSandboxByokCredential(
+          project.organizationId,
+          readTranslationModelChoice(input.metadata),
+        ),
   ]);
 
   const matchedTerms = attachedTerms
@@ -736,11 +759,13 @@ async function assembleFileTranslationContextStep(input: {
 
   const llmProfile = resolveSandboxLlmProfile(env, byok);
   await recordJobGenerationProvenance(input.jobId, {
-    model: byok
-      ? { provider: llmProfile.provider, model: llmProfile.model, credentialSource: "byok" }
-      : llmProfile.provider === "ai_gateway"
-        ? generationModelFromGatewayId(llmProfile.model, "gateway")
-        : { provider: llmProfile.provider, model: llmProfile.model, credentialSource: "gateway" },
+    model: input.generationModelId
+      ? generationModelFromGatewayId(input.generationModelId, "gateway")
+      : byok
+        ? { provider: llmProfile.provider, model: llmProfile.model, credentialSource: "byok" }
+        : llmProfile.provider === "ai_gateway"
+          ? generationModelFromGatewayId(llmProfile.model, "gateway")
+          : { provider: llmProfile.provider, model: llmProfile.model, credentialSource: "gateway" },
     guidelines: guidelines?.used ?? { documents: [] },
     glossaries: glossaryUses(matchedTerms),
     translationMemories: [],
@@ -885,19 +910,73 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
 
     const outputFiles: Array<{ fileId: string; locale: string; filename: string }> = [];
     try {
+      // Image jobs get the same project context as text jobs. Glossary terms are
+      // matched against the text in the image.
+      const imageSourceText = await readImageSourceTextForJobStep({
+        organizationId,
+        projectId: claim.job.projectId,
+        storedFileId: parsedInput.sourceFileId,
+        sourceLocale: parsedInput.sourceLocale,
+        targetLocales: parsedInput.targetLocales,
+      });
+      const assembled = await assembleFileTranslationContextStep({
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        sourceLocale: parsedInput.sourceLocale,
+        targetLocales: parsedInput.targetLocales,
+        sourceText: imageSourceText,
+        metadata: parsedInput.metadata,
+        generationModelId: hyperlocaliseImageModelId,
+      });
+      await recordEvents([
+        {
+          type: "context_ready",
+          payload: { glossaryTermCount: assembled.context.glossaryTerms?.length ?? 0 },
+        },
+        ...guidelineContextEvents({
+          enabled: assembled.knowledgeMemoryEnabled,
+          trace: assembled.guidelineTrace,
+        }),
+      ]);
+      const imageInstructions = parsedInput.metadata?.instructions ?? null;
+
       for (const targetLocale of parsedInput.targetLocales) {
-        const output = await localizeImageVariantForJobStep({
-          organizationId,
-          projectId: claim.job.projectId,
-          sourcePath: repositorySourcePath,
-          targetLocale,
-          sourceLocale: parsedInput.sourceLocale,
-          sourceStoredFileId: parsedInput.sourceFileId,
-          sourceJobId: claim.job.id,
+        const localize = (retryFeedback?: string) =>
+          localizeImageVariantForJobStep({
+            organizationId,
+            projectId: claim.job.projectId,
+            sourcePath: repositorySourcePath,
+            targetLocale,
+            sourceLocale: parsedInput.sourceLocale,
+            sourceStoredFileId: parsedInput.sourceFileId,
+            sourceJobId: claim.job.id,
+            context: assembled.context,
+            instructions: imageInstructions,
+            sourceText: imageSourceText,
+            retryFeedback,
+          });
+        let output = await localize();
+        if (output.glossaryFailures.length > 0) {
+          // Same as text jobs: retry once with the glossary rules the output broke.
+          await recordEvents([{ type: "locale_retrying", locale: targetLocale, payload: {} }]);
+          output = await localize(imageGlossaryRetryFeedback(output.glossaryFailures));
+        }
+        outputFiles.push({
+          fileId: output.fileId,
+          locale: output.locale,
+          filename: output.filename,
         });
-        outputFiles.push(output);
         await recordEvents([
-          { type: "locale_completed", locale: targetLocale, payload: { fileId: output.fileId } },
+          {
+            type: "locale_completed",
+            locale: targetLocale,
+            payload: {
+              fileId: output.fileId,
+              ...(output.glossaryChecked
+                ? { glossaryIssueCount: output.glossaryFailures.length }
+                : {}),
+            },
+          },
         ]);
       }
 
@@ -1138,19 +1217,46 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       sandboxId,
     });
 
-    const sourceEntries = await extractEntriesStep(
-      sandboxId,
-      inputFilename,
-      sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
-    );
+    // A workbook whose import settings map its columns is read as the editor reads it, so
+    // only the source column is translated and results match the project's string keys.
+    const xlsxMapping =
+      repositorySourcePath &&
+      (parsedInput.fileFormat === "xlsx" || parsedInput.fileFormat === "xls")
+        ? await readXlsxColumnMappingSourceStep({
+            organizationId,
+            projectId: claim.job.projectId,
+            sourcePath: repositorySourcePath,
+            branchName: parsedInput.branch,
+            content: sourceContent,
+          })
+        : null;
+    const sourceEntries = xlsxMapping
+      ? xlsxMapping.sourceEntries
+      : await extractEntriesStep(
+          sandboxId,
+          inputFilename,
+          sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
+        );
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
-    // translates a JSON copy and the PDF is rendered from its output.
-    const hlSourceFilename = sourceIsPdf ? pdfHlSourceFilename(inputFilename) : inputFilename;
-    const hlSourceContent = sourceIsPdf ? pdfHlSourceContent(sourceEntries) : sourceContent;
-    if (sourceIsPdf) {
+    // translates a JSON copy and the PDF is rendered from its output. Mapped
+    // workbooks are translated from a FormatJS copy the same way.
+    const hlSourceFilename = sourceIsPdf
+      ? pdfHlSourceFilename(inputFilename)
+      : xlsxMapping
+        ? xlsxHlSourceFilename(inputFilename)
+        : inputFilename;
+    const hlSourceContent = sourceIsPdf
+      ? pdfHlSourceContent(sourceEntries)
+      : (xlsxMapping?.hlSourceContent ?? sourceContent);
+    if (sourceIsPdf || xlsxMapping) {
       await writeSourceFileStep(sandboxId, hlSourceFilename, hlSourceContent);
     }
-    const hlOutputBaseFilename = sourceIsPdf ? hlSourceFilename : sandboxSourceFilename;
+    const hlOutputBaseFilename =
+      sourceIsPdf || xlsxMapping ? hlSourceFilename : sandboxSourceFilename;
+    // Strings the project stores for this file that the job's results matched, so a job
+    // whose results reach none of them does not report success.
+    let projectMatchedKeyCount = 0;
+    let projectAcceptedCount = 0;
     const context =
       contextFromFile ?? (await assembleContext(Object.values(sourceEntries).join("\n")));
     const translatableKeys = Object.keys(sourceEntries).filter((key) => sourceEntries[key]?.trim());
@@ -1272,11 +1378,20 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               }
             }
 
-            const merged = mergeTranslationPrefills({
-              tmPrefilled,
-              projectPrefilled: existingPrefilled,
-              retryKeys,
-            });
+            // HTML cells with nothing to translate (`2026`, `©`) keep their
+            // source, so the model never sees them. Saved translations still win.
+            const copySourcePrefilled =
+              sourceEntries && inferSupportedTranslationFileFormat(hlSourceFilename) === "html"
+                ? htmlCopySourcePrefills(sourceEntries)
+                : {};
+            const merged = {
+              ...copySourcePrefilled,
+              ...mergeTranslationPrefills({
+                tmPrefilled,
+                projectPrefilled: existingPrefilled,
+                retryKeys,
+              }),
+            };
             if (Object.keys(merged).length > 0) {
               prefilledByLocale[targetLocale] = merged;
             }
@@ -1543,13 +1658,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             if (failures.length > 0) {
               invalidCount += 1;
               delete prefilledByLocale[targetLocale]?.[key];
-              feedback.push(
-                ...failures.map((failure) =>
-                  failure.forbidden
-                    ? `Do not use "${failure.targetTerm}" for "${failure.sourceTerm}".`
-                    : `Use "${failure.targetTerm}" for "${failure.sourceTerm}".`,
-                ),
-              );
+              feedback.push(...failures.map(glossaryFailureFeedback));
             } else {
               accepted[key] = translatedText;
             }
@@ -1561,17 +1670,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             Object.keys(accepted).map((key) => [key, sourceEntries[key]!]),
           );
           if (repositorySourcePath) {
-            await persistFileTranslationMemoryEntriesStep({
-              projectId: claim.job.projectId,
-              jobId: claim.job.id,
-              sourceLocale: parsedInput.sourceLocale,
-              targetLocale,
-              sourcePath: repositorySourcePath,
-              sourceFileHash: sourceFile.sha256,
-              sourceEntries: deltaSource,
-              targetEntries: accepted,
-            });
-            await persistFileProjectTranslationsStep({
+            const persisted = await persistFileProjectTranslationsStep({
               organizationId,
               projectId: claim.job.projectId,
               jobId: claim.job.id,
@@ -1581,6 +1680,24 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               sourceEntries: deltaSource,
               targetEntries: accepted,
             });
+            if (persisted) {
+              projectAcceptedCount += Object.keys(accepted).length;
+              projectMatchedKeyCount += persisted.matchedKeyCount;
+            }
+            // Strings the project file does not have (keys read differently from the
+            // editor) stay out of translation memory.
+            if (!persisted || persisted.matchedKeyCount > 0) {
+              await persistFileTranslationMemoryEntriesStep({
+                projectId: claim.job.projectId,
+                jobId: claim.job.id,
+                sourceLocale: parsedInput.sourceLocale,
+                targetLocale,
+                sourcePath: repositorySourcePath,
+                sourceFileHash: sourceFile.sha256,
+                sourceEntries: deltaSource,
+                targetEntries: accepted,
+              });
+            }
           }
           await captureFileCompletionsStep({
             organizationId,
@@ -1728,6 +1845,28 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       }
     }
 
+    // Results that reach none of the file's project strings leave the editor at 0%, so
+    // the job fails instead of reporting success.
+    if (projectAcceptedCount > 0 && projectMatchedKeyCount === 0) {
+      console.error("[file-translation-workflow] translations matched no project strings", {
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        storedFileId: parsedInput.sourceFileId,
+        fileFormat: parsedInput.fileFormat,
+        acceptedCount: projectAcceptedCount,
+        usedImportSettings: Boolean(xlsxMapping),
+      });
+      await failTranslationJobStep({
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        workflowRunId: claim.job.workflowRunId,
+        code: "project_write_back_failed",
+        message:
+          "None of the translations matched a string in this file, so nothing was saved to the project. Check the file's Import filters, then run the job again.",
+      });
+      return { status: "failed" as const, reason: "project_write_back_failed" };
+    }
+
     for (const targetLocale of parsedInput.targetLocales) {
       if (failedLocales.includes(targetLocale)) continue;
       try {
@@ -1757,6 +1896,15 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             });
           }
           translatedContent = rendered.content;
+        } else if (xlsxMapping) {
+          translatedContent = await renderXlsxTranslationStep({
+            sandboxId,
+            valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
+            template: sourceContent,
+            sourceLocale: parsedInput.sourceLocale,
+            targetLocale,
+            importSettings: xlsxMapping.importSettings,
+          });
         } else {
           translatedContent = await readOutputStep(sandboxId, outputFilename, 2);
         }

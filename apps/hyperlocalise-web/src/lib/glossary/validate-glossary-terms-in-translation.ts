@@ -44,6 +44,13 @@ export function sourceContainsTerm(
   return sourceText.toLocaleLowerCase().includes(term.sourceTerm.toLocaleLowerCase());
 }
 
+/** One retry instruction for a glossary failure, shared by text and image jobs. */
+export function glossaryFailureFeedback(failure: GlossaryValidationFailure) {
+  return failure.forbidden
+    ? `Do not use "${failure.targetTerm}" for "${failure.sourceTerm}".`
+    : `Use "${failure.targetTerm}" for "${failure.sourceTerm}".`;
+}
+
 function translationContainsTerm(text: string, term: string, caseSensitive: boolean) {
   return caseSensitive
     ? text.includes(term)

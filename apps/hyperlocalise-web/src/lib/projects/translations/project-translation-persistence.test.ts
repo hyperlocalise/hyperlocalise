@@ -197,6 +197,34 @@ describe("persistFileJobTranslations", () => {
     expect(insertMock).not.toHaveBeenCalled();
   });
 
+  it("reports no matched keys when the job's keys are not the file's strings", async () => {
+    whereMock
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() => Promise.resolve([]) as unknown as { limit: typeof limitMock });
+    limitMock.mockResolvedValueOnce([{ sourceFileVersionId: "ver_1" }]).mockResolvedValueOnce([
+      {
+        repositorySourceFileId: "repo_file_1",
+        organizationId: "org_1",
+        projectId: "project_1",
+      },
+    ]);
+
+    const result = await persistFileJobTranslations({
+      organizationId: "org_1",
+      projectId: "project_1",
+      jobId: "job_1",
+      sourcePath: "promo.xlsx",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      sourceEntries: { "Sheet1!A1": "promo.title" },
+      targetEntries: { "Sheet1!A1": "titre de la promotion" },
+    });
+
+    expect(result).toEqual({ matchedKeyCount: 0 });
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
   it("inserts large files in batches so the query stays under the Postgres bind limit", async () => {
     const overflowCount = PROJECT_TRANSLATION_WRITE_BATCH_SIZE + 1;
     const keys = Array.from({ length: overflowCount }, (_, index) => ({

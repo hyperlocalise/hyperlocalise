@@ -4434,7 +4434,11 @@ components:
         message: { type: string }
         details:
           type: object
-          description: Structured context, such as the `jobId` that stopped a bulk job update.
+          description: >-
+            Structured context, such as the `jobId` that stopped a bulk job update. An
+            `invalid_body` error about one field carries `field`, the path the caller sent
+            (for example `targetLocales.0`), and `reason`: `unknown_field`, `invalid_type`,
+            or `invalid_value`.
           additionalProperties: true
   responses:
     BadRequest:

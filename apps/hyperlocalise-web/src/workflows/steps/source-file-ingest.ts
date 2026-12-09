@@ -240,11 +240,23 @@ export async function reconcileSourceFileTranslationKeysStep(input: {
   sourceFileVersionId: string;
   workflowRunId: string;
   entries: ProjectSourceStringEntry[];
+  /** Native HTML source, so split-key translations can move onto sentence keys. */
+  sourcePath?: string;
+  sourceContent?: unknown;
 }) {
   "use step";
   const { reconcileSourceFileTranslationKeys } =
     await import("@/lib/projects/files/reconcile-source-file-translation-keys");
-  return reconcileSourceFileTranslationKeys(input);
+  const { sourcePath, sourceContent, ...rest } = input;
+  let sourceHtml: string | undefined;
+  if (sourcePath && sourceContent) {
+    const { isHtmlTranslationSourcePath, utf8FromStoredFileContent } =
+      await import("@/lib/projects/files/html-ingest-entries");
+    sourceHtml = isHtmlTranslationSourcePath(sourcePath)
+      ? utf8FromStoredFileContent(sourceContent)
+      : undefined;
+  }
+  return reconcileSourceFileTranslationKeys({ ...rest, ...(sourceHtml ? { sourceHtml } : {}) });
 }
 
 export async function markSourceFileIngestStateStep(input: {

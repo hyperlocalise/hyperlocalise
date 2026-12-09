@@ -212,6 +212,10 @@ describe("sourceFileIngestWorkflow documents", () => {
       {},
       expect.objectContaining({ sourcePath: "pages/home.html", sourceContent: "{}" }),
     );
+    // Reconcile gets the source too, to move split-key translations onto sentence keys.
+    expect(mocks.reconcileSourceFileTranslationKeysStep).toHaveBeenCalledWith(
+      expect.objectContaining({ sourcePath: "pages/home.html", sourceContent: "{}" }),
+    );
   });
 
   it("does not extract keys for binary image files", async () => {

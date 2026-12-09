@@ -16,6 +16,7 @@ import type { ProjectSourceStringEntry } from "@/api/routes/project/project.sche
 import { uploadSurfaceKeepsMissingKeys } from "@/lib/agents/content-sync/content-sync-types";
 import { db, schema } from "@/lib/database/client";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
+import { sandboxCliFoldsHtmlSentences } from "@/lib/translation/sandbox-cli-version";
 
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
@@ -28,6 +29,8 @@ export async function reconcileSourceFileTranslationKeys(input: {
   sourceFileVersionId: string;
   workflowRunId: string;
   entries: ProjectSourceStringEntry[];
+  /** Native HTML source text; set only for `.html` / `.htm` files. */
+  sourceHtml?: string;
 }) {
   // Validate the whole snapshot before batching; normalized duplicates are ambiguous.
   const keys = new Set<string>();
@@ -130,6 +133,17 @@ export async function reconcileSourceFileTranslationKeys(input: {
       },
       tx,
     );
+    if (input.sourceHtml && sandboxCliFoldsHtmlSentences()) {
+      // Before missing keys are deleted or hidden, while split-key rows can still be read.
+      const { carryHtmlSplitTranslationsToSentenceKeys } =
+        await import("./html-sentence-key-carry");
+      await carryHtmlSplitTranslationsToSentenceKeys(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: file.id,
+        sourceHtml: input.sourceHtml,
+      });
+    }
     let missingKeys: string[] = [];
     const keepsMissingKeys =
       uploadSurfaceKeepsMissingKeys(version.uploadSurface) ||

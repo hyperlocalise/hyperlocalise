@@ -1496,15 +1496,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
     targetLocale: string;
     sourceEntries: Record<string, string>;
     targetEntries: Record<string, string>;
-  }) {
+  }): Promise<{ matchedKeyCount: number } | null> {
     const sourceFileId = await this.resolveFileJobSourceFileId(input);
     if (!sourceFileId) {
-      return;
+      return null;
     }
 
     const targetKeys = Object.keys(input.targetEntries);
     if (targetKeys.length === 0) {
-      return;
+      return { matchedKeyCount: 0 };
     }
 
     const keys: Array<{
@@ -1556,7 +1556,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     });
 
     if (translationValues.length === 0) {
-      return;
+      return { matchedKeyCount: keys.length };
     }
 
     for (const translationBatch of chunkItems(
@@ -1608,6 +1608,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         });
       }
     }
+    return { matchedKeyCount: keys.length };
   }
 
   /**
