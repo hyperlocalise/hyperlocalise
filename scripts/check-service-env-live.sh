@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Diff live ECS task-definition env against env vars read by Go code.
-# Requires: aws cli, jq, an SSO login first:
-#   aws sso login --profile HL
+# Requires: aws cli, jq.
+#
+# Auth follows the deploy workflows: credentials come from the environment.
+# In CI, ./.github/actions/aws-auth (OIDC) provides them. Locally, export
+# AWS_PROFILE (e.g. after `aws sso login --profile HL`):
+#   AWS_PROFILE=HL bash scripts/check-service-env-live.sh
 set -euo pipefail
 
-PROFILE="${AWS_PROFILE:-HL}"
 REGION="${AWS_REGION:-us-east-1}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -29,11 +32,11 @@ live_envs() {
     local svc="$1"
     local param="/hyperlocalise/prod/ecs/$svc/task_definition_arn"
     local td
-    td=$(AWS_PROFILE="$PROFILE" aws ssm get-parameter \
+    td=$(aws ssm get-parameter \
         --name "$param" --region "$REGION" \
         --query 'Parameter.Value' --output text)
     echo "task definition: $td" >&2
-    AWS_PROFILE="$PROFILE" aws ecs describe-task-definition \
+    aws ecs describe-task-definition \
         --task-definition "$td" --region "$REGION" \
         --query "taskDefinition.containerDefinitions[?name==\`$svc\`].[environment,secrets]" \
         --output json |

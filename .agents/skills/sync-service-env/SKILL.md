@@ -70,12 +70,15 @@ Every code PR that adds an env must include:
 
 ## 5. Verify against live prod
 
-Run the live check (needs `aws sso login --profile HL`). It diffs the envs
-read by Go code against the real ECS task definitions and fails on any code
-env missing from the live task definition:
+CI (`.github/workflows/service-env-check.yml`) diffs the envs read by Go code
+against the real ECS task definitions and fails on any code env missing from
+the live task definition. It authenticates exactly like the deploy workflows
+(`./.github/actions/aws-auth` with `AWS_DEPLOY_ROLE_ARN` via OIDC). Run the
+same check locally (export `AWS_PROFILE`, e.g. after
+`aws sso login --profile HL`):
 
 ```sh
-bash scripts/check-service-env-live.sh
+AWS_PROFILE=HL bash scripts/check-service-env-live.sh
 ```
 
 Then validate code side:
