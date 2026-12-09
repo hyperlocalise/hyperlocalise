@@ -122,7 +122,7 @@ Evite `--flatten` em mensagens ICU que você pretende enviar como unidades únic
 Crie `i18n.yml` na raiz do repositório (ou no diretório do seu app, se o monorepo mantiver a configuração junto à interface do usuário):
 
 ```yaml
-version: hyperlocalise@1.15.1
+version: hyperlocalise@1.16.0
 
 locales:
   source: en-US

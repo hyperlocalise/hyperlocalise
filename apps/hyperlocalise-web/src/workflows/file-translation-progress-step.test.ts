@@ -27,6 +27,13 @@ vi.mock("@/lib/translation/sandbox", () => ({
   extractSandboxEntries: extractSandboxEntriesMock,
 }));
 
+// These cases replay locks and outputs from CLI 1.13–1.15, which split HTML at every inline
+// tag, so the step must read with that layout rather than the pinned CLI's sentence keys.
+vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
+  sandboxCliFoldsHtmlSentences: () => false,
+}));
+
 import {
   collectFileTranslationPageStep,
   sandboxCliLockfileCopyPath,

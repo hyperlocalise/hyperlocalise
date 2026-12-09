@@ -14,6 +14,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
+// oxlint-disable-next-line no-control-regex
+const HTML_PLACEHOLDER = /\x1eHLHTPH_[0-9A-F]{12}_\d+\x1f/g;
 const extractMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
@@ -86,8 +88,12 @@ describe("buildTextTranslationAsSource", () => {
   it("writes HTML translations so the file reads back with the same keys", () => {
     const html = "<html><body><h1>欢迎</h1><p>请<a href='/x'>登录</a>继续。</p></body></html>";
     const sourceEntries = extractHtmlIngestEntries(html);
+    // Sentence keys carry inline tags as placeholders; a translation must keep them.
     const english = Object.fromEntries(
-      Object.keys(sourceEntries).map((key, index) => [key, `English ${index}`]),
+      Object.entries(sourceEntries).map(([key, value], index) => [
+        key,
+        `English ${index}${(value.match(HTML_PLACEHOLDER) ?? []).join("")}`,
+      ]),
     );
 
     const built = buildTextTranslationAsSource({

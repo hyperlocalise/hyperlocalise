@@ -65,7 +65,7 @@ tags:
 สร้าง `i18n.yml` ที่รูทของ repository:
 
 ```yaml
-version: hyperlocalise@1.15.1
+version: hyperlocalise@1.16.0
 
 locales:
   source: en-US

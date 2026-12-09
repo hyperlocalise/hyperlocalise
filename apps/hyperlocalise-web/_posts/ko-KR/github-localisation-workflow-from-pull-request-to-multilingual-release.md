@@ -65,7 +65,7 @@ tags:
 저장소 루트에 `i18n.yml`를 만드세요:
 
 ```yaml
-version: hyperlocalise@1.15.1
+version: hyperlocalise@1.16.0
 
 locales:
   source: en-US

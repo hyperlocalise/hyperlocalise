@@ -1,0 +1,56 @@
+---
+title: "v1.16.0"
+description: "Hyperlocalise CLI v1.16.0: HTML sentence keys with page titles, AI checks with check --ai, a decision judge and eval correlate for eval, source uploads through the public API, and faster, safer lockfile saves."
+---
+
+HTML files are now translated one sentence at a time, with inline tags kept as placeholders, and the page `<title>` and meta description are translated too. `hl check --ai` adds meaning-level checks, such as mistranslation, omission and wrong terms, scored by a decision model. `hl eval run` can score the localisation rubric with the same kind of model, and `hl eval correlate` compares two judges. `hl sync push` now uploads source files through the public API. `hl run` saves its lockfile far less often on large runs and syncs it to disk, and JSON files with numeric or boolean sibling fields now parse.
+
+[View the GitHub release](https://github.com/hyperlocalise/hyperlocalise/releases/tag/v1.16.0) · [Full changelog](https://github.com/hyperlocalise/hyperlocalise/compare/v1.15.1...v1.16.0)
+
+## Breaking changes
+
+- HTML is [read one sentence at a time](https://github.com/hyperlocalise/hyperlocalise/pull/3689). Each block, such as a paragraph, list item, table cell or `x-*` custom element, is one string keyed by its block path (`html.body.p`, `html.body.p.2`). Inline tags such as `<strong>`, `<a>`, `<span>` and `<br>` stay inside the sentence as placeholders, so translations can move them. Before, every inline tag started a new key: `<p>Open <strong>your project</strong> to get started.</p>` was `html.p`, `html.p.strong` and `html.p.2`, and is now one key. Translations saved under the old keys still render, but `hl run` translates the new sentence keys again. A sentence whose translation drops or adds a placeholder, or adds raw HTML, keeps its source text. See [HTML](/cli/reference/formats/html).
+- The head `<title>` and `<meta name="description">` are now extracted as `html.head.title` and `html.head.meta.description` ([#3689](https://github.com/hyperlocalise/hyperlocalise/pull/3689)). Add `title` or `meta` to `html.excludedElements` to keep them untranslated.
+
+## Features
+
+- Add [AI checks](https://github.com/hyperlocalise/hyperlocalise/pull/3663) to `hl check` with `--ai`. A decision model answers typed questions about each translated key and reports `ai_mistranslation`, `ai_omission`, `ai_wrong_term`, `ai_untranslated`, `ai_tone_mismatch` and `ai_quality` findings, each with a probability. It writes no text, so calls cost input tokens only. Only translated keys are sent, and with `--diff-stdin` only changed keys. Choose the provider, model and checks with `--ai-provider`, `--ai-model` and `--ai-check`, or under `qa.ai` in `i18n.yml`. Needs `GEMINI_API_KEY` or `AI_GATEWAY_API_KEY`. See [`check`](/cli/commands/check#ai-checks).
+- Add a [decision judge](https://github.com/hyperlocalise/hyperlocalise/pull/3663) to `hl eval run`. `--eval-judge decision` (or `judge: decision` in the eval set) scores the weighted localisation rubric with one decision-model call per case instead of an LLM judge. `--eval-rationale` adds a per-dimension rationale. See [`eval`](/cli/commands/eval#decision-judge).
+- Add [`hl eval correlate`](https://github.com/hyperlocalise/hyperlocalise/pull/3663) to compare two judges' scores on the same runs, for example the decision judge against the LLM judge, with Pearson and Spearman correlation and optional human labels. See [`eval correlate`](/cli/commands/eval#eval-correlate).
+- Upload [source files through the public API](https://github.com/hyperlocalise/hyperlocalise/pull/3664) in `hl sync push`. A new `hyperlocalise.public_api_base_url` setting defaults to `https://public-api.hyperlocalise.com` when `api_base_url` is the default; otherwise uploads keep going to `api_base_url`. Projects connected to another TMS fall back to `api_base_url` automatically. `sync pull` is unchanged. See [`i18n.yml`](/cli/configuration/i18n-config).
+
+## Fixes
+
+- Accept [numbers, booleans and `null`](https://github.com/hyperlocalise/hyperlocalise/pull/3710) inside JSON objects. A file with a sibling field such as `"char_limit": 24` failed to parse as a whole; those values are now skipped, a numeric character-limit field still sets the max length, and they are kept when translations are written back. Mixed arrays such as `["One", 2]` are still rejected.
+- Reject [`NaN` and `Inf` judge scores](https://github.com/hyperlocalise/hyperlocalise/pull/3715) in `hl eval`. A judge reply of `"NaN"` passed every range check and then broke the JSON report. Fact counts must also be whole and non-negative.
+- `hl eval run --eval-rationale` works when the eval set, not `--eval-judge`, selects the decision judge, and `--eval-judge llm` no longer inherits a decision judge's provider, model, prompt and assertions from the eval set ([#3672](https://github.com/hyperlocalise/hyperlocalise/pull/3672)).
+- Stop flagging [added non-breaking spaces](https://github.com/hyperlocalise/hyperlocalise/pull/3570) in `hl check` and `hl run`. Correct typography such as German `2.000 $` or French `publier ?` no longer fails. A translation with fewer non-breaking spaces than the source still does.
+- Fix placeholder parity false positives for percentages: `80% gói` in Vietnamese ([#3574](https://github.com/hyperlocalise/hyperlocalise/pull/3574)) and Turkish prefix percents such as `%20` ([#3618](https://github.com/hyperlocalise/hyperlocalise/pull/3618)) are no longer read as placeholders the model added. Qt sources still need every Qt token.
+- Spellcheck [skips placeholders and identifiers](https://github.com/hyperlocalise/hyperlocalise/pull/3621). Argument names in `{{ count }}`, Handlebars, Angular pipes, .NET `{0:N2}` and Laravel `:name` placeholders, plural/select scaffolding, and codes like `Web3`, `user_id` and `3rd` are no longer checked, while text inside plural branches still is. Soft hyphens no longer split words, and accepted words match across typographic apostrophes and Unicode normalisation.
+- Custom placeholder patterns no longer slow down quadratically on long texts with many tokens ([#3700](https://github.com/hyperlocalise/hyperlocalise/pull/3700)).
+- Decision-validation errors quote question ids safely ([#3677](https://github.com/hyperlocalise/hyperlocalise/pull/3677)).
+
+## Performance
+
+- Save [the `hl run` lockfile less often](https://github.com/hyperlocalise/hyperlocalise/pull/3715) on large runs. The batch size grows with the run, so size-based saves are capped at about 32 per run, and targets that finish together share one save. The 250 ms flush interval still bounds what an interruption loses, and a target's completions are still saved before its file is written. At 10k keys: 203 → 37 saves, 294 MB → 55 MB written, 879 ms → 237 ms.
+- Shared workbook (xlsx, csv, tsv) flushes look up staged keys in an index instead of scanning every staged entry: 60 µs → 259 ns per flush at 10k targets.
+
+## Durability
+
+- The lockfile is [fsynced](https://github.com/hyperlocalise/hyperlocalise/pull/3715) (the file, then its directory) before a save returns, so a power loss can't leave an empty lockfile in place of a committed one. On macOS this adds about 9 ms per save. Target files are not synced, to keep bulk writes fast.
+
+## Tests
+
+- HTML sentence keys, head title and meta description, and rendering translations saved under the earlier split keys.
+- `check --ai`, the decision judge and `eval correlate`, using recorded decision API responses.
+- Table and fuzz tests for every judge reply parser and the new `atomicfile` package; `BenchmarkRunLockfileWrites` uses production settings and reports `saves/op`.
+- JSON files with numeric, string and invalid character-limit fields.
+- Non-breaking space, percent and Qt placeholder parity cases; spellcheck placeholder stripping and normalisation.
+
+## Maintenance
+
+- Merge the three atomic-write helpers into one package, `apps/cli/internal/atomicfile` ([#3715](https://github.com/hyperlocalise/hyperlocalise/pull/3715)).
+- Move the `hl entries` extraction logic to `internal/i18n/entrysplit`, shared with the platform ([#3709](https://github.com/hyperlocalise/hyperlocalise/pull/3709)).
+- The decision-model client speaks the current AI Gateway decide protocol and supports `google/gemini-decision-1` and native Gemini calls ([#3651](https://github.com/hyperlocalise/hyperlocalise/pull/3651), [#3663](https://github.com/hyperlocalise/hyperlocalise/pull/3663)).
+- Bump Go dependencies, including the AWS SDK for Go v2 (aws-sdk-go-v2 to v1.49.0, config to v1.33.26, S3 to v1.117.1), OpenAI Go to v3.111.0, Phrase Go to v4.42.0, OpenTelemetry to v1.48.0 and go-pdfium to v1.21.6 ([#3627](https://github.com/hyperlocalise/hyperlocalise/pull/3627), [#3647](https://github.com/hyperlocalise/hyperlocalise/pull/3647)).
+- Bump the `google.golang.org/genproto` replace to `v0.0.0-20261202194610-22e8acf14972` ([#3645](https://github.com/hyperlocalise/hyperlocalise/pull/3645)).
