@@ -11,6 +11,7 @@ import (
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -446,4 +447,71 @@ func TestHandleProcessesGlossaryBatch(t *testing.T) {
 	require.Equal(t, "failed", f.state(t, permanentID).Status)
 	require.Equal(t, "queued", f.state(t, retryableID).Status)
 	require.Len(t, f.terms(t), 3)
+}
+
+func TestImportFileFromAnotherGlossaryCreatesNewConcepts(t *testing.T) {
+	f := newGlossaryFixture(t)
+	otherGlossaryID, conceptID, termID := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	f.exec(t, `insert into glossaries (id, organization_id, name, source_locale) values ($1, $2, 'Other Glossary', 'en-US')`, otherGlossaryID, f.organizationID)
+	f.exec(t, `insert into glossary_concepts (id, glossary_id, primary_term) values ($1, $2, 'Checkout')`, conceptID, otherGlossaryID)
+	f.exec(t, `insert into glossary_terms (id, glossary_id, concept_id, locale, term, source_term, target_term, status, forbidden, provenance, review_status)
+		values ($1, $2, $3, 'en-US', 'Checkout', 'Checkout', 'Checkout', 'preferred', true, 'manual', 'approved')`, termID, otherGlossaryID, conceptID)
+	body, err := glossaryexport.SerializeTBX("en-US", "Other Glossary", []glossaryexport.Concept{{
+		ID: conceptID, PrimaryTerm: "Checkout",
+		Terms: []glossaryexport.Term{{ID: termID, Locale: "en-US", Term: "Checkout", Status: "preferred", Forbidden: true, ReviewStatus: "approved"}},
+	}})
+	require.NoError(t, err)
+
+	runID := f.importRun(t, "tbx", "merge", body, `{}`)
+	require.NoError(t, f.process(t, runID, "import"))
+	require.Equal(t, "completed", f.state(t, runID).Status)
+
+	terms := f.terms(t)
+	require.Len(t, terms, 1)
+	require.NotEqual(t, termID, terms[0].ID)
+	require.NotEqual(t, conceptID, terms[0].ConceptID)
+	var forbidden bool
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select forbidden from glossary_terms where id=$1`, terms[0].ID).Scan(&forbidden))
+	require.True(t, forbidden)
+	var otherGlossaryConcept string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select glossary_id::text from glossary_concepts where id=$1`, conceptID).Scan(&otherGlossaryConcept))
+	require.Equal(t, otherGlossaryID, otherGlossaryConcept, "the other glossary keeps its concept")
+}
+
+func TestImportWithDeduplicateMergesBySourceTerm(t *testing.T) {
+	f := newGlossaryFixture(t)
+	body, err := glossaryexport.SerializeTBX("en-US", "External", []glossaryexport.Concept{{
+		ID: "ext-1", PrimaryTerm: "Checkout",
+		Terms: []glossaryexport.Term{
+			{ID: "ext-t1", Locale: "en-US", Term: "Checkout", Status: "preferred"},
+			{ID: "ext-t2", Locale: "fr-FR", Term: "Paiement", Status: "preferred"},
+		},
+	}})
+	require.NoError(t, err)
+
+	first := f.importRun(t, "tbx", "merge", body, `{}`)
+	require.NoError(t, f.process(t, first, "import"))
+	require.Equal(t, "completed", f.state(t, first).Status)
+	before := f.terms(t)
+	require.Len(t, before, 2)
+
+	// The second file is another tool's export: same source term in different case, IDs unknown to us.
+	body2, err := glossaryexport.SerializeTBX("en-US", "External", []glossaryexport.Concept{{
+		ID: "other-1", PrimaryTerm: "checkout",
+		Terms: []glossaryexport.Term{
+			{ID: "other-t1", Locale: "en-US", Term: "checkout", Status: "preferred"},
+			{ID: "other-t2", Locale: "de-DE", Term: "Kasse", Status: "preferred"},
+		},
+	}})
+	require.NoError(t, err)
+	second := f.importRun(t, "tbx", "merge", body2, `{"deduplicate":true}`)
+	require.NoError(t, f.process(t, second, "import"))
+	require.Equal(t, "completed", f.state(t, second).Status)
+
+	var concepts int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and archived_at is null`, f.glossaryID).Scan(&concepts))
+	require.Equal(t, 1, concepts, "the matching entry merges into the existing concept")
+	var german int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse' and archived_at is null`, f.glossaryID).Scan(&german))
+	require.Equal(t, 1, german)
 }

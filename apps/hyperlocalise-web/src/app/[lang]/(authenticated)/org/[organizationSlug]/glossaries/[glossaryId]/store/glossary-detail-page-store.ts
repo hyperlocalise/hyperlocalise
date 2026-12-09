@@ -101,6 +101,8 @@ export class GlossaryDetailPageStore {
   skipNameBlurSave = false;
   importDialogOpen = false;
   importFile: File | null = null;
+  /** Merge entries that match an existing source term instead of adding copies. */
+  importDeduplicate = true;
   importDiagnostics: GlossaryImportDiagnostic[] = [];
   deleteGlossaryDialogOpen = false;
   exportDialogOpen = false;
@@ -270,12 +272,17 @@ export class GlossaryDetailPageStore {
     this.importDiagnostics = [];
   }
 
+  setImportDeduplicate(deduplicate: boolean) {
+    this.importDeduplicate = deduplicate;
+  }
+
   setImportDiagnostics(diagnostics: GlossaryImportDiagnostic[]) {
     this.importDiagnostics = diagnostics;
   }
 
   resetImportDialog() {
     this.importFile = null;
+    this.importDeduplicate = true;
     this.importDiagnostics = [];
   }
 

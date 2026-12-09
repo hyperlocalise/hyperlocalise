@@ -172,6 +172,19 @@ func TestJobCreateRoutes(t *testing.T) {
 		}
 	})
 
+	t.Run("refuses unknown fields, naming them", func(t *testing.T) {
+		for body, field := range map[string]string{
+			`{"type":"keys","projectId":"p","customFields":{"market":"DE"},"keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"]}}`: "customFields",
+			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"],"notes":"x"}}`:                    "notes",
+		} {
+			store := &fakeResourceStore{}
+			w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs", body)
+			require.Equal(t, http.StatusBadRequest, w.Code, body)
+			require.JSONEq(t, `{"error":"invalid_body","message":"`+field+` is not a field this request accepts","details":{"field":"`+field+`","reason":"unknown_field"}}`, w.Body.String())
+			require.Empty(t, store.createInput.ProjectID, "nothing is created")
+		}
+	})
+
 	t.Run("rejects oversized metadata, context, and maxLength", func(t *testing.T) {
 		entries := make([]string, 51)
 		for i := range entries {

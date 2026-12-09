@@ -552,3 +552,97 @@ func TestSlug(t *testing.T) {
 		}
 	}
 }
+
+func TestSerializeTBXWritesStatusForbiddenAndReviewStatus(t *testing.T) {
+	concepts := []Concept{{
+		ID: "c1",
+		Terms: []Term{
+			{ID: "forbidden", Locale: "en", Term: "Basket", Status: "preferred", Forbidden: true, ReviewStatus: "approved"},
+			{ID: "admitted", Locale: "en", Term: "Cart", Status: "admitted", ReviewStatus: "approved"},
+			{ID: "draft", Locale: "en", Term: "Trolley", Status: "draft", ReviewStatus: "proposed"},
+			{ID: "deprecated", Locale: "en", Term: "Sack", Status: "not_recommended", Forbidden: true},
+		},
+	}}
+	data, err := SerializeTBX("en", "Glossary", concepts)
+	if err != nil {
+		t.Fatalf("SerializeTBX: %v", err)
+	}
+	var doc struct {
+		TermSecs []struct {
+			ID        string `xml:"id,attr"`
+			TermNotes []struct {
+				Type  string `xml:"type,attr"`
+				Value string `xml:",chardata"`
+			} `xml:"termNote"`
+			Note string `xml:"note"`
+		} `xml:"text>body>conceptEntry>langSec>termSec"`
+	}
+	if err := xml.Unmarshal(data, &doc); err != nil {
+		t.Fatalf("unmarshal: %v\n%s", err, data)
+	}
+	type termMarkup struct{ adminStatus, note string }
+	want := map[string]termMarkup{
+		"t-forbidden":  {"deprecatedTerm-admn-sts", "[Hyperlocalise::status]::\"preferred\"\n[Hyperlocalise::forbidden]::true\n[Hyperlocalise::reviewStatus]::\"approved\""},
+		"t-admitted":   {"admittedTerm-admn-sts", "[Hyperlocalise::reviewStatus]::\"approved\""},
+		"t-draft":      {"", "[Hyperlocalise::status]::\"draft\"\n[Hyperlocalise::reviewStatus]::\"proposed\""},
+		"t-deprecated": {"deprecatedTerm-admn-sts", "[Hyperlocalise::forbidden]::true"},
+	}
+	if len(doc.TermSecs) != len(want) {
+		t.Fatalf("termSecs = %d, want %d", len(doc.TermSecs), len(want))
+	}
+	for _, termSec := range doc.TermSecs {
+		got := termMarkup{note: termSec.Note}
+		for _, note := range termSec.TermNotes {
+			if note.Type != "administrativeStatus" {
+				t.Errorf("%s: unexpected termNote type %q", termSec.ID, note.Type)
+			}
+			got.adminStatus = note.Value
+		}
+		if got != want[termSec.ID] {
+			t.Errorf("%s = %+v, want %+v", termSec.ID, got, want[termSec.ID])
+		}
+	}
+}
+
+func TestSerializeTBXOmitsStatusMarkupForBareTerms(t *testing.T) {
+	data, err := SerializeTBX("en", "Glossary", []Concept{{ID: "c1", Terms: []Term{{ID: "t1", Locale: "en", Term: "Cart"}}}})
+	if err != nil {
+		t.Fatalf("SerializeTBX: %v", err)
+	}
+	if !strings.Contains(string(data), `<termSec id="t-t1"><term>Cart</term></termSec>`) {
+		t.Fatalf("unexpected term markup:\n%s", data)
+	}
+}
+
+func TestParseTBXTermNote(t *testing.T) {
+	note := strings.Join([]string{
+		`Use in checkout only.`,
+		`[Hyperlocalise::termId]::"t1"`,
+		`[Hyperlocalise::status]::"draft"`,
+		`[Hyperlocalise::forbidden]::true`,
+		`[Hyperlocalise::reviewStatus]::"approved"`,
+		`[Hyperlocalise::caseSensitive]::false`,
+		`\[Hyperlocalise::status]::"kept as text"`,
+	}, "\n")
+	labels, plain := ParseTBXTermNote(note)
+	if labels.Status == nil || *labels.Status != "draft" {
+		t.Errorf("status = %v, want draft", labels.Status)
+	}
+	if labels.Forbidden == nil || !*labels.Forbidden {
+		t.Errorf("forbidden = %v, want true", labels.Forbidden)
+	}
+	if labels.ReviewStatus == nil || *labels.ReviewStatus != "approved" {
+		t.Errorf("reviewStatus = %v, want approved", labels.ReviewStatus)
+	}
+	if labels.CaseSensitive == nil || *labels.CaseSensitive {
+		t.Errorf("caseSensitive = %v, want false", labels.CaseSensitive)
+	}
+	if want := "Use in checkout only.\n[Hyperlocalise::status]::\"kept as text\""; plain != want {
+		t.Errorf("plain = %q, want %q", plain, want)
+	}
+
+	labels, plain = ParseTBXTermNote("  plain note  ")
+	if labels != (TBXTermLabels{}) || plain != "plain note" {
+		t.Errorf("plain note: labels = %+v, plain = %q", labels, plain)
+	}
+}

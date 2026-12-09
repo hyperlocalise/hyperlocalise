@@ -67,6 +67,7 @@ func TestGlossaryImportRoute(t *testing.T) {
 			"format":       "CSV",
 			"mode":         "replace",
 			"strictLocale": "true",
+			"deduplicate":  "true",
 		}, []struct {
 			filename string
 			body     []byte
@@ -76,6 +77,7 @@ func TestGlossaryImportRoute(t *testing.T) {
 		require.Equal(t, "replace", store.importInput.Mode)
 		require.NotNil(t, store.importInput.StrictLocale)
 		require.True(t, *store.importInput.StrictLocale)
+		require.True(t, store.importInput.Deduplicate)
 	})
 
 	t.Run("rejects a developer token without glossaries:write", func(t *testing.T) {
@@ -145,6 +147,16 @@ func TestGlossaryImportRoute(t *testing.T) {
 			{
 				name:   "strictLocale is not a boolean",
 				fields: map[string]string{"strictLocale": "yes"},
+				files: []struct {
+					filename string
+					body     []byte
+				}{{filename: "terms.tbx", body: []byte("<tbx/>")}},
+				code: http.StatusBadRequest,
+				err:  "invalid_body",
+			},
+			{
+				name:   "deduplicate is not a boolean",
+				fields: map[string]string{"deduplicate": "maybe"},
 				files: []struct {
 					filename string
 					body     []byte

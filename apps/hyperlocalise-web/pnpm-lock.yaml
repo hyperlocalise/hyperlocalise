@@ -655,9 +655,6 @@ importers:
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
-      saxes:
-        specifier: ^6.0.0
-        version: 6.0.0
       shadcn:
         specifier: 4.24.1
         version: 4.24.1(supports-color@8.1.1)
@@ -697,9 +694,6 @@ importers:
       xlsx:
         specifier: npm:@e965/xlsx@0.20.3
         version: '@e965/xlsx@0.20.3'
-      xmlbuilder2:
-        specifier: ^4.0.3
-        version: 4.1.0
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -2283,22 +2277,6 @@ packages:
   '@octokit/webhooks@14.3.0':
     resolution: {integrity: sha512-fDVM5r8BlsgPCOm/GcA62SwVyee/xD//K77srXGejfrfvVJXAaUFKfwizM4wN4/SK4SbFEYXgA+BWu71oJPRbQ==}
     engines: {node: '>= 20'}
-
-  '@oozcitak/dom@3.0.1':
-    resolution: {integrity: sha512-ycdCiL6+/vHdf8RD1JuWuPdIVzOiWXsWL/KUiBsadfxURZZAa3iIplYc4AXryDnzl3WCRm1z+ulfJ+PgdTcOXQ==}
-    engines: {node: '>=20.0'}
-
-  '@oozcitak/infra@3.0.1':
-    resolution: {integrity: sha512-HymARIbg4MB3TZKmeT+DX3x4n6lPwAd6gjm1P0u3w05gteaaZCROk8N6hq7efW/jwfT33PDsWqi4oALw7WCaxQ==}
-    engines: {node: '>=20.0'}
-
-  '@oozcitak/url@4.0.2':
-    resolution: {integrity: sha512-txD1d7ploZEAvuJHY9u4bvBq4Lncf/DJzhgJZJ+bc1YeyhVjE5CK/TjXiw9hSXDgqXT/WkMt/7Cv6FmazlYMjQ==}
-    engines: {node: '>=20.0'}
-
-  '@oozcitak/util@11.0.3':
-    resolution: {integrity: sha512-nxY0IuSe1WK4Ag5wGx1+fZBQyV2auhuL6ffac97QezSsGHe72T17d84mCXtxguu2eKRR9B8xXt2wp9uiziZMVw==}
-    engines: {node: '>=20.0'}
 
   '@open-draft/until@3.0.1':
     resolution: {integrity: sha512-s7/9ELP4aP9YZtW7RJaa0Xf3RISaRH9+EFN18FtykJYRHGNrl8f9ymvoNXzjhrjmftFvkQudtuDU9RYhk0xs3A==}
@@ -9391,10 +9369,6 @@ packages:
     resolution: {integrity: sha512-5LBh1Tls8c9xgGjw3QrMwETmTMVk0oFgvrFSvWx62llR2hcEInrKNZ2GZCCuuy2lvWrdl5jhbpeqc5hRYKFOcw==}
     engines: {node: '>=10'}
 
-  saxes@6.0.0:
-    resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
-    engines: {node: '>=v12.22.7'}
-
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
@@ -10396,10 +10370,6 @@ packages:
   xml2js@0.6.2:
     resolution: {integrity: sha512-T4rieHaC1EXcES0Kxxj4JWgaUQHDk+qwHcYOCFHfiwKz7tOVPLq7Hjq9dM1WCMhylqMEfP7hMcOIChvotiZegA==}
     engines: {node: '>=4.0.0'}
-
-  xmlbuilder2@4.1.0:
-    resolution: {integrity: sha512-WnISm7eVpHIEssC9zcuY95mFCReeYARaT3Y0kvhyWaJXtTQzcQaOoCQeM4egqabkAPMWnxyCtiidMIaZubBLzQ==}
-    engines: {node: '>=20.0'}
 
   xmlbuilder@10.1.1:
     resolution: {integrity: sha512-OyzrcFLL/nb6fMGHbiRDuPup9ljBycsdCypwuyg5AAHvyWzGfChJpCXMG88AGTIMFhGZ9RccFN1e6lhg3hkwKg==}
@@ -12088,23 +12058,6 @@ snapshots:
       '@octokit/openapi-webhooks-types': 12.2.0
       '@octokit/request-error': 7.1.2
       '@octokit/webhooks-methods': 6.0.0
-
-  '@oozcitak/dom@3.0.1':
-    dependencies:
-      '@oozcitak/infra': 3.0.1
-      '@oozcitak/url': 4.0.2
-      '@oozcitak/util': 11.0.3
-
-  '@oozcitak/infra@3.0.1':
-    dependencies:
-      '@oozcitak/util': 11.0.3
-
-  '@oozcitak/url@4.0.2':
-    dependencies:
-      '@oozcitak/infra': 3.0.1
-      '@oozcitak/util': 11.0.3
-
-  '@oozcitak/util@11.0.3': {}
 
   '@open-draft/until@3.0.1': {}
 
@@ -15480,7 +15433,8 @@ snapshots:
     dependencies:
       sprintf-js: 1.0.3
 
-  argparse@2.0.1: {}
+  argparse@2.0.1:
+    optional: true
 
   aria-hidden@1.2.6:
     dependencies:
@@ -17404,6 +17358,7 @@ snapshots:
   js-yaml@4.3.2:
     dependencies:
       argparse: 2.0.1
+    optional: true
 
   jsesc@3.1.0: {}
 
@@ -19401,10 +19356,6 @@ snapshots:
     dependencies:
       xmlchars: 2.2.0
 
-  saxes@6.0.0:
-    dependencies:
-      xmlchars: 2.2.0
-
   scheduler@0.28.0: {}
 
   schema-dts-lib@1.1.0: {}
@@ -20602,14 +20553,6 @@ snapshots:
     dependencies:
       sax: 1.6.1
       xmlbuilder: 11.0.1
-
-  xmlbuilder2@4.1.0:
-    dependencies:
-      '@oozcitak/dom': 3.0.1
-      '@oozcitak/infra': 3.0.1
-      '@oozcitak/url': 4.0.2
-      '@oozcitak/util': 11.0.3
-      js-yaml: 4.3.2
 
   xmlbuilder@10.1.1: {}
 

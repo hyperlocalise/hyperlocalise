@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/stretchr/testify/require"
 )
 
@@ -132,6 +133,46 @@ func TestParseGlossaryTBX(t *testing.T) {
 	require.Equal(t, "Payment step", concepts[0].Definition)
 	require.Equal(t, "Checkout", concepts[0].PrimaryTerm)
 	require.Len(t, concepts[0].Terms, 2)
+}
+
+func TestParseGlossaryTBXRoundTripsExportedStatusFlags(t *testing.T) {
+	exported := []glossaryExportTerm{
+		{ID: "t1", Locale: "en", Term: "Basket", Status: "preferred", Forbidden: true, ReviewStatus: "approved"},
+		{ID: "t2", Locale: "en", Term: "Cart", Status: "admitted", ReviewStatus: "approved"},
+		{ID: "t3", Locale: "en", Term: "Trolley", Status: "draft", ReviewStatus: "proposed"},
+		{ID: "t4", Locale: "en", Term: "Sack", Status: "not_recommended", Forbidden: true},
+		{ID: "t5", Locale: "en", Term: "Hamper", Status: "obsolete"},
+	}
+	data, err := glossaryexport.SerializeTBX("en", "Glossary", []glossaryExportConcept{{ID: "c1", Terms: exported}})
+	require.NoError(t, err)
+
+	concepts, diagnostics := parseGlossaryTBX(string(data))
+	require.Empty(t, diagnostics)
+	require.Len(t, concepts, 1)
+	require.Len(t, concepts[0].Terms, len(exported))
+	for i, want := range exported {
+		got := concepts[0].Terms[i]
+		require.Equal(t, want.ID, got.ID, want.Term)
+		require.Equal(t, want.Status, got.Status, want.Term)
+		require.Equal(t, want.Forbidden, got.Forbidden, want.Term)
+		require.Equal(t, want.ReviewStatus, got.ReviewStatus, want.Term)
+		require.Empty(t, got.Note, want.Term)
+	}
+}
+
+func TestParseGlossaryTBXReadsAdministrativeStatus(t *testing.T) {
+	content := `<?xml version="1.0"?><tbx><text><body><conceptEntry id="c-1"><langSec xml:lang="en">
+<termSec id="t-1"><term>Cart</term><termNote type="administrativeStatus">admittedTerm-admn-sts</termNote><note>Shop wording</note></termSec>
+<termSec id="t-2"><term>Sack</term><termNote type="administrativeStatus">deprecatedTerm-admn-sts</termNote></termSec>
+<termSec id="t-3"><term>Hamper</term><termNote type="administrativeStatus">supersededTerm-admn-sts</termNote></termSec>
+</langSec></conceptEntry></body></text></tbx>`
+	concepts, diagnostics := parseGlossaryTBX(content)
+	require.Empty(t, diagnostics)
+	require.Len(t, concepts, 1)
+	terms := concepts[0].Terms
+	require.Equal(t, []string{"admitted", "not_recommended", "obsolete"}, []string{terms[0].Status, terms[1].Status, terms[2].Status})
+	require.Equal(t, "Shop wording", terms[0].Note)
+	require.False(t, terms[1].Forbidden, "a bare deprecated status from another tool is not a forbidden flag")
 }
 
 func TestParseGlossaryTBXInvalid(t *testing.T) {
@@ -575,6 +616,123 @@ func TestGlossaryExportTBXHTTP(t *testing.T) {
 	require.Contains(t, rec.Header().Get("Content-Type"), "xml")
 	require.Contains(t, rec.Body.String(), "<tbx")
 	require.Contains(t, rec.Header().Get("Content-Disposition"), ".tbx")
+}
+
+func TestGlossaryTBXExportImportKeepsForbiddenAndStatuses(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	source := scope.MustGlossary(t, "", "Product terms", "en-US")
+	concept := mustGlossaryConcept(t, scope, source, "Checkout", "Commerce", "Payment step")
+	mustGlossaryTerm(t, scope, source, concept, "en-US", "Checkout")
+	forbiddenID := mustGlossaryTerm(t, scope, source, concept, "en-US", "Basket")
+	draftID := mustGlossaryTerm(t, scope, source, concept, "en-US", "Trolley")
+	_, err := scope.Pool.Exec(t.Context(), `update glossary_terms set forbidden=true where id=$1`, forbiddenID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set status='draft', review_status='proposed' where id=$1`, draftID)
+	require.NoError(t, err)
+
+	rec := glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+source+"/export?format=tbx"), "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	exported := rec.Body.String()
+	require.Contains(t, exported, `<termNote type="administrativeStatus">deprecatedTerm-admn-sts</termNote>`)
+	require.Contains(t, exported, `[Hyperlocalise::forbidden]::true`)
+	require.Contains(t, exported, `[Hyperlocalise::reviewStatus]::&#34;approved&#34;`)
+
+	// Scramble the stored flags, then re-import the export: the file alone must restore them.
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set status='admitted', forbidden=false, review_status='rejected' where glossary_id=$1`, source)
+	require.NoError(t, err)
+	payload, err := json.Marshal(map[string]string{"format": "tbx", "content": exported, "mode": "merge"})
+	require.NoError(t, err)
+	rec = glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+source+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+
+	for term, want := range map[string]struct {
+		status       string
+		forbidden    bool
+		reviewStatus string
+	}{
+		"Checkout": {"preferred", false, "approved"},
+		"Basket":   {"preferred", true, "approved"},
+		"Trolley":  {"draft", false, "proposed"},
+	} {
+		var status, reviewStatus string
+		var forbidden bool
+		err := scope.Pool.QueryRow(t.Context(), `select status, forbidden, review_status from glossary_terms where glossary_id=$1 and term=$2`, source, term).Scan(&status, &forbidden, &reviewStatus)
+		require.NoError(t, err, term)
+		require.Equal(t, want.status, status, term)
+		require.Equal(t, want.forbidden, forbidden, term)
+		require.Equal(t, want.reviewStatus, reviewStatus, term)
+	}
+
+	// A new term created by the import takes its review status from the file too.
+	target := scope.MustGlossary(t, "", "Copy", "en-US")
+	rec = glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	var copiedReview string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select review_status from glossary_terms where glossary_id=$1 and term='Trolley'`, target).Scan(&copiedReview))
+	require.Equal(t, "proposed", copiedReview)
+}
+
+func TestGlossaryTBXImportIntoAnotherGlossaryCreatesNewConcepts(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	source := scope.MustGlossary(t, "", "Source terms", "en-US")
+	concept := mustGlossaryConcept(t, scope, source, "Checkout", "Commerce", "Payment step")
+	mustGlossaryTerm(t, scope, source, concept, "en-US", "Checkout")
+	archived := mustGlossaryConcept(t, scope, source, "Basket", "Commerce", "Old wording")
+	mustGlossaryTerm(t, scope, source, archived, "en-US", "Basket")
+
+	rec := glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+source+"/export?format=tbx"), "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	payload, err := json.Marshal(map[string]string{"format": "tbx", "content": rec.Body.String(), "mode": "merge"})
+	require.NoError(t, err)
+
+	target := scope.MustGlossary(t, "", "Target terms", "en-US")
+	rec = glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+
+	var copied, sourceConcepts int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and id not in ($2,$3)`, target, concept, archived).Scan(&copied))
+	require.Equal(t, 2, copied, "the copies get their own IDs")
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1`, source).Scan(&sourceConcepts))
+	require.Equal(t, 2, sourceConcepts, "the source glossary is untouched")
+	var terms int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_terms where glossary_id=$1`, target).Scan(&terms))
+	require.Equal(t, 2, terms)
+
+	// An ID held by an archived concept of the same glossary is not reused either.
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_concepts set archived_at=now() where id=$1`, archived)
+	require.NoError(t, err)
+	rec = glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+source+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+	var basketConcepts int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and primary_term='Basket' and archived_at is null`, source).Scan(&basketConcepts))
+	require.Equal(t, 1, basketConcepts)
+}
+
+func TestGlossaryImportDeduplicateMergesBySourceTerm(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	target := scope.MustGlossary(t, "", "Target terms", "en-US")
+	concept := mustGlossaryConcept(t, scope, target, "Checkout page", "Commerce", "Payment step")
+	mustGlossaryTerm(t, scope, target, concept, "en-US", "Checkout")
+
+	tbx := `<?xml version="1.0" encoding="UTF-8"?>
+<tbx type="TBX-Basic" style="dca" xml:lang="en-US" xmlns="urn:iso:std:iso:30042:ed-2">
+<text><body>
+<conceptEntry id="other-1">
+<langSec xml:lang="en-US"><termSec><term>checkout</term></termSec></langSec>
+<langSec xml:lang="de-DE"><termSec><term>Kasse</term></termSec></langSec>
+</conceptEntry>
+</body></text></tbx>`
+	payload, err := json.Marshal(map[string]any{"format": "tbx", "content": tbx, "mode": "merge", "deduplicate": true})
+	require.NoError(t, err)
+	rec := glossaryRequest(api, scope, "POST", scope.OrgPath("/glossaries/"+target+"/concepts/import"), string(payload))
+	require.Equal(t, 201, rec.Code, rec.Body.String())
+
+	var concepts int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1 and archived_at is null`, target).Scan(&concepts))
+	require.Equal(t, 1, concepts, "the matching entry merges into the existing concept")
+	var german string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select concept_id::text from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse'`, target).Scan(&german))
+	require.Equal(t, concept, german)
 }
 
 func TestGlossaryExportXLSXHTTP(t *testing.T) {

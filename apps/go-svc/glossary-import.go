@@ -11,10 +11,12 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/language"
 )
@@ -29,6 +31,9 @@ type glossaryImportPayload struct {
 	PreviewForMode  *string           `json:"previewForMode"`
 	StrictLocale    *bool             `json:"strictLocale"`
 	LocaleMapping   map[string]string `json:"localeMapping"`
+	// Deduplicate merges a concept the file does not identify into an existing concept whose
+	// source-language term has the same text, instead of adding a copy.
+	Deduplicate bool `json:"deduplicate"`
 }
 
 type glossaryImportConcept struct {
@@ -48,6 +53,7 @@ type glossaryImportTerm struct {
 	Note         string
 	PartOfSpeech string
 	Status       string
+	ReviewStatus string
 	Forbidden    bool
 }
 
@@ -200,13 +206,12 @@ func jsonObjectOrEmpty(raw []byte) json.RawMessage {
 	return json.RawMessage(raw)
 }
 
-//nolint:unused // Retained for the legacy synchronous report implementation during migration.
 func (api *glossaryAPI) importGlossaryConcepts(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
 	if err := api.requireConceptWrite(r.Context(), actor, g); err != nil {
 		return nil, 0, err
 	}
 	var payload glossaryImportPayload
-	if err := readGlossaryBody(r, []string{"format", "content", "contentEncoding", "sourceFilename", "mode", "previewForMode", "strictLocale", "localeMapping"}, &payload); err != nil {
+	if err := readGlossaryBody(r, []string{"format", "content", "contentEncoding", "sourceFilename", "mode", "previewForMode", "strictLocale", "localeMapping", "deduplicate"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	format := strings.ToLower(trimGlossaryInput(payload.Format))
@@ -300,7 +305,6 @@ func (api *glossaryAPI) importGlossaryConcepts(r *http.Request, actor glossaryAc
 	}, 201, nil
 }
 
-//nolint:unused // Used by the legacy synchronous implementation retained for compatibility.
 func glossaryImportHasErrors(diagnostics []glossaryImportDiagnostic) bool {
 	for _, d := range diagnostics {
 		if d.Severity == "error" {
@@ -573,7 +577,6 @@ func glossaryImportCounts(concepts []glossaryImportConcept, diagnostics []glossa
 	return counts
 }
 
-//nolint:unused // Parser helpers remain covered by interchange unit tests during the async migration.
 func parseGlossaryImport(format, content string) ([]glossaryImportConcept, []glossaryImportDiagnostic) {
 	if format == "tbx" {
 		return parseGlossaryTBX(content)
@@ -809,6 +812,7 @@ type tbxTermSec struct {
 	Term      string        `xml:"term"`
 	TermNotes []tbxTermNote `xml:"termNote"`
 	Descrips  []tbxDescrip  `xml:"descrip"`
+	Notes     []string      `xml:"note"`
 }
 
 type tbxNtig struct {
@@ -816,6 +820,7 @@ type tbxNtig struct {
 	TermGrp   tbxTermSec    `xml:"termGrp"`
 	TermNotes []tbxTermNote `xml:"termNote"`
 	Descrips  []tbxDescrip  `xml:"descrip"`
+	Notes     []string      `xml:"note"`
 }
 
 func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImportDiagnostic) {
@@ -862,6 +867,7 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 				}
 				bag.TermNotes = append(append([]tbxTermNote{}, bag.TermNotes...), nested.TermNotes...)
 				bag.Descrips = append(append([]tbxDescrip{}, bag.Descrips...), nested.Descrips...)
+				bag.Notes = append(append([]string{}, bag.Notes...), nested.Notes...)
 				bags = append(bags, bag)
 			}
 			for _, term := range bags {
@@ -878,6 +884,7 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 				}
 				imported := glossaryImportTerm{ID: termID, Locale: locale, Term: text, Status: "draft"}
 				applyGlossaryTBXTermNotes(&imported, term.TermNotes, term.Descrips)
+				applyGlossaryTBXTermLabels(&imported, term.Notes)
 				concept.Terms = append(concept.Terms, imported)
 			}
 		}
@@ -919,8 +926,17 @@ func applyGlossaryTBXTermNotes(term *glossaryImportTerm, notes []tbxTermNote, de
 			if normalized == "forbiddenterm" || normalized == "forbidden" {
 				term.Forbidden = true
 			}
-			if normalized == "preferredterm-admn-sts" || normalized == "preferredterm" {
+			switch normalized {
+			case "preferredterm-admn-sts", "preferredterm":
 				term.Status = "preferred"
+			case "admittedterm-admn-sts", "admittedterm":
+				if term.Status != "preferred" {
+					term.Status = "admitted"
+				}
+			case "deprecatedterm-admn-sts", "deprecatedterm":
+				term.Status = "not_recommended"
+			case "supersededterm-admn-sts", "supersededterm":
+				term.Status = "obsolete"
 			}
 		case "status":
 			switch strings.ToLower(value) {
@@ -934,6 +950,31 @@ func applyGlossaryTBXTermNotes(term *glossaryImportTerm, notes []tbxTermNote, de
 				term.Forbidden = true
 			}
 		}
+	}
+}
+
+// applyGlossaryTBXTermLabels reads the Hyperlocalise labels in a term's notes. They hold the
+// exact status, forbidden flag and review status that TBX-Basic termNotes can only approximate,
+// so they win. A review status the app does not know is ignored.
+func applyGlossaryTBXTermLabels(term *glossaryImportTerm, notes []string) {
+	plain := make([]string, 0, len(notes))
+	for _, raw := range notes {
+		labels, note := glossaryexport.ParseTBXTermNote(raw)
+		if labels.Status != nil {
+			term.Status = *labels.Status
+		}
+		if labels.Forbidden != nil {
+			term.Forbidden = *labels.Forbidden
+		}
+		if labels.ReviewStatus != nil && slices.Contains(glossaryConceptReviewStatuses, *labels.ReviewStatus) {
+			term.ReviewStatus = *labels.ReviewStatus
+		}
+		if note != "" {
+			plain = append(plain, note)
+		}
+	}
+	if len(plain) > 0 && term.Note == "" {
+		term.Note = strings.Join(plain, "\n")
 	}
 }
 
@@ -955,6 +996,34 @@ func attrOr(values ...string) string {
 		}
 	}
 	return ""
+}
+
+// importConceptSourceTerm returns the concept's first term in the glossary's source language.
+func importConceptSourceTerm(concept glossaryImportConcept, sourceLocale string) string {
+	for _, term := range concept.Terms {
+		locale := strings.ReplaceAll(trimGlossaryInput(term.Locale), "_", "-")
+		if strings.EqualFold(locale, sourceLocale) && trimGlossaryInput(term.Term) != "" {
+			return trimGlossaryInput(term.Term)
+		}
+	}
+	return ""
+}
+
+// importedConceptID keeps an imported concept's ID for a new concept only when no concept holds
+// it. A file exported from another glossary, or naming an archived concept of this one, carries
+// IDs that are taken, so those concepts get fresh IDs instead of failing the import.
+func importedConceptID(ctx context.Context, db dictionaryDB, incomingID string) (string, error) {
+	if !validGlossaryID(incomingID) {
+		return uuid.NewString(), nil
+	}
+	var taken bool
+	if err := db.QueryRow(ctx, `select exists(select 1 from glossary_concepts where id=$1)`, incomingID).Scan(&taken); err != nil {
+		return "", err
+	}
+	if taken {
+		return uuid.NewString(), nil
+	}
+	return incomingID, nil
 }
 
 var errGlossaryImportTermIDConflict = errors.New("glossary import term id conflict")
@@ -993,7 +1062,6 @@ func lookupImportGlossaryTerm(ctx context.Context, db dictionaryDB, glossaryID, 
 	return "", false, err
 }
 
-//nolint:unused // Retained for the legacy synchronous report implementation during migration.
 func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryActor, g glossaryRecord, payload glossaryImportPayload, mode string, concepts []glossaryImportConcept, parseDiagnostics []glossaryImportDiagnostic) ([]glossaryConceptRecord, map[string]int, []glossaryImportDiagnostic, string, error) {
 	counts := glossaryImportCounts(concepts, parseDiagnostics)
 	diagnostics := []glossaryImportDiagnostic{}
@@ -1023,6 +1091,18 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 			exists = lookupErr == nil
 			if lookupErr != nil && !errorsIsNoRows(lookupErr) {
 				return nil, nil, nil, "", lookupErr
+			}
+		}
+		if !exists && payload.Deduplicate {
+			if sourceTerm := importConceptSourceTerm(incoming, g.SourceLocale); sourceTerm != "" {
+				lookupErr := tx.QueryRow(ctx, `select c.id from glossary_concepts c
+					join glossary_terms t on t.concept_id = c.id and t.archived_at is null
+					where c.glossary_id = $1 and c.archived_at is null and lower(t.locale) = lower($2) and lower(t.term) = lower($3)
+					order by c.created_at, c.id limit 1`, g.ID, g.SourceLocale, sourceTerm).Scan(&existingID)
+				exists = lookupErr == nil
+				if lookupErr != nil && !errorsIsNoRows(lookupErr) {
+					return nil, nil, nil, "", lookupErr
+				}
 			}
 		}
 		switch mode {
@@ -1060,9 +1140,9 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 				counts["conceptsUpdated"]++
 			}
 		} else {
-			conceptID = incoming.ID
-			if !validGlossaryID(conceptID) {
-				conceptID = uuid.NewString()
+			conceptID, err = importedConceptID(ctx, tx, incoming.ID)
+			if err != nil {
+				return nil, nil, nil, "", err
 			}
 			err = tx.QueryRow(ctx, `insert into glossary_concepts (id, glossary_id, primary_term, subject, definition, note, created_by_user_id, modified_by_user_id) values ($1,$2,$3,$4,$5,$6,$7,$7) returning id`, conceptID, g.ID, primary, incoming.Subject, incoming.Definition, incoming.Note, actor.userID).Scan(&conceptID)
 			if err != nil {
@@ -1097,8 +1177,8 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 					counts["skipped"]++
 					continue
 				}
-				_, err = tx.Exec(ctx, `update glossary_terms set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, status=$9, forbidden=$10, modified_by_user_id=$11, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3`,
-					termExists, conceptID, g.ID, locale, text, term.Description, term.Note, term.PartOfSpeech, firstNonEmpty(term.Status, "draft"), term.Forbidden, actor.userID)
+				_, err = tx.Exec(ctx, `update glossary_terms set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, status=$9, forbidden=$10, review_status=coalesce($12, review_status), modified_by_user_id=$11, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3`,
+					termExists, conceptID, g.ID, locale, text, term.Description, term.Note, term.PartOfSpeech, firstNonEmpty(term.Status, "draft"), term.Forbidden, actor.userID, emptyToNil(&term.ReviewStatus))
 				if err != nil {
 					return nil, nil, nil, "", err
 				}
@@ -1107,11 +1187,16 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 			}
 			status := firstNonEmpty(term.Status, "draft")
 			forbidden := term.Forbidden
-			_, err = insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, glossaryConceptTermInput{
+			inserted, err := insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, glossaryConceptTermInput{
 				Locale: locale, Term: text, Description: &term.Description, Note: &term.Note, PartOfSpeech: &term.PartOfSpeech, Status: &status, Forbidden: &forbidden,
 			})
 			if err != nil {
 				return nil, nil, nil, "", err
+			}
+			if term.ReviewStatus != "" {
+				if _, err = tx.Exec(ctx, `update glossary_terms set review_status=$2 where id=$1`, inserted.ID, term.ReviewStatus); err != nil {
+					return nil, nil, nil, "", err
+				}
 			}
 			counts["termsCreated"]++
 			counts["created"]++
@@ -1144,7 +1229,6 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 	return applied, counts, diagnostics, reportID, nil
 }
 
-//nolint:unused // Retained for the legacy synchronous report implementation during migration.
 func (api *glossaryAPI) persistGlossaryImportRun(ctx context.Context, db dictionaryDB, actor glossaryActor, g glossaryRecord, payload glossaryImportPayload, mode, status string, concepts []glossaryImportConcept, counts map[string]int, diagnostics []glossaryImportDiagnostic, backupFileID *string) (string, error) {
 	options, _ := json.Marshal(map[string]any{
 		"strictLocale":  payload.StrictLocale == nil || *payload.StrictLocale,

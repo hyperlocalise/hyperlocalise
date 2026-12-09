@@ -21,9 +21,9 @@ import {
 import { getAccessibleProjectIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
 import { badRequestResponse } from "@/api/response.schema";
+import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { isErr } from "@/lib/primitives/result/results";
 import { applyJobTemplate } from "@/lib/projects/job-templates/apply-job-template";
-import { jobTemplateApplyBodySchema } from "@/lib/projects/job-templates/job-template-types";
 import {
   getJobTemplate,
   listJobTemplates,
@@ -31,7 +31,11 @@ import {
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { jobTemplateErrorResponse } from "./job-template.route";
-import { jobTemplateIdempotencyKeySchema, jobTemplateIdParamSchema } from "./job-template.schema";
+import {
+  jobTemplateIdempotencyKeySchema,
+  jobTemplateIdParamSchema,
+  publicJobTemplateApplyBodySchema,
+} from "./job-template.schema";
 
 /**
  * `/api/v1/job-templates`: list and read the workspace's job templates, and apply one to make
@@ -75,12 +79,13 @@ export function createPublicJobTemplateRoutes(options: {
         value.dryRun === "true" ? { dryRun: "true" } : {},
       ),
       validator("json", (value, c) => {
-        const parsed = jobTemplateApplyBodySchema.safeParse(value);
+        const parsed = publicJobTemplateApplyBodySchema.safeParse(value);
         return parsed.success
           ? parsed.data
-          : badRequestResponse(
+          : invalidPublicBodyResponse(
               c,
               "invalid_job_template_payload",
+              parsed.error,
               "Job template apply payload is invalid.",
               parsed.error.flatten(),
             );

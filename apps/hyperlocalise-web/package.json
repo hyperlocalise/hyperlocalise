@@ -165,7 +165,6 @@
     "remark-rehype": "^11.1.2",
     "resend": "6.42.0",
     "rxjs": "7.8.2",
-    "saxes": "^6.0.0",
     "shadcn": "4.24.1",
     "shiki": "^4.5.0",
     "simple-icons": "^16.35.0",
@@ -179,7 +178,6 @@
     "workflow": "5.9.0",
     "workos": "0.24.0",
     "xlsx": "npm:@e965/xlsx@0.20.3",
-    "xmlbuilder2": "^4.0.3",
     "yaml": "^2.9.1",
     "zod": "4.6.7"
   },

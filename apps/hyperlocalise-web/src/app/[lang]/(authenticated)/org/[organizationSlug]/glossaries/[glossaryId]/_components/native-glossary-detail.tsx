@@ -43,6 +43,7 @@ import {
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -81,6 +82,7 @@ import {
   TermTypeDisplay,
   readableEnumLabel,
 } from "@/components/glossary/glossary-term-property-pickers";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -445,6 +447,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         previewForMode: "merge",
         strictLocale: true,
         localeMapping: {},
+        deduplicate: store.importDeduplicate,
       });
       return { reportId: upload.reportId };
     },
@@ -1292,6 +1295,22 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="glossary-import-deduplicate"
+                checked={store.importDeduplicate}
+                disabled={importConcepts.isPending}
+                onCheckedChange={(checked) => store.setImportDeduplicate(checked === true)}
+              />
+              <div className="grid gap-0.5">
+                <Label htmlFor="glossary-import-deduplicate" className="text-sm font-normal">
+                  <FormattedMessage {...messages.importDeduplicate} />
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  <FormattedMessage {...messages.importDeduplicateDescription} />
+                </p>
+              </div>
+            </div>
             <input
               ref={glossaryFileInputRef}
               id="glossary-file-import"

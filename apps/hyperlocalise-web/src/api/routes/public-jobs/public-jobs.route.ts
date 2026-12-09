@@ -42,6 +42,7 @@ import {
   forbiddenResponse,
   notFoundResponse,
 } from "@/api/response.schema";
+import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
@@ -104,7 +105,6 @@ import {
   type PublicTaskStep,
 } from "./public-jobs.schema";
 import {
-  invalidJobPayloadResponse,
   sourceFileNotFoundResponse,
   unsupportedSourceFileFormatResponse,
   sourceFileFormatMismatchResponse,
@@ -119,7 +119,7 @@ import {
 const validateCreateJobBody = validator("json", (value, c) => {
   const parsed = createPublicJobBodySchema.safeParse(value);
   if (!parsed.success) {
-    return invalidJobPayloadResponse(c);
+    return invalidPublicBodyResponse(c, "invalid_job_payload", parsed.error, "Invalid job payload");
   }
   return parsed.data;
 });

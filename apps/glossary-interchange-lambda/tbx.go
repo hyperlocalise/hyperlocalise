@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 )
 
 type tbxTermNote struct {
@@ -142,7 +143,27 @@ func appendDecodedTBXTerm(c *interchangeConcept, locale string, bag tbxTermBag) 
 	for _, note := range bag.TermNotes {
 		applyTBXTermNote(&term, note)
 	}
+	// Labels come last: they hold the exact values that TBX-Basic termNotes can only
+	// approximate (a forbidden term is exported as deprecatedTerm-admn-sts, for example).
+	applyTBXTermLabels(&term)
 	c.Terms = append(c.Terms, term)
+}
+
+func applyTBXTermLabels(term *interchangeTerm) {
+	labels, note := glossaryexport.ParseTBXTermNote(term.Note)
+	term.Note = note
+	if labels.Status != nil {
+		term.Status = *labels.Status
+	}
+	if labels.ReviewStatus != nil {
+		term.ReviewStatus = *labels.ReviewStatus
+	}
+	if labels.Forbidden != nil {
+		term.Forbidden = *labels.Forbidden
+	}
+	if labels.CaseSensitive != nil {
+		term.CaseSensitive = *labels.CaseSensitive
+	}
 }
 
 func applyTBXConceptDescrips(c *interchangeConcept, descrips []tbxDescrip) {

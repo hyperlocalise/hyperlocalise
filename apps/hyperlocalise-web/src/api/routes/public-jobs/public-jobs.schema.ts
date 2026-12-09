@@ -75,75 +75,85 @@ const createPublicJobSharedFields = {
     })
     .strict()
     .optional(),
-  // `step` and `after` belong in `fileInput`. Left here they would be dropped and the file sent to
-  // the AI, so they are refused, as the Go public API refuses any unknown field.
-  step: z.never().optional(),
-  after: z.never().optional(),
 };
 
+// Every object in the body is strict: a field the API does not know, such as `customFields`, or
+// `step` and `after` outside `fileInput`, is refused with a 400 that names it instead of being
+// dropped, as the Go public API refuses any unknown field.
+
 export const createPublicJobBodySchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("string"),
-    projectId: projectIdSchema,
-    ...createPublicJobSharedFields,
-    stringInput: z.object({
-      sourceText: z.string().trim().min(1).max(100_000),
-      sourceLocale: z.string().trim().min(1).max(32),
-      targetLocales: z
-        .array(z.string().trim().min(1).max(32))
-        .min(1)
-        .max(maxTranslationTargetLocales),
-      metadata: publicJobMetadataSchema,
-      context: z.string().max(20_000).optional(),
-      maxLength: z.number().int().positive().max(100_000).optional(),
-    }),
-  }),
-  z.object({
-    type: z.literal("file"),
-    projectId: projectIdSchema,
-    ...createPublicJobSharedFields,
-    fileInput: z
-      .object({
-        sourceFileId: z.string().trim().min(1).max(128),
-        fileFormat: z.enum(supportedFileTranslationFileFormats),
-        sourceLocale: z.string().trim().min(1).max(32),
-        targetLocales: z
-          .array(z.string().trim().min(1).max(32))
-          .min(1)
-          .max(maxTranslationTargetLocales),
-        metadata: publicJobMetadataSchema,
-        branch: fileJobBranchSchema.optional(),
-        // With a step the job is a task for a person, not AI work.
-        step: z.enum(PUBLIC_TASK_STEPS).optional(),
-        // The job a task comes after: it waits until that job is marked done or cancelled.
-        after: z.string().trim().min(1).max(128).optional(),
-        // With after: who may not own the task (`different-reviewer.ts`).
-        differentReviewer: z.enum(DIFFERENT_REVIEWER_MODES).optional(),
-      })
-      .refine((input) => input.after === undefined || input.step !== undefined, {
-        message: "after is for a task with a step",
-        path: ["after"],
-      })
-      .refine((input) => input.differentReviewer === undefined || input.after !== undefined, {
-        message: "differentReviewer is for a task that comes after another job",
-        path: ["differentReviewer"],
-      }),
-  }),
-  z.object({
-    type: z.literal("keys"),
-    projectId: projectIdSchema,
-    ...createPublicJobSharedFields,
-    keysInput: keysTranslationJobInputSchema
-      .refine((input) => input.overwriteUnapproved !== true, {
-        message: "overwriteUnapproved is for AI translation only",
-        path: ["overwriteUnapproved"],
-      })
-      // Picking strings by file is the app's own option, not part of the public API yet.
-      .refine((input) => input.sourceFileIds === undefined, {
-        message: "Pick strings with one of stringIds, keys, or tags",
-        path: ["sourceFileIds"],
-      }),
-  }),
+  z
+    .object({
+      type: z.literal("string"),
+      projectId: projectIdSchema,
+      ...createPublicJobSharedFields,
+      stringInput: z
+        .object({
+          sourceText: z.string().trim().min(1).max(100_000),
+          sourceLocale: z.string().trim().min(1).max(32),
+          targetLocales: z
+            .array(z.string().trim().min(1).max(32))
+            .min(1)
+            .max(maxTranslationTargetLocales),
+          metadata: publicJobMetadataSchema,
+          context: z.string().max(20_000).optional(),
+          maxLength: z.number().int().positive().max(100_000).optional(),
+        })
+        .strict(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("file"),
+      projectId: projectIdSchema,
+      ...createPublicJobSharedFields,
+      fileInput: z
+        .object({
+          sourceFileId: z.string().trim().min(1).max(128),
+          fileFormat: z.enum(supportedFileTranslationFileFormats),
+          sourceLocale: z.string().trim().min(1).max(32),
+          targetLocales: z
+            .array(z.string().trim().min(1).max(32))
+            .min(1)
+            .max(maxTranslationTargetLocales),
+          metadata: publicJobMetadataSchema,
+          branch: fileJobBranchSchema.optional(),
+          // With a step the job is a task for a person, not AI work.
+          step: z.enum(PUBLIC_TASK_STEPS).optional(),
+          // The job a task comes after: it waits until that job is marked done or cancelled.
+          after: z.string().trim().min(1).max(128).optional(),
+          // With after: who may not own the task (`different-reviewer.ts`).
+          differentReviewer: z.enum(DIFFERENT_REVIEWER_MODES).optional(),
+        })
+        .strict()
+        .refine((input) => input.after === undefined || input.step !== undefined, {
+          message: "after is for a task with a step",
+          path: ["after"],
+        })
+        .refine((input) => input.differentReviewer === undefined || input.after !== undefined, {
+          message: "differentReviewer is for a task that comes after another job",
+          path: ["differentReviewer"],
+        }),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("keys"),
+      projectId: projectIdSchema,
+      ...createPublicJobSharedFields,
+      keysInput: keysTranslationJobInputSchema
+        .strict()
+        .refine((input) => input.overwriteUnapproved !== true, {
+          message: "overwriteUnapproved is for AI translation only",
+          path: ["overwriteUnapproved"],
+        })
+        // Picking strings by file is the app's own option, not part of the public API yet.
+        .refine((input) => input.sourceFileIds === undefined, {
+          message: "Pick strings with one of stringIds, keys, or tags",
+          path: ["sourceFileIds"],
+        }),
+    })
+    .strict(),
 ]);
 
 // Printable ASCII without spaces, so keys compare exactly.

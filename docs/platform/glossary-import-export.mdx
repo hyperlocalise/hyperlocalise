@@ -15,7 +15,7 @@ Native workspace **glossaries** support interchange through Platform. Provider-l
 
 Exports use Hyperlocalise’s interchange profile: TBX 3 (`TBX-Basic`, DCA style), a concepts/terms CSV layout, and a two-sheet XLSX workbook.
 
-Imports also accept Phrase TBX 2 (`martif` / `termEntry` / `langSet` / `tig` or `ntig`). Forbidden terms come from Phrase `termNote` values (`forbidden`, `status`, or `administrativeStatus=forbiddenTerm`) as well as Hyperlocalise `descrip type="forbidden"`. A TBX file that contains term entries but yields no importable terms returns an error instead of an empty success.
+Imports also accept TBX 2 (`martif` / `termEntry` / `langSet` / `tig` or `ntig`), the format many terminology tools export. Forbidden terms come from `termNote` values (`forbidden`, `status`, or `administrativeStatus=forbiddenTerm`) as well as Hyperlocalise `descrip type="forbidden"`. A TBX file that contains term entries but yields no importable terms returns an error instead of an empty success.
 
 ## Import in Platform
 
@@ -23,6 +23,20 @@ Imports also accept Phrase TBX 2 (`martif` / `termEntry` / `langSet` / `tig` or 
 2. Use **Import** and choose a TBX, CSV, or XLSX file.
 3. The file uploads directly to object storage, then the import is queued for asynchronous processing.
 4. Review the preview report, then confirm. Imports support preview, create, update, merge, and replace modes; destructive modes create a downloadable TBX backup before applying changes.
+
+### Entries that are already in the glossary
+
+An import matches each entry to an existing concept in this order:
+
+1. The concept ID in the file, when it belongs to this glossary.
+2. The primary term, ignoring case.
+3. With **Merge entries that are already in the glossary** selected, the term in the glossary's source locale, ignoring case.
+
+An entry that matches nothing becomes a new concept. Files from other terminology tools carry their own IDs, so without the third step, importing the same terms twice can create a second copy. The option is selected by default in Platform. Clear it when two concepts may share a source term on purpose, for example the same word in two subjects.
+
+Through the public API, send the multipart field `deduplicate=true` with `POST /v1/glossaries/{glossaryId}/import`. It defaults to `false` there.
+
+TBX exports keep each term's status, forbidden flag, and review status, and imports read them back, so a glossary survives a round trip through TBX.
 
 The UI polls the import report until it reaches a terminal state. Refreshing the page is safe: the report ID identifies the durable run and does not re-upload or re-apply the import.
 
@@ -68,7 +82,7 @@ Use your TMS or the Hyperlocalise **CLI** for provider-native glossary downloads
 
 ## Tips
 
-- **TBX** is the best interchange with other terminology tools. Phrase TBX 2 exports import as native terms, including forbidden flags.
+- **TBX** is the best interchange with other terminology tools. TBX 2 exports import as native terms, including forbidden flags.
 - **XLSX** is easiest for manual review and bulk edits in a spreadsheet.
 - **CSV** works well for scripts and narrow column-based tooling.
 - **Crowdin TBX** often uses short language IDs such as `de` while your glossary configures region-qualified locales such as `de-DE`. Platform maps those IDs to a matching configured locale when the mapping is unambiguous; terms are stored under your configured locale code.

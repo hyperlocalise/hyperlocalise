@@ -309,6 +309,30 @@ describe("public translation source route", () => {
     });
   });
 
+  it("refuses fields it does not know, naming them", async () => {
+    const fixture = await chainedProjectsFixture();
+
+    const response = await client.api.v1.projects[":projectId"].files["translation-source"].$post(
+      {
+        param: { projectId: fixture.original.id },
+        json: {
+          sourcePath: SOURCE_PATH,
+          destinationProjectId: fixture.destination.id,
+          overwrite: true,
+        } as never,
+      },
+      { headers: { "x-api-key": fixture.apiKey } },
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "invalid_translation_as_source_payload",
+      message: "Unknown field: overwrite",
+      details: { unknownFields: ["overwrite"] },
+    });
+    expect(await fixture.destinationVersions()).toEqual([]);
+  });
+
   it("sends again over its own earlier send without being told to", async () => {
     const fixture = await chainedProjectsFixture();
     expect((await fixture.send()).status).toBe(201);

@@ -623,6 +623,50 @@ describe("publicJobRoutes job fields and idempotency", () => {
     await expect(response.json()).resolves.toMatchObject({ error: "invalid_job_payload" });
   });
 
+  it("refuses fields it does not know, naming them, instead of dropping them", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+
+    const response = await client.api.v1.jobs.$post(
+      { json: stringJob(project.id, { customFields: { market: "DE" } }) },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "invalid_job_payload",
+      message: "Unknown field: customFields",
+      details: { unknownFields: ["customFields"] },
+    });
+    expect(enqueueJob).not.toHaveBeenCalled();
+    const jobs = await db.select().from(schema.jobs).where(eq(schema.jobs.projectId, project.id));
+    expect(jobs).toEqual([]);
+  });
+
+  it("names unknown fields inside the job input", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+
+    const response = await client.api.v1.jobs.$post(
+      {
+        json: stringJob(project.id, {
+          labels: ["promo"],
+          stringInput: {
+            sourceText: "Hello world",
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            glossaryId: "g1",
+          },
+        }),
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { message: string; details: unknown };
+    expect(body.details).toEqual({ unknownFields: ["stringInput.glossaryId", "labels"] });
+    expect(body.message).toBe("Unknown fields: stringInput.glossaryId, labels");
+    expect(enqueueJob).not.toHaveBeenCalled();
+  });
+
   it("returns the first job when a request is retried with the same Idempotency-Key", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     const headers = { "x-api-key": apiKey, "idempotency-key": "order-42" };

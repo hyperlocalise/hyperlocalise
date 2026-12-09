@@ -17,10 +17,6 @@ import {
   serviceUnavailableResponse,
 } from "@/api/response.schema";
 
-export function invalidJobPayloadResponse(c: JsonContext) {
-  return badRequestResponse(c, "invalid_job_payload", "Invalid job payload");
-}
-
 export function sourceFileNotFoundResponse(c: JsonContext) {
   return notFoundResponse(c, "source_file_not_found", "Source file not found");
 }

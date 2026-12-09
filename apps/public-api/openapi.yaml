@@ -3289,6 +3289,14 @@ paths:
                 format: { type: string, enum: [tbx, csv, xlsx], description: Defaults to the file extension. }
                 mode: { type: string, enum: [preview, create, update, merge, replace], default: merge }
                 strictLocale: { type: boolean, default: true, description: Skip concepts without a term in the glossary source locale. }
+                deduplicate:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Merge a concept the file does not identify by ID into an existing concept
+                    whose source-language term has the same text (ignoring case), instead of
+                    adding a copy. Use it for files exported from other tools, which carry none
+                    of the glossary's IDs, so importing them again does not duplicate entries.
       responses:
         "202":
           description: The queued import.
@@ -4434,7 +4442,10 @@ components:
           additionalProperties: true
   responses:
     BadRequest:
-      description: Invalid query parameters or request body.
+      description: >-
+        Invalid query parameters or request body. A JSON body field the operation does not define
+        is refused, not ignored: `invalid_body` with `details.field` naming it and
+        `details.reason` set to `unknown_field`.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

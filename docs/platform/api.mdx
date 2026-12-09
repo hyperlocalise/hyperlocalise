@@ -57,6 +57,28 @@ JSON errors use this envelope:
 
 Branch on `error`. `message` is for debugging and may change. File downloads return the raw body instead of JSON.
 
+JSON request bodies are strict. A field the endpoint does not define, such as `customFields` on a job, is refused with `400` instead of being ignored, so a typo or an unsupported field is never dropped silently.
+
+On `https://public-api.hyperlocalise.com` endpoints, `details.field` names the field, as the path you sent:
+
+```json
+{
+  "error": "invalid_body",
+  "message": "customFields is not a field this request accepts",
+  "details": { "field": "customFields", "reason": "unknown_field" }
+}
+```
+
+On `https://hyperlocalise.com/api/v1` endpoints, the error keeps the route's own code, and `details.unknownFields` lists every unknown field as a dotted path:
+
+```json
+{
+  "error": "invalid_job_payload",
+  "message": "Unknown field: customFields",
+  "details": { "unknownFields": ["customFields"] }
+}
+```
+
 ## Files
 
 ### Upload a source file
@@ -171,7 +193,7 @@ Refusals:
 
 | Status | `error` | When |
 |---|---|---|
-| 400 | `invalid_translation_as_source_payload` | The body is not valid |
+| 400 | `invalid_translation_as_source_payload` | The body is not valid, or has a field the endpoint does not define (`details.unknownFields`) |
 | 400 | `unsupported_file_format` | The file is not a Word or Excel file |
 | 400 | `same_project`, `project_not_native` | The other project is this one, or either project is in a connected TMS |
 | 400 | `locale_not_a_target`, `destination_source_locale_mismatch` | The other project's source language is not one of this project's target languages |
@@ -362,7 +384,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 
 | Status | `error` | When |
 |---|---|---|
-| 400 | `invalid_job_payload` | Body does not match the schema, including a `dueAt` without an offset |
+| 400 | `invalid_job_payload` | Body does not match the schema, including a `dueAt` without an offset or a field the schema does not define (`details.unknownFields`) |
 | 400 | `owner_not_found` | `ownerEmail` is not a workspace member |
 | 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a post-edit or proofread task on a file |
 | 400 | `invalid_job_assignees` | `assignees` with `ownerEmail`, on a job that is not a file task with a step, or `assignment` without `assignees` |

@@ -191,7 +191,10 @@ describe("public file tasks for a person", () => {
     for (const misplaced of [{ step: "post_edit" }, { after: elsewhere.id }]) {
       const response = await post({}, misplaced);
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({ error: "invalid_job_payload" });
+      expect(await response.json()).toMatchObject({
+        error: "invalid_job_payload",
+        details: { unknownFields: Object.keys(misplaced) },
+      });
     }
     expect(enqueueJob).not.toHaveBeenCalled();
   });
