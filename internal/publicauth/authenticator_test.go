@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v10"
@@ -17,6 +18,17 @@ func requireAuthError(t *testing.T, err error, status int, code string, challeng
 	require.Equal(t, status, failure.Status)
 	require.Equal(t, code, failure.Code)
 	require.Equal(t, challenge, failure.Challenge)
+}
+
+func TestShouldTouchLastUsedDebounces(t *testing.T) {
+	keyID := "key_" + t.Name()
+	start := time.Now()
+	require.True(t, shouldTouchLastUsed(keyID, start))
+	require.False(t, shouldTouchLastUsed(keyID, start.Add(time.Second)))
+	require.False(t, shouldTouchLastUsed(keyID, start.Add(lastUsedInterval-time.Second)))
+	require.True(t, shouldTouchLastUsed(keyID, start.Add(lastUsedInterval)))
+	require.False(t, shouldTouchLastUsed(keyID, start.Add(lastUsedInterval+time.Second)))
+	require.True(t, shouldTouchLastUsed("other_"+t.Name(), start))
 }
 
 func TestAuthenticateRequiresCredentials(t *testing.T) {
