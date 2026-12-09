@@ -17,7 +17,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import type { CatBilingualImportCounts } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import {
@@ -93,7 +93,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkEditTags?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
     isDownloadingFilteredView?: boolean;
-    onImportBilingualFile?: (file: File) => Promise<CatBilingualImportCounts>;
+    onImportBilingualFile?: CatBilingualImportHandler;
     isImportingBilingualFile?: boolean;
     /** Gate for the adaptive workspace persona options in the View menu. Off by default. */
     adaptiveWorkspaceEnabled?: boolean;

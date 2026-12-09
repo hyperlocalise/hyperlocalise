@@ -19,7 +19,7 @@ import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import type { CatBilingualImportCounts } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
   AlertDialog,
@@ -123,7 +123,7 @@ export interface ContentEditorWorkspaceContainerProps {
   nativeIssuesEnabled?: boolean;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
-  onImportBilingualFile?: (file: File) => Promise<CatBilingualImportCounts>;
+  onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
   /** Stable identity for the open file/locale. Changing this resets workspace data only. */
   fileScopeKey?: string;

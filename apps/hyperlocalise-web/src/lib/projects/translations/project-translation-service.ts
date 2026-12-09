@@ -27,6 +27,7 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 import { incrementMemoryEntryVersionSql } from "@/lib/memory/memory-entry-lifecycle";
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
+import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 import { translationKeysQueueOrderBy } from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
@@ -1613,10 +1614,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
   /**
    * Migrates already-translated entries into a target locale, matching them to
-   * existing source keys for the given file. Imported translations are stored as
-   * approved (provenance: import) unless `status` asks for review, and overwrite any
-   * existing translation for the key/locale pair, since the caller is explicitly
-   * importing known content.
+   * existing source keys for the given file. Imported translations are stored with
+   * provenance `import` and overwrite the existing translation for the key/locale pair.
+   *
+   * `status` picks what the import does:
+   * - `approved` (the default, used by integrations) writes and approves every entry.
+   * - `approve_changed` approves only entries whose text differs from the current
+   *   translation; an unchanged one keeps its status and origin.
+   * - `needs_review` writes changed entries for review; an unchanged one is kept as well.
    */
   async importApprovedTranslationsFromEntries(input: {
     organizationId: string;
@@ -1627,7 +1632,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     actorUserId?: string | null;
     /** Native version branch; the default branch when omitted. */
     branchName?: string | null;
-    /** Status the imported translations take. Defaults to approved. */
+    /** What the import does with each entry. Defaults to approving every entry. */
     status?: ImportedTranslationStatus;
     /**
      * Another key to try for an entry whose own key is not a source key, such as an XLIFF
@@ -1637,9 +1642,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }): Promise<ImportedTranslationCounts> {
     const entryKeys = Object.keys(input.entries);
     if (entryKeys.length === 0) {
-      return { matched: 0, imported: 0, skipped: 0, empty: 0, unmatched: 0 };
+      return { matched: 0, imported: 0, skipped: 0, empty: 0, unmatched: 0, unchanged: 0 };
     }
     const importStatus = input.status ?? "approved";
+    const rowStatus: "approved" | "needs_review" =
+      importStatus === "needs_review" ? "needs_review" : "approved";
+    // Only "approve every entry" rewrites a translation whose text the file did not change.
+    const keepUnchanged = importStatus !== "approved";
 
     const branchName = resolvedProjectBranchName(input.branchName);
     const [sourceFile] = await this.database
@@ -1662,6 +1671,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         skipped: entryKeys.length,
         empty: 0,
         unmatched: entryKeys.length,
+        unchanged: 0,
       };
     }
 
@@ -1712,7 +1722,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
     const { keys, entries } = resolveImportedEntryKeys(input.entries, keyAliases, sourceKeys);
 
-    const approved = importStatus === "approved";
+    const approved = rowStatus === "approved";
     const reviewedAt = approved ? new Date() : null;
     const reviewedByUserId = approved ? (input.actorUserId ?? null) : null;
     const actorUserId = input.actorUserId ?? null;
@@ -1730,7 +1740,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           translationKeyId: key.id,
           targetLocale: input.targetLocale,
           text,
-          status: importStatus,
+          status: rowStatus,
           provenance: "import" as const,
           // An import does not say who wrote the text.
           origin: "unknown" as const,
@@ -1741,18 +1751,21 @@ export class ProjectTranslationService extends ProjectServiceBase {
     });
 
     const matched = keys.length;
-    const imported = translationValues.length;
-    const skipped = entryKeys.length - imported;
-    const counts = {
+    const written = translationValues.length;
+    const empty = matched - written;
+    const unmatched = entryKeys.length - matched;
+    let unchanged = 0;
+    const countsWith = (unchangedCount: number): ImportedTranslationCounts => ({
       matched,
-      imported,
-      skipped,
-      empty: matched - imported,
-      unmatched: entryKeys.length - matched,
-    };
+      imported: written - unchangedCount,
+      skipped: empty + unmatched,
+      empty,
+      unmatched,
+      unchanged: unchangedCount,
+    });
 
     if (translationValues.length === 0) {
-      return counts;
+      return countsWith(0);
     }
 
     const operationId = `import:${randomUUID()}`;
@@ -1777,11 +1790,20 @@ export class ProjectTranslationService extends ProjectServiceBase {
               .filter((row) => keepUnchangedInReview && row.status === "needs_review")
               .map((row) => translationTextKey(row)),
           );
-          const values = translationBatch.filter(
-            (row) => !unchangedInReview.has(translationTextKey(row)),
+          // A person's import leaves a translation the file did not change as it was.
+          const unchangedText = new Set(
+            keepUnchanged ? [...before.values()].map((row) => translationTextKey(row)) : [],
           );
-          // Kept rows still count as imported: the platform holds the remote text, and
-          // integrations read a shortfall as a language left to translate.
+          const values = translationBatch.filter((row) => {
+            const textKey = translationTextKey(row);
+            if (unchangedText.has(textKey)) {
+              unchanged += 1;
+              return false;
+            }
+            return !unchangedInReview.has(textKey);
+          });
+          // Rows an integration keeps in review still count as imported: the platform holds
+          // the remote text, and integrations read a shortfall as a language left to translate.
           if (values.length === 0) return;
           const saved = await tx
             .insert(schema.projectTranslations)
@@ -1814,27 +1836,30 @@ export class ProjectTranslationService extends ProjectServiceBase {
         projectId: input.projectId,
         targetLocale: input.targetLocale,
         status: importStatus,
-        matched,
-        imported,
-        skipped,
+        ...countsWith(unchanged),
       },
       "imported project translations",
     );
 
-    return counts;
+    return countsWith(unchanged);
   }
 }
 
 export const projectTranslationService = new ProjectTranslationService();
 
-/** Status an imported translation takes: approved, or waiting for review. */
-export type ImportedTranslationStatus = "approved" | "needs_review";
+/**
+ * What an import does: approve every entry, approve only changed entries, or put changed
+ * entries in review.
+ */
+export type ImportedTranslationStatus = TranslationImportStatus;
 
 export type ImportedTranslationCounts = {
   /** Entries whose key is in the source file. */
   matched: number;
   /** Translations written. */
   imported: number;
+  /** Matched entries whose text equals the current translation, left as they were. */
+  unchanged: number;
   /** Entries not written: `empty` plus `unmatched`. */
   skipped: number;
   /** Matched entries with no target text. */

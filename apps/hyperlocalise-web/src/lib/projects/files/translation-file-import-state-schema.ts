@@ -12,8 +12,19 @@
  */
 import { z } from "zod";
 
-/** Status imported translations take: approved, or waiting for review. */
-export const translationImportStatusSchema = z.enum(["approved", "needs_review"]);
+/**
+ * What a translation import does: `approve_changed` approves only rows whose text differs from
+ * the current translation, `approved` approves every row, and `needs_review` puts changed rows
+ * in review. Rows the file did not change keep their status unless every row is approved.
+ */
+export const translationImportStatusSchema = z.enum([
+  "approve_changed",
+  "approved",
+  "needs_review",
+]);
+
+/** The choice an import starts with when none is given. */
+export const defaultTranslationImportStatus: TranslationImportStatus = "approve_changed";
 
 export type TranslationImportStatus = z.infer<typeof translationImportStatusSchema>;
 
@@ -28,6 +39,8 @@ export const translationFileImportStateSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("imported"),
     imported: z.number().int().nonnegative(),
+    /** Rows whose text matched the current translation and were left as they were. */
+    unchanged: z.number().int().nonnegative().optional(),
     empty: z.number().int().nonnegative(),
     unmatched: z.number().int().nonnegative(),
   }),

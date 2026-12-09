@@ -90,6 +90,7 @@ async function postBilingualImport(input: {
   file: File;
   headers: Record<string, string>;
   branch?: string;
+  status?: string;
 }) {
   const form = new FormData();
   form.set("sourcePath", input.sourcePath);
@@ -97,6 +98,9 @@ async function postBilingualImport(input: {
   form.set("file", input.file);
   if (input.branch) {
     form.set("branch", input.branch);
+  }
+  if (input.status) {
+    form.set("status", input.status);
   }
   return app.request(
     `/api/orgs/${encodeURIComponent(input.slug)}/projects/${encodeURIComponent(input.projectId)}/files/bilingual/import`,
@@ -162,8 +166,55 @@ describe("project file bilingual import route", () => {
         sourcePath: "locales/en.json",
         targetLocale: "fr",
         branchName: undefined,
+        status: "approve_changed",
       }),
     );
+  });
+
+  it("passes the chosen approval through and refuses an unknown one", async () => {
+    const { admin, headers, organizationId, projectId } = await createNativeProject(["fr"]);
+    await db.insert(schema.repositorySourceFiles).values({
+      organizationId,
+      projectId,
+      sourcePath: "locales/en.json",
+    });
+    parseFilteredMock.mockResolvedValue({
+      rows: [
+        {
+          key: "greeting",
+          sourceText: "Hello",
+          targetText: "Bonjour",
+          sourceLocale: "en",
+          targetLocale: "fr",
+          sourcePath: "locales/en.json",
+        },
+      ],
+    });
+    importCatBilingualRowsMock.mockResolvedValue({
+      matched: 1,
+      imported: 1,
+      unchanged: 0,
+      skipped: 0,
+      files: 1,
+    });
+    const request = (status: string) =>
+      postBilingualImport({
+        slug: admin.organization.slug ?? "missing-slug",
+        projectId,
+        sourcePath: "locales/en.json",
+        locale: "fr",
+        file: new File(["<xliff/>"], "queue-fr.xliff", { type: "application/xliff+xml" }),
+        headers,
+        status,
+      });
+
+    expect((await request("needs_review")).status).toBe(200);
+    expect(importCatBilingualRowsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "needs_review" }),
+    );
+
+    expect((await request("approve_everything")).status).toBe(400);
+    expect(importCatBilingualRowsMock).toHaveBeenCalledTimes(1);
   });
 
   it("parses a bilingual export the browser staged in blob storage", async () => {

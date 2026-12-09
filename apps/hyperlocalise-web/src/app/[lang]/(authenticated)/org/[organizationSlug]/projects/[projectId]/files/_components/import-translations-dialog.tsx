@@ -41,14 +41,17 @@ import {
   matchSourcePathForTranslationFile,
   type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
+import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
+import {
+  defaultTranslationImportStatus,
+  type TranslationImportStatus,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { cn } from "@/lib/primitives/cn";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 import { translationAsSourceSendsQueryKey } from "./translation-as-source-sent-mark";
-import { TranslationImportStatusToggle } from "./translation-import-status-toggle";
 import {
   TranslationImportResults,
   TranslationImportsTitleIcon,
@@ -142,7 +145,7 @@ export function ImportTranslationsDialog({
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportFileRow[]>([]);
-  const [status, setStatus] = useState<TranslationImportStatus>("approved");
+  const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
   const [isStarting, setIsStarting] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -152,7 +155,7 @@ export function ImportTranslationsDialog({
   useEffect(() => {
     if (!open) return;
     setRows([]);
-    setStatus("approved");
+    setStatus(defaultTranslationImportStatus);
     setImports(initialImports ?? []);
     setIsStarting(false);
     setIsDragOver(false);

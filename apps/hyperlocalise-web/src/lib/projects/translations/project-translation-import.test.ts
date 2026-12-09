@@ -89,6 +89,8 @@ vi.mock("./project-translation-revisions", () => ({
 
 import { inArray } from "drizzle-orm";
 
+import { writeProjectTranslations } from "./project-translation-revisions";
+
 import {
   importApprovedProjectTranslationsFromEntries,
   PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
@@ -151,7 +153,14 @@ describe("importApprovedTranslationsFromEntries", () => {
       actorUserId: "user_1",
     });
 
-    expect(result).toEqual({ matched: 1, imported: 1, skipped: 1, empty: 0, unmatched: 1 });
+    expect(result).toEqual({
+      matched: 1,
+      imported: 1,
+      skipped: 1,
+      empty: 0,
+      unmatched: 1,
+      unchanged: 0,
+    });
 
     expect(valuesMock).toHaveBeenCalledWith([
       expect.objectContaining({
@@ -197,7 +206,14 @@ describe("importApprovedTranslationsFromEntries", () => {
       status: "needs_review",
     });
 
-    expect(result).toEqual({ matched: 2, imported: 1, skipped: 1, empty: 1, unmatched: 0 });
+    expect(result).toEqual({
+      matched: 2,
+      imported: 1,
+      skipped: 1,
+      empty: 1,
+      unmatched: 0,
+      unchanged: 0,
+    });
     expect(valuesMock).toHaveBeenCalledWith([
       expect.objectContaining({
         translationKeyId: "key_1",
@@ -206,6 +222,99 @@ describe("importApprovedTranslationsFromEntries", () => {
         reviewedByUserId: null,
       }),
     ]);
+  });
+
+  describe("rows the file did not change", () => {
+    const nineKeys = Array.from({ length: 9 }, (_, index) => ({
+      id: `key_${index + 1}`,
+      key: `k${index + 1}`,
+    }));
+    // The current translations: machine output still in review.
+    const current = new Map(
+      nineKeys.map((key) => [
+        key.id,
+        {
+          translationKeyId: key.id,
+          targetLocale: "fr",
+          text: `machine ${key.key}`,
+          status: "needs_review",
+        },
+      ]),
+    );
+    // The file corrects k1 and carries the other eight back untouched.
+    const entries = Object.fromEntries(
+      nineKeys.map((key) => [key.key, key.key === "k1" ? "corrigé" : `machine ${key.key}`]),
+    );
+
+    beforeEach(() => {
+      whereMock
+        .mockImplementationOnce(() => ({ limit: limitMock }))
+        .mockImplementationOnce(
+          () => Promise.resolve(nineKeys) as unknown as { limit: typeof limitMock },
+        );
+      limitMock.mockResolvedValueOnce([{ id: "repo_file_1" }]);
+      vi.mocked(writeProjectTranslations).mockImplementationOnce(
+        async (database, _scope, write) =>
+          write(database as never, current as never) as Promise<never>,
+      );
+    });
+
+    function importNine(status?: "approve_changed" | "approved" | "needs_review") {
+      return importApprovedProjectTranslationsFromEntries({
+        organizationId: "org_1",
+        projectId: "project_1",
+        sourcePath: "locales/en.json",
+        targetLocale: "fr",
+        entries,
+        actorUserId: "user_1",
+        ...(status ? { status } : {}),
+      });
+    }
+
+    it("approves only the edited row and leaves the other eight as they were", async () => {
+      const result = await importNine("approve_changed");
+
+      expect(result).toEqual({
+        matched: 9,
+        imported: 1,
+        skipped: 0,
+        empty: 0,
+        unmatched: 0,
+        unchanged: 8,
+      });
+      expect(valuesMock).toHaveBeenCalledTimes(1);
+      expect(valuesMock).toHaveBeenCalledWith([
+        expect.objectContaining({
+          translationKeyId: "key_1",
+          text: "corrigé",
+          status: "approved",
+          reviewedByUserId: "user_1",
+        }),
+      ]);
+    });
+
+    it("puts the edited row in review and approves nothing", async () => {
+      const result = await importNine("needs_review");
+
+      expect(result).toMatchObject({ imported: 1, unchanged: 8 });
+      expect(valuesMock).toHaveBeenCalledWith([
+        expect.objectContaining({
+          translationKeyId: "key_1",
+          status: "needs_review",
+          reviewedAt: null,
+          reviewedByUserId: null,
+        }),
+      ]);
+    });
+
+    it("approves all nine rows only when asked to", async () => {
+      const result = await importNine("approved");
+
+      expect(result).toMatchObject({ imported: 9, unchanged: 0 });
+      const [written] = valuesMock.mock.calls[0] as unknown as [Array<{ status: string }>];
+      expect(written).toHaveLength(9);
+      expect(written.every((row) => row.status === "approved")).toBe(true);
+    });
   });
 
   it("skips everything when the source file is not found", async () => {
@@ -219,7 +328,14 @@ describe("importApprovedTranslationsFromEntries", () => {
       entries: { greeting: "Bonjour" },
     });
 
-    expect(result).toEqual({ matched: 0, imported: 0, skipped: 1, empty: 0, unmatched: 1 });
+    expect(result).toEqual({
+      matched: 0,
+      imported: 0,
+      skipped: 1,
+      empty: 0,
+      unmatched: 1,
+      unchanged: 0,
+    });
     expect(insertMock).not.toHaveBeenCalled();
   });
 
@@ -232,7 +348,14 @@ describe("importApprovedTranslationsFromEntries", () => {
       entries: {},
     });
 
-    expect(result).toEqual({ matched: 0, imported: 0, skipped: 0, empty: 0, unmatched: 0 });
+    expect(result).toEqual({
+      matched: 0,
+      imported: 0,
+      skipped: 0,
+      empty: 0,
+      unmatched: 0,
+      unchanged: 0,
+    });
     expect(selectMock).not.toHaveBeenCalled();
     expect(insertMock).not.toHaveBeenCalled();
   });
@@ -274,6 +397,7 @@ describe("importApprovedTranslationsFromEntries", () => {
       skipped: 0,
       empty: 0,
       unmatched: 0,
+      unchanged: 0,
     });
     expect(valuesMock).toHaveBeenCalledTimes(2);
     const insertedBatches = valuesMock.mock.calls.map(
