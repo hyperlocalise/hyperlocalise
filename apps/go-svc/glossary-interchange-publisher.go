@@ -56,7 +56,6 @@ func newGlossaryInterchangePublisher(ctx context.Context) (glossaryInterchangePu
 	return &sqsGlossaryInterchangePublisher{client: sqs.NewFromConfig(config), queueURL: queueURL}, nil
 }
 
-//nolint:unused // Kept as an injectable constructor for publisher tests and local wiring.
 func newSQSGlossaryInterchangePublisher(client glossaryInterchangeSQSClient, queueURL string) *sqsGlossaryInterchangePublisher {
 	return &sqsGlossaryInterchangePublisher{client: client, queueURL: strings.TrimSpace(queueURL)}
 }

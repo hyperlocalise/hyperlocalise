@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/language"
 )
@@ -200,7 +201,6 @@ func jsonObjectOrEmpty(raw []byte) json.RawMessage {
 	return json.RawMessage(raw)
 }
 
-//nolint:unused // Retained for the legacy synchronous report implementation during migration.
 func (api *glossaryAPI) importGlossaryConcepts(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
 	if err := api.requireConceptWrite(r.Context(), actor, g); err != nil {
 		return nil, 0, err
@@ -300,7 +300,6 @@ func (api *glossaryAPI) importGlossaryConcepts(r *http.Request, actor glossaryAc
 	}, 201, nil
 }
 
-//nolint:unused // Used by the legacy synchronous implementation retained for compatibility.
 func glossaryImportHasErrors(diagnostics []glossaryImportDiagnostic) bool {
 	for _, d := range diagnostics {
 		if d.Severity == "error" {
@@ -573,7 +572,6 @@ func glossaryImportCounts(concepts []glossaryImportConcept, diagnostics []glossa
 	return counts
 }
 
-//nolint:unused // Parser helpers remain covered by interchange unit tests during the async migration.
 func parseGlossaryImport(format, content string) ([]glossaryImportConcept, []glossaryImportDiagnostic) {
 	if format == "tbx" {
 		return parseGlossaryTBX(content)
@@ -809,6 +807,7 @@ type tbxTermSec struct {
 	Term      string        `xml:"term"`
 	TermNotes []tbxTermNote `xml:"termNote"`
 	Descrips  []tbxDescrip  `xml:"descrip"`
+	Notes     []string      `xml:"note"`
 }
 
 type tbxNtig struct {
@@ -816,6 +815,7 @@ type tbxNtig struct {
 	TermGrp   tbxTermSec    `xml:"termGrp"`
 	TermNotes []tbxTermNote `xml:"termNote"`
 	Descrips  []tbxDescrip  `xml:"descrip"`
+	Notes     []string      `xml:"note"`
 }
 
 func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImportDiagnostic) {
@@ -862,6 +862,7 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 				}
 				bag.TermNotes = append(append([]tbxTermNote{}, bag.TermNotes...), nested.TermNotes...)
 				bag.Descrips = append(append([]tbxDescrip{}, bag.Descrips...), nested.Descrips...)
+				bag.Notes = append(append([]string{}, bag.Notes...), nested.Notes...)
 				bags = append(bags, bag)
 			}
 			for _, term := range bags {
@@ -878,6 +879,7 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 				}
 				imported := glossaryImportTerm{ID: termID, Locale: locale, Term: text, Status: "draft"}
 				applyGlossaryTBXTermNotes(&imported, term.TermNotes, term.Descrips)
+				applyGlossaryTBXTermLabels(&imported, term.Notes)
 				concept.Terms = append(concept.Terms, imported)
 			}
 		}
@@ -919,8 +921,17 @@ func applyGlossaryTBXTermNotes(term *glossaryImportTerm, notes []tbxTermNote, de
 			if normalized == "forbiddenterm" || normalized == "forbidden" {
 				term.Forbidden = true
 			}
-			if normalized == "preferredterm-admn-sts" || normalized == "preferredterm" {
+			switch normalized {
+			case "preferredterm-admn-sts", "preferredterm":
 				term.Status = "preferred"
+			case "admittedterm-admn-sts", "admittedterm":
+				if term.Status != "preferred" {
+					term.Status = "admitted"
+				}
+			case "deprecatedterm-admn-sts", "deprecatedterm":
+				term.Status = "not_recommended"
+			case "supersededterm-admn-sts", "supersededterm":
+				term.Status = "obsolete"
 			}
 		case "status":
 			switch strings.ToLower(value) {
@@ -934,6 +945,27 @@ func applyGlossaryTBXTermNotes(term *glossaryImportTerm, notes []tbxTermNote, de
 				term.Forbidden = true
 			}
 		}
+	}
+}
+
+// applyGlossaryTBXTermLabels reads the Hyperlocalise labels in a term's notes. They hold the
+// exact status and forbidden flag that TBX-Basic termNotes can only approximate, so they win.
+func applyGlossaryTBXTermLabels(term *glossaryImportTerm, notes []string) {
+	plain := make([]string, 0, len(notes))
+	for _, raw := range notes {
+		labels, note := glossaryexport.ParseTBXTermNote(raw)
+		if labels.Status != nil {
+			term.Status = *labels.Status
+		}
+		if labels.Forbidden != nil {
+			term.Forbidden = *labels.Forbidden
+		}
+		if note != "" {
+			plain = append(plain, note)
+		}
+	}
+	if len(plain) > 0 && term.Note == "" {
+		term.Note = strings.Join(plain, "\n")
 	}
 }
 
@@ -993,7 +1025,6 @@ func lookupImportGlossaryTerm(ctx context.Context, db dictionaryDB, glossaryID, 
 	return "", false, err
 }
 
-//nolint:unused // Retained for the legacy synchronous report implementation during migration.
 func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryActor, g glossaryRecord, payload glossaryImportPayload, mode string, concepts []glossaryImportConcept, parseDiagnostics []glossaryImportDiagnostic) ([]glossaryConceptRecord, map[string]int, []glossaryImportDiagnostic, string, error) {
 	counts := glossaryImportCounts(concepts, parseDiagnostics)
 	diagnostics := []glossaryImportDiagnostic{}
@@ -1144,7 +1175,6 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 	return applied, counts, diagnostics, reportID, nil
 }
 
-//nolint:unused // Retained for the legacy synchronous report implementation during migration.
 func (api *glossaryAPI) persistGlossaryImportRun(ctx context.Context, db dictionaryDB, actor glossaryActor, g glossaryRecord, payload glossaryImportPayload, mode, status string, concepts []glossaryImportConcept, counts map[string]int, diagnostics []glossaryImportDiagnostic, backupFileID *string) (string, error) {
 	options, _ := json.Marshal(map[string]any{
 		"strictLocale":  payload.StrictLocale == nil || *payload.StrictLocale,

@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 )
 
 func TestDecodeTBX_PhraseTBX2ImportsTermsAndForbiddenFlags(t *testing.T) {
@@ -83,4 +85,32 @@ func findInterchangeTerm(t *testing.T, concepts []interchangeConcept, locale, te
 	}
 	t.Fatalf("term %s/%s not found", locale, text)
 	return interchangeTerm{}
+}
+
+func TestDecodeTBX_RoundTripsSharedExportStatusFlags(t *testing.T) {
+	want := []glossaryexport.Term{
+		{ID: "11111111-1111-4111-8111-111111111111", Locale: "en", Term: "Basket", Status: "preferred", Forbidden: true, ReviewStatus: "approved"},
+		{ID: "22222222-2222-4222-8222-222222222222", Locale: "en", Term: "Cart", Status: "admitted", ReviewStatus: "approved"},
+		{ID: "33333333-3333-4333-8333-333333333333", Locale: "en", Term: "Trolley", Status: "draft", ReviewStatus: "proposed"},
+		{ID: "44444444-4444-4444-8444-444444444444", Locale: "en", Term: "Sack", Status: "not_recommended", Forbidden: true, ReviewStatus: "rejected"},
+		{ID: "55555555-5555-4555-8555-555555555555", Locale: "en", Term: "Hamper", Status: "obsolete", ReviewStatus: "superseded"},
+	}
+	data, err := glossaryexport.SerializeTBX("en", "Glossary", []glossaryexport.Concept{{ID: "c1", Terms: want}})
+	if err != nil {
+		t.Fatalf("SerializeTBX() error = %v", err)
+	}
+	concepts, diagnostics, err := decodeTBX(data)
+	if err != nil || len(diagnostics) > 0 {
+		t.Fatalf("decodeTBX() error = %v, diagnostics = %v", err, diagnostics)
+	}
+	for _, expected := range want {
+		got := findInterchangeTerm(t, concepts, expected.Locale, expected.Term)
+		if got.ID != expected.ID || got.Status != expected.Status || got.Forbidden != expected.Forbidden || got.ReviewStatus != expected.ReviewStatus {
+			t.Errorf("%s: got id=%q status=%q forbidden=%t reviewStatus=%q, want id=%q status=%q forbidden=%t reviewStatus=%q",
+				expected.Term, got.ID, got.Status, got.Forbidden, got.ReviewStatus, expected.ID, expected.Status, expected.Forbidden, expected.ReviewStatus)
+		}
+		if got.Note != "" {
+			t.Errorf("%s: note = %q, want labels removed", expected.Term, got.Note)
+		}
+	}
 }

@@ -5,6 +5,7 @@ package glossaryexport
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/json"
 	"encoding/xml"
 	"strconv"
 	"strings"
@@ -205,7 +206,9 @@ func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error)
 				b.WriteString(XMLEscape(term.ID))
 				b.WriteString(`"><term>`)
 				b.WriteString(XMLEscape(term.Term))
-				b.WriteString(`</term></termSec>` + "\n")
+				b.WriteString(`</term>`)
+				writeTBXTermStatus(&b, term)
+				b.WriteString(`</termSec>` + "\n")
 			}
 			b.WriteString(`      </langSec>` + "\n")
 		}
@@ -213,6 +216,160 @@ func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error)
 	}
 	b.WriteString(`  </body></text>` + "\n</tbx>\n")
 	return []byte(b.String()), nil
+}
+
+// TBX-Basic administrativeStatus values (the only ones its DCA schematron allows).
+const (
+	tbxPreferredTerm  = "preferredTerm-admn-sts"
+	tbxAdmittedTerm   = "admittedTerm-admn-sts"
+	tbxDeprecatedTerm = "deprecatedTerm-admn-sts"
+	tbxSupersededTerm = "supersededTerm-admn-sts"
+)
+
+// tbxAdministrativeStatus maps a term's linguistic status to TBX-Basic. Draft and unknown
+// statuses have no TBX-Basic value and return "".
+func tbxAdministrativeStatus(status string) string {
+	switch status {
+	case "preferred":
+		return tbxPreferredTerm
+	case "admitted":
+		return tbxAdmittedTerm
+	case "not_recommended":
+		return tbxDeprecatedTerm
+	case "obsolete":
+		return tbxSupersededTerm
+	default:
+		return ""
+	}
+}
+
+// writeTBXTermStatus writes a term's status, forbidden flag and review (approval) status.
+//
+// A forbidden term is written as administrativeStatus deprecatedTerm-admn-sts, the TBX-Basic way
+// to say "do not use", so other tools see it. TBX-Basic has no forbidden, draft or approval
+// category, so the exact values also go in a labelled note ("[Hyperlocalise::key]::<json>"), the
+// same convention the web app's TBX exporter uses. Our TBX importers read those labels back, so
+// export then import keeps every flag.
+func writeTBXTermStatus(b *strings.Builder, term Term) {
+	adminStatus := tbxAdministrativeStatus(term.Status)
+	if term.Forbidden {
+		adminStatus = tbxDeprecatedTerm
+	}
+	if adminStatus != "" {
+		b.WriteString(`<termNote type="administrativeStatus">`)
+		b.WriteString(adminStatus)
+		b.WriteString(`</termNote>`)
+	}
+	labels := make([]string, 0, 3)
+	if term.Status != "" && (adminStatus == "" || tbxAdministrativeStatus(term.Status) != adminStatus) {
+		labels = append(labels, tbxLabel("status", term.Status))
+	}
+	if term.Forbidden {
+		labels = append(labels, `[Hyperlocalise::forbidden]::true`)
+	}
+	if term.ReviewStatus != "" {
+		labels = append(labels, tbxLabel("reviewStatus", term.ReviewStatus))
+	}
+	if len(labels) == 0 {
+		return
+	}
+	b.WriteString(`<note>`)
+	for i, label := range labels {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(XMLEscape(label))
+	}
+	b.WriteString(`</note>`)
+}
+
+func tbxLabel(key, value string) string {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		encoded = []byte(strconv.Quote(value))
+	}
+	return "[Hyperlocalise::" + key + "]::" + string(encoded)
+}
+
+const tbxLabelPrefix = "[Hyperlocalise::"
+
+// TBXTermLabels holds the term values a TBX note carries as Hyperlocalise labels. A nil field
+// means the note had no label for it.
+type TBXTermLabels struct {
+	Status        *string
+	ReviewStatus  *string
+	Forbidden     *bool
+	CaseSensitive *bool
+}
+
+// ParseTBXTermNote splits a TBX term note into its Hyperlocalise labels and the remaining note
+// text. Lines escaped with a leading backslash (how the web exporter kept user text that looked
+// like a label) are user text. Labels this package does not read are dropped: they are
+// Hyperlocalise bookkeeping such as IDs and timestamps, not part of the note.
+func ParseTBXTermNote(note string) (TBXTermLabels, string) {
+	var labels TBXTermLabels
+	if !strings.Contains(note, tbxLabelPrefix) {
+		return labels, strings.TrimSpace(note)
+	}
+	plain := make([]string, 0, 4)
+	for _, line := range strings.Split(note, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, `\`+tbxLabelPrefix) {
+			plain = append(plain, line[1:])
+			continue
+		}
+		key, raw, ok := parseTBXLabel(line)
+		if !ok {
+			plain = append(plain, line)
+			continue
+		}
+		switch key {
+		case "status":
+			labels.Status = tbxLabelString(raw)
+		case "reviewStatus":
+			labels.ReviewStatus = tbxLabelString(raw)
+		case "forbidden":
+			labels.Forbidden = tbxLabelBool(raw)
+		case "caseSensitive":
+			labels.CaseSensitive = tbxLabelBool(raw)
+		}
+	}
+	return labels, strings.Join(plain, "\n")
+}
+
+func parseTBXLabel(line string) (key, raw string, ok bool) {
+	rest, found := strings.CutPrefix(line, tbxLabelPrefix)
+	if !found {
+		return "", "", false
+	}
+	key, raw, found = strings.Cut(rest, "]::")
+	if !found || key == "" || strings.Contains(key, "]") {
+		return "", "", false
+	}
+	return key, raw, true
+}
+
+func tbxLabelString(raw string) *string {
+	var value string
+	if err := json.Unmarshal([]byte(raw), &value); err != nil {
+		value = raw
+	}
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+func tbxLabelBool(raw string) *bool {
+	var value bool
+	if err := json.Unmarshal([]byte(raw), &value); err != nil {
+		return nil
+	}
+	return &value
 }
 
 func XMLEscape(s string) string {
