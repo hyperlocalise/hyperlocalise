@@ -515,3 +515,23 @@ func TestImportWithDeduplicateMergesBySourceTerm(t *testing.T) {
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_terms where glossary_id=$1 and locale='de-DE' and term='Kasse' and archived_at is null`, f.glossaryID).Scan(&german))
 	require.Equal(t, 1, german)
 }
+
+func TestFindConceptBySourceTermUsesCaseInsensitiveSourceTermIndex(t *testing.T) {
+	f := newGlossaryFixture(t)
+	tx, err := f.pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	// Small test tables favour a sequential scan; turn it off so the plan shows whether the index can be used.
+	_, err = tx.Exec(t.Context(), `set local enable_seqscan = off`)
+	require.NoError(t, err)
+	rows, err := tx.Query(t.Context(), "explain "+findConceptBySourceTermSQL, f.glossaryID, "en-US", "Checkout")
+	require.NoError(t, err)
+	var plan strings.Builder
+	for rows.Next() {
+		var line string
+		require.NoError(t, rows.Scan(&line))
+		plan.WriteString(line + "\n")
+	}
+	require.NoError(t, rows.Err())
+	require.Contains(t, plan.String(), "idx_glossary_terms_glossary_source_term_ci")
+}
