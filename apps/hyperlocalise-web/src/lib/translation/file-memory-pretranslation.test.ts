@@ -24,7 +24,10 @@ import {
   persistFileJobTranslations,
   upsertProjectTranslationKeysFromEntries,
 } from "@/lib/projects/translations/project-translation-service";
-import { reuseFileTranslationMemoryEntries } from "@/lib/translation/file-memory";
+import {
+  findFileTranslationMemoryFuzzyMatches,
+  reuseFileTranslationMemoryEntries,
+} from "@/lib/translation/file-memory";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
 const projectFixture = createProjectTestFixture();
@@ -138,6 +141,63 @@ describe("reuseFileTranslationMemoryEntries with a threshold", () => {
       sourceEntries: { save: "Save your changes" },
     });
     expect(result.prefilled).toEqual({ save: "First" });
+  });
+});
+
+describe("findFileTranslationMemoryFuzzyMatches", () => {
+  it("finds matches once that later reuse calls take without scanning the memory again", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const memory = await attachMemory(
+      { organizationId: organization.id, projectId: project.id, userId: user.id, priority: 0 },
+      [
+        {
+          sourceText: "Download the translated files once every language is approved",
+          targetText: "Téléchargez les fichiers traduits une fois chaque langue approuvée",
+        },
+      ],
+    );
+    const close = "Download the translated files once every language is approved!";
+    const lookup = { projectId: project.id, sourceLocale: "en-US", targetLocale: "fr-FR" };
+
+    const matches = await findFileTranslationMemoryFuzzyMatches({
+      ...lookup,
+      sourceTexts: [close, "Something completely different here", close],
+      memoryThreshold: 90,
+    });
+    expect([...matches.keys()]).toEqual([close]);
+    expect(matches.get(close)?.score).toBeGreaterThanOrEqual(90);
+
+    // An exact threshold finds nothing without reading the memory.
+    await expect(
+      findFileTranslationMemoryFuzzyMatches({
+        ...lookup,
+        sourceTexts: [close],
+        memoryThreshold: 100,
+      }),
+    ).resolves.toEqual(new Map());
+
+    // A new entry the scan would now find is not looked for: the matches given are used.
+    await db.insert(schema.memoryEntries).values({
+      memoryId: memory.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Something completely different here.",
+      normalizedSourceText: normalizeTranslationMemorySourceText(
+        "Something completely different here.",
+      ),
+      targetText: "Tout autre chose ici.",
+      reviewStatus: "approved",
+    });
+    const reuse = await reuseFileTranslationMemoryEntries({
+      ...lookup,
+      sourceEntries: { close, far: "Something completely different here" },
+      memoryThreshold: 90,
+      fuzzyMatches: matches,
+    });
+    expect(reuse.prefilled).toEqual({
+      close: "Téléchargez les fichiers traduits une fois chaque langue approuvée",
+    });
+    expect(reuse.scoresByKey.close).toBe(matches.get(close)?.score);
   });
 });
 

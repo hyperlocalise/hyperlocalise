@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   failTranslationJobStep: vi.fn(),
   planKeyTranslationJob: vi.fn(),
   translateKeyBatch: vi.fn(),
+  findKeyTranslationMemoryFuzzyMatches: vi.fn(),
   completeKeyTranslationJob: vi.fn(),
   chargeFailedKeyTranslationRun: vi.fn(),
 }));
@@ -36,6 +37,7 @@ vi.mock("@/lib/translation/key-translation-job", () => ({
   planKeyTranslationJob: mocks.planKeyTranslationJob,
   captureKeyTranslationAnalysis: vi.fn(),
   translateKeyBatch: mocks.translateKeyBatch,
+  findKeyTranslationMemoryFuzzyMatches: mocks.findKeyTranslationMemoryFuzzyMatches,
   completeKeyTranslationJob: mocks.completeKeyTranslationJob,
   chargeFailedKeyTranslationRun: mocks.chargeFailedKeyTranslationRun,
 }));
@@ -59,6 +61,63 @@ function itemsFor(count: number) {
 }
 
 describe("keyTranslationJobWorkflow", () => {
+  it("finds fuzzy memory matches once per language and hands each batch its own", async () => {
+    mocks.planKeyTranslationJob.mockResolvedValue({
+      organizationId: "org_1",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE"],
+      overwriteUnapproved: false,
+      items: Array.from({ length: 20 }, (_, index) => ({
+        translationKeyId: `key_${index}`,
+        targetLocales: ["fr-FR", "de-DE"],
+      })),
+      stringCount: 20,
+      plannedAt: "2026-11-10 00:00:00+00",
+      knowledgeMemoryEnabled: false,
+      strictTerminology: false,
+      pretranslation: {
+        memoryThreshold: 90,
+        confirmExactMatches: false,
+        lockExactMatches: false,
+        aiFill: true,
+        strictTerminology: false,
+      },
+    });
+    const match = { score: 95, normalizedText: "close" };
+    mocks.findKeyTranslationMemoryFuzzyMatches.mockImplementation(
+      async (input: { targetLocale: string }) =>
+        input.targetLocale === "fr-FR" ? { key_1: match, key_15: match } : {},
+    );
+    mocks.translateKeyBatch.mockResolvedValue({ translated: {}, failed: {}, tokenUsage: null });
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await keyTranslationJobWorkflow(event);
+
+    expect(mocks.findKeyTranslationMemoryFuzzyMatches).toHaveBeenCalledTimes(2);
+    expect(mocks.findKeyTranslationMemoryFuzzyMatches).toHaveBeenCalledWith(
+      expect.objectContaining({ targetLocale: "fr-FR", memoryThreshold: 90 }),
+    );
+    expect(mocks.translateKeyBatch).toHaveBeenCalledTimes(2);
+    expect(mocks.translateKeyBatch.mock.calls[0]![0].fuzzyMatches).toEqual({
+      "fr-FR": { key_1: match },
+      "de-DE": {},
+    });
+    expect(mocks.translateKeyBatch.mock.calls[1]![0].fuzzyMatches).toEqual({
+      "fr-FR": { key_15: match },
+      "de-DE": {},
+    });
+  });
+
+  it("skips the fuzzy memory lookup when only exact matches are reused", async () => {
+    mocks.translateKeyBatch.mockResolvedValue({ translated: {}, failed: {}, tokenUsage: null });
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await keyTranslationJobWorkflow(event);
+
+    expect(mocks.findKeyTranslationMemoryFuzzyMatches).not.toHaveBeenCalled();
+    expect(mocks.translateKeyBatch.mock.calls[0]![0].fuzzyMatches).toBeUndefined();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.claimTranslationJobStep.mockResolvedValue({

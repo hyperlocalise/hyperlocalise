@@ -145,6 +145,11 @@ export class FileTranslationMemoryStore {
     sourceEntries: Record<string, string>;
     /** The lowest match score reused, 50 to 100. Defaults to exact matches only. */
     memoryThreshold?: number;
+    /**
+     * Fuzzy matches already found for these source texts (`findFuzzyMatches`), keyed by source
+     * text. Given, the memory is not scanned again: a text missing from it has no fuzzy match.
+     */
+    fuzzyMatches?: ReadonlyMap<string, MemoryMatch>;
   }): Promise<FileTranslationMemoryReuseResult> {
     const units = Object.entries(input.sourceEntries)
       .map(([key, sourceText]) => ({
@@ -159,28 +164,7 @@ export class FileTranslationMemoryStore {
       return emptyFileTranslationMemoryReuseResult();
     }
 
-    const attachedMemoryIds = await listAttachedProjectMemoryIds(input.projectId);
-    if (attachedMemoryIds.length === 0) {
-      return emptyFileTranslationMemoryReuseResult();
-    }
-
-    const searchableMemories = await db
-      .select({
-        id: schema.memories.id,
-        source: schema.memories.source,
-        status: schema.memories.status,
-        capabilityMode: schema.memories.capabilityMode,
-        externalProviderKind: schema.memories.externalProviderKind,
-      })
-      .from(schema.memories)
-      .where(
-        and(inArray(schema.memories.id, attachedMemoryIds), eq(schema.memories.status, "active")),
-      );
-    // Keep the project's attachment order: the first memory with a match wins.
-    const searchableIds = new Set(
-      searchableMemories.filter(isMemorySearchableForExecution).map((memory) => memory.id),
-    );
-    const memoryIds = attachedMemoryIds.filter((id) => searchableIds.has(id));
+    const memoryIds = await this.searchableMemoryIds(input.projectId);
     if (memoryIds.length === 0) {
       return emptyFileTranslationMemoryReuseResult();
     }
@@ -234,9 +218,9 @@ export class FileTranslationMemoryStore {
     if (remaining.length === 0) {
       return result;
     }
-    const best = await this.bestFuzzyMatches(lookup, [
-      ...new Set(remaining.map((unit) => unit.sourceText)),
-    ]);
+    const best =
+      input.fuzzyMatches ??
+      (await this.bestFuzzyMatches(lookup, [...new Set(remaining.map((unit) => unit.sourceText))]));
     const wanted = new Set<string>();
     for (const match of best.values()) {
       if (match.score >= threshold && match.normalizedText) wanted.add(match.normalizedText);
@@ -287,6 +271,71 @@ export class FileTranslationMemoryStore {
       result.scoresByKey[unit.key] = match.score;
     }
     return result;
+  }
+
+  /**
+   * The closest approved entry for each source text scoring at least `memoryThreshold`, keyed by
+   * source text, in one read of the memory. A caller that reuses entries in several batches finds
+   * these once and passes them to each `reuseEntries` call, so the memory is not rescanned per batch.
+   */
+  async findFuzzyMatches(input: {
+    projectId: string;
+    sourceLocale: string;
+    targetLocale: string;
+    sourceTexts: readonly string[];
+    memoryThreshold: number;
+  }): Promise<Map<string, MemoryMatch>> {
+    const matches = new Map<string, MemoryMatch>();
+    if (input.memoryThreshold >= EXACT_MEMORY_MATCH_SCORE) {
+      return matches;
+    }
+    const sourceTexts = [
+      ...new Set(
+        input.sourceTexts.filter(
+          (text) =>
+            text.trim().length > 0 && isLookupSized(normalizeTranslationMemorySourceText(text)),
+        ),
+      ),
+    ];
+    if (sourceTexts.length === 0) {
+      return matches;
+    }
+    const memoryIds = await this.searchableMemoryIds(input.projectId);
+    if (memoryIds.length === 0) {
+      return matches;
+    }
+    const best = await this.bestFuzzyMatches(
+      { memoryIds, sourceLocale: input.sourceLocale, targetLocale: input.targetLocale },
+      sourceTexts,
+    );
+    for (const [text, match] of best) {
+      if (match.normalizedText && match.score >= input.memoryThreshold) matches.set(text, match);
+    }
+    return matches;
+  }
+
+  /** The project's attached memories it may search, in attachment order: the first match wins. */
+  private async searchableMemoryIds(projectId: string): Promise<string[]> {
+    const attachedMemoryIds = await listAttachedProjectMemoryIds(projectId);
+    if (attachedMemoryIds.length === 0) {
+      return [];
+    }
+    const searchableMemories = await db
+      .select({
+        id: schema.memories.id,
+        source: schema.memories.source,
+        status: schema.memories.status,
+        capabilityMode: schema.memories.capabilityMode,
+        externalProviderKind: schema.memories.externalProviderKind,
+      })
+      .from(schema.memories)
+      .where(
+        and(inArray(schema.memories.id, attachedMemoryIds), eq(schema.memories.status, "active")),
+      );
+    const searchableIds = new Set(
+      searchableMemories.filter(isMemorySearchableForExecution).map((memory) => memory.id),
+    );
+    return attachedMemoryIds.filter((id) => searchableIds.has(id));
   }
 
   private async loadEntriesByNormalizedSource(
@@ -494,6 +543,12 @@ export async function reuseFileTranslationMemoryEntries(
   input: Parameters<FileTranslationMemoryStore["reuseEntries"]>[0],
 ) {
   return defaultFileMemoryStore.reuseEntries(input);
+}
+
+export async function findFileTranslationMemoryFuzzyMatches(
+  input: Parameters<FileTranslationMemoryStore["findFuzzyMatches"]>[0],
+) {
+  return defaultFileMemoryStore.findFuzzyMatches(input);
 }
 
 export async function persistFileTranslationMemoryEntries(
