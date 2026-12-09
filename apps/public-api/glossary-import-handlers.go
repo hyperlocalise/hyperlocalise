@@ -46,6 +46,11 @@ func (s apiServer) glossaryImport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	release, ok := s.uploads.acquire(w, r, p.OrganizationID)
+	if !ok {
+		return
+	}
+	defer release()
 	input, ok := readGlossaryImport(w, r)
 	if !ok {
 		return

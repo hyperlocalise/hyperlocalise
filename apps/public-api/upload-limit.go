@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -15,23 +16,36 @@ const (
 	// 1..maxConcurrentUploadsLimit.
 	maxConcurrentUploadsEnv   = "PUBLIC_API_MAX_CONCURRENT_UPLOADS"
 	maxConcurrentUploadsLimit = 64
+	// defaultConcurrentUploadsPerOrganization bounds the slots one workspace holds at once, so a
+	// single key sending slow bodies cannot take every slot of a task for the whole read deadline.
+	defaultConcurrentUploadsPerOrganization = 2
 	// uploadSlotWait is how long an upload waits for a free slot before it is refused.
 	uploadSlotWait = 2 * time.Second
 	// uploadsBusyRetryAfter is the Retry-After, in seconds, of a refused upload.
 	uploadsBusyRetryAfter = "5"
 )
 
-// uploadLimiter is a process-wide semaphore for request bodies that are read fully into memory.
+// uploadLimiter bounds the request bodies a process reads fully into memory: a process-wide
+// semaphore shared by every workspace, and a smaller cap for each workspace.
 type uploadLimiter struct {
-	slots chan struct{}
-	wait  time.Duration
+	slots           chan struct{}
+	wait            time.Duration
+	perOrganization int
+
+	mu     sync.Mutex
+	active map[string]int
 }
 
 func newUploadLimiter(size int) *uploadLimiter {
 	if size < 1 {
 		size = defaultConcurrentUploads
 	}
-	return &uploadLimiter{slots: make(chan struct{}, size), wait: uploadSlotWait}
+	return &uploadLimiter{
+		slots:           make(chan struct{}, size),
+		wait:            uploadSlotWait,
+		perOrganization: min(defaultConcurrentUploadsPerOrganization, size),
+		active:          map[string]int{},
+	}
 }
 
 // concurrentUploadsFromEnv parses maxConcurrentUploadsEnv; empty uses defaultConcurrentUploads.
@@ -51,32 +65,72 @@ func withUploadLimit(size int) handlerOption {
 	return func(s *apiServer) { s.uploads = newUploadLimiter(size) }
 }
 
-// limit holds a slot while next handles a POST, the method that carries an upload body. When no
-// slot frees up within the wait, or the caller goes away, it answers 503 with Retry-After. Other
-// methods (such as GET of a bilingual file) pass straight through.
-func (l *uploadLimiter) limit(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if l == nil || r.Method != http.MethodPost {
-			next(w, r)
-			return
-		}
-		select {
-		case l.slots <- struct{}{}:
-		default:
-			timer := time.NewTimer(l.wait)
-			defer timer.Stop()
-			select {
-			case l.slots <- struct{}{}:
-			case <-timer.C:
-				writeUploadsBusy(w)
-				return
-			case <-r.Context().Done():
-				writeUploadsBusy(w)
-				return
-			}
-		}
-		defer func() { <-l.slots }()
-		next(w, r)
+// acquire takes an upload slot for organizationID. Call it after authentication and before
+// reading the body, and call release once the handler is done with the body. A workspace that
+// already holds its share of slots is refused at once with 429; when no process-wide slot frees
+// up within the wait, or the caller goes away, the upload is refused with 503. Both carry
+// Retry-After. A nil limiter admits every upload.
+func (l *uploadLimiter) acquire(w http.ResponseWriter, r *http.Request, organizationID string) (release func(), ok bool) {
+	if l == nil {
+		return func() {}, true
+	}
+	if !l.reserve(organizationID) {
+		w.Header().Set("Retry-After", uploadsBusyRetryAfter)
+		writeError(w, http.StatusTooManyRequests, "too_many_uploads",
+			"This workspace has too many uploads in progress; retry when one finishes")
+		return nil, false
+	}
+	if !l.takeSlot(r) {
+		l.unreserve(organizationID)
+		writeUploadsBusy(w)
+		return nil, false
+	}
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			<-l.slots
+			l.unreserve(organizationID)
+		})
+	}, true
+}
+
+// reserve counts an upload against organizationID unless it already holds perOrganization.
+func (l *uploadLimiter) reserve(organizationID string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.active[organizationID] >= l.perOrganization {
+		return false
+	}
+	l.active[organizationID]++
+	return true
+}
+
+func (l *uploadLimiter) unreserve(organizationID string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.active[organizationID] <= 1 {
+		delete(l.active, organizationID)
+		return
+	}
+	l.active[organizationID]--
+}
+
+// takeSlot waits up to l.wait for a process-wide slot.
+func (l *uploadLimiter) takeSlot(r *http.Request) bool {
+	select {
+	case l.slots <- struct{}{}:
+		return true
+	default:
+	}
+	timer := time.NewTimer(l.wait)
+	defer timer.Stop()
+	select {
+	case l.slots <- struct{}{}:
+		return true
+	case <-timer.C:
+		return false
+	case <-r.Context().Done():
+		return false
 	}
 }
 
