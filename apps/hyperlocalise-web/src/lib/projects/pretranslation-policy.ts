@@ -76,6 +76,14 @@ export function resolvePretranslationPolicy(
   return { ...merged, lockExactMatches: merged.confirmExactMatches && merged.lockExactMatches };
 }
 
+/**
+ * Whether a job's overrides turn on saving exact memory matches as approved, or locking them. That
+ * skips review, so only people who may change the project's settings may ask for it.
+ */
+export function overrideApprovesExactMatches(override?: PretranslationOverride | null): boolean {
+  return override?.confirmExactMatches === true || override?.lockExactMatches === true;
+}
+
 function stripUndefined(value: PretranslationOverride): Partial<PretranslationPolicy> {
   return Object.fromEntries(
     Object.entries(value).filter(([, field]) => field !== undefined),

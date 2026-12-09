@@ -398,6 +398,7 @@ export function CreateTranslationJobDialog({
                   idPrefix="job-pretranslation"
                   value={jobPretranslation}
                   disabled={createJob.isPending}
+                  hideExactMatchApproval={projectSettingsQuery.data?.canManage !== true}
                   onChange={(change) =>
                     setPretranslationOverride((current) => ({ ...current, ...change }))
                   }

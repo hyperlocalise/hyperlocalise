@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   DEFAULT_PRETRANSLATION_POLICY,
+  overrideApprovesExactMatches,
   pretranslationOverrideSchema,
   resolvePretranslationPolicy,
 } from "./pretranslation-policy";
@@ -72,5 +73,20 @@ describe("pretranslationOverrideSchema", () => {
 
   it("refuses unknown fields", () => {
     expect(pretranslationOverrideSchema.safeParse({ threshold: 90 }).success).toBe(false);
+  });
+});
+
+describe("overrideApprovesExactMatches", () => {
+  it("is true when a job turns on confirming or locking exact matches", () => {
+    expect(overrideApprovesExactMatches({ confirmExactMatches: true })).toBe(true);
+    expect(overrideApprovesExactMatches({ lockExactMatches: true })).toBe(true);
+  });
+
+  it("is false when a job leaves them alone or turns them off", () => {
+    expect(overrideApprovesExactMatches(undefined)).toBe(false);
+    expect(overrideApprovesExactMatches({ memoryThreshold: 90, aiFill: false })).toBe(false);
+    expect(
+      overrideApprovesExactMatches({ confirmExactMatches: false, lockExactMatches: false }),
+    ).toBe(false);
   });
 });

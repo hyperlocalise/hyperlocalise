@@ -75,6 +75,15 @@ export function projectForbiddenResponse(c: { json: JsonContext["json"] }) {
   return sharedForbiddenResponse(c, "forbidden", "Insufficient permissions");
 }
 
+/** Confirming or locking exact memory matches skips review, so a job asks for it only from managers. */
+export function pretranslationApprovalForbiddenResponse(c: { json: JsonContext["json"] }) {
+  return sharedForbiddenResponse(
+    c,
+    "pretranslation_approval_forbidden",
+    "Only admins and localization managers can confirm or lock exact memory matches",
+  );
+}
+
 export type ProjectResourceTarget =
   | { kind: "native"; projectId: string }
   | ({ kind: "provider" } & EncodedProviderProjectId)

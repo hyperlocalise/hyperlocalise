@@ -29,7 +29,10 @@ import {
 } from "@/api/auth/api-key";
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
 import type { ApiAuthContext } from "@/api/auth/workos";
-import { isJobMutationAllowed } from "@/api/auth/capability-guards";
+import {
+  isJobMutationAllowed,
+  isPretranslationApprovalOverrideAllowed,
+} from "@/api/auth/capability-guards";
 import { hasCapability } from "@/api/auth/policy";
 import {
   buildAccessibleJobsWhere,
@@ -53,6 +56,8 @@ import {
 } from "@/lib/billing/usage-control";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
+import { overrideApprovesExactMatches } from "@/lib/projects/pretranslation-policy";
+import { pretranslationApprovalForbiddenResponse } from "@/api/routes/project/project.shared";
 import {
   insertKeyJobKeys,
   KeyJobSelectionFailure,
@@ -423,6 +428,15 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
             return invalidIdempotencyKeyResponse(c);
           }
           idempotency = { key: parsedKey.data, requestHash: hashPublicJobRequest(payload) };
+        }
+        if (
+          payload.type === "file" &&
+          overrideApprovesExactMatches(payload.fileInput.pretranslation) &&
+          !isPretranslationApprovalOverrideAllowed(
+            c.var.auth.teamAccess.organization.membership.role,
+          )
+        ) {
+          return pretranslationApprovalForbiddenResponse(c);
         }
         const projectAccessScope = await resolveApiKeyProjectAccessScope(c.var.auth.teamAccess);
 
