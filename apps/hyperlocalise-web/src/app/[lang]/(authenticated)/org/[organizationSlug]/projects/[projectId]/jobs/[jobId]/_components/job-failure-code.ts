@@ -33,6 +33,7 @@ const MESSAGE_BY_CODE: Record<string, MessageDescriptor> = {
   ai_credit_pricing_not_configured: messages.aiCheckFailed,
   ai_features_check_failed: messages.aiCheckFailed,
   office_file_manual_cat: messages.editorOnly,
+  project_write_back_failed: messages.projectWriteBackFailed,
   file_translation_failed: messages.translationFailed,
   translation_execution_failed: messages.translationFailed,
 };
