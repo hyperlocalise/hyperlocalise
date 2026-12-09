@@ -63,10 +63,8 @@ func main() {
 		services = []string{*service}
 	}
 	ignored := map[string]bool{}
-	for _, e := range strings.Split(*ignore, ",") {
-		if e = strings.TrimSpace(e); e != "" {
-			ignored[e] = true
-		}
+	for _, e := range strings.FieldsFunc(*ignore, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' || r == '\n' }) {
+		ignored[e] = true
 	}
 
 	results := map[string]*serviceResult{}

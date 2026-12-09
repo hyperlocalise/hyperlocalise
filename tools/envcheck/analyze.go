@@ -45,11 +45,20 @@ type analyzer struct {
 	fset     *token.FileSet
 	root     string
 	consts   map[string]string
-	holders  map[string]string // var -> env, function scope
-	okVars   map[string]string // ok-var -> env, for LookupEnv
+	funcs    map[string]*ast.FuncDecl // top-level funcs, current package
+	holders  map[string]string        // var -> env, function scope
+	okVars   map[string]string        // ok-var -> env, for LookupEnv
 	findings []Finding
 	warned   map[string]bool
 	warnings []string
+}
+
+// builtins are never fallback providers.
+var builtins = map[string]bool{
+	"append": true, "cap": true, "clear": true, "close": true, "complex": true,
+	"copy": true, "delete": true, "imag": true, "len": true, "make": true,
+	"max": true, "min": true, "new": true, "panic": true, "print": true,
+	"println": true, "real": true, "recover": true,
 }
 
 func isEnvName(s string) bool {
@@ -197,18 +206,29 @@ func siblingEnvs(expr ast.Expr) []string {
 	return out
 }
 
-// classifyDefault reports whether an expression is a concrete fallback.
-func classifyDefault(expr ast.Expr) (kind, detail string, ok bool) {
+// errorConstructors are message builders, never defaults. A default that
+// only materializes as an error (return errors.New("X is required")) proves
+// the env is required, not optional.
+var errorConstructors = map[string]bool{
+	"errors.New": true, "fmt.Errorf": true, "fmt.Sprintf": true,
+	"fmt.Sprint": true, "fmt.Sprintln": true,
+}
+
+// classifyDefault reports whether an expression is a concrete fallback for
+// env self. References to self alone prove nothing.
+func classifyDefault(expr ast.Expr, self string) (kind, detail string, ok bool) {
 	switch e := expr.(type) {
 	case *ast.BasicLit:
 		if e.Kind == token.STRING {
 			if s, err := strconv.Unquote(e.Value); err == nil && s != "" {
 				return "default", fmt.Sprintf("%q", s), true
 			}
+			return "", "", false
 		}
-		return "", "", false
+		// Numeric defaults (return 8, nil) are concrete fallbacks.
+		return "default", e.Value, true
 	case *ast.Ident:
-		if e.Name == "nil" || e.Name == "true" || e.Name == "false" {
+		if e.Name == "nil" || e.Name == "true" || e.Name == "false" || e.Name == self {
 			return "", "", false
 		}
 		return "default", e.Name, true
@@ -216,14 +236,21 @@ func classifyDefault(expr ast.Expr) (kind, detail string, ok bool) {
 		return "default", selectorString(e), true
 	case *ast.CallExpr:
 		name := funcName(e)
+		if isErrorConstructor(e) {
+			return "", "", false
+		}
 		if strings.HasSuffix(name, helperSuffix) {
 			if hasNonGetenvArg(e) {
 				return "helper", name, true
 			}
 			return "", "", false
 		}
-		if others := siblingEnvs(e); len(others) > 0 {
+		others := without(siblingEnvs(e), self)
+		if len(others) > 0 {
 			return "chain", "falls back to " + strings.Join(others, ", "), true
+		}
+		if containsGetenv(e) {
+			return "", "", false
 		}
 		if name == "" {
 			return "", "", false
@@ -231,6 +258,42 @@ func classifyDefault(expr ast.Expr) (kind, detail string, ok bool) {
 		return "derived", name, true
 	}
 	return "", "", false
+}
+
+func without(names []string, self string) []string {
+	var out []string
+	for _, n := range names {
+		if n != self {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func containsGetenv(expr ast.Expr) bool {
+	found := false
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			if _, ok := isOsGetenv(call); ok {
+				found = true
+				return false
+			}
+		}
+		return true
+	})
+	return found
+}
+
+func isErrorConstructor(call *ast.CallExpr) bool {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	return errorConstructors[pkg.Name+"."+sel.Sel.Name]
 }
 
 // hasNonGetenvArg reports whether the call has an argument that could serve
@@ -295,6 +358,14 @@ func (a *analyzer) analyzeDirFiles(dir string, keep map[string]bool) error {
 		paths[f] = p
 	}
 	a.consts = collectConsts(parsed)
+	a.funcs = map[string]*ast.FuncDecl{}
+	for _, f := range parsed {
+		for _, decl := range f.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Body != nil {
+				a.funcs[fn.Name.Name] = fn
+			}
+		}
+	}
 	for _, f := range parsed {
 		path := paths[f]
 		for _, decl := range f.Decls {
@@ -349,10 +420,133 @@ func (a *analyzer) passCollect(path string, body *ast.BlockStmt) {
 				}
 				a.record(path, env, x)
 				a.checkHelper(path, env, x, stack)
+				a.checkCallee(env, x, stack)
 			}
 		}
 		return true
 	})
+}
+
+// checkCallee follows a Getenv passed as a direct argument into a
+// same-package function, flagging it when that function (or one it forwards
+// to) supplies an empty-value default.
+func (a *analyzer) checkCallee(env string, call *ast.CallExpr, stack []ast.Node) {
+	cur := ast.Node(call)
+	visited := map[string]bool{}
+	for i := len(stack) - 1; i >= 0; i-- {
+		parent, ok := stack[i].(*ast.CallExpr)
+		if !ok {
+			continue
+		}
+		idx := -1
+		for j, arg := range parent.Args {
+			if arg == cur {
+				idx = j
+				break
+			}
+		}
+		if idx < 0 {
+			continue
+		}
+		id, ok := parent.Fun.(*ast.Ident)
+		if !ok || builtins[id.Name] {
+			cur = parent
+			continue
+		}
+		if strings.HasSuffix(id.Name, helperSuffix) {
+			return
+		}
+		a.traceCallee(env, id.Name, idx, 0, visited)
+		cur = parent
+	}
+}
+
+// traceCallee analyzes the callee for an empty-check default on the mapped
+// parameter, following pass-through calls up to a bounded depth.
+func (a *analyzer) traceCallee(env, fn string, argIdx, depth int, visited map[string]bool) {
+	if depth > 3 {
+		return
+	}
+	decl, ok := a.funcs[fn]
+	if !ok || decl.Body == nil || decl.Type.Params == nil {
+		return
+	}
+	var names []string
+	for _, field := range decl.Type.Params.List {
+		if _, ok := field.Type.(*ast.Ellipsis); ok {
+			return
+		}
+		for _, n := range field.Names {
+			names = append(names, n.Name)
+		}
+	}
+	if argIdx >= len(names) {
+		return
+	}
+	param := names[argIdx]
+	if param == "" || param == "_" {
+		return
+	}
+	key := fn + "\x00" + param
+	if visited[key] {
+		return
+	}
+	visited[key] = true
+	savedH, savedO := a.holders, a.okVars
+	a.holders = map[string]string{param: env}
+	a.okVars = map[string]string{}
+	a.passFallbackStmts("", decl.Body.List)
+	a.holders, a.okVars = savedH, savedO
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		id, ok := call.Fun.(*ast.Ident)
+		if !ok || builtins[id.Name] {
+			return true
+		}
+		target, ok := a.funcs[id.Name]
+		if !ok || target.Body == nil {
+			return true
+		}
+		for j, arg := range call.Args {
+			if !carriesParam(arg, param) {
+				continue
+			}
+			var tnames []string
+			variadic := false
+			if target.Type.Params != nil {
+				for _, f := range target.Type.Params.List {
+					if _, ok := f.Type.(*ast.Ellipsis); ok {
+						variadic = true
+					}
+					for _, nm := range f.Names {
+						tnames = append(tnames, nm.Name)
+					}
+				}
+			}
+			if !variadic && j < len(tnames) && tnames[j] != "" && tnames[j] != "_" {
+				a.traceCallee(env, id.Name, j, depth+1, visited)
+			}
+			break
+		}
+		return true
+	})
+}
+
+// carriesParam reports whether the value flows from the named param,
+// allowing a single trim wrapper in between.
+func carriesParam(arg ast.Expr, param string) bool {
+	if id, ok := arg.(*ast.Ident); ok {
+		return id.Name == param
+	}
+	if call, ok := arg.(*ast.CallExpr); ok {
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && trimWrappers[sel.Sel.Name] && len(call.Args) > 0 {
+			return carriesParam(call.Args[0], param)
+		}
+	}
+	return false
 }
 
 // collectAssign registers v := os.Getenv("X") and v, ok := os.LookupEnv.
@@ -524,10 +718,13 @@ func (a *analyzer) checkIf(path string, s *ast.IfStmt, rest []ast.Stmt) {
 		}
 		for _, r := range rest {
 			ret, ok := r.(*ast.ReturnStmt)
-			if !ok || len(ret.Results) != 1 {
+			if !ok || len(ret.Results) == 0 {
 				break
 			}
-			if kind, detail, ok := classifyDefault(ret.Results[0]); ok && kind != "derived" {
+			if id, isIdent := ret.Results[0].(*ast.Ident); isIdent && id.Name == holder {
+				break
+			}
+			if kind, detail, ok := classifyDefault(ret.Results[0], env); ok && kind != "derived" {
 				a.flagFallback(path, env, kind, detail, ret.Results[0])
 			}
 			break
@@ -632,6 +829,17 @@ func (a *analyzer) emptyCompared(bin *ast.BinaryExpr) (string, string, bool) {
 	return "", "", false
 }
 
+// allNil reports whether every result is the nil identifier.
+func allNil(results []ast.Expr) bool {
+	for _, r := range results {
+		id, ok := r.(*ast.Ident)
+		if !ok || id.Name != "nil" {
+			return false
+		}
+	}
+	return true
+}
+
 // checkDefaultBody looks for holder = <default> or return <default>.
 func (a *analyzer) checkDefaultBody(path string, body *ast.BlockStmt, env, holder string) {
 	if body == nil {
@@ -647,15 +855,21 @@ func (a *analyzer) checkDefaultBody(path string, body *ast.BlockStmt, env, holde
 			if !ok || id.Name != holder {
 				continue
 			}
-			if kind, detail, ok := classifyDefault(s.Rhs[0]); ok {
+			if kind, detail, ok := classifyDefault(s.Rhs[0], env); ok {
 				a.flagFallback(path, env, kind, detail, s.Rhs[0])
 				return
 			}
 		case *ast.ReturnStmt:
-			if len(s.Results) != 1 {
+			// First result carries the value; trailing results must be
+			// nil (success path) for the value to count as a default.
+			// Returning the (still empty) holder itself is no fallback.
+			if len(s.Results) == 0 || !allNil(s.Results[1:]) {
 				continue
 			}
-			if kind, detail, ok := classifyDefault(s.Results[0]); ok {
+			if id, isIdent := s.Results[0].(*ast.Ident); isIdent && id.Name == holder {
+				continue
+			}
+			if kind, detail, ok := classifyDefault(s.Results[0], env); ok {
 				a.flagFallback(path, env, kind, detail, s.Results[0])
 				return
 			}

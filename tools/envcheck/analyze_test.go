@@ -15,7 +15,12 @@ func analyzeSource(t *testing.T, src string) []Finding {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &analyzer{fset: fset, root: ".", consts: collectConsts([]*ast.File{f}), warned: map[string]bool{}}
+	a := &analyzer{fset: fset, root: ".", consts: collectConsts([]*ast.File{f}), funcs: map[string]*ast.FuncDecl{}, warned: map[string]bool{}}
+	for _, decl := range f.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Body != nil {
+			a.funcs[fn.Name.Name] = fn
+		}
+	}
 	for _, decl := range f.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Body == nil {
@@ -25,7 +30,6 @@ func analyzeSource(t *testing.T, src string) []Finding {
 		a.okVars = map[string]string{}
 		a.passCollect("main.go", fn.Body)
 		a.passFallback("main.go", fn.Body)
-		_ = fset
 	}
 	return a.findings
 }
@@ -310,6 +314,86 @@ func f() string {
 	return v
 }`))
 	if v["CACHE_TTL"] != "fallback:default" {
+		t.Fatalf("got %v", v)
+	}
+}
+
+func TestCalleeDefaultIsFallback(t *testing.T) {
+	v := verdict(analyzeSource(t, `
+import (
+	"context"
+	"os"
+)
+const publicConsumerMaxDBConns = 4
+func publicConsumerConnLimit(override string) (int32, error) {
+	if override == "" {
+		return publicConsumerMaxDBConns, nil
+	}
+	return 4, nil
+}
+func openDB(ctx context.Context, url string) (int, error) {
+	return openCapped(ctx, url, os.Getenv("PUBLIC_CONSUMER_MAX_DB_CONNS"))
+}
+func openCapped(ctx context.Context, url string, override string) (int, error) {
+	return openPublic(ctx, url, override)
+}
+func openPublic(ctx context.Context, url string, override string) (int, error) {
+	limit, err := publicConsumerConnLimit(override)
+	if err != nil {
+		return 0, err
+	}
+	return int(limit), nil
+}
+var _ = context.Background`))
+	if v["PUBLIC_CONSUMER_MAX_DB_CONNS"] != "fallback:default" {
+		t.Fatalf("got %v", v)
+	}
+}
+
+func TestReturnErrorIsRequired(t *testing.T) {
+	v := verdict(analyzeSource(t, `
+import (
+	"errors"
+	"os"
+)
+func f() error {
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		return errors.New("DATABASE_URL is required")
+	}
+	return nil
+}`))
+	if v["DATABASE_URL"] != "required" {
+		t.Fatalf("got %v", v)
+	}
+}
+
+func TestMultiValueReturnDefaultIsFallback(t *testing.T) {
+	v := verdict(analyzeSource(t, `
+import "os"
+func f() (int, error) {
+	v := os.Getenv("LIMIT")
+	if v == "" {
+		return 8, nil
+	}
+	return 1, nil
+}`))
+	if v["LIMIT"] != "fallback:default" {
+		t.Fatalf("got %v", v)
+	}
+}
+
+func TestReturnHolderIsRequired(t *testing.T) {
+	v := verdict(analyzeSource(t, `
+import "os"
+func f() (string, error) {
+	v := os.Getenv("TOKEN")
+	if v == "" {
+		return v, nil
+	}
+	return v, nil
+}`))
+	if v["TOKEN"] != "required" {
 		t.Fatalf("got %v", v)
 	}
 }
