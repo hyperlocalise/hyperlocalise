@@ -11,30 +11,34 @@ You are in the code repo. Infra lives in a separate checkout — ask the caller 
 
 ## 1. Inventory code envs
 
-Run from this repo root:
+Run the analyzer from this repo root. It parses `apps/go-svc` and
+`apps/public-api` (plus the shared readers both services call:
+`internal/objectstore/vercelblob`, `internal/objectstore/s3compat`,
+`internal/publicauth/agent.go` for go-svc, `internal/publicauth/membership.go`
+for both) and reports each env as required or fallback-backed:
 
 ```sh
-# direct reads
-grep -RhoE 'os\.Getenv\("[A-Z][A-Z0-9_]+"\)|os\.LookupEnv\("[A-Z][A-Z0-9_]+"\)' \
-  apps/go-svc apps/public-api internal \
-  --include="*.go" | grep -v _test | sort -u
-# const-indirected reads: FOO_ENV = "BAR"
-grep -RnoE '[A-Za-z0-9_]+Env\w*\s*=\s*"[A-Z][A-Z0-9_]+"' \
-  apps/go-svc apps/public-api --include="*.go" | grep -v _test
-# call-site indirection
-grep -Rn "Getenv([A-Za-z_]" apps/go-svc apps/public-api --include="*.go" | grep -v _test
+go run ./tools/envcheck --service go-svc
+go run ./tools/envcheck --service go-svc --format json
 ```
 
-Do not forget indirect contracts shared by both services:
+Rule: CI fails only when an env is missing from the live task definition
+**and** has no fallback in code. A fallback is a concrete default used when
+the env is empty: an `if holder == ""` default assignment or default return,
+an `irisFirstNonEmpty`-style helper with other arguments, or a fallback to
+another env (`HYPERLOCALISE_WEB_INTERNAL_URL` → `HYPERLOCALISE_PUBLIC_APP_URL`).
+Gated setup with no default (`if key != ""` then configure, else skip) is
+**not** a fallback — silent disable is exactly what the check must catch.
 
-* `internal/objectstore/vercelblob/env.go: FromEnv()` reads `BLOB_READ_WRITE_TOKEN`, `FILE_STORAGE_ACCESS`, `VERCEL_BLOB_API_URL` (last is optional).
-* `internal/objectstore/s3compat/env.go: RegistryFromEnv()` reads `OBJECT_STORAGE_LOCATIONS`, `OBJECT_STORAGE_DEFAULT_LOCATION`, plus per-location `OBJECT_STORAGE_<ID>_PROVIDER/BUCKET/REGION/ENDPOINT/ACCESS_KEY_ID/SECRET_ACCESS_KEY/SESSION_TOKEN/USE_PATH_STYLE`.
-* `internal/publicauth/agent.go: NewAgentVerifierFromEnv()` reads `WORKOS_AUTHKIT_DOMAIN`, `WORKOS_CLIENT_ID`, `HYPERLOCALISE_PUBLIC_APP_URL`.
-* `internal/publicauth/membership.go: WorkOSAPIBaseURL()` reads `WORKOS_API_HOSTNAME`, `WORKOS_API_HTTPS`, `WORKOS_API_PORT` (local emulator only, never inject in prod).
-* `apps/go-svc/valkey.go` reads `VALKEY_URL` (local), `VALKEY_ADDR` (local), `VALKEY_USERNAME`, `VALKEY_PASSWORD`, `VALKEY_ENDPOINT`, `VALKEY_PORT`, `VALKEY_TLS`.
-* `apps/go-svc/internal/tmsauth`, `apps/public-api/webhook-mint.go`, `platform.go` read `HYPERLOCALISE_WEB_INTERNAL_URL` with fallback to `HYPERLOCALISE_PUBLIC_APP_URL` + `WORKOS_COOKIE_PASSWORD`.
-
-Ignore test-only / local-only vars: `*_TEST`, `DICPATH`, `PATH`, `HUNSPELL_DICT_DIR`, `GO_SVC_CORS_ORIGINS` (unless prod needs it), `VALKEY_URL/VALKEY_ADDR`, `WORKOS_API_HOSTNAME/HTTPS/PORT`, `AISDK_*`, `LOKALISE_*`, `AWS_ACCESS_KEY_ID/SECRET_ACCESS_KEY/SESSION_TOKEN/AWS_DEFAULT_REGION` (SDK chain only).
+Deliberately not detected (kept in the script's residual list so the check
+stays green without weakening it): provider base-URL overrides with SDK
+defaults (`ELEVENLABS_BASE_URL`, `FAL_QUEUE_URL`, `AI_GATEWAY_EVALUATE_BASE_URL`,
+`VERCEL_BLOB_API_URL`), local-only toggles without code defaults
+(`GO_SVC_CORS_ORIGINS`, `GUIDELINE_IMAGE_UPLOADS_ENABLED`,
+`IRIS_BRAND_VOICE_LIMIT`, `LOCAL_AUTUMN_FEATURES_ENABLED`,
+`WORKOS_COOKIE_DOMAIN`, `WORKOS_API_HTTPS`, `WORKOS_API_PORT`,
+`VALKEY_ADDR`). If you remove one of these reads from code, drop it from the
+residual list — the tool warns about stale entries.
 
 ## 2. Inventory infra envs
 

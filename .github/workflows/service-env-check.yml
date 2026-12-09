@@ -34,6 +34,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Bootstrap Go toolchain
+        uses: ./.github/actions/go-bootstrap
+        with:
+          go-version-file: go.mod
+
       - name: Authenticate with AWS
         # Same OIDC mechanism as ./.github/actions/aws-auth, minus the ECR
         # login: this read-only role has no ecr:GetAuthorizationToken.
