@@ -11,13 +11,19 @@
  * Version 2.0 or later.
  */
 
+import { RE2JS } from "re2js";
 import { z } from "zod";
 
 /**
  * Per-file custom placeholder patterns: regular expressions whose matches are
  * treated as placeholders by validation and the editor. Matches go
- * `segmentvalidate.CompileCustomPlaceholderPatterns`, so patterns must use
- * syntax both JavaScript and Go (RE2) accept.
+ * `segmentvalidate.CompileCustomPlaceholderPatterns`, so patterns use Go (RE2)
+ * syntax.
+ *
+ * Project members write these patterns and they run on every entry of a
+ * translation job, so they are compiled with re2js (a JavaScript port of RE2)
+ * rather than `RegExp`. RE2 matches in time linear in the input, so a pattern
+ * such as `(a+)+$` cannot backtrack catastrophically and stall a worker.
  */
 export const MAX_PLACEHOLDER_PATTERNS = 20;
 export const MAX_PLACEHOLDER_PATTERN_LENGTH = 200;
@@ -39,17 +45,12 @@ export interface CustomPlaceholderSpan {
 // `\\1` (a literal backslash then "1") is allowed.
 const UNSUPPORTED_SYNTAX_PATTERN = /(?:^|[^\\])(?:\\\\)*(?:\(\?<?[=!]|\\[1-9]|\\k<)/u;
 
-function compileOne(pattern: string): RegExp | null {
-  // Unicode mode first so \p{L} works; fall back for identity escapes like \: or \-
-  // that Go accepts but Unicode-mode JavaScript rejects.
-  for (const flags of ["gu", "g"]) {
-    try {
-      return new RegExp(pattern, flags);
-    } catch {
-      // Try the next flag set.
-    }
+function compileOne(pattern: string): RE2JS | null {
+  try {
+    return RE2JS.compile(pattern);
+  } catch {
+    return null;
   }
-  return null;
 }
 
 export function validatePlaceholderPattern(pattern: string): PlaceholderPatternError | null {
@@ -66,8 +67,7 @@ export function validatePlaceholderPattern(pattern: string): PlaceholderPatternE
   if (!compiled) {
     return "invalid";
   }
-  compiled.lastIndex = 0;
-  if (compiled.test("")) {
+  if (compiled.matcher("").find()) {
     return "matches_empty";
   }
   return null;
@@ -117,13 +117,13 @@ export function normalizePlaceholderPatterns(raw: unknown): string[] {
   return out;
 }
 
-const compiledCache = new Map<string, RegExp[]>();
+const compiledCache = new Map<string, RE2JS[]>();
 const COMPILED_CACHE_LIMIT = 64;
 
 /** Compiles usable patterns; invalid ones are skipped so one bad pattern cannot break callers. */
 export function compilePlaceholderPatterns(
   patterns: readonly string[] | null | undefined,
-): RegExp[] {
+): RE2JS[] {
   if (!patterns || patterns.length === 0) {
     return [];
   }
@@ -132,7 +132,7 @@ export function compilePlaceholderPatterns(
   if (cached) {
     return cached;
   }
-  const compiled: RegExp[] = [];
+  const compiled: RE2JS[] = [];
   for (const pattern of patterns.slice(0, MAX_PLACEHOLDER_PATTERNS)) {
     if (validatePlaceholderPattern(pattern) !== null) {
       continue;
@@ -166,6 +166,7 @@ export function extractCustomPlaceholderSpans(
   // starts at or after the current position is reused, so a pattern is not rescanned over the
   // same text after every other pattern's match (which made long texts quadratic). A pattern that
   // found nothing from one position finds nothing from a later one, so it is skipped.
+  const matchers = compiled.map((regex) => regex.matcher(text));
   const nextStart: number[] = new Array(compiled.length).fill(-1);
   const nextEnd: number[] = new Array(compiled.length).fill(-1);
   const exhausted: boolean[] = new Array(compiled.length).fill(false);
@@ -173,23 +174,21 @@ export function extractCustomPlaceholderSpans(
   while (position < text.length) {
     let bestStart = -1;
     let bestEnd = -1;
-    for (const [index, regex] of compiled.entries()) {
+    for (const [index, matcher] of matchers.entries()) {
       if (exhausted[index]) {
         continue;
       }
       if (nextStart[index]! < position) {
-        regex.lastIndex = position;
-        const match = regex.exec(text);
-        if (!match) {
+        if (!matcher.find(position)) {
           exhausted[index] = true;
           continue;
         }
-        if (match[0] === "") {
+        if (matcher.end() === matcher.start()) {
           // An empty match is never a placeholder; search again from the next position.
           continue;
         }
-        nextStart[index] = match.index;
-        nextEnd[index] = match.index + match[0].length;
+        nextStart[index] = matcher.start();
+        nextEnd[index] = matcher.end();
       }
       const start = nextStart[index]!;
       const end = nextEnd[index]!;

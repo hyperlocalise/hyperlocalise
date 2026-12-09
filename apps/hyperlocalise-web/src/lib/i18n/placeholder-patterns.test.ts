@@ -36,6 +36,10 @@ describe("validatePlaceholderPattern", () => {
     ["(?<n>a)\\k<n>", "unsupported_syntax"],
     ["\\\\1", null],
     ["a*", "matches_empty"],
+    ["(a+)+$", null],
+    ["(?P<name>\\w+)", null],
+    ["a{,3", null],
+    ["\\u0041", "invalid"],
   ])("%s -> %s", (pattern, expected) => {
     expect(validatePlaceholderPattern(pattern)).toBe(expected);
   });
@@ -97,6 +101,20 @@ describe("extractCustomPlaceholderSpans", () => {
   it("skips invalid patterns", () => {
     expect(extractCustomPlaceholderSpans("a :b", ["[bad", ":\\w+"])).toEqual([
       { start: 2, end: 4, literal: ":b" },
+    ]);
+  });
+
+  it("matches nested quantifiers in linear time", () => {
+    // Each of these backtracks catastrophically under a JavaScript RegExp.
+    const text = `${"a".repeat(50_000)}!`;
+    const started = performance.now();
+    expect(extractCustomPlaceholderSpans(text, ["(a+)+$", "(a|aa)+$", "(a*)*b"])).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+
+  it("uses UTF-16 offsets after astral characters", () => {
+    expect(extractCustomPlaceholderSpans("😀 é {name}", ["\\{\\p{L}+\\}"])).toEqual([
+      { start: 5, end: 11, literal: "{name}" },
     ]);
   });
 
