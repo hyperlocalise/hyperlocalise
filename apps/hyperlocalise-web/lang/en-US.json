@@ -43423,10 +43423,6 @@
     "defaultMessage": "Automation Enabled",
     "description": "Activity log event type label for enabling automations"
   },
-  "ekPpWZOtVl": {
-    "defaultMessage": "Skip translation memory matches. The agent translates empty and rejected strings. Existing translations stay.",
-    "description": "Explains the force-translate untranslated strings option"
-  },
   "ekU8Q0suHQ": {
     "defaultMessage": "Custom headers",
     "description": "MCP auth kind option: headers"
@@ -52242,6 +52238,10 @@
   "nMNoXhRMk/": {
     "defaultMessage": "Unable to remove member from team.",
     "description": "Error removing a member from a team"
+  },
+  "nMe3QpZZvE": {
+    "defaultMessage": "Skip translation memory and the project's pre-translation settings. The agent translates empty and rejected strings. Existing translations stay.",
+    "description": "Explains the force-translate untranslated strings option"
   },
   "nNA2SiG51G": {
     "defaultMessage": "Assigned by",

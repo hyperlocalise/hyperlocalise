@@ -102,8 +102,8 @@ export const createTranslationJobDialogMessages = defineMessages({
   },
   forceUntranslatedDescription: {
     defaultMessage:
-      "Skip translation memory matches. The agent translates empty and rejected strings. Existing translations stay.",
-    id: "ekPpWZOtVl",
+      "Skip translation memory and the project's pre-translation settings. The agent translates empty and rejected strings. Existing translations stay.",
+    id: "nMe3QpZZvE",
     description: "Explains the force-translate untranslated strings option",
   },
   pretranslationOverride: {

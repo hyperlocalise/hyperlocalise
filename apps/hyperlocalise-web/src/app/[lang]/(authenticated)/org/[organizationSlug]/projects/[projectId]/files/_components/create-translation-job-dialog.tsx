@@ -220,7 +220,7 @@ export function CreateTranslationJobDialog({
   const pretranslationId = useId();
   const { client: goSvcClient } = useGoSvcClient();
   const [selectedLocales, setSelectedLocales] = useState<string[]>(targetLocales);
-  const [ignoreTranslationMemory, setIgnoreTranslationMemory] = useState(true);
+  const [ignoreTranslationMemory, setIgnoreTranslationMemory] = useState(false);
   const [overridePretranslation, setOverridePretranslation] = useState(false);
   const [pretranslationOverride, setPretranslationOverride] = useState<PretranslationOverride>({});
   // The project's settings, shared with the project settings page's query.
@@ -238,7 +238,7 @@ export function CreateTranslationJobDialog({
   useEffect(() => {
     if (open) {
       setSelectedLocales(targetLocales);
-      setIgnoreTranslationMemory(true);
+      setIgnoreTranslationMemory(false);
       setOverridePretranslation(false);
       setPretranslationOverride({});
     }
@@ -271,7 +271,9 @@ export function CreateTranslationJobDialog({
             sourceLocale,
             targetLocales: selectedLocales,
             ignoreTranslationMemory,
-            ...(overridePretranslation && Object.keys(pretranslationOverride).length > 0
+            ...(!ignoreTranslationMemory &&
+            overridePretranslation &&
+            Object.keys(pretranslationOverride).length > 0
               ? { pretranslation: pretranslationOverride }
               : {}),
             ...(branch?.trim() ? { branch: branch.trim() } : {}),
@@ -349,7 +351,16 @@ export function CreateTranslationJobDialog({
               <Checkbox
                 id={forceId}
                 checked={ignoreTranslationMemory}
-                onCheckedChange={(checked) => setIgnoreTranslationMemory(checked === true)}
+                disabled={createJob.isPending}
+                onCheckedChange={(checked) => {
+                  const force = checked === true;
+                  setIgnoreTranslationMemory(force);
+                  // Skipping memory leaves no pre-translation to change, so the override goes too.
+                  if (force) {
+                    setOverridePretranslation(false);
+                    setPretranslationOverride({});
+                  }
+                }}
               />
               <FieldContent>
                 <FieldLabel htmlFor={forceId}>
@@ -364,7 +375,7 @@ export function CreateTranslationJobDialog({
               <Checkbox
                 id={pretranslationId}
                 checked={overridePretranslation}
-                disabled={createJob.isPending}
+                disabled={createJob.isPending || ignoreTranslationMemory}
                 onCheckedChange={(checked) => {
                   setOverridePretranslation(checked === true);
                   if (checked !== true) setPretranslationOverride({});

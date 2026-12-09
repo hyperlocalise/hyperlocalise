@@ -98,7 +98,7 @@ describe("CreateTranslationJobDialog", () => {
     vi.clearAllMocks();
   });
 
-  it("sends ignoreTranslationMemory by default so untranslated strings are forced", async () => {
+  it("reuses translation memory by default so the project's pre-translation settings apply", async () => {
     apiMocks.jobsPost.mockResolvedValue(
       new Response(JSON.stringify({ job: { id: "job_1" } }), { status: 200 }),
     );
@@ -107,7 +107,7 @@ describe("CreateTranslationJobDialog", () => {
 
     expect(
       screen.getByRole("checkbox", { name: /Force translate untranslated strings/i }),
-    ).toBeChecked();
+    ).not.toBeChecked();
 
     await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
 
@@ -116,7 +116,7 @@ describe("CreateTranslationJobDialog", () => {
         json: {
           type: "file",
           fileInput: expect.objectContaining({
-            ignoreTranslationMemory: true,
+            ignoreTranslationMemory: false,
             targetLocales: ["fr-FR", "de-DE"],
           }),
         },
@@ -187,16 +187,37 @@ describe("CreateTranslationJobDialog", () => {
     );
   });
 
-  it("can keep translation memory reuse when the force option is turned off", async () => {
+  it("drops the per-job pre-translation override when the force option is turned on", async () => {
     apiMocks.jobsPost.mockResolvedValue(
       new Response(JSON.stringify({ job: { id: "job_1" } }), { status: 200 }),
     );
+    apiMocks.contentEditorBehavior.mockResolvedValue({
+      pretranslation: {
+        memoryThreshold: 90,
+        confirmExactMatches: true,
+        lockExactMatches: false,
+        aiFill: true,
+        strictTerminology: false,
+      },
+    });
 
     renderDialog();
 
+    const override = screen.getByRole("checkbox", { name: /Change pre-translation for this job/i });
+    await userEvent.click(override);
+    await userEvent.click(
+      await screen.findByRole("switch", { name: /Translate the rest with AI/i }),
+    );
     await userEvent.click(
       screen.getByRole("checkbox", { name: /Force translate untranslated strings/i }),
     );
+
+    expect(override).not.toBeChecked();
+    expect(override).toHaveAttribute("data-disabled");
+    expect(
+      screen.queryByRole("switch", { name: /Translate the rest with AI/i }),
+    ).not.toBeInTheDocument();
+
     await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
 
     expect(apiMocks.jobsPost).toHaveBeenCalledWith(
@@ -204,11 +225,12 @@ describe("CreateTranslationJobDialog", () => {
         json: {
           type: "file",
           fileInput: expect.objectContaining({
-            ignoreTranslationMemory: false,
+            ignoreTranslationMemory: true,
           }),
         },
       }),
     );
+    expect(apiMocks.jobsPost.mock.calls[0]?.[0]?.json?.fileInput?.pretranslation).toBeUndefined();
   });
 
   it("lets the user search and narrow the selected target locales", async () => {
