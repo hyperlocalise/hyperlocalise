@@ -17,6 +17,7 @@ import {
   customPlaceholderFeedback,
   customPlaceholderInstructions,
   findCustomPlaceholderMismatch,
+  findJobCustomPlaceholderMismatch,
   joinInstructions,
   MAX_LISTED_CUSTOM_PLACEHOLDERS,
   partitionPrefillsByCustomPlaceholders,
@@ -55,6 +56,34 @@ describe("findCustomPlaceholderMismatch", () => {
     expect(
       findCustomPlaceholderMismatch(`Hi ${HTML_TAG}there`, "Hallo", ["HLHTPH_\\w+"]),
     ).toBeNull();
+  });
+});
+
+describe("findJobCustomPlaceholderMismatch", () => {
+  const input = { sourceText: "Pay ⟦AMOUNT1⟧", patterns: PATTERNS };
+
+  it("keeps an approved translation unchanged even when it breaks a placeholder", () => {
+    expect(
+      findJobCustomPlaceholderMismatch({
+        ...input,
+        translatedText: "Payez",
+        approvedText: "Payez",
+      }),
+    ).toBeNull();
+  });
+
+  it("checks new text, and text that differs from the approved one", () => {
+    expect(findJobCustomPlaceholderMismatch({ ...input, translatedText: "Payez" })).toEqual({
+      missing: ["⟦AMOUNT1⟧"],
+      extra: [],
+    });
+    expect(
+      findJobCustomPlaceholderMismatch({
+        ...input,
+        translatedText: "Payez vite",
+        approvedText: "Payez",
+      }),
+    ).not.toBeNull();
   });
 });
 

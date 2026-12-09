@@ -39,7 +39,7 @@ import { addCliTokenUsage, type CliTokenUsage } from "@/lib/translation/cli-toke
 import {
   customPlaceholderFeedback,
   customPlaceholderInstructions,
-  findCustomPlaceholderMismatch,
+  findJobCustomPlaceholderMismatch,
   joinInstructions,
   partitionPrefillsByCustomPlaceholders,
 } from "@/lib/translation/custom-placeholder-protection";
@@ -1281,6 +1281,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     const prefilledByLocale: Record<string, Record<string, string>> = {};
     // Strings filled from the translation memory, so Reports can tell them from the model's.
     const memoryKeysByLocale: Record<string, string[]> = {};
+    // Approved project translations by language. A job keeps them even when they break a custom
+    // placeholder: approved text is never overwritten, and QA flags the placeholder instead.
+    const approvedByLocale: Record<string, Record<string, string>> = {};
     const confirmedByLocale: Record<string, Record<string, string>> = {};
     const lastReportedProgressByLocale: Record<string, number> = {};
     const countTranslated = (locale: string) =>
@@ -1384,6 +1387,12 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
               existingPrefilled = projectPrefill.prefilled;
               retryKeys = projectPrefill.retryKeys;
+              const approved: Record<string, string> = {};
+              for (const key of projectPrefill.approvedKeys ?? []) {
+                const text = existingPrefilled[key];
+                if (text !== undefined) approved[key] = text;
+              }
+              approvedByLocale[targetLocale] = approved;
               if (projectPrefill.truncated) {
                 console.warn("[file-translation-workflow] project translation prefill truncated", {
                   jobId: claim.job.id,
@@ -1688,11 +1697,12 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               translatedText,
               terms,
             });
-            const placeholderMismatch = findCustomPlaceholderMismatch(
-              sourceEntries[key]!,
+            const placeholderMismatch = findJobCustomPlaceholderMismatch({
+              sourceText: sourceEntries[key]!,
               translatedText,
-              placeholderPatterns,
-            );
+              patterns: placeholderPatterns,
+              approvedText: approvedByLocale[targetLocale]?.[key],
+            });
             if (failures.length > 0 || placeholderMismatch) {
               invalidCount += 1;
               delete prefilledByLocale[targetLocale]?.[key];

@@ -1045,6 +1045,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }): Promise<{
     prefilled: Record<string, string>;
     retryKeys: string[];
+    /** Keys prefilled with an approved translation, which jobs keep as they are. */
+    approvedKeys: string[];
     truncated: boolean;
     loadedKeyCount: number;
     maxKeyCount: number;
@@ -1053,6 +1055,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const emptyPrefill = {
       prefilled: {},
       retryKeys: [],
+      approvedKeys: [],
       truncated: false,
       loadedKeyCount: 0,
       maxKeyCount: maxKeysPerImport,
@@ -1084,6 +1087,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
     const prefilled: Record<string, string> = {};
     const retryKeys: string[] = [];
+    const approvedKeys: string[] = [];
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
     let offset = 0;
@@ -1124,6 +1128,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           if (canPrefill) {
             prefilled[key.key] = translation!.text;
             translatedKeyCount += 1;
+            if (translation!.status === "approved") approvedKeys.push(key.key);
           } else if (!input.readyTranslationsOnly) {
             prefilled[key.key] = key.sourceText;
           }
@@ -1145,6 +1150,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         if (canPrefill && !retrySameAsSource) {
           prefilled[key.key] = translation!.text;
           translatedKeyCount += 1;
+          if (translation!.status === "approved") approvedKeys.push(key.key);
           continue;
         }
 
@@ -1164,6 +1170,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return {
       prefilled,
       retryKeys,
+      approvedKeys,
       truncated: false,
       loadedKeyCount,
       maxKeyCount: maxKeysPerImport,

@@ -45,7 +45,7 @@ On a native file’s menu, **Import filters** control which strings ingest. HTML
 Custom placeholders are protected from import to export, in every format, including Excel, JSON, HTML, and XLIFF:
 
 - **Import** keeps each match as written, and the Content Editor shows it as a placeholder.
-- **Translation jobs** tell the model which tokens are placeholders. An AI answer that drops, changes, or adds one is sent back with the problem. If the retry still breaks it, the string is left untranslated. Translation memory matches and earlier translations that break a placeholder are translated again rather than reused. Approved translations are never overwritten. A token may move to suit the target language's word order.
+- **Translation jobs** tell the model which tokens are placeholders. An AI answer that drops, changes, or adds one is sent back with the problem. If the retry still breaks it, the string is left untranslated. Translation memory matches and earlier unapproved translations that break a placeholder are translated again rather than reused. Approved translations are kept as they are, and QA flags the broken placeholder for a reviewer to fix. A token may move to suit the target language's word order.
 - **QA** flags a translation with a missing or extra placeholder.
 - **Export** writes the original token text back.
 

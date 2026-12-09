@@ -90,6 +90,22 @@ export function findCustomPlaceholderMismatch(
   return missing.length === 0 && extra.length === 0 ? null : { missing, extra };
 }
 
+/**
+ * {@link findCustomPlaceholderMismatch} for a job's result, except that an approved translation
+ * kept unchanged passes: jobs never overwrite approved text, and QA flags its placeholders.
+ */
+export function findJobCustomPlaceholderMismatch(input: {
+  sourceText: string;
+  translatedText: string;
+  patterns: readonly string[] | null | undefined;
+  approvedText?: string | null;
+}): CustomPlaceholderMismatch | null {
+  if (input.approvedText != null && input.approvedText === input.translatedText) {
+    return null;
+  }
+  return findCustomPlaceholderMismatch(input.sourceText, input.translatedText, input.patterns);
+}
+
 /** Retry feedback for an answer that broke custom placeholders. Lists tokens, not customer text. */
 export function customPlaceholderFeedback(mismatch: CustomPlaceholderMismatch): string {
   const parts: string[] = [];
