@@ -521,7 +521,11 @@ describe("key jobs and the project's pre-translation settings", () => {
     );
   }
 
-  async function runBatch(job: Awaited<ReturnType<typeof createJob>>, keyIds: string[]) {
+  async function runBatch(
+    job: Awaited<ReturnType<typeof createJob>>,
+    keyIds: string[],
+    fuzzyMatches?: Parameters<typeof translateKeyBatch>[0]["fuzzyMatches"],
+  ) {
     const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
     return translateKeyBatch({
       jobId: job.jobId,
@@ -534,10 +538,28 @@ describe("key jobs and the project's pre-translation settings", () => {
       knowledgeMemoryEnabled: false,
       strictTerminology: plan!.strictTerminology,
       pretranslation: plan!.pretranslation,
+      fuzzyMatches,
       recordProvenance: false,
       items: plan!.items.filter((item) => keyIds.includes(item.translationKeyId)),
     });
   }
+
+  it("hands the job's fuzzy matches to the memory lookup by source text", async () => {
+    const job = await createJob([{ key: "fuzzy" }, { key: "none" }], false, [], {
+      memoryThreshold: 80,
+    });
+    const { ids } = job;
+    memoryFor({});
+    echoModel();
+    const match = { score: 85, normalizedText: "text fuzzy" };
+
+    await runBatch(job, [ids.fuzzy!, ids.none!], { "fr-FR": { [ids.fuzzy!]: match } });
+
+    const call = mocks.reuseFileTranslationMemoryEntries.mock.calls.find(
+      ([input]) => input.targetLocale === "fr-FR",
+    )![0];
+    expect(call.fuzzyMatches).toEqual(new Map([[call.sourceEntries[ids.fuzzy!], match]]));
+  });
 
   it("plans with the project's settings and the job's changes on top", async () => {
     const job = await createJob([{ key: "a" }], false, [], { memoryThreshold: 80 });

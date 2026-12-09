@@ -59,7 +59,11 @@ import {
 } from "@/lib/projects/pretranslation-policy";
 import { captureAnalysis, captureJobStatus, recordCompletions } from "@/lib/reporting/capture";
 import { findCustomPlaceholderMismatch } from "@/lib/translation/custom-placeholder-protection";
-import { reuseFileTranslationMemoryEntries } from "@/lib/translation/file-memory";
+import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
+import {
+  findFileTranslationMemoryFuzzyMatches,
+  reuseFileTranslationMemoryEntries,
+} from "@/lib/translation/file-memory";
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import {
   OrganizationModelResolver,
@@ -74,6 +78,8 @@ import {
 import { generationModelFromGatewayId } from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 
+/** Key ids read per query when finding a job's fuzzy memory matches. */
+const KEY_SOURCE_LOOKUP_BATCH_SIZE = 1000;
 /** Model calls in flight at once within a batch. */
 const KEY_TRANSLATION_CONCURRENCY = 4;
 
@@ -491,6 +497,76 @@ export async function persistKeyJobTranslations(input: {
 type KeyMemoryMatch = { text: string; score: number };
 
 /**
+ * The memory's closest entry for each of a job's strings in one language, by translation key id,
+ * found once for the whole job: only entries scoring at least the job's memory threshold.
+ */
+export type KeyMemoryFuzzyMatches = Record<string, MemoryMatch>;
+
+/**
+ * Finds the fuzzy memory matches of every planned string that needs `targetLocale`, in one read of
+ * the memory. Batches then reuse them instead of each rescanning the memory. A lookup that fails
+ * finds none, and the batches still reuse exact matches.
+ */
+export async function findKeyTranslationMemoryFuzzyMatches(input: {
+  jobId: string;
+  projectId: string;
+  organizationId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  memoryThreshold: number;
+  items: KeyTranslationJobPlan["items"];
+}): Promise<KeyMemoryFuzzyMatches> {
+  if (input.memoryThreshold >= EXACT_MEMORY_MATCH_SCORE) {
+    return {};
+  }
+  const keyIds = input.items
+    .filter((item) => item.targetLocales.includes(input.targetLocale))
+    .map((item) => item.translationKeyId);
+  if (keyIds.length === 0) {
+    return {};
+  }
+  try {
+    const keys = schema.projectTranslationKeys;
+    const rows: Array<{ id: string; sourceText: string }> = [];
+    for (let start = 0; start < keyIds.length; start += KEY_SOURCE_LOOKUP_BATCH_SIZE) {
+      rows.push(
+        ...(await db
+          .select({ id: keys.id, sourceText: keys.sourceText })
+          .from(keys)
+          .where(
+            and(
+              eq(keys.organizationId, input.organizationId),
+              eq(keys.projectId, input.projectId),
+              eq(keys.isHidden, false),
+              inArray(keys.id, keyIds.slice(start, start + KEY_SOURCE_LOOKUP_BATCH_SIZE)),
+            ),
+          )),
+      );
+    }
+    const matches = await findFileTranslationMemoryFuzzyMatches({
+      projectId: input.projectId,
+      sourceLocale: input.sourceLocale,
+      targetLocale: input.targetLocale,
+      sourceTexts: rows.map((row) => row.sourceText),
+      memoryThreshold: input.memoryThreshold,
+    });
+    const byKey: KeyMemoryFuzzyMatches = {};
+    for (const row of rows) {
+      const match = matches.get(row.sourceText);
+      if (match) byKey[row.id] = match;
+    }
+    return byKey;
+  } catch (error) {
+    console.warn("[key-translation-job] translation memory fuzzy lookup failed", {
+      jobId: input.jobId,
+      targetLocale: input.targetLocale,
+      error: error instanceof Error ? error.message : "unknown error",
+    });
+    return {};
+  }
+}
+
+/**
  * The memory's text for each string and language of the batch, keyed by `lockKey`: exact matches,
  * and with a threshold under 100 the closest entry scoring at least it, as a file job reuses them.
  * A match that breaks one of the file's custom placeholders is left for the model. A lookup that
@@ -501,6 +577,8 @@ async function findKeyMemoryMatches(input: {
   projectId: string;
   sourceLocale: string;
   memoryThreshold: number;
+  /** Fuzzy matches found once for the job, by language. Missing, each lookup scans the memory. */
+  fuzzyMatches?: Record<string, KeyMemoryFuzzyMatches>;
   items: KeyTranslationJobPlan["items"];
   keysById: ReadonlyMap<
     string,
@@ -526,6 +604,9 @@ async function findKeyMemoryMatches(input: {
         targetLocale,
         sourceEntries,
         memoryThreshold: input.memoryThreshold,
+        fuzzyMatches: input.fuzzyMatches
+          ? fuzzyMatchesBySourceText(sourceEntries, input.fuzzyMatches[targetLocale] ?? {})
+          : undefined,
       });
       for (const [translationKeyId, text] of Object.entries(reuse.prefilled)) {
         const key = input.keysById.get(translationKeyId);
@@ -546,6 +627,19 @@ async function findKeyMemoryMatches(input: {
     }
   }
   return matches;
+}
+
+/** The job's fuzzy matches for these strings, keyed by source text as the memory store reads them. */
+function fuzzyMatchesBySourceText(
+  sourceEntries: Record<string, string>,
+  byKey: KeyMemoryFuzzyMatches,
+): Map<string, MemoryMatch> {
+  const bySourceText = new Map<string, MemoryMatch>();
+  for (const [translationKeyId, sourceText] of Object.entries(sourceEntries)) {
+    const match = byKey[translationKeyId];
+    if (match) bySourceText.set(sourceText, match);
+  }
+  return bySourceText;
 }
 
 /** Most characters of saved repository context sent with a string, so prompts stay small. */
@@ -593,6 +687,11 @@ export async function translateKeyBatch(input: {
   strictTerminology?: boolean;
   /** The plan's pre-translation settings; the defaults for plans stored before them. */
   pretranslation?: PretranslationPolicy;
+  /**
+   * The memory's fuzzy matches for the batch's strings by language, found once for the job.
+   * Missing on runs started before they were, when the batch scans the memory itself.
+   */
+  fuzzyMatches?: Record<string, KeyMemoryFuzzyMatches>;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
 }): Promise<KeyTranslationBatchResult> {
@@ -648,6 +747,7 @@ export async function translateKeyBatch(input: {
     projectId: input.projectId,
     sourceLocale: input.sourceLocale,
     memoryThreshold: policy.memoryThreshold,
+    fuzzyMatches: input.fuzzyMatches,
     items: input.items,
     keysById,
   });

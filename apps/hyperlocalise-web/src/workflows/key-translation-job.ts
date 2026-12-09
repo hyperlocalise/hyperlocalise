@@ -14,7 +14,11 @@ import { getWorkflowMetadata } from "workflow";
 
 import type { JobEventInput } from "@/lib/job-events/job-events-contract";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { KeyTranslationJobPlan } from "@/lib/translation/key-translation-job";
+import type {
+  KeyMemoryFuzzyMatches,
+  KeyTranslationJobPlan,
+} from "@/lib/translation/key-translation-job";
+import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import {
   KEY_TRANSLATION_BATCH_SIZE,
   mergeKeyTranslationBatchResults,
@@ -49,6 +53,21 @@ async function captureKeyTranslationAnalysisStep(input: {
   await captureKeyTranslationAnalysis(input);
 }
 
+async function findKeyTranslationMemoryFuzzyMatchesStep(input: {
+  jobId: string;
+  projectId: string;
+  organizationId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  memoryThreshold: number;
+  items: KeyTranslationJobPlan["items"];
+}): Promise<KeyMemoryFuzzyMatches> {
+  "use step";
+  const { findKeyTranslationMemoryFuzzyMatches } =
+    await import("@/lib/translation/key-translation-job");
+  return findKeyTranslationMemoryFuzzyMatches(input);
+}
+
 async function translateKeyBatchStep(input: {
   jobId: string;
   workflowRunId: string;
@@ -60,6 +79,7 @@ async function translateKeyBatchStep(input: {
   knowledgeMemoryEnabled: boolean;
   strictTerminology?: boolean;
   pretranslation?: PretranslationPolicy;
+  fuzzyMatches?: Record<string, KeyMemoryFuzzyMatches>;
   recordProvenance: boolean;
   items: KeyTranslationJobPlan["items"];
 }): Promise<KeyTranslationBatchResult> {
@@ -92,6 +112,23 @@ async function completeKeyTranslationJobStep(input: {
   "use step";
   const { completeKeyTranslationJob } = await import("@/lib/translation/key-translation-job");
   return completeKeyTranslationJob(input);
+}
+
+/** The job's fuzzy matches for one batch's strings only, so each step's input stays small. */
+function fuzzyMatchesForItems(
+  fuzzyMatches: Record<string, KeyMemoryFuzzyMatches>,
+  items: KeyTranslationJobPlan["items"],
+): Record<string, KeyMemoryFuzzyMatches> {
+  const batch: Record<string, KeyMemoryFuzzyMatches> = {};
+  for (const [locale, byKey] of Object.entries(fuzzyMatches)) {
+    const matches: KeyMemoryFuzzyMatches = {};
+    for (const item of items) {
+      const match = byKey[item.translationKeyId];
+      if (match && item.targetLocales.includes(locale)) matches[item.translationKeyId] = match;
+    }
+    batch[locale] = matches;
+  }
+  return batch;
 }
 
 function sumCounts(counts: Record<string, number>) {
@@ -249,7 +286,27 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
       items: plan.items,
     });
 
+    // With a threshold under 100 the memory is scanned for fuzzy matches once per language here,
+    // not once per batch: each scan reads every approved entry of the language pair.
+    const memoryThreshold = plan.pretranslation?.memoryThreshold ?? EXACT_MEMORY_MATCH_SCORE;
+    let fuzzyMatches: Record<string, KeyMemoryFuzzyMatches> | undefined;
+    if (plan.items.length > 0 && memoryThreshold < EXACT_MEMORY_MATCH_SCORE) {
+      fuzzyMatches = {};
+      for (const targetLocale of plan.targetLocales) {
+        fuzzyMatches[targetLocale] = await findKeyTranslationMemoryFuzzyMatchesStep({
+          jobId: job.id,
+          projectId: job.projectId,
+          organizationId: plan.organizationId,
+          sourceLocale: plan.sourceLocale,
+          targetLocale,
+          memoryThreshold,
+          items: plan.items,
+        });
+      }
+    }
+
     for (let start = 0; start < plan.items.length; start += KEY_TRANSLATION_BATCH_SIZE) {
+      const items = plan.items.slice(start, start + KEY_TRANSLATION_BATCH_SIZE);
       const batch = await translateKeyBatchStep({
         jobId: job.id,
         workflowRunId: job.workflowRunId,
@@ -261,8 +318,9 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         knowledgeMemoryEnabled: plan.knowledgeMemoryEnabled || job.knowledgeMemoryEnabled,
         strictTerminology: plan.strictTerminology,
         pretranslation: plan.pretranslation,
+        fuzzyMatches: fuzzyMatches && fuzzyMatchesForItems(fuzzyMatches, items),
         recordProvenance: start === 0,
-        items: plan.items.slice(start, start + KEY_TRANSLATION_BATCH_SIZE),
+        items,
       });
       totals = mergeKeyTranslationBatchResults([totals, batch]);
       nextStart = start + KEY_TRANSLATION_BATCH_SIZE;
