@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type {
+  PretranslationOverride,
+  PretranslationPolicy,
+} from "@/lib/projects/pretranslation-policy";
 import type { AiFeaturesError } from "@/lib/billing/ai-features";
 import type {
   SandboxTranslationContext,
@@ -494,10 +498,27 @@ export async function reuseFileTranslationMemoryEntriesStep(input: {
   sourceLocale: string;
   targetLocale: string;
   sourceEntries: Record<string, string>;
-}) {
+  memoryThreshold?: number;
+}): Promise<{ prefilled: Record<string, string>; scoresByKey: Record<string, number> }> {
   "use step";
   const { reuseFileTranslationMemoryEntries } = await import("@/lib/translation/file-memory");
-  return reuseFileTranslationMemoryEntries(input);
+  // Step results are stored with the run; the match details the workflow never reads would only
+  // bloat them, as a large file holds a match per string.
+  const { prefilled, scoresByKey } = await reuseFileTranslationMemoryEntries(input);
+  return { prefilled, scoresByKey };
+}
+
+/** The project's pre-translation settings with the job's overrides. */
+export async function resolveFilePretranslationPolicyStep(input: {
+  organizationId: string;
+  projectId: string;
+  override?: PretranslationOverride;
+}): Promise<PretranslationPolicy> {
+  "use step";
+  const { loadProjectPretranslationPolicy } =
+    await import("@/lib/projects/load-project-pretranslation-policy");
+  const { resolvePretranslationPolicy } = await import("@/lib/projects/pretranslation-policy");
+  return resolvePretranslationPolicy(await loadProjectPretranslationPolicy(input), input.override);
 }
 
 export async function loadProjectTranslationsAsPrefilledEntriesStep(input: {
@@ -537,6 +558,8 @@ export async function persistFileProjectTranslationsStep(input: {
   targetLocale: string;
   sourceEntries: Record<string, string>;
   targetEntries: Record<string, string>;
+  approvedKeys?: string[];
+  lockKeys?: string[];
 }) {
   "use step";
   const { persistFileJobTranslations } =

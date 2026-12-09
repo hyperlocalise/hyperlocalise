@@ -169,12 +169,12 @@ function rankAbove(
  * near-identical one. Ties go to the lowest text, so the score does not depend on the order the
  * entries were loaded in.
  */
-function bestCandidateScore(
+function bestCandidate(
   query: string,
   queryLength: number,
   queryGrams: number,
   candidates: Candidate[],
-): number {
+): MemoryMatch {
   // The CANDIDATE_LIMIT best, kept as a heap whose root is the weakest of them.
   const heap: { dice: number; text: string; length: number }[] = [];
   const weaker = (i: number, j: number) => rankAbove(heap[j], heap[i]);
@@ -219,12 +219,23 @@ function bestCandidateScore(
       cap: similarityOf(Math.abs(entry.length - queryLength), Math.max(entry.length, queryLength)),
     }))
     .sort((left, right) => right.cap - left.cap);
-  let best = 0;
+  const best: MemoryMatch = { score: 0, normalizedText: null };
   for (const candidate of byCap) {
-    if (candidate.cap <= best) break;
-    best = Math.max(best, similarityIfAbove(queryPoints, codePoints(candidate.text), best));
+    if (candidate.cap <= best.score) break;
+    const score = similarityIfAbove(queryPoints, codePoints(candidate.text), best.score);
+    if (score > best.score) {
+      best.score = score;
+      best.normalizedText = candidate.text;
+    }
   }
   return best;
+}
+
+/** The best score for a query and the normalized entry text that reached it (null when none did). */
+export type MemoryMatch = { score: number; normalizedText: string | null };
+
+function cappedBelowExact(match: MemoryMatch): MemoryMatch {
+  return match.score > 99 ? { ...match, score: 99 } : match;
 }
 
 function withinLengthRatio(length: number, queryLength: number): boolean {
@@ -236,16 +247,18 @@ function withinLengthRatio(length: number, queryLength: number): boolean {
  * length on shared characters instead of bigrams. Entries from `first` up to, not including,
  * `end` must include every entry whose length is within the length ratio of the query.
  */
-function shortQueryScore(
+function shortQueryMatch(
   query: string,
   queryLength: number,
-  bigramScore: number,
+  bigramMatch: MemoryMatch,
   entries: string[],
   lengths: ArrayLike<number>,
   first: number,
   end: number,
-): number {
-  if (bigramScore >= LOWEST_BAND_SCORE || queryLength > SHORT_QUERY_LENGTH) return bigramScore;
+): MemoryMatch {
+  if (bigramMatch.score >= LOWEST_BAND_SCORE || queryLength > SHORT_QUERY_LENGTH) {
+    return bigramMatch;
+  }
   const queryChars = new Set(Array.from(query));
   const candidates: Candidate[] = [];
   for (let id = first; id < end; id++) {
@@ -256,7 +269,8 @@ function shortQueryScore(
     for (const char of chars) if (queryChars.has(char)) shared++;
     if (shared > 0) candidates.push({ text: entries[id], length, grams: chars.size, shared });
   }
-  return Math.max(bigramScore, bestCandidateScore(query, queryLength, queryChars.size, candidates));
+  const charMatch = bestCandidate(query, queryLength, queryChars.size, candidates);
+  return charMatch.score > bigramMatch.score ? charMatch : bigramMatch;
 }
 
 /** The first position in `sorted`, ascending, holding a value of at least `value`. */
@@ -331,8 +345,13 @@ export class MemoryMatchIndex {
 
   /** The best match score for the query, 0 to 100; see `memoryMatchScore`. */
   bestScore(sourceText: string): number {
-    if (this.exact.has(sourceText)) return 100;
+    return this.bestMatch(sourceText).score;
+  }
+
+  /** The best match for the query and the normalized entry text it came from. */
+  bestMatch(sourceText: string): MemoryMatch {
     const query = normalizeTranslationMemorySourceText(sourceText);
+    if (this.exact.has(sourceText)) return { score: 100, normalizedText: query };
     const queryGrams = bigrams(query);
     const queryLength = Array.from(query).length;
     // The ids of the entries within the length ratio of the query.
@@ -359,10 +378,9 @@ export class MemoryMatchIndex {
       });
       sharedCounts[id] = 0;
     }
-    const score = bestCandidateScore(query, queryLength, queryGrams.size, candidates);
-    return Math.min(
-      99,
-      shortQueryScore(query, queryLength, score, this.entries, this.lengths, first, end),
+    const match = bestCandidate(query, queryLength, queryGrams.size, candidates);
+    return cappedBelowExact(
+      shortQueryMatch(query, queryLength, match, this.entries, this.lengths, first, end),
     );
   }
 }
@@ -406,8 +424,13 @@ export class MemorySourceScan {
 
   /** The best match score for the query, 0 to 100; see `memoryMatchScore`. */
   bestScore(sourceText: string): number {
-    if (this.exact.has(sourceText)) return 100;
+    return this.bestMatch(sourceText).score;
+  }
+
+  /** The best match for the query and the normalized entry text it came from. */
+  bestMatch(sourceText: string): MemoryMatch {
     const query = normalizeTranslationMemorySourceText(sourceText);
+    if (this.exact.has(sourceText)) return { score: 100, normalizedText: query };
     const queryLength = Array.from(query).length;
     const slots = new Map(bigramKeys(query).map((key, slot) => [key, slot]));
     const lastSeen = new Int32Array(slots.size).fill(-1);
@@ -437,13 +460,12 @@ export class MemorySourceScan {
       }
       if (shared > 0) candidates.push({ text, length, grams: this.gramCounts[id], shared });
     }
-    const score = bestCandidateScore(query, queryLength, slots.size, candidates);
-    return Math.min(
-      99,
-      shortQueryScore(
+    const match = bestCandidate(query, queryLength, slots.size, candidates);
+    return cappedBelowExact(
+      shortQueryMatch(
         query,
         queryLength,
-        score,
+        match,
         this.entries,
         this.lengths,
         0,

@@ -26,19 +26,22 @@ type pagination struct {
 }
 
 type project struct {
-	ID                   string    `json:"id"`
-	Name                 string    `json:"name"`
-	Identifier           string    `json:"identifier"`
-	Description          string    `json:"description"`
-	Source               string    `json:"source"`
-	ExternalProviderKind *string   `json:"externalProviderKind"`
-	ExternalProjectID    *string   `json:"externalProjectId"`
-	SourceLocale         *string   `json:"sourceLocale"`
-	TargetLocales        []string  `json:"targetLocales"`
-	ExternalProjectURL   *string   `json:"externalProjectUrl"`
-	Active               bool      `json:"active"`
-	CreatedAt            time.Time `json:"createdAt"`
-	UpdatedAt            time.Time `json:"updatedAt"`
+	ID                   string   `json:"id"`
+	Name                 string   `json:"name"`
+	Identifier           string   `json:"identifier"`
+	Description          string   `json:"description"`
+	Source               string   `json:"source"`
+	ExternalProviderKind *string  `json:"externalProviderKind"`
+	ExternalProjectID    *string  `json:"externalProjectId"`
+	SourceLocale         *string  `json:"sourceLocale"`
+	TargetLocales        []string `json:"targetLocales"`
+	ExternalProjectURL   *string  `json:"externalProjectUrl"`
+	Active               bool     `json:"active"`
+	// Pretranslation is how translation jobs fill strings before the model runs; null for
+	// projects synced from an external TMS.
+	Pretranslation *nativeproject.Pretranslation `json:"pretranslation"`
+	CreatedAt      time.Time                     `json:"createdAt"`
+	UpdatedAt      time.Time                     `json:"updatedAt"`
 }
 
 type queryRecord struct {
@@ -236,6 +239,8 @@ const projectColumns = `
 	p.id, p.name, p.identifier, p.description, p.source,
 	p.external_provider_kind, p.external_project_id, p.source_locale,
 	p.target_locales, p.external_project_url, p.is_active,
+	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
+	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
@@ -286,13 +291,19 @@ type rowScanner interface{ Scan(...any) error }
 func scanProject(row rowScanner) (project, error) {
 	var item project
 	var targetLocales []byte
+	var pretranslation nativeproject.Pretranslation
 	if err := row.Scan(
 		&item.ID, &item.Name, &item.Identifier, &item.Description, &item.Source,
 		&item.ExternalProviderKind, &item.ExternalProjectID, &item.SourceLocale,
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
+		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
+		&pretranslation.LockExactMatches, &pretranslation.AIFill,
 		&item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err
+	}
+	if item.Source == "native" {
+		item.Pretranslation = &pretranslation
 	}
 	if err := json.Unmarshal(targetLocales, &item.TargetLocales); err != nil {
 		return project{}, fmt.Errorf("decode project target locales: %w", err)

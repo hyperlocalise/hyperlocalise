@@ -52,22 +52,23 @@ func invalid(field, message string) error { return ValidationError{Field: field,
 
 // Template is a stored project template.
 type Template struct {
-	ID                                 string    `json:"id"`
-	Name                               string    `json:"name"`
-	Description                        string    `json:"description"`
-	SourceLocale                       string    `json:"sourceLocale"`
-	TargetLocales                      []string  `json:"targetLocales"`
-	ProjectDescription                 string    `json:"projectDescription"`
-	TranslationContext                 string    `json:"translationContext"`
-	TeamID                             *string   `json:"teamId"`
-	AutomaticallyGroupIdenticalStrings bool      `json:"automaticallyGroupIdenticalStrings"`
-	SourceTextEditable                 bool      `json:"sourceTextEditable"`
-	ApprovedTranslationsOnSourceChange string    `json:"approvedTranslationsOnSourceChange"`
-	MemoryIDs                          []string  `json:"memoryIds"`
-	GlossaryIDs                        []string  `json:"glossaryIds"`
-	DefaultJobTemplateID               *string   `json:"defaultJobTemplateId"`
-	CreatedAt                          time.Time `json:"createdAt"`
-	UpdatedAt                          time.Time `json:"updatedAt"`
+	ID                                 string                       `json:"id"`
+	Name                               string                       `json:"name"`
+	Description                        string                       `json:"description"`
+	SourceLocale                       string                       `json:"sourceLocale"`
+	TargetLocales                      []string                     `json:"targetLocales"`
+	ProjectDescription                 string                       `json:"projectDescription"`
+	TranslationContext                 string                       `json:"translationContext"`
+	TeamID                             *string                      `json:"teamId"`
+	AutomaticallyGroupIdenticalStrings bool                         `json:"automaticallyGroupIdenticalStrings"`
+	SourceTextEditable                 bool                         `json:"sourceTextEditable"`
+	ApprovedTranslationsOnSourceChange string                       `json:"approvedTranslationsOnSourceChange"`
+	Pretranslation                     nativeproject.Pretranslation `json:"pretranslation"`
+	MemoryIDs                          []string                     `json:"memoryIds"`
+	GlossaryIDs                        []string                     `json:"glossaryIds"`
+	DefaultJobTemplateID               *string                      `json:"defaultJobTemplateId"`
+	CreatedAt                          time.Time                    `json:"createdAt"`
+	UpdatedAt                          time.Time                    `json:"updatedAt"`
 }
 
 // Fields are a template's editable values.
@@ -82,9 +83,11 @@ type Fields struct {
 	AutomaticallyGroupIdenticalStrings bool
 	SourceTextEditable                 bool
 	ApprovedTranslationsOnSourceChange string
-	MemoryIDs                          []string
-	GlossaryIDs                        []string
-	DefaultJobTemplateID               *string
+	// Pretranslation's zero value is nativeproject.DefaultPretranslation.
+	Pretranslation       nativeproject.Pretranslation
+	MemoryIDs            []string
+	GlossaryIDs          []string
+	DefaultJobTemplateID *string
 }
 
 // Fields returns the template's editable values.
@@ -100,6 +103,7 @@ func (t Template) Fields() Fields {
 		AutomaticallyGroupIdenticalStrings: t.AutomaticallyGroupIdenticalStrings,
 		SourceTextEditable:                 t.SourceTextEditable,
 		ApprovedTranslationsOnSourceChange: t.ApprovedTranslationsOnSourceChange,
+		Pretranslation:                     t.Pretranslation,
 		MemoryIDs:                          append([]string(nil), t.MemoryIDs...),
 		GlossaryIDs:                        append([]string(nil), t.GlossaryIDs...),
 		DefaultJobTemplateID:               t.DefaultJobTemplateID,
@@ -128,19 +132,20 @@ func (n *Nullable[T]) UnmarshalJSON(raw []byte) error {
 
 // Body is the JSON body that creates a template, or with absent fields, patches one.
 type Body struct {
-	Name                               *string          `json:"name"`
-	Description                        *string          `json:"description"`
-	SourceLocale                       *string          `json:"sourceLocale"`
-	TargetLocales                      *[]string        `json:"targetLocales"`
-	ProjectDescription                 *string          `json:"projectDescription"`
-	TranslationContext                 *string          `json:"translationContext"`
-	TeamID                             Nullable[string] `json:"teamId"`
-	AutomaticallyGroupIdenticalStrings *bool            `json:"automaticallyGroupIdenticalStrings"`
-	SourceTextEditable                 *bool            `json:"sourceTextEditable"`
-	ApprovedTranslationsOnSourceChange *string          `json:"approvedTranslationsOnSourceChange"`
-	MemoryIDs                          *[]string        `json:"memoryIds"`
-	GlossaryIDs                        *[]string        `json:"glossaryIds"`
-	DefaultJobTemplateID               Nullable[string] `json:"defaultJobTemplateId"`
+	Name                               *string                            `json:"name"`
+	Description                        *string                            `json:"description"`
+	SourceLocale                       *string                            `json:"sourceLocale"`
+	TargetLocales                      *[]string                          `json:"targetLocales"`
+	ProjectDescription                 *string                            `json:"projectDescription"`
+	TranslationContext                 *string                            `json:"translationContext"`
+	TeamID                             Nullable[string]                   `json:"teamId"`
+	AutomaticallyGroupIdenticalStrings *bool                              `json:"automaticallyGroupIdenticalStrings"`
+	SourceTextEditable                 *bool                              `json:"sourceTextEditable"`
+	ApprovedTranslationsOnSourceChange *string                            `json:"approvedTranslationsOnSourceChange"`
+	Pretranslation                     *nativeproject.PretranslationPatch `json:"pretranslation"`
+	MemoryIDs                          *[]string                          `json:"memoryIds"`
+	GlossaryIDs                        *[]string                          `json:"glossaryIds"`
+	DefaultJobTemplateID               Nullable[string]                   `json:"defaultJobTemplateId"`
 }
 
 // Empty reports whether the body sets no field.
@@ -148,7 +153,7 @@ func (b Body) Empty() bool {
 	return b.Name == nil && b.Description == nil && b.SourceLocale == nil && b.TargetLocales == nil &&
 		b.ProjectDescription == nil && b.TranslationContext == nil && !b.TeamID.Set &&
 		b.AutomaticallyGroupIdenticalStrings == nil && b.SourceTextEditable == nil &&
-		b.ApprovedTranslationsOnSourceChange == nil && b.MemoryIDs == nil && b.GlossaryIDs == nil &&
+		b.ApprovedTranslationsOnSourceChange == nil && b.Pretranslation == nil && b.MemoryIDs == nil && b.GlossaryIDs == nil &&
 		!b.DefaultJobTemplateID.Set
 }
 
@@ -185,6 +190,9 @@ func (b Body) ApplyTo(base Fields) Fields {
 	if b.ApprovedTranslationsOnSourceChange != nil {
 		out.ApprovedTranslationsOnSourceChange = *b.ApprovedTranslationsOnSourceChange
 	}
+	if b.Pretranslation != nil {
+		out.Pretranslation = b.Pretranslation.ApplyTo(withDefaultPretranslation(out.Pretranslation))
+	}
 	if b.MemoryIDs != nil {
 		out.MemoryIDs = *b.MemoryIDs
 	}
@@ -195,6 +203,14 @@ func (b Body) ApplyTo(base Fields) Fields {
 		out.DefaultJobTemplateID = b.DefaultJobTemplateID.Value
 	}
 	return out
+}
+
+// withDefaultPretranslation treats the zero value as unset.
+func withDefaultPretranslation(p nativeproject.Pretranslation) nativeproject.Pretranslation {
+	if p == (nativeproject.Pretranslation{}) {
+		return nativeproject.DefaultPretranslation()
+	}
+	return p
 }
 
 // CanonicalLocale follows go-svc's project locale rules: underscores become hyphens and the tag
@@ -285,6 +301,10 @@ func Normalize(f Fields) (Fields, error) {
 	default:
 		return Fields{}, invalid("approvedTranslationsOnSourceChange", "approvedTranslationsOnSourceChange must be stay_approved or needs_review")
 	}
+	out.Pretranslation = withDefaultPretranslation(f.Pretranslation)
+	if out.Pretranslation.Validate() != nil {
+		return Fields{}, invalid("pretranslation", "pretranslation.memoryThreshold must be 50 to 100, and lockExactMatches needs confirmExactMatches")
+	}
 	if out.MemoryIDs, err = uniqueIDs(f.MemoryIDs, "memoryIds"); err != nil {
 		return Fields{}, err
 	}
@@ -340,6 +360,8 @@ func ProjectInput(t *Template, req ProjectRequest) (nativeproject.Input, error) 
 			SourceTextEditable:                 t.SourceTextEditable,
 			ApprovedTranslationsOnSourceChange: t.ApprovedTranslationsOnSourceChange,
 		}
+		pretranslation := withDefaultPretranslation(t.Pretranslation)
+		in.Settings.Pretranslation = &pretranslation
 		in.MemoryIDs = t.MemoryIDs
 		in.GlossaryIDs = t.GlossaryIDs
 		in.DefaultJobTemplateID = t.DefaultJobTemplateID
@@ -393,6 +415,8 @@ const templateColumns = `
 	t.project_description, t.translation_context, t.team_id::text,
 	t.automatically_group_identical_strings, t.source_text_editable,
 	t.approved_translations_on_source_change,
+	t.pretranslation_memory_threshold, t.pretranslation_confirm_exact_matches,
+	t.pretranslation_lock_exact_matches, t.pretranslation_ai_fill,
 	coalesce((select jsonb_agg(m.memory_id::text order by m.priority, m.memory_id)
 		from project_template_memories m where m.template_id = t.id), '[]'::jsonb),
 	coalesce((select jsonb_agg(g.glossary_id::text order by g.priority, g.glossary_id)
@@ -405,7 +429,10 @@ func scan(row pgx.Row) (Template, error) {
 	if err := row.Scan(&t.ID, &t.Name, &t.Description, &t.SourceLocale, &targets,
 		&t.ProjectDescription, &t.TranslationContext, &t.TeamID,
 		&t.AutomaticallyGroupIdenticalStrings, &t.SourceTextEditable,
-		&t.ApprovedTranslationsOnSourceChange, &memories, &glossaries,
+		&t.ApprovedTranslationsOnSourceChange,
+		&t.Pretranslation.MemoryThreshold, &t.Pretranslation.ConfirmExactMatches,
+		&t.Pretranslation.LockExactMatches, &t.Pretranslation.AIFill,
+		&memories, &glossaries,
 		&t.DefaultJobTemplateID, &t.CreatedAt, &t.UpdatedAt); err != nil {
 		return Template{}, err
 	}
@@ -475,13 +502,17 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 			organization_id, created_by_user_id, updated_by_user_id, name, description,
 			source_locale, target_locales, project_description, translation_context, team_id,
 			automatically_group_identical_strings, source_text_editable,
-			approved_translations_on_source_change, default_job_template_id
-		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13)
+			approved_translations_on_source_change, default_job_template_id,
+			pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
+			pretranslation_lock_exact_matches, pretranslation_ai_fill
+		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 		returning id::text`,
 		organizationID, userID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
 		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange,
 		f.DefaultJobTemplateID,
+		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
+		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill,
 	).Scan(&id)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
@@ -526,12 +557,16 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 			project_description=$7, translation_context=$8, team_id=$9,
 			automatically_group_identical_strings=$10, source_text_editable=$11,
 			approved_translations_on_source_change=$12, updated_by_user_id=$13,
-			default_job_template_id=$14, updated_at=now()
+			default_job_template_id=$14,
+			pretranslation_memory_threshold=$15, pretranslation_confirm_exact_matches=$16,
+			pretranslation_lock_exact_matches=$17, pretranslation_ai_fill=$18, updated_at=now()
 		where organization_id=$1 and id=$2`,
 		organizationID, templateID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
 		f.AutomaticallyGroupIdenticalStrings, f.SourceTextEditable, f.ApprovedTranslationsOnSourceChange, userID,
-		f.DefaultJobTemplateID)
+		f.DefaultJobTemplateID,
+		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
+		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
 	}
@@ -576,6 +611,8 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 		select p.source_locale, p.target_locales, p.description, p.translation_context, p.team_id::text,
 			p.automatically_group_identical_strings, p.source_text_editable,
 			p.approved_translations_on_source_change,
+			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
+			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
 			coalesce((select jsonb_agg(m.memory_id::text order by m.priority, m.created_at)
 				from project_memories m where m.project_id = p.id), '[]'::jsonb),
 			coalesce((select jsonb_agg(g.glossary_id::text order by g.priority, g.created_at)
@@ -588,6 +625,8 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 		organizationID, projectID,
 	).Scan(&sourceLocale, &targets, &f.ProjectDescription, &f.TranslationContext, &f.TeamID,
 		&f.AutomaticallyGroupIdenticalStrings, &f.SourceTextEditable, &f.ApprovedTranslationsOnSourceChange,
+		&f.Pretranslation.MemoryThreshold, &f.Pretranslation.ConfirmExactMatches,
+		&f.Pretranslation.LockExactMatches, &f.Pretranslation.AIFill,
 		&memories, &glossaries, &f.DefaultJobTemplateID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Fields{}, ErrNotFound

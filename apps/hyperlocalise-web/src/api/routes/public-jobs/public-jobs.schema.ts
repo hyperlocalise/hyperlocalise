@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
+import { pretranslationOverrideSchema } from "@/lib/projects/pretranslation-policy";
 import {
   fileJobBranchSchema,
   keysTranslationJobInputSchema,
@@ -118,6 +119,8 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
             .max(maxTranslationTargetLocales),
           metadata: publicJobMetadataSchema,
           branch: fileJobBranchSchema.optional(),
+          // Changes to the project's pre-translation settings for this job only.
+          pretranslation: pretranslationOverrideSchema.optional(),
           // With a step the job is a task for a person, not AI work.
           step: z.enum(PUBLIC_TASK_STEPS).optional(),
           // The job a task comes after: it waits until that job is marked done or cancelled.

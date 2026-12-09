@@ -348,6 +348,7 @@ paths:
                 active:
                   type: boolean
                   description: "`false` archives the project; `true` restores it."
+                pretranslation: { $ref: "#/components/schemas/PretranslationInput" }
       responses:
         "200":
           description: Updated project.
@@ -3700,8 +3701,43 @@ components:
           items: { type: string }
         externalProjectUrl: { type: [string, "null"], format: uri }
         active: { type: boolean }
+        pretranslation:
+          description: How translation jobs fill strings before the model runs. `null` for projects synced from an external TMS.
+          oneOf:
+            - $ref: "#/components/schemas/Pretranslation"
+            - type: "null"
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    Pretranslation:
+      type: object
+      required: [memoryThreshold, confirmExactMatches, lockExactMatches, aiFill]
+      properties:
+        memoryThreshold:
+          type: integer
+          minimum: 50
+          maximum: 100
+          description: The lowest translation memory match score a job fills a string with. `100` reuses exact matches only.
+        confirmExactMatches:
+          type: boolean
+          description: Exact (100%) memory matches are saved as approved instead of needing review.
+        lockExactMatches:
+          type: boolean
+          description: Confirmed exact matches are also locked, so they skip post-editing. Needs `confirmExactMatches`.
+        aiFill:
+          type: boolean
+          description: The model translates the strings the memory did not fill. `false` leaves them empty for people.
+    PretranslationInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: >-
+        Sets the fields given and keeps the rest. Turning `confirmExactMatches` off also turns
+        `lockExactMatches` off. An invalid result returns `400 invalid_pretranslation`.
+      properties:
+        memoryThreshold: { type: integer, minimum: 50, maximum: 100 }
+        confirmExactMatches: { type: boolean }
+        lockExactMatches: { type: boolean }
+        aiFill: { type: boolean }
     ProjectTemplateFields:
       type: object
       additionalProperties: false
@@ -3720,6 +3756,7 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        pretranslation: { $ref: "#/components/schemas/PretranslationInput" }
         memoryIds:
           type: array
           maxItems: 50
@@ -3736,7 +3773,7 @@ components:
           description: Job template that new projects preselect when creating jobs. Must be an active job template of the workspace. Copied to each new project.
     ProjectTemplate:
       type: object
-      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, memoryIds, glossaryIds, defaultJobTemplateId, createdAt, updatedAt]
+      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -3749,6 +3786,7 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        pretranslation: { $ref: "#/components/schemas/Pretranslation" }
         memoryIds: { type: array, items: { type: string, format: uuid } }
         glossaryIds: { type: array, items: { type: string, format: uuid } }
         defaultJobTemplateId: { type: [string, "null"], format: uuid }

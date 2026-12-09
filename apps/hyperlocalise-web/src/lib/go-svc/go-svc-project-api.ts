@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type {
   CreateProjectBody,
   GoSvcRequestOptions,
@@ -114,6 +115,8 @@ export class GoSvcProjectApi {
       automaticallyGroupIdenticalStrings?: boolean;
       approvedTranslationsOnSourceChange?: ApprovedTranslationsOnSourceChange;
       sourceTextEditable?: boolean;
+      /** Sets the fields given; turning confirmation off also turns locking off. */
+      pretranslation?: Partial<PretranslationPolicy>;
     },
     options: GoSvcRequestOptions = {},
   ) {

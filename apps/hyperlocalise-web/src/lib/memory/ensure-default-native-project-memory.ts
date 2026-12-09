@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
@@ -36,7 +36,9 @@ export async function listAttachedProjectMemoryIds(
     .select({ memoryId: schema.projectMemories.memoryId })
     .from(schema.projectMemories)
     .innerJoin(schema.memories, eq(schema.memories.id, schema.projectMemories.memoryId))
-    .where(eq(schema.projectMemories.projectId, projectId));
+    .where(eq(schema.projectMemories.projectId, projectId))
+    // Lower priority is searched first, so reuse picks the same memory every run.
+    .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));
 
   return attached.map((row) => row.memoryId);
 }

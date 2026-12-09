@@ -364,3 +364,28 @@ describe("postEditScore", () => {
     expect(postEditScore(prefix + "x" + suffix, prefix + "y" + suffix)).toBe(99);
   });
 });
+
+describe("bestMatch", () => {
+  const sources = [
+    "Save your changes before you leave this page",
+    "Download the translated files",
+    "Delete this project",
+  ];
+
+  it("names the entry that gave the best score, in both scorers", () => {
+    for (const scorer of [new MemoryMatchIndex(sources), new MemorySourceScan(sources)]) {
+      const fuzzy = scorer.bestMatch("Save your changes before you leave the page");
+      expect(fuzzy.normalizedText).toBe(
+        normalizeTranslationMemorySourceText("Save your changes before you leave this page"),
+      );
+      expect(fuzzy.score).toBe(scorer.bestScore("Save your changes before you leave the page"));
+      expect(fuzzy.score).toBeLessThan(100);
+
+      expect(scorer.bestMatch("Delete this project")).toEqual({
+        score: 100,
+        normalizedText: normalizeTranslationMemorySourceText("Delete this project"),
+      });
+      expect(scorer.bestMatch("Completely unrelated").score).toBeLessThan(50);
+    }
+  });
+});

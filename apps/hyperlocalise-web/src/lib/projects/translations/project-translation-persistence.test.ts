@@ -20,7 +20,9 @@ const { insertMock, limitMock, onConflictDoUpdateMock, selectMock, valuesMock, w
     const valuesMock = vi.fn(() => ({ onConflictDoUpdate: onConflictDoUpdateMock }));
     const insertMock = vi.fn(() => ({ values: valuesMock }));
     const limitMock = vi.fn(async (): Promise<unknown[]> => []);
-    const whereMock = vi.fn(() => ({ limit: limitMock }));
+    const whereMock = vi.fn((): unknown =>
+      Object.assign(Promise.resolve([]), { limit: limitMock }),
+    );
     const fromMock = vi.fn(() => ({ where: whereMock }));
     const selectMock = vi.fn(() => ({ from: fromMock }));
 
@@ -82,6 +84,12 @@ vi.mock("@/lib/database/client", () => ({
       translationKeyId: "translationKeyId",
       targetLocale: "targetLocale",
     },
+    projectContentEditorSegmentLocks: {
+      externalStringId: "externalStringId",
+      organizationId: "organizationId",
+      projectId: "projectId",
+      targetLocale: "targetLocale",
+    },
   },
 }));
 
@@ -115,7 +123,7 @@ import {
 describe("persistFileJobTranslations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    whereMock.mockImplementation(() => ({ limit: limitMock }));
+    whereMock.mockImplementation(() => Object.assign(Promise.resolve([]), { limit: limitMock }));
     limitMock.mockResolvedValue([]);
   });
 
@@ -272,15 +280,22 @@ describe("persistFileJobTranslations", () => {
     expect(insertedBatches[0]).toHaveLength(PROJECT_TRANSLATION_WRITE_BATCH_SIZE);
     expect(insertedBatches[1]).toHaveLength(1);
 
-    const lookupBatches = vi
-      .mocked(inArray)
-      .mock.calls.map((call) => call[1] as unknown[])
-      .filter(
-        (values) => Array.isArray(values) && values.every((value) => typeof value === "string"),
-      );
+    const stringBatches = (field: string) =>
+      vi
+        .mocked(inArray)
+        .mock.calls.filter((call) => (call[0] as unknown) === field)
+        .map((call) => call[1] as unknown[])
+        .filter(
+          (values) => Array.isArray(values) && values.every((value) => typeof value === "string"),
+        );
+    const lookupBatches = stringBatches("key");
     expect(lookupBatches).toHaveLength(2);
     expect(lookupBatches[0]).toHaveLength(PROJECT_TRANSLATION_WRITE_BATCH_SIZE);
     expect(lookupBatches[1]).toHaveLength(1);
+    const lockBatches = stringBatches("externalStringId");
+    expect(lockBatches).toHaveLength(2);
+    expect(lockBatches[0]).toHaveLength(PROJECT_TRANSLATION_WRITE_BATCH_SIZE);
+    expect(lockBatches[1]).toHaveLength(1);
   });
   it("records agent activity linked to the job for strings it added or changed", async () => {
     whereMock
@@ -387,7 +402,7 @@ describe("persistFileJobTranslations", () => {
 describe("persistStringJobTranslations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    whereMock.mockImplementation(() => ({ limit: limitMock }));
+    whereMock.mockImplementation(() => Object.assign(Promise.resolve([]), { limit: limitMock }));
     limitMock.mockResolvedValue([]);
   });
 

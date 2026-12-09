@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 
+import type { PretranslationOverride } from "@/lib/projects/pretranslation-policy";
 import type { SupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 
 function fileJobBranchName(payload: unknown, fallback?: string | null): string | undefined {
@@ -34,6 +35,8 @@ export async function enqueueFileTranslationFollowUpStep(input: {
   targetLocales: string[];
   metadata?: Record<string, string>;
   ignoreTranslationMemory?: boolean;
+  /** The parent job's changes to the project's pre-translation settings. */
+  pretranslation?: PretranslationOverride;
   /** Version branch the parent job translated. Follow-ups must bind the same file. */
   branchName?: string | null;
 }): Promise<{ jobId: string } | null> {
@@ -149,6 +152,7 @@ export async function enqueueFileTranslationFollowUpStep(input: {
       targetLocales: failedLocales,
       fileFormat: input.fileFormat as SupportedTranslationFileFormat,
       ignoreTranslationMemory: input.ignoreTranslationMemory,
+      pretranslation: input.pretranslation,
       metadata: buildFileTranslationFollowUpMetadata(input.metadata, {
         parentJobId: input.parentJobId,
         retryAttempt: retryAttempt + 1,

@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import { PretranslationFields } from "@/components/projects/pretranslation-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -54,6 +55,12 @@ import {
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import {
+  DEFAULT_PRETRANSLATION_POLICY,
+  type PretranslationOverride,
+  type PretranslationPolicy,
+} from "@/lib/projects/pretranslation-policy";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 
 import { createTranslationJobDialogMessages as messages } from "./create-translation-job-dialog.messages";
@@ -210,13 +217,30 @@ export function CreateTranslationJobDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const forceId = useId();
+  const pretranslationId = useId();
+  const { client: goSvcClient } = useGoSvcClient();
   const [selectedLocales, setSelectedLocales] = useState<string[]>(targetLocales);
   const [ignoreTranslationMemory, setIgnoreTranslationMemory] = useState(true);
+  const [overridePretranslation, setOverridePretranslation] = useState(false);
+  const [pretranslationOverride, setPretranslationOverride] = useState<PretranslationOverride>({});
+  // The project's settings, shared with the project settings page's query.
+  const projectSettingsQuery = useQuery({
+    queryKey: ["project-content-editor-behavior", organizationSlug, projectId],
+    queryFn: async () =>
+      (await goSvcClient.project.contentEditorBehavior(organizationSlug, projectId))
+        .contentEditorBehavior,
+    enabled: open && overridePretranslation,
+  });
+  const projectPretranslation: PretranslationPolicy =
+    projectSettingsQuery.data?.pretranslation ?? DEFAULT_PRETRANSLATION_POLICY;
+  const jobPretranslation = { ...projectPretranslation, ...pretranslationOverride };
 
   useEffect(() => {
     if (open) {
       setSelectedLocales(targetLocales);
       setIgnoreTranslationMemory(true);
+      setOverridePretranslation(false);
+      setPretranslationOverride({});
     }
   }, [open, targetLocales]);
 
@@ -247,6 +271,9 @@ export function CreateTranslationJobDialog({
             sourceLocale,
             targetLocales: selectedLocales,
             ignoreTranslationMemory,
+            ...(overridePretranslation && Object.keys(pretranslationOverride).length > 0
+              ? { pretranslation: pretranslationOverride }
+              : {}),
             ...(branch?.trim() ? { branch: branch.trim() } : {}),
           },
         },
@@ -282,7 +309,7 @@ export function CreateTranslationJobDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -333,6 +360,39 @@ export function CreateTranslationJobDialog({
                 </FieldDescription>
               </FieldContent>
             </Field>
+            <Field orientation="horizontal">
+              <Checkbox
+                id={pretranslationId}
+                checked={overridePretranslation}
+                disabled={createJob.isPending}
+                onCheckedChange={(checked) => {
+                  setOverridePretranslation(checked === true);
+                  if (checked !== true) setPretranslationOverride({});
+                }}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor={pretranslationId}>
+                  <FormattedMessage {...messages.pretranslationOverride} />
+                </FieldLabel>
+                <FieldDescription>
+                  <FormattedMessage {...messages.pretranslationOverrideDescription} />
+                </FieldDescription>
+              </FieldContent>
+            </Field>
+            {overridePretranslation ? (
+              projectSettingsQuery.isLoading ? (
+                <Spinner />
+              ) : (
+                <PretranslationFields
+                  idPrefix="job-pretranslation"
+                  value={jobPretranslation}
+                  disabled={createJob.isPending}
+                  onChange={(change) =>
+                    setPretranslationOverride((current) => ({ ...current, ...change }))
+                  }
+                />
+              )
+            ) : null}
           </FieldGroup>
         )}
 

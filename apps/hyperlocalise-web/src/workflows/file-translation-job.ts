@@ -10,13 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { PretranslationOverride } from "@/lib/projects/pretranslation-policy";
 import { getWorkflowMetadata } from "workflow";
 
 import {
   glossaryFailureFeedback,
   validateGlossaryTermsInTranslation,
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
-import { mergeTranslationPrefills } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
+import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pretranslation";
 import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
@@ -63,6 +64,7 @@ import {
   persistFileTranslationMemoryEntriesStep,
   persistDocumentVariantBytesStep,
   recordJobEventsStep,
+  resolveFilePretranslationPolicyStep,
   reuseFileTranslationMemoryEntriesStep,
   storeOutputFileStep,
 } from "./steps/translation-job";
@@ -818,6 +820,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           targetLocales: string[];
           metadata?: Record<string, string>;
           ignoreTranslationMemory?: boolean;
+          pretranslation?: PretranslationOverride;
           branch?: string;
         })
       : null;
@@ -1142,6 +1145,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         targetLocales: locales,
         metadata: parsedInput.metadata,
         ignoreTranslationMemory: parsedInput.ignoreTranslationMemory,
+        pretranslation: parsedInput.pretranslation,
         branchName: parsedInput.branch,
       });
       followUpJobId = followUp?.jobId ?? null;
@@ -1263,14 +1267,26 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     const sourceEntryCount = translatableKeys.length;
     const prefilledByLocale: Record<string, Record<string, string>> = {};
     // Strings filled from the translation memory, so Reports can tell them from the model's.
-    const memoryKeysByLocale: Record<string, string[]> = {};
+    const memoryKeysByLocale: Record<string, Set<string>> = {};
+    // Of those, the exact (100%) matches the job confirms, and the ones it also locks.
+    const approvedKeysByLocale: Record<string, Set<string>> = {};
+    const lockKeysByLocale: Record<string, Set<string>> = {};
+    // With AI fill off, the strings left for people: the output file keeps their source text,
+    // and the project, memory and Reports get nothing for them.
+    const heldKeysByLocale: Record<string, Set<string>> = {};
     const confirmedByLocale: Record<string, Record<string, string>> = {};
     const lastReportedProgressByLocale: Record<string, number> = {};
     const countTranslated = (locale: string) =>
       translatableKeys.filter(
         (key) =>
-          key in (confirmedByLocale[locale] ?? {}) || key in (prefilledByLocale[locale] ?? {}),
+          !heldKeysByLocale[locale]?.has(key) &&
+          (key in (confirmedByLocale[locale] ?? {}) || key in (prefilledByLocale[locale] ?? {})),
       ).length;
+    const pretranslation = await resolveFilePretranslationPolicyStep({
+      organizationId,
+      projectId: claim.job.projectId,
+      override: parsedInput.pretranslation,
+    });
     await recordEvents([
       {
         type: "strings_extracted",
@@ -1299,6 +1315,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           .slice(offset, offset + PREPARATION_CONCURRENCY)
           .map(async (targetLocale) => {
             let tmPrefilled: Record<string, string> = {};
+            let tmScores: Record<string, number> = {};
             if (sourceEntries) {
               await captureFileAnalysisStep({
                 organizationId,
@@ -1314,9 +1331,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                   sourceLocale: parsedInput.sourceLocale,
                   targetLocale,
                   sourceEntries,
+                  memoryThreshold: pretranslation.memoryThreshold,
                 });
                 tmPrefilled = tmReuse.prefilled;
-                memoryKeysByLocale[targetLocale] = Object.keys(tmPrefilled);
+                tmScores = tmReuse.scoresByKey;
                 if (Object.keys(tmPrefilled).length > 0) {
                   console.info(
                     "[file-translation-workflow] matched reusable translation memory entries",
@@ -1384,14 +1402,21 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               sourceEntries && inferSupportedTranslationFileFormat(hlSourceFilename) === "html"
                 ? htmlCopySourcePrefills(sourceEntries)
                 : {};
-            const merged = {
-              ...copySourcePrefilled,
-              ...mergeTranslationPrefills({
-                tmPrefilled,
-                projectPrefilled: existingPrefilled,
-                retryKeys,
-              }),
-            };
+            const plan = planFilePretranslation({
+              policy: pretranslation,
+              sourceEntries,
+              translatableKeys,
+              copySourcePrefilled,
+              tmPrefilled,
+              tmScores,
+              projectPrefilled: existingPrefilled,
+              retryKeys,
+            });
+            const merged = plan.prefilled;
+            memoryKeysByLocale[targetLocale] = new Set(plan.memoryKeys);
+            approvedKeysByLocale[targetLocale] = new Set(plan.approvedKeys);
+            lockKeysByLocale[targetLocale] = new Set(plan.lockKeys);
+            heldKeysByLocale[targetLocale] = new Set(plan.heldKeys);
             if (Object.keys(merged).length > 0) {
               prefilledByLocale[targetLocale] = merged;
             }
@@ -1649,7 +1674,13 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           const terms = (context.glossaryTerms ?? []).filter(
             (term) => term.targetLocale === targetLocale,
           );
+          const held = heldKeysByLocale[targetLocale];
+          const heldDone: Record<string, string> = {};
           for (const [key, translatedText] of Object.entries(entries)) {
+            if (held?.has(key)) {
+              heldDone[key] = translatedText;
+              continue;
+            }
             const failures = validateGlossaryTermsInTranslation({
               sourceText: sourceEntries[key]!,
               translatedText,
@@ -1658,6 +1689,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             if (failures.length > 0) {
               invalidCount += 1;
               delete prefilledByLocale[targetLocale]?.[key];
+              // The model translates it again, so it is no longer the memory's text.
+              memoryKeysByLocale[targetLocale]?.delete(key);
+              approvedKeysByLocale[targetLocale]?.delete(key);
+              lockKeysByLocale[targetLocale]?.delete(key);
               feedback.push(...failures.map(glossaryFailureFeedback));
             } else {
               accepted[key] = translatedText;
@@ -1665,7 +1700,14 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           }
           if (feedback.length > 0)
             retryFeedbackByLocale[targetLocale] = [...new Set(feedback)].join("\n");
+          if (Object.keys(heldDone).length > 0) {
+            // Done for this run, so the page does not wait on them; nothing is saved.
+            confirmedByLocale[targetLocale] = { ...confirmedByLocale[targetLocale], ...heldDone };
+            acceptedCount += Object.keys(heldDone).length;
+          }
           if (Object.keys(accepted).length === 0) continue;
+          const acceptedKeysIn = (keys: Set<string> | undefined) =>
+            keys ? Object.keys(accepted).filter((key) => keys.has(key)) : [];
           const deltaSource = Object.fromEntries(
             Object.keys(accepted).map((key) => [key, sourceEntries[key]!]),
           );
@@ -1679,6 +1721,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               targetLocale,
               sourceEntries: deltaSource,
               targetEntries: accepted,
+              approvedKeys: acceptedKeysIn(approvedKeysByLocale[targetLocale]),
+              lockKeys: acceptedKeysIn(lockKeysByLocale[targetLocale]),
             });
             if (persisted) {
               projectAcceptedCount += Object.keys(accepted).length;
@@ -1705,7 +1749,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             targetLocale,
             sourceEntries: deltaSource,
             targetEntries: accepted,
-            memoryKeys: memoryKeysByLocale[targetLocale],
+            memoryKeys: acceptedKeysIn(memoryKeysByLocale[targetLocale]),
           });
           confirmedByLocale[targetLocale] = { ...confirmedByLocale[targetLocale], ...accepted };
           prefilledByLocale[targetLocale] = { ...prefilledByLocale[targetLocale], ...accepted };

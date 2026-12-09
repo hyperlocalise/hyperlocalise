@@ -7,18 +7,54 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/stretchr/testify/require"
 )
 
 type contentEditorBehaviorResponseBody struct {
 	ContentEditorBehavior struct {
-		AutomaticallyGroupIdenticalStrings bool   `json:"automaticallyGroupIdenticalStrings"`
-		GroupingRevision                   int    `json:"groupingRevision"`
-		ApprovedTranslationsOnSourceChange string `json:"approvedTranslationsOnSourceChange"`
-		SourceTextEditable                 bool   `json:"sourceTextEditable"`
-		CanManage                          bool   `json:"canManage"`
-		CanEditSourceText                  bool   `json:"canEditSourceText"`
+		AutomaticallyGroupIdenticalStrings bool                         `json:"automaticallyGroupIdenticalStrings"`
+		GroupingRevision                   int                          `json:"groupingRevision"`
+		ApprovedTranslationsOnSourceChange string                       `json:"approvedTranslationsOnSourceChange"`
+		SourceTextEditable                 bool                         `json:"sourceTextEditable"`
+		CanManage                          bool                         `json:"canManage"`
+		CanEditSourceText                  bool                         `json:"canEditSourceText"`
+		Pretranslation                     nativeproject.Pretranslation `json:"pretranslation"`
 	} `json:"contentEditorBehavior"`
+}
+
+func TestUpdateContentEditorBehaviorPretranslation(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	path := scope.OrgPath("/projects/" + scope.ProjectID + "/content-editor-behavior")
+
+	rec := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{
+		"pretranslation": map[string]any{"memoryThreshold": 85, "confirmExactMatches": true, "lockExactMatches": true},
+	})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var resp contentEditorBehaviorResponseBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Equal(t, nativeproject.Pretranslation{
+		MemoryThreshold: 85, ConfirmExactMatches: true, LockExactMatches: true, AIFill: true,
+	}, resp.ContentEditorBehavior.Pretranslation)
+
+	// Turning confirmation off turns locking off with it.
+	rec = projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{
+		"pretranslation": map[string]any{"confirmExactMatches": false, "aiFill": false},
+	})
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Equal(t, nativeproject.Pretranslation{MemoryThreshold: 85}, resp.ContentEditorBehavior.Pretranslation)
+
+	for _, invalid := range []map[string]any{
+		{"memoryThreshold": 49},
+		{"memoryThreshold": 101},
+		{"lockExactMatches": true},
+	} {
+		rec = projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"pretranslation": invalid})
+		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	}
 }
 
 func TestUpdateContentEditorBehaviorSourceTextEditable(t *testing.T) {

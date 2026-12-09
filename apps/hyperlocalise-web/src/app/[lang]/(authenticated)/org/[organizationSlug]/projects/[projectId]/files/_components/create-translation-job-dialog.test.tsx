@@ -25,6 +25,13 @@ const apiMocks = vi.hoisted(() => ({
   jobsPost: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  contentEditorBehavior: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: { project: { contentEditorBehavior: apiMocks.contentEditorBehavior } },
+  }),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -116,6 +123,47 @@ describe("CreateTranslationJobDialog", () => {
       }),
     );
     expect(apiMocks.jobsPost.mock.calls[0]?.[0]?.json?.fileInput?.branch).toBeUndefined();
+  });
+
+  it("sends only the pre-translation settings changed for this job", async () => {
+    apiMocks.jobsPost.mockResolvedValue(
+      new Response(JSON.stringify({ job: { id: "job_1" } }), { status: 200 }),
+    );
+    apiMocks.contentEditorBehavior.mockResolvedValue({
+      pretranslation: {
+        memoryThreshold: 90,
+        confirmExactMatches: true,
+        lockExactMatches: false,
+        aiFill: true,
+      },
+    });
+
+    renderDialog();
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Change pre-translation for this job/i }),
+    );
+    const aiFill = await screen.findByRole("switch", { name: /Translate the rest with AI/i });
+    expect(apiMocks.contentEditorBehavior).toHaveBeenCalledWith("acme", "project_1");
+    expect(aiFill).toBeChecked();
+    await userEvent.click(aiFill);
+    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+
+    expect(apiMocks.jobsPost.mock.calls[0]?.[0]?.json?.fileInput?.pretranslation).toEqual({
+      aiFill: false,
+    });
+  });
+
+  it("leaves pre-translation to the project unless the user changes it", async () => {
+    apiMocks.jobsPost.mockResolvedValue(
+      new Response(JSON.stringify({ job: { id: "job_1" } }), { status: 200 }),
+    );
+
+    renderDialog();
+    await userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
+
+    expect(apiMocks.contentEditorBehavior).not.toHaveBeenCalled();
+    expect(apiMocks.jobsPost.mock.calls[0]?.[0]?.json?.fileInput?.pretranslation).toBeUndefined();
   });
 
   it("sends the selected version branch so the job binds that file", async () => {

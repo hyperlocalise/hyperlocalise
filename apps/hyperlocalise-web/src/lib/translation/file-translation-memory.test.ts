@@ -464,7 +464,7 @@ describe("reuseFileTranslationMemoryEntries", () => {
       targetLocale: "fr",
     });
 
-    expect(result).toEqual({ prefilled: {}, matchesByKey: {} });
+    expect(result).toEqual({ prefilled: {}, matchesByKey: {}, scoresByKey: {} });
     expect(whereMock).not.toHaveBeenCalled();
   });
 

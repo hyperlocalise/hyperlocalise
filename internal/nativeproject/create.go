@@ -58,6 +58,8 @@ type Settings struct {
 	// ApprovedTranslationsOnSourceChange is SourceChangeStayApproved (or "") or
 	// SourceChangeNeedsReview.
 	ApprovedTranslationsOnSourceChange string
+	// Pretranslation nil is DefaultPretranslation.
+	Pretranslation *Pretranslation
 }
 
 // Input is a validated native project. Locales must already be canonical, and the source locale
@@ -96,6 +98,13 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 	if sourceChange == "" {
 		sourceChange = SourceChangeStayApproved
 	}
+	pretranslation := DefaultPretranslation()
+	if in.Settings.Pretranslation != nil {
+		pretranslation = *in.Settings.Pretranslation
+	}
+	if err := pretranslation.Validate(); err != nil {
+		return "", err
+	}
 
 	projectID := "project_" + uuid.NewString()
 	createdID, err := InsertWithAllocatedIdentifier(ctx, tx, actor.OrganizationID, in.Name,
@@ -106,16 +115,21 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 					id, organization_id, team_id, created_by_user_id, name, identifier,
 					description, translation_context, source, source_locale, target_locales,
 					automatically_group_identical_strings, source_text_editable,
-					approved_translations_on_source_change, default_job_template_id
+					approved_translations_on_source_change, default_job_template_id,
+					pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
+					pretranslation_lock_exact_matches, pretranslation_ai_fill
 				) values ($1,$2,$3,$4,$5,$6,$7,$8,'native',$9,$10::jsonb,$11,$12,$13,
 					(select jt.id from job_templates jt
-						where jt.id::text = $14 and jt.organization_id = $2 and jt.archived_at is null))
+						where jt.id::text = $14 and jt.organization_id = $2 and jt.archived_at is null),
+					$15,$16,$17,$18)
 				on conflict (organization_id, identifier) do nothing
 				returning id`,
 				projectID, actor.OrganizationID, teamID, actor.UserID, in.Name, identifier,
 				in.Description, in.TranslationContext, in.SourceLocale, targetLocalesJSON,
 				in.Settings.AutomaticallyGroupIdenticalStrings, in.Settings.SourceTextEditable, sourceChange,
 				in.DefaultJobTemplateID,
+				pretranslation.MemoryThreshold, pretranslation.ConfirmExactMatches,
+				pretranslation.LockExactMatches, pretranslation.AIFill,
 			).Scan(&id)
 			return id, err
 		},

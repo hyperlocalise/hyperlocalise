@@ -1611,6 +1611,13 @@
       "when": 1796634256149,
       "tag": "0229_loose_tony_stark",
       "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1796804941171,
+      "tag": "0230_pretranslation_settings",
+      "breakpoints": true
     }
   ]
 }

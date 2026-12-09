@@ -66,6 +66,12 @@ describe("project template form", () => {
       automaticallyGroupIdenticalStrings: false,
       sourceTextEditable: true,
       approvedTranslationsOnSourceChange: "needs_review" as const,
+      pretranslation: {
+        memoryThreshold: 85,
+        confirmExactMatches: true,
+        lockExactMatches: true,
+        aiFill: false,
+      },
       memoryIds: ["m2", "m1"],
       glossaryIds: [],
       defaultJobTemplateId: "jt-tep",
@@ -81,6 +87,12 @@ describe("project template form", () => {
       translationContext: "Formal tone",
       teamId: null,
       sourceTextEditable: true,
+      pretranslation: {
+        memoryThreshold: 85,
+        confirmExactMatches: true,
+        lockExactMatches: true,
+        aiFill: false,
+      },
       memoryIds: ["m2", "m1"],
       defaultJobTemplateId: "jt-tep",
     });

@@ -106,6 +106,16 @@ export const createTranslationJobDialogMessages = defineMessages({
     id: "ekPpWZOtVl",
     description: "Explains the force-translate untranslated strings option",
   },
+  pretranslationOverride: {
+    defaultMessage: "Change pre-translation for this job",
+    id: "OmdeTkR4uP",
+    description: "Checkbox that lets one job use its own pre-translation settings",
+  },
+  pretranslationOverrideDescription: {
+    defaultMessage: "Starts from the project's settings. Changes apply to this job only.",
+    id: "+C3B/Oy2VP",
+    description: "Explains the per-job pre-translation override",
+  },
   createFailed: {
     defaultMessage: "Failed to create translation job",
     id: "c5EgJTB1mI",

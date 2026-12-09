@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DEFAULT_PRETRANSLATION_POLICY } from "@/lib/projects/pretranslation-policy";
 import { openJobStatusValues } from "@/api/routes/project/job.schema";
 import { createLogger } from "@/lib/log";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
@@ -677,6 +678,10 @@ function buildLiveProviderProject(input: {
     automaticallyGroupIdenticalStrings: false,
     approvedTranslationsOnSourceChange: "stay_approved",
     sourceTextEditable: false,
+    pretranslationMemoryThreshold: DEFAULT_PRETRANSLATION_POLICY.memoryThreshold,
+    pretranslationConfirmExactMatches: DEFAULT_PRETRANSLATION_POLICY.confirmExactMatches,
+    pretranslationLockExactMatches: DEFAULT_PRETRANSLATION_POLICY.lockExactMatches,
+    pretranslationAiFill: DEFAULT_PRETRANSLATION_POLICY.aiFill,
     contentEditorGroupingRevision: 0,
     qaScanCadence: "off",
     qaCheckPolicy: DEFAULT_QA_POLICY,

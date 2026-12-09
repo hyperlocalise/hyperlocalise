@@ -864,6 +864,8 @@ type updateContentEditorBehaviorRequest struct {
 	AutomaticallyGroupIdenticalStrings *bool   `json:"automaticallyGroupIdenticalStrings"`
 	ApprovedTranslationsOnSourceChange *string `json:"approvedTranslationsOnSourceChange"`
 	SourceTextEditable                 *bool   `json:"sourceTextEditable"`
+	// Pretranslation changes how translation jobs fill strings before the model runs.
+	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
 }
 
 func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -879,7 +881,7 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		return nil, 0, err
 	}
 	if req.AutomaticallyGroupIdenticalStrings == nil && req.ApprovedTranslationsOnSourceChange == nil &&
-		req.SourceTextEditable == nil {
+		req.SourceTextEditable == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
 		return nil, 0, invalidProjectPayload()
 	}
 	if value := req.ApprovedTranslationsOnSourceChange; value != nil && *value != "stay_approved" && *value != "needs_review" {
@@ -931,6 +933,37 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
 				and p.source_text_editable is distinct from $3`,
 			projectID, actor.organizationID, *req.SourceTextEditable, actor.userID,
+			actor.canReadAllTeams(), actor.userID,
+		); err != nil {
+			return nil, 0, err
+		}
+	}
+	if req.Pretranslation != nil && !req.Pretranslation.Empty() {
+		current, err := loadContentEditorBehavior(ctx, tx, projectID, actor)
+		if isNoRows(err) {
+			return nil, 0, projectNotFound()
+		}
+		if err != nil {
+			return nil, 0, err
+		}
+		next := req.Pretranslation.ApplyTo(current.pretranslation)
+		if next.Validate() != nil {
+			return nil, 0, invalidProjectPayload()
+		}
+		if _, err := tx.Exec(ctx, `
+			update projects p
+			set pretranslation_memory_threshold=$3,
+				pretranslation_confirm_exact_matches=$4,
+				pretranslation_lock_exact_matches=$5,
+				pretranslation_ai_fill=$6,
+				updated_by_user_id=$7,
+				updated_at=now()
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(8, 9, 2)+`
+				and (p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
+					p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill)
+					is distinct from ($3, $4, $5, $6)`,
+			projectID, actor.organizationID, next.MemoryThreshold, next.ConfirmExactMatches,
+			next.LockExactMatches, next.AIFill, actor.userID,
 			actor.canReadAllTeams(), actor.userID,
 		); err != nil {
 			return nil, 0, err
