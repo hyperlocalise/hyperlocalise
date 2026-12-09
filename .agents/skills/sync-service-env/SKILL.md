@@ -68,12 +68,13 @@ Every code PR that adds an env must include:
 * Secrets Manager action (`prod/hyperlocalise` JSON key to add — value set out of band);
 * local fallback behavior when the var is empty (warn + disable vs hard fail).
 
-Also update `scripts/service-env-contract.json` in this repo so CI stays green — it mirrors infra `origin/main`. CI (`service-env-check.yml`) runs `python3 scripts/check-service-env.py` and fails on any code env missing from the contract.
+Also update `scripts/service-env-contract.json` in this repo so CI stays green — it mirrors infra `origin/main`. CI (`service-env-check.yml`) runs `node scripts/check-service-env.mjs` and fails on any code env missing from the contract.
 
 ## 5. Validate code side
 
 ```sh
-python3 scripts/check-service-env.py
+node scripts/check-service-env.mjs
+node --test scripts/check-service-env.test.mjs
 make fmt
 make lint
 make test
