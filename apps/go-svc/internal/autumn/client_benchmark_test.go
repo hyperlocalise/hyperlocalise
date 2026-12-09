@@ -19,7 +19,6 @@ func BenchmarkCheck(b *testing.B) {
 	}
 	ctx := context.Background()
 	b.ReportAllocs()
-	b.ResetTimer()
 	for b.Loop() {
 		res, err := client.Check(ctx, CheckRequest{CustomerID: "org_1", FeatureID: QueriesBoard})
 		if err != nil || !res.Allowed {
@@ -40,7 +39,6 @@ func BenchmarkIsBooleanFeatureEnabled(b *testing.B) {
 	}
 	ctx := context.Background()
 	b.ReportAllocs()
-	b.ResetTimer()
 	for b.Loop() {
 		if !IsBooleanFeatureEnabled(ctx, client, "org_1", QueriesBoard) {
 			b.Fatal("expected allowed")
@@ -78,7 +76,6 @@ func BenchmarkTrack(b *testing.B) {
 	ctx := context.Background()
 	req := TrackRequest{CustomerID: "org_1", FeatureID: "jobs", Value: 1, IdempotencyKey: "op:1"}
 	b.ReportAllocs()
-	b.ResetTimer()
 	for b.Loop() {
 		if err := client.Track(ctx, req); err != nil {
 			b.Fatal(err)
@@ -106,7 +103,6 @@ func BenchmarkTrackTokens(b *testing.B) {
 		OutputTokens: 12,
 	}
 	b.ReportAllocs()
-	b.ResetTimer()
 	for b.Loop() {
 		if err := client.TrackTokens(ctx, req); err != nil {
 			b.Fatal(err)

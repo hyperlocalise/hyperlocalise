@@ -52,7 +52,6 @@ func BenchmarkUniqueStrings(b *testing.B) {
 				values[size+i] = fmt.Sprintf(" user_%d ", i%size)
 			}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				out := uniqueStrings(values)
 				if len(out) != size {

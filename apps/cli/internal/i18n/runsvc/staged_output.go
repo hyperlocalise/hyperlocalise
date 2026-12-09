@@ -50,19 +50,63 @@ func taskLockIdentity(projectRoot, targetPath, targetLocale, entryKey string) st
 	return identity
 }
 
-func snapshotStagedOutputsForPath(staged map[string]stagedOutput, targetPath string) []stagedOutput {
+// sharedStagedIndex lists, for each shared-locale workbook, the staged keys that can hold one of
+// its locales. A workbook flush then looks up its few locales instead of walking every staged
+// output, which made each flush cost O(staged outputs). Every key a run can stage comes from its
+// tasks or from the outputs it started with, so the index is complete from the start.
+type sharedStagedIndex map[string][]string
+
+func buildSharedStagedIndex(staged map[string]stagedOutput, tasks []Task) sharedStagedIndex {
+	index := sharedStagedIndex{}
+	seen := map[string]struct{}{}
+	add := func(key string) {
+		path, _, ok := strings.Cut(key, stagedLocaleSep)
+		if !ok {
+			return
+		}
+		if _, dup := seen[key]; dup {
+			return
+		}
+		seen[key] = struct{}{}
+		index[path] = append(index[path], key)
+	}
+	for key := range staged {
+		add(key)
+	}
+	for _, task := range tasks {
+		add(stagedOutputKey(task.TargetPath, task.TargetLocale))
+	}
+	return index
+}
+
+// localeKeys returns the per-locale staged keys of targetPath. With a nil index it scans staged.
+func (index sharedStagedIndex) localeKeys(staged map[string]stagedOutput, targetPath string) []string {
+	if !sharedLocaleTargetPath(targetPath) {
+		return nil
+	}
+	if index != nil {
+		return index[targetPath]
+	}
+	prefix := targetPath + stagedLocaleSep
+	var keys []string
+	for key := range staged {
+		if strings.HasPrefix(key, prefix) {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
+func snapshotStagedOutputsForPath(staged map[string]stagedOutput, index sharedStagedIndex, targetPath string) []stagedOutput {
 	outputs := make([]stagedOutput, 0)
 	if output, ok := staged[targetPath]; ok {
 		outputs = append(outputs, output)
 	}
-	// Only shared-locale workbooks get per-locale keys (see stagedOutputKey). Skipping the
-	// scan for every other path keeps a target flush from walking the whole staged map.
-	if !sharedLocaleTargetPath(targetPath) {
-		return outputs
-	}
+	// Only shared-locale workbooks get per-locale keys (see stagedOutputKey).
 	prefix := targetPath + stagedLocaleSep
-	for key, output := range staged {
-		if !strings.HasPrefix(key, prefix) {
+	for _, key := range index.localeKeys(staged, targetPath) {
+		output, ok := staged[key]
+		if !ok {
 			continue
 		}
 		if strings.TrimSpace(output.targetLocale) == "" {
@@ -76,16 +120,10 @@ func snapshotStagedOutputsForPath(staged map[string]stagedOutput, targetPath str
 	return outputs
 }
 
-func deleteStagedOutputsForPath(staged map[string]stagedOutput, targetPath string) {
+func deleteStagedOutputsForPath(staged map[string]stagedOutput, index sharedStagedIndex, targetPath string) {
 	delete(staged, targetPath)
-	if !sharedLocaleTargetPath(targetPath) {
-		return
-	}
-	prefix := targetPath + stagedLocaleSep
-	for key := range staged {
-		if strings.HasPrefix(key, prefix) {
-			delete(staged, key)
-		}
+	for _, key := range index.localeKeys(staged, targetPath) {
+		delete(staged, key)
 	}
 }
 

@@ -16,7 +16,6 @@ func BenchmarkPublicTranslationMarshal(b *testing.B) {
 				}
 			}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				out := object.marshal()
 				if len(out) == 0 {

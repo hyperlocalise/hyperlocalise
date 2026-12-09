@@ -339,3 +339,55 @@ func TestIrisCostChargeRecordsTheGatewayModelAndCost(t *testing.T) {
 	require.Equal(t, 0, quantity)
 	require.False(t, hasTokens)
 }
+
+func TestIrisPriceUnmarshal(t *testing.T) {
+	valid := map[string]float64{
+		`"0.4213"`: 0.4213,
+		`3.2`:      3.2,
+		`"0"`:      0,
+		`0`:        0,
+		`""`:       0,
+		`null`:     0,
+		`"1e-6"`:   1e-6,
+	}
+	for raw, want := range valid {
+		var price irisPrice
+		require.NoError(t, json.Unmarshal([]byte(raw), &price), raw)
+		require.InDelta(t, want, float64(price), 1e-15, raw)
+	}
+	for _, raw := range []string{`"NaN"`, `"nan"`, `"Inf"`, `"-Infinity"`, `"-0.5"`, `-1`, `"1e400"`, `"abc"`, `true`} {
+		var price irisPrice
+		require.Error(t, json.Unmarshal([]byte(raw), &price), raw)
+	}
+}
+
+func TestIrisGatewayRejectsInvalidPrices(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/generation":
+			_, _ = w.Write([]byte(`{"data":{"total_cost":"` + r.URL.Query().Get("id")[len("gen_"):] + `"}}`))
+		case "/models":
+			_, _ = w.Write([]byte(`{"data":[
+				{"id":"good/model","pricing":{"image":"0.04"}},
+				{"id":"nan/model","pricing":{"image":"NaN"}},
+				{"id":"negative/model","pricing":{"image":"0.04","speech_output_cost_per_second":"-1"}}
+			]}`))
+		}
+	}))
+	t.Cleanup(server.Close)
+	provider := &irisGatewayProvider{baseURL: server.URL, apiKey: "k", httpClient: server.Client()}
+	ctx := context.Background()
+
+	for _, id := range []string{"gen_NaN", "gen_-0.01", "gen_Inf"} {
+		_, err := provider.GenerationCost(ctx, id)
+		require.Error(t, err, id)
+	}
+
+	pricing, ok := provider.ModelPricing(ctx, "good/model")
+	require.True(t, ok)
+	require.InDelta(t, 0.04, float64(pricing.Image), 1e-12)
+	_, ok = provider.ModelPricing(ctx, "nan/model")
+	require.False(t, ok, "a model with a NaN price is left unpriced")
+	_, ok = provider.ModelPricing(ctx, "negative/model")
+	require.False(t, ok, "a model with a negative price is left unpriced")
+}

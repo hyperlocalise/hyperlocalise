@@ -30,7 +30,6 @@ func BenchmarkDictionaryImportWords(b *testing.B) {
 			input := content.String()
 			b.ReportAllocs()
 			b.SetBytes(int64(len(input)))
-			b.ResetTimer()
 			for b.Loop() {
 				words := parseDictionaryWords(input)
 				if len(words) != size {
@@ -51,7 +50,6 @@ func BenchmarkDictionaryResolveWords(b *testing.B) {
 				rows[size+i] = dictionaryResolvedWord{word: strings.ToLower(word), folded: strings.ToLower(word), dictionaryID: "b", priority: 1, createdAt: testDictionaryTime}
 			}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				words := mergeDictionaryWords(rows)
 				if len(words) != min(size, dictionaryMaxResolvedWords) {

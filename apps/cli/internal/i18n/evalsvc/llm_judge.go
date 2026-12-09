@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -133,14 +134,14 @@ func parseJudgeResult(raw string) (JudgeResult, error) {
 	}
 
 	cleaned := normalizeRawJudgeResponse(raw)
-	score, err := strconv.ParseFloat(cleaned, 64)
+	score, err := parseFiniteFloat(cleaned)
 	if err != nil {
 		return JudgeResult{}, fmt.Errorf("parse judge response: invalid JSON score payload")
 	}
-	if score < 0 || score > 1 {
-		return JudgeResult{}, fmt.Errorf("parse judge response: score %.3f out of range [0,1]", score)
+	rounded, err := parseBoundedScore(score, "score")
+	if err != nil {
+		return JudgeResult{}, err
 	}
-	rounded := round3(score)
 	return JudgeResult{Score: &rounded}, nil
 }
 
@@ -171,7 +172,7 @@ func parseJudgeScoreValue(value any) (float64, error) {
 	case float64:
 		return parseBoundedScore(v, "score")
 	case string:
-		score, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+		score, err := parseFiniteFloat(v)
 		if err != nil {
 			return 0, fmt.Errorf("parse judge response: invalid score %q", v)
 		}
@@ -181,8 +182,22 @@ func parseJudgeScoreValue(value any) (float64, error) {
 	}
 }
 
+// parseFiniteFloat parses a judge-supplied number. strconv.ParseFloat accepts "NaN" and
+// "Inf", which slip past range checks (every comparison with NaN is false) and later make
+// the report fail to encode as JSON.
+func parseFiniteFloat(raw string) (float64, error) {
+	value, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil {
+		return 0, err
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, fmt.Errorf("%q is not a finite number", raw)
+	}
+	return value, nil
+}
+
 func parseBoundedScore(score float64, label string) (float64, error) {
-	if score < 0 || score > 1 {
+	if math.IsNaN(score) || score < 0 || score > 1 {
 		return 0, fmt.Errorf("parse judge response: %s %.3f out of range [0,1]", label, score)
 	}
 	return round3(score), nil
@@ -237,12 +252,12 @@ func parseRubricWeightedScore(payload map[string]any) (float64, error) {
 func parseRubricDimension(value any) (float64, error) {
 	switch v := value.(type) {
 	case float64:
-		if v < 1 || v > 5 {
+		if math.IsNaN(v) || v < 1 || v > 5 {
 			return 0, fmt.Errorf("score %.3f out of range [1,5]", v)
 		}
 		return v, nil
 	case string:
-		score, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+		score, err := parseFiniteFloat(v)
 		if err != nil {
 			return 0, fmt.Errorf("invalid score %q", v)
 		}
@@ -328,16 +343,23 @@ func parseRequiredInt(payload map[string]any, key string) (int, error) {
 	if !ok {
 		return 0, fmt.Errorf("parse judge response: missing %s", key)
 	}
+	// Counts are whole and non-negative: a negative count would turn a recall ratio negative,
+	// and truncating 2.7 to 2 would hide a malformed reply.
+	var num float64
 	switch v := value.(type) {
 	case float64:
-		return int(v), nil
+		num = v
 	case string:
-		num, err := strconv.Atoi(strings.TrimSpace(v))
+		parsed, err := parseFiniteFloat(v)
 		if err != nil {
 			return 0, fmt.Errorf("parse judge response: invalid %s", key)
 		}
-		return num, nil
+		num = parsed
 	default:
 		return 0, fmt.Errorf("parse judge response: invalid %s", key)
 	}
+	if math.IsNaN(num) || num < 0 || num > math.MaxInt32 || num != math.Trunc(num) {
+		return 0, fmt.Errorf("parse judge response: %s must be a whole number of at least 0", key)
+	}
+	return int(num), nil
 }

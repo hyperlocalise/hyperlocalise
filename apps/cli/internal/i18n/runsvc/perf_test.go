@@ -125,8 +125,7 @@ func BenchmarkRunLargeBatch(b *testing.B) {
 		b.Run(bm.name, func(b *testing.B) {
 			svc := benchmarkRunService(150, 2)
 			b.ReportAllocs()
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
+			for b.Loop() {
 				_, err := svc.Run(context.Background(), Input{
 					Force:                     true,
 					Workers:                   4,

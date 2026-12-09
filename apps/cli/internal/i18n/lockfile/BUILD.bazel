@@ -5,4 +5,5 @@ go_library(
     srcs = ["lockfile.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile",
     visibility = ["//visibility:public"],
+    deps = ["//apps/cli/internal/atomicfile"],
 )

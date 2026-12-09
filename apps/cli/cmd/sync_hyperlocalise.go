@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/atomicfile"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/runsvc"
 	"github.com/hyperlocalise/hyperlocalise/internal/pathguard"
@@ -775,32 +776,7 @@ func (c *hyperlocaliseAPIClient) doJSONAt(ctx context.Context, baseURL, method, 
 }
 
 func writeFileAtomic(path string, content []byte) error {
-	if dir := filepath.Dir(path); dir != "." && dir != "" {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
-		}
-	}
-
-	dir := filepath.Dir(path)
-	temp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".tmp-*")
-	if err != nil {
-		return err
-	}
-	tempName := temp.Name()
-	if _, err := temp.Write(content); err != nil {
-		_ = temp.Close()
-		_ = os.Remove(tempName)
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		_ = os.Remove(tempName)
-		return err
-	}
-	if err := os.Chmod(tempName, 0o644); err != nil {
-		_ = os.Remove(tempName)
-		return err
-	}
-	return os.Rename(tempName, path)
+	return atomicfile.WriteFile(path, content, atomicfile.Options{CreateDirs: true})
 }
 
 func writeHyperlocalisePushReport(w io.Writer, report hyperlocalisePushReport, output string) error {

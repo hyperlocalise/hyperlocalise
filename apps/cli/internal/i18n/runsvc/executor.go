@@ -24,6 +24,27 @@ const (
 	lockPersistFlushInterval = 250 * time.Millisecond
 )
 
+// maxBatchSavesPerRun bounds the saves the batch size causes: a run of n completions saves at
+// most this many times for size, instead of n/lockPersistBatchSize times, so the bytes it
+// writes grow linearly with n. The flush interval still bounds what an interruption loses.
+const maxBatchSavesPerRun = 32
+
+// lockPersistBatchSizeFor is the batch size for a run of total tasks.
+func lockPersistBatchSizeFor(configured, total int) int {
+	return max(configured, (total+maxBatchSavesPerRun-1)/maxBatchSavesPerRun)
+}
+
+// A finished target's file is written only after the lockfile holds its completions. Saving
+// once per target rewrote the whole lockfile for every file, so a run with thousands of small
+// files was quadratic. Finished targets now queue: completions already waiting join the queue,
+// and saves for targets are spaced at least minTargetSaveGap apart. The cap and the flush
+// interval bound how long a finished target waits for its write.
+const maxQueuedTargetFlushes = 64
+
+func minTargetSaveGap(flushInterval time.Duration) time.Duration {
+	return flushInterval / 4
+}
+
 // minTargetFlushConcurrency keeps a few target writes going even with one worker, so one slow
 // file (or a markdown parity retry) does not hold up every other finished target.
 const minTargetFlushConcurrency = 4
@@ -72,6 +93,7 @@ type stagedOutput struct {
 type executorState struct {
 	total                  int
 	staged                 map[string]stagedOutput
+	sharedStaged           sharedStagedIndex
 	flushedTargets         map[string]struct{}
 	failedTargets          map[string]struct{}
 	idsByTarget            map[string][]string
@@ -146,6 +168,7 @@ func newExecutorState(tasks []Task, projectRoot string, initialStaged map[string
 	state := &executorState{
 		total:                len(tasks),
 		staged:               staged,
+		sharedStaged:         buildSharedStagedIndex(staged, tasks),
 		flushedTargets:       map[string]struct{}{},
 		failedTargets:        map[string]struct{}{},
 		idsByTarget:          map[string][]string{},
@@ -335,12 +358,15 @@ func (s *Service) runLockWriter(ctx context.Context, completions <-chan taskComp
 	if batchSize <= 0 {
 		batchSize = lockPersistBatchSize
 	}
+	batchSize = lockPersistBatchSizeFor(batchSize, state.total)
+	targetSaveGap := minTargetSaveGap(flushInterval)
 
 	ticker := time.NewTicker(flushInterval)
 	defer ticker.Stop()
 
 	dirty := false
 	pendingPersisted := map[string]struct{}{}
+	var lastSave time.Time
 
 	flushPending := func(errPrefix string, removedPersisted int) error {
 		if !dirty {
@@ -349,6 +375,7 @@ func (s *Service) runLockWriter(ctx context.Context, completions <-chan taskComp
 		if err := s.saveLock(lockPath, *lockState); err != nil {
 			return fmt.Errorf("%s: %w", errPrefix, err)
 		}
+		lastSave = time.Now()
 		addedPersisted := len(pendingPersisted)
 		pendingPersisted = map[string]struct{}{}
 		dirty = false
@@ -376,13 +403,6 @@ func (s *Service) runLockWriter(ctx context.Context, completions <-chan taskComp
 		case fatalLockErr <- err:
 		default:
 		}
-	}
-
-	willTargetFlush := func(targetPath string) bool {
-		state.pendingMu.Lock()
-		remaining := state.pendingByTarget[targetPath]
-		state.pendingMu.Unlock()
-		return remaining <= 1
 	}
 
 	// Target files are written off this goroutine, so a slow write or a markdown parity retry
@@ -421,10 +441,115 @@ func (s *Service) runLockWriter(ctx context.Context, completions <-chan taskComp
 		}
 	}
 
+	// queuedFlushes are finished targets whose completions are not saved yet. startQueued saves
+	// the lockfile once for all of them, then starts their writes.
+	var queuedFlushes []targetFlush
+	var queuedSince time.Time
+	startQueued := func() error {
+		if len(queuedFlushes) == 0 {
+			return nil
+		}
+		if err := flushPending("persist lock state", 0); err != nil {
+			return err
+		}
+		for _, flush := range queuedFlushes {
+			startFlush(flush)
+		}
+		queuedFlushes = queuedFlushes[:0]
+		return nil
+	}
+
+	// handleCompletion records one finished task. An error is fatal to the run.
+	handleCompletion := func(completion taskCompletion) error {
+		if isTargetFailed(completion.targetPath, &state.pendingMu, state.failedTargets) && !state.keepCompletedOnFailure {
+			if err := s.flushIfTargetCompleted(completion.targetPath, completion.sourcePath, state); err != nil {
+				recordTaskFailure(&state.report, &state.reportMu, state.total, Task{TargetPath: completion.targetPath}, err, emitter)
+			}
+			return nil
+		}
+		lockState.RunCompleted[completion.identity] = lockfile.RunCompletion{
+			SourceHash: completion.sourceHash,
+			TaskHash:   completion.taskHash,
+		}
+		lockState.RunCheckpoint[completion.identity] = lockfile.RunCheckpoint{
+			RunID:        activeRunID,
+			TargetPath:   completion.targetPath,
+			SourcePath:   completion.sourcePath,
+			TargetLocale: completion.targetLocale,
+			EntryKey:     completion.entryKey,
+			Value:        completion.value,
+			SourceHash:   completion.sourceHash,
+			TaskHash:     completion.taskHash,
+			UpdatedAt:    s.now(),
+		}
+		pendingPersisted[completion.identity] = struct{}{}
+		dirty = true
+		if len(pendingPersisted) >= batchSize {
+			if err := flushPending("persist lock state", 0); err != nil {
+				return err
+			}
+		}
+		if flush, ok := claimTargetFlush(completion.targetPath, completion.sourcePath, state); ok {
+			if len(queuedFlushes) == 0 {
+				queuedSince = time.Now()
+			}
+			queuedFlushes = append(queuedFlushes, flush)
+		}
+		return nil
+	}
+
+	failFatal := func(err error) {
+		reportFatal(err)
+		cancel()
+		waitForFlushes()
+	}
+
+	// gapTimer wakes the loop when queued targets have waited out the save gap.
+	gapTimer := time.NewTimer(time.Hour)
+	gapTimer.Stop()
+	defer gapTimer.Stop()
+	var gapC <-chan time.Time
+
 	completionCh := completions
 	failureCh := targetFailures
 	ctxDone := ctx.Done()
 	for {
+		if len(queuedFlushes) > 0 {
+			// Targets finishing together share one save. Keep queueing while more work is coming,
+			// up to the cap and the flush interval.
+			canWait := completionCh != nil && len(queuedFlushes) < maxQueuedTargetFlushes && time.Since(queuedSince) < flushInterval
+			if canWait {
+				select {
+				case completion, ok := <-completionCh:
+					if !ok {
+						completionCh = nil
+						continue
+					}
+					if err := handleCompletion(completion); err != nil {
+						failFatal(err)
+						return
+					}
+					continue
+				default:
+				}
+			}
+			// Nothing to save means the queue's completions are already on disk: start at once.
+			if wait := targetSaveGap - time.Since(lastSave); canWait && dirty && wait > 0 {
+				if gapC == nil {
+					gapTimer.Reset(wait)
+					gapC = gapTimer.C
+				}
+			} else {
+				if gapC != nil {
+					gapTimer.Stop()
+					gapC = nil
+				}
+				if err := startQueued(); err != nil {
+					failFatal(err)
+					return
+				}
+			}
+		}
 		if completionCh == nil && failureCh == nil && inFlight == 0 {
 			if err := flushPending("persist lock state", 0); err != nil {
 				reportFatal(err)
@@ -432,6 +557,8 @@ func (s *Service) runLockWriter(ctx context.Context, completions <-chan taskComp
 			return
 		}
 		select {
+		case <-gapC:
+			gapC = nil
 		case <-ctxDone:
 			// Stop taking new work; senders give up on the cancelled context. Writes already
 			// started still finish and report back below.
@@ -457,48 +584,9 @@ func (s *Service) runLockWriter(ctx context.Context, completions <-chan taskComp
 				completionCh = nil
 				continue
 			}
-			if isTargetFailed(completion.targetPath, &state.pendingMu, state.failedTargets) && !state.keepCompletedOnFailure {
-				if err := s.flushIfTargetCompleted(completion.targetPath, completion.sourcePath, state); err != nil {
-					recordTaskFailure(&state.report, &state.reportMu, state.total, Task{TargetPath: completion.targetPath}, err, emitter)
-				}
-				continue
-			}
-			lockState.RunCompleted[completion.identity] = lockfile.RunCompletion{
-				SourceHash: completion.sourceHash,
-				TaskHash:   completion.taskHash,
-			}
-			lockState.RunCheckpoint[completion.identity] = lockfile.RunCheckpoint{
-				RunID:        activeRunID,
-				TargetPath:   completion.targetPath,
-				SourcePath:   completion.sourcePath,
-				TargetLocale: completion.targetLocale,
-				EntryKey:     completion.entryKey,
-				Value:        completion.value,
-				SourceHash:   completion.sourceHash,
-				TaskHash:     completion.taskHash,
-				UpdatedAt:    s.now(),
-			}
-			pendingPersisted[completion.identity] = struct{}{}
-			dirty = true
-			if len(pendingPersisted) >= batchSize {
-				if err := flushPending("persist lock state", 0); err != nil {
-					reportFatal(err)
-					cancel()
-					waitForFlushes()
-					return
-				}
-			}
-			if willTargetFlush(completion.targetPath) {
-				if err := flushPending("persist lock state", 0); err != nil {
-					reportFatal(err)
-					cancel()
-					waitForFlushes()
-					return
-				}
-			}
-
-			if flush, ok := claimTargetFlush(completion.targetPath, completion.sourcePath, state); ok {
-				startFlush(flush)
+			if err := handleCompletion(completion); err != nil {
+				failFatal(err)
+				return
 			}
 		case targetPath, ok := <-failureCh:
 			if !ok {
@@ -613,7 +701,7 @@ func (s *Service) writeTargetFlush(flush targetFlush, state *executorState) erro
 	}
 
 	state.stageMu.Lock()
-	outputs := snapshotStagedOutputsForPath(state.staged, targetPath)
+	outputs := snapshotStagedOutputsForPath(state.staged, state.sharedStaged, targetPath)
 	state.stageMu.Unlock()
 
 	if len(outputs) == 0 {
@@ -640,7 +728,7 @@ func (s *Service) writeTargetFlush(flush targetFlush, state *executorState) erro
 		targetWarnings, err := s.flushOutputForTargetWithMarkdownParityRetry(ctx, state.parityRetry, targetPath, output, state.pruneTargets[targetPath])
 		if err != nil {
 			state.stageMu.Lock()
-			deleteStagedOutputsForPath(state.staged, targetPath)
+			deleteStagedOutputsForPath(state.staged, state.sharedStaged, targetPath)
 			state.stageMu.Unlock()
 			return err
 		}
@@ -648,7 +736,7 @@ func (s *Service) writeTargetFlush(flush targetFlush, state *executorState) erro
 	}
 
 	state.stageMu.Lock()
-	deleteStagedOutputsForPath(state.staged, targetPath)
+	deleteStagedOutputsForPath(state.staged, state.sharedStaged, targetPath)
 	state.stageMu.Unlock()
 
 	state.pendingMu.Lock()

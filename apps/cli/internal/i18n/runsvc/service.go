@@ -15,6 +15,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/atomicfile"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/entrysplit"
@@ -385,7 +386,7 @@ func New() *Service {
 		saveLock:   lockfile.Save,
 		readFile:   os.ReadFile,
 		writeFile: func(path string, content []byte) error {
-			return writeBytesAtomic(path, content)
+			return atomicfile.WriteFile(path, content, atomicfile.Options{CreateDirs: true})
 		},
 		translate: translator.Translate,
 		editImage: translator.EditImage,

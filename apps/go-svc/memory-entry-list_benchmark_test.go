@@ -16,7 +16,6 @@ func BenchmarkBuildMemoryEntryTsQuery(b *testing.B) {
 			input := strings.Join(parts, " ")
 			b.ReportAllocs()
 			b.SetBytes(int64(len(input)))
-			b.ResetTimer()
 			for b.Loop() {
 				if buildMemoryEntryTsQuery(input) == "" {
 					b.Fatal("empty query")

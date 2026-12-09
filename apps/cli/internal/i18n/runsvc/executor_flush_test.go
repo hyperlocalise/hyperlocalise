@@ -210,3 +210,60 @@ func TestExecutePoolSharesTranslateBudgetWithParityRetry(t *testing.T) {
 		t.Fatalf("expected parity retry to use the pool's translate budget of 2, got %v", parity.translateSem)
 	}
 }
+
+// TestRunSavesTargetCompletionsBeforeWritingTarget checks the order a crash relies on: a
+// target file is written only after a saved lockfile holds every one of its completions, so an
+// interrupted run can restore the target from the lockfile. Targets finishing together may share
+// one save, so this also checks no target is written without its own completions saved.
+func TestRunSavesTargetCompletionsBeforeWritingTarget(t *testing.T) {
+	const keysPerTarget = 4
+	for _, workers := range []int{1, 4, 16} {
+		t.Run(fmt.Sprintf("workers=%d", workers), func(t *testing.T) {
+			svc, targetPaths := multiTargetService(60, keysPerTarget)
+			var mu sync.Mutex
+			savedByTarget := map[string]int{}
+			saves := 0
+			svc.saveLock = func(_ string, f lockfile.File) error {
+				counts := map[string]int{}
+				for _, checkpoint := range f.RunCheckpoint {
+					counts[checkpoint.TargetPath]++
+				}
+				mu.Lock()
+				saves++
+				for path, n := range counts {
+					savedByTarget[path] = max(savedByTarget[path], n)
+				}
+				mu.Unlock()
+				return nil
+			}
+			written := map[string]bool{}
+			svc.writeFile = func(path string, _ []byte) error {
+				mu.Lock()
+				defer mu.Unlock()
+				if savedByTarget[path] != keysPerTarget {
+					return fmt.Errorf("%s written with %d of %d completions saved", path, savedByTarget[path], keysPerTarget)
+				}
+				written[path] = true
+				return nil
+			}
+
+			report, err := svc.Run(context.Background(), Input{Workers: workers})
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+			if report.Failed != 0 || report.Succeeded != len(targetPaths)*keysPerTarget {
+				t.Fatalf("unexpected report: succeeded=%d failed=%d", report.Succeeded, report.Failed)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(written) != len(targetPaths) {
+				t.Fatalf("expected %d targets written, got %d", len(targetPaths), len(written))
+			}
+			// One save per target is the most the run should need, plus the start, the end and
+			// checkpoint cleanup.
+			if saves > len(targetPaths)+3 {
+				t.Fatalf("expected at most %d lock saves, got %d", len(targetPaths)+3, saves)
+			}
+		})
+	}
+}

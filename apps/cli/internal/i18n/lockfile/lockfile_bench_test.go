@@ -44,7 +44,6 @@ func BenchmarkSave(b *testing.B) {
 				f := benchmarkLockFile(entries, runID)
 				path := filepath.Join(b.TempDir(), "bench.lock.json")
 				b.ReportAllocs()
-				b.ResetTimer()
 				for b.Loop() {
 					if err := Save(path, f); err != nil {
 						b.Fatalf("save: %v", err)
@@ -63,7 +62,6 @@ func BenchmarkLoad(b *testing.B) {
 				b.Fatalf("seed: %v", err)
 			}
 			b.ReportAllocs()
-			b.ResetTimer()
 			for b.Loop() {
 				if _, err := Load(path); err != nil {
 					b.Fatalf("load: %v", err)
