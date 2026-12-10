@@ -23,12 +23,14 @@ import {
   CONTENT_EDITOR_VIEWS,
   getContentEditorView,
   type ContentEditorViewId,
+  type ContentEditorViewSlot,
 } from "./content-editor-view-registry";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   findLayoutTabset,
   findLayoutViewTabset,
   insertLayoutTabsetAtEdge,
+  selectLayoutSlotOf,
   replaceLayoutTabsets,
   selectLayoutSlotTabsets,
   type ContentEditorLayoutEdgeSlot,
@@ -70,6 +72,7 @@ export const CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID = "right";
 export type ContentEditorLayoutCollapsedSidebars = { left?: boolean; right?: boolean };
 
 const LAYOUT_STORAGE_KEY_PREFIX = "content-editor-layout:v1:";
+const HIDDEN_STORAGE_KEY_PREFIX = "content-editor-layout-hidden:v1:";
 
 const VISUAL_FILE_FAMILIES: ReadonlySet<ContentEditorFileViewFamily> = new Set([
   "image",
@@ -118,6 +121,14 @@ export function contentEditorLayoutStorageKey(family: ContentEditorLayoutFamily)
   return `${LAYOUT_STORAGE_KEY_PREFIX}${family}`;
 }
 
+/** The panels hidden when a family's layout was saved, so loading it doesn't bring them back. */
+export function contentEditorLayoutHiddenStorageKey(family: ContentEditorLayoutFamily) {
+  return `${HIDDEN_STORAGE_KEY_PREFIX}${family}`;
+}
+
+/** Lock layout applies to every family. */
+export const CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY = "content-editor-layout-locked:v1";
+
 export function isContentEditorViewId(value: unknown): value is ContentEditorViewId {
   return typeof value === "string" && KNOWN_VIEW_IDS.has(value);
 }
@@ -130,10 +141,9 @@ export function createContentEditorLayoutViewTab(
     id: view,
     title: view,
     data: { view },
-    // Until there's a menu to bring a panel back, no panel can be closed.
-    disableClose: true,
-    // Surfaces stay in the centre, so a layout never loses the place where you type.
-    ...(isSurface ? { disableDrag: true } : {}),
+    // Closing a tool only hides it: the Layout menu lists it to bring it back. Surfaces
+    // stay in the centre, so a layout never loses the place where you type.
+    ...(isSurface ? { disableClose: true, disableDrag: true } : {}),
   };
 }
 
@@ -229,7 +239,8 @@ function mapSavedTab(tab: TabNode<unknown>): ContentEditorLayoutTab | null {
   return createContentEditorLayoutViewTab(view);
 }
 
-function collectTabIds(model: ContentEditorLayoutModel): Set<string> {
+/** The ids of every tab in the layout, floating ones included. */
+export function collectLayoutViewIds(model: ContentEditorLayoutModel): Set<string> {
   const ids = new Set<string>();
   const visit = (node: ContentEditorLayoutNode) => {
     if (node.type === "tabset") {
@@ -253,6 +264,7 @@ function collectTabIds(model: ContentEditorLayoutModel): Set<string> {
 export function normalizeContentEditorLayout(
   value: unknown,
   family: ContentEditorLayoutFamily,
+  { hiddenViews = [] }: { hiddenViews?: readonly ContentEditorViewId[] } = {},
 ): ContentEditorLayoutModel {
   let normalized: ContentEditorLayoutModel | null = null;
   try {
@@ -280,7 +292,7 @@ export function normalizeContentEditorLayout(
     disableDrag: true,
   };
   if (center.tabs.length === 0) {
-    const present = collectTabIds(normalized);
+    const present = collectLayoutViewIds(normalized);
     const surfaces = CENTER_SURFACES[family].filter((view) => !present.has(view));
     if (surfaces.length === 0) {
       return createDefaultContentEditorLayout(family);
@@ -295,7 +307,7 @@ export function normalizeContentEditorLayout(
     }
     return isSidebarId(tabset.id) ? { ...tabset, ...SIDEBAR_FLAGS[tabset.id] } : tabset;
   });
-  return restoreMissingTools(restored, family);
+  return restoreMissingTools(restored, family, new Set(hiddenViews));
 }
 
 function findFirstToolTabset(node: ContentEditorLayoutNode): ContentEditorLayoutTabset | null {
@@ -318,8 +330,10 @@ function findFirstToolTabset(node: ContentEditorLayoutNode): ContentEditorLayout
 function restoreMissingTools(
   saved: ContentEditorLayoutModel,
   family: ContentEditorLayoutFamily,
+  hidden: ReadonlySet<ContentEditorViewId>,
 ): ContentEditorLayoutModel {
-  const present = collectTabIds(saved);
+  // Panels the person hid stay hidden; they're listed in the Layout menu.
+  const present = new Set([...collectLayoutViewIds(saved), ...hidden]);
   let model = saved;
   // Layouts saved before the files panel joined the workspace get a left sidebar for it.
   const missingLeft = CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS.filter((view) => !present.has(view));
@@ -368,9 +382,11 @@ function showTabIn(
 function placeLayoutView(
   model: ContentEditorLayoutModel,
   view: ContentEditorViewId,
-  { open }: { open: boolean },
+  {
+    open,
+    slot = getContentEditorView(view).defaultSlot,
+  }: { open: boolean; slot?: ContentEditorViewSlot },
 ): ContentEditorLayoutModel {
-  const slot = getContentEditorView(view).defaultSlot;
   const tab = createContentEditorLayoutViewTab(view);
   const candidates = selectLayoutSlotTabsets(model, slot);
   const target = candidates.find((tabset) => tabset.collapsible) ?? candidates[0];
@@ -427,6 +443,109 @@ export function openContentEditorLayoutView(
     return showTabIn(model, tabset.id, view, true);
   }
   return placeLayoutView(model, view, { open: true });
+}
+
+/**
+ * Takes a view out of the layout. A tabset it empties goes too (unless it stays as a drop
+ * target), and a split left with one child is replaced by that child.
+ */
+function removeLayoutView(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+): ContentEditorLayoutModel {
+  const removedTabsets = new Set<string>();
+  const prune = (tabset: ContentEditorLayoutTabset): ContentEditorLayoutTabset | null => {
+    if (!tabset.tabs.some((tab) => tab.id === view)) {
+      return tabset;
+    }
+    const tabs = tabset.tabs.filter((tab) => tab.id !== view);
+    if (
+      tabs.length === 0 &&
+      !tabset.keepWhenEmpty &&
+      tabset.id !== CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID
+    ) {
+      removedTabsets.add(tabset.id);
+      return null;
+    }
+    const selectedId = tabset.selectedId === view ? tabs[0]?.id : tabset.selectedId;
+    return { ...tabset, tabs, selectedId };
+  };
+  const visit = (node: ContentEditorLayoutNode): ContentEditorLayoutNode | null => {
+    if (node.type === "tabset") {
+      return prune(node);
+    }
+    const children = node.children
+      .map(visit)
+      .filter((child): child is ContentEditorLayoutNode => child !== null);
+    if (children.length === 0) {
+      return null;
+    }
+    if (children.length === 1) {
+      // The only child takes the split's place, and its share of the parent.
+      const [only] = children;
+      const replacement = { ...only };
+      if (node.size === undefined) {
+        delete replacement.size;
+      } else {
+        replacement.size = node.size;
+      }
+      return replacement;
+    }
+    return { ...node, children };
+  };
+  const root = visit(model.root);
+  if (!root) {
+    return model;
+  }
+  const next: ContentEditorLayoutModel = { ...model, root };
+  if (model.floating) {
+    next.floating = model.floating.flatMap((tabset) => {
+      const pruned = prune(tabset as ContentEditorLayoutTabset);
+      return pruned ? [pruned as typeof tabset] : [];
+    });
+  }
+  if (model.maximizedTabsetId && removedTabsets.has(model.maximizedTabsetId)) {
+    delete next.maximizedTabsetId;
+  }
+  return next;
+}
+
+/**
+ * Hides a view: takes it out of the layout, where the Layout menu lists it. The centre
+ * keeps at least one surface, so its last one can't be hidden.
+ */
+export function hideContentEditorLayoutView(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+): ContentEditorLayoutModel {
+  const tabset = findLayoutViewTabset(model, view);
+  if (!tabset) {
+    return model;
+  }
+  if (tabset.id === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID && tabset.tabs.length <= 1) {
+    return model;
+  }
+  return removeLayoutView(model, view);
+}
+
+/**
+ * Moves a tool to a slot around the centre and shows it there: into the slot's sidebar or
+ * panel, or a new one at that edge. Surfaces stay in the centre.
+ */
+export function moveContentEditorLayoutViewToSlot(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+  slot: ContentEditorLayoutEdgeSlot,
+): ContentEditorLayoutModel {
+  if (getContentEditorView(view).kind === "surface") {
+    return model;
+  }
+  const tabset = findLayoutViewTabset(model, view);
+  if (tabset && selectLayoutSlotOf(model, tabset.id) === slot) {
+    return model;
+  }
+  const without = tabset ? removeLayoutView(model, view) : model;
+  return placeLayoutView(without, view, { open: true, slot });
 }
 
 /** Tucks the tabset showing a view into its rail, when it can collapse. */

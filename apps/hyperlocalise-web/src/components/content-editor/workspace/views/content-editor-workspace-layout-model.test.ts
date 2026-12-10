@@ -19,7 +19,10 @@ import {
   contentEditorLayoutFamilyForFileFamily,
   contentEditorLayoutStorageKey,
   collapseContentEditorLayoutView,
+  collectLayoutViewIds,
   createDefaultContentEditorLayout,
+  hideContentEditorLayoutView,
+  moveContentEditorLayoutViewToSlot,
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   selectVisibleLayoutViews,
@@ -87,10 +90,12 @@ describe("content editor layout model", () => {
     }
   });
 
-  it("keeps every tool from being closed, so none can be lost", () => {
-    for (const tabset of tabsets(createDefaultContentEditorLayout("strings"))) {
+  it("lets tools be closed (hidden) but keeps surfaces in the centre", () => {
+    for (const tabset of tabsets(createDefaultContentEditorLayout("visual"))) {
       for (const tab of tabset.tabs) {
-        expect(tab.disableClose).toBe(true);
+        const isSurface = tabset.id === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID;
+        expect(Boolean(tab.disableClose)).toBe(isSurface);
+        expect(Boolean(tab.disableDrag)).toBe(isSurface);
       }
     }
   });
@@ -104,7 +109,61 @@ describe("content editor layout model", () => {
     expect(restored.tabs.map((tab) => tab.id)).toEqual(
       expect.arrayContaining(["context", "comments"]),
     );
-    expect(restored.tabs.every((tab) => tab.disableClose)).toBe(true);
+    expect(restored.tabs.some((tab) => tab.disableClose)).toBe(false);
+  });
+
+  it("doesn't put back tools that were hidden when the layout was saved", () => {
+    const saved = hideContentEditorLayoutView(createDefaultContentEditorLayout("strings"), "qa");
+    const model = normalizeContentEditorLayout(JSON.parse(JSON.stringify(saved)), "strings", {
+      hiddenViews: ["qa"],
+    });
+    expect(collectLayoutViewIds(model).has("qa")).toBe(false);
+    expect(collectLayoutViewIds(model).has("tm")).toBe(true);
+  });
+
+  it("hides a tool, pruning the tabset and split it empties", () => {
+    const moved = moveContentEditorLayoutViewToSlot(
+      createDefaultContentEditorLayout("strings"),
+      "qa",
+      "bottom",
+    );
+    expect(
+      tabsets(moved)
+        .find((tabset) => tabset.id === "bottom")
+        ?.tabs.map((t) => t.id),
+    ).toEqual(["qa"]);
+    const hidden = hideContentEditorLayoutView(moved, "qa");
+    expect(collectLayoutViewIds(hidden).has("qa")).toBe(false);
+    expect(tabsets(hidden).map((tabset) => tabset.id)).toEqual(["left", "center", "right"]);
+    expect(hidden.root.type === "split" && hidden.root.orientation).toBe("horizontal");
+  });
+
+  it("keeps the left sidebar as a drop target and the centre's last surface", () => {
+    const base = createDefaultContentEditorLayout("strings");
+    const noFiles = hideContentEditorLayoutView(base, "files");
+    expect(tabsets(noFiles).find((tabset) => tabset.id === "left")?.tabs).toEqual([]);
+    expect(hideContentEditorLayoutView(base, "grid")).toBe(base);
+    const visual = createDefaultContentEditorLayout("visual");
+    const center = (model: typeof visual) =>
+      tabsets(model).find((tabset) => tabset.id === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID)!;
+    const withoutPreview = hideContentEditorLayoutView(visual, "file-preview");
+    expect(center(withoutPreview).tabs.map((tab) => tab.id)).toEqual(["grid"]);
+    expect(center(withoutPreview).selectedId).toBe("grid");
+  });
+
+  it("moves a tool to a slot and shows it there; surfaces don't move", () => {
+    const base = createDefaultContentEditorLayout("strings");
+    const moved = moveContentEditorLayoutViewToSlot(base, "comments", "left");
+    const left = tabsets(moved).find((tabset) => tabset.id === "left")!;
+    expect(left.tabs.map((tab) => tab.id)).toEqual(["files", "comments"]);
+    expect(left.selectedId).toBe("comments");
+    expect(
+      tabsets(moved)
+        .find((tabset) => tabset.id === "right")!
+        .tabs.some((tab) => tab.id === "comments"),
+    ).toBe(false);
+    expect(moveContentEditorLayoutViewToSlot(moved, "comments", "left")).toBe(moved);
+    expect(moveContentEditorLayoutViewToSlot(base, "grid", "left")).toBe(base);
   });
 
   it("falls back to the default for a corrupt or missing saved layout", () => {

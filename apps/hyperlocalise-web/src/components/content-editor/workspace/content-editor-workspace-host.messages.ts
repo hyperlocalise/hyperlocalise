@@ -47,19 +47,4 @@ export const contentEditorWorkspaceHostMessages = defineMessages({
     id: "sApDsS8/PK",
     description: "Shown in an empty content editor panel area that panels can be dropped into",
   },
-  layoutMenu: {
-    defaultMessage: "Layout options",
-    id: "LzMNgbmgd9",
-    description: "Button that opens the menu for resetting or undoing the content editor layout",
-  },
-  undoLayoutChange: {
-    defaultMessage: "Undo layout change",
-    id: "HPn6nB8jWU",
-    description: "Menu item that undoes the last move, collapse or other change to the panels",
-  },
-  resetLayout: {
-    defaultMessage: "Reset layout",
-    id: "x3MKWNzK6O",
-    description: "Menu item that puts every content editor panel back where it started",
-  },
 });

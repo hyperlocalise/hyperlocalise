@@ -25,22 +25,22 @@ import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
-  ArrowCounterClockwiseIcon,
-  ArrowUUpLeftIcon,
   CaretDoubleDownIcon,
   CaretDoubleLeftIcon,
   CaretDoubleRightIcon,
   CaretDoubleUpIcon,
-  DotsThreeIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import {
   Separator,
+  TabCloseButton,
   TabsetCollapseButton,
   usePopoutWindows,
   useParentTabset,
   useParentTabsetState,
   useWorkspaceRef,
   Workspace,
+  type BeforeModelChangeArgs,
   type DisableDropArgs,
   type KeyboardMoveAnnouncementArgs,
   type PopoutWindow,
@@ -52,16 +52,13 @@ import {
   type WorkspaceProps,
 } from "react-resizable-panels";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
+import { ContentEditorLayoutPanelMenu } from "./content-editor-layout-panel-menu";
+import { ContentEditorLayoutToasts } from "./content-editor-layout-toasts";
+import { contentEditorLayoutMessages as layoutMessages } from "./content-editor-layout.messages";
 import { ContentEditorWorkspaceCompass } from "./content-editor-workspace-compass";
 import { contentEditorWorkspaceCompassMessages as compassMessages } from "./content-editor-workspace-compass.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
@@ -74,6 +71,7 @@ import {
   type ContentEditorDropPlace,
 } from "./content-editor-workspace-drop-place";
 import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
+import { isContentEditorLayoutChangeBlockedByLock } from "./store/content-editor-layout-store";
 import {
   getContentEditorView,
   type ContentEditorViewDefinition,
@@ -162,6 +160,7 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   const intl = useIntl();
   const tabset = useParentTabsetState();
   const slot = useParentTabsetSlot();
+  const locked = useContentEditorWorkspace().layout.locked;
   const view = getContentEditorView(tab.data.view);
   const Icon = view.icon;
   const label = intl.formatMessage(view.title);
@@ -175,6 +174,16 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
       <div {...tabProps}>
         <Icon className="size-4 shrink-0" aria-hidden />
         <span className="truncate">{label}</span>
+        {/* Closing a panel only hides it; surfaces can't be closed, so they get no button. */}
+        {locked ? null : (
+          <TabCloseButton
+            aria-label={intl.formatMessage(layoutMessages.hidePanel, { panel: label })}
+            title={intl.formatMessage(layoutMessages.hidePanel, { panel: label })}
+            className="-me-1 inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground hover:bg-background hover:text-foreground"
+          >
+            <XIcon className="size-3" aria-hidden />
+          </TabCloseButton>
+        )}
       </div>
     );
   }
@@ -233,7 +242,13 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
           <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
         </button>
       ) : null}
-      <ContentEditorWorkspaceLayoutMenu />
+      {tabset ? (
+        <ContentEditorLayoutPanelMenu
+          view={view}
+          tabsetId={tabset.id}
+          triggerClassName={HEADER_BUTTON_CLASS_NAME}
+        />
+      ) : null}
     </div>
   );
 });
@@ -263,28 +278,27 @@ const ContentEditorWorkspaceTabContent = observer(function ContentEditorWorkspac
   );
 });
 
-const ContentEditorWorkspaceLayoutMenu = observer(function ContentEditorWorkspaceLayoutMenu() {
-  const intl = useIntl();
-  const layout = useContentEditorWorkspace().layout;
-  const label = intl.formatMessage(messages.layoutMenu);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger aria-label={label} title={label} className={HEADER_BUTTON_CLASS_NAME}>
-        <DotsThreeIcon className="size-4" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuItem disabled={!layout.canUndo} onClick={() => layout.undo()}>
-          <ArrowUUpLeftIcon aria-hidden />
-          <FormattedMessage {...messages.undoLayoutChange} />
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => layout.resetLayout()}>
-          <ArrowCounterClockwiseIcon aria-hidden />
-          <FormattedMessage {...messages.resetLayout} />
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-});
+/** The ⋯ menu of a top or bottom panel, for the panel it shows. */
+const ContentEditorWorkspaceTabsetPanelMenu = observer(
+  function ContentEditorWorkspaceTabsetPanelMenu() {
+    const tabset = useParentTabset();
+    const state = useParentTabsetState();
+    const layout = useContentEditorWorkspace().layout;
+    const model = tabset ? layout.tabsetOf(tabset.id) : null;
+    const selected =
+      model?.tabs.find((tab) => tab.id === state?.selectedTabId) ?? model?.tabs[0] ?? null;
+    if (!tabset || !selected) {
+      return null;
+    }
+    return (
+      <ContentEditorLayoutPanelMenu
+        view={getContentEditorView(selected.data.view)}
+        tabsetId={tabset.id}
+        triggerClassName={HEADER_BUTTON_CLASS_NAME}
+      />
+    );
+  },
+);
 
 function ContentEditorWorkspaceTabLabel({ tab }: { tab: ContentEditorLayoutTab }) {
   const intl = useIntl();
@@ -341,7 +355,7 @@ const renderTabsetToolbar = (tabset: ContentEditorLayoutTabset) =>
   tabset.collapsible && tabset.tabPlacement !== "left" && tabset.tabPlacement !== "right" ? (
     <>
       <ContentEditorWorkspaceCollapseButton />
-      <ContentEditorWorkspaceLayoutMenu />
+      <ContentEditorWorkspaceTabsetPanelMenu />
     </>
   ) : null;
 const renderEmptyTabset = () => <ContentEditorWorkspaceEmptyTabset />;
@@ -450,6 +464,24 @@ const SHARED_WORKSPACE_PROPS = {
   renderSeparator,
 } satisfies Partial<WorkspaceProps<TabData, TabsetData>>;
 
+/**
+ * While the layout is locked, blocks the person's drags and closes (the library still
+ * starts the drag) and says so with a toast that offers Unlock.
+ */
+function useContentEditorLayoutLockGuard() {
+  const layout = useContentEditorWorkspace().layout;
+  return useCallback(
+    ({ reason }: BeforeModelChangeArgs<TabData, TabsetData>) => {
+      if (!layout.locked || !isContentEditorLayoutChangeBlockedByLock(reason)) {
+        return true;
+      }
+      layout.notifyChangeBlockedByLock();
+      return false;
+    },
+    [layout],
+  );
+}
+
 const ROOT_ATTRIBUTES = ["class", "lang", "style"] as const;
 
 /**
@@ -487,6 +519,7 @@ function ContentEditorPopoutWorkspace({
   workspaceRef,
 }: PopoutWorkspaceProps<TabData, TabsetData> & { popout: PopoutWindow }) {
   const layout = useContentEditorWorkspace().layout;
+  const lockGuard = useContentEditorLayoutLockGuard();
   const popoutId = popout.id;
   // The workspace reads its model once, when it mounts; later models arrive below.
   const [initialModel] = useState(defaultModel);
@@ -512,6 +545,7 @@ function ContentEditorPopoutWorkspace({
         dragGroup={DRAG_GROUP}
         defaultModel={initialModel}
         workspaceRef={workspaceRef}
+        onBeforeModelChange={lockGuard}
         onModelChanged={handleModelChanged}
         className="bg-background"
       />
@@ -547,6 +581,7 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
   // The workspace is uncontrolled: it reads the model once, when it mounts.
   const [defaultModel] = useState<ContentEditorLayoutModel>(() => layout.model!);
   const workspaceRef = useWorkspaceRef<TabData, TabsetData>();
+  const lockGuard = useContentEditorLayoutLockGuard();
   // While the host is on screen, the files and Details toggles act on its sidebars.
   useLayoutEffect(() => {
     layout.setHostMounted(true);
@@ -589,8 +624,10 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
         className={cn("h-full min-h-0 min-w-0 flex-1 overflow-hidden", className)}
         defaultModel={defaultModel}
         workspaceRef={workspaceRef}
+        onBeforeModelChange={lockGuard}
         onModelChanged={onModelChanged}
       />
+      <ContentEditorLayoutToasts />
       {popouts.render((props, popout) => (
         <ContentEditorPopoutWorkspace key={popout.id} popout={popout} {...props} />
       ))}
