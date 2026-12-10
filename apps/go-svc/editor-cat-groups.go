@@ -275,7 +275,11 @@ type editorCatValidationInput struct {
 	placeholderPatterns []string
 }
 
-func editorCatValidateTargetText(input editorCatValidationInput) error {
+// editorCatValidateTargetText blocks a group save when the text breaks one of the copies.
+// lengthOverridden lets a copy's length limit through when the person chose Save anyway on the
+// editor's length warning; go-svc still records the overrun on that copy's revision. Syntax and
+// placeholder failures always block, because they break the file for every copy.
+func editorCatValidateTargetText(input editorCatValidationInput, lengthOverridden bool) error {
 	limit := 0
 	if input.maxLength != nil && *input.maxLength > 0 {
 		limit = *input.maxLength
@@ -290,9 +294,13 @@ func editorCatValidateTargetText(input editorCatValidationInput) error {
 
 		PlaceholderPatterns: input.placeholderPatterns,
 	}) {
-		if check.Status == segmentvalidate.StatusFail {
-			return editorCatFailure(422, "group_member_validation_failed", input.sourcePath+": "+check.Message)
+		if check.Status != segmentvalidate.StatusFail {
+			continue
 		}
+		if lengthOverridden && check.ID == "length" {
+			continue
+		}
+		return editorCatFailure(422, "group_member_validation_failed", input.sourcePath+": "+check.Message)
 	}
 	return nil
 }
