@@ -819,11 +819,10 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 		if err != nil {
 			return nil, 0, fmt.Errorf("git fetch left no FETCH_HEAD: %w", err)
 		}
-		args := []string{"-C", checkoutDir, "checkout", "-q", "--detach", "FETCH_HEAD"}
-		if gitlabFetchedBranch(string(fetchHead)) {
-			args = []string{"-C", checkoutDir, "checkout", "-q", "-B", revision, "FETCH_HEAD"}
+		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "-q", "--detach", "FETCH_HEAD")
+		if branch, ok := gitlabFetchedBranch(string(fetchHead)); ok {
+			retry = exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "-q", "-B", branch, "FETCH_HEAD")
 		}
-		retry := exec.CommandContext(ctx, "git", args...)
 		retry.Env = local
 		if out, err := retry.CombinedOutput(); err != nil {
 			if isGitNotFoundOutput(string(out)) {
@@ -835,11 +834,20 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 	return buildGitLabArchive(checkoutDir)
 }
 
-// gitlabFetchedBranch reports whether FETCH_HEAD names a branch, so the
-// checkout can keep the branch name instead of a detached HEAD.
-func gitlabFetchedBranch(fetchHead string) bool {
+// gitlabFetchedBranch returns the branch name git recorded in FETCH_HEAD
+// ("<sha>\t\tbranch '<name>' of <url>"), so the checkout keeps that name
+// instead of a detached HEAD. Tags and commits have no branch name.
+func gitlabFetchedBranch(fetchHead string) (string, bool) {
 	firstLine, _, _ := strings.Cut(fetchHead, "\n")
-	return strings.Contains(firstLine, "\tbranch '")
+	_, rest, found := strings.Cut(firstLine, "\tbranch '")
+	if !found {
+		return "", false
+	}
+	name, _, found := strings.Cut(rest, "' of ")
+	if !found || name == "" || strings.HasPrefix(name, "-") {
+		return "", false
+	}
+	return name, true
 }
 
 func isGitNotFoundOutput(output string) bool {

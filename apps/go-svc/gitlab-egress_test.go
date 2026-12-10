@@ -400,9 +400,19 @@ func TestGitLabResolvePin(t *testing.T) {
 }
 
 func TestGitLabFetchedBranch(t *testing.T) {
-	require.True(t, gitlabFetchedBranch("abc123\t\tbranch 'release/1.2' of https://git.acme.example/acme/web\n"))
-	require.False(t, gitlabFetchedBranch("abc123\t\ttag 'v1.2' of https://git.acme.example/acme/web\n"))
-	require.False(t, gitlabFetchedBranch("abc123\t\thttps://git.acme.example/acme/web\n"))
+	name, ok := gitlabFetchedBranch("abc123\t\tbranch 'release/1.2' of https://git.acme.example/acme/web\n")
+	require.True(t, ok)
+	require.Equal(t, "release/1.2", name)
+
+	for _, fetchHead := range []string{
+		"abc123\t\ttag 'v1.2' of https://git.acme.example/acme/web\n",
+		"abc123\t\thttps://git.acme.example/acme/web\n",
+		"abc123\t\tbranch '-x' of https://git.acme.example/acme/web\n",
+		"",
+	} {
+		_, ok := gitlabFetchedBranch(fetchHead)
+		require.False(t, ok, fetchHead)
+	}
 }
 
 func TestBuildGitLabArchiveKeepsGitDirAndExecutableBits(t *testing.T) {
