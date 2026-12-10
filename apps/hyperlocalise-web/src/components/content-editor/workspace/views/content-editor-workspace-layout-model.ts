@@ -74,6 +74,7 @@ export type ContentEditorLayoutCollapsedSidebars = { left?: boolean; right?: boo
 
 const LAYOUT_STORAGE_KEY_PREFIX = "content-editor-layout:v1:";
 const HIDDEN_STORAGE_KEY_PREFIX = "content-editor-layout-hidden:v1:";
+const UPDATED_AT_STORAGE_KEY_PREFIX = "content-editor-layout-updated-at:v1:";
 
 const VISUAL_FILE_FAMILIES: ReadonlySet<ContentEditorFileViewFamily> = new Set([
   "image",
@@ -125,6 +126,14 @@ export function contentEditorLayoutStorageKey(family: ContentEditorLayoutFamily)
 /** The panels hidden when a family's layout was saved, so loading it doesn't bring them back. */
 export function contentEditorLayoutHiddenStorageKey(family: ContentEditorLayoutFamily) {
   return `${HIDDEN_STORAGE_KEY_PREFIX}${family}`;
+}
+
+/**
+ * When someone last changed a family's layout in this browser, as an ISO time; the server's
+ * time once that change is saved. The newer of this and the account's copy wins on load.
+ */
+export function contentEditorLayoutUpdatedAtStorageKey(family: ContentEditorLayoutFamily) {
+  return `${UPDATED_AT_STORAGE_KEY_PREFIX}${family}`;
 }
 
 /** Lock layout applies to every family. */

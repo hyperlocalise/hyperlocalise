@@ -15,6 +15,13 @@ import (
 
 const userAppearanceTimezoneMaxLength = 64
 
+// Editor tip ids are short slugs such as "tour" or "nudge:grid+qa". The bounds
+// keep one account's list small; the editor has far fewer tips than this.
+const (
+	userEditorTipsSeenMax    = 256
+	userEditorTipIDMaxLength = 64
+)
+
 // defaultUserEditorDensity is the editor row size for accounts that save
 // preferences for the first time. Rows that existed before the setting were
 // backfilled to "comfortable" by the migration that added it.
@@ -41,6 +48,9 @@ type userAppearancePreferences struct {
 	HourCycle     string `json:"hourCycle"`
 	EditorDensity string `json:"editorDensity"`
 	EditorOneLine bool   `json:"editorOneLine"`
+	// EditorTipsSeen lists the content editor tips and tours already shown, so
+	// they don't repeat in another browser.
+	EditorTipsSeen []string `json:"editorTipsSeen"`
 }
 
 // userAppearancePreferencesPatch is the PATCH body. The editor fields are
@@ -52,6 +62,9 @@ type userAppearancePreferencesPatch struct {
 	HourCycle     string  `json:"hourCycle"`
 	EditorDensity *string `json:"editorDensity"`
 	EditorOneLine *bool   `json:"editorOneLine"`
+	// EditorTipsSeen is merged into the saved list, never replacing it, so two
+	// browsers marking different tips at once both keep theirs.
+	EditorTipsSeen []string `json:"editorTipsSeen"`
 }
 
 func (api *sessionAccountAPI) registerAppearance(mux *http.ServeMux, verifier SessionVerifier) {
@@ -87,10 +100,18 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
 		})
 		return
 	}
+	tipsSeen := body.EditorTipsSeen
+	if tipsSeen == nil {
+		tipsSeen = []string{}
+	}
 	var saved userAppearancePreferences
 	if err := api.pool.QueryRow(r.Context(), `
-        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, updated_at)
-        values ($1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false), now())
+        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen, updated_at)
+        values (
+            $1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false),
+            array(select distinct tip from unnest($9::text[]) as tip order by tip),
+            now()
+        )
         on conflict (user_id) do update set
             theme = excluded.theme,
             locale = excluded.locale,
@@ -98,11 +119,18 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
             hour_cycle = excluded.hour_cycle,
             editor_density = coalesce($6::text, user_preferences.editor_density),
             editor_one_line = coalesce($7::boolean, user_preferences.editor_one_line),
+            editor_tips_seen = array(
+                select distinct tip
+                from unnest(user_preferences.editor_tips_seen || $9::text[]) as tip
+                order by tip
+                limit $10
+            ),
             updated_at = excluded.updated_at
-        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line`,
+        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen`,
 		account.ID, body.Theme, body.Locale, body.Timezone, body.HourCycle,
 		body.EditorDensity, body.EditorOneLine, defaultUserEditorDensity,
-	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine); err != nil {
+		tipsSeen, userEditorTipsSeenMax,
+	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine, &saved.EditorTipsSeen); err != nil {
 		logRequestFailure(r, "session_account_request_failed", "update_appearance_preferences", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":   "internal_error",
@@ -147,6 +175,14 @@ func validateUserAppearancePreferences(body userAppearancePreferencesPatch) erro
 			return errors.New("invalid editor density")
 		}
 	}
+	if len(body.EditorTipsSeen) > userEditorTipsSeenMax {
+		return errors.New("too many editor tips")
+	}
+	for _, tip := range body.EditorTipsSeen {
+		if !isUserEditorTipID(tip) {
+			return errors.New("invalid editor tip")
+		}
+	}
 	timezone := strings.TrimSpace(body.Timezone)
 	if timezone == "" || utf8.RuneCountInString(timezone) > userAppearanceTimezoneMaxLength {
 		return errors.New("invalid timezone")
@@ -157,14 +193,31 @@ func validateUserAppearancePreferences(body userAppearancePreferencesPatch) erro
 	return nil
 }
 
+// isUserEditorTipID accepts lowercase slugs with the separators nudge ids use
+// ("nudge:grid+qa"), so nothing else ends up in the list.
+func isUserEditorTipID(tip string) bool {
+	if tip == "" || len(tip) > userEditorTipIDMaxLength {
+		return false
+	}
+	for _, c := range tip {
+		switch {
+		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case c == '_' || c == '-' || c == ':' || c == '+' || c == '.':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func loadUserAppearancePreferences(ctx context.Context, db dictionaryDB, userID string) (*userAppearancePreferences, error) {
 	var preferences userAppearancePreferences
 	err := db.QueryRow(ctx, `
-        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line
+        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen
         from user_preferences
         where user_id = $1`,
 		userID,
-	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine)
+	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine, &preferences.EditorTipsSeen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

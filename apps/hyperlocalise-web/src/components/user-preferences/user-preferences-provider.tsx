@@ -29,7 +29,12 @@ import { toast } from "sonner";
 import { navigateToAppLocale } from "@/components/locale-toggle/navigate-to-app-locale";
 import { DEFAULT_APP_LOCALE } from "@/lib/app-i18n/locales";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
-import type { SessionAccount } from "@/lib/go-svc/go-svc-account-api";
+import type { UserEditorLayoutFamily } from "@/lib/database/schema/user-editor-layouts";
+import type {
+  SaveEditorLayoutBody,
+  SavedEditorLayout,
+  SessionAccount,
+} from "@/lib/go-svc/go-svc-account-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   USER_PREFERENCES_QUERY_KEY,
@@ -41,11 +46,19 @@ import {
 
 import { userPreferencesProviderMessages as messages } from "./user-preferences-provider.messages";
 
+/** The account's content editor layouts, one per family. */
+export type UserEditorLayoutsApi = {
+  load: (family: UserEditorLayoutFamily) => Promise<SavedEditorLayout | null>;
+  save: (family: UserEditorLayoutFamily, body: SaveEditorLayoutBody) => Promise<SavedEditorLayout>;
+};
+
 type UserPreferencesContextValue = {
   isLoading: boolean;
   isSaving: boolean;
   preferences: UserPreferences;
   update: (patch: Partial<UserPreferences>) => Promise<void>;
+  /** Null until the session's token is ready. */
+  editorLayouts: UserEditorLayoutsApi | null;
 };
 
 const UserPreferencesContext = createContext<UserPreferencesContextValue | null>(null);
@@ -157,14 +170,26 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     [locale, preferences, saveMutation, setTheme],
   );
 
+  const editorLayouts = useMemo(
+    (): UserEditorLayoutsApi | null =>
+      clientLoading
+        ? null
+        : {
+            load: (family) => client.account.getEditorLayout(family),
+            save: (family, body) => client.account.saveEditorLayout(family, body),
+          },
+    [client, clientLoading],
+  );
+
   const value = useMemo(
     (): UserPreferencesContextValue => ({
       isLoading: query.isLoading || clientLoading,
       isSaving: saveMutation.isPending,
       preferences,
       update,
+      editorLayouts,
     }),
-    [clientLoading, preferences, query.isLoading, saveMutation.isPending, update],
+    [clientLoading, editorLayouts, preferences, query.isLoading, saveMutation.isPending, update],
   );
 
   // Same locale as the parent I18nProvider (a locale change navigates), so reuse its catalog.

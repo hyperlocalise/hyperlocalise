@@ -32,7 +32,7 @@ export const DEFAULT_USER_EDITOR_DENSITY: UserEditorDensity = "compact";
 
 /**
  * Account-scoped appearance: color theme, UI locale, timezone, clock, and
- * content editor row size (density, one line per segment).
+ * content editor row size (density, one line per segment) and the editor tips seen.
  * Notification email delivery stays on user_notification_preferences.
  */
 export const userPreferences = pgTable("user_preferences", {
@@ -48,6 +48,8 @@ export const userPreferences = pgTable("user_preferences", {
     .notNull()
     .default(DEFAULT_USER_EDITOR_DENSITY),
   editorOneLine: boolean("editor_one_line").notNull().default(false),
+  /** Content editor tips and tours someone has seen, so they don't repeat on another browser. */
+  editorTipsSeen: text("editor_tips_seen").array().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()

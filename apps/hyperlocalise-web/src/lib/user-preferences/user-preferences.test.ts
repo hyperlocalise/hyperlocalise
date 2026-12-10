@@ -29,6 +29,7 @@ describe("user preferences", () => {
         hourCycle: "h23",
         editorDensity: "compact",
         editorOneLine: true,
+        editorTipsSeen: ["tour", 3, "nudge:grid+qa"],
       }),
     ).toEqual({
       theme: "dark",
@@ -37,7 +38,16 @@ describe("user preferences", () => {
       hourCycle: "h23",
       editorDensity: "compact",
       editorOneLine: true,
+      editorTipsSeen: ["tour", "nudge:grid+qa"],
     });
+  });
+
+  it("starts without editor tips seen when the bundle has none", () => {
+    expect(
+      parseUserPreferences({ theme: "light", locale: "en", timezone: "UTC", hourCycle: "h12" })
+        ?.editorTipsSeen,
+    ).toEqual([]);
+    expect(buildDefaultUserPreferences("en").editorTipsSeen).toEqual([]);
   });
 
   it("keeps Comfortable rows for bundles saved before the editor settings", () => {

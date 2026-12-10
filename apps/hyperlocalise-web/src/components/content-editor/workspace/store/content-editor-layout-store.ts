@@ -204,7 +204,7 @@ const DEFAULT_DEPS: ContentEditorLayoutStoreDeps = {
   readLocked: readSavedContentEditorLayoutLocked,
 };
 
-function parseHiddenViews(value: unknown): ContentEditorViewId[] {
+export function parseHiddenViews(value: unknown): ContentEditorViewId[] {
   return Array.isArray(value) ? value.filter(isContentEditorViewId) : [];
 }
 
@@ -228,6 +228,12 @@ export class ContentEditorLayoutStore {
   /** Bumped on every reported change, for persistence to save after. */
   revision = 0;
   /**
+   * The change behind `revision` is someone's own: a drag, or a change they asked for. Not
+   * the library adjusting sizes, nor a layout loaded from the account. Only these count as
+   * a newer layout to save to the account.
+   */
+  lastChangeIsOwn = false;
+  /**
    * The workspace host is on screen, so the panels live in `model`: the files and Details
    * toggles act on its sidebars instead of today's fixed panes.
    */
@@ -241,6 +247,8 @@ export class ContentEditorLayoutStore {
   private undoStack: UndoEntry[] = [];
   private nextUndoId = 1;
   private applyingUndo = false;
+  /** The pending model is a layout loaded from the account, not a change to save back. */
+  private applyingSavedLayout = false;
   /** What the pending programmatic change does, for its toast. */
   private pendingSummary: ContentEditorLayoutChangeSummary | null = null;
   /** False when the pending change only opens or tucks panels, like a rail click. */
@@ -252,7 +260,13 @@ export class ContentEditorLayoutStore {
     this.locked = deps.readLocked?.() ?? false;
     makeAutoObservable<
       this,
-      "undoStack" | "nextUndoId" | "applyingUndo" | "pendingSummary" | "pendingUndoable" | "deps"
+      | "undoStack"
+      | "nextUndoId"
+      | "applyingUndo"
+      | "applyingSavedLayout"
+      | "pendingSummary"
+      | "pendingUndoable"
+      | "deps"
     >(
       this,
       {
@@ -263,6 +277,7 @@ export class ContentEditorLayoutStore {
         undoStack: observableRef,
         nextUndoId: false,
         applyingUndo: false,
+        applyingSavedLayout: false,
         pendingSummary: false,
         pendingUndoable: false,
         deps: false,
@@ -371,11 +386,40 @@ export class ContentEditorLayoutStore {
     this.lastChange = null;
     this.undoStack = [];
     this.applyingUndo = false;
+    this.applyingSavedLayout = false;
+  }
+
+  /**
+   * Replaces the open family's layout with one saved to the account from another browser.
+   * It's normalized like any saved layout, so a stale or broken one falls back safely, and
+   * it doesn't go on the undo stack or count as a change to save back.
+   */
+  applySavedLayout(family: ContentEditorLayoutFamily, saved: unknown, hiddenViews: unknown) {
+    if (this.family !== family) {
+      return;
+    }
+    const model = normalizeContentEditorLayout(saved, family, {
+      hiddenViews: parseHiddenViews(hiddenViews),
+    });
+    if (!this.hostMounted) {
+      // Nothing on screen reads the old model yet; the host mounts with this one.
+      this.model = model;
+      this.pendingModel = null;
+      this.pendingSummary = null;
+      this.lastChange = null;
+      this.undoStack = [];
+      return;
+    }
+    this.requestModel(model, null, { undoable: false });
+    this.applyingSavedLayout = true;
   }
 
   /** The host's `onModelChanged`: the single place `model` changes after a family opens. */
   handleModelChanged(model: ContentEditorLayoutModel, change: ContentEditorLayoutChange) {
     const previous = this.model;
+    const isSetModel = change.reason === "set-model";
+    this.lastChangeIsOwn = isSetModel ? !this.applyingSavedLayout : change.isUserInteraction;
+    this.applyingSavedLayout = false;
     if (this.applyingUndo) {
       this.lastChange = null;
     } else if (
@@ -426,6 +470,7 @@ export class ContentEditorLayoutStore {
     summary: ContentEditorLayoutChangeSummary | null = null,
     { undoable = true }: { undoable?: boolean } = {},
   ) {
+    this.applyingSavedLayout = false;
     this.pendingModel = model;
     this.pendingSummary = summary;
     this.pendingUndoable = undoable;

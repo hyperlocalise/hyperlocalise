@@ -23,6 +23,24 @@ import {
 export interface OnboardingTipStorage {
   hasSeen(tipId: string): boolean;
   markSeen(tipId: string): void;
+  /** Every tip this storage remembers as seen, for copying them to the account. */
+  listSeen?(): string[];
+}
+
+function listBrowserLocalStorageKeys(): string[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+  try {
+    const keys: string[] = [];
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (key !== null) keys.push(key);
+    }
+    return keys;
+  } catch {
+    return [];
+  }
 }
 
 const SEEN_VALUE = "seen";
@@ -52,6 +70,18 @@ export function createLocalOnboardingTipStorage({
     markSeen(tipId) {
       writeBrowserLocalStorageItem(`${prefix}${tipId}`, SEEN_VALUE);
     },
+    listSeen() {
+      const seen = new Set<string>();
+      for (const key of listBrowserLocalStorageKeys()) {
+        if (key.startsWith(prefix) && readBrowserLocalStorageItem(key) === SEEN_VALUE) {
+          seen.add(key.slice(prefix.length));
+        }
+      }
+      for (const [tipId, legacy] of Object.entries(legacyKeys)) {
+        if (readBrowserLocalStorageItem(legacy.key) === legacy.value) seen.add(tipId);
+      }
+      return [...seen];
+    },
   };
 }
 
@@ -65,5 +95,6 @@ export function createMemoryOnboardingTipStorage(
     markSeen: (tipId) => {
       tips.add(tipId);
     },
+    listSeen: () => [...tips],
   };
 }

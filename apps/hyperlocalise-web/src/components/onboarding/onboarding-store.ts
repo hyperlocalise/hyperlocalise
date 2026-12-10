@@ -93,6 +93,7 @@ export class OnboardingStore {
         storedTips: false,
         // Plain reads, so observers track `seenTips` through them.
         hasSeen: false,
+        listSeenTips: false,
         readStoredTip: false,
         flows: observableRef,
         storage: false,
@@ -134,6 +135,34 @@ export class OnboardingStore {
     }
     this.seenTips = new Set([...this.seenTips, tipId]);
     this.storage.markSeen(tipId);
+  }
+
+  /** Tips marked seen since the store was created; observable, for syncing them elsewhere. */
+  get sessionSeenTips(): ReadonlySet<string> {
+    return this.seenTips;
+  }
+
+  /** Every tip known seen: those storage remembers and those marked since. */
+  listSeenTips(): string[] {
+    return [...new Set([...(this.storage.listSeen?.() ?? []), ...this.seenTips])];
+  }
+
+  /**
+   * Counts tips seen elsewhere (another browser, through the account) as seen here, and
+   * remembers them in storage. A flow on screen that was seen elsewhere closes.
+   */
+  syncSeen(tipIds: Iterable<string>) {
+    const added = [...tipIds].filter((tipId) => !this.hasSeen(tipId));
+    if (added.length > 0) {
+      this.seenTips = new Set([...this.seenTips, ...added]);
+      for (const tipId of added) this.storage.markSeen(tipId);
+    }
+    if (this.active && added.includes(this.active.flowId)) {
+      this.active = null;
+    }
+    if (this.nudge && added.includes(this.nudge.tipId)) {
+      this.nudge = null;
+    }
   }
 
   get activeFlow(): OnboardingFlow | null {
