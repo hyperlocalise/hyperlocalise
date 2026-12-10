@@ -424,6 +424,70 @@ func TestEditorCatGroupedSaveValidatesEachOccurrenceMaxLength(t *testing.T) {
 	require.Zero(t, count)
 }
 
+func TestEditorCatGroupedSaveAnywayPassesLengthAndRecordsOverridePerCopy(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	first := mustEditorCatKey(t, scope, file, "member.a", "Member")
+	second := mustEditorCatKey(t, scope, file, "member.b", "Member")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set max_length=14 where id=$1`, first)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update project_translation_keys set max_length=8 where id=$1`, second)
+	require.NoError(t, err)
+	path := editorCatPathFor(scope, "/files/detail/cat/translations")
+
+	// Without Save anyway the strictest copy still blocks the whole group.
+	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Adhérent123","group":{"sourcePath":"a.json"}}`
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, body)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "group_member_validation_failed")
+
+	body = `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Adhérent123","group":{"sourcePath":"a.json"},"qa":{"overridden":true,"failed":[]}}`
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, body)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	latest := func(keyID string) revisionQaCheck {
+		t.Helper()
+		var raw []byte
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+			select r.qa_check from project_translation_revisions r
+			where r.translation_key_id=$1 and r.target_locale='fr'
+			order by r.created_at desc, r.id desc limit 1`, keyID).Scan(&raw))
+		var record revisionQaCheck
+		require.NoError(t, json.Unmarshal(raw, &record))
+		return record
+	}
+	for _, keyID := range []string{first, second} {
+		var count int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1 and target_locale='fr' and text='Adhérent123'`, keyID).Scan(&count))
+		require.Equal(t, 1, count)
+	}
+	// The 14-character copy fits, so it has nothing to override; the 8-character copy records it.
+	fits := latest(first)
+	require.False(t, fits.Overridden)
+	require.NotContains(t, fits.Failed, revisionQaFailure{ID: "length", Status: "fail", Category: "length"})
+	overrun := latest(second)
+	require.True(t, overrun.Overridden)
+	require.Contains(t, overrun.Failed, revisionQaFailure{ID: "length", Status: "fail", Category: "length"})
+}
+
+func TestEditorCatGroupedSaveAnywayStillBlocksPlaceholderMismatch(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	first := mustEditorCatKey(t, scope, file, "greeting.a", "Hello {name}")
+	second := mustEditorCatKey(t, scope, file, "greeting.b", "Hello {name}")
+
+	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Bonjour","group":{"sourcePath":"a.json"},"qa":{"overridden":true,"failed":[]}}`
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "group_member_validation_failed")
+
+	for _, keyID := range []string{first, second} {
+		var count int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1`, keyID).Scan(&count))
+		require.Zero(t, count)
+	}
+}
+
 func TestEditorCatGroupVariantsRejectsForeignSegment(t *testing.T) {
 	foreign := testenv.Seed(t, testenv.Options{Role: "translator", WithProject: true})
 	foreignFile := mustEditorCatSourceFile(t, foreign, "a.json")

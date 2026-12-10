@@ -430,7 +430,7 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 			placeholderPatterns: occurrencePlaceholderPatterns,
 		}
 		if body.Group != nil {
-			if err = editorCatValidateTargetText(validation); err != nil {
+			if err = editorCatValidateTargetText(validation, body.QA != nil && body.QA.Overridden); err != nil {
 				return nil, 0, err
 			}
 		}
