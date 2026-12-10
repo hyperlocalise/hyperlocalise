@@ -138,6 +138,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
   const { multilingual, selectedSegment, onIntelligencePanelVisible, onLoadSegmentConcordance } =
     inputs;
   const viewMode = store.ui.viewMode;
+  const density = store.ui.density;
   const resolvedPersona = store.ui.resolvedPersona;
   const { isCompact, workspaceRef } = useIsCompactWorkspace(viewMode);
   useLayoutEffect(() => {
@@ -218,6 +219,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     return (
       <div
         ref={workspaceRef}
+        data-density={density}
         className={cn("flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden", className)}
       >
         <ContentEditorLayoutPane views={CONTENT_EDITOR_MULTILINGUAL_LAYOUT.panes.editor} />
@@ -233,7 +235,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     if (showTranslationViewSkeleton) {
       if (isCompact) {
         return (
-          <div ref={workspaceRef} className={workspaceClassName}>
+          <div ref={workspaceRef} data-density={density} className={workspaceClassName}>
             <ContentEditorCompactWorkspaceSkeleton />
           </div>
         );
@@ -241,7 +243,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
 
       if (isFileView) {
         return (
-          <div ref={workspaceRef} className={workspaceClassName}>
+          <div ref={workspaceRef} data-density={density} className={workspaceClassName}>
             <ContentEditorEditorPanelSkeleton />
           </div>
         );
@@ -249,7 +251,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
 
       if (isSideBySideDesktop) {
         return (
-          <div ref={workspaceRef} className={workspaceClassName}>
+          <div ref={workspaceRef} data-density={density} className={workspaceClassName}>
             <ContentEditorSideBySidePanelSkeleton
               className="min-h-0 flex-1"
               sourceLocale={store.fileContext.sourceLocale}
@@ -260,7 +262,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       }
 
       return (
-        <div ref={workspaceRef} className={workspaceClassName}>
+        <div ref={workspaceRef} data-density={density} className={workspaceClassName}>
           <ContentEditorComfortableResizableLayout
             queue={queuePane}
             editor={<ContentEditorEditorPanelSkeleton />}
@@ -274,7 +276,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     }
 
     return (
-      <div ref={workspaceRef} className={workspaceClassName}>
+      <div ref={workspaceRef} data-density={density} className={workspaceClassName}>
         {queuePane}
       </div>
     );
@@ -292,6 +294,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     <div
       ref={workspaceRef}
       data-workspace-persona={isAdaptiveEnabled ? resolvedPersona : undefined}
+      data-density={density}
       className={workspaceClassName}
     >
       {isCompact ? (

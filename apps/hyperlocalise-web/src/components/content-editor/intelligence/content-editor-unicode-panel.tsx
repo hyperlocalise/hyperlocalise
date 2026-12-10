@@ -189,7 +189,7 @@ export function ContentEditorUnicodePanel({
       <Collapsible open={open} onOpenChange={setOpen}>
         <section className="overflow-hidden rounded-xl border border-border bg-background">
           <CollapsibleTrigger
-            className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+            className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-left outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
             aria-label={intl.formatMessage(
               open
                 ? contentEditorUnicodePanelMessages.collapseAria
@@ -214,7 +214,7 @@ export function ContentEditorUnicodePanel({
             />
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="border-t border-border px-3.5 py-3">{table}</div>
+            <div className="border-t border-border px-3.5 py-(--editor-panel-py)">{table}</div>
           </CollapsibleContent>
         </section>
       </Collapsible>

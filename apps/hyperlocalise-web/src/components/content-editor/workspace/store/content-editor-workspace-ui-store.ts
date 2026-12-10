@@ -28,6 +28,11 @@ import {
   type ContentEditorWorkspaceViewMode,
 } from "@/components/content-editor/workspace/content-editor-workspace-view-mode";
 import {
+  readContentEditorDensity,
+  writeContentEditorDensity,
+  type ContentEditorDensity,
+} from "@/components/content-editor/workspace/content-editor-density";
+import {
   readCatDetailsPanelCollapsed,
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,
@@ -83,6 +88,8 @@ export class ContentEditorWorkspaceUiStore {
   segmentActivityFilter: SegmentActivityFilter = "all";
   /** Collapsed sections of the Details tab. */
   readonly detailsSections = new ContentEditorDetailsSectionsStore();
+  /** Row size of the grid and tool lists; local to this browser for now. */
+  density: ContentEditorDensity = readContentEditorDensity();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
   /** Files whose strings are all hidden are left out of the file tree and picker. */
@@ -340,6 +347,15 @@ export class ContentEditorWorkspaceUiStore {
 
   setSegmentActivityFilter(filter: SegmentActivityFilter) {
     this.segmentActivityFilter = filter;
+  }
+
+  setDensity(density: ContentEditorDensity) {
+    if (this.density === density) {
+      return;
+    }
+
+    this.density = density;
+    writeContentEditorDensity(density);
   }
 
   setShortcutHintsHidden(hidden: boolean) {

@@ -87,7 +87,7 @@ function VisualContextScreenshotCard({
   return (
     <figure className="overflow-hidden rounded-xl border border-border bg-background">
       {screenshot.name || screenshot.figmaUrl ? (
-        <figcaption className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
+        <figcaption className="flex items-center gap-2 border-b border-border px-3 py-(--editor-item-py-tight) text-xs text-muted-foreground">
           <span className="min-w-0 flex-1 truncate">{screenshot.name}</span>
           {screenshot.figmaUrl ? (
             <a
@@ -286,13 +286,13 @@ export function ContentEditorVisualContextPanel({
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-background">
-      <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border px-3.5 py-(--editor-item-py)">
         <ImagesIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
           <FormattedMessage {...contentEditorVisualContextPanelMessages.title} />
         </h3>
       </div>
-      <div className="px-3.5 py-3">{body}</div>
+      <div className="px-3.5 py-(--editor-panel-py)">{body}</div>
     </section>
   );
 }

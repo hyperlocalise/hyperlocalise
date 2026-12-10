@@ -73,20 +73,29 @@ function SideBySideColumnHeader({
   sourceLocale,
   targetLocale,
   showSelection = false,
+  compact = false,
 }: {
   sourceLocale?: string;
   targetLocale?: string;
   showSelection?: boolean;
+  compact?: boolean;
 }) {
   return (
     <div
       className={cn(
         showSelection ? SIDE_BY_SIDE_SELECTION_GRID_CLASS_NAME : SIDE_BY_SIDE_GRID_CLASS_NAME,
-        "shrink-0 border-b border-border bg-muted/30 px-4 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase",
+        "shrink-0 border-b border-border bg-muted/30 px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
     >
       {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
-      <p className={cn(SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME, "hidden @3xl:block")}>
+      {/* Compact's status column is a dot wide: its name stays for screen readers. */}
+      <p
+        className={cn(
+          SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
+          "hidden @3xl:block",
+          compact && "@3xl:sr-only",
+        )}
+      >
         <FormattedMessage {...contentEditorSideBySidePanelMessages.statusColumn} />
       </p>
       <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
@@ -408,11 +417,12 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             sourceLocale={fileContext.sourceLocale}
             targetLocale={fileContext.targetLocale}
             showSelection={showSelection && Boolean(onToggleSegmentChecked)}
+            compact={store.ui.density === "compact"}
           />
 
           <div className="flex min-h-0 flex-1 flex-col">
             {isTranslationViewLoading && segments.length === 0 ? (
-              <ContentEditorQueueSkeletonList className="px-4 py-3" />
+              <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
             ) : segments.length === 0 ? (
               <div className="flex flex-1 items-center justify-center gap-2 px-4 py-8 text-sm text-muted-foreground">
                 {showExtractingSpinner ? <Spinner /> : null}
@@ -469,6 +479,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
                   hasMore={hasMoreQueue}
                   isLoadingMore={isFetchingPage}
                   onNearEnd={onLoadMoreQueue}
+                  density={store.ui.density}
                 />
               </ContentEditorPanelErrorBoundary>
             )}

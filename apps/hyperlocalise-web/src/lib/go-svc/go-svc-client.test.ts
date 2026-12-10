@@ -1073,6 +1073,8 @@ describe("GoSvcClient", () => {
       locale: "fr-FR",
       timezone: "Europe/Paris",
       hourCycle: "h23",
+      editorDensity: "compact",
+      editorOneLine: false,
     });
     await client.account.updateProfile({ firstName: "Ada", lastName: "Lee" });
 

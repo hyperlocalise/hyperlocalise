@@ -1079,3 +1079,44 @@ describe("ContentEditorSideBySideRow", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("ContentEditorSideBySideRow in Compact density", () => {
+  it("floats approve, save draft, copy and clear in one row toolbar on the focused row", () => {
+    const { container } = renderRow({ density: "compact" });
+
+    const toolbar = container.querySelector<HTMLElement>('[data-slot="row-toolbar"]');
+    expect(toolbar).not.toBeNull();
+    const inToolbar = within(toolbar!);
+    expect(inToolbar.getByRole("button", { name: /Approve/i })).toBeInTheDocument();
+    expect(inToolbar.getByRole("button", { name: /Draft/i })).toBeInTheDocument();
+    expect(inToolbar.getByRole("button", { name: /Copy source/i })).toBeInTheDocument();
+    expect(inToolbar.getByRole("button", { name: /Clear target/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Approve/i })).toHaveLength(1);
+  });
+
+  it("drops the source cell footer and shows the status as a dot", () => {
+    const { container } = renderRow({ density: "compact", isDirty: false });
+
+    expect(container.querySelector("[data-density='compact']")).not.toBeNull();
+    // Tags and the key live in Details; the badge moves to the dot's tooltip.
+    expect(screen.queryByText("high impact")).not.toBeInTheDocument();
+    expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Needs review/i })).toBeInTheDocument();
+  });
+
+  it("shows only copy and clear on a row that is not focused", () => {
+    const { container } = renderRow({ density: "compact", isFocused: false });
+
+    const toolbar = container.querySelector<HTMLElement>('[data-slot="row-toolbar"]');
+    expect(toolbar).not.toBeNull();
+    expect(within(toolbar!).getByRole("button", { name: /Copy source/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
+  });
+
+  it("keeps the comfortable footer and no floating toolbar by default", () => {
+    const { container } = renderRow({ isDirty: false });
+
+    expect(container.querySelector('[data-slot="row-toolbar"]')).toBeNull();
+    expect(screen.getByText("high impact")).toBeInTheDocument();
+  });
+});

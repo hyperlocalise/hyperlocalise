@@ -59,6 +59,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         onLoadMoreQueue={inputs.onLoadMoreQueue}
         ingestState={store.fileContext.ingestState}
         ingestError={store.fileContext.ingestError}
+        density={store.ui.density}
       />
     </ContentEditorPanelErrorBoundary>
   );
