@@ -13,9 +13,12 @@
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { isSupportedAppLocale, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import {
+  DEFAULT_USER_EDITOR_DENSITY,
   USER_APPEARANCE_THEMES,
+  USER_EDITOR_DENSITIES,
   USER_HOUR_CYCLES,
   type UserAppearanceTheme,
+  type UserEditorDensity,
   type UserHourCycle,
 } from "@/lib/database/schema/user-preferences";
 
@@ -24,12 +27,26 @@ export type UserPreferences = {
   locale: AppLocale;
   timezone: string;
   hourCycle: UserHourCycle;
+  /** Row size of the content editor grid and tool lists. */
+  editorDensity: UserEditorDensity;
+  /** Clip editor rows to one line, except the active row. */
+  editorOneLine: boolean;
 };
+
+/**
+ * Density for a saved bundle that has no density yet. Only bundles saved
+ * before the setting existed lack one, and those accounts keep Comfortable.
+ */
+const LEGACY_USER_EDITOR_DENSITY: UserEditorDensity = "comfortable";
 
 export const USER_PREFERENCES_QUERY_KEY = ["user-preferences"] as const;
 
 export function isUserAppearanceTheme(value: unknown): value is UserAppearanceTheme {
   return typeof value === "string" && USER_APPEARANCE_THEMES.includes(value as UserAppearanceTheme);
+}
+
+export function isUserEditorDensity(value: unknown): value is UserEditorDensity {
+  return typeof value === "string" && USER_EDITOR_DENSITIES.includes(value as UserEditorDensity);
 }
 
 export function isUserHourCycle(value: unknown): value is UserHourCycle {
@@ -60,6 +77,8 @@ export function buildDefaultUserPreferences(locale: AppLocale): UserPreferences 
     locale,
     timezone: detectBrowserTimezone(),
     hourCycle: defaultHourCycleForLocale(locale),
+    editorDensity: DEFAULT_USER_EDITOR_DENSITY,
+    editorOneLine: false,
   };
 }
 
@@ -93,5 +112,9 @@ export function parseUserPreferences(value: unknown): UserPreferences | null {
     locale,
     timezone: record.timezone.trim(),
     hourCycle: record.hourCycle,
+    editorDensity: isUserEditorDensity(record.editorDensity)
+      ? record.editorDensity
+      : LEGACY_USER_EDITOR_DENSITY,
+    editorOneLine: record.editorOneLine === true,
   };
 }

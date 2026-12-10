@@ -15,6 +15,11 @@ import (
 
 const userAppearanceTimezoneMaxLength = 64
 
+// defaultUserEditorDensity is the editor row size for accounts that save
+// preferences for the first time. Rows that existed before the setting were
+// backfilled to "comfortable" by the migration that added it.
+const defaultUserEditorDensity = "compact"
+
 var supportedUserAppearanceLocales = map[string]struct{}{
 	"en":     {},
 	"zh-CN":  {},
@@ -30,10 +35,23 @@ var supportedUserAppearanceLocales = map[string]struct{}{
 }
 
 type userAppearancePreferences struct {
-	Theme     string `json:"theme"`
-	Locale    string `json:"locale"`
-	Timezone  string `json:"timezone"`
-	HourCycle string `json:"hourCycle"`
+	Theme         string `json:"theme"`
+	Locale        string `json:"locale"`
+	Timezone      string `json:"timezone"`
+	HourCycle     string `json:"hourCycle"`
+	EditorDensity string `json:"editorDensity"`
+	EditorOneLine bool   `json:"editorOneLine"`
+}
+
+// userAppearancePreferencesPatch is the PATCH body. The editor fields are
+// optional so clients that predate them keep the stored values.
+type userAppearancePreferencesPatch struct {
+	Theme         string  `json:"theme"`
+	Locale        string  `json:"locale"`
+	Timezone      string  `json:"timezone"`
+	HourCycle     string  `json:"hourCycle"`
+	EditorDensity *string `json:"editorDensity"`
+	EditorOneLine *bool   `json:"editorOneLine"`
 }
 
 func (api *sessionAccountAPI) registerAppearance(mux *http.ServeMux, verifier SessionVerifier) {
@@ -53,7 +71,7 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
 	if !ok {
 		return
 	}
-	var body userAppearancePreferences
+	var body userAppearancePreferencesPatch
 	if err := readUserAppearancePreferencesBody(r, &body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error":   "invalid_user_preferences_payload",
@@ -69,17 +87,22 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
 		})
 		return
 	}
-	if _, err := api.pool.Exec(r.Context(), `
-        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, updated_at)
-        values ($1, $2, $3, $4, $5, now())
+	var saved userAppearancePreferences
+	if err := api.pool.QueryRow(r.Context(), `
+        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, updated_at)
+        values ($1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false), now())
         on conflict (user_id) do update set
             theme = excluded.theme,
             locale = excluded.locale,
             timezone = excluded.timezone,
             hour_cycle = excluded.hour_cycle,
-            updated_at = excluded.updated_at`,
+            editor_density = coalesce($6::text, user_preferences.editor_density),
+            editor_one_line = coalesce($7::boolean, user_preferences.editor_one_line),
+            updated_at = excluded.updated_at
+        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line`,
 		account.ID, body.Theme, body.Locale, body.Timezone, body.HourCycle,
-	); err != nil {
+		body.EditorDensity, body.EditorOneLine, defaultUserEditorDensity,
+	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine); err != nil {
 		logRequestFailure(r, "session_account_request_failed", "update_appearance_preferences", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":   "internal_error",
@@ -87,11 +110,11 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
 		})
 		return
 	}
-	account.Preferences = &body
+	account.Preferences = &saved
 	writeJSON(w, http.StatusOK, account)
 }
 
-func readUserAppearancePreferencesBody(r *http.Request, dest *userAppearancePreferences) error {
+func readUserAppearancePreferencesBody(r *http.Request, dest *userAppearancePreferencesPatch) error {
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(dest); err != nil {
 		return err
@@ -103,7 +126,7 @@ func readUserAppearancePreferencesBody(r *http.Request, dest *userAppearancePref
 	return nil
 }
 
-func validateUserAppearancePreferences(body userAppearancePreferences) error {
+func validateUserAppearancePreferences(body userAppearancePreferencesPatch) error {
 	switch body.Theme {
 	case "light", "dark", "system":
 	default:
@@ -116,6 +139,13 @@ func validateUserAppearancePreferences(body userAppearancePreferences) error {
 	case "h12", "h23":
 	default:
 		return errors.New("invalid hour cycle")
+	}
+	if body.EditorDensity != nil {
+		switch *body.EditorDensity {
+		case "comfortable", "compact":
+		default:
+			return errors.New("invalid editor density")
+		}
 	}
 	timezone := strings.TrimSpace(body.Timezone)
 	if timezone == "" || utf8.RuneCountInString(timezone) > userAppearanceTimezoneMaxLength {
@@ -130,11 +160,11 @@ func validateUserAppearancePreferences(body userAppearancePreferences) error {
 func loadUserAppearancePreferences(ctx context.Context, db dictionaryDB, userID string) (*userAppearancePreferences, error) {
 	var preferences userAppearancePreferences
 	err := db.QueryRow(ctx, `
-        select theme, locale, timezone, hour_cycle
+        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line
         from user_preferences
         where user_id = $1`,
 		userID,
-	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle)
+	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
