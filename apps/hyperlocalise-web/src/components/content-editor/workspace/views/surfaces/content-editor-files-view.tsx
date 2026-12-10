@@ -22,12 +22,18 @@ import {
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import { getContentEditorView } from "../content-editor-view-registry";
+import { ContentEditorViewUnavailable } from "../content-editor-view-unavailable";
 
 /** The project's files, for switching which file is open. */
 const ContentEditorFilesView = observer(function ContentEditorFilesView() {
   const workspace = useContentEditorWorkspace();
   const { page, ui } = workspace;
   const actions = workspace.viewInputs.pageActions;
+  // Pages without a file list (a single task's strings) keep the panel's place in the layout.
+  if (!page.showFileSidebar) {
+    return <ContentEditorViewUnavailable view={getContentEditorView("files")} />;
+  }
   if (!actions) {
     return null;
   }

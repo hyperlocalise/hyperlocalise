@@ -18,12 +18,15 @@ import {
   CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS,
   contentEditorLayoutFamilyForFileFamily,
   contentEditorLayoutStorageKey,
+  collapseContentEditorLayoutView,
   createDefaultContentEditorLayout,
   normalizeContentEditorLayout,
+  openContentEditorLayoutView,
   selectVisibleLayoutViews,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTabset,
 } from "./content-editor-workspace-layout-model";
+import { selectLayoutSlotOf } from "./content-editor-workspace-layout-slots";
 
 function tabsets(model: ContentEditorLayoutModel): ContentEditorLayoutTabset[] {
   const found: ContentEditorLayoutTabset[] = [];
@@ -64,7 +67,12 @@ describe("content editor layout model", () => {
   it("starts with today's side-by-side arrangement", () => {
     const model = createDefaultContentEditorLayout("strings");
     expect(center(model)?.tabs.map((tab) => tab.id)).toEqual(["grid"]);
-    expect(selectVisibleLayoutViews(model)).toEqual(["grid", "tm"]);
+    expect(selectVisibleLayoutViews(model)).toEqual(["files", "grid", "tm"]);
+    const left = tabsets(model).find((tabset) => tabset.id === "left");
+    expect(left?.tabs.map((tab) => tab.id)).toEqual(["files"]);
+    expect(left?.collapsible).toBe(true);
+    expect(left?.tabPlacement).toBe("left");
+    expect(left?.keepWhenEmpty).toBe(true);
     const right = tabsets(model).find((tabset) => tabset.id === "right");
     expect(right?.tabs.map((tab) => tab.id)).toEqual(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS);
     expect(right?.collapsible).toBe(true);
@@ -144,10 +152,80 @@ describe("content editor layout model", () => {
   it("leaves out collapsed tabsets and those under a maximized one", () => {
     const model = createDefaultContentEditorLayout("strings");
     tabsets(model).find((tabset) => tabset.id === "right")!.collapsed = true;
-    expect(selectVisibleLayoutViews(model)).toEqual(["grid"]);
+    expect(selectVisibleLayoutViews(model)).toEqual(["files", "grid"]);
 
     const maximized = createDefaultContentEditorLayout("strings");
     maximized.maximizedTabsetId = "right";
     expect(selectVisibleLayoutViews(maximized)).toEqual(["tm"]);
+  });
+
+  it("starts each sidebar collapsed as asked", () => {
+    const model = createDefaultContentEditorLayout("strings", { left: true, right: true });
+    expect(selectVisibleLayoutViews(model)).toEqual(["grid"]);
+  });
+
+  it("gives a layout saved without the files panel a left sidebar for it", () => {
+    const saved = createDefaultContentEditorLayout("strings");
+    if (saved.root.type === "split") {
+      saved.root.children = saved.root.children.filter((child) => child.id !== "left");
+    }
+    const model = normalizeContentEditorLayout(JSON.parse(JSON.stringify(saved)), "strings");
+    const left = tabsets(model).find((tabset) => tabset.id === "left");
+    expect(left?.tabs.map((tab) => tab.id)).toEqual(["files"]);
+    expect(selectLayoutSlotOf(model, "left")).toBe("left");
+  });
+
+  it("restores the sidebars' rail flags from a saved layout", () => {
+    const saved = JSON.parse(JSON.stringify(createDefaultContentEditorLayout("strings")));
+    for (const child of saved.root.children) {
+      delete child.keepWhenEmpty;
+      delete child.tabPlacement;
+      delete child.collapsible;
+    }
+    const model = normalizeContentEditorLayout(saved, "strings");
+    const left = tabsets(model).find((tabset) => tabset.id === "left");
+    const right = tabsets(model).find((tabset) => tabset.id === "right");
+    expect(left).toMatchObject({ collapsible: true, tabPlacement: "left", keepWhenEmpty: true });
+    expect(right).toMatchObject({ collapsible: true, tabPlacement: "right" });
+  });
+
+  it("opens a view by selecting its tab and expanding its sidebar", () => {
+    const model = createDefaultContentEditorLayout("strings", { right: true });
+    const opened = openContentEditorLayoutView(model, "qa");
+    const right = tabsets(opened).find((tabset) => tabset.id === "right");
+    expect(right?.collapsed).toBe(false);
+    expect(right?.selectedId).toBe("qa");
+    expect(selectVisibleLayoutViews(opened)).toContain("qa");
+  });
+
+  it("puts a view the layout lacks in its default slot, joining a collapsed rail", () => {
+    const model = createDefaultContentEditorLayout("strings", { right: true });
+    const right = tabsets(model).find((tabset) => tabset.id === "right")!;
+    right.tabs = right.tabs.filter((tab) => tab.id !== "key");
+    const opened = openContentEditorLayoutView(model, "key");
+    const joined = tabsets(opened).find((tabset) => tabset.id === "right");
+    expect(joined?.tabs.at(-1)?.id).toBe("key");
+    expect(joined?.selectedId).toBe("key");
+    expect(joined?.collapsed).toBe(false);
+  });
+
+  it("opens a new panel at the edge when the default slot has none", () => {
+    const model = createDefaultContentEditorLayout("strings");
+    const right = tabsets(model).find((tabset) => tabset.id === "right")!;
+    right.tabs = right.tabs.filter((tab) => tab.id !== "context");
+    // Context's default slot is the top.
+    const opened = openContentEditorLayoutView(model, "context");
+    const top = tabsets(opened).find((tabset) => tabset.tabs.some((tab) => tab.id === "context"));
+    expect(top && selectLayoutSlotOf(opened, top.id)).toBe("top");
+    expect(top?.collapsible).toBe(true);
+    expect(selectVisibleLayoutViews(opened)).toContain("context");
+  });
+
+  it("tucks a view's sidebar into its rail", () => {
+    const model = createDefaultContentEditorLayout("strings");
+    const collapsed = collapseContentEditorLayoutView(model, "files");
+    expect(selectVisibleLayoutViews(collapsed)).toEqual(["grid", "tm"]);
+    // The centre can't collapse.
+    expect(collapseContentEditorLayoutView(model, "grid")).toBe(model);
   });
 });

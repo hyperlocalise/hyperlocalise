@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ContentEditorLayoutPersistenceController } from "../controllers/content-editor-layout-persistence-controller";
 import {
   createDefaultContentEditorLayout,
+  selectVisibleLayoutViews,
   type ContentEditorLayoutModel,
 } from "../views/content-editor-workspace-layout-model";
 import { ContentEditorLayoutStore } from "./content-editor-layout-store";
@@ -37,7 +38,7 @@ describe("ContentEditorLayoutStore", () => {
     const layout = new ContentEditorLayoutStore({ readSavedLayout });
 
     layout.openFamily("strings");
-    expect(layout.visibleViews).toEqual(["grid"]);
+    expect(layout.visibleViews).toEqual(["files", "grid"]);
     expect(layout.isVisible("tm")).toBe(false);
 
     layout.openFamily("visual");
@@ -148,5 +149,40 @@ describe("ContentEditorLayoutPersistenceController", () => {
     layout.handleModelChanged(layout.model!, userChange("move"));
     controller.dispose();
     expect(storage.setItem).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts a family without a saved layout from the old panels' collapsed state", () => {
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => null,
+      readInitialCollapsedSidebars: () => ({ left: true, right: false }),
+    });
+    layout.openFamily("strings");
+    expect(layout.visibleViews).toEqual(["grid", "tm"]);
+    expect(layout.isSlotCollapsed("left")).toBe(true);
+    expect(layout.slotOf("right")).toBe("right");
+  });
+
+  it("asks the host to open views and toggle slots, building on pending changes", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+
+    layout.toggleSlot("right");
+    expect(layout.pendingModel && selectVisibleLayoutViews(layout.pendingModel)).toEqual([
+      "files",
+      "grid",
+    ]);
+    layout.openView("comments");
+    expect(layout.pendingModel && selectVisibleLayoutViews(layout.pendingModel)).toEqual([
+      "files",
+      "grid",
+      "comments",
+    ]);
+
+    layout.handleModelChanged(layout.pendingModel!, userChange("move"));
+    layout.toggleView("files");
+    expect(layout.pendingModel && selectVisibleLayoutViews(layout.pendingModel)).toEqual([
+      "grid",
+      "comments",
+    ]);
   });
 });

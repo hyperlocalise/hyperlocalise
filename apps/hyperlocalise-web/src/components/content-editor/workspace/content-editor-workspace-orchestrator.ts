@@ -154,7 +154,7 @@ export class ContentEditorWorkspaceOrchestrator {
   private beforeUnloadHandler?: (event: BeforeUnloadEvent) => void;
 
   constructor(options?: CreateCatWorkspaceOptions) {
-    this.ui = new ContentEditorWorkspaceUiStore(options?.initialViewMode);
+    this.ui = new ContentEditorWorkspaceUiStore(options?.initialViewMode, { layout: this.layout });
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
     this.queue.search = options?.initialSearch ?? "";
