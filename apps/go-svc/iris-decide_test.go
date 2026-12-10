@@ -41,6 +41,15 @@ func TestValidateIrisDecideRequest(t *testing.T) {
 		{"duplicate levels", irisGenerateRequest{"model": "decide", "images": images, "questions": map[string]any{"q": map[string]any{"type": "score", "prompt": "x", "levels": []any{"a", "a"}}}}, "2 to 11 levels"},
 		{"url image", irisGenerateRequest{"model": "decide", "images": []any{map[string]any{"kind": "url", "url": "https://x"}}, "questions": decideQuestionsField()}, "upload"},
 	}
+	// Decide reads only image and images; the other asset fields would
+	// load past its memory cap.
+	for _, field := range irisDecideIgnoredAssetFields {
+		cases = append(cases, struct {
+			name string
+			req  irisGenerateRequest
+			want string
+		}{"refuses " + field, irisGenerateRequest{"model": "decide", "image": assetField(), field: assetField(), "questions": decideQuestionsField()}, "does not take " + field})
+	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			model, err := validateIrisGenerateRequest(tc.req)
@@ -99,6 +108,28 @@ func TestIrisDecideLoadInputsCapsBytes(t *testing.T) {
 	}
 	_, err = api.loadInputs(t.Context(), job(irisGenerateRequest{"images": many}))
 	require.ErrorContains(t, err, "together")
+}
+
+func TestIrisDecideLoadInputsReadsOnlyImages(t *testing.T) {
+	api := newIrisGenerationFixture(t, &stubIrisProvider{})
+	small := strings.Repeat("a", 64)
+	full := strings.Repeat("c", 64)
+	require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", small), "image/png", []byte("hello")))
+	require.NoError(t, api.putBytes(t.Context(), irisUploadKey("org_local", full), "video/mp4", make([]byte, irisDecideMaxImageBytes)))
+	ref := func(id string) map[string]any { return map[string]any{"kind": "asset", "id": id} }
+
+	// A job queued with non-image asset fields reads only its images.
+	req := irisGenerateRequest{"model": "decide", "questions": decideQuestionsField(), "image": ref(small), "images": []any{ref(small)}}
+	for _, field := range irisDecideIgnoredAssetFields {
+		req[field] = ref(full)
+	}
+	inputs, err := api.loadInputs(t.Context(), irisJobRecord{Model: "decide", OrgID: "org_local", Request: req})
+	require.NoError(t, err)
+	require.Len(t, inputs, 2)
+	for _, input := range inputs {
+		require.Equal(t, "image", input.Role)
+		require.Equal(t, []byte("hello"), input.Bytes)
+	}
 }
 
 func TestIrisDecideModelIsGeminiDecision(t *testing.T) {

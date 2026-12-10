@@ -31,6 +31,11 @@ const (
 
 var irisDecideQuestionID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,63}$`)
 
+// irisDecideIgnoredAssetFields are asset fields other models read and decide
+// does not. Decide refuses them: the job would otherwise read them into
+// memory, past the cap checkDecideImageSizes puts on its images.
+var irisDecideIgnoredAssetFields = []string{"mask", "video", "audio", "media", "startFrame", "endFrame"}
+
 // irisDecideQuestion is one question as the client sends it.
 type irisDecideQuestion struct {
 	Type    aisdk.QuestionType
@@ -107,6 +112,11 @@ func decideStrings(value any) []string {
 }
 
 func validateIrisDecideRequest(req irisGenerateRequest) error {
+	for _, field := range irisDecideIgnoredAssetFields {
+		if value, ok := req[field]; ok && value != nil {
+			return fmt.Errorf("decide takes image and images; it does not take %s", field)
+		}
+	}
 	images := req.assets("images")
 	count := len(images)
 	if _, ok := req.asset("image"); ok {

@@ -1013,11 +1013,6 @@ func (api *irisGenerationAPI) restoreCanceled(ctx context.Context, job irisJobRe
 }
 
 func (api *irisGenerationAPI) loadInputs(ctx context.Context, job irisJobRecord) ([]irisProviderInput, error) {
-	if job.Model == "decide" {
-		if err := api.checkDecideImageSizes(ctx, job); err != nil {
-			return nil, err
-		}
-	}
 	var inputs []irisProviderInput
 	add := func(role string, ref irisAssetRef, ok bool) error {
 		if !ok {
@@ -1029,6 +1024,19 @@ func (api *irisGenerationAPI) loadInputs(ctx context.Context, job irisJobRecord)
 		}
 		inputs = append(inputs, irisProviderInput{Role: role, Bytes: data, ContentType: contentType})
 		return nil
+	}
+	// Decide reads only the images checkDecideImageSizes capped, so a job
+	// queued with other asset fields cannot read past that cap.
+	if job.Model == "decide" {
+		if err := api.checkDecideImageSizes(ctx, job); err != nil {
+			return nil, err
+		}
+		for _, ref := range job.Request.decideImageRefs() {
+			if err := add("image", ref, true); err != nil {
+				return nil, err
+			}
+		}
+		return inputs, nil
 	}
 	addField := func(role, field string) error {
 		ref, ok := job.Request.asset(field)
