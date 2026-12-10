@@ -21,6 +21,7 @@ import { findOwnedFileTask } from "@/lib/projects/jobs/task-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import {
   isReleaseCatAdaptiveWorkspaceEnabled,
+  isReleaseCatDockingWorkspaceEnabled,
   isReleaseContentEditorAllFilesEnabled,
 } from "@/lib/flags/release-flags";
 import {
@@ -136,6 +137,7 @@ async function ProjectJobStringsPageLoader({
           initialQueueSort={parseCatWorkspaceQueueSortParam(queueSort) ?? "file_order"}
           initialSearch={parseCatWorkspaceSearchParam(search)}
           adaptiveWorkspaceEnabled={await isReleaseCatAdaptiveWorkspaceEnabled(auth)}
+          dockingWorkspaceEnabled={await isReleaseCatDockingWorkspaceEnabled(auth)}
         />
       );
     }
@@ -144,10 +146,12 @@ async function ProjectJobStringsPageLoader({
     }
   }
   const target = await resolveProjectResourceTarget(auth, projectId);
-  const [contentEditorAllFilesEnabled, adaptiveWorkspaceEnabled] = await Promise.all([
-    isReleaseContentEditorAllFilesEnabled(contentEditorAllFilesProviderKindFromTarget(target)),
-    isReleaseCatAdaptiveWorkspaceEnabled(auth),
-  ]);
+  const [contentEditorAllFilesEnabled, adaptiveWorkspaceEnabled, dockingWorkspaceEnabled] =
+    await Promise.all([
+      isReleaseContentEditorAllFilesEnabled(contentEditorAllFilesProviderKindFromTarget(target)),
+      isReleaseCatAdaptiveWorkspaceEnabled(auth),
+      isReleaseCatDockingWorkspaceEnabled(auth),
+    ]);
 
   const initialQueueFilter = await resolveJobContentEditorInitialQueueFilter({
     auth,
@@ -172,6 +176,7 @@ async function ProjectJobStringsPageLoader({
       initialQueueAdvanced={parseCatWorkspaceQueueAdvancedParam(queueAdvanced)}
       contentEditorAllFilesEnabled={contentEditorAllFilesEnabled}
       adaptiveWorkspaceEnabled={adaptiveWorkspaceEnabled}
+      dockingWorkspaceEnabled={dockingWorkspaceEnabled}
       canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
     />

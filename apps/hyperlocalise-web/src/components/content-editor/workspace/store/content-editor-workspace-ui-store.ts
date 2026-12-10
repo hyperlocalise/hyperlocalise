@@ -133,6 +133,12 @@ export class ContentEditorWorkspaceUiStore {
   adaptiveWorkspaceEnabled = false;
 
   /**
+   * Whether the desktop workspace renders through the dockable workspace host.
+   * Controlled by the release-content-editor-docking-workspace release flag.
+   */
+  dockingWorkspaceEnabled = false;
+
+  /**
    * Current workspace persona. Stored per-file-family so switching between
    * an image file and a string file remembers a separate preference for each.
    * Null means the persona has not been resolved yet for the current file family.
@@ -178,6 +184,10 @@ export class ContentEditorWorkspaceUiStore {
 
   get isTranslatorPersona(): boolean {
     return this.resolvedPersona === "translator";
+  }
+
+  setDockingWorkspaceEnabled(enabled: boolean) {
+    this.dockingWorkspaceEnabled = enabled;
   }
 
   setAdaptiveWorkspaceEnabled(enabled: boolean) {

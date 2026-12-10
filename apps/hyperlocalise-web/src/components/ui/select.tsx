@@ -17,6 +17,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 
 import { cn } from "@/lib/primitives/cn";
 import { CaretUpDownIcon, CheckIcon, CaretUpIcon, CaretDownIcon } from "@phosphor-icons/react";
+import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
 const Select = SelectPrimitive.Root;
 
@@ -84,8 +85,9 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
+  const popoutContainer = usePopoutPortalContainer();
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={popoutContainer}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

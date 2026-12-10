@@ -65386,5 +65386,41 @@
   "ikmhSoOprn": {
     "defaultMessage": "Compact",
     "description": "Caption under the 'after' picture on the Compact rows card"
+  },
+  "twDkCHeCv4": {
+    "defaultMessage": "Editor panels",
+    "description": "Accessible name of the content editor area that holds the movable panels"
+  },
+  "mxnFiDwwYg": {
+    "defaultMessage": "Collapse panel",
+    "description": "Button that tucks an open content editor side panel away"
+  },
+  "GY4dp8qLG4": {
+    "defaultMessage": "Expand panel",
+    "description": "Button that opens a collapsed content editor side panel"
+  },
+  "sApDsS8/PK": {
+    "defaultMessage": "Drag a panel here",
+    "description": "Shown in an empty content editor panel area that panels can be dropped into"
+  },
+  "LzMNgbmgd9": {
+    "defaultMessage": "Layout options",
+    "description": "Button that opens the menu for resetting or undoing the content editor layout"
+  },
+  "HPn6nB8jWU": {
+    "defaultMessage": "Undo layout change",
+    "description": "Menu item that undoes the last move, collapse or other change to the panels"
+  },
+  "x3MKWNzK6O": {
+    "defaultMessage": "Reset layout",
+    "description": "Menu item that puts every content editor panel back where it started"
+  },
+  "OG7tuiP21U": {
+    "defaultMessage": "QA checks",
+    "description": "Name of the content editor panel listing format and QA checks on the string"
+  },
+  "IKRvRUuLl3": {
+    "defaultMessage": "Comments",
+    "description": "Name of the content editor panel listing comments on the string"
   }
 }

@@ -1,0 +1,104 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { observer } from "mobx-react-lite";
+import { FormattedMessage } from "react-intl";
+
+import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { ContentEditorEditorFormatChecksSection } from "@/components/content-editor/editor/content-editor-editor-format-checks-section";
+import {
+  canShowQaHistory,
+  ContentEditorQaHistory,
+} from "@/components/content-editor/qa-history/content-editor-qa-history";
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
+import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
+import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { Box } from "@/components/ui/layout/box";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Text } from "@/components/ui/typography";
+
+import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
+import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import {
+  readViewInputs,
+  selectDetailsSegment,
+  selectSegmentFormatChecks,
+} from "../content-editor-workspace-view-model";
+
+/** The format and QA checks on the string the Details tools follow, with its scan history. */
+const ContentEditorQaView = observer(function ContentEditorQaView() {
+  const store = useContentEditorWorkspace();
+  const { taskScoped } = useContentEditorTaskScope();
+  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const segment = selectDetailsSegment(store);
+  if (!segment) {
+    return null;
+  }
+
+  const { dependencies, organizationSlug, projectId } = readViewInputs(store);
+  const onExplainGuideline = dependencies.review.onExplainGuideline;
+  const formatChecks = selectSegmentFormatChecks(store, segment.id);
+  const isLoading = store.isRunningFormatChecks || store.isValidating;
+  // Scan history lives on native strings; task-scoped access does not reach project reports.
+  const showQaHistory = Boolean(
+    !taskScoped &&
+    organizationSlug &&
+    projectId &&
+    isNativeContentEditorProviderKind(store.fileContext.providerKind) &&
+    canShowQaHistory(segment.id),
+  );
+
+  return (
+    <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
+      <ScrollArea className="h-full min-h-0">
+        <Box paddingX="2u" paddingY="1.5u" data-qa-details>
+          {isLoading || formatChecks.length > 0 ? (
+            <ContentEditorEditorFormatChecksSection
+              formatChecks={formatChecks}
+              isLoading={isLoading}
+              explainingCheckId={store.ui.explainingGuidelineCheckId}
+              onExplain={
+                onExplainGuideline
+                  ? (check: ContentEditorFormatCheck) => {
+                      void Promise.resolve(onExplainGuideline(segment.id, check)).catch((error) => {
+                        if (!notifyAiCreditRefusal(error)) throw error;
+                      });
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...contentEditorSideBySidePanelMessages.noQaChecks} />
+            </Text>
+          )}
+          {showQaHistory && organizationSlug && projectId ? (
+            <div className="mt-4 border-t pt-3">
+              <ContentEditorQaHistory
+                key={`${segment.id}:${segment.targetLocale}`}
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                translationKeyId={segment.id}
+                targetLocale={segment.targetLocale}
+              />
+            </div>
+          ) : null}
+        </Box>
+      </ScrollArea>
+    </ContentEditorPanelErrorBoundary>
+  );
+});
+
+export default ContentEditorQaView;

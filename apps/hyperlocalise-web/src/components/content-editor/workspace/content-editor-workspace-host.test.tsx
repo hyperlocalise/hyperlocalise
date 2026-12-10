@@ -1,0 +1,129 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+
+import { screen, waitFor } from "@testing-library/react";
+import { act } from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
+import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+
+import {
+  ContentEditorWorkspaceHost,
+  disableContentEditorLayoutDrop,
+} from "./content-editor-workspace-host";
+import { ContentEditorWorkspaceContext } from "./content-editor-workspace-context";
+import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
+import {
+  contentEditorLayoutStorageKey,
+  createDefaultContentEditorLayout,
+  type ContentEditorLayoutModel,
+} from "./views/content-editor-workspace-layout-model";
+
+vi.mock("./views/content-editor-view-outlet", () => ({
+  ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,
+}));
+
+function renderHost() {
+  const workspace = createCatWorkspace(createContentEditorWorkspaceState());
+  renderWithContentEditorProviders(
+    <ContentEditorWorkspaceContext.Provider value={workspace}>
+      <div style={{ width: 1200, height: 800 }}>
+        <ContentEditorWorkspaceHost />
+      </div>
+    </ContentEditorWorkspaceContext.Provider>,
+  );
+  return workspace;
+}
+
+function collapseRight(model: ContentEditorLayoutModel): ContentEditorLayoutModel {
+  const copy: ContentEditorLayoutModel = JSON.parse(JSON.stringify(model));
+  if (copy.root.type === "split") {
+    for (const child of copy.root.children) {
+      if (child.type === "tabset" && child.id === "right") child.collapsed = true;
+    }
+  }
+  return copy;
+}
+
+describe("ContentEditorWorkspaceHost", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("renders today's arrangement: the grid, with the Details tools beside it", () => {
+    const workspace = renderHost();
+
+    expect(workspace.layout.family).toBe("strings");
+    expect(screen.getByTestId("view-grid")).toBeTruthy();
+    expect(screen.getByTestId("view-tm")).toBeTruthy();
+    // Lazy: background tabs don't mount.
+    expect(screen.queryByTestId("view-context")).toBeNull();
+    expect(screen.getByRole("tab", { name: /Translation memory|TM/i })).toBeTruthy();
+  });
+
+  it("restores a saved layout and falls back from a corrupt one", () => {
+    localStorage.setItem(
+      contentEditorLayoutStorageKey("strings"),
+      JSON.stringify(collapseRight(createDefaultContentEditorLayout("strings"))),
+    );
+    const restored = renderHost();
+    expect(restored.layout.visibleViews).toEqual(["grid"]);
+    expect(screen.queryByTestId("view-tm")).toBeNull();
+  });
+
+  it("falls back to the default layout when the saved one is corrupt", () => {
+    localStorage.setItem(contentEditorLayoutStorageKey("strings"), "{not json");
+    const workspace = renderHost();
+    expect(workspace.layout.model).toEqual(createDefaultContentEditorLayout("strings"));
+    expect(screen.getByTestId("view-grid")).toBeTruthy();
+  });
+
+  it("applies programmatic changes and mirrors them back into the store", async () => {
+    const workspace = renderHost();
+
+    act(() => {
+      workspace.layout.requestModel(collapseRight(workspace.layout.model!));
+    });
+
+    await waitFor(() => expect(workspace.layout.pendingModel).toBeNull());
+    expect(workspace.layout.isVisible("tm")).toBe(false);
+    expect(workspace.layout.revision).toBe(1);
+
+    act(() => workspace.layout.undo());
+    await waitFor(() => expect(workspace.layout.isVisible("tm")).toBe(true));
+  });
+
+  it("keeps tools out of the centre's tab list", () => {
+    const base = {
+      isCopy: false,
+      model: createDefaultContentEditorLayout("strings"),
+      source: "local" as const,
+      sourceInfo: undefined,
+      sourceWorkspaceId: undefined,
+      tab: undefined,
+      tabset: undefined,
+    };
+    expect(
+      disableContentEditorLayoutDrop({ ...base, target: { tabsetId: "center", index: 0 } }),
+    ).toBe(true);
+    expect(
+      disableContentEditorLayoutDrop({ ...base, target: { tabsetId: "center", region: "center" } }),
+    ).toBe(true);
+    expect(
+      disableContentEditorLayoutDrop({ ...base, target: { tabsetId: "center", region: "bottom" } }),
+    ).toBe(false);
+    expect(disableContentEditorLayoutDrop({ ...base, target: { edge: "left" } })).toBe(false);
+  });
+});

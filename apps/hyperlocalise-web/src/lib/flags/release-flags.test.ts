@@ -17,6 +17,7 @@ const releaseFlagRunMocks = vi.hoisted(() => ({
   sandboxVcrImage: vi.fn(),
   qaSandboxVcrImage: vi.fn(),
   catAdaptiveWorkspace: vi.fn(),
+  catDockingWorkspace: vi.fn(),
 }));
 
 vi.mock("./workos-adapter", () => ({
@@ -32,7 +33,9 @@ vi.mock("flags/next", () => ({
           ? releaseFlagRunMocks.qaSandboxVcrImage
           : definition.key === "release-content-editor-adaptive-workspace"
             ? releaseFlagRunMocks.catAdaptiveWorkspace
-            : releaseFlagRunMocks.contentEditorAllFiles;
+            : definition.key === "release-content-editor-docking-workspace"
+              ? releaseFlagRunMocks.catDockingWorkspace
+              : releaseFlagRunMocks.contentEditorAllFiles;
     return Object.assign(vi.fn(), {
       run,
       key: definition.key,
@@ -43,6 +46,7 @@ vi.mock("flags/next", () => ({
 import {
   isHyperlocaliseSandboxVcrImageEnabledForScope,
   isReleaseCatAdaptiveWorkspaceEnabled,
+  isReleaseCatDockingWorkspaceEnabled,
   isReleaseContentEditorAllFilesEnabled,
   isReleaseQaSandboxVcrImageEnabled,
   isReleaseSandboxVcrImageEnabled,
@@ -155,5 +159,32 @@ describe("isReleaseCatAdaptiveWorkspaceEnabled", () => {
     releaseFlagRunMocks.catAdaptiveWorkspace.mockRejectedValue(new Error("flag error"));
 
     await expect(isReleaseCatAdaptiveWorkspaceEnabled()).resolves.toBe(false);
+  });
+});
+
+describe("isReleaseCatDockingWorkspaceEnabled", () => {
+  it("passes WorkOS organization and user identity when auth context is provided", async () => {
+    releaseFlagRunMocks.catDockingWorkspace.mockImplementation(
+      async (options: { identify: () => unknown }) => {
+        expect(options.identify()).toEqual({
+          user: { id: "user_test_123" },
+          organization: { id: "org_test_456" },
+        });
+        return true;
+      },
+    );
+
+    const mockAuth = {
+      user: { workosUserId: "user_test_123" },
+      activeOrganization: { workosOrganizationId: "org_test_456" },
+    };
+
+    await expect(isReleaseCatDockingWorkspaceEnabled(mockAuth as any)).resolves.toBe(true);
+  });
+
+  it("returns false when flag evaluation throws", async () => {
+    releaseFlagRunMocks.catDockingWorkspace.mockRejectedValue(new Error("flag error"));
+
+    await expect(isReleaseCatDockingWorkspaceEnabled()).resolves.toBe(false);
   });
 });

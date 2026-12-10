@@ -1,0 +1,393 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { reaction } from "mobx";
+import { observer } from "mobx-react-lite";
+import { FormattedMessage, useIntl } from "react-intl";
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowUUpLeftIcon,
+  CaretDoubleLeftIcon,
+  CaretDoubleRightIcon,
+  DotsThreeIcon,
+} from "@phosphor-icons/react";
+import {
+  Separator,
+  TabsetCollapseButton,
+  usePopoutWindows,
+  useParentTabsetState,
+  useWorkspaceRef,
+  Workspace,
+  type DisableDropArgs,
+  type PopoutWindow,
+  type PopoutWindows,
+  type TabRenderProps,
+  type WorkspaceChangedMeta,
+  type WorkspaceClassNames,
+  type WorkspaceProps,
+} from "react-resizable-panels";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { PopoutDocumentContext } from "@/components/ui/popout-document";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/primitives/cn";
+
+import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
+import { getContentEditorView } from "./views/content-editor-view-registry";
+import { ContentEditorViewOutlet } from "./views/content-editor-view-outlet";
+import {
+  CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
+  contentEditorLayoutFamilyForFileFamily,
+  type ContentEditorLayoutModel,
+  type ContentEditorLayoutTab,
+  type ContentEditorLayoutTabData,
+  type ContentEditorLayoutTabset,
+  type ContentEditorLayoutTabsetData,
+} from "./views/content-editor-workspace-layout-model";
+import { selectFileFamily } from "./views/content-editor-workspace-view-model";
+
+/*
+ * The dockable workspace. This is the only module that imports react-resizable-panels'
+ * `Workspace`: if the library has to be swapped, only this file changes.
+ */
+
+type TabData = ContentEditorLayoutTabData;
+type TabsetData = ContentEditorLayoutTabsetData;
+
+/** Main and popout workspaces share a drag group, so tabs can move between windows. */
+const DRAG_GROUP = "content-editor-workspace";
+const WORKSPACE_ID = "content-editor-workspace";
+
+/** The open popout windows, for the controls that pop a view out (HL-1047). */
+export const ContentEditorWorkspacePopoutsContext = createContext<PopoutWindows<
+  TabData,
+  TabsetData
+> | null>(null);
+
+// Tabs placed beside the content stack into a 46px rail of icons, like today's Details rail.
+const HEADER_CLASS_NAME =
+  "flex shrink-0 items-center gap-1 border-b border-border bg-background px-1 data-[tab-placement=left]:flex-col-reverse data-[tab-placement=left]:justify-end data-[tab-placement=left]:border-e data-[tab-placement=left]:border-b-0 data-[tab-placement=left]:bg-muted/40 data-[tab-placement=left]:px-0 data-[tab-placement=left]:py-1.5 data-[tab-placement=right]:flex-col-reverse data-[tab-placement=right]:justify-end data-[tab-placement=right]:border-s data-[tab-placement=right]:border-b-0 data-[tab-placement=right]:bg-muted/40 data-[tab-placement=right]:px-0 data-[tab-placement=right]:py-1.5";
+
+const RAIL_TAB_CLASS_NAME =
+  "in-data-[tab-placement=left]:size-9 in-data-[tab-placement=left]:justify-center in-data-[tab-placement=left]:rounded-lg in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:size-9 in-data-[tab-placement=right]:justify-center in-data-[tab-placement=right]:rounded-lg in-data-[tab-placement=right]:px-0 in-data-[tab-placement=left]:data-tab-selected:bg-background in-data-[tab-placement=left]:data-tab-selected:shadow-xs in-data-[tab-placement=left]:data-tab-selected:ring-1 in-data-[tab-placement=left]:data-tab-selected:ring-border in-data-[tab-placement=right]:data-tab-selected:bg-background in-data-[tab-placement=right]:data-tab-selected:shadow-xs in-data-[tab-placement=right]:data-tab-selected:ring-1 in-data-[tab-placement=right]:data-tab-selected:ring-border";
+
+const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
+  // The header comes before the panels for top and left tabs, and after them otherwise.
+  tabset:
+    "flex flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
+  tabPanels: "min-h-0 min-w-0 flex-1",
+  // A centre with one surface needs no tab strip: it looks the way the editor does today.
+  header: (tabset) =>
+    tabset.data?.role === "center" && tabset.tabs.length <= 1 ? "hidden" : HEADER_CLASS_NAME,
+  tabList:
+    "flex min-w-0 items-center gap-0.5 py-1 data-[tab-placement=left]:w-11.25 data-[tab-placement=left]:flex-col data-[tab-placement=left]:gap-1 data-[tab-placement=right]:w-11.25 data-[tab-placement=right]:flex-col data-[tab-placement=right]:gap-1",
+  tab: cn(
+    "flex h-(--editor-header-h,2rem) min-w-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
+    RAIL_TAB_CLASS_NAME,
+  ),
+  toolbar:
+    "ms-auto flex items-center gap-0.5 px-1 in-data-[tab-placement=left]:ms-0 in-data-[tab-placement=left]:flex-col in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:ms-0 in-data-[tab-placement=right]:flex-col in-data-[tab-placement=right]:px-0",
+  tabContent: "flex h-full min-h-0 min-w-0 flex-col overflow-hidden",
+  dropIndicator: "rounded-md bg-primary/15 ring-2 ring-primary/50 ring-inset",
+  dragPreview:
+    "rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-md",
+};
+
+const ContentEditorWorkspaceTab = function ContentEditorWorkspaceTab({
+  tab,
+  tabProps,
+}: {
+  tab: ContentEditorLayoutTab;
+  tabProps: TabRenderProps;
+}) {
+  const intl = useIntl();
+  const tabset = useParentTabsetState();
+  const view = getContentEditorView(tab.data.view);
+  const Icon = view.icon;
+  const label = intl.formatMessage(view.title);
+  const placement = tabProps["data-tab-placement"];
+  const isRail = placement === "left" || placement === "right";
+  // Rails, and sidebars collapsed to a strip, show their tabs as icons named by a tooltip.
+  if (!isRail && !tabset?.isCollapsed) {
+    return (
+      <div {...tabProps}>
+        <Icon className="size-4 shrink-0" aria-hidden />
+        <span className="truncate">{label}</span>
+      </div>
+    );
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<div {...tabProps} aria-label={label} />}>
+        <Icon className="size-5 shrink-0" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent side={placement === "left" ? "right" : "left"}>{label}</TooltipContent>
+    </Tooltip>
+  );
+};
+
+/** A tool's name above its content, since a rail tab shows only its icon. */
+const ContentEditorWorkspaceTabContent = function ContentEditorWorkspaceTabContent({
+  tab,
+}: {
+  tab: ContentEditorLayoutTab;
+}) {
+  const view = getContentEditorView(tab.data.view);
+  if (view.kind === "surface") {
+    return <ContentEditorViewOutlet id={tab.data.view} />;
+  }
+  return (
+    <>
+      <div className="flex h-10 shrink-0 items-center border-b border-border px-3">
+        <h2 className="truncate text-sm font-medium text-foreground">
+          <FormattedMessage {...view.title} />
+        </h2>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <ContentEditorViewOutlet id={tab.data.view} />
+      </div>
+    </>
+  );
+};
+
+const ContentEditorWorkspaceLayoutMenu = observer(function ContentEditorWorkspaceLayoutMenu() {
+  const intl = useIntl();
+  const layout = useContentEditorWorkspace().layout;
+  const label = intl.formatMessage(messages.layoutMenu);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={label}
+        title={label}
+        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+      >
+        <DotsThreeIcon className="size-4" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem disabled={!layout.canUndo} onClick={() => layout.undo()}>
+          <ArrowUUpLeftIcon aria-hidden />
+          <FormattedMessage {...messages.undoLayoutChange} />
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => layout.resetLayout()}>
+          <ArrowCounterClockwiseIcon aria-hidden />
+          <FormattedMessage {...messages.resetLayout} />
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+});
+
+function ContentEditorWorkspaceTabLabel({ tab }: { tab: ContentEditorLayoutTab }) {
+  const intl = useIntl();
+  return <>{intl.formatMessage(getContentEditorView(tab.data.view).title)}</>;
+}
+
+function ContentEditorWorkspaceCollapseButton() {
+  const intl = useIntl();
+  return (
+    <TabsetCollapseButton
+      // `aria-expanded` carries the state, so the name stays the same.
+      aria-label={intl.formatMessage(messages.collapsePanel)}
+      className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+      title={({ isCollapsed }) =>
+        intl.formatMessage(isCollapsed ? messages.expandPanel : messages.collapsePanel)
+      }
+    >
+      {({ isCollapsed }) =>
+        isCollapsed ? (
+          <CaretDoubleLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
+        ) : (
+          <CaretDoubleRightIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
+        )
+      }
+    </TabsetCollapseButton>
+  );
+}
+
+function ContentEditorWorkspaceEmptyTabset() {
+  const intl = useIntl();
+  return (
+    <div className="flex h-full items-center justify-center p-4 text-xs text-muted-foreground">
+      {intl.formatMessage(messages.emptyPanel)}
+    </div>
+  );
+}
+
+// Stable render functions, so the workspace doesn't re-render every tab's content.
+const renderTabContent = (tab: ContentEditorLayoutTab) => (
+  <ContentEditorWorkspaceTabContent tab={tab} />
+);
+const renderTab = (tab: ContentEditorLayoutTab, props: TabRenderProps) => (
+  <ContentEditorWorkspaceTab tab={tab} tabProps={props} />
+);
+const renderDragPreview = (tab: ContentEditorLayoutTab) => (
+  <ContentEditorWorkspaceTabLabel tab={tab} />
+);
+// The sidebar holds the layout menu: the centre's strip is hidden while it has one surface.
+const renderTabsetToolbar = (tabset: ContentEditorLayoutTabset) =>
+  tabset.collapsible ? (
+    <>
+      <ContentEditorWorkspaceCollapseButton />
+      <ContentEditorWorkspaceLayoutMenu />
+    </>
+  ) : null;
+const renderEmptyTabset = () => <ContentEditorWorkspaceEmptyTabset />;
+const renderSeparator = () => (
+  <Separator className="relative w-px bg-border outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-1 after:-translate-x-1/2 focus-visible:bg-ring aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:after:inset-x-0 aria-[orientation=horizontal]:after:h-1 aria-[orientation=horizontal]:after:w-full aria-[orientation=horizontal]:after:translate-x-0 aria-[orientation=horizontal]:after:-translate-y-1/2 rtl:after:translate-x-1/2" />
+);
+
+/** Tools can split the centre, but never join it as tabs: the centre holds surfaces. */
+export function disableContentEditorLayoutDrop({ target }: DisableDropArgs<TabData, TabsetData>) {
+  if ("edge" in target || target.tabsetId !== CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID) {
+    return false;
+  }
+  return "index" in target || target.region === "center";
+}
+
+/** Props every workspace (main and popouts) shares. */
+const SHARED_WORKSPACE_PROPS = {
+  classNames: CLASS_NAMES,
+  dragGroup: DRAG_GROUP,
+  lazyTabContent: true,
+  // Hidden tabs keep their state but stop their effects, so they don't fetch.
+  hiddenTabBehavior: "activity",
+  tabsetMinWidth: "12rem",
+  tabsetMinHeight: "6rem",
+  disableDrop: disableContentEditorLayoutDrop,
+  renderTab,
+  renderTabContent,
+  renderDragPreview,
+  renderTabsetToolbar,
+  renderEmptyTabset,
+  renderSeparator,
+} satisfies Partial<WorkspaceProps<TabData, TabsetData>>;
+
+const ROOT_ATTRIBUTES = ["class", "lang", "style"] as const;
+
+/**
+ * Copies the main `<html>` class (`next/font` variables, the `next-themes` light/dark
+ * class), `lang` and `color-scheme` into a popout, and keeps them in sync.
+ */
+function syncPopoutRootAttributes(popout: PopoutWindow) {
+  const source = document.documentElement;
+  const target = popout.window.document.documentElement;
+  const sync = () => {
+    for (const name of ROOT_ATTRIBUTES) {
+      const value = source.getAttribute(name);
+      if (value === null) {
+        target.removeAttribute(name);
+      } else {
+        target.setAttribute(name, value);
+      }
+    }
+    target.style.colorScheme = getComputedStyle(source).colorScheme;
+  };
+  sync();
+  const observer = new MutationObserver(sync);
+  observer.observe(source, { attributes: true, attributeFilter: [...ROOT_ATTRIBUTES] });
+  popout.window.addEventListener("pagehide", () => observer.disconnect(), { once: true });
+}
+
+/**
+ * Renders the editor's views in a dockable workspace, laid out from the saved layout of
+ * the open file's family. Each family gets its own workspace instance.
+ */
+export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspaceHost({
+  className,
+}: {
+  className?: string;
+}) {
+  const store = useContentEditorWorkspace();
+  const family = contentEditorLayoutFamilyForFileFamily(selectFileFamily(store));
+  const layout = store.layout;
+  // Open the family's layout before paint, not while rendering: other observers read it.
+  useLayoutEffect(() => {
+    layout.openFamily(family);
+  }, [layout, family]);
+  if (layout.family !== family || !layout.model) {
+    return null;
+  }
+  return <ContentEditorWorkspaceHostForFamily key={family} className={className} />;
+});
+
+function ContentEditorWorkspaceHostForFamily({ className }: { className?: string }): ReactNode {
+  const intl = useIntl();
+  const layout = useContentEditorWorkspace().layout;
+  // The workspace is uncontrolled: it reads the model once, when it mounts.
+  const [defaultModel] = useState<ContentEditorLayoutModel>(() => layout.model!);
+  const workspaceRef = useWorkspaceRef<TabData, TabsetData>();
+  const popouts = usePopoutWindows<TabData, TabsetData>({
+    workspaceRef,
+    onOpen: syncPopoutRootAttributes,
+  });
+
+  // Programmatic changes reach the workspace through `pendingModel`.
+  useEffect(
+    () =>
+      reaction(
+        () => layout.pendingModel,
+        (model) => {
+          if (model) {
+            workspaceRef.current?.setModel(model);
+          }
+        },
+        { fireImmediately: true },
+      ),
+    [layout, workspaceRef],
+  );
+
+  const onModelChanged = useCallback(
+    (model: ContentEditorLayoutModel, meta: WorkspaceChangedMeta) =>
+      layout.handleModelChanged(model, meta),
+    [layout],
+  );
+
+  return (
+    <ContentEditorWorkspacePopoutsContext value={popouts}>
+      <Workspace<TabData, TabsetData>
+        {...SHARED_WORKSPACE_PROPS}
+        id={WORKSPACE_ID}
+        role="region"
+        aria-label={intl.formatMessage(messages.workspaceLabel)}
+        className={cn("h-full min-h-0 min-w-0 flex-1 overflow-hidden", className)}
+        defaultModel={defaultModel}
+        workspaceRef={workspaceRef}
+        onModelChanged={onModelChanged}
+      />
+      {popouts.render((props, popout) => (
+        <PopoutDocumentContext value={popout.window.document}>
+          <Workspace<TabData, TabsetData>
+            {...SHARED_WORKSPACE_PROPS}
+            {...props}
+            className="h-full min-h-0 min-w-0 bg-background"
+          />
+        </PopoutDocumentContext>
+      ))}
+    </ContentEditorWorkspacePopoutsContext>
+  );
+}

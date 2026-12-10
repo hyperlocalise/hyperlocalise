@@ -45,7 +45,7 @@ export const ContentEditorDetailsToolView = observer(function ContentEditorDetai
       resetKeys={[segment.id, segment.targetText]}
     >
       <ScrollArea className="h-full min-h-0">
-        <ContentEditorDetailsSectionsProvider resetKey={segment.id}>
+        <ContentEditorDetailsSectionsProvider resetKey={segment.id} standalone>
           <Box paddingX="2u" paddingTop="1.5u" paddingBottom="2u">
             <Section {...selectDetailsPanelProps(store, segment)} />
           </Box>

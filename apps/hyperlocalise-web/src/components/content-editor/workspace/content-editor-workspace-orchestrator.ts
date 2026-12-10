@@ -60,6 +60,7 @@ import { ContentEditorWorkspaceViewInputsStore } from "./store/content-editor-wo
 import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
 import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { ContentEditorLayoutStore } from "./store/content-editor-layout-store";
 
 export { resolveFileContext } from "./content-editor-queue-hydrator";
 
@@ -117,6 +118,8 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly page = new ContentEditorPageStore();
   /** What the page hands the workspace views; see {@link ContentEditorWorkspaceViewInputsStore}. */
   readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
+  /** The dockable workspace's layout; see {@link ContentEditorLayoutStore}. */
+  readonly layout = new ContentEditorLayoutStore();
   readonly targets = new ContentEditorSegmentTargetSync({
     queue: this.queue,
     segments: this.segments,

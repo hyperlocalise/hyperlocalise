@@ -81,6 +81,16 @@ export const contentEditorViewTitleMessages = defineMessages({
     description:
       "Name of the content editor panel with what a repository lookup found about the string",
   },
+  qa: {
+    defaultMessage: "QA checks",
+    id: "OG7tuiP21U",
+    description: "Name of the content editor panel listing format and QA checks on the string",
+  },
+  comments: {
+    defaultMessage: "Comments",
+    id: "IKRvRUuLl3",
+    description: "Name of the content editor panel listing comments on the string",
+  },
 });
 
 export const contentEditorViewUnavailableMessages = defineMessages({

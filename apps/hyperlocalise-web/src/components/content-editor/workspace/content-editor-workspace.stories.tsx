@@ -105,6 +105,26 @@ export const Default: Story = {
   },
 };
 
+/** The release-content-editor-docking-workspace flag on: the editor renders through the host. */
+export const Docked: Story = {
+  args: {
+    ...Default.args,
+    initialViewMode: "side-by-side",
+    dockingWorkspaceEnabled: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByRole("region", { name: "Editor panels" })).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: /Translation memory|TM/ })).toBeInTheDocument();
+    // Reviewers and PMs keep QA checks and comments with the flag on.
+    await expect(canvas.getByRole("tab", { name: "QA checks" })).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: "Comments" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Collapse panel" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Layout options" })).toBeInTheDocument();
+  },
+};
+
 export const EmptyQueue: Story = {
   args: {
     initialState: createContentEditorWorkspaceState({ segments: [], selectedSegmentId: "" }),

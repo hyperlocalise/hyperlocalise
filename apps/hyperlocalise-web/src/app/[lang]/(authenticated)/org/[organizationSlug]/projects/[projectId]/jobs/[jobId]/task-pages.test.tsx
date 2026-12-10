@@ -42,6 +42,7 @@ vi.mock("@/lib/workos/app-auth", () => ({
 }));
 vi.mock("@/lib/flags/release-flags", () => ({
   isReleaseCatAdaptiveWorkspaceEnabled: async () => false,
+  isReleaseCatDockingWorkspaceEnabled: async () => false,
   isReleaseContentEditorAllFilesEnabled: async () => false,
 }));
 vi.mock("@/lib/seo/authenticated-page-metadata", () => ({
