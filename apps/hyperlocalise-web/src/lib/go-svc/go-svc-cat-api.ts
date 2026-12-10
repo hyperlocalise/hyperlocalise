@@ -6,8 +6,8 @@
  *
  * Change Date: Four years after publication of the applicable version.
  *
- * On the Change Date, in accordance with the Business Source License 1.1,
- * use of this software will be governed by the GNU General Public License
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
 import type {
@@ -23,6 +23,7 @@ import type {
   ProjectScreenshotDetailResponse,
   ProjectScreenshotListQuery,
   ProjectScreenshotListResponse,
+  ProjectVisualContextCoverageResponse,
   ProjectScreenshotMarker,
   ProjectScreenshotReplacementFinalizeResponse,
   ProjectScreenshotReplacementResponse,
@@ -504,6 +505,19 @@ export class GoSvcCatApi {
         bindingId,
       ),
       { method: "DELETE", ...options },
+    );
+  }
+
+  /** How many of a branch's strings have a screenshot, overall and per source file. */
+  visualContextCoverage(
+    organizationSlug: string,
+    projectId: string,
+    query: { branch?: string } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectVisualContextCoverageResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "coverage"),
+      { ...options, query },
     );
   }
 

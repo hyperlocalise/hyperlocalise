@@ -14,7 +14,10 @@ import { sql, type SQL } from "drizzle-orm";
 
 import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
 import { schema } from "@/lib/database/client";
-import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type {
+  ContentEditorAdvancedQueueFilter,
+  ContentEditorScreenshotFilter,
+} from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -83,6 +86,36 @@ function nativeCommentsSql(
       and ${schema.projectTranslationComments.targetLocale} = ${input.targetLocale}
   )`;
   return presence === "without" ? sql`not ${existsSql}` : existsSql;
+}
+
+/**
+ * Keeps the keys in one visual context coverage state. A manual binding covers a key
+ * (accepting an automatic match makes it manual); a key with only automatic bindings waits
+ * for review. Mirrors go-svc `editorCatScreenshotsSQL`.
+ */
+function nativeScreenshotsSql(
+  input: { organizationId: string; projectId: string },
+  state: ContentEditorScreenshotFilter,
+) {
+  const bindings = schema.projectVisualContextBindings;
+  const binding = (source?: "manual" | "auto") => sql`exists (
+    select 1
+    from ${bindings}
+    where ${bindings.organizationId} = ${input.organizationId}
+      and ${bindings.projectId} = ${input.projectId}
+      and ${bindings.translationKeyId} = ${schema.projectTranslationKeys.id}
+      ${source ? sql`and ${bindings.source} = ${source}` : sql``}
+  )`;
+  switch (state) {
+    case "with":
+      return binding("manual");
+    case "without":
+      return sql`not ${binding()}`;
+    case "auto_only":
+      return sql`${binding("auto")} and not ${binding("manual")}`;
+    default:
+      return assertNever(state);
+  }
 }
 
 function nativeHasIssuesSql(
@@ -385,6 +418,9 @@ export function nativeQueueFilterCondition(input: {
     }
     if (advanced.comments) {
       fragments.push(nativeCommentsSql(input, advanced.comments));
+    }
+    if (advanced.screenshots) {
+      fragments.push(nativeScreenshotsSql(input, advanced.screenshots));
     }
     if (advanced.visibility === "hidden") {
       fragments.push(sql`${schema.projectTranslationKeys.isHidden} = true`);

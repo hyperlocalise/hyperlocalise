@@ -18,6 +18,10 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import {
+  ContextCoverageCard,
+  contextCoverageQueryKey,
+} from "@/components/visual-context/context-coverage-card";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
@@ -162,11 +166,17 @@ export function ProjectScreenshotsPageContent({
   );
   const canManage = screenshotsQuery.data?.canManage ?? false;
 
+  // Bindings change with the list (matching, deleting, edit mode), and coverage with them.
   const invalidateList = useCallback(
     () =>
-      queryClient.invalidateQueries({
-        queryKey: projectScreenshotsQueryKey(organizationSlug, projectId),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: projectScreenshotsQueryKey(organizationSlug, projectId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: contextCoverageQueryKey(organizationSlug, projectId),
+        }),
+      ]),
     [queryClient, organizationSlug, projectId],
   );
 
@@ -430,6 +440,11 @@ export function ProjectScreenshotsPageContent({
   return (
     <>
       <ProjectScreenshotsPageContentView
+        coverageCard={
+          isProviderProject ? null : (
+            <ContextCoverageCard organizationSlug={organizationSlug} projectId={projectId} />
+          )
+        }
         onOpenScreenshot={setEditingId}
         canManage={canManage}
         isProviderProject={isProviderProject}

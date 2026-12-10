@@ -195,6 +195,21 @@ describe("nativeQueueFilterCondition", () => {
     expect(withoutQa).toContain("limit 1");
   });
 
+  it("filters screenshot coverage states through manual and automatic bindings", () => {
+    const covered = filterSql({ ...scope, advancedFilter: { screenshots: "with" } });
+    expect(covered.trimStart()).toMatch(/^exists\b/);
+    expect(covered).toMatch(/\bmanual\b/);
+    expect(covered).not.toMatch(/\bauto\b/);
+
+    const uncovered = filterSql({ ...scope, advancedFilter: { screenshots: "without" } });
+    expect(uncovered.trimStart()).toMatch(/^not\s+exists\b/);
+    expect(uncovered).not.toMatch(/\b(manual|auto)\b/);
+
+    const autoOnly = filterSql({ ...scope, advancedFilter: { screenshots: "auto_only" } });
+    expect(autoOnly.trimStart()).toMatch(/^exists\b/);
+    expect(autoOnly).toMatch(/\bauto\b[\s\S]*\band not exists\b[\s\S]*\bmanual\b/);
+  });
+
   it("filters hidden vs visible keys without binding a locale", () => {
     expect(filterSql({ ...scope, queueFilter: "not_hidden" })).toContain("false");
     expect(filterSql({ ...scope, queueFilter: "hidden" })).toContain("true");

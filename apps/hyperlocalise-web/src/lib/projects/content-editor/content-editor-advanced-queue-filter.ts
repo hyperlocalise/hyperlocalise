@@ -50,6 +50,11 @@ export const contentEditorApprovalStatuses = [
 ] as const;
 export const contentEditorPresenceFilters = ["with", "without"] as const;
 export const contentEditorVisibilityFilters = ["visible", "hidden"] as const;
+/**
+ * Visual context coverage. `with`: a manual or accepted screenshot binding. `without`: no
+ * binding. `auto_only`: only automatic matches nobody has reviewed (native projects).
+ */
+export const contentEditorScreenshotFilters = ["with", "without", "auto_only"] as const;
 
 export const crowdinQaIssueQualifiers = [
   "empty_translation",
@@ -178,7 +183,7 @@ export const contentEditorAdvancedQueueFilterSchema = z
     qaIssues: z.enum(contentEditorPresenceFilters).optional(),
     qaIssueType: z.string().trim().min(1).max(64).optional(),
     comments: z.enum(contentEditorPresenceFilters).optional(),
-    screenshots: z.enum(contentEditorPresenceFilters).optional(),
+    screenshots: z.enum(contentEditorScreenshotFilters).optional(),
     visibility: z.enum(contentEditorVisibilityFilters).optional(),
     /** Only the strings of this key job. */
     jobId: z.string().trim().min(1).max(128).optional(),
@@ -195,6 +200,7 @@ export type ContentEditorTranslationStatus = (typeof contentEditorTranslationSta
 export type ContentEditorApprovalStatus = (typeof contentEditorApprovalStatuses)[number];
 export type ContentEditorPresenceFilter = (typeof contentEditorPresenceFilters)[number];
 export type ContentEditorVisibilityFilter = (typeof contentEditorVisibilityFilters)[number];
+export type ContentEditorScreenshotFilter = (typeof contentEditorScreenshotFilters)[number];
 export type CrowdinQaIssueQualifier = (typeof crowdinQaIssueQualifiers)[number];
 export type CrowdinMachineTranslationQualifier =
   (typeof crowdinMachineTranslationQualifiers)[number];
@@ -211,8 +217,16 @@ export function advancedQueueFilterSupportsLabels(providerKind: string | null | 
   return providerKind == null || providerKind === "native" || providerKind === "crowdin";
 }
 
+/** Crowdin screenshots, and on native projects visual context bindings. */
 export function advancedQueueFilterSupportsScreenshots(providerKind: string | null | undefined) {
-  return providerKind === "crowdin";
+  return providerKind == null || providerKind === "native" || providerKind === "crowdin";
+}
+
+/** Only native projects know which screenshot matches are automatic and unreviewed. */
+export function advancedQueueFilterSupportsUnreviewedScreenshots(
+  providerKind: string | null | undefined,
+) {
+  return providerKind == null || providerKind === "native";
 }
 
 export function advancedQueueFilterSupportsPartialStatuses(

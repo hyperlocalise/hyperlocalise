@@ -66470,5 +66470,69 @@
   "vS5wShots2": {
     "defaultMessage": "Upload screenshots and match them to this project's strings.",
     "description": "Document description for the project Screenshots page"
+  },
+  "sa28CbYdiX": {
+    "defaultMessage": "Context coverage",
+    "description": "Heading of the card that shows how many strings have a screenshot"
+  },
+  "CP6njTW2i4": {
+    "defaultMessage": "{percent} of strings have a screenshot ({covered, number} of {total, number})",
+    "description": "Share of strings placed on a screenshot by hand or with an accepted match. percent is already formatted"
+  },
+  "vJ8TmMryri": {
+    "defaultMessage": "{count, plural, one {# more string has} other {# more strings have}} an automatic match waiting for review",
+    "description": "Count of strings that automatic matching found on a screenshot but nobody has accepted yet"
+  },
+  "LLTj6v6QsK": {
+    "defaultMessage": "Context coverage",
+    "description": "Accessible label of the context coverage bar"
+  },
+  "j2NZpDOv3D": {
+    "defaultMessage": "{count, plural, one {# string without context} other {# strings without context}}",
+    "description": "Link that opens the editor filtered to the strings on no screenshot"
+  },
+  "KcDc2ZIWDq": {
+    "defaultMessage": "{count, plural, one {# unreviewed match} other {# unreviewed matches}}",
+    "description": "Link that opens the editor filtered to the strings with only unreviewed automatic screenshot matches"
+  },
+  "DBwhJZo30V": {
+    "defaultMessage": "By file",
+    "description": "Heading of the per-file context coverage list"
+  },
+  "RhRJFQwVoY": {
+    "defaultMessage": "Strings without a file",
+    "description": "Row label for strings that belong to no source file"
+  },
+  "C6t8CBQftF": {
+    "defaultMessage": "{count, number} without context",
+    "description": "Link on a file row that opens the editor on that file's strings with no screenshot"
+  },
+  "VYQ4VWo3tu": {
+    "defaultMessage": "All covered",
+    "description": "Shown on a file row when every string of the file has a screenshot"
+  },
+  "niz9Hg/VSP": {
+    "defaultMessage": "Show all {count, number} files",
+    "description": "Button that expands the per-file context coverage list"
+  },
+  "WyS7K2a2gd": {
+    "defaultMessage": "Show fewer files",
+    "description": "Button that collapses the per-file context coverage list"
+  },
+  "viOp0T2LyU": {
+    "defaultMessage": "Context coverage could not be loaded.",
+    "description": "Shown when the context coverage request fails"
+  },
+  "hX+P2VPRW4": {
+    "defaultMessage": "Has a screenshot",
+    "description": "Screenshots filter option for strings placed on a screenshot by hand or with an accepted match"
+  },
+  "CUd6ZL0jDc": {
+    "defaultMessage": "No screenshot",
+    "description": "Screenshots filter option for strings on no screenshot"
+  },
+  "ojGsOTXz42": {
+    "defaultMessage": "Only unreviewed automatic matches",
+    "description": "Screenshots filter option for strings found on a screenshot by automatic matching that nobody has reviewed yet"
   }
 }

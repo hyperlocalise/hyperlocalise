@@ -97,7 +97,12 @@ export function wholeFileMatchesAdvancedQueueFilter(
   if (filter.qaIssues === "with" || filter.qaIssueType) {
     return false;
   }
-  if (filter.comments === "with" || filter.screenshots === "with") {
+  // A whole file has no strings to bind to a screenshot.
+  if (
+    filter.comments === "with" ||
+    filter.screenshots === "with" ||
+    filter.screenshots === "auto_only"
+  ) {
     return false;
   }
   if ((filter.includeLabelIds?.length ?? 0) > 0 || (filter.excludeLabelIds?.length ?? 0) > 0) {
