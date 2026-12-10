@@ -142,7 +142,7 @@
     "motion": "^15.0.0",
     "nanoid": "^6.0.2",
     "negotiator": "^1.1.0",
-    "next": "16.5.0",
+    "next": "16.5.1",
     "next-themes": "0.4.6",
     "octokit": "5.0.7",
     "pele": "^1.13.0",
@@ -189,7 +189,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "11.0.2",
+    "@storybook/addon-a11y": "11.0.3",
     "@storybook/addon-docs": "^11.0.0",
     "@storybook/addon-mcp": "^11.0.0",
     "@storybook/addon-vitest": "^11.0.0",
@@ -226,7 +226,7 @@
   "engines": {
     "node": "^24.22.1"
   },
-  "packageManager": "pnpm@12.27.0",
+  "packageManager": "pnpm@12.28.0",
   "msw": {
     "workerDirectory": [
       "public"
