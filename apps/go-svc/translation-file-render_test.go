@@ -76,6 +76,24 @@ func TestRenderTranslationFileWritesTheSourceFormat(t *testing.T) {
 	require.Equal(t, "key,value\ngreeting,\"Hallo, Welt!\"\nfarewell,Goodbye\n", rec.Body.String())
 }
 
+func TestRenderTranslationFileKeepsNestedJSON(t *testing.T) {
+	mux, token := newTranslationFileRenderMux(t)
+
+	rec := postTranslationFileRender(t, mux, token, translationFileRenderParts{
+		source: []byte("{\n  \"advertise\": {\n    \"mc_otc_ad_about\": \"About this ad\",\n    \"limit\": 3\n  },\n  \"title\": \"Ads\"\n}\n"),
+		request: translationFileRenderRequest{
+			SourcePath:   "en.json",
+			SourceLocale: "en",
+			TargetLocale: "de",
+			Values:       map[string]string{"advertise.mc_otc_ad_about": "Über diese Anzeige"},
+		},
+	})
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "0", rec.Header().Get("X-Hyperlocalise-Export-Warning-Count"))
+	require.Equal(t, "{\n  \"advertise\": {\n    \"mc_otc_ad_about\": \"Über diese Anzeige\",\n    \"limit\": 3\n  },\n  \"title\": \"Ads\"\n}\n", rec.Body.String())
+}
+
 func TestRenderTranslationFileJoinsSegmentedTranslations(t *testing.T) {
 	mux, token := newTranslationFileRenderMux(t)
 

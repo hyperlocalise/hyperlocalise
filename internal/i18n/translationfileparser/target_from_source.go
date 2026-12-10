@@ -33,6 +33,10 @@ func MarshalTargetFromSourceCountingUnmatched(sourcePath string, source []byte, 
 func marshalTargetFromSource(sourcePath string, source []byte, values map[string]string, sourceLocale, targetLocale string) ([]byte, error) {
 	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(sourcePath)))
 	switch ext {
+	case ".json", ".jsonc":
+		// Keeps the source's nesting, key order and non-string values; a key the source
+		// spells with dots stays flat, and a Lottie animation is written as Lottie.
+		return MarshalJSONTarget(sourcePath, source, values, nil)
 	case ".yaml", ".yml":
 		return MarshalYAML(source, values)
 	case ".xlf", ".xlif", ".xliff":

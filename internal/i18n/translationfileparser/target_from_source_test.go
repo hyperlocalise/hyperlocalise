@@ -213,6 +213,22 @@ var targetFromSourceCases = []targetFromSourceCase{
 		keeps:     []string{"<source>Hello</source>", "<translation>Hallo</translation>", "<name>Main</name>"},
 	},
 	{
+		name:      "nested json",
+		path:      "locales/en.json",
+		source:    "{\n  \"advertise\": {\n    \"mc_otc_ad_about\": \"About this ad\",\n    \"count\": 3\n  }\n}\n",
+		translate: map[string]string{"About this ad": "Über diese Anzeige"},
+		gone:      []string{"About this ad"},
+		keeps:     []string{`"advertise": {`, `"mc_otc_ad_about":`, `"count": 3`},
+	},
+	{
+		name:      "jsonc",
+		path:      "locales/en.jsonc",
+		source:    "{\n  // Page title\n  \"home\": {\n    \"title\": \"Hello\",\n  },\n}\n",
+		translate: map[string]string{"Hello": "Hallo"},
+		gone:      []string{"Hello"},
+		keeps:     []string{`"home": {`, `"title":`},
+	},
+	{
 		name:      "typescript locale module",
 		path:      "locales/en.ts",
 		source:    "export default {\n  greeting: \"Hello\",\n};\n",
@@ -292,8 +308,6 @@ func TestMarshalTargetFromSourceLeavesUntranslatedKeysAsTheSourceHasThem(t *test
 // or listed here with the writer that covers it instead.
 func TestMarshalTargetFromSourceCoversEveryParsedFileType(t *testing.T) {
 	writtenElsewhere := map[string]string{
-		".json":     "MarshalJSON",
-		".jsonc":    "MarshalJSON after comment removal",
 		".arb":      "MarshalARB, which also takes a target template",
 		".lottie":   "MarshalDotLottie",
 		".md":       "MarshalMarkdown",
@@ -572,4 +586,106 @@ func translatedValuesForSource(t *testing.T, path, source string, translate map[
 		t.Fatalf("source strings %v did not all match a parsed entry: %#v", translate, entries)
 	}
 	return values
+}
+
+func TestMarshalTargetFromSourceKeepsNestedJSONKeyOrderAndValues(t *testing.T) {
+	source := `{
+  "zeta": "Last",
+  "advertise": {
+    "mc_otc_ad_about": "About this ad",
+    "enabled": true,
+    "limit": 3,
+    "tags": ["one", "two"],
+    "empty": null
+  },
+  "alpha": "First"
+}
+`
+	values := map[string]string{
+		"advertise.mc_otc_ad_about": "Über diese Anzeige",
+		"advertise.tags[1]":         "zwei",
+		"alpha":                     "Erste",
+	}
+
+	out, unmatched, err := MarshalTargetFromSourceCountingUnmatched("locales/en.json", []byte(source), values, "en", "de")
+	if err != nil {
+		t.Fatalf("marshal target: %v", err)
+	}
+	if unmatched != 0 {
+		t.Fatalf("unmatched = %d, want 0", unmatched)
+	}
+	want := `{
+  "zeta": "Last",
+  "advertise": {
+    "mc_otc_ad_about": "Über diese Anzeige",
+    "enabled": true,
+    "limit": 3,
+    "tags": [
+      "one",
+      "zwei"
+    ],
+    "empty": null
+  },
+  "alpha": "Erste"
+}
+`
+	if string(out) != want {
+		t.Fatalf("target:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+func TestMarshalTargetFromSourceKeepsFlatDottedJSONKeysFlat(t *testing.T) {
+	source := "{\n  \"advertise.mc_otc_ad_about\": \"About this ad\",\n  \"advertise.title\": \"Ads\"\n}\n"
+	values := map[string]string{"advertise.mc_otc_ad_about": "Über diese Anzeige"}
+
+	out, unmatched, err := MarshalTargetFromSourceCountingUnmatched("en.json", []byte(source), values, "en", "de")
+	if err != nil {
+		t.Fatalf("marshal target: %v", err)
+	}
+	if unmatched != 0 {
+		t.Fatalf("unmatched = %d, want 0", unmatched)
+	}
+	want := "{\n  \"advertise.mc_otc_ad_about\": \"Über diese Anzeige\",\n  \"advertise.title\": \"Ads\"\n}\n"
+	if string(out) != want {
+		t.Fatalf("target:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+func TestMarshalTargetFromSourceWritesFormatJSMessages(t *testing.T) {
+	source := `{"home.title":{"defaultMessage":"Hello","description":"Heading"}}`
+	out, unmatched, err := MarshalTargetFromSourceCountingUnmatched("en.json", []byte(source), map[string]string{"home.title": "Hallo"}, "en", "de")
+	if err != nil {
+		t.Fatalf("marshal target: %v", err)
+	}
+	if unmatched != 0 {
+		t.Fatalf("unmatched = %d, want 0", unmatched)
+	}
+	rendered := string(out)
+	for _, want := range []string{`"defaultMessage": "Hallo"`, `"description": "Heading"`} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("target is missing %s:\n%s", want, rendered)
+		}
+	}
+}
+
+func TestMarshalTargetFromSourceWritesLottieInJSONAsLottie(t *testing.T) {
+	source := `{"v":"5.7.4","fr":30,"ip":0,"op":60,"w":100,"h":100,"layers":[{"ty":5,"nm":"Title","t":{"d":{"k":[{"s":{"t":"Hello","s":12},"t":0}]}}}]}`
+	values := translatedValuesForSource(t, "animation.json", source, map[string]string{"Hello": "Hallo"})
+	if len(values) == 0 {
+		t.Fatalf("ingest read no text from the Lottie animation")
+	}
+
+	out, unmatched, err := MarshalTargetFromSourceCountingUnmatched("animation.json", []byte(source), values, "en", "de")
+	if err != nil {
+		t.Fatalf("marshal target: %v", err)
+	}
+	if unmatched != 0 {
+		t.Fatalf("unmatched = %d, want 0", unmatched)
+	}
+	if !strings.Contains(string(out), `"Hallo"`) || strings.Contains(string(out), `"Hello"`) {
+		t.Fatalf("target does not hold the translation:\n%s", out)
+	}
+	if !IsLottieJSON(out) {
+		t.Fatalf("target is no longer a Lottie animation:\n%s", out)
+	}
 }
