@@ -176,7 +176,8 @@ function collectSplitIds(node: ContentEditorLayoutNode, ids: Set<string>) {
   return ids;
 }
 
-function unusedSplitId(root: ContentEditorLayoutNode, base: string) {
+/** A split id the layout doesn't use yet, from `base`. */
+export function unusedSplitId(root: ContentEditorLayoutNode, base: string) {
   const used = collectSplitIds(root, new Set());
   let id = base;
   for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;

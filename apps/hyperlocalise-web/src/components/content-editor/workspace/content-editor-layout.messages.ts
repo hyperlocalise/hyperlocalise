@@ -119,6 +119,12 @@ export const contentEditorLayoutMessages = defineMessages({
     id: "x3MKWNzK6O",
     description: "Menu item that puts every content editor panel back where it started",
   },
+  changeStartingLayout: {
+    defaultMessage: "Change starting layout",
+    id: "nxH8YzSjk2",
+    description:
+      "Layout menu item that reopens the card for picking a starting layout of the content editor",
+  },
   takeTour: {
     defaultMessage: "Take the layout tour",
     id: "iM4clet/ts",

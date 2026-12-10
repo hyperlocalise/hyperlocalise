@@ -19,11 +19,13 @@ import type { TabDropRegion, WorkspaceDropEdge } from "react-resizable-panels";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorWorkspaceCompassMessages as messages } from "./content-editor-workspace-compass.messages";
+import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import {
   formatContentEditorDropPlace,
   type ContentEditorDropPlace,
   type ContentEditorDropSide,
 } from "./content-editor-workspace-drop-place";
+import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import { isContentEditorViewId } from "./views/content-editor-workspace-layout-model";
 
 /*
@@ -51,7 +53,6 @@ const EDGE_PAD_THICKNESS_PX = 12;
 const EDGE_PAD_LENGTH_PX = 56;
 /** A drag that sends no `dragover` for this long has left the window or ended. */
 const DRAG_STALE_MS = 250;
-const DRAG_HINT_STORAGE_KEY = "content-editor-tip:v1:drag_hint";
 
 type Point = { x: number; y: number };
 type Box = { left: number; top: number; width: number; height: number };
@@ -65,22 +66,6 @@ export type ContentEditorCompassSnapshot = {
   activeEdge: WorkspaceDropEdge | null;
   place: ContentEditorDropPlace | null;
 };
-
-function readDragHintSeen() {
-  try {
-    return window.localStorage.getItem(DRAG_HINT_STORAGE_KEY) === "seen";
-  } catch {
-    return false;
-  }
-}
-
-function writeDragHintSeen() {
-  try {
-    window.localStorage.setItem(DRAG_HINT_STORAGE_KEY, "seen");
-  } catch {
-    // Storage can be full or blocked; the hint shows again next time.
-  }
-}
 
 function relativeBox(rect: DOMRect, origin: DOMRect): Box {
   return {
@@ -444,6 +429,7 @@ export function ContentEditorWorkspaceCompass({
   keyboardPlace: ContentEditorDropPlace | null;
 }) {
   const intl = useIntl();
+  const guidance = useContentEditorWorkspace().guidance;
   const { isDragging, pointer } = useWorkspaceDrag(containerRef);
   const [snapshot, setSnapshot] = useState<ContentEditorCompassSnapshot | null>(null);
   const [showHint, setShowHint] = useState(false);
@@ -469,15 +455,15 @@ export function ContentEditorWorkspaceCompass({
 
   // The first drag explains itself once; the hint stays until that drag ends.
   useEffect(() => {
-    if (isDragging && !hintShownRef.current && !readDragHintSeen()) {
+    if (isDragging && !hintShownRef.current && !guidance.hasSeen(CONTENT_EDITOR_TIPS.dragHint)) {
       hintShownRef.current = true;
       setShowHint(true);
     }
     if (!isDragging && hintShownRef.current) {
-      writeDragHintSeen();
+      guidance.markSeen(CONTENT_EDITOR_TIPS.dragHint);
       setShowHint(false);
     }
-  }, [isDragging]);
+  }, [guidance, isDragging]);
 
   const place = isDragging ? (snapshot?.place ?? null) : keyboardPlace;
   if (!isDragging && !keyboardPlace) {

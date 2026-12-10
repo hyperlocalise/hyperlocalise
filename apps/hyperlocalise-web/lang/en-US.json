@@ -65694,5 +65694,85 @@
   "zzKnktXE9T": {
     "defaultMessage": "{place}. {position} of {count}.",
     "description": "Content editor: screen reader announcement while choosing where to move a panel with the keyboard. {place} is where it would go, such as Below Grid; {position} and {count} are numbers"
+  },
+  "uvxqZuBKjC": {
+    "defaultMessage": "Next",
+    "description": "Onboarding: button that moves to the next tip of a short guided tour"
+  },
+  "6u455bDKqX": {
+    "defaultMessage": "Back",
+    "description": "Onboarding: button that goes back to the previous tip of a short guided tour"
+  },
+  "uc4IdRlNyC": {
+    "defaultMessage": "Done",
+    "description": "Onboarding: button on the last tip of a short guided tour that ends it"
+  },
+  "mmGqNGF8FQ": {
+    "defaultMessage": "Skip",
+    "description": "Onboarding: button that closes a tip or guided tour without finishing it"
+  },
+  "kWpxuKjP5D": {
+    "defaultMessage": "{current} of {total}",
+    "description": "Onboarding: where the person is in a short guided tour, for example '2 of 3'. {current} and {total} are numbers"
+  },
+  "W0SxnlFLKU": {
+    "defaultMessage": "How do you like to work?",
+    "description": "Content editor: title of the card shown the first time someone opens the editor, asking them to pick a starting layout"
+  },
+  "l4GaBaVjSf": {
+    "defaultMessage": "Pick a starting layout. You can move any panel later, or come back here from Layout.",
+    "description": "Content editor: text under the title of the first-run card that offers starting layouts"
+  },
+  "NzOzVmGk5P": {
+    "defaultMessage": "{name}: {hint}",
+    "description": "Content editor: accessible name of a starting layout on the first-run card. {name} is the layout's name and {hint} says when it fits"
+  },
+  "NtbpfOImxq": {
+    "defaultMessage": "This is where you translate",
+    "description": "Content editor layout tour, step 1: title pointing at the main editing area"
+  },
+  "bO1un8bDit": {
+    "defaultMessage": "It always stays here, whatever you do with the panels around it.",
+    "description": "Content editor layout tour, step 1: text pointing at the main editing area"
+  },
+  "Vprw7FJb/a": {
+    "defaultMessage": "Your tools live in panels",
+    "description": "Content editor layout tour, step 2: title pointing at a panel tab such as TM or QA"
+  },
+  "ZXQskGZaN1": {
+    "defaultMessage": "Click a tab or rail icon to switch. Click the open icon again to tuck the sidebar into its rail. Drag any tab or icon to move it.",
+    "description": "Content editor layout tour, step 2: how to switch, tuck away and move panels"
+  },
+  "P4lZ2wXXGE": {
+    "defaultMessage": "Change everything from Layout",
+    "description": "Content editor layout tour, step 3: title pointing at the Layout button"
+  },
+  "/20MPik6l5": {
+    "defaultMessage": "Starting layouts, row size, hidden panels and reset are all here.",
+    "description": "Content editor layout tour, step 3: what the Layout menu holds"
+  },
+  "5i+b6E81fD": {
+    "defaultMessage": "Skip tour",
+    "description": "Content editor layout tour: button that ends the tour early"
+  },
+  "vJYSH/I7Yd": {
+    "defaultMessage": "Drag to move · ⋯ for more",
+    "description": "Content editor: tooltip on a panel tab, shown until the person has moved a panel once. ⋯ is the panel's menu button"
+  },
+  "hIcmDCAi94": {
+    "defaultMessage": "Switching between {first} and {second} a lot? Show them side by side.",
+    "description": "Content editor: offer shown once after someone switches between the same two panel tabs several times. {first} and {second} are panel names such as TM and QA"
+  },
+  "nkU15KTBDC": {
+    "defaultMessage": "Show side by side",
+    "description": "Content editor: button that places the two panels next to each other"
+  },
+  "5fD3E59DbW": {
+    "defaultMessage": "Not now",
+    "description": "Content editor: button that closes the offer to show two panels side by side"
+  },
+  "nxH8YzSjk2": {
+    "defaultMessage": "Change starting layout",
+    "description": "Layout menu item that reopens the card for picking a starting layout of the content editor"
   }
 }
