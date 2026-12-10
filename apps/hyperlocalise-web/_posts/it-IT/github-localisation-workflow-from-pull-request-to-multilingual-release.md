@@ -65,7 +65,7 @@ Utilizzi un ambiente GitHub come `localisation` per le credenziali di produzione
 Crea `i18n.yml` nella directory principale del repository:
 
 ```yaml
-version: hyperlocalise@1.16.0
+version: hyperlocalise@1.17.0
 
 locales:
   source: en-US
