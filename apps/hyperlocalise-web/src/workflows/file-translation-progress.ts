@@ -174,6 +174,12 @@ export async function collectFileTranslationPageStep(input: {
   sourceLocale?: string;
   prefills: Record<string, Record<string, string>>;
   confirmed: Record<string, Record<string, string>>;
+  /**
+   * Keys `hl run --output-entries` reported written, by locale. When set they replace the
+   * lockfile: the CLI lists only strings whose translation is in the file, so no source-fallback
+   * check or prefill union is needed. Values are still read from the written file.
+   */
+  writtenKeysByLocale?: Record<string, string[]> | null;
   /** Busts workflow step memoization when a new `hl run` finishes. */
   hlRunFingerprint?: string;
 }) {
@@ -189,20 +195,32 @@ export async function collectFileTranslationPageStep(input: {
     utf8FromStoredFileContent,
   } = await import("@/lib/projects/files/html-ingest-entries");
   const htmlSource = isHtmlTranslationSourcePath(input.inputFilename);
-  const lock = await readSandboxLockFile(
-    input.sandboxId,
-    readTranslatedFile,
-    utf8FromStoredFileContent,
-  );
-  const sourceHtml = htmlSource
-    ? utf8FromStoredFileContent(await readTranslatedFile(input.sandboxId, input.inputFilename))
-    : "";
+  const written = input.writtenKeysByLocale ?? null;
+  const lock = written
+    ? {}
+    : await readSandboxLockFile(input.sandboxId, readTranslatedFile, utf8FromStoredFileContent);
+  const sourceHtml =
+    htmlSource && !written
+      ? utf8FromStoredFileContent(await readTranslatedFile(input.sandboxId, input.inputFilename))
+      : "";
   const delta: Record<string, Record<string, string>> = {};
   for (const [locale, filename] of Object.entries(input.outputFilenames)) {
     if (htmlSource || isHtmlTranslationSourcePath(filename)) {
       const extracted = extractHtmlIngestEntries(
         utf8FromStoredFileContent(await readTranslatedFile(input.sandboxId, filename)),
       );
+      if (written) {
+        const collected = collectHtmlTranslationPageEntries({
+          sourceEntries: input.sourceEntries,
+          extracted,
+          confirmed: input.confirmed[locale] ?? {},
+          completedPathKeys: written[locale] ?? [],
+        });
+        if (Object.keys(collected).length > 0) {
+          delta[locale] = collected;
+        }
+        continue;
+      }
       const sourceFallbacks = htmlSourceFallbackPathKeys(sourceHtml, extracted);
       const collected = collectHtmlTranslationPageEntries({
         sourceEntries: input.sourceEntries,
@@ -219,14 +237,18 @@ export async function collectFileTranslationPageStep(input: {
       continue;
     }
     const keys = [
-      ...new Set([
-        ...sourceKeysFromFileTranslationLock(
-          completedFileTranslationKeys(lock, filename),
-          filename,
-          locale,
-        ),
-        ...Object.keys(input.prefills[locale] ?? {}),
-      ]),
+      ...new Set(
+        written
+          ? (written[locale] ?? [])
+          : [
+              ...sourceKeysFromFileTranslationLock(
+                completedFileTranslationKeys(lock, filename),
+                filename,
+                locale,
+              ),
+              ...Object.keys(input.prefills[locale] ?? {}),
+            ],
+      ),
     ].filter(
       (key) => input.sourceEntries[key]?.trim() && !(key in (input.confirmed[locale] ?? {})),
     );
@@ -240,7 +262,8 @@ export async function collectFileTranslationPageStep(input: {
     const collected = collectCompletedTranslationPageEntries({
       keys,
       extracted: hlExtracted,
-      prefills: input.prefills[locale] ?? {},
+      // Every reported key was written; a missing one is a real gap, not an unapplied prefill.
+      prefills: written ? {} : (input.prefills[locale] ?? {}),
     });
     if (Object.keys(collected).length > 0) {
       delta[locale] = collected;
