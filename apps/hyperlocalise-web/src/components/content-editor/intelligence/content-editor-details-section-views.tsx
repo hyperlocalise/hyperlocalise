@@ -26,6 +26,7 @@ import {
 import { useHotkeys } from "react-hotkeys-hook";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
 import {
@@ -506,6 +507,8 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
     isTranslationLocked = false,
     isUploadingVisualContext = false,
     onUploadVisualContext,
+    organizationSlug,
+    projectId,
   } = props;
   if (!props.showVisualContext) {
     return null;
@@ -552,6 +555,12 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
             canUpload={visualCanUpload}
             isUploading={isUploadingVisualContext}
             onUpload={onUploadVisualContext}
+            editTagsHref={
+              canUploadVisualContext && organizationSlug && projectId
+                ? (screenshotId) =>
+                    `${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`
+                : undefined
+            }
           />
         </ContentEditorDetailsSection>
       )}

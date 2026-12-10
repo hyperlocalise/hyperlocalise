@@ -964,6 +964,8 @@ export const projectFileCatVisualContextMatchProcessSchema = z.object({
   status: z.enum(["queued", "in_progress", "completed", "failed"]),
   checkedStringsCount: z.number().int().nullable(),
   boundStringsCount: z.number().int().nullable(),
+  /** Set by the run an image replacement starts: kept strings not found on the new image. */
+  missingStringsCount: z.number().int().nullable().optional(),
   error: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),

@@ -20,8 +20,12 @@ import type {
 import { catPath, orgPath, type GoSvcRequest } from "./go-svc-request";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import type {
+  ProjectScreenshotDetailResponse,
   ProjectScreenshotListQuery,
   ProjectScreenshotListResponse,
+  ProjectScreenshotMarker,
+  ProjectScreenshotReplacementFinalizeResponse,
+  ProjectScreenshotReplacementResponse,
 } from "@/lib/visual-context/project-screenshots.types";
 import type {
   CatConcordanceSearchBody,
@@ -513,6 +517,116 @@ export class GoSvcCatApi {
     return this.request.json<ProjectScreenshotListResponse>(
       catPath(organizationSlug, projectId, "visual-context", "screenshots"),
       { ...options, query },
+    );
+  }
+
+  /** One screenshot with every string bound to it, for edit mode. */
+  visualContextScreenshot(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotDetailResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "screenshots", screenshotId),
+      options,
+    );
+  }
+
+  /** Moves or resizes a binding's box. The binding becomes manual. */
+  updateVisualContextBinding(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    bindingId: string,
+    marker: ProjectScreenshotMarker,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectFileContentEditorVisualContextBindResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "bindings",
+        bindingId,
+      ),
+      { method: "PATCH", body: { marker }, ...options },
+    );
+  }
+
+  /** Keeps an automatic match by making it manual. */
+  acceptVisualContextBinding(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    bindingId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectFileContentEditorVisualContextBindResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "bindings",
+        bindingId,
+        "accept",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** Signs an upload for a new version of a screenshot's image. */
+  createVisualContextReplacement(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    body: {
+      filename: string;
+      contentType: string;
+      byteSize: number;
+      width?: number;
+      height?: number;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotReplacementResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "replacement",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Swaps in the uploaded image, keeps the bindings and queues their relocation. */
+  finalizeVisualContextReplacement(
+    organizationSlug: string,
+    projectId: string,
+    screenshotId: string,
+    replacementId: string,
+    body: { filename: string; width?: number; height?: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectScreenshotReplacementFinalizeResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "screenshots",
+        screenshotId,
+        "replacement",
+        replacementId,
+        "finalize",
+      ),
+      { method: "POST", body, ...options },
     );
   }
 

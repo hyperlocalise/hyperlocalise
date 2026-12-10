@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   doublePrecision,
   index,
@@ -135,8 +136,16 @@ export const projectVisualContextMatchProcesses = pgTable(
     ),
     translationKeyIds: uuid("translation_key_ids").array(),
     overrideContextOlderThanDays: integer("override_context_older_than_days"),
+    /**
+     * Set when the screenshot's image was replaced: every string already bound to it is a
+     * candidate, kept bindings (manual too) move to where their text now sits, and the
+     * ones whose text is gone get `missing_from_image`.
+     */
+    relocateBindings: boolean("relocate_bindings").notNull().default(false),
     checkedStringsCount: integer("checked_strings_count"),
     boundStringsCount: integer("bound_strings_count"),
+    /** For a relocation run: kept bindings whose text was not found on the new image. */
+    missingStringsCount: integer("missing_strings_count"),
     errorCode: text("error_code"),
     attempts: integer("attempts").notNull().default(0),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
@@ -199,6 +208,11 @@ export const projectVisualContextBindings = pgTable(
     markerWidth: doublePrecision("marker_width"),
     markerHeight: doublePrecision("marker_height"),
     source: text("source").notNull().default("manual"),
+    /**
+     * Set when the image was replaced and matching no longer finds this string on it.
+     * The marker still holds the old box. Moving the marker or binding again clears it.
+     */
+    missingFromImage: boolean("missing_from_image").notNull().default(false),
     matchProcessId: uuid("match_process_id").references(
       () => projectVisualContextMatchProcesses.id,
       { onDelete: "set null" },

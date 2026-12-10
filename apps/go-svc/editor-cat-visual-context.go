@@ -740,6 +740,7 @@ func insertVisualContextBinding(r *http.Request, db dictionaryDB, actor editorCa
             marker_height=excluded.marker_height,
             source='manual',
             match_process_id=null,
+            missing_from_image=false,
             updated_at=now()
         returning id`,
 		actor.organizationID, project.ID, screenshotID, keyID, left, top, width, height, actor.userID,

@@ -1533,6 +1533,12 @@ export const contentEditorLottieContextPanelMessages = defineMessages({
 });
 
 export const contentEditorVisualContextPanelMessages = defineMessages({
+  editTags: {
+    defaultMessage: "Edit tags",
+    id: "r42OQTPe4I",
+    description:
+      "Link on a screenshot in the Content Editor that opens it in edit mode on the project Screenshots page, shown to people who may upload screenshots",
+  },
   addScreenshot: {
     defaultMessage: "Add screenshot",
     id: "q4ulAi2t5t",

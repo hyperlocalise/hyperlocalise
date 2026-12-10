@@ -40,6 +40,26 @@ export const imageLightboxMessages = defineMessages({
     id: "xbAzhdR+Tu",
     description: "Current zoom percentage shown in the image lightbox toolbar",
   },
+  editLayer: {
+    defaultMessage: "Screenshot. Drag to draw a box, or drop a string onto it. Hold Space to pan.",
+    id: "eiMpDK7oq5",
+    description: "Accessible label for the screenshot area in tagging mode",
+  },
+  editLayerReadOnly: {
+    defaultMessage: "Screenshot with its tagged strings",
+    id: "SsZcubKg7j",
+    description: "Accessible label for the screenshot area when tags cannot be changed",
+  },
+  markerLabel: {
+    defaultMessage: "Box for {label}",
+    id: "X4yKD9iGKy",
+    description: "Accessible label for a box on a screenshot; label is the string's key",
+  },
+  draftMarker: {
+    defaultMessage: "New box, waiting for a string",
+    id: "gFYYAQAEwA",
+    description: "Accessible label for a box just drawn on a screenshot",
+  },
   openPreview: {
     defaultMessage: "Open screenshot preview",
     id: "ODRuwyxRYT",

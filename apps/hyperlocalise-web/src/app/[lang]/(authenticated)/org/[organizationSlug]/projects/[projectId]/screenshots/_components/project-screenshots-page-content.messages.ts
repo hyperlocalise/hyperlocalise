@@ -555,4 +555,15 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "1gNoUAFPdG",
     description: "Button that opens the match-after-upload scope dialog",
   },
+  openEditMode: {
+    defaultMessage: "Open {name} to tag strings",
+    id: "LYw8KWKHPb",
+    description:
+      "Accessible label for a screenshot thumbnail that opens edit mode; name is the screenshot's name",
+  },
+  openViewer: {
+    defaultMessage: "Open {name}",
+    id: "951LPb4eTD",
+    description: "Accessible label for a screenshot thumbnail that opens it full screen",
+  },
 });

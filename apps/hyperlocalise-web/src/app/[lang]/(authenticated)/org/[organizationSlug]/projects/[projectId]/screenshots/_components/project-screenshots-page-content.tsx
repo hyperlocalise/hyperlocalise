@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -35,6 +36,7 @@ import {
 } from "@/lib/visual-context/project-screenshots.types";
 
 import { useProjectPageQuery } from "../../_components/project-page-shell";
+import { ProjectScreenshotEditMode } from "./project-screenshot-edit-mode";
 import {
   matchScopeBody,
   type ProjectScreenshotKeyOption,
@@ -52,6 +54,7 @@ const MATCH_POLL_MS = 3000;
 const BULK_CONCURRENCY = 4;
 const FILE_LIST_LIMIT = 500;
 const KEY_SEARCH_LIMIT = 50;
+const SCREENSHOT_PARAM = "screenshot";
 
 export const projectScreenshotsQueryKey = (organizationSlug: string, projectId: string) =>
   ["project-screenshots", organizationSlug, projectId] as const;
@@ -98,6 +101,22 @@ export function ProjectScreenshotsPageContent({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Edit mode lives in ?screenshot= so the editor's "Edit tags" link can open it.
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const editingId = searchParams.get(SCREENSHOT_PARAM);
+  const setEditingId = useCallback(
+    (screenshotId: string | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (screenshotId) params.set(SCREENSHOT_PARAM, screenshotId);
+      else params.delete(SCREENSHOT_PARAM);
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [router, pathname, searchParams],
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(query.search.trim()), SEARCH_DEBOUNCE_MS);
@@ -409,43 +428,58 @@ export function ProjectScreenshotsPageContent({
   };
 
   return (
-    <ProjectScreenshotsPageContentView
-      canManage={canManage}
-      isProviderProject={isProviderProject}
-      isLoading={screenshotsQuery.isPending}
-      isError={screenshotsQuery.isError}
-      onRetry={() => void screenshotsQuery.refetch()}
-      screenshots={screenshots}
-      total={screenshotsQuery.data?.total ?? 0}
-      offset={offset}
-      pageSize={PROJECT_SCREENSHOT_PAGE_SIZE}
-      onOffsetChange={setOffset}
-      query={query}
-      onQueryChange={onQueryChange}
-      files={filesQuery.data ?? []}
-      matchStatusById={matchStatusById}
-      selectedIds={selectedIds}
-      onSelectedIdsChange={setSelectedIds}
-      uploads={uploads}
-      onUploadFiles={onUploadFiles}
-      onClearUploads={() =>
-        setUploads((current) =>
-          current.filter((row) => row.status === "queued" || row.status === "uploading"),
-        )
-      }
-      matchAfterUpload={matchAfterUpload}
-      onMatchAfterUploadChange={setMatchAfterUpload}
-      matchAfterUploadScope={matchAfterUploadScope}
-      onMatchAfterUploadScopeChange={setMatchAfterUploadScope}
-      onSearchKeys={onSearchKeys}
-      onMatch={onMatch}
-      isMatching={isMatching}
-      onDownload={(ids) => void onDownload(ids)}
-      isDownloading={isDownloading}
-      onRename={onRename}
-      isRenaming={isRenaming}
-      onDelete={onDelete}
-      isDeleting={isDeleting}
-    />
+    <>
+      <ProjectScreenshotsPageContentView
+        onOpenScreenshot={setEditingId}
+        canManage={canManage}
+        isProviderProject={isProviderProject}
+        isLoading={screenshotsQuery.isPending}
+        isError={screenshotsQuery.isError}
+        onRetry={() => void screenshotsQuery.refetch()}
+        screenshots={screenshots}
+        total={screenshotsQuery.data?.total ?? 0}
+        offset={offset}
+        pageSize={PROJECT_SCREENSHOT_PAGE_SIZE}
+        onOffsetChange={setOffset}
+        query={query}
+        onQueryChange={onQueryChange}
+        files={filesQuery.data ?? []}
+        matchStatusById={matchStatusById}
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        uploads={uploads}
+        onUploadFiles={onUploadFiles}
+        onClearUploads={() =>
+          setUploads((current) =>
+            current.filter((row) => row.status === "queued" || row.status === "uploading"),
+          )
+        }
+        matchAfterUpload={matchAfterUpload}
+        onMatchAfterUploadChange={setMatchAfterUpload}
+        matchAfterUploadScope={matchAfterUploadScope}
+        onMatchAfterUploadScopeChange={setMatchAfterUploadScope}
+        onSearchKeys={onSearchKeys}
+        onMatch={onMatch}
+        isMatching={isMatching}
+        onDownload={(ids) => void onDownload(ids)}
+        isDownloading={isDownloading}
+        onRename={onRename}
+        isRenaming={isRenaming}
+        onDelete={onDelete}
+        isDeleting={isDeleting}
+      />
+      {isProviderProject ? null : (
+        <ProjectScreenshotEditMode
+          key={editingId ?? "closed"}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          screenshotId={editingId}
+          files={filesQuery.data ?? []}
+          onSearchKeys={onSearchKeys}
+          onClose={() => setEditingId(null)}
+          onChanged={() => void invalidateList()}
+        />
+      )}
+    </>
   );
 }
