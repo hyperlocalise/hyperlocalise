@@ -13,12 +13,15 @@
 import type { ComponentType } from "react";
 import type { MessageDescriptor } from "react-intl";
 import {
+  BookOpenIcon,
   ChatCircleTextIcon,
+  ClockCounterClockwiseIcon,
   DatabaseIcon,
   EyeIcon,
   FileIcon,
   FolderSimpleIcon,
   ImagesIcon,
+  KeyboardIcon,
   ListBulletsIcon,
   ListChecksIcon,
   ListMagnifyingGlassIcon,
@@ -46,6 +49,9 @@ export type ContentEditorViewId =
   | "file-preview"
   | "qa"
   | "comments"
+  | "glossary"
+  | "unicode"
+  | "activity"
   | ContentEditorDetailsSectionId;
 
 /** Surfaces are where you translate and live in the centre; tools can dock anywhere. */
@@ -229,6 +235,36 @@ export const CONTENT_EDITOR_VIEWS = [
     icon: ChatCircleTextIcon,
     kind: "tool",
     load: () => import("./tools/content-editor-comments-view"),
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "glossary",
+    title: titles.glossary,
+    icon: BookOpenIcon,
+    kind: "tool",
+    load: () => import("./tools/content-editor-glossary-view"),
+    availableFor: hasEditableText,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "unicode",
+    title: titles.unicode,
+    icon: KeyboardIcon,
+    kind: "tool",
+    load: () => import("./tools/content-editor-unicode-view"),
+    availableFor: hasEditableText,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "activity",
+    title: titles.activity,
+    icon: ClockCounterClockwiseIcon,
+    kind: "tool",
+    load: () => import("./tools/content-editor-activity-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",

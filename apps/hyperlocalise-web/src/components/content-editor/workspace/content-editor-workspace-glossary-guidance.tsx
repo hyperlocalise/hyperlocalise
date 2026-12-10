@@ -1,0 +1,98 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { ComponentProps } from "react";
+import { observer } from "mobx-react-lite";
+
+import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
+import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+
+import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import {
+  readViewInputs,
+  selectSegmentIntelligence,
+  selectWorkspacePermissions,
+} from "./views/content-editor-workspace-view-model";
+
+type GlossaryGuidanceProps = ComponentProps<typeof ContentEditorGlossaryGuidance>;
+
+/**
+ * Reads the segment's fields itself, so typing re-renders the glossary guidance
+ * and not the whole workspace view around it.
+ */
+const SegmentGlossaryGuidance = observer(function SegmentGlossaryGuidance({
+  segment,
+  ...props
+}: Omit<
+  GlossaryGuidanceProps,
+  | "segmentId"
+  | "sourceText"
+  | "targetText"
+  | "sourceLocale"
+  | "targetLocale"
+  | "isTranslationLocked"
+> & { segment: ContentEditorSegment }) {
+  return (
+    <ContentEditorGlossaryGuidance
+      {...props}
+      segmentId={segment.id}
+      sourceText={segment.sourceText}
+      targetText={segment.targetText}
+      sourceLocale={segment.sourceLocale}
+      targetLocale={segment.targetLocale}
+      isTranslationLocked={Boolean(segment.isLocked)}
+    />
+  );
+});
+
+/**
+ * The glossary guidance for a string, wired to the workspace stores. The workspace mounts
+ * the floating panel the footer opens; the Glossary view docks the same guidance.
+ */
+export const ContentEditorWorkspaceGlossaryGuidance = observer(
+  function ContentEditorWorkspaceGlossaryGuidance({
+    segment,
+    variant,
+  }: {
+    segment: ContentEditorSegment;
+    variant: NonNullable<GlossaryGuidanceProps["variant"]>;
+  }) {
+    const store = useContentEditorWorkspace();
+    const inputs = readViewInputs(store);
+    const { shell, organizationSlug, projectId } = inputs;
+    const { fileContext } = shell;
+    const { isNativeProject } = selectWorkspacePermissions(store);
+
+    return (
+      <SegmentGlossaryGuidance
+        segment={segment}
+        variant={variant}
+        intelligence={selectSegmentIntelligence(store, segment.id)}
+        isLoading={store.isLoadingConcordance}
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        teamGlossaries={fileContext.teamGlossaries}
+        contributorTeams={fileContext.contributorTeams}
+        projectTeamId={fileContext.projectTeamId}
+        canContributeTeamGlossary={
+          Boolean(fileContext.canContributeTeamGlossary) && isNativeProject
+        }
+        teamName={fileContext.teamName}
+        projectTeamSlug={fileContext.projectTeamSlug}
+        canEditTranslations={fileContext.canEditTranslations !== false}
+        onGlossaryTermAdded={() => inputs.onReloadConcordance?.(segment.id)}
+      />
+    );
+  },
+);

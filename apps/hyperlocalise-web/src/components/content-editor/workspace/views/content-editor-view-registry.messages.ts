@@ -91,6 +91,30 @@ export const contentEditorViewTitleMessages = defineMessages({
     id: "IKRvRUuLl3",
     description: "Name of the content editor panel listing comments on the string",
   },
+  glossary: {
+    defaultMessage: "Glossary",
+    id: "MGURUyiulz",
+    description: "Name of the content editor panel listing glossary terms found in the string",
+  },
+  unicode: {
+    defaultMessage: "Unicode",
+    id: "KOtZJqOKGj",
+    description: "Name of the content editor panel for inserting special characters",
+  },
+  activity: {
+    defaultMessage: "Activity",
+    id: "G9Z9Mzv+BN",
+    description: "Name of the content editor panel with the string's history",
+  },
+});
+
+export const contentEditorViewToolMessages = defineMessages({
+  activityUnavailable: {
+    defaultMessage: "This string's history isn't available here.",
+    id: "hNzK5/YrnL",
+    description:
+      "Shown in the content editor's Activity panel when the string was opened through a task or from the all-files view, where its history can't be shown",
+  },
 });
 
 export const contentEditorViewUnavailableMessages = defineMessages({
