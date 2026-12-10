@@ -282,19 +282,23 @@ msgstr ""
 			prunesUnlisted:   true,
 		},
 		{
-			name:      "csv",
-			path:      "strings.csv",
-			sample:    textSample("key,value,context\nhome.title,Welcome,Title\nhome.quote,\"Say \"\"hi\"\", ok\",\ncheckout.cta,Pay now,Button\n"),
-			parse:     strategyParse("strings.csv"),
-			marshal:   func(template []byte, values map[string]string) ([]byte, error) { return MarshalCSV(template, values, CSVParser{}) },
+			name:   "csv",
+			path:   "strings.csv",
+			sample: textSample("key,value,context\nhome.title,Welcome,Title\nhome.quote,\"Say \"\"hi\"\", ok\",\ncheckout.cta,Pay now,Button\n"),
+			parse:  strategyParse("strings.csv"),
+			marshal: func(template []byte, values map[string]string) ([]byte, error) {
+				return MarshalCSV(template, values, CSVParser{})
+			},
 			multiline: true,
 		},
 		{
-			name:      "tsv",
-			path:      "strings.tsv",
-			sample:    textSample("key\tvalue\nhome.title\tWelcome\ncheckout.cta\tPay now\n"),
-			parse:     strategyParse("strings.tsv"),
-			marshal:   func(template []byte, values map[string]string) ([]byte, error) { return MarshalCSV(template, values, CSVParser{Delimiter: '\t'}) },
+			name:   "tsv",
+			path:   "strings.tsv",
+			sample: textSample("key\tvalue\nhome.title\tWelcome\ncheckout.cta\tPay now\n"),
+			parse:  strategyParse("strings.tsv"),
+			marshal: func(template []byte, values map[string]string) ([]byte, error) {
+				return MarshalCSV(template, values, CSVParser{Delimiter: '\t'})
+			},
 			multiline: true,
 		},
 		{
@@ -497,8 +501,10 @@ Hello there.
 Two lines
 of dialogue.
 `),
-			parse:     strategyParse("movie.srt"),
-			marshal:   func(template []byte, values map[string]string) ([]byte, error) { return MarshalSubtitles(template, values, SubtitleSRT) },
+			parse: strategyParse("movie.srt"),
+			marshal: func(template []byte, values map[string]string) ([]byte, error) {
+				return MarshalSubtitles(template, values, SubtitleSRT)
+			},
 			multiline: true,
 		},
 		{
@@ -516,8 +522,10 @@ Hello there.
 Two lines
 of dialogue.
 `),
-			parse:     strategyParse("movie.vtt"),
-			marshal:   func(template []byte, values map[string]string) ([]byte, error) { return MarshalSubtitles(template, values, SubtitleVTT) },
+			parse: strategyParse("movie.vtt"),
+			marshal: func(template []byte, values map[string]string) ([]byte, error) {
+				return MarshalSubtitles(template, values, SubtitleVTT)
+			},
 			multiline: true,
 		},
 		{
@@ -529,8 +537,10 @@ Hello there.
 0:00:03.000,0:00:05.000
 Two lines
 `),
-			parse:     strategyParse("movie.sbv"),
-			marshal:   func(template []byte, values map[string]string) ([]byte, error) { return MarshalSubtitles(template, values, SubtitleSBV) },
+			parse: strategyParse("movie.sbv"),
+			marshal: func(template []byte, values map[string]string) ([]byte, error) {
+				return MarshalSubtitles(template, values, SubtitleSBV)
+			},
 			multiline: true,
 		},
 		{
@@ -796,6 +806,28 @@ func TestFormatsRoundTrip(t *testing.T) {
 				if !format.binary && string(again) != string(out) {
 					t.Errorf("second write changed the file\n--- first\n%s\n--- second\n%s", out, again)
 				}
+			})
+
+			t.Run("byte order mark", func(t *testing.T) {
+				// Windows editors and some translation tools start UTF-8 files
+				// with a byte order mark. It must not stop the file being read
+				// or written.
+				if format.binary {
+					t.Skip("zip package")
+				}
+				withBOM := append([]byte("\ufeff"), template...)
+				got, err := format.parse(withBOM)
+				if err != nil {
+					t.Fatalf("parse: %v", err)
+				}
+				if !maps.Equal(got, source) {
+					t.Fatalf("read %q, want %q", got, source)
+				}
+				out, err := format.marshal(withBOM, maps.Clone(translated))
+				if err != nil {
+					t.Fatalf("marshal: %v", err)
+				}
+				assertRoundTripValues(t, format, out, translated)
 			})
 
 			t.Run("partial", func(t *testing.T) {

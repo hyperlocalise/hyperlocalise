@@ -31,7 +31,7 @@ func HTMLEntryKeysInOrder(content []byte) []string {
 // writes it, has no letters once its inline-tag placeholders are removed: years,
 // prices, symbols and punctuation. Such a segment translates to itself.
 func HTMLSegmentHasNothingToTranslate(segment string) bool {
-	plain := html.UnescapeString(htmlPlaceholderToken.ReplaceAllString(segment, ""))
+	plain := html.UnescapeString(replaceHTMLPlaceholderTokens(segment, func(string) string { return "" }))
 	if strings.TrimSpace(plain) == "" {
 		return false
 	}
