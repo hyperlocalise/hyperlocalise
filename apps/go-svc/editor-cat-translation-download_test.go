@@ -10,6 +10,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/stretchr/testify/require"
+	"github.com/xuri/excelize/v2"
 )
 
 func editorCatTranslationDownloadPath(scope *testenv.Scope, sourcePath, locale string) string {
@@ -29,6 +30,12 @@ func editorCatTranslationDownloadPath(scope *testenv.Scope, sourcePath, locale s
 
 func mustEditorCatHTMLSource(t *testing.T, api *editorCatAPI, scope *testenv.Scope, sourcePath string, html []byte) string {
 	t.Helper()
+	return mustEditorCatStoredSource(t, api, scope, sourcePath, html, "text/html")
+}
+
+// mustEditorCatStoredSource adds a source file whose latest version stores content.
+func mustEditorCatStoredSource(t *testing.T, api *editorCatAPI, scope *testenv.Scope, sourcePath string, content []byte, contentType string) string {
+	t.Helper()
 	if api.objects == nil {
 		api.objects = visualContextObjectRegistry(t)
 	}
@@ -36,15 +43,15 @@ func mustEditorCatHTMLSource(t *testing.T, api *editorCatAPI, scope *testenv.Sco
 	storedFileID := "file_" + uuid.NewString()
 	key := "editor-cat-html/" + storedFileID
 	_, _, err := api.objects.Put(t.Context(), objectstore.PutInput{
-		Key: key, Body: bytes.NewReader(html), Size: int64(len(html)), ContentType: "text/html",
+		Key: key, Body: bytes.NewReader(content), Size: int64(len(content)), ContentType: contentType,
 	})
 	require.NoError(t, err)
 	_, err = scope.Pool.Exec(t.Context(), `
         insert into stored_files (
             id, organization_id, project_id, role, source_kind,
             storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
-        ) values ($1,$2,$3,'source','repository_file','r2-primary',$4,$4,$5,'text/html',$6,'deadbeef')`,
-		storedFileID, scope.OrganizationID, scope.ProjectID, key, sourcePath, len(html))
+        ) values ($1,$2,$3,'source','repository_file','r2-primary',$4,$4,$5,$7,$6,'deadbeef')`,
+		storedFileID, scope.OrganizationID, scope.ProjectID, key, sourcePath, len(content), contentType)
 	require.NoError(t, err)
 	_, err = scope.Pool.Exec(t.Context(), `
         insert into repository_source_file_versions (
@@ -155,4 +162,41 @@ func TestEditorCatTranslationDownloadGrantLocales(t *testing.T) {
 	rec = editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "pages/home.html", "de"), "")
 	requireEditorCatError(t, rec, http.StatusForbidden, "forbidden")
 	require.NotContains(t, rec.Body.String(), "Hallo")
+}
+
+func TestEditorCatTranslationDownloadWritesWorkbookThroughImportSettings(t *testing.T) {
+	workbook := excelize.NewFile()
+	defer func() { _ = workbook.Close() }()
+	for cell, value := range map[string]string{
+		"A1": "Welcome back", "K1": "Ancien accueil", "T1": "Home banner",
+		"A2": "Log in", "K2": "Ancienne connexion", "T2": "Button",
+	} {
+		require.NoError(t, workbook.SetCellStr("Sheet1", cell, value))
+	}
+	buffer, err := workbook.WriteToBuffer()
+	require.NoError(t, err)
+
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatStoredSource(t, api, scope, "copy/strings.xlsx", buffer.Bytes(),
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	_, err = scope.Pool.Exec(t.Context(), `update repository_source_files set import_settings=$2 where id=$1`, fileID,
+		`{"excel":{"firstLineContainsHeader":false,"columns":{"source":0,"context":19,"targets":{"fr":10}}}}`)
+	require.NoError(t, err)
+	keyID := mustEditorCatKey(t, scope, fileID, "Sheet1!1:1", "Welcome back")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "Bon retour", "approved")
+
+	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "copy/strings.xlsx", "fr"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	written, err := excelize.OpenReader(bytes.NewReader(rec.Body.Bytes()))
+	require.NoError(t, err)
+	defer func() { _ = written.Close() }()
+	for cell, want := range map[string]string{
+		"A1": "Welcome back", "K1": "Bon retour", "T1": "Home banner",
+		"A2": "Log in", "K2": "Ancienne connexion",
+	} {
+		got, err := written.GetCellValue("Sheet1", cell)
+		require.NoError(t, err)
+		require.Equal(t, want, got, cell)
+	}
 }

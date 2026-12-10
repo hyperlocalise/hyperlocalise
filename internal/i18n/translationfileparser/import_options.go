@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"encoding/json"
 	"regexp"
+	"sort"
 	"strings"
 	"unicode"
 )
@@ -56,6 +57,9 @@ type ExcelColumnScheme struct {
 	Source     *int `json:"source,omitempty"`
 	Context    *int `json:"context,omitempty"`
 	MaxLength  *int `json:"maxLength,omitempty"`
+	// Targets maps a locale to the column its translations are written to, for example
+	// {"fr": 10}. A locale without one is matched to a first-row header.
+	Targets map[string]int `json:"targets,omitempty"`
 }
 
 func (o HTMLImportOptions) active() bool {
@@ -92,6 +96,32 @@ func (c ExcelColumnScheme) maxLength() int {
 	return optionalColumnIndex(c.MaxLength)
 }
 
+// target returns the column mapped to locale, or -1. A mapping for the same tag wins over
+// one for its language, as header matching ranks them.
+func (c ExcelColumnScheme) target(locale string) int {
+	want := xlsxCanonicalLocale(xlsxHeaderSlug(locale))
+	if want == "" || len(c.Targets) == 0 {
+		return -1
+	}
+	mapped := make([]string, 0, len(c.Targets))
+	for tag := range c.Targets {
+		mapped = append(mapped, tag)
+	}
+	sort.Strings(mapped)
+	best, bestScore := -1, 0
+	for _, tag := range mapped {
+		column := c.Targets[tag]
+		if column < 0 {
+			continue
+		}
+		score := xlsxLocaleMatchScore(xlsxCanonicalLocale(xlsxHeaderSlug(tag)), want)
+		if score > bestScore {
+			best, bestScore = column, score
+		}
+	}
+	return best
+}
+
 func optionalColumnIndex(value *int) int {
 	if value == nil || *value < 0 {
 		return -1
@@ -99,11 +129,21 @@ func optionalColumnIndex(value *int) int {
 	return *value
 }
 
+// active is whether the workbook is read through a column scheme: any mapped column,
+// including a target column, or a first row marked as data. Without one, columns are found
+// by their first-row headers.
+func (o ExcelImportOptions) active() bool {
+	if o.Columns.active() || len(o.Columns.Targets) > 0 {
+		return true
+	}
+	return o.FirstLineContainsHeader != nil && !*o.FirstLineContainsHeader
+}
+
 func (o ExcelImportOptions) headerRow() bool {
 	if o.FirstLineContainsHeader != nil {
 		return *o.FirstLineContainsHeader
 	}
-	return o.Columns.active()
+	return o.active()
 }
 
 func (o ExcelImportOptions) firstDataRow() int {

@@ -177,7 +177,7 @@ func (s *Service) loadCopyOrigin(group copyTargetGroup, staged map[string]staged
 	}
 	if origin, ok := staged[group.originPath]; ok {
 		if !origin.binaryOutput {
-			existing, _, err := s.loadExistingTargetWithWarnings(group.originPath, group.originLocale)
+			existing, err := s.loadExistingOutputTarget(group.originPath, group.sourceLocale, group.originLocale, origin.importSettings)
 			if err != nil {
 				return stagedOutput{}, fmt.Errorf("copy locale %q from %q: %w", group.locale, group.originLocale, err)
 			}
@@ -229,7 +229,7 @@ func (s *Service) originFromSourceTasks(group copyTargetGroup) (stagedOutput, er
 	}
 
 	entries := make(map[string]string, len(group.tasks))
-	var srxSpec, parserMode string
+	var srxSpec, parserMode, importSettings string
 	for _, task := range group.tasks {
 		entries[task.EntryKey] = task.SourceText
 		if srxSpec == "" {
@@ -238,14 +238,18 @@ func (s *Service) originFromSourceTasks(group copyTargetGroup) (stagedOutput, er
 		if parserMode == "" {
 			parserMode = task.ParserMode
 		}
+		if importSettings == "" {
+			importSettings = task.ImportSettings
+		}
 	}
 	return stagedOutput{
-		entries:      entries,
-		sourcePath:   group.sourcePath,
-		sourceLocale: group.sourceLocale,
-		targetLocale: group.originLocale,
-		srxSpec:      srxSpec,
-		parserMode:   parserMode,
+		entries:        entries,
+		sourcePath:     group.sourcePath,
+		sourceLocale:   group.sourceLocale,
+		targetLocale:   group.originLocale,
+		srxSpec:        srxSpec,
+		parserMode:     parserMode,
+		importSettings: importSettings,
 	}, nil
 }
 
@@ -270,7 +274,8 @@ func (s *Service) originFromExistingTarget(group copyTargetGroup) (stagedOutput,
 		}, nil
 	}
 
-	entries, _, err := s.loadExistingTargetWithWarnings(group.originPath, group.originLocale)
+	importSettings := groupImportSettings(group)
+	entries, err := s.loadExistingOutputTarget(group.originPath, group.sourceLocale, group.originLocale, importSettings)
 	if err != nil {
 		return stagedOutput{}, fmt.Errorf("copy locale %q from %q: %w", group.locale, group.originLocale, err)
 	}
@@ -291,12 +296,13 @@ func (s *Service) originFromExistingTarget(group copyTargetGroup) (stagedOutput,
 		srxSpec = ""
 	}
 	return stagedOutput{
-		entries:      entries,
-		sourcePath:   group.sourcePath,
-		sourceLocale: group.sourceLocale,
-		targetLocale: group.originLocale,
-		srxSpec:      srxSpec,
-		parserMode:   parserMode,
+		entries:        entries,
+		sourcePath:     group.sourcePath,
+		sourceLocale:   group.sourceLocale,
+		targetLocale:   group.originLocale,
+		srxSpec:        srxSpec,
+		parserMode:     parserMode,
+		importSettings: importSettings,
 	}, nil
 }
 
@@ -311,12 +317,13 @@ func copyEntriesHaveSpanKeys(entries map[string]string) bool {
 
 func cloneStagedForLocale(origin stagedOutput, locale string) stagedOutput {
 	cloned := stagedOutput{
-		sourcePath:   origin.sourcePath,
-		sourceLocale: origin.sourceLocale,
-		targetLocale: locale,
-		srxSpec:      origin.srxSpec,
-		parserMode:   origin.parserMode,
-		binaryOutput: origin.binaryOutput,
+		sourcePath:     origin.sourcePath,
+		sourceLocale:   origin.sourceLocale,
+		targetLocale:   locale,
+		srxSpec:        origin.srxSpec,
+		parserMode:     origin.parserMode,
+		importSettings: origin.importSettings,
+		binaryOutput:   origin.binaryOutput,
 	}
 	if origin.entries != nil {
 		cloned.entries = maps.Clone(origin.entries)
@@ -349,4 +356,14 @@ func countCopiedTasks(tasks []Task, output stagedOutput) int {
 		}
 	}
 	return copied
+}
+
+// groupImportSettings is the import settings file a copy group's source is read through.
+func groupImportSettings(group copyTargetGroup) string {
+	for _, task := range group.tasks {
+		if task.ImportSettings != "" {
+			return task.ImportSettings
+		}
+	}
+	return ""
 }
