@@ -1,0 +1,624 @@
+package main
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
+)
+
+const (
+	gitlabForwardMaxBodyBytes   = 5 << 20 // 5 MiB
+	gitlabForwardMaxQueryBytes  = 4 << 10 // 4 KiB
+	gitlabForwardMaxOutputBytes = 10 << 20
+	gitlabForwardReadTimeout    = 15 * time.Second
+	gitlabForwardWriteTimeout   = 60 * time.Second
+	gitlabArchiveTimeout        = 120 * time.Second
+	gitlabArchiveMaxFiles       = 5000
+	gitlabArchiveMaxBytes       = 50 << 20 // 50 MiB uncompressed
+	gitlabCloneDepthMax         = 50
+)
+
+type gitlabForwardRequest struct {
+	BaseURL     string `json:"baseUrl"`
+	Path        string `json:"path"`
+	Method      string `json:"method"`
+	Query       string `json:"query"`
+	BodyJSON    string `json:"bodyJson"`
+	Accept      string `json:"accept"`
+	AccessToken string `json:"accessToken"`
+}
+
+type gitlabForwardResponse struct {
+	Status      int    `json:"status"`
+	BodyBase64  string `json:"bodyBase64"`
+	ContentType string `json:"contentType"`
+}
+
+type gitlabArchiveRequest struct {
+	BaseURL            string `json:"baseUrl"`
+	RepositoryFullName string `json:"repositoryFullName"`
+	Revision           string `json:"revision"`
+	Depth              int    `json:"depth"`
+	AccessToken        string `json:"accessToken"`
+}
+
+type gitlabArchiveResponse struct {
+	Revision  string `json:"revision"`
+	Archive   string `json:"archiveBase64"`
+	FileCount int    `json:"fileCount"`
+}
+
+var gitlabRepoNameSegment = regexp.MustCompile(`^[A-Za-z0-9_.\-]+$`)
+
+func gitlabEgressEnabled() bool {
+	return strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) != ""
+}
+
+func writeGitLabEgressError(w http.ResponseWriter, status int, code, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": code, "message": message})
+}
+
+// Fixed egress addresses served to the Integrations UI. go-svc tasks run in the
+// same private subnets as public-api, so the public-api NAT addresses are this
+// service's egress addresses too.
+const defaultGitLabEgressParameterName = "/hyperlocalise/prod/ecs/public-api/nat_public_ip_addresses"
+
+var (
+	gitlabEgressMu       sync.Mutex
+	gitlabEgressCachedAt time.Time
+	gitlabEgressCached   []string
+	gitlabEgressCacheTTL = 5 * time.Minute
+)
+
+func splitGitLabEgressAddresses(value string) []string {
+	parts := strings.Split(value, ",")
+	addresses := make([]string, 0, len(parts))
+	for _, part := range parts {
+		address := strings.TrimSpace(part)
+		if address == "" {
+			continue
+		}
+		if net.ParseIP(address) == nil {
+			continue
+		}
+		addresses = append(addresses, address)
+	}
+	return addresses
+}
+
+func gitlabEgressParameterName() string {
+	if name := strings.TrimSpace(os.Getenv("NAT_EGRESS_PARAMETER_NAME")); name != "" {
+		return name
+	}
+	return defaultGitLabEgressParameterName
+}
+
+// resolveGitLabEgressAllowlist reads the NAT allowlist from the environment
+// (local development and tests) or from the shared SSM parameter.
+func resolveGitLabEgressAllowlist(ctx context.Context) ([]string, error) {
+	if raw := strings.TrimSpace(os.Getenv("GITLAB_EGRESS_ALLOWLIST")); raw != "" {
+		addresses := splitGitLabEgressAddresses(raw)
+		if len(addresses) == 0 {
+			return nil, errors.New("egress allowlist has no addresses")
+		}
+		return addresses, nil
+	}
+	gitlabEgressMu.Lock()
+	defer gitlabEgressMu.Unlock()
+	if len(gitlabEgressCached) > 0 && time.Since(gitlabEgressCachedAt) < gitlabEgressCacheTTL {
+		return gitlabEgressCached, nil
+	}
+	name := gitlabEgressParameterName()
+	cfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(strings.TrimSpace(os.Getenv("AWS_REGION"))))
+	if err != nil {
+		return nil, fmt.Errorf("load AWS configuration: %w", err)
+	}
+	client := ssm.NewFromConfig(cfg)
+	output, err := client.GetParameter(ctx, &ssm.GetParameterInput{Name: aws.String(name)})
+	if err != nil {
+		return nil, fmt.Errorf("read egress parameter: %w", err)
+	}
+	if output.Parameter == nil || output.Parameter.Value == nil {
+		return nil, errors.New("egress parameter has no value")
+	}
+	addresses := splitGitLabEgressAddresses(*output.Parameter.Value)
+	if len(addresses) == 0 {
+		return nil, errors.New("egress parameter has no addresses")
+	}
+	gitlabEgressCached = addresses
+	gitlabEgressCachedAt = time.Now()
+	return addresses, nil
+}
+
+func (h *handler) gitlabEgress(w http.ResponseWriter, r *http.Request) {
+	if !gitlabEgressEnabled() || !requireServerCallToken(w, r) {
+		if gitlabEgressEnabled() {
+			return
+		}
+		writeUnauthorized(w, "service authentication unavailable")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	addresses, err := resolveGitLabEgressAllowlist(ctx)
+	if err != nil {
+		slog.Warn("gitlab egress allowlist unavailable", "error", err.Error())
+		writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_egress_unavailable", "Fixed egress addresses are temporarily unavailable")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string][]string{"allowlist": addresses})
+}
+
+// validateGitLabBaseURL parses the saved server address and rejects anything that
+// is not an https origin. Private hosts are rejected unless explicitly allowed
+// for tests and local development.
+func validateGitLabBaseURL(raw string) (*url.URL, error) {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || parsed == nil {
+		return nil, errors.New("invalid gitlab server address")
+	}
+	allowPrivate := strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_GITLAB")) == "true"
+	if parsed.Scheme != "https" {
+		if !(allowPrivate && parsed.Scheme == "http") {
+			return nil, errors.New("gitlab server address must use https")
+		}
+	}
+	if parsed.User != nil {
+		return nil, errors.New("gitlab server address must not contain credentials")
+	}
+	host := parsed.Hostname()
+	if host == "" {
+		return nil, errors.New("gitlab server address must have a host")
+	}
+	if parsed.Path != "" && parsed.Path != "/" {
+		return nil, errors.New("gitlab server address must not contain a path")
+	}
+	if parsed.RawQuery != "" || parsed.Fragment != "" {
+		return nil, errors.New("gitlab server address must be an origin")
+	}
+	if port := parsed.Port(); port != "" && port != "443" {
+		if !(allowPrivate && parsed.Scheme == "http") {
+			return nil, errors.New("gitlab server address must not specify a port")
+		}
+	}
+	if err := rejectPrivateGitLabHost(host); err != nil {
+		return nil, err
+	}
+	out := *parsed
+	out.Path = ""
+	out.RawQuery = ""
+	out.Fragment = ""
+	return &out, nil
+}
+
+func rejectPrivateGitLabHost(host string) error {
+	if strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_GITLAB")) == "true" {
+		return nil
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if isRestrictedIP(ip) {
+			return errors.New("gitlab server address must be a public host")
+		}
+		return nil
+	}
+	addrs, err := net.DefaultResolver.LookupIP(context.Background(), "ip", host)
+	if err != nil || len(addrs) == 0 {
+		return errors.New("gitlab server address could not be resolved")
+	}
+	for _, addr := range addrs {
+		if isRestrictedIP(addr) {
+			return errors.New("gitlab server address must be a public host")
+		}
+	}
+	return nil
+}
+
+func isRestrictedIP(ip net.IP) bool {
+	if ip.IsUnspecified() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() {
+		return true
+	}
+	if ip4 := ip.To4(); ip4 != nil {
+		// 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, 192.0.2/24, 198.51.100/24, 203.0.113/24.
+		switch {
+		case ip4[0] == 10:
+			return true
+		case ip4[0] == 172 && ip4[1] >= 16 && ip4[1] <= 31:
+			return true
+		case ip4[0] == 192 && ip4[1] == 168:
+			return true
+		case ip4[0] == 169 && ip4[1] == 254:
+			return true
+		case ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127:
+			return true
+		case ip4[0] == 192 && ip4[1] == 0 && ip4[2] == 2:
+			return true
+		case ip4[0] == 198 && ip4[1] == 51 && ip4[2] == 100:
+			return true
+		case ip4[0] == 203 && ip4[1] == 0 && ip4[2] == 113:
+			return true
+		}
+		return false
+	}
+	// IPv6: reject unique-local (fc00::/7), link-local already covered, documentation 2001:db8::/32.
+	if len(ip) == net.IPv6len {
+		if ip[0]&0xfe == 0xfc {
+			return true
+		}
+		if ip[0] == 0x20 && ip[1] == 0x01 && ip[2] == 0x0d && ip[3] == 0xb8 {
+			return true
+		}
+	}
+	return false
+}
+
+func validateGitLabForward(req gitlabForwardRequest) (*url.URL, error) {
+	base, err := validateGitLabBaseURL(req.BaseURL)
+	if err != nil {
+		return nil, err
+	}
+	if req.Path == "" || !strings.HasPrefix(req.Path, "/api/v4/") {
+		return nil, errors.New("gitlab request path must start with /api/v4/")
+	}
+	if len(req.Path) > 2048 || strings.Contains(req.Path, "..") {
+		return nil, errors.New("invalid gitlab request path")
+	}
+	for _, r := range req.Path {
+		if r < 0x20 || r == 0x7f {
+			return nil, errors.New("invalid gitlab request path")
+		}
+	}
+	switch req.Method {
+	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete:
+	default:
+		return nil, errors.New("unsupported gitlab request method")
+	}
+	if len(req.Query) > gitlabForwardMaxQueryBytes {
+		return nil, errors.New("gitlab request query is too large")
+	}
+	if req.Query != "" {
+		if _, err := url.ParseQuery(req.Query); err != nil {
+			return nil, errors.New("invalid gitlab request query")
+		}
+	}
+	if len(req.BodyJSON) > gitlabForwardMaxBodyBytes {
+		return nil, errors.New("gitlab request body is too large")
+	}
+	if len(strings.TrimSpace(req.AccessToken)) == 0 || len(req.AccessToken) > 512 {
+		return nil, errors.New("invalid gitlab access token")
+	}
+	if strings.ContainsAny(req.AccessToken, " \t\r\n") {
+		return nil, errors.New("invalid gitlab access token")
+	}
+	upstream := *base
+	upstream.Path = req.Path
+	upstream.RawQuery = req.Query
+	return &upstream, nil
+}
+
+func gitlabForwardTimeout(method string) time.Duration {
+	if method == http.MethodGet {
+		return gitlabForwardReadTimeout
+	}
+	return gitlabForwardWriteTimeout
+}
+
+func gitlabForwardClient() *http.Client {
+	return &http.Client{
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+func (h *handler) gitlabForward(w http.ResponseWriter, r *http.Request) {
+	if !gitlabEgressEnabled() || !requireServerCallToken(w, r) {
+		if gitlabEgressEnabled() {
+			return
+		}
+		writeUnauthorized(w, "service authentication unavailable")
+		return
+	}
+	var req gitlabForwardRequest
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, gitlabForwardMaxBodyBytes+65536))
+	if err := decoder.Decode(&req); err != nil {
+		writeGitLabEgressError(w, http.StatusBadRequest, "invalid_body", "Invalid GitLab forward request")
+		return
+	}
+	upstream, err := validateGitLabForward(req)
+	if err != nil {
+		writeGitLabEgressError(w, http.StatusBadRequest, "invalid_gitlab_request", "Invalid GitLab request")
+		return
+	}
+	timeout := gitlabForwardTimeout(req.Method)
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	defer cancel()
+	upstreamReq, err := http.NewRequestWithContext(ctx, req.Method, upstream.String(), nil)
+	if err != nil {
+		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_forward_failed", "GitLab request could not be sent")
+		return
+	}
+	if req.BodyJSON != "" {
+		upstreamReq.Body = io.NopCloser(strings.NewReader(req.BodyJSON))
+		upstreamReq.ContentLength = int64(len(req.BodyJSON))
+		upstreamReq.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(strings.NewReader(req.BodyJSON)), nil
+		}
+		upstreamReq.Header.Set("Content-Type", "application/json")
+	}
+	upstreamReq.Header.Set("Authorization", "Bearer "+req.AccessToken)
+	accept := strings.TrimSpace(req.Accept)
+	if accept == "" {
+		accept = "application/json"
+	}
+	upstreamReq.Header.Set("Accept", accept)
+	upstreamReq.Header.Set("User-Agent", "hyperlocalise-go-svc/gitlab-egress")
+
+	resp, err := gitlabForwardClient().Do(upstreamReq)
+	if err != nil {
+		slog.Warn("gitlab forward failed before an answer", "errorName", errorName(err))
+		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_forward_failed", "GitLab request failed")
+		return
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, gitlabForwardMaxOutputBytes+1))
+	if err != nil {
+		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_forward_failed", "GitLab response could not be read")
+		return
+	}
+	if len(body) > gitlabForwardMaxOutputBytes {
+		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_response_too_large", "GitLab response was too large")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(gitlabForwardResponse{
+		Status:      resp.StatusCode,
+		BodyBase64:  base64.StdEncoding.EncodeToString(body),
+		ContentType: resp.Header.Get("Content-Type"),
+	})
+}
+
+func errorName(err error) string {
+	if err == nil {
+		return "unknown"
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "TimeoutError"
+	}
+	type causer interface{ Error() string }
+	var _ causer = err
+	return "request_failed"
+}
+
+func validateGitLabArchive(req gitlabArchiveRequest) (depth int, err error) {
+	if _, err := validateGitLabBaseURL(req.BaseURL); err != nil {
+		return 0, err
+	}
+	parts := strings.Split(req.RepositoryFullName, "/")
+	if len(parts) < 2 || len(parts) > 20 || len(req.RepositoryFullName) > 512 {
+		return 0, errors.New("invalid gitlab repository name")
+	}
+	for _, part := range parts {
+		if part == "." || part == ".." || !gitlabRepoNameSegment.MatchString(part) {
+			return 0, errors.New("invalid gitlab repository name")
+		}
+	}
+	revision := strings.TrimSpace(req.Revision)
+	if revision == "" || len(revision) > 255 || strings.ContainsAny(revision, " \t\r\n~^:?*[") {
+		return 0, errors.New("invalid gitlab revision")
+	}
+	depth = req.Depth
+	if depth <= 0 {
+		depth = 1
+	}
+	if depth > gitlabCloneDepthMax {
+		return 0, errors.New("gitlab clone depth is too large")
+	}
+	if len(strings.TrimSpace(req.AccessToken)) == 0 || len(req.AccessToken) > 512 {
+		return 0, errors.New("invalid gitlab access token")
+	}
+	return depth, nil
+}
+
+func gitlabCloneURL(baseURL, repositoryFullName, accessToken string) (string, error) {
+	base, err := url.Parse(strings.TrimSpace(baseURL))
+	if err != nil {
+		return "", err
+	}
+	clone := *base
+	clone.User = url.UserPassword("oauth2", accessToken)
+	clone.Path = "/" + strings.Trim(strings.TrimSpace(repositoryFullName), "/") + ".git"
+	clone.RawQuery = ""
+	clone.Fragment = ""
+	return clone.String(), nil
+}
+
+func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
+	if !gitlabEgressEnabled() || !requireServerCallToken(w, r) {
+		if gitlabEgressEnabled() {
+			return
+		}
+		writeUnauthorized(w, "service authentication unavailable")
+		return
+	}
+	var req gitlabArchiveRequest
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536))
+	if err := decoder.Decode(&req); err != nil {
+		writeGitLabEgressError(w, http.StatusBadRequest, "invalid_body", "Invalid GitLab archive request")
+		return
+	}
+	depth, err := validateGitLabArchive(req)
+	if err != nil {
+		writeGitLabEgressError(w, http.StatusBadRequest, "invalid_gitlab_request", "Invalid GitLab archive request")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), gitlabArchiveTimeout)
+	defer cancel()
+	archive, fileCount, err := cloneGitLabArchive(ctx, req, depth)
+	if err != nil {
+		var notFound *gitlabArchiveNotFoundError
+		if errors.As(err, &notFound) {
+			writeGitLabEgressError(w, http.StatusNotFound, "gitlab_not_found", "GitLab repository or revision was not found")
+			return
+		}
+		slog.Warn("gitlab archive failed", "error", err.Error())
+		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_archive_failed", "GitLab repository could not be archived")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(gitlabArchiveResponse{
+		Revision:  strings.TrimSpace(req.Revision),
+		Archive:   base64.StdEncoding.EncodeToString(archive),
+		FileCount: fileCount,
+	})
+}
+
+type gitlabArchiveNotFoundError struct{ msg string }
+
+func (e *gitlabArchiveNotFoundError) Error() string { return e.msg }
+
+func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int) ([]byte, int, error) {
+	cloneURL, err := gitlabCloneURL(req.BaseURL, req.RepositoryFullName, req.AccessToken)
+	if err != nil {
+		return nil, 0, err
+	}
+	workdir, err := os.MkdirTemp("", "gitlab-archive-")
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = os.RemoveAll(workdir) }()
+	checkoutDir := filepath.Join(workdir, "repo")
+
+	clone := exec.CommandContext(ctx, "git", "clone", "--depth", fmt.Sprint(depth), "--no-checkout", cloneURL, checkoutDir)
+	clone.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=credential.helper", "GIT_CONFIG_VALUE_0=")
+	if out, err := clone.CombinedOutput(); err != nil {
+		output := string(out)
+		if isGitNotFoundOutput(output) {
+			return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
+		}
+		return nil, 0, fmt.Errorf("git clone failed: %w", err)
+	}
+	revision := strings.TrimSpace(req.Revision)
+	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
+	checkout.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	if _, err := checkout.CombinedOutput(); err != nil {
+		// A commit outside the shallow history needs an explicit fetch first.
+		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "origin", revision)
+		fetch.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		if out, err := fetch.CombinedOutput(); err != nil {
+			output := string(out)
+			if isGitNotFoundOutput(output) {
+				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
+			}
+			return nil, 0, fmt.Errorf("git fetch failed: %w", err)
+		}
+		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
+		retry.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		if out, err := retry.CombinedOutput(); err != nil {
+			if isGitNotFoundOutput(string(out)) {
+				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
+			}
+			return nil, 0, fmt.Errorf("git checkout failed: %w", err)
+		}
+	}
+	_ = os.RemoveAll(filepath.Join(checkoutDir, ".git"))
+	return buildGitLabArchive(checkoutDir)
+}
+
+func isGitNotFoundOutput(output string) bool {
+	lowered := strings.ToLower(output)
+	return strings.Contains(lowered, "not found") ||
+		strings.Contains(lowered, "could not find") ||
+		strings.Contains(lowered, "unknown revision") ||
+		strings.Contains(lowered, "did not match any file")
+}
+
+func buildGitLabArchive(root string) ([]byte, int, error) {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	fileCount := 0
+	var totalBytes int64
+	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		if rel == "." {
+			return nil
+		}
+		if !info.Mode().IsRegular() {
+			return nil
+		}
+		if fileCount >= gitlabArchiveMaxFiles {
+			return fmt.Errorf("gitlab repository has too many files")
+		}
+		if totalBytes >= gitlabArchiveMaxBytes {
+			return fmt.Errorf("gitlab repository is too large")
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		totalBytes += int64(len(data))
+		if totalBytes > gitlabArchiveMaxBytes {
+			return fmt.Errorf("gitlab repository is too large")
+		}
+		header := &tar.Header{
+			Name:    filepath.ToSlash(rel),
+			Mode:    0o600,
+			Size:    int64(len(data)),
+			ModTime: info.ModTime(),
+		}
+		if err := tw.WriteHeader(header); err != nil {
+			return err
+		}
+		if _, err := tw.Write(data); err != nil {
+			return err
+		}
+		fileCount++
+		return nil
+	})
+	if err != nil {
+		_ = tw.Close()
+		_ = gz.Close()
+		return nil, 0, err
+	}
+	if err := tw.Close(); err != nil {
+		_ = gz.Close()
+		return nil, 0, err
+	}
+	if err := gz.Close(); err != nil {
+		return nil, 0, err
+	}
+	return buf.Bytes(), fileCount, nil
+}

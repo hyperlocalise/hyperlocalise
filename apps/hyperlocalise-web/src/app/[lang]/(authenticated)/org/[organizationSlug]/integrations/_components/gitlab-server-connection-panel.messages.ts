@@ -321,4 +321,37 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description:
       "Description of a member's own GitLab.com sign-in row while the workspace has a GitLab connection",
   },
+  egressTitle: {
+    defaultMessage: "Fixed outgoing addresses",
+    id: "Qzgs5+Eu9B",
+    description:
+      "Title of the allow-list addresses shown when connecting a company's own GitLab server",
+  },
+  egressHint: {
+    defaultMessage:
+      "Allow-list these addresses for TCP port 443 on your GitLab server so sync can reach it.",
+    id: "VC19ePzsQj",
+    description:
+      "Hint above the fixed outgoing addresses shown when connecting a company's own GitLab server",
+  },
+  egressLoading: {
+    defaultMessage: "Loading outgoing addresses…",
+    id: "cE/qVnWTgU",
+    description: "Shown while the fixed outgoing addresses are being loaded",
+  },
+  egressUnavailable: {
+    defaultMessage: "Couldn't load the outgoing addresses just now.",
+    id: "A67WV6RpeZ",
+    description: "Shown when the fixed outgoing addresses can't be loaded",
+  },
+  egressCopyAddress: {
+    defaultMessage: "Copy {address}",
+    id: "PB265CvM2+",
+    description: "Accessible label for copying one fixed outgoing address",
+  },
+  egressCopied: {
+    defaultMessage: "Copied.",
+    id: "mNWMrFeNih",
+    description: "Toast after copying a fixed outgoing address",
+  },
 });

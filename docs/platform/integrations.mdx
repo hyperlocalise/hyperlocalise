@@ -67,7 +67,10 @@ An admin or localization manager connects the workspace to GitLab under **Integr
 - **Change** replaces a connection's name, address or token (the token is always entered again); project syncs that use it follow the change. **Remove** asks you to confirm and says how many project syncs use the connection; those syncs stop until they are given another connection in the project's Sync settings. Removing the default makes the oldest remaining connection the default; removing the last one sends chat and automations back to members' own GitLab.com sign-ins.
 - Paste links from the default connection's GitLab into chat; links from another GitLab server get a reply saying they aren't used.
 - Automations name a project by its path, so pointing the default connection at another server, or removing it, points them at the new default, or back at their authors' own GitLab.com sign-ins. Project syncs and visual workflow Content sync steps also remember the project's id and refuse to run when the path on the new connection names another project. When the default's server address changes, chats stop using projects from the old one.
-- A company server must be reachable from the internet. Fixed outgoing addresses for an allow-list aren't available yet.
+- A company server must be reachable from the internet. All GitLab REST traffic and go-svc
+  repository archives leave from the VPC NAT addresses published by
+  `GET /outbound-ip`: allow-list both addresses for TCP 443 to the GitLab server.
+  The same addresses are shown on the Integrations page while connecting.
 
 ### Your own GitLab.com sign-in
 

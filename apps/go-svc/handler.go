@@ -333,6 +333,18 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		}
 		h.extractTranslationFile(w, r)
 	})
+	// GitLab traffic leaves from this service's VPC NAT addresses, which are the
+	// addresses published by /outbound-ip. The web app forwards GitLab REST calls
+	// and self-hosted repository archives through these routes.
+	mux.HandleFunc("POST /internal/gitlab/forward", func(w http.ResponseWriter, r *http.Request) {
+		h.gitlabForward(w, r)
+	})
+	mux.HandleFunc("POST /internal/gitlab/archive", func(w http.ResponseWriter, r *http.Request) {
+		h.gitlabArchive(w, r)
+	})
+	mux.HandleFunc("GET /internal/gitlab/egress", func(w http.ResponseWriter, r *http.Request) {
+		h.gitlabEgress(w, r)
+	})
 	mux.Handle("POST /v1/editor-export/filtered/serialize", editorExport)
 	mux.HandleFunc("POST /internal/editor-export/filtered/parse", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {

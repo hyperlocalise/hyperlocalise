@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   connectionDelete: vi.fn(),
   checkGet: vi.fn(),
   defaultPost: vi.fn(),
+  egressGet: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -42,6 +43,7 @@ vi.mock("@/lib/api-client", () => ({
       orgs: {
         ":organizationSlug": {
           gitlab: {
+            egress: { $get: mocks.egressGet },
             connections: {
               $get: mocks.connectionsGet,
               $post: mocks.connectionsPost,
@@ -116,6 +118,9 @@ describe("GitLabServerConnectionPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listing([]);
+    mocks.egressGet.mockImplementation(async () =>
+      Response.json({ egress: { allowlist: ["203.0.113.10", "203.0.113.11"] } }),
+    );
     mocks.checkGet.mockImplementation(async () =>
       Response.json({ working: true, abilities: null, readsProjects: true }),
     );
@@ -168,6 +173,35 @@ describe("GitLabServerConnectionPanel", () => {
     expect(mocks.connectionPut).not.toHaveBeenCalled();
     // The form closes; the token never lingers.
     expect(screen.queryByLabelText("Access token")).toBeNull();
+  });
+
+  it("shows the fixed outgoing addresses when connecting a company's own server", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await openRow();
+    await openAddForm();
+
+    await user.click(screen.getByRole("combobox", { name: "Connect to" }));
+    await user.click(await screen.findByRole("option", { name: "Your company's GitLab server" }));
+
+    expect(await screen.findByText("Fixed outgoing addresses")).toBeTruthy();
+    expect(await screen.findByText("203.0.113.10")).toBeTruthy();
+    expect(await screen.findByText("203.0.113.11")).toBeTruthy();
+    expect(mocks.egressGet).toHaveBeenCalled();
+  });
+
+  it("says when the fixed outgoing addresses can't be loaded", async () => {
+    const user = userEvent.setup();
+    mocks.egressGet.mockImplementation(async () => new Response("oops", { status: 503 }));
+    renderPanel();
+    await openRow();
+    await openAddForm();
+
+    await user.click(screen.getByRole("combobox", { name: "Connect to" }));
+    await user.click(await screen.findByRole("option", { name: "Your company's GitLab server" }));
+
+    expect(await screen.findByText("Fixed outgoing addresses")).toBeTruthy();
+    expect(await screen.findByText(/Couldn't load the outgoing addresses/)).toBeTruthy();
   });
 
   it("saves GitLab.com without an address field", async () => {

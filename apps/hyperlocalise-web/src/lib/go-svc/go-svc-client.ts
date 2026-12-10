@@ -17,6 +17,7 @@ import { GoSvcCatApi } from "./go-svc-cat-api";
 import { GoSvcConversationApi } from "./go-svc-conversation-api";
 import { GoSvcDictionaryApi } from "./go-svc-dictionary-api";
 import { GoSvcEditorExportApi } from "./go-svc-editor-export-api";
+import { GoSvcGitlabApi } from "./go-svc-gitlab-api";
 import { GoSvcGlossaryApi } from "./go-svc-glossary-api";
 import { GoSvcGuidelinesApi } from "./go-svc-guidelines-api";
 import { GoSvcIssueSheetApi } from "./go-svc-issue-sheet-api";
@@ -62,6 +63,7 @@ export class GoSvcClient {
   readonly editorExport: GoSvcEditorExportApi;
   readonly domains: GoSvcDomainsApi;
   readonly glossary: GoSvcGlossaryApi;
+  readonly gitlab: GoSvcGitlabApi;
   readonly guidelines: GoSvcGuidelinesApi;
   readonly hyperlab: HyperlabGoSvcClient;
   readonly issueSheet: GoSvcIssueSheetApi;
@@ -96,6 +98,7 @@ export class GoSvcClient {
     this.editorExport = new GoSvcEditorExportApi(request);
     this.domains = new GoSvcDomainsApi(request);
     this.glossary = new GoSvcGlossaryApi(request);
+    this.gitlab = new GoSvcGitlabApi(request);
     this.guidelines = new GoSvcGuidelinesApi(request);
     this.hyperlab = createHyperlabGoSvcClient(request);
     this.issueSheet = new GoSvcIssueSheetApi(request);

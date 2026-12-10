@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { RepositoryAgentGitLabContext } from "@/lib/agent-contracts/gitlab-repository-task";
+import { Sandbox } from "@vercel/sandbox";
 import {
   createVercelSandboxWorkspace,
   disposeWorkspace,
@@ -19,8 +20,8 @@ import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 
 import { resolveGitLabAccess } from "./access";
-import { buildGitLabCloneUrl } from "./client";
-import { GITLAB_GIT_OAUTH_USERNAME } from "./constants";
+import { GITLAB_API_ORIGIN } from "./constants";
+import { extractTarGzFiles, fetchGitLabArchiveViaGoSvc } from "./gitlab-egress";
 
 const logger = createLogger("gitlab-repository-sandbox");
 
@@ -56,32 +57,69 @@ export async function createGitlabRepositorySandbox(input: {
   }
 
   const revision = input.gitlabContext.commitSha ?? input.gitlabContext.branch ?? "HEAD";
-  log.info("creating vercel repository sandbox from gitlab git source");
 
-  try {
-    const workspace = await createVercelSandboxWorkspace({
-      source: {
-        type: "git",
-        url: buildGitLabCloneUrl(access.value.baseUrl, input.gitlabContext.repositoryFullName),
-        revision,
-        depth: input.cloneDepth ?? 1,
-        username: GITLAB_GIT_OAUTH_USERNAME,
-        password: access.value.accessToken,
-      },
-      timeoutMs: input.timeoutMs,
-    });
-    log.info({ sandboxId: workspace.id }, "vercel gitlab repository sandbox created");
-    return workspace.id;
-  } catch (error) {
-    log.error(
-      { err: serializeErrorForLog(error) },
-      "vercel gitlab repository sandbox creation failed",
-    );
-    throw error;
-  }
+  return createGitlabSandboxFromGoSvcArchive({
+    log,
+    baseUrl: access.value.baseUrl ?? GITLAB_API_ORIGIN,
+    accessToken: access.value.accessToken,
+    repositoryFullName: input.gitlabContext.repositoryFullName,
+    revision,
+    depth: input.cloneDepth ?? 1,
+    timeoutMs: input.timeoutMs,
+  });
 }
 
 /** Deletes the sandbox and its snapshots once the job is done with it. */
 export async function disposeGitlabRepositorySandbox(sandboxId: string): Promise<void> {
   await disposeWorkspace(sandboxId);
+}
+
+/**
+ * The only clone path: go-svc clones from its VPC NAT addresses and returns a
+ * working-tree archive, so the Sandbox never touches GitLab directly — this
+ * holds for local development servers too, which the local go-svc forwards
+ * when `ALLOW_PRIVATE_GITLAB=true`. The Sandbox is created empty (Vercel's
+ * managed `source: {type:"git"}` would bypass go-svc) and populated from the
+ * archive. Git history is not preserved; repository agents get files only.
+ */
+async function createGitlabSandboxFromGoSvcArchive(input: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  log: any;
+  baseUrl: string;
+  accessToken: string;
+  repositoryFullName: string;
+  revision: string;
+  depth: number;
+  timeoutMs?: number;
+}): Promise<string> {
+  const { log } = input;
+  log.info("creating empty sandbox for go-svc gitlab archive");
+  const workspace = await createVercelSandboxWorkspace({ timeoutMs: input.timeoutMs });
+  try {
+    const archive = await fetchGitLabArchiveViaGoSvc({
+      baseUrl: input.baseUrl,
+      repositoryFullName: input.repositoryFullName,
+      revision: input.revision,
+      depth: input.depth,
+      accessToken: input.accessToken,
+    });
+    const files = extractTarGzFiles(archive.archive);
+    const sandbox = await Sandbox.get({ name: workspace.id });
+    for (let i = 0; i < files.length; i += 100) {
+      const batch = files.slice(i, i + 100).map((file) => ({
+        path: file.path,
+        content: file.content,
+      }));
+      await sandbox.writeFiles(batch);
+    }
+    log.info({ sandboxId: workspace.id }, "vercel gitlab sandbox populated from go-svc archive");
+    return workspace.id;
+  } catch (error) {
+    await disposeWorkspace(workspace.id).catch(() => undefined);
+    log.error(
+      { err: serializeErrorForLog(error) },
+      "vercel gitlab sandbox archive creation failed",
+    );
+    throw error;
+  }
 }
