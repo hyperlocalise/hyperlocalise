@@ -65,6 +65,8 @@ overrides:
   # exceljs uses CommonJS require('uuid'); keep v11 only on that path.
   "@zwight/exceljs>uuid": "11.1.1"
   "mermaid>uuid": "14.0.3"
+  # GHSA zip slip (sibling-prefix path bypass): unzipper <= 0.12.3, pulled in by @zwight/exceljs.
+  unzipper: "0.12.5"
   dompurify: "3.5.1"
   "js-yaml@^3.0.0": "3.15.3"
   "js-yaml@^4.0.0": "4.3.3"
