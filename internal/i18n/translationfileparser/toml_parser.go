@@ -161,10 +161,11 @@ func (d tomlDocument) render(values map[string]string) []byte {
 			writeExtras()
 		}
 		b.WriteString(d.template[cursor:entry.valueStart])
-		if translated, ok := values[entry.flatKey]; ok {
+		if translated, ok := values[entry.flatKey]; ok && translated != entry.sourceValue {
 			seen[entry.flatKey] = struct{}{}
 			b.WriteString(encodeTOMLString(translated, entry.quote))
 		} else {
+			// An unchanged value keeps its own spelling and quoting.
 			b.WriteString(d.template[entry.valueStart:entry.valueEnd])
 		}
 		cursor = entry.valueEnd
@@ -675,42 +676,80 @@ func decodeTOMLUnicode(text string, pos, width, line int) (string, int, error) {
 func encodeTOMLString(value string, quote tomlQuoteKind) string {
 	switch quote {
 	case tomlQuoteLiteral:
-		if !strings.ContainsAny(value, "'\n\r") {
+		if !strings.Contains(value, "'") && !hasTOMLLiteralForbidden(value, false) {
 			return "'" + value + "'"
 		}
 	case tomlQuoteMLLiteral:
-		if !strings.Contains(value, "'''") {
+		if !strings.Contains(value, "'''") && !strings.HasSuffix(value, "'") && !hasTOMLLiteralForbidden(value, true) {
 			return "'''\n" + value + "'''"
 		}
 	case tomlQuoteMLBasic:
-		return `"""` + "\n" + escapeTOMLBasic(value) + `"""`
+		return `"""` + "\n" + escapeTOMLBasic(value, true) + `"""`
 	}
-	return `"` + escapeTOMLBasic(value) + `"`
+	return `"` + escapeTOMLBasic(value, false) + `"`
 }
 
-func escapeTOMLBasic(value string) string {
+// hasTOMLLiteralForbidden reports characters a literal string cannot hold: control
+// characters other than tab, and line breaks in a single-line literal. A lone
+// carriage return is never allowed.
+func hasTOMLLiteralForbidden(value string, multiline bool) bool {
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		switch {
+		case c == '\t':
+		case c == '\n':
+			if !multiline {
+				return true
+			}
+		case c == '\r':
+			if !multiline || i+1 >= len(value) || value[i+1] != '\n' {
+				return true
+			}
+		case c < 0x20 || c == 0x7f:
+			return true
+		}
+	}
+	return false
+}
+
+// escapeTOMLBasic escapes value for a basic string. In a multi-line basic string,
+// line breaks and tabs stay as they are, so the file keeps reading as prose.
+func escapeTOMLBasic(value string, multiline bool) string {
 	var b strings.Builder
 	b.Grow(len(value))
-	for _, r := range value {
+	for i, r := range value {
 		switch r {
 		case '\\':
 			b.WriteString(`\\`)
 		case '"':
 			b.WriteString(`\"`)
 		case '\n':
-			b.WriteString(`\n`)
+			if multiline {
+				b.WriteByte('\n')
+			} else {
+				b.WriteString(`\n`)
+			}
 		case '\r':
-			b.WriteString(`\r`)
+			if multiline && i+1 < len(value) && value[i+1] == '\n' {
+				b.WriteByte('\r')
+			} else {
+				b.WriteString(`\r`)
+			}
 		case '\t':
-			b.WriteString(`\t`)
+			if multiline {
+				b.WriteByte('\t')
+			} else {
+				b.WriteString(`\t`)
+			}
 		case '\b':
 			b.WriteString(`\b`)
 		case '\f':
 			b.WriteString(`\f`)
 		default:
-			if r < 0x20 {
+			if r < 0x20 || r == 0x7f {
 				b.WriteString(`\u00`)
-				b.WriteString(strconv.FormatInt(int64(r), 16))
+				b.WriteByte(hexDigits[(r>>4)&0xF])
+				b.WriteByte(hexDigits[r&0xF])
 			} else {
 				b.WriteRune(r)
 			}

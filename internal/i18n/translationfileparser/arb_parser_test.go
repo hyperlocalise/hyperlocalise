@@ -117,8 +117,9 @@ func TestMarshalARBProducesValidJSONForComplexKeysAndValues(t *testing.T) {
 
 	rendered := string(out)
 	for _, fragment := range []string{
-		`"@@locale": "fr\u003cCA\u003e\u0026"`,
-		`"cta\"copy\\final": "Click \u003cSave\u003e \u0026 continue\nPath C:\\tmp\\file \"quoted\""`,
+		// ICU rich text stays readable: <, > and & are written as they are.
+		`"@@locale": "fr<CA>&"`,
+		`"cta\"copy\\final": "Click <Save> & continue\nPath C:\\tmp\\file \"quoted\""`,
 	} {
 		if !strings.Contains(rendered, fragment) {
 			t.Fatalf("expected output to contain %q, got %q", fragment, rendered)

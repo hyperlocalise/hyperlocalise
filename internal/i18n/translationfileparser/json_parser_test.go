@@ -1,6 +1,7 @@
 package translationfileparser
 
 import (
+	"maps"
 	"strings"
 	"testing"
 )
@@ -127,14 +128,20 @@ func TestJSONParserFlattensObjectArraysToIndexedKeys(t *testing.T) {
 	}
 }
 
-func TestJSONParserRejectsUnsupportedArrayElements(t *testing.T) {
-	_, err := (JSONParser{}).Parse([]byte(`{
+func TestJSONParserSkipsNonTextArrayElements(t *testing.T) {
+	// Numbers, booleans and null in an array hold no text. As in objects, they
+	// are skipped, not a reason to refuse the file.
+	got, err := (JSONParser{}).Parse([]byte(`{
   "home": {
-    "steps": ["One", 2]
+    "steps": ["One", 2, true, null, "Three"]
   }
 }`))
-	if err == nil {
-		t.Fatalf("expected invalid array element error")
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	want := map[string]string{"home.steps[0]": "One", "home.steps[4]": "Three"}
+	if !maps.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 

@@ -378,13 +378,27 @@ var (
 // splitSurroundingSpace splits s into its leading layout, the text between,
 // and its trailing layout.
 func splitSurroundingSpace(s string) (lead, core, trail string) {
-	if loc := htmlLeadingLayout.FindStringIndex(s); loc != nil {
-		lead, s = s[:loc[1]], s[loc[1]:]
+	// A layout run starts with whitespace, a non-ASCII space or '&', and ends
+	// with whitespace, a non-ASCII space or ';'. Most segments start and end
+	// with a letter, so the patterns, which scan the whole string, are skipped.
+	if s != "" && !htmlPlainEdgeByte(s[0], '&') {
+		if loc := htmlLeadingLayout.FindStringIndex(s); loc != nil {
+			lead, s = s[:loc[1]], s[loc[1]:]
+		}
 	}
-	if loc := htmlTrailingLayout.FindStringIndex(s); loc != nil {
-		s, trail = s[:loc[0]], s[loc[0]:]
+	if s != "" && !htmlPlainEdgeByte(s[len(s)-1], ';') {
+		if loc := htmlTrailingLayout.FindStringIndex(s); loc != nil {
+			s, trail = s[:loc[0]], s[loc[0]:]
+		}
 	}
 	return lead, s, trail
+}
+
+// htmlPlainEdgeByte reports whether c, at the edge of a segment, cannot be
+// part of a layout run: an ASCII byte that is not whitespace and not edge
+// ('&' at the start of an entity, ';' at its end).
+func htmlPlainEdgeByte(c, edge byte) bool {
+	return c < utf8.RuneSelf && c != edge && c != ' ' && (c < '\t' || c > '\r')
 }
 
 // trimHTMLLayout drops the layout around s.
@@ -396,7 +410,36 @@ func trimHTMLLayout(s string) string {
 // collapseHTMLSpace writes each run of whitespace inside a segment as one
 // space, so line breaks and indentation of the page's source are not in strings.
 func collapseHTMLSpace(s string) string {
-	return htmlInnerSpace.ReplaceAllString(s, " ")
+	// Same as htmlInnerSpace.ReplaceAllString(s, " "), without the pattern:
+	// most segments have nothing to collapse and are returned as they are.
+	changed := false
+	for i := 0; i < len(s); i++ {
+		if isHTMLInnerSpace(s[i]) && (s[i] != ' ' || (i+1 < len(s) && isHTMLInnerSpace(s[i+1]))) {
+			changed = true
+			break
+		}
+	}
+	if !changed {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if !isHTMLInnerSpace(s[i]) {
+			b.WriteByte(s[i])
+			continue
+		}
+		b.WriteByte(' ')
+		for i+1 < len(s) && isHTMLInnerSpace(s[i+1]) {
+			i++
+		}
+	}
+	return b.String()
+}
+
+// isHTMLInnerSpace is the whitespace htmlInnerSpace matches.
+func isHTMLInnerSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r'
 }
 
 func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDocument, map[string]string, error) {
@@ -426,8 +469,17 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 	var stack []string
 	var buffer strings.Builder
 
+	// Plain markup between segments is gathered into one part. A part per token
+	// made the parts slice, of large structs, grow and copy for every tag.
+	var pendingLiteral strings.Builder
+	flushLiteral := func() {
+		if pendingLiteral.Len() > 0 {
+			doc.parts = append(doc.parts, htmlPart{literal: pendingLiteral.String()})
+			pendingLiteral.Reset()
+		}
+	}
 	appendLiteral := func(s string) {
-		doc.parts = append(doc.parts, htmlPart{literal: s})
+		pendingLiteral.WriteString(s)
 	}
 
 	// tagAttrSlots reads the translatable attributes of tag, found at offset base
@@ -465,6 +517,11 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 				slots = append(slots, tagAttrSlots(s[loc[0]:loc[1]], loc[0], "")...)
 			}
 		}
+		if len(slots) == 0 {
+			appendLiteral(s)
+			return
+		}
+		flushLiteral()
 		doc.parts = append(doc.parts, htmlPart{literal: s, attrs: slots})
 	}
 
@@ -495,7 +552,7 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 	appendText := func(key, placeholdered string, placeholders map[string]string) {
 		var attrs []htmlAttrSlot
 		if opts.sentences && len(placeholders) > 0 {
-			for _, token := range htmlPlaceholderToken.FindAllString(placeholdered, -1) {
+			for _, token := range htmlPlaceholderTokens(placeholdered) {
 				attrs = append(attrs, tagAttrSlots(placeholders[token], 0, token)...)
 			}
 		}
@@ -522,6 +579,7 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 			part.original = core
 		}
 		entries[key] = source
+		flushLiteral()
 		doc.parts = append(doc.parts, part)
 		if trail != "" {
 			appendLiteral(trail)
@@ -549,6 +607,7 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 
 	appendVoidAttr := func(key, prefix, decoded, suffix string) {
 		entries[key] = decoded
+		flushLiteral()
 		doc.parts = append(doc.parts, htmlPart{
 			key:               key,
 			source:            decoded,
@@ -739,7 +798,9 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 			}
 		}
 	}
-	if err := walk(content); err != nil {
+	err := walk(content)
+	flushLiteral()
+	if err != nil {
 		return doc, entries, err
 	}
 	return doc, entries, nil
@@ -1016,6 +1077,88 @@ func htmlValuesUsePathKeys(values map[string]string) bool {
 
 var htmlPlaceholderToken = regexp.MustCompile("\x1eHLHTPH_[0-9A-F]{12}_\\d+\x1f")
 
+// htmlPlaceholderPrefix starts every inline-tag placeholder token.
+const htmlPlaceholderPrefix = "\x1eHLHTPH_"
+
+// htmlPlaceholderTokenLen is the length of the token at s[i:] matching
+// htmlPlaceholderToken, or 0. It does by hand what the pattern does, because
+// the pattern ran for every segment on both the read and the write path.
+func htmlPlaceholderTokenLen(s string, i int) int {
+	if !strings.HasPrefix(s[i:], htmlPlaceholderPrefix) {
+		return 0
+	}
+	j := i + len(htmlPlaceholderPrefix)
+	if len(s) < j+12 {
+		return 0
+	}
+	for k := j; k < j+12; k++ {
+		if c := s[k]; (c < '0' || c > '9') && (c < 'A' || c > 'F') {
+			return 0
+		}
+	}
+	j += 12
+	if j >= len(s) || s[j] != '_' {
+		return 0
+	}
+	j++
+	digits := j
+	for j < len(s) && s[j] >= '0' && s[j] <= '9' {
+		j++
+	}
+	if j == digits || j >= len(s) || s[j] != '\x1f' {
+		return 0
+	}
+	return j + 1 - i
+}
+
+// eachHTMLPlaceholderToken calls fn with the start and end of every
+// placeholder token in s, leftmost first and not overlapping, as
+// htmlPlaceholderToken.FindAllStringIndex would.
+func eachHTMLPlaceholderToken(s string, fn func(start, end int)) {
+	for i := 0; i < len(s); {
+		at := strings.IndexByte(s[i:], '\x1e')
+		if at < 0 {
+			return
+		}
+		i += at
+		if n := htmlPlaceholderTokenLen(s, i); n > 0 {
+			fn(i, i+n)
+			i += n
+			continue
+		}
+		i++
+	}
+}
+
+// htmlPlaceholderTokens lists the placeholder tokens in s, in order.
+func htmlPlaceholderTokens(s string) []string {
+	var tokens []string
+	eachHTMLPlaceholderToken(s, func(start, end int) {
+		tokens = append(tokens, s[start:end])
+	})
+	return tokens
+}
+
+// replaceHTMLPlaceholderTokens replaces every placeholder token in s with
+// what replace returns for it.
+func replaceHTMLPlaceholderTokens(s string, replace func(token string) string) string {
+	if strings.IndexByte(s, '\x1e') < 0 {
+		return s
+	}
+	var b strings.Builder
+	last := 0
+	eachHTMLPlaceholderToken(s, func(start, end int) {
+		b.WriteString(s[last:start])
+		b.WriteString(replace(s[start:end]))
+		last = end
+	})
+	if last == 0 {
+		return s
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
+
 // htmlLayoutForValues picks the layout the stored values were written for.
 // Sentence keys and split keys share names (html.p is a whole sentence in one
 // and its first text node in the other), so it counts the values each layout
@@ -1023,16 +1166,33 @@ var htmlPlaceholderToken = regexp.MustCompile("\x1eHLHTPH_[0-9A-F]{12}_\\d+\x1f"
 // placeholders. Sentence layout wins ties. Hashed keys alone render through the
 // sentence layout, whose body segments are the ones CLI 1.13.3 hashed.
 func htmlLayoutForValues(template []byte, values map[string]string) htmlParseOptions {
+	layout, _ := htmlDocumentForValues(template, values)
+	return layout
+}
+
+// htmlDocumentForValues picks the layout the stored values were written for, as
+// htmlLayoutForValues does, and returns the template read in that layout, with
+// the meta names the values ask for. Picking the layout already reads the
+// template; that reading is reused when it is the one wanted.
+func htmlDocumentForValues(template []byte, values map[string]string) (htmlParseOptions, htmlDocument) {
+	metaNames := htmlMetaNamesForValues(values)
 	sentences := htmlParseOptions{foldInline: true, sentences: true}
 	if !htmlValuesUsePathKeys(values) {
-		return sentences
+		sentences.metaNames = metaNames
+		doc, _, _ := parseHTMLDocumentWithOptions(template, sentences)
+		return sentences, doc
 	}
 	sentenceDoc, _, _ := parseHTMLDocumentWithOptions(template, sentences)
 	splitDoc, _, _ := parseHTMLDocumentSplittingInline(template)
+	layout, doc := sentences, sentenceDoc
 	if htmlValuesFit(splitDoc, values) > htmlValuesFit(sentenceDoc, values) {
-		return htmlParseOptions{}
+		layout, doc = htmlParseOptions{}, splitDoc
 	}
-	return sentences
+	if metaNames != nil {
+		layout.metaNames = metaNames
+		doc, _, _ = parseHTMLDocumentWithOptions(template, layout)
+	}
+	return layout, doc
 }
 
 func htmlValuesFit(doc htmlDocument, values map[string]string) int {
@@ -1059,7 +1219,7 @@ func htmlValuesFit(doc htmlDocument, values map[string]string) int {
 }
 
 func htmlPlaceholdersMatch(placeholders map[string]string, value string) bool {
-	tokens := htmlPlaceholderToken.FindAllString(value, -1)
+	tokens := htmlPlaceholderTokens(value)
 	seen := make(map[string]bool, len(tokens))
 	for _, token := range tokens {
 		if _, ok := placeholders[token]; !ok {
@@ -1084,7 +1244,7 @@ func htmlPlaceholdersRenderable(placeholders map[string]string, translated strin
 			return false
 		}
 	}
-	rest := htmlPlaceholderToken.ReplaceAllStringFunc(translated, func(token string) string {
+	rest := replaceHTMLPlaceholderTokens(translated, func(token string) string {
 		if _, ok := placeholders[token]; ok {
 			return ""
 		}
@@ -1097,7 +1257,7 @@ func htmlPlaceholdersRenderable(placeholders map[string]string, translated strin
 // of source's inline-tag placeholders or adds one it does not have. The HTML
 // renderer writes the source in place of such a translation.
 func ValidateHTMLInternalPlaceholders(source, translated string) error {
-	tokens := htmlPlaceholderToken.FindAllString(source, -1)
+	tokens := htmlPlaceholderTokens(source)
 	placeholders := make(map[string]string, len(tokens))
 	for _, token := range tokens {
 		placeholders[token] = ""
@@ -1108,16 +1268,14 @@ func ValidateHTMLInternalPlaceholders(source, translated string) error {
 	return fmt.Errorf(
 		"html inline tag placeholder mismatch: keep every placeholder token exactly as in the source and add none (source tokens %q, candidate tokens %q)",
 		tokens,
-		htmlPlaceholderToken.FindAllString(translated, -1),
+		htmlPlaceholderTokens(translated),
 	)
 }
 
 // MarshalHTML reconstructs template with translated values applied.
 // Keys missing from values fall back to source text and are recorded in diagnostics.
 func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
-	layout := htmlLayoutForValues(template, values)
-	layout.metaNames = htmlMetaNamesForValues(values)
-	doc, _, _ := parseHTMLDocumentWithOptions(template, layout)
+	_, doc := htmlDocumentForValues(template, values)
 	return doc.render(values)
 }
 
@@ -1134,9 +1292,7 @@ func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderD
 // in the source, the fallback may associate the wrong target translation with some
 // segments. Affected segments beyond the end of targetParts fall back to source text.
 func MarshalHTMLWithTargetFallback(sourceTemplate, targetTemplate []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
-	layout := htmlLayoutForValues(sourceTemplate, values)
-	layout.metaNames = htmlMetaNamesForValues(values)
-	sourceDoc, _, _ := parseHTMLDocumentWithOptions(sourceTemplate, layout)
+	layout, sourceDoc := htmlDocumentForValues(sourceTemplate, values)
 	targetDoc, _, _ := parseHTMLDocumentWithOptions(targetTemplate, layout)
 
 	// Collect target translatable parts in document order.

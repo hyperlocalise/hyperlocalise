@@ -146,7 +146,7 @@ func parseXCStringsCatalog(content []byte, locale string) (map[string]string, ma
 }
 
 func decodeXCStringsObject(content []byte) (map[string]any, error) {
-	decoder := json.NewDecoder(bytes.NewReader(content))
+	decoder := json.NewDecoder(bytes.NewReader(trimUTF8BOM(content)))
 	decoder.UseNumber()
 	var root map[string]any
 	if err := decoder.Decode(&root); err != nil {
@@ -723,11 +723,16 @@ func MarshalXCStrings(template, sourceTemplate []byte, values map[string]string,
 		}
 	}
 
-	content, err := json.MarshalIndent(root, "", "  ")
+	// Keep the catalog's own key order and Xcode's "key" : value spelling, so a
+	// write changes only the lines it translates and Xcode does not reformat it.
+	separator := ": "
+	if bytes.Contains(template, []byte(`" : `)) {
+		separator = " : "
+	}
+	content, err := marshalJSONInTemplateOrder(root, trimUTF8BOM(template), separator)
 	if err != nil {
 		return nil, fmt.Errorf("xcstrings encode: %w", err)
 	}
-	content = append(content, '\n')
 	return content, nil
 }
 

@@ -29,7 +29,7 @@ func IsLottieJSON(content []byte) bool {
 		return false
 	}
 	var payload map[string]any
-	if err := json.Unmarshal(content, &payload); err != nil {
+	if err := json.Unmarshal(trimUTF8BOM(content), &payload); err != nil {
 		return false
 	}
 	return IsLottiePayload(payload)
@@ -58,7 +58,7 @@ func IsLottiePayload(payload map[string]any) bool {
 // ParseLottie extracts editable text layer content from a Lottie animation.
 func ParseLottie(content []byte) (map[string]string, map[string]string, error) {
 	var payload map[string]any
-	if err := json.Unmarshal(content, &payload); err != nil {
+	if err := json.Unmarshal(trimUTF8BOM(content), &payload); err != nil {
 		return nil, nil, fmt.Errorf("json decode: %w", err)
 	}
 	if !IsLottiePayload(payload) {
@@ -175,28 +175,20 @@ type lottieReplacement struct {
 // Only the text string literals are rewritten, so the rest of the document (layout,
 // number formatting, key order) is preserved byte-for-byte.
 func MarshalLottie(template []byte, values map[string]string) ([]byte, error) {
-	var payload map[string]any
-	if err := json.Unmarshal(template, &payload); err != nil {
-		return nil, fmt.Errorf("json decode: %w", err)
-	}
-	if !IsLottiePayload(payload) {
-		return nil, errors.New("lottie: document is missing required root fields (v, fr, ip, op, layers)")
-	}
-
-	entries := collectLottieTextEntries(payload)
-	pending := make(map[string]string, len(entries))
-	for _, entry := range entries {
-		if replacement, ok := values[entry.key]; ok && replacement != entry.value {
-			pending[entry.key] = replacement
-		}
-	}
-	if len(pending) == 0 {
-		return template, nil
-	}
-
-	replacements, err := findLottieTextSpans(template, pending)
+	out, err := marshalLottie(trimUTF8BOM(template), values)
 	if err != nil {
 		return nil, err
+	}
+	return keepUTF8BOM(template, out), nil
+}
+
+func marshalLottie(template []byte, values map[string]string) ([]byte, error) {
+	replacements, err := scanLottieTextLiterals(template, values)
+	if err != nil {
+		return nil, err
+	}
+	if len(replacements) == 0 {
+		return template, nil
 	}
 
 	var out bytes.Buffer
@@ -215,17 +207,59 @@ func MarshalLottie(template []byte, values map[string]string) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-func findLottieTextSpans(template []byte, pending map[string]string) ([]lottieReplacement, error) {
+// lottieLayerID names a layer: its index in the root layers, or in the layers
+// of the precomposition asset at asset (-1 for the root).
+type lottieLayerID struct {
+	asset int
+	layer int
+}
+
+type lottieTextLiteral struct {
+	layer      lottieLayerID
+	start, end int
+	key, value string
+}
+
+// scanLottieTextLiterals reads template once, checks it is a Lottie
+// animation, and returns where each text layer string that values changes
+// sits. It finds the same strings ParseLottie keys, without decoding the
+// whole animation into maps first.
+func scanLottieTextLiterals(template []byte, values map[string]string) ([]lottieReplacement, error) {
 	decoder := json.NewDecoder(bytes.NewReader(template))
 	decoder.UseNumber()
 
 	var (
-		stack        []lottieJSONFrame
-		replacements []lottieReplacement
-		prevEnd      int
+		stack    []lottieJSONFrame
+		texts    []lottieTextLiteral
+		textType = map[lottieLayerID]bool{}
+		prevEnd  int
+		rootSeen bool
+		root     struct{ version, fr, ip, op, layers bool }
 	)
 
-	beginValue := func() {
+	// rootValue records a value of the root object for the IsLottiePayload
+	// checks; a later duplicate key wins, as it does in json.Unmarshal.
+	rootValue := func(token json.Token) {
+		if len(stack) != 1 {
+			return
+		}
+		number := func() bool { _, ok := token.(json.Number); return ok }
+		switch stack[0].key {
+		case "v":
+			version, ok := token.(string)
+			root.version = ok && strings.TrimSpace(version) != ""
+		case "fr":
+			root.fr = number()
+		case "ip":
+			root.ip = number()
+		case "op":
+			root.op = number()
+		case "layers":
+			root.layers = token == json.Delim('[')
+		}
+	}
+	beginValue := func(token json.Token) {
+		rootValue(token)
 		if len(stack) > 0 && stack[len(stack)-1].isArray {
 			stack[len(stack)-1].index++
 		}
@@ -245,15 +279,24 @@ func findLottieTextSpans(template []byte, pending map[string]string) ([]lottieRe
 			return nil, fmt.Errorf("json decode: %w", err)
 		}
 		end := int(decoder.InputOffset())
+		if len(stack) == 0 {
+			if rootSeen {
+				return nil, errors.New("json decode: invalid character after top-level value")
+			}
+			rootSeen = true
+			if token != json.Delim('{') {
+				return nil, errors.New("json decode: lottie document is not a JSON object")
+			}
+		}
 
 		switch typed := token.(type) {
 		case json.Delim:
 			switch typed {
 			case '{':
-				beginValue()
+				beginValue(token)
 				stack = append(stack, lottieJSONFrame{expectKey: true})
 			case '[':
-				beginValue()
+				beginValue(token)
 				stack = append(stack, lottieJSONFrame{isArray: true, index: -1})
 			case '}', ']':
 				stack = stack[:len(stack)-1]
@@ -265,25 +308,90 @@ func findLottieTextSpans(template []byte, pending map[string]string) ([]lottieRe
 				stack[len(stack)-1].expectKey = false
 				break
 			}
-			beginValue()
-			if len(stack) > 0 && !stack[len(stack)-1].isArray && stack[len(stack)-1].key == lottieTextFieldKey {
-				if replacement, ok := pending[lottieJSONPath(stack)]; ok {
-					start := lottieStringLiteralStart(template, prevEnd)
-					if start < 0 || start >= end {
-						return nil, fmt.Errorf("lottie: locate text literal at %s", lottieJSONPath(stack))
-					}
-					replacements = append(replacements, lottieReplacement{start: start, end: end, value: replacement})
+			beginValue(token)
+			if layer, ok := lottieTextSlot(stack); ok {
+				start := lottieStringLiteralStart(template, prevEnd)
+				if start < 0 || start >= end {
+					return nil, fmt.Errorf("lottie: locate text literal at %s", lottieJSONPath(stack))
 				}
+				texts = append(texts, lottieTextLiteral{layer: layer, start: start, end: end, key: lottieJSONPath(stack), value: typed})
 			}
 			endValue()
 		default:
-			beginValue()
+			beginValue(token)
+			if layer, ok := lottieLayerTypeSlot(stack); ok {
+				if number, ok := typed.(json.Number); ok {
+					layerType, err := number.Float64()
+					textType[layer] = err == nil && int(layerType) == lottieTextLayerType
+				} else {
+					textType[layer] = false
+				}
+			}
 			endValue()
 		}
 		prevEnd = end
 	}
 
+	if !rootSeen || len(stack) > 0 {
+		return nil, fmt.Errorf("json decode: %w", io.ErrUnexpectedEOF)
+	}
+	if !root.version || !root.fr || !root.ip || !root.op || !root.layers {
+		return nil, errors.New("lottie: document is missing required root fields (v, fr, ip, op, layers)")
+	}
+
+	var replacements []lottieReplacement
+	for _, text := range texts {
+		if !textType[text.layer] || strings.TrimSpace(text.value) == "" {
+			continue
+		}
+		if replacement, ok := values[text.key]; ok && replacement != text.value {
+			replacements = append(replacements, lottieReplacement{start: text.start, end: text.end, value: replacement})
+		}
+	}
 	return replacements, nil
+}
+
+// lottieLayerAt reports which layer object stack[depth] is: a root layer
+// (layers[i]) at depth 2 or a precomposition layer (assets[a].layers[i]) at
+// depth 4.
+func lottieLayerAt(stack []lottieJSONFrame, depth int) (lottieLayerID, bool) {
+	isObject := func(i int, key string) bool { return !stack[i].isArray && stack[i].key == key }
+	switch depth {
+	case 2:
+		if isObject(0, "layers") && stack[1].isArray && !stack[2].isArray {
+			return lottieLayerID{asset: -1, layer: stack[1].index}, true
+		}
+	case 4:
+		if isObject(0, "assets") && stack[1].isArray && isObject(2, "layers") && stack[3].isArray && !stack[4].isArray {
+			return lottieLayerID{asset: stack[1].index, layer: stack[3].index}, true
+		}
+	}
+	return lottieLayerID{}, false
+}
+
+// lottieLayerTypeSlot reports whether the value being read is a layer's "ty".
+func lottieLayerTypeSlot(stack []lottieJSONFrame) (lottieLayerID, bool) {
+	depth := len(stack) - 1
+	if depth < 2 || stack[depth].key != "ty" {
+		return lottieLayerID{}, false
+	}
+	return lottieLayerAt(stack, depth)
+}
+
+// lottieTextSlot reports whether the value being read is a text keyframe's
+// string: <layer>.t.d.k[j].s.t.
+func lottieTextSlot(stack []lottieJSONFrame) (lottieLayerID, bool) {
+	depth := len(stack) - 6
+	if depth != 2 && depth != 4 {
+		return lottieLayerID{}, false
+	}
+	frames := stack[depth:]
+	if frames[0].key != lottieTextFieldKey || frames[1].isArray || frames[1].key != "d" ||
+		frames[2].isArray || frames[2].key != "k" || !frames[3].isArray ||
+		frames[4].isArray || frames[4].key != "s" || frames[5].isArray || frames[5].key != lottieTextFieldKey {
+		return lottieLayerID{}, false
+	}
+	return lottieLayerAt(stack, depth)
 }
 
 func lottieJSONPath(stack []lottieJSONFrame) string {

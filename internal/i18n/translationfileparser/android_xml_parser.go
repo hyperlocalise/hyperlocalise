@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -33,7 +34,10 @@ type androidResourceDocument struct {
 	namespaceAttrs string
 }
 
+// androidPluralState tracks an open <plurals> or <string-array> resource.
 type androidPluralState struct {
+	// array is set for a <string-array>, whose items are keyed by position.
+	array       bool
 	name        string
 	itemCount   int
 	hasOther    bool
@@ -232,7 +236,10 @@ func parseAndroidResourceDocument(content []byte) (androidResourceDocument, erro
 				}
 			}
 
-			if capture == nil && depth == 2 && plural != nil && token.Name.Local == "plurals" {
+			if capture == nil && depth == 2 && plural != nil && plural.array && token.Name.Local == "string-array" {
+				plural = nil
+			}
+			if capture == nil && depth == 2 && plural != nil && !plural.array && token.Name.Local == "plurals" {
 				if plural.itemCount == 0 {
 					return androidResourceDocument{}, fmt.Errorf("android resources: <plurals name=%q> at line %d must contain at least one <item>", plural.name, lineNumberAtOffset(text, plural.startOffset))
 				}
@@ -296,12 +303,24 @@ func handleAndroidTopLevelStart(text string, decoder *xml.Decoder, token xml.Sta
 		return capture, nil, err
 	case "plurals":
 		return nil, &androidPluralState{name: name, startOffset: offset}, nil
+	case "string-array":
+		return nil, &androidPluralState{name: name, startOffset: offset, array: true}, nil
 	default:
-		return nil, nil, fmt.Errorf("android resources: unsupported <%s> resource at line %d; supported top-level resources are <string> and <plurals>", token.Name.Local, lineNumberAtOffset(text, offset))
+		// <integer>, <bool>, <color>, <dimen>, <integer-array>, <style> and the
+		// like hold no text to translate. They stay in the file as they are.
+		return nil, nil, nil
 	}
 }
 
 func handleAndroidPluralChildStart(text string, decoder *xml.Decoder, token xml.StartElement, plural *androidPluralState, seenKeys map[string]struct{}, offset int) (*androidValueCapture, error) {
+	if plural.array {
+		if token.Name.Local != "item" {
+			return nil, fmt.Errorf("android resources: unsupported <%s> inside <string-array name=%q> at line %d; only <item> is supported", token.Name.Local, plural.name, lineNumberAtOffset(text, offset))
+		}
+		key := plural.name + "[" + strconv.Itoa(plural.itemCount) + "]"
+		plural.itemCount++
+		return startAndroidValueCapture(text, decoder, token, key, seenKeys)
+	}
 	if token.Name.Local != "item" {
 		return nil, fmt.Errorf("android resources: unsupported <%s> inside <plurals name=%q> at line %d; only <item> is supported", token.Name.Local, plural.name, lineNumberAtOffset(text, offset))
 	}
@@ -355,6 +374,48 @@ func finishAndroidValueCapture(text string, decoder *xml.Decoder, capture *andro
 		valueStart:  capture.innerStart,
 		valueEnd:    closeStart,
 	}, nil
+}
+
+// escapeAndroidResourceText applies the escapes aapt requires of text a
+// translator writes as plain prose. An unescaped apostrophe fails the build, an
+// unescaped double quote is dropped at runtime, and a leading @ or ? makes the
+// string a resource reference. Quotes inside markup tags, quotes that already
+// have a backslash, and a value wrapped in Android's own "..." quoting stay as
+// they are.
+func escapeAndroidResourceText(value string) string {
+	trimmed := strings.TrimSpace(value)
+	quoted := len(trimmed) >= 2 && trimmed[0] == '"' && trimmed[len(trimmed)-1] == '"'
+	needsLead := len(value) > 0 && (value[0] == '@' || value[0] == '?')
+	if !needsLead && (quoted || !strings.ContainsAny(value, `'"`)) {
+		return value
+	}
+	var b strings.Builder
+	b.Grow(len(value) + 8)
+	if needsLead {
+		b.WriteByte('\\')
+	}
+	inTag := false
+	backslashes := 0
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		switch {
+		case inTag:
+			if c == '>' {
+				inTag = false
+			}
+		case c == '<' && i+1 < len(value) && (value[i+1] == '/' || value[i+1] == '!' || isXMLNameStartByte(value[i+1])):
+			inTag = true
+		case (c == '\'' || c == '"') && !quoted && backslashes%2 == 0:
+			b.WriteByte('\\')
+		}
+		if c == '\\' && !inTag {
+			backslashes++
+		} else {
+			backslashes = 0
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
 }
 
 func androidResourceUntranslatable(token xml.StartElement) bool {
@@ -643,6 +704,7 @@ func fastIsXMLFragmentWellFormed(value, namespaceAttrs string) bool {
 }
 
 func encodeAndroidResourceValue(value, namespaceAttrs string) string {
+	value = escapeAndroidResourceText(value)
 	// BOLT OPTIMIZATION: Fast-path for strings without '<', '&', or '>' to skip expensive XML well-formedness checks.
 	if !strings.ContainsAny(value, "<&>") {
 		return value

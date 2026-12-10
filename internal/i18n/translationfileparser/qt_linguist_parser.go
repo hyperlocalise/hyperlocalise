@@ -7,6 +7,7 @@ import (
 	"html"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -190,16 +191,21 @@ func MarshalQtLinguistStaged(template []byte, values, staged map[string]string, 
 		return nil, fmt.Errorf("qt linguist: missing <TS> root")
 	}
 
-	var out bytes.Buffer
+	// Only the <TS> locale attributes and the translations that change are
+	// rewritten; every other byte of the file is copied as it is, so a write
+	// keeps lupdate's layout and is cheap.
+	var bom []byte
 	if bytes.HasPrefix(template, utf8BOM) {
+		bom = utf8BOM
 		template = template[len(utf8BOM):]
-		out.Write(utf8BOM)
 	}
 	decoder := xml.NewDecoder(bytes.NewReader(template))
-	encoder := xml.NewEncoder(&out)
+	var edits []qtLinguistEdit
 	contextName := ""
+	numerusIndex := newQtLinguistNumerusIndex(values, staged)
 
 	for {
+		before := int(decoder.InputOffset())
 		tok, err := decoder.Token()
 		if err != nil {
 			if err == io.EOF {
@@ -207,64 +213,61 @@ func MarshalQtLinguistStaged(template []byte, values, staged map[string]string, 
 			}
 			return nil, fmt.Errorf("qt linguist xml decode: %w", err)
 		}
+		offset := int(decoder.InputOffset())
 
 		switch t := tok.(type) {
 		case xml.StartElement:
 			switch t.Name.Local {
 			case "TS":
-				t = rewriteQtLinguistTSAttrs(t, sourceLocale, targetLocale)
-				if err := encoder.EncodeToken(t); err != nil {
-					return nil, fmt.Errorf("qt linguist xml encode start: %w", err)
+				tag := string(template[before:offset])
+				if locale := qtLinguistLocale(targetLocale); locale != "" {
+					tag = setXLIFFTagAttr(tag, "language", locale)
 				}
+				if locale := qtLinguistLocale(sourceLocale); locale != "" {
+					tag = setXLIFFTagAttr(tag, "sourcelanguage", locale)
+				}
+				edits = append(edits, qtLinguistEdit{start: before, end: offset, text: tag})
 			case "message":
-				if err := marshalQtLinguistMessage(encoder, decoder, template, t, contextName, values, staged); err != nil {
+				msg, err := readQtLinguistMessage(decoder, template, t, before)
+				if err != nil {
 					return nil, err
+				}
+				if edit, ok := qtLinguistMessageEdit(template, msg, contextName, values, staged, numerusIndex); ok {
+					edits = append(edits, edit)
 				}
 			case "context":
 				contextName = ""
-				if err := encoder.EncodeToken(t); err != nil {
-					return nil, fmt.Errorf("qt linguist xml encode start: %w", err)
-				}
 			case "name":
-				if err := encoder.EncodeToken(t); err != nil {
-					return nil, fmt.Errorf("qt linguist xml encode start: %w", err)
-				}
 				inner, err := readQtLinguistSimpleElement(decoder, template, "name")
 				if err != nil {
 					return nil, err
 				}
 				contextName = strings.TrimSpace(qtLinguistPlainText(inner))
-				if inner != "" {
-					if err := encodeQtLinguistFragment(encoder, inner); err != nil {
-						return nil, err
-					}
-				}
-				if err := encoder.EncodeToken(xml.EndElement{Name: t.Name}); err != nil {
-					return nil, fmt.Errorf("qt linguist xml encode end: %w", err)
-				}
-			default:
-				if err := encoder.EncodeToken(t); err != nil {
-					return nil, fmt.Errorf("qt linguist xml encode start: %w", err)
-				}
 			}
 		case xml.EndElement:
 			if t.Name.Local == "context" {
 				contextName = ""
 			}
-			if err := encoder.EncodeToken(t); err != nil {
-				return nil, fmt.Errorf("qt linguist xml encode token: %w", err)
-			}
-		case xml.CharData, xml.Comment, xml.Directive, xml.ProcInst:
-			if err := encoder.EncodeToken(t); err != nil {
-				return nil, fmt.Errorf("qt linguist xml encode token: %w", err)
-			}
 		}
 	}
 
-	if err := encoder.Flush(); err != nil {
-		return nil, fmt.Errorf("qt linguist xml encode flush: %w", err)
+	var out bytes.Buffer
+	out.Grow(len(bom) + len(template) + len(edits)*16)
+	out.Write(bom)
+	cursor := 0
+	for _, edit := range edits {
+		out.Write(template[cursor:edit.start])
+		out.WriteString(edit.text)
+		cursor = edit.end
 	}
+	out.Write(template[cursor:])
 	return out.Bytes(), nil
+}
+
+// qtLinguistEdit replaces template[start:end] with text. An insertion has start == end.
+type qtLinguistEdit struct {
+	start, end int
+	text       string
 }
 
 type qtLinguistMessage struct {
@@ -279,8 +282,18 @@ type qtLinguistMessage struct {
 	// blankPrimaryVariant is set when a kept <lengthvariant> subtree has a blank first variant.
 	blankPrimaryVariant bool
 	locations           []string
-	start               xml.StartElement
-	children            []xml.Token
+
+	// Where the message's own <translation> element sits in the template, or
+	// -1 when it has none, and its attributes.
+	translationStart       int
+	translationStartTagEnd int
+	translationEnd         int
+	translationAttrs       []xml.Attr
+	// endTagStart is where </message> starts, for a translation to insert.
+	endTagStart int
+	// childIndent is the indentation of the message's <source>, for an inserted
+	// translation to line up with it.
+	childIndent string
 }
 
 func newQtLinguistMessage(attrs []xml.Attr) qtLinguistMessage {
@@ -554,29 +567,6 @@ func qtLinguistLocale(locale string) string {
 	return strings.ReplaceAll(strings.TrimSpace(locale), "-", "_")
 }
 
-func rewriteQtLinguistTSAttrs(start xml.StartElement, sourceLocale, targetLocale string) xml.StartElement {
-	sourceLocale = qtLinguistLocale(sourceLocale)
-	targetLocale = qtLinguistLocale(targetLocale)
-	cloned := xml.CopyToken(start).(xml.StartElement)
-	cloned.Attr = append([]xml.Attr(nil), start.Attr...)
-
-	setAttr := func(name, value string) {
-		if value == "" {
-			return
-		}
-		for i := range cloned.Attr {
-			if cloned.Attr[i].Name.Local == name {
-				cloned.Attr[i].Value = value
-				return
-			}
-		}
-		cloned.Attr = append(cloned.Attr, xml.Attr{Name: xml.Name{Local: name}, Value: value})
-	}
-	setAttr("language", targetLocale)
-	setAttr("sourcelanguage", sourceLocale)
-	return cloned
-}
-
 func readQtLinguistSimpleElement(decoder *xml.Decoder, template []byte, name string) (string, error) {
 	captureStart := int(decoder.InputOffset())
 	depth := 1
@@ -595,17 +585,9 @@ func readQtLinguistSimpleElement(decoder *xml.Decoder, template []byte, name str
 	return qtLinguistInnerXML(template, captureStart, int(decoder.InputOffset())), nil
 }
 
-func marshalQtLinguistMessage(encoder *xml.Encoder, decoder *xml.Decoder, template []byte, start xml.StartElement, contextName string, values, staged map[string]string) error {
-	msg, err := readQtLinguistMessage(decoder, template, start)
-	if err != nil {
-		return err
-	}
-	return writeQtLinguistMessage(encoder, msg, contextName, values, staged)
-}
-
-func readQtLinguistMessage(decoder *xml.Decoder, template []byte, start xml.StartElement) (qtLinguistMessage, error) {
+func readQtLinguistMessage(decoder *xml.Decoder, template []byte, start xml.StartElement, startOffset int) (qtLinguistMessage, error) {
 	msg := newQtLinguistMessage(start.Attr)
-	msg.start = start
+	msg.translationStart, msg.translationStartTagEnd, msg.translationEnd = -1, -1, -1
 	depth := 1
 	var (
 		captureName  string
@@ -614,6 +596,7 @@ func readQtLinguistMessage(decoder *xml.Decoder, template []byte, start xml.Star
 	)
 
 	for depth > 0 {
+		before := int(decoder.InputOffset())
 		tok, err := decoder.Token()
 		if err != nil {
 			return msg, fmt.Errorf("qt linguist xml decode message: %w", err)
@@ -624,14 +607,19 @@ func readQtLinguistMessage(decoder *xml.Decoder, template []byte, start xml.Star
 			depth++
 			if captureName != "" {
 				captureDepth++
-				msg.children = append(msg.children, xml.CopyToken(t))
 				continue
+			}
+			if depth == 2 && t.Name.Local == "source" && msg.childIndent == "" {
+				msg.childIndent = qtLinguistIndentBefore(template, before, startOffset)
+			}
+			if depth == 2 && t.Name.Local == "translation" && msg.translationStart < 0 {
+				msg.translationStart, msg.translationStartTagEnd = before, offset
+				msg.translationAttrs = slices.Clone(t.Attr)
 			}
 			if t.Name.Local == "source" || t.Name.Local == "comment" || t.Name.Local == "translation" || t.Name.Local == "numerusform" {
 				if t.Name.Local == "translation" {
 					msg.translationType = qtLinguistAttr(t.Attr, "type")
 					if msg.numerus {
-						msg.children = append(msg.children, xml.CopyToken(t))
 						continue
 					}
 				}
@@ -639,13 +627,17 @@ func readQtLinguistMessage(decoder *xml.Decoder, template []byte, start xml.Star
 				captureStart = offset
 				captureDepth = 0
 			}
-			msg.children = append(msg.children, xml.CopyToken(t))
 		case xml.EndElement:
 			depth--
+			if depth == 1 && t.Name.Local == "translation" && msg.translationStart >= 0 && msg.translationEnd < 0 {
+				msg.translationEnd = offset
+			}
+			if depth == 0 {
+				msg.endTagStart = before
+			}
 			if captureName != "" {
 				if captureDepth > 0 {
 					captureDepth--
-					msg.children = append(msg.children, xml.CopyToken(t))
 					continue
 				}
 				if t.Name.Local == captureName {
@@ -669,114 +661,120 @@ func readQtLinguistMessage(decoder *xml.Decoder, template []byte, start xml.Star
 					captureName = ""
 				}
 			}
-			if depth > 0 {
-				msg.children = append(msg.children, xml.CopyToken(t))
-			}
-		default:
-			msg.children = append(msg.children, xml.CopyToken(t))
 		}
 	}
 	return msg, nil
 }
 
-func writeQtLinguistMessage(encoder *xml.Encoder, msg qtLinguistMessage, contextName string, values, staged map[string]string) error {
-	if err := encoder.EncodeToken(msg.start); err != nil {
-		return fmt.Errorf("qt linguist xml encode start: %w", err)
+// qtLinguistIndentBefore is the run of spaces and tabs before offset on its
+// line, or "" when other text shares the line.
+func qtLinguistIndentBefore(template []byte, offset, floor int) string {
+	i := offset
+	for i > floor && (template[i-1] == ' ' || template[i-1] == '\t') {
+		i--
 	}
-	if qtLinguistTranslationSkipped(msg.translationType) || !qtLinguistMessageKeyed(msg) {
-		for _, child := range msg.children {
-			if err := encoder.EncodeToken(child); err != nil {
-				return fmt.Errorf("qt linguist xml encode token: %w", err)
-			}
-		}
-		if err := encoder.EncodeToken(xml.EndElement{Name: msg.start.Name}); err != nil {
-			return fmt.Errorf("qt linguist xml encode end: %w", err)
-		}
-		return nil
+	if i > floor && template[i-1] == '\n' {
+		return string(template[i:offset])
 	}
-
-	key := qtLinguistMessageKey(contextName, msg.source, msg.comment, msg.id)
-	replacements := qtLinguistReplacements(key, msg, values)
-	if replacements != nil && !qtLinguistMessageStaged(key, staged) && qtLinguistOnlySourceFallback(replacements, msg.source) {
-		replacements = nil
-	}
-	unchanged := replacements != nil && qtLinguistReplacementsUnchanged(msg, replacements)
-	skipTranslationDepth := 0
-	wroteTranslation := false
-
-	for _, child := range msg.children {
-		switch t := child.(type) {
-		case xml.StartElement:
-			if skipTranslationDepth > 0 {
-				skipTranslationDepth++
-				continue
-			}
-			if t.Name.Local == "translation" && unchanged && !wroteTranslation {
-				// Keep the original subtree so length variants and markup survive.
-				if !msg.blankPrimaryVariant {
-					t.Attr = qtLinguistTranslationAttrs(t.Attr, replacements)
-				}
-				if err := encoder.EncodeToken(t); err != nil {
-					return fmt.Errorf("qt linguist xml encode start: %w", err)
-				}
-				wroteTranslation = true
-				continue
-			}
-			if t.Name.Local == "translation" && replacements != nil && !unchanged {
-				if err := writeQtLinguistTranslation(encoder, t, replacements, msg.numerus); err != nil {
-					return err
-				}
-				skipTranslationDepth = 1
-				wroteTranslation = true
-				continue
-			}
-			if err := encoder.EncodeToken(t); err != nil {
-				return fmt.Errorf("qt linguist xml encode start: %w", err)
-			}
-		case xml.EndElement:
-			if skipTranslationDepth > 0 {
-				skipTranslationDepth--
-				continue
-			}
-			if err := encoder.EncodeToken(t); err != nil {
-				return fmt.Errorf("qt linguist xml encode end: %w", err)
-			}
-		default:
-			if skipTranslationDepth > 0 {
-				continue
-			}
-			if err := encoder.EncodeToken(child); err != nil {
-				return fmt.Errorf("qt linguist xml encode token: %w", err)
-			}
-		}
-	}
-
-	if !wroteTranslation && replacements != nil {
-		if err := writeQtLinguistTranslation(encoder, xml.StartElement{Name: xml.Name{Local: "translation"}}, replacements, msg.numerus); err != nil {
-			return err
-		}
-	}
-
-	if err := encoder.EncodeToken(xml.EndElement{Name: msg.start.Name}); err != nil {
-		return fmt.Errorf("qt linguist xml encode end: %w", err)
-	}
-	return nil
+	return ""
 }
 
-func qtLinguistReplacements(key string, msg qtLinguistMessage, values map[string]string) []string {
+// qtLinguistMessageEdit is the change one message needs, if any: its
+// translation rewritten, its type="unfinished" dropped, or a translation added.
+func qtLinguistMessageEdit(template []byte, msg qtLinguistMessage, contextName string, values, staged map[string]string, index qtLinguistNumerusIndex) (qtLinguistEdit, bool) {
+	if qtLinguistTranslationSkipped(msg.translationType) || !qtLinguistMessageKeyed(msg) {
+		return qtLinguistEdit{}, false
+	}
+	key := qtLinguistMessageKey(contextName, msg.source, msg.comment, msg.id)
+	replacements := qtLinguistReplacements(key, msg, values, index)
+	if replacements != nil && !qtLinguistMessageStaged(key, staged, index) && qtLinguistOnlySourceFallback(replacements, msg.source) {
+		replacements = nil
+	}
+	if replacements == nil {
+		return qtLinguistEdit{}, false
+	}
+
+	if msg.translationStart >= 0 && msg.translationEnd >= 0 {
+		if qtLinguistReplacementsUnchanged(msg, replacements) {
+			// Keep the original subtree so length variants and markup survive;
+			// only a finished translation loses type="unfinished".
+			if msg.blankPrimaryVariant {
+				return qtLinguistEdit{}, false
+			}
+			attrs := qtLinguistTranslationAttrs(msg.translationAttrs, replacements)
+			if len(attrs) == len(msg.translationAttrs) {
+				return qtLinguistEdit{}, false
+			}
+			tag := string(template[msg.translationStart:msg.translationStartTagEnd])
+			return qtLinguistEdit{
+				start: msg.translationStart,
+				end:   msg.translationStartTagEnd,
+				text:  renderQtLinguistStartTag("translation", attrs, strings.HasSuffix(tag, "/>")),
+			}, true
+		}
+		return qtLinguistEdit{
+			start: msg.translationStart,
+			end:   msg.translationEnd,
+			text:  renderQtLinguistTranslation(msg.translationAttrs, replacements, msg.numerus),
+		}, true
+	}
+
+	// No <translation>: add one after the last child, on its own line when the
+	// message is laid out one child per line.
+	translation := renderQtLinguistTranslation(nil, replacements, msg.numerus)
+	at := msg.endTagStart
+	for at > 0 && isXLIFFWhitespace(template[at-1]) {
+		at--
+	}
+	if at < msg.endTagStart && msg.childIndent != "" {
+		return qtLinguistEdit{start: at, end: at, text: "\n" + msg.childIndent + translation}, true
+	}
+	return qtLinguistEdit{start: msg.endTagStart, end: msg.endTagStart, text: translation}, true
+}
+
+// qtLinguistNumerusIndex answers, without a scan per message, which plural
+// forms values holds for a message key and which keys staged touches.
+type qtLinguistNumerusIndex struct {
+	// maxForm is the highest "<key>::numerus.<n>" index values holds per key.
+	maxForm map[string]int
+	// stagedBases holds every key some staged key starts with "<key>::numerus.".
+	stagedBases map[string]struct{}
+}
+
+func newQtLinguistNumerusIndex(values, staged map[string]string) qtLinguistNumerusIndex {
+	index := qtLinguistNumerusIndex{maxForm: map[string]int{}, stagedBases: map[string]struct{}{}}
+	for key := range values {
+		at := strings.LastIndex(key, qtLinguistNumerusKeyInfix)
+		if at < 0 {
+			continue
+		}
+		form, err := strconv.Atoi(key[at+len(qtLinguistNumerusKeyInfix):])
+		if err != nil || form < 0 {
+			continue
+		}
+		base := key[:at]
+		if current, ok := index.maxForm[base]; !ok || form > current {
+			index.maxForm[base] = form
+		}
+	}
+	for key := range staged {
+		for from := 0; ; {
+			at := strings.Index(key[from:], qtLinguistNumerusKeyInfix)
+			if at < 0 {
+				break
+			}
+			index.stagedBases[key[:from+at]] = struct{}{}
+			from += at + 1
+		}
+	}
+	return index
+}
+
+func qtLinguistReplacements(key string, msg qtLinguistMessage, values map[string]string, index qtLinguistNumerusIndex) []string {
 	if msg.numerus {
 		maxIndex := len(msg.numerusForms) - 1
-		for existingKey := range values {
-			if !strings.HasPrefix(existingKey, key+qtLinguistNumerusKeyInfix) {
-				continue
-			}
-			index, err := strconv.Atoi(strings.TrimPrefix(existingKey, key+qtLinguistNumerusKeyInfix))
-			if err != nil || index < 0 {
-				continue
-			}
-			if index > maxIndex {
-				maxIndex = index
-			}
+		if form, ok := index.maxForm[key]; ok && form > maxIndex {
+			maxIndex = form
 		}
 		if maxIndex < 0 {
 			if value, ok := values[key]; ok {
@@ -816,20 +814,15 @@ func qtLinguistReplacements(key string, msg qtLinguistMessage, values map[string
 	return nil
 }
 
-func qtLinguistMessageStaged(key string, staged map[string]string) bool {
+func qtLinguistMessageStaged(key string, staged map[string]string, index qtLinguistNumerusIndex) bool {
 	if staged == nil {
 		return true
 	}
 	if _, ok := staged[key]; ok {
 		return true
 	}
-	prefix := key + qtLinguistNumerusKeyInfix
-	for stagedKey := range staged {
-		if strings.HasPrefix(stagedKey, prefix) {
-			return true
-		}
-	}
-	return false
+	_, ok := index.stagedBases[key]
+	return ok
 }
 
 func qtLinguistOnlySourceFallback(replacements []string, source string) bool {
@@ -873,38 +866,50 @@ func qtLinguistAllFilled(values []string) bool {
 	return true
 }
 
-func writeQtLinguistTranslation(encoder *xml.Encoder, start xml.StartElement, replacements []string, numerus bool) error {
-	start.Attr = qtLinguistTranslationAttrs(start.Attr, replacements)
-	if !qtLinguistAllFilled(replacements) && qtLinguistAttr(start.Attr, "type") == "" {
-		start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: "type"}, Value: "unfinished"})
+func renderQtLinguistTranslation(attrs []xml.Attr, replacements []string, numerus bool) string {
+	attrs = qtLinguistTranslationAttrs(attrs, replacements)
+	if !qtLinguistAllFilled(replacements) && qtLinguistAttr(attrs, "type") == "" {
+		attrs = append(slices.Clip(attrs), xml.Attr{Name: xml.Name{Local: "type"}, Value: "unfinished"})
 	}
-	start.Attr = qtLinguistAttrsWithout(start.Attr, "variants")
-	if err := encoder.EncodeToken(start); err != nil {
-		return fmt.Errorf("qt linguist xml encode start: %w", err)
-	}
+	attrs = qtLinguistAttrsWithout(attrs, "variants")
+	var b strings.Builder
+	b.WriteString(renderQtLinguistStartTag("translation", attrs, false))
 	if numerus || len(replacements) > 1 {
 		for _, form := range replacements {
-			if err := encoder.EncodeToken(xml.StartElement{Name: xml.Name{Local: "numerusform"}}); err != nil {
-				return fmt.Errorf("qt linguist xml encode start: %w", err)
-			}
+			b.WriteString("<numerusform>")
 			if strings.TrimSpace(form) != "" {
-				if err := encodeQtLinguistFragment(encoder, form); err != nil {
-					return err
-				}
+				writeQtLinguistFragment(&b, form)
 			}
-			if err := encoder.EncodeToken(xml.EndElement{Name: xml.Name{Local: "numerusform"}}); err != nil {
-				return fmt.Errorf("qt linguist xml encode end: %w", err)
-			}
+			b.WriteString("</numerusform>")
 		}
 	} else if len(replacements) == 1 && strings.TrimSpace(replacements[0]) != "" {
-		if err := encodeQtLinguistFragment(encoder, replacements[0]); err != nil {
-			return err
+		writeQtLinguistFragment(&b, replacements[0])
+	}
+	b.WriteString("</translation>")
+	return b.String()
+}
+
+func renderQtLinguistStartTag(name string, attrs []xml.Attr, selfClosing bool) string {
+	var b strings.Builder
+	b.WriteByte('<')
+	b.WriteString(name)
+	for _, attr := range attrs {
+		b.WriteByte(' ')
+		if attr.Name.Space != "" {
+			b.WriteString(attr.Name.Space)
+			b.WriteByte(':')
 		}
+		b.WriteString(attr.Name.Local)
+		b.WriteString(`="`)
+		b.WriteString(escapeXLIFFAttrValue(attr.Value))
+		b.WriteByte('"')
 	}
-	if err := encoder.EncodeToken(xml.EndElement{Name: start.Name}); err != nil {
-		return fmt.Errorf("qt linguist xml encode end: %w", err)
+	if selfClosing {
+		b.WriteString("/>")
+	} else {
+		b.WriteByte('>')
 	}
-	return nil
+	return b.String()
 }
 
 func qtLinguistAttrsWithout(attrs []xml.Attr, name string) []xml.Attr {
@@ -931,16 +936,6 @@ func qtLinguistTranslationAttrsWithoutUnfinished(attrs []xml.Attr) []xml.Attr {
 	return out
 }
 
-func encodeQtLinguistCharData(encoder *xml.Encoder, value string) error {
-	if value == "" {
-		return nil
-	}
-	if err := encoder.EncodeToken(xml.CharData([]byte(value))); err != nil {
-		return fmt.Errorf("qt linguist xml encode char data: %w", err)
-	}
-	return nil
-}
-
 func qtLinguistParseByteElement(raw string) (xml.StartElement, bool) {
 	decoder := xml.NewDecoder(strings.NewReader(raw))
 	tok, err := decoder.Token()
@@ -954,40 +949,45 @@ func qtLinguistParseByteElement(raw string) (xml.StartElement, bool) {
 	return start, true
 }
 
-func encodeQtLinguistFragment(encoder *xml.Encoder, value string) error {
+// writeQtLinguistFragment writes a translation as XML text. Qt's <byte/>
+// elements, which stand for characters XML cannot hold, stay elements.
+func writeQtLinguistFragment(b *strings.Builder, value string) {
 	if !strings.Contains(value, "<") {
-		return encodeQtLinguistCharData(encoder, value)
-	}
-	locs := qtLinguistByteTagPattern.FindAllStringIndex(value, -1)
-	if len(locs) == 0 {
-		return encodeQtLinguistCharData(encoder, value)
+		writeQtLinguistText(b, value)
+		return
 	}
 	last := 0
-	for _, loc := range locs {
-		if loc[0] > last {
-			if err := encodeQtLinguistCharData(encoder, value[last:loc[0]]); err != nil {
-				return err
-			}
-		}
+	for _, loc := range qtLinguistByteTagPattern.FindAllStringIndex(value, -1) {
+		writeQtLinguistText(b, value[last:loc[0]])
 		raw := value[loc[0]:loc[1]]
-		start, ok := qtLinguistParseByteElement(raw)
-		if !ok {
-			if err := encodeQtLinguistCharData(encoder, raw); err != nil {
-				return err
-			}
-			last = loc[1]
-			continue
-		}
-		if err := encoder.EncodeToken(start); err != nil {
-			return fmt.Errorf("qt linguist xml encode start: %w", err)
-		}
-		if err := encoder.EncodeToken(xml.EndElement{Name: start.Name}); err != nil {
-			return fmt.Errorf("qt linguist xml encode end: %w", err)
+		if start, ok := qtLinguistParseByteElement(raw); ok {
+			b.WriteString(renderQtLinguistStartTag(start.Name.Local, start.Attr, true))
+		} else {
+			writeQtLinguistText(b, raw)
 		}
 		last = loc[1]
 	}
-	if last < len(value) {
-		return encodeQtLinguistCharData(encoder, value[last:])
+	writeQtLinguistText(b, value[last:])
+}
+
+// writeQtLinguistText escapes text as lupdate does: markup characters become
+// entities, line breaks stay as they are, and characters XML cannot hold become
+// U+FFFD.
+func writeQtLinguistText(b *strings.Builder, text string) {
+	for _, r := range text {
+		switch {
+		case r == '&':
+			b.WriteString("&amp;")
+		case r == '<':
+			b.WriteString("&lt;")
+		case r == '>':
+			b.WriteString("&gt;")
+		case r == '\r':
+			b.WriteString("&#xD;")
+		case r == '\n' || r == '\t' || (r >= 0x20 && r <= 0xD7FF) || (r >= 0xE000 && r <= 0xFFFD) || (r >= 0x10000 && r <= 0x10FFFF):
+			b.WriteRune(r)
+		default:
+			b.WriteRune('\uFFFD')
+		}
 	}
-	return nil
 }

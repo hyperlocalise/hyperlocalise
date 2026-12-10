@@ -60,6 +60,10 @@ func (p AppleStringsParser) ParseWithContext(content []byte) (map[string]string,
 // ParseIngestEntries parses Apple .strings files and extracts optional max-length
 // metadata and translator comments from leading entry comments.
 func (p AppleStringsParser) ParseIngestEntries(content []byte) (map[string]IngestEntry, error) {
+	content, _, err := decodeText(content)
+	if err != nil {
+		return nil, fmt.Errorf("strings decode: %w", err)
+	}
 	doc, err := parseStringsDocument(content)
 	if err != nil {
 		return nil, err
@@ -78,12 +82,22 @@ func (p AppleStringsParser) ParseIngestEntries(content []byte) (map[string]Inges
 	return out, nil
 }
 
+// MarshalAppleStrings writes values into template, storing the result in the
+// template's own encoding (UTF-8, or UTF-16 as Xcode often writes .strings).
 func MarshalAppleStrings(template []byte, values map[string]string) ([]byte, error) {
-	doc, err := parseStringsDocument(template)
+	text, encoding, err := decodeText(template)
+	if err != nil {
+		return nil, fmt.Errorf("strings decode: %w", err)
+	}
+	doc, err := parseStringsDocument(text)
 	if err != nil {
 		return nil, err
 	}
-	return doc.render(values)
+	out, err := doc.render(values)
+	if err != nil {
+		return nil, err
+	}
+	return encoding.encode(out), nil
 }
 
 func (d stringsDocument) render(values map[string]string) ([]byte, error) {
