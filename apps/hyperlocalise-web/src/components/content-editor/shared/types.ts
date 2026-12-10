@@ -115,6 +115,8 @@ export interface ContentEditorQueueSegment {
   groupStatus?: "pending" | "needs_review" | "reviewed";
   /** Grouped queues: locales whose occurrences do not share one translation. */
   divergentLocales?: string[];
+  /** Individual queues: strings in scope that repeat this one's source, including it. */
+  repetitionCount?: number;
 }
 
 /** File and locale scope for the CAT editor, shared across all segments. */
@@ -184,6 +186,8 @@ export interface ContentEditorSegment {
   groupStatus?: "pending" | "needs_review" | "reviewed";
   /** Grouped queues: locales whose occurrences do not share one translation. */
   divergentLocales?: string[];
+  /** Individual queues: strings in scope that repeat this one's source, including it. */
+  repetitionCount?: number;
 }
 
 export interface ContentEditorFormatCheck {

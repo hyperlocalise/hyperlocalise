@@ -159,6 +159,25 @@ func TestEditorCatGroupedQueueCollapsesIdenticalSources(t *testing.T) {
 	rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?targetLocale=fr&sourcePath=*"), "")
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.NotContains(t, rec.Body.String(), "occurrenceCount")
+	var individual struct {
+		ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &individual))
+	repetitions := map[string]int{}
+	for _, segment := range individual.ContentEditorQueue.Segments {
+		if segment.RepetitionCount != nil {
+			repetitions[segment.Key] = *segment.RepetitionCount
+		}
+	}
+	require.Equal(t, map[string]int{"member.a": 3, "member.b": 3, "member.c": 3}, repetitions,
+		"individual rows mark repetitions; media and unique strings stay unmarked")
+
+	// Counted in the queue's file scope, whatever the search shows.
+	rec = editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?targetLocale=fr&sourcePath=a.json&search=member.b"), "")
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &individual))
+	require.Len(t, individual.ContentEditorQueue.Segments, 1)
+	require.Equal(t, 2, *individual.ContentEditorQueue.Segments[0].RepetitionCount)
 }
 
 func TestEditorCatGroupedSaveUpdatesEveryOccurrenceInScope(t *testing.T) {

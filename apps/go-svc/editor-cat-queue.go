@@ -58,6 +58,10 @@ type editorCatSegment struct {
 	// Set on grouped rows with several occurrences: locales whose copies do not share one
 	// translation, including partly untranslated groups.
 	DivergentLocales []string `json:"divergentLocales,omitempty"`
+	// Set in individual queues when other strings in scope share this one's source text (and,
+	// for Office files, its formatting): how many there are, including this one. It only
+	// marks a repetition; saving the row still writes this string alone.
+	RepetitionCount *int `json:"repetitionCount,omitempty"`
 }
 
 type editorCatPagination struct {
@@ -824,8 +828,56 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		if err := api.attachGroupSummaries(r, segments, query.targetLocale, join, scopeWhere, scopeArgs); err != nil {
 			return nil, 0, err
 		}
+	} else if err := api.attachRepetitionCounts(r, segments, join, scopeWhere, scopeArgs); err != nil {
+		return nil, 0, err
 	}
 	return segments, total, nil
+}
+
+// attachRepetitionCounts marks the rows of an individual queue page that repeat elsewhere in
+// the queue's file scope, counted the way a grouped queue would group them.
+func (api *editorCatAPI) attachRepetitionCounts(r *http.Request, segments []editorCatSegment, join, scopeWhere string, scopeArgs []any) error {
+	if len(segments) == 0 {
+		return nil
+	}
+	byID := make(map[string]int, len(segments))
+	ids := make([]string, 0, len(segments))
+	for i, segment := range segments {
+		byID[segment.ExternalStringID] = i
+		ids = append(ids, segment.ExternalStringID)
+	}
+	args := append(append([]any(nil), scopeArgs...), ids)
+	idsN := strconv.Itoa(len(args))
+	identity := editorCatGroupIdentitySQL("k")
+	rows, err := api.pool.Query(r.Context(), `
+        with page as (
+            select k.id::text as row_id, `+identity+` as group_identity
+            from project_translation_keys k
+            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+idsN+`::text[]::uuid[])
+        ), scoped as (
+            select `+identity+` as group_identity
+            from project_translation_keys k`+join+`
+            where `+scopeWhere+` and `+identity+` in (select group_identity from page)
+        )
+        select page.row_id, count(*)::int
+        from page join scoped on scoped.group_identity = page.group_identity
+        group by 1
+        having count(*) > 1`, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var count int
+		if err := rows.Scan(&id, &count); err != nil {
+			return err
+		}
+		if i, ok := byID[id]; ok {
+			segments[i].RepetitionCount = &count
+		}
+	}
+	return rows.Err()
 }
 
 // attachGroupSummaries reads translation agreement for the grouped rows on one queue page.

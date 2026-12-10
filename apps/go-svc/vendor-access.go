@@ -205,17 +205,18 @@ func editorScopeDenied() error {
 }
 
 // checkEditorTaskScope holds a task-scoped request to the task's file and languages. It also
-// refuses every way a request can widen itself to other files: several paths, all files, and
-// groups of identical strings, which span files.
+// refuses every way a request can widen itself to other files: several paths and all files.
+// Groups of identical strings are allowed only within the request's own file, which the rule
+// then holds to the task: a grouped queue of that file, its variants, and a save to its copies.
 func checkEditorTaskScope(r *http.Request, rule editorScopeRule, rawBody []byte, scope *editorTaskScope) error {
 	query := r.URL.Query()
 	branch := nativeproject.ResolveBranchName(query.Get("branch"))
-	for _, key := range []string{"sourcePaths", "groupSourcePath", "groupSourcePaths", "groupId"} {
+	for _, key := range []string{"sourcePaths", "groupSourcePaths", "groupId"} {
 		if trimEditorCat(query.Get(key)) != "" {
 			return editorScopeDenied()
 		}
 	}
-	if trimEditorCat(query.Get("grouped")) == "true" {
+	if groupPath := trimEditorCat(query.Get("groupSourcePath")); groupPath != "" && groupPath != trimEditorCat(query.Get("sourcePath")) {
 		return editorScopeDenied()
 	}
 	switch rule {
@@ -229,15 +230,21 @@ func checkEditorTaskScope(r *http.Request, rule editorScopeRule, rawBody []byte,
 			SourcePath   string          `json:"sourcePath"`
 			TargetLocale string          `json:"targetLocale"`
 			SourcePaths  json.RawMessage `json:"sourcePaths"`
-			Group        json.RawMessage `json:"group"`
+			Group        *struct {
+				SourcePath  string          `json:"sourcePath"`
+				SourcePaths json.RawMessage `json:"sourcePaths"`
+			} `json:"group"`
 		}
 		if err := json.Unmarshal(rawBody, &body); err != nil {
 			return editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 		}
-		if isJSONValueSet(body.SourcePaths) || isJSONValueSet(body.Group) {
+		sourcePath := trimEditorCat(body.SourcePath)
+		if isJSONValueSet(body.SourcePaths) {
 			return editorScopeDenied()
 		}
-		sourcePath := trimEditorCat(body.SourcePath)
+		if body.Group != nil && (trimEditorCat(body.Group.SourcePath) != sourcePath || isJSONValueSet(body.Group.SourcePaths)) {
+			return editorScopeDenied()
+		}
 		if rule == editorScopeBodyFile {
 			if !scope.allowsFile(sourcePath, branch) {
 				return editorScopeDenied()

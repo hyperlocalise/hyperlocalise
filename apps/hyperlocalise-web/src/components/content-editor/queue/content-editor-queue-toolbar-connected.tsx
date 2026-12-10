@@ -27,6 +27,8 @@ import {
 } from "./content-editor-queue-filter";
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
+import { ContentEditorViewMenu } from "./content-editor-view-menu";
+import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   contentEditorNewTaskParam,
@@ -100,6 +102,7 @@ export const ContentEditorQueueToolbarConnected = observer(
   }) {
     const store = useContentEditorWorkspace();
     const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
+    const grouping = useContentEditorGrouping();
 
     useEffect(() => {
       setHost(document.getElementById(CAT_QUEUE_TOOLBAR_HOST_ID));
@@ -161,7 +164,9 @@ export const ContentEditorQueueToolbarConnected = observer(
     );
 
     if (store.ui.isFileView) {
-      return null;
+      // File view lists the queue's strings beside the document, so merging identical strings
+      // still applies there. Keep the View menu, which holds that choice, without the queue tools.
+      return grouping && host ? createPortal(<ContentEditorViewMenu />, host) : null;
     }
 
     const toolbar = (

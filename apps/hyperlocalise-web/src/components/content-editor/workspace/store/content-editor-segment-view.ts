@@ -169,6 +169,7 @@ export function toQueueSegment(
     | "occurrenceCount"
     | "groupStatus"
     | "divergentLocales"
+    | "repetitionCount"
   >,
 ): ContentEditorQueueSegment {
   return {
@@ -197,5 +198,6 @@ export function toQueueSegment(
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),
+    ...(segment.repetitionCount ? { repetitionCount: segment.repetitionCount } : {}),
   };
 }

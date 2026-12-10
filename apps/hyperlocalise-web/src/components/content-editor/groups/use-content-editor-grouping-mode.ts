@@ -48,6 +48,11 @@ export function useContentEditorGroupingMode(input: {
   organizationSlug: string;
   projectId: string;
   enabled: boolean;
+  /**
+   * False for someone who reaches the project only through a task: they cannot read the
+   * project's settings, so they start on individual strings until they choose otherwise.
+   */
+  readsProjectDefault?: boolean;
   initialSegmentKey?: string | null;
   navigationGuardRef: ContentEditorPageNavigationGuardRef;
 }): ContentEditorGroupingMode {
@@ -55,7 +60,10 @@ export function useContentEditorGroupingMode(input: {
   const storageKey = `cat-grouping-v1:${user?.id ?? "anonymous"}:${input.organizationSlug}:${input.projectId}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [preference, setPreference] = useState<View | null>(null);
-  const [defaultView, setDefaultView] = useState<View | null>(null);
+  const readsProjectDefault = input.readsProjectDefault ?? true;
+  const [defaultView, setDefaultView] = useState<View | null>(
+    readsProjectDefault ? null : "individual",
+  );
   const [openedDirectly, setOpenedDirectly] = useState(Boolean(input.initialSegmentKey));
 
   useEffect(() => {

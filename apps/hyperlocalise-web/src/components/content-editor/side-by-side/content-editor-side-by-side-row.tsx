@@ -32,6 +32,7 @@ import {
   ContentEditorGroupVariantsGate,
 } from "../groups/content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
+import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { Button } from "@/components/ui/button";
@@ -416,9 +417,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </TooltipProvider>
     ) : null;
   const occurrenceBadge =
-    (segment.occurrenceCount ?? 0) > 1 ? (
+    contentEditorRepeatCount(segment) > 0 ? (
       <ContentEditorOccurrenceBadge
-        count={segment.occurrenceCount!}
+        count={contentEditorRepeatCount(segment)}
         divergent={hasTranslationVariants}
       />
     ) : null;

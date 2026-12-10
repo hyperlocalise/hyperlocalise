@@ -54,6 +54,7 @@ import { MultilingualDrafts } from "./content-editor-multilingual-drafts";
 import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
+import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -896,9 +897,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   <span id={`${keyIdPrefix}-${row.index}`} className="truncate">
                     {segment.key}
                   </span>
-                  {(segment.occurrenceCount ?? 0) > 1 ? (
+                  {contentEditorRepeatCount(segment) > 0 ? (
                     <ContentEditorOccurrenceBadge
-                      count={segment.occurrenceCount!}
+                      count={contentEditorRepeatCount(segment)}
                       divergent={Boolean(segment.divergentLocales?.length)}
                       className="shrink-0"
                     />
