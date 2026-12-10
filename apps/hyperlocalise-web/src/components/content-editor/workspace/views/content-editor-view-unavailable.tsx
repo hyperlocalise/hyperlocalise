@@ -1,0 +1,42 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { createElement } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import type { ContentEditorViewDefinition } from "./content-editor-view-registry";
+import { contentEditorViewUnavailableMessages as messages } from "./content-editor-view-registry.messages";
+
+/** Takes a view's place when it doesn't apply to the open file, so the layout stays put. */
+export function ContentEditorViewUnavailable({ view }: { view: ContentEditorViewDefinition }) {
+  const intl = useIntl();
+  return (
+    <div
+      role="status"
+      data-view-unavailable={view.id}
+      className="flex h-full min-h-0 flex-col items-center justify-center gap-2 px-6 py-8 text-center"
+    >
+      {createElement(view.icon, { className: "size-5 text-muted-foreground", "aria-hidden": true })}
+      <p className="text-sm font-medium text-foreground">
+        <FormattedMessage {...messages.title} />
+      </p>
+      <p className="max-w-64 text-xs text-muted-foreground">
+        <FormattedMessage
+          {...messages.description}
+          values={{ panel: intl.formatMessage(view.title) }}
+        />
+      </p>
+    </div>
+  );
+}

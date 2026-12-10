@@ -1,0 +1,174 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { observer } from "mobx-react-lite";
+
+import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { ContentEditorEditorPanel } from "@/components/content-editor/editor/content-editor-editor-panel";
+import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
+import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+
+import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
+import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import { ContentEditorEditorPanelSkeleton } from "../../content-editor-workspace-skeleton";
+import {
+  readViewInputs,
+  selectAiRecommendationFailure,
+  selectEditorNavigation,
+  selectSegmentFormatChecks,
+  selectSegmentIntelligence,
+  selectWorkspacePermissions,
+} from "../content-editor-workspace-view-model";
+
+/** Edits the selected string on its own, one at a time. */
+const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
+  const store = useContentEditorWorkspace();
+  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const inputs = readViewInputs(store);
+  const segment = inputs.selectedSegment;
+
+  if (store.ui.translationViewLoading || !segment) {
+    return <ContentEditorEditorPanelSkeleton />;
+  }
+
+  const { shell, dependencies, canLookupContext = false } = inputs;
+  const { navigation, editing, review } = dependencies;
+  const canUseAiRecommendation = inputs.canUseAiRecommendation ?? false;
+  const { canApprove, canAddComment } = selectWorkspacePermissions(store);
+  const { segmentPosition, totalSegments, hasPreviousSegment, hasNextSegment } =
+    selectEditorNavigation(store);
+  const formatChecks = selectSegmentFormatChecks(store, segment.id);
+  const { aiRecommendationError, aiRecommendationCreditExhausted } = selectAiRecommendationFailure(
+    formatChecks,
+    segment.id,
+  );
+  const isApproving = store.isApproving;
+  const isSavingDraft = store.isSavingDraft;
+  const explainGuideline = review.onExplainGuideline
+    ? (check: ContentEditorFormatCheck) => {
+        void Promise.resolve(review.onExplainGuideline?.(segment.id, check)).catch((error) => {
+          if (!notifyAiCreditRefusal(error)) throw error;
+        });
+      }
+    : undefined;
+
+  return (
+    <ContentEditorPanelErrorBoundary scope="editor" resetKeys={[segment.id]}>
+      <ContentEditorEditorPanel
+        segment={segment}
+        segmentPosition={segmentPosition}
+        totalSegments={totalSegments ?? inputs.queueSegments.length}
+        formatChecks={formatChecks}
+        intelligence={selectSegmentIntelligence(store, segment.id)}
+        isEditorBusy={isApproving || isSavingDraft}
+        isApproving={isApproving}
+        isSavingDraft={isSavingDraft}
+        isLookingUpContext={store.isLookingUpContext}
+        isAiSuggestionLoading={store.isGeneratingAiRecommendation && canUseAiRecommendation}
+        isFormatChecksLoading={store.isRunningFormatChecks || store.isValidating}
+        isCommentsLoading={store.isCommentsLoading}
+        isSegmentTargetLoading={store.isSegmentTargetLoading}
+        isImageBusy={inputs.isImageBusy ?? false}
+        isImageGenerating={isContentEditorImageGenerating({
+          isPending: inputs.isImageGenerating ?? false,
+          pendingExternalStringId: inputs.generatingImageSegmentId,
+          targetLocale: segment.targetLocale,
+          externalStringId: segment.id,
+        })}
+        isPostingComment={store.isPostingComment}
+        isResolvingComment={store.isResolvingComment}
+        resolvingCommentId={store.resolvingCommentId}
+        commentPostError={store.commentPostError}
+        providerKind={shell.fileContext.providerKind ?? null}
+        canApprove={canApprove}
+        canAddComment={canAddComment}
+        canEditTranslations={canApprove}
+        isTargetDirty={store.dirtySegmentIds?.has(segment.id) ?? false}
+        canLookupContext={canLookupContext}
+        canUseAiRecommendation={canUseAiRecommendation}
+        segmentShareUrl={inputs.buildSegmentShareUrl?.(segment) ?? null}
+        onTargetChange={(value) => editing.onTargetChange(segment.id, value)}
+        onCopySource={() => editing.onTargetChange(segment.id, segment.sourceText)}
+        onClearTarget={() => editing.onTargetChange(segment.id, "")}
+        onUseAiSuggestion={() => editing.onUseAiSuggestion(segment.id)}
+        explainingGuidelineCheckId={store.ui.explainingGuidelineCheckId}
+        onExplainGuideline={explainGuideline}
+        onMarkMqmError={
+          review.onMarkMqmError ? (values) => review.onMarkMqmError!(segment.id, values) : undefined
+        }
+        onApprove={() => void review.onApprove(segment.id, segment.targetText)}
+        onSaveDraft={
+          review.onSaveDraft
+            ? () => void review.onSaveDraft?.(segment.id, segment.targetText)
+            : undefined
+        }
+        onAddComment={
+          review.onAddComment ? (input) => review.onAddComment?.(segment.id, input) : undefined
+        }
+        onAddToIssueSheet={
+          review.onAddToIssueSheet ? () => void review.onAddToIssueSheet?.(segment.id) : undefined
+        }
+        onResolveComment={
+          review.onResolveComment
+            ? (commentId) => review.onResolveComment?.(segment.id, commentId)
+            : undefined
+        }
+        primaryActionLabel={shell.primaryActionLabel}
+        onAskQuestion={() => review.onAskQuestion(segment.id)}
+        onGenerateAiRecommendation={
+          canUseAiRecommendation ? () => void review.onReviewWithAi(segment.id) : undefined
+        }
+        onTreatAsImage={
+          editing.onTreatAsImage
+            ? (treatAsImage) => void editing.onTreatAsImage?.(segment.id, treatAsImage)
+            : undefined
+        }
+        onTreatAsVideo={
+          editing.onTreatAsVideo
+            ? (treatAsVideo) => void editing.onTreatAsVideo?.(segment.id, treatAsVideo)
+            : undefined
+        }
+        onRegenerateImage={
+          editing.onRegenerateImage
+            ? () =>
+                void Promise.resolve(editing.onRegenerateImage?.(segment.id)).catch((error) => {
+                  if (!notifyAiCreditRefusal(error)) throw error;
+                })
+            : undefined
+        }
+        onUploadImage={
+          editing.onUploadImage
+            ? (file) => void editing.onUploadImage?.(segment.id, file)
+            : undefined
+        }
+        onToggleLocked={
+          review.onSetLocked
+            ? () => review.onSetLocked?.([segment.id], !segment.isLocked)
+            : undefined
+        }
+        aiRecommendationError={aiRecommendationError}
+        aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
+        onPrevious={navigation.onPreviousSegment}
+        onNext={navigation.onNextSegment}
+        onPreviousUntranslated={navigation.onPreviousUntranslatedSegment}
+        onNextUntranslated={navigation.onNextUntranslatedSegment}
+        hasPreviousSegment={hasPreviousSegment}
+        hasNextSegment={hasNextSegment}
+        showKeyboardHints={!store.ui.shortcutHintsHidden}
+      />
+    </ContentEditorPanelErrorBoundary>
+  );
+});
+
+export default ContentEditorSegmentView;
