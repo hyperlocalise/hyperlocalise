@@ -27,12 +27,29 @@ export type ProjectLocaleProgressRow = {
   lastActivityAt: string | null;
 };
 
+const PROGRESS_PERCENT_DECIMALS = 2;
+const PROGRESS_PERCENT_SCALE = 10 ** PROGRESS_PERCENT_DECIMALS;
+const MIN_PARTIAL_PROGRESS_PERCENT = 1 / PROGRESS_PERCENT_SCALE;
+const MAX_PARTIAL_PROGRESS_PERCENT = 100 - MIN_PARTIAL_PROGRESS_PERCENT;
+
 export function toProgressPercent(completed: number, total: number) {
   if (total <= 0) {
     return 0;
   }
 
-  return Math.max(0, Math.min(100, Math.round((completed / total) * 100)));
+  if (completed <= 0) {
+    return 0;
+  }
+
+  if (completed >= total) {
+    return 100;
+  }
+
+  // Two decimal places, kept off the endpoints: 99.999% must not read as 100%,
+  // and 0.001% must not read as 0%.
+  const percent =
+    Math.round((completed / total) * 100 * PROGRESS_PERCENT_SCALE) / PROGRESS_PERCENT_SCALE;
+  return Math.max(MIN_PARTIAL_PROGRESS_PERCENT, Math.min(MAX_PARTIAL_PROGRESS_PERCENT, percent));
 }
 
 export function emptyProgressCounts(): ProjectLocaleProgressCounts {

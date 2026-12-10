@@ -20,7 +20,7 @@ import {
   SortAscendingIcon,
   SortDescendingIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
@@ -146,7 +146,7 @@ function ProgressDetailRow({
       </span>
       <span className="text-end font-mono text-[13px] tabular-nums text-foreground">{done}</span>
       <span className="text-end font-mono text-[13px] tabular-nums text-muted-foreground">
-        {percent}%
+        <FormattedNumber value={percent / 100} style="percent" maximumFractionDigits={2} />
       </span>
     </div>
   );
