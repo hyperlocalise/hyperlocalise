@@ -13,7 +13,8 @@
  * Version 2.0 or later.
  */
 import { useRef, useState, type DragEvent } from "react";
-import { ArrowSquareOutIcon, ImagesIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, ImagesIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
@@ -76,19 +77,31 @@ function VisualContextScreenshotPreview({
 
 function VisualContextScreenshotCard({
   screenshot,
+  editTagsHref,
 }: {
   screenshot: ContentEditorVisualContextScreenshot;
+  editTagsHref?: string;
 }) {
   const intl = useIntl();
   const alt =
     screenshot.name ??
     intl.formatMessage(contentEditorVisualContextPanelMessages.screenshotAltFallback);
+  const editTagsLink = (className: string) =>
+    editTagsHref ? (
+      <Link href={editTagsHref} className={className}>
+        <PencilSimpleIcon className="size-3.5" />
+        <FormattedMessage {...contentEditorVisualContextPanelMessages.editTags} />
+      </Link>
+    ) : null;
 
   return (
     <figure className="overflow-hidden rounded-xl border border-border bg-background">
-      {screenshot.name || screenshot.figmaUrl ? (
+      {screenshot.name || screenshot.figmaUrl || editTagsHref ? (
         <figcaption className="flex items-center gap-2 border-b border-border px-3 py-(--editor-item-py-tight) text-xs text-muted-foreground">
           <span className="min-w-0 flex-1 truncate">{screenshot.name}</span>
+          {editTagsLink(
+            "inline-flex shrink-0 items-center gap-1 font-medium text-foreground hover:underline",
+          )}
           {screenshot.figmaUrl ? (
             <a
               href={screenshot.figmaUrl}
@@ -107,6 +120,9 @@ function VisualContextScreenshotCard({
         imageUrl={screenshot.imageUrl}
         markers={screenshot.markers}
         title={screenshot.name}
+        headerActions={editTagsLink(
+          "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-white hover:bg-white/10",
+        )}
         trigger={
           <div className="group relative bg-muted">
             <VisualContextScreenshotPreview screenshot={screenshot} alt={alt} />
@@ -220,6 +236,7 @@ export function ContentEditorVisualContextPanel({
   canUpload = false,
   isUploading = false,
   onUpload,
+  editTagsHref,
   bare = false,
 }: {
   visualContext?: ContentEditorVisualContext;
@@ -228,6 +245,11 @@ export function ContentEditorVisualContextPanel({
   canUpload?: boolean;
   isUploading?: boolean;
   onUpload?: (file: File) => void | Promise<void>;
+  /**
+   * Link to a screenshot's edit mode on the project Screenshots page. Pass it only to
+   * people who may upload; linguists keep a read-only view here.
+   */
+  editTagsHref?: (screenshotId: string) => string;
   /** Renders only the body, for a caller that draws the section around it. */
   bare?: boolean;
 }) {
@@ -256,7 +278,11 @@ export function ContentEditorVisualContextPanel({
       ) : (
         <div className="space-y-3">
           {screenshots.map((screenshot) => (
-            <VisualContextScreenshotCard key={screenshot.id} screenshot={screenshot} />
+            <VisualContextScreenshotCard
+              key={screenshot.id}
+              screenshot={screenshot}
+              editTagsHref={editTagsHref?.(screenshot.id)}
+            />
           ))}
         </div>
       )}

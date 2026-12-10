@@ -72,3 +72,66 @@ export type ProjectScreenshotListResponse = {
 export const PROJECT_SCREENSHOT_PAGE_SIZE = 48;
 /** go-svc streams at most this many screenshots into one zip. */
 export const PROJECT_SCREENSHOT_ZIP_MAX = 100;
+
+/** A box on a screenshot, in percentages of the image so it holds at any zoom or size. */
+export type ProjectScreenshotMarker = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+/** One string bound to a screenshot, as edit mode shows it. */
+export type ProjectScreenshotBinding = {
+  id: string;
+  externalStringId: string;
+  key: string;
+  sourceText: string;
+  sourcePath: string | null;
+  marker: ProjectScreenshotMarker | null;
+  /** `auto` came from matching and waits for someone to accept or reject it. */
+  source: "manual" | "auto";
+  /** The image was replaced and matching did not find this string on the new one. */
+  missingFromImage: boolean;
+};
+
+/** go-svc `GET .../visual-context/screenshots/{screenshotId}`. */
+export type ProjectScreenshotDetailResponse = {
+  screenshot: {
+    id: string;
+    name: string | null;
+    filename: string;
+    imageUrl: string;
+    width: number | null;
+    height: number | null;
+    source: ProjectScreenshotSource;
+    figmaUrl: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  bindings: ProjectScreenshotBinding[];
+  activeMatchProcess: { id: string; status: ProjectScreenshotMatchStatus } | null;
+  canManage: boolean;
+};
+
+export type ProjectScreenshotReplacementResponse = {
+  replacement: { id: string; filename: string };
+  upload: {
+    url: string;
+    method: string;
+    headers: Record<string, string[]>;
+    expiresAt: string;
+  };
+};
+
+export type ProjectScreenshotReplacementFinalizeResponse = {
+  screenshot: {
+    id: string;
+    filename: string;
+    imageUrl: string;
+    width: number | null;
+    height: number | null;
+  };
+  /** The run that moves kept boxes onto the new image; null when matching is off. */
+  process: { id: string; status: string } | null;
+};

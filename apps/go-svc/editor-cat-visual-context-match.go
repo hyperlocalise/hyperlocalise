@@ -29,14 +29,19 @@ type resolvedVisualContextMatch struct {
 	sourceFileID *string
 	keyIDs       []string
 	overrideDays *int
+	// relocate marks the run queued by an image replacement.
+	relocate bool
 }
 
 type editorCatVisualContextMatchProcess struct {
-	ID                  string                          `json:"id"`
-	ScreenshotID        string                          `json:"screenshotId"`
-	Status              string                          `json:"status"`
-	CheckedStringsCount *int                            `json:"checkedStringsCount"`
-	BoundStringsCount   *int                            `json:"boundStringsCount"`
+	ID                  string `json:"id"`
+	ScreenshotID        string `json:"screenshotId"`
+	Status              string `json:"status"`
+	CheckedStringsCount *int   `json:"checkedStringsCount"`
+	BoundStringsCount   *int   `json:"boundStringsCount"`
+	// MissingStringsCount is set by the relocation run after an image replacement: kept
+	// bindings whose text was not found on the new image.
+	MissingStringsCount *int                            `json:"missingStringsCount"`
 	Error               *string                         `json:"error"`
 	CreatedAt           time.Time                       `json:"createdAt"`
 	UpdatedAt           time.Time                       `json:"updatedAt"`
@@ -103,13 +108,13 @@ func (api *editorCatAPI) loadVisualContextMatchProcess(r *http.Request, actor ed
 	}
 	process := editorCatVisualContextMatchProcess{ID: processID, Bindings: []editorCatVisualContextBinding{}}
 	err = api.pool.QueryRow(r.Context(), `
-        select screenshot_id, status, checked_strings_count, bound_strings_count,
+        select screenshot_id, status, checked_strings_count, bound_strings_count, missing_strings_count,
                error_code, created_at, updated_at, completed_at
         from project_visual_context_match_processes
         where id=$1 and organization_id=$2 and project_id=$3`,
 		processID, actor.organizationID, project.ID,
 	).Scan(&process.ScreenshotID, &process.Status, &process.CheckedStringsCount, &process.BoundStringsCount,
-		&process.Error, &process.CreatedAt, &process.UpdatedAt, &process.CompletedAt)
+		&process.MissingStringsCount, &process.Error, &process.CreatedAt, &process.UpdatedAt, &process.CompletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_match_process_not_found", "Visual context match process not found")
 	}
@@ -216,11 +221,11 @@ func insertVisualContextMatchProcess(r *http.Request, db dictionaryDB, actor edi
         insert into project_visual_context_match_processes (
             organization_id, project_id, screenshot_id, status,
             repository_source_file_id, translation_key_ids, override_context_older_than_days,
-            created_by_user_id
-        ) values ($1,$2,$3,'queued',$4,$5::uuid[],$6,$7)
+            relocate_bindings, created_by_user_id
+        ) values ($1,$2,$3,'queued',$4,$5::uuid[],$6,$7,$8)
         returning id, created_at, updated_at`,
 		actor.organizationID, project.ID, screenshotID,
-		match.sourceFileID, keyIDs, match.overrideDays, actor.userID,
+		match.sourceFileID, keyIDs, match.overrideDays, match.relocate, actor.userID,
 	).Scan(&process.ID, &process.CreatedAt, &process.UpdatedAt)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == visualContextMatchActiveIndex {

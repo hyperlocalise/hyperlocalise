@@ -15,6 +15,7 @@ import type {
   ProjectFileContentEditorVisualContextMatchBody,
 } from "@/api/routes/project/project.schema";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { ProjectScreenshotReplacementFinalizeResponse } from "@/lib/visual-context/project-screenshots.types";
 import {
   VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES,
   type ContentEditorVisualContext,
@@ -70,21 +71,7 @@ export async function uploadVisualContextScreenshotFile(input: {
     { signal: input.signal },
   );
   try {
-    const headers = new Headers();
-    for (const [name, values] of Object.entries(created.upload.headers)) {
-      if (!BROWSER_MANAGED_HEADERS.has(name.toLowerCase())) {
-        headers.set(name, values.join(","));
-      }
-    }
-    const uploaded = await fetch(created.upload.url, {
-      method: created.upload.method,
-      headers,
-      body: input.file,
-      signal: input.signal,
-    });
-    if (!uploaded.ok) {
-      throw new Error("Failed to upload screenshot");
-    }
+    await putSignedScreenshotUpload(created.upload, input.file, input.signal);
     return await input.client.cat.finalizeVisualContextScreenshot(
       input.organizationSlug,
       input.projectId,
@@ -98,6 +85,67 @@ export async function uploadVisualContextScreenshotFile(input: {
       .catch(() => undefined);
     throw error;
   }
+}
+
+async function putSignedScreenshotUpload(
+  upload: { url: string; method: string; headers: Record<string, string[]> },
+  file: File,
+  signal?: AbortSignal,
+) {
+  const headers = new Headers();
+  for (const [name, values] of Object.entries(upload.headers)) {
+    if (!BROWSER_MANAGED_HEADERS.has(name.toLowerCase())) {
+      headers.set(name, values.join(","));
+    }
+  }
+  const uploaded = await fetch(upload.url, {
+    method: upload.method,
+    headers,
+    body: file,
+    signal,
+  });
+  if (!uploaded.ok) {
+    throw new Error("Failed to upload screenshot");
+  }
+}
+
+/**
+ * Replaces a screenshot's image with a new version of the same screen. Its bindings stay,
+ * and go-svc queues a run that moves each box to where its text now sits.
+ */
+export async function replaceVisualContextScreenshotImage(input: {
+  client: GoSvcClient;
+  organizationSlug: string;
+  projectId: string;
+  screenshotId: string;
+  file: File;
+  dimensions?: { width: number; height: number };
+  signal?: AbortSignal;
+}): Promise<ProjectScreenshotReplacementFinalizeResponse> {
+  if (isVisualContextScreenshotTooLarge(input.file)) {
+    throw new VisualContextScreenshotTooLargeError();
+  }
+  const created = await input.client.cat.createVisualContextReplacement(
+    input.organizationSlug,
+    input.projectId,
+    input.screenshotId,
+    {
+      filename: input.file.name,
+      contentType: input.file.type || "application/octet-stream",
+      byteSize: input.file.size,
+      ...input.dimensions,
+    },
+    { signal: input.signal },
+  );
+  await putSignedScreenshotUpload(created.upload, input.file, input.signal);
+  return input.client.cat.finalizeVisualContextReplacement(
+    input.organizationSlug,
+    input.projectId,
+    input.screenshotId,
+    created.replacement.id,
+    { filename: created.replacement.filename, ...input.dimensions },
+    { signal: input.signal },
+  );
 }
 
 export async function uploadNativeVisualContextScreenshot(input: {

@@ -107,6 +107,8 @@ export const DEFAULT_PROJECT_SCREENSHOTS_QUERY: ProjectScreenshotsQueryState = {
 };
 
 export type ProjectScreenshotsPageContentViewProps = {
+  /** Opens the screenshot full screen, in edit mode for people who can manage. */
+  onOpenScreenshot?: (screenshotId: string) => void;
   canManage: boolean;
   isProviderProject: boolean;
   isLoading: boolean;
@@ -186,6 +188,7 @@ function hasActiveFilters(query: ProjectScreenshotsQueryState) {
 
 export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageContentViewProps) {
   const {
+    onOpenScreenshot,
     canManage,
     isProviderProject,
     isLoading,
@@ -421,6 +424,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                     matchStatusById[screenshot.id] ?? screenshot.activeMatchProcess?.status ?? null
                   }
                   onToggleSelected={() => toggleSelected(screenshot.id)}
+                  onOpen={onOpenScreenshot ? () => onOpenScreenshot(screenshot.id) : undefined}
                   onRename={() => setRenameTarget(screenshot)}
                   onMatch={() => setMatchTarget([screenshot.id])}
                   onDelete={() => setDeleteTarget([screenshot])}
@@ -839,6 +843,7 @@ function ScreenshotCard({
   isSelected,
   matchStatus,
   onToggleSelected,
+  onOpen,
   onRename,
   onMatch,
   onDelete,
@@ -848,6 +853,7 @@ function ScreenshotCard({
   isSelected: boolean;
   matchStatus: ProjectScreenshotMatchStatus | null;
   onToggleSelected: () => void;
+  onOpen?: () => void;
   onRename: () => void;
   onMatch: () => void;
   onDelete: () => void;
@@ -866,14 +872,24 @@ function ScreenshotCard({
     >
       <div className="relative aspect-[4/3] bg-muted">
         {/* Signed object-storage URLs; next/image would proxy and cache them past expiry. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={screenshot.imageUrl}
-          alt={name}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-contain"
-        />
+        <button
+          type="button"
+          className="block size-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
+          onClick={onOpen}
+          disabled={!onOpen}
+          aria-label={intl.formatMessage(canManage ? messages.openEditMode : messages.openViewer, {
+            name,
+          })}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={screenshot.imageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="size-full object-contain"
+          />
+        </button>
         <div className="absolute start-2 top-2 rounded bg-background/90 p-1">
           <Checkbox
             checked={isSelected}

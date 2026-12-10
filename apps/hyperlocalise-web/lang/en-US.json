@@ -1043,6 +1043,10 @@
     "defaultMessage": "Language, culture and regulation, side by side",
     "description": "Heading for the feature comparison tables on a compare page"
   },
+  "+z8J+mNoiD": {
+    "defaultMessage": "This screenshot could not be loaded.",
+    "description": "Shown when a screenshot fails to load in edit mode"
+  },
   "+zBo713DAu": {
     "defaultMessage": "Queries Board",
     "description": "Starter plan feature: Queries Board access"
@@ -1058,6 +1062,10 @@
   "+zgK4PjtCI": {
     "defaultMessage": "Content editor",
     "description": "Project settings nav item for translation and content editor behavior"
+  },
+  "/+++7kskxz": {
+    "defaultMessage": "The tags could not be moved onto the new image. Try matching again.",
+    "description": "Toast when moving tags onto a replaced image failed"
   },
   "/+1AnuLDZq": {
     "defaultMessage": "How Hyperlocalise compares",
@@ -2022,6 +2030,10 @@
   "0+GXVlndL6": {
     "defaultMessage": "Approve",
     "description": "Primary action to approve the current CAT translation"
+  },
+  "0+Ncaf2OcS": {
+    "defaultMessage": "{count, plural, one {# to review} other {# to review}}",
+    "description": "Count of automatic matches on a screenshot waiting for review"
   },
   "0+TI9/R8w/": {
     "defaultMessage": "Teams",
@@ -3619,6 +3631,10 @@
     "defaultMessage": "Who does the template's steps",
     "description": "Name of the Apply job template step's assignment settings, as the workflow's issue list names them"
   },
+  "1a7GcRmSeI": {
+    "defaultMessage": "Add strings",
+    "description": "Heading of the string search in screenshot edit mode"
+  },
   "1wYDXIrhZD": {
     "defaultMessage": "Target language columns",
     "description": "Label for the Excel target locale to column index mapping"
@@ -4174,6 +4190,10 @@
   "20BVg5axLf": {
     "defaultMessage": "Design localization",
     "description": "Canva product name"
+  },
+  "20Yebz66kN": {
+    "defaultMessage": "Search the project's strings",
+    "description": "Accessible label of the string search in screenshot edit mode"
   },
   "20YsEv+Lr7": {
     "defaultMessage": "Fits the 40-character limit",
@@ -5739,6 +5759,10 @@
     "defaultMessage": "Not listed for the dubbing product.",
     "description": "Compare table Papercup cell for timed subtitles"
   },
+  "3bYJAeG+va": {
+    "defaultMessage": "Select {key}",
+    "description": "Accessible label for selecting a tagged string and highlighting its box"
+  },
   "3bYYLdUKAu": {
     "defaultMessage": "Applies to every research view.",
     "description": "Research locale scope help"
@@ -6367,6 +6391,10 @@
     "defaultMessage": "Loading file…",
     "description": "Loading state while project file details are fetched"
   },
+  "4B7nrOWynn": {
+    "defaultMessage": "Replacing…",
+    "description": "Shown while a screenshot's image is being replaced"
+  },
   "4BBq6zfXKu": {
     "defaultMessage": "Import glossary for agent context",
     "description": "Lokalise workflow example title"
@@ -6806,6 +6834,10 @@
   "4bKD/HqDOQ": {
     "defaultMessage": "Optimize localized meta descriptions",
     "description": "Ahrefs workflow example title"
+  },
+  "4c4SNAf5Be": {
+    "defaultMessage": "Reject the match for {key}",
+    "description": "Accessible label for rejecting an automatic match"
   },
   "4c8dlgeG1h": {
     "defaultMessage": "Details",
@@ -8763,6 +8795,10 @@
     "defaultMessage": "Manage groups",
     "description": "Button that opens the dialog to create, rename, change and delete language groups"
   },
+  "6YFBytjpmA": {
+    "defaultMessage": "No box",
+    "description": "Badge on a tagged string that has no box on the image"
+  },
   "6YovIP6EMt": {
     "defaultMessage": "Full findings",
     "description": "Heading for the full findings list on a localisation audit result"
@@ -9835,6 +9871,10 @@
     "defaultMessage": "Music from a short description",
     "description": "Card summary for the ElevenLabs Music model on the pricing page"
   },
+  "855MzlJUNP": {
+    "defaultMessage": "Add",
+    "description": "Binds a string to the screenshot without a box"
+  },
   "8TIHhtJ4ET": {
     "defaultMessage": "The app could not create this file in that language, so it was not sent.",
     "description": "Shown when a file cannot be sent because the app cannot write the file in the other project's source language"
@@ -10707,6 +10747,10 @@
     "defaultMessage": "Agent",
     "description": "Activity log actor filter option for agent events"
   },
+  "8U8BHvN/ha": {
+    "defaultMessage": "Accept",
+    "description": "Keeps an automatic match as a manual tag"
+  },
   "8UCB2eKoiL": {
     "defaultMessage": "Add node from {handle}",
     "description": "Accessible label for a per-output quick-add control on a node handle"
@@ -11371,6 +11415,10 @@
     "defaultMessage": "Import never writes to Drive. You push approved translations when you are ready.",
     "description": "Google Drive capability description"
   },
+  "951LPb4eTD": {
+    "defaultMessage": "Open {name}",
+    "description": "Accessible label for a screenshot thumbnail that opens it full screen"
+  },
   "95K5F/R+Zw": {
     "defaultMessage": "Select up to {count} labels.",
     "description": "Shown when the Crowdin label filter has reached its selection limit"
@@ -11642,6 +11690,10 @@
   "9MlYw1oWpT": {
     "defaultMessage": "Vendors on your terms",
     "description": "Smartling alternative page: timeline event 4 title"
+  },
+  "9N2PqsMjdV": {
+    "defaultMessage": "Cancel",
+    "description": "Discards a box drawn on a screenshot before a string was picked"
   },
   "9N6DuxUcgy": {
     "defaultMessage": "Moving across",
@@ -12610,6 +12662,94 @@
   "AHsrowfXdB": {
     "defaultMessage": "Change language",
     "description": "Accessible label and tooltip for the app language toggle button"
+  },
+  "BBOPUQuOwe": {
+    "defaultMessage": "The tag could not be removed.",
+    "description": "Error toast when removing a tag from a screenshot fails"
+  },
+  "Bgx5JgqZfN": {
+    "defaultMessage": "The match could not be accepted.",
+    "description": "Error toast when accepting an automatic match fails"
+  },
+  "CInQQSKA9G": {
+    "defaultMessage": "Loading screenshot…",
+    "description": "Shown while a screenshot and its tagged strings load in edit mode"
+  },
+  "DYte8YcLwm": {
+    "defaultMessage": "Search by key or text",
+    "description": "Placeholder of the string search in screenshot edit mode"
+  },
+  "FJ6ZmqJKdd": {
+    "defaultMessage": "Not found on new image",
+    "description": "Badge on a tagged string whose text matching could not find after the image was replaced"
+  },
+  "GmVLKyNB8x": {
+    "defaultMessage": "The search failed. Try again.",
+    "description": "Shown when the string search fails in screenshot edit mode"
+  },
+  "IbSLUfowrz": {
+    "defaultMessage": "Image replaced. Tags were kept where they were; check that they still fit.",
+    "description": "Toast after an image was replaced when automatic matching is not available"
+  },
+  "JUTz6NPrhl": {
+    "defaultMessage": "Drag {key} onto the image to tag it",
+    "description": "Accessible description of a search result that can be dragged onto the image"
+  },
+  "Jw5apIBP1U": {
+    "defaultMessage": "Automatic",
+    "description": "Badge on a string matched automatically and waiting for review"
+  },
+  "LTc7PkbPKg": {
+    "defaultMessage": "Tag box",
+    "description": "Binds the picked string to the box just drawn"
+  },
+  "LYw8KWKHPb": {
+    "defaultMessage": "Open {name} to tag strings",
+    "description": "Accessible label for a screenshot thumbnail that opens edit mode; name is the screenshot's name"
+  },
+  "MVNL98h+pd": {
+    "defaultMessage": "Matching could not be started.",
+    "description": "Error toast when starting automatic matching from screenshot edit mode fails"
+  },
+  "Mn3Z3OudtO": {
+    "defaultMessage": "Tagged strings",
+    "description": "Heading of the list of strings tagged on a screenshot"
+  },
+  "OIQYjluN3Y": {
+    "defaultMessage": "The image could not be replaced.",
+    "description": "Error toast when replacing a screenshot's image fails"
+  },
+  "QwhjAvdu4f": {
+    "defaultMessage": "{count, plural, one {# tagged} other {# tagged}}",
+    "description": "Count of strings a person tagged on a screenshot"
+  },
+  "RgoDyo6SG4": {
+    "defaultMessage": "Image replaced. Moving the tags onto the new image…",
+    "description": "Toast after a screenshot's image was replaced, while tags are being moved"
+  },
+  "SsZcubKg7j": {
+    "defaultMessage": "Screenshot with its tagged strings",
+    "description": "Accessible label for the screenshot area when tags cannot be changed"
+  },
+  "V9hLufaauS": {
+    "defaultMessage": "Tagged",
+    "description": "Shown on a search result already tagged on this screenshot"
+  },
+  "VCML8Kbg6Z": {
+    "defaultMessage": "No strings are tagged on this screenshot yet.",
+    "description": "Empty state of the tagged strings list in screenshot edit mode"
+  },
+  "VfflzE8xHq": {
+    "defaultMessage": "{missing, plural, =0 {Every tag was found on the new image.} one {# tag wasn't found on the new image.} other {# tags weren't found on the new image.}}",
+    "description": "Toast once tags were moved onto a replaced image; counts the ones not found"
+  },
+  "X4yKD9iGKy": {
+    "defaultMessage": "Box for {label}",
+    "description": "Accessible label for a box on a screenshot; label is the string's key"
+  },
+  "Y2G8ZIwdO+": {
+    "defaultMessage": "Manual",
+    "description": "Badge on a string a person tagged on a screenshot"
   },
   "ai3V+TaU6N": {
     "defaultMessage": "Hide",
@@ -15590,6 +15730,10 @@
   "DFBLmXNHC6": {
     "defaultMessage": "This permanently deletes the task in Crowdin. This cannot be undone from Hyperlocalise.",
     "description": "Description in the delete Crowdin task confirmation dialog"
+  },
+  "cuqFm7F/4U": {
+    "defaultMessage": "Remove the tag for {key}",
+    "description": "Accessible label for removing a tag from a screenshot"
   },
   "dFceO2Ft7y": {
     "defaultMessage": "Hide {panel}",
@@ -18575,6 +18719,14 @@
     "defaultMessage": "Limit",
     "description": "Jump chip that scrolls the Details tab to the character limit"
   },
+  "eGeBZHLHCF": {
+    "defaultMessage": "Remove",
+    "description": "Removes a string's tag from the screenshot"
+  },
+  "eiMpDK7oq5": {
+    "defaultMessage": "Screenshot. Drag to draw a box, or drop a string onto it. Hold Space to pan.",
+    "description": "Accessible label for the screenshot area in tagging mode"
+  },
   "g64qQl57i2": {
     "defaultMessage": "{panel} moved",
     "description": "Toast after a content editor panel moved"
@@ -20783,6 +20935,14 @@
     "defaultMessage": "Unable to load people",
     "description": "Shown when workspace members fail to load"
   },
+  "gCPMSLYUa1": {
+    "defaultMessage": "Untitled screenshot",
+    "description": "Title of a screenshot with no name in screenshot edit mode"
+  },
+  "gFYYAQAEwA": {
+    "defaultMessage": "New box, waiting for a string",
+    "description": "Accessible label for a box just drawn on a screenshot"
+  },
   "iM4clet/ts": {
     "defaultMessage": "Take the layout tour",
     "description": "Layout menu item that replays the short tour of the content editor layout"
@@ -22882,6 +23042,18 @@
   "KTgnZdVDdv": {
     "defaultMessage": "Locales on the same template",
     "description": "Iterable capability title"
+  },
+  "jOLL7b+/90": {
+    "defaultMessage": "Reject",
+    "description": "Removes an automatic match"
+  },
+  "jhmOPQiMhq": {
+    "defaultMessage": "No strings match.",
+    "description": "Shown when the string search finds nothing in screenshot edit mode"
+  },
+  "kQ6+YiWe3i": {
+    "defaultMessage": "Accept the match for {key}",
+    "description": "Accessible label for accepting an automatic match"
   },
   "kU7nIVpAhl": {
     "defaultMessage": "Right sidebar",
@@ -25587,6 +25759,10 @@
     "defaultMessage": "Yes. Approved terminology and past translations surface as you work, so reviewers catch conflicts early instead of after content ships.",
     "description": "Content Studio FAQ answer about TM and glossaries"
   },
+  "n+OIieBd40": {
+    "defaultMessage": "The string could not be tagged.",
+    "description": "Error toast when tagging a string on a screenshot fails"
+  },
   "n9En4sve21": {
     "defaultMessage": "Unlock",
     "description": "Toast button that unlocks the content editor layout so panels can move again"
@@ -26894,6 +27070,14 @@
   "OQRAAutFV6": {
     "defaultMessage": "Awaiting Approval",
     "description": "Tool status badge when approval is requested"
+  },
+  "nPH39x4CkC": {
+    "defaultMessage": "Match strings again",
+    "description": "Button that starts automatic matching for this screenshot again"
+  },
+  "nlaSs1PWtZ": {
+    "defaultMessage": "Matching…",
+    "description": "Shown while automatic matching runs on this screenshot"
   },
   "oR7C1YSUb8": {
     "defaultMessage": "{panel} options",
@@ -28710,6 +28894,14 @@
   "QC53J43wn0": {
     "defaultMessage": "Coming soon",
     "description": "Badge shown on dropdown menu items that are not available yet"
+  },
+  "pftUInwx+S": {
+    "defaultMessage": "You can view the tags on this screenshot but not change them.",
+    "description": "Shown in screenshot edit mode to people without permission to change tags"
+  },
+  "qMkR2Ny6Hm": {
+    "defaultMessage": "The box could not be saved.",
+    "description": "Error toast when moving or resizing a box fails"
   },
   "qcbuobHU1x": {
     "defaultMessage": "{panel} hidden. Show it again from Layout.",
@@ -31766,6 +31958,10 @@
   "TIDKg7QM0N": {
     "defaultMessage": "Child workflow executions",
     "description": "Heading for child workflow runs launched by the selected parent run"
+  },
+  "r42OQTPe4I": {
+    "defaultMessage": "Edit tags",
+    "description": "Link on a screenshot in the Content Editor that opens it in edit mode on the project Screenshots page, shown to people who may upload screenshots"
   },
   "tIkXN/mq2v": {
     "defaultMessage": "Context above the strings, tools on the right",
@@ -35039,6 +35235,18 @@
     "defaultMessage": "All locales",
     "description": "Option in the issue list locale filter that shows every locale"
   },
+  "tlyLp2aiMc": {
+    "defaultMessage": "Searching…",
+    "description": "Shown while the string search runs in screenshot edit mode"
+  },
+  "uwLOsqb0Fl": {
+    "defaultMessage": "Replace image",
+    "description": "Button that uploads a new version of the same screen and keeps its tags"
+  },
+  "waMmK9cTd8": {
+    "defaultMessage": "Draw a box on the image and pick a string, or drag a string onto the image. Arrow keys nudge the selected box, Delete removes it, Esc cancels.",
+    "description": "How to tag strings in screenshot edit mode"
+  },
   "wsbJLQE2VI": {
     "defaultMessage": "fr=3",
     "description": "Placeholder for the Excel target locale to column index mapping"
@@ -37702,6 +37910,10 @@
   "Z73RWKPiOM": {
     "defaultMessage": "Line {line} is longer than {max} characters.",
     "description": "Validation error for a custom placeholder pattern that is too long"
+  },
+  "xzs1YdzRxE": {
+    "defaultMessage": "Pick a string for the new box",
+    "description": "Shown after drawing a box, above the string search"
   },
   "z78cgA21NF": {
     "defaultMessage": "Layout",

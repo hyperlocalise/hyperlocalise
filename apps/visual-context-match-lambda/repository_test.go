@@ -242,6 +242,55 @@ func TestPgMatchRepositoryCompleteProcessKeepsManualBindings(t *testing.T) {
 	require.Equal(t, processID, *matchProcess)
 }
 
+func TestPgMatchRepositoryRelocationMovesKeptBindingsAndFlagsMissing(t *testing.T) {
+	f := newMatchFixture(t)
+	moved := f.key(t, "cart.title", "Cart", false)
+	f.bind(t, f.screenshotID, moved, "manual", 0)
+	gone := f.key(t, "cart.gone", "Gone", false)
+	f.bind(t, f.screenshotID, gone, "manual", 0)
+	// Bound elsewhere and hidden: a normal run skips it, a relocation run must not.
+	hidden := f.key(t, "cart.hidden", "Hidden", true)
+	f.bind(t, f.screenshotID, hidden, "auto", 0)
+	f.bind(t, f.otherShotID, hidden, "manual", 0)
+	processID := f.process(t, f.screenshotID, "queued", nil, nil)
+	f.exec(t, `update project_visual_context_match_processes set relocate_bindings=true where id=$1`, processID)
+	process, ok, err := f.repo.ClaimProcess(t.Context(), processID)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.True(t, process.RelocateBindings)
+
+	candidates, err := f.repo.LoadCandidates(t.Context(), process, 2)
+	require.NoError(t, err)
+	require.Len(t, candidates, 2)
+	all, err := f.repo.LoadCandidates(t.Context(), process, 100)
+	require.NoError(t, err)
+	require.Subset(t, candidateIDs(all), []string{moved, gone, hidden})
+
+	_, err = f.repo.CompleteProcess(t.Context(), process, 3, []stringMatch{
+		{KeyIDs: []string{moved}, Marker: markerPercent{Left: 40, Top: 30, Width: 20, Height: 5}},
+		{KeyIDs: []string{hidden}, Marker: markerPercent{Left: 10, Top: 10, Width: 10, Height: 5}},
+	})
+	require.NoError(t, err)
+
+	var left float64
+	var source string
+	var missing bool
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select marker_left, source, missing_from_image from project_visual_context_bindings where screenshot_id=$1 and translation_key_id=$2`, f.screenshotID, moved).Scan(&left, &source, &missing))
+	require.Equal(t, "manual", source)
+	require.InDelta(t, 40, left, 0.0001)
+	require.False(t, missing)
+
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select marker_left, source, missing_from_image from project_visual_context_bindings where screenshot_id=$1 and translation_key_id=$2`, f.screenshotID, gone).Scan(&left, &source, &missing))
+	require.Equal(t, "manual", source)
+	require.InDelta(t, 1, left, 0.0001)
+	require.True(t, missing)
+
+	var missingCount *int
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select missing_strings_count from project_visual_context_match_processes where id=$1`, processID).Scan(&missingCount))
+	require.NotNil(t, missingCount)
+	require.Equal(t, 1, *missingCount)
+}
+
 func TestPgMatchRepositoryCompleteWithoutMatchesAndFail(t *testing.T) {
 	f := newMatchFixture(t)
 	processID := f.process(t, f.screenshotID, "queued", nil, nil)

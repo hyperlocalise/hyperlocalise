@@ -45,6 +45,10 @@ import {
   type Point,
   type Translate,
 } from "@/components/ui/image-lightbox/image-lightbox-gestures";
+import {
+  ImageLightboxEditLayer,
+  type ImageLightboxEditOptions,
+} from "@/components/ui/image-lightbox/image-lightbox-edit-layer";
 import { imageLightboxMessages } from "@/components/ui/image-lightbox/image-lightbox.messages";
 
 export type ImageLightboxMarker = {
@@ -58,6 +62,8 @@ type ImageLightboxViewportProps = {
   alt: string;
   imageUrl: string;
   markers?: ImageLightboxMarker[];
+  /** Turns the viewer into tagging mode; `markers` is ignored. */
+  edit?: ImageLightboxEditOptions;
 };
 
 type PinchState = {
@@ -73,9 +79,10 @@ type TapState = {
   y: number;
 };
 
-function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxViewportProps) {
+function ImageLightboxViewport({ alt, imageUrl, markers = [], edit }: ImageLightboxViewportProps) {
   const intl = useIntl();
   const viewportRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const [scale, setScale] = useState(MIN_LIGHTBOX_SCALE);
   const [translate, setTranslate] = useState<Translate>({ x: 0, y: 0 });
   const [isGesturing, setIsGesturing] = useState(false);
@@ -392,7 +399,11 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
         data-testid="image-lightbox-viewport"
         className={cn(
           "relative min-h-0 flex-1 touch-none overflow-hidden bg-black/40",
-          scale > MIN_LIGHTBOX_SCALE ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in",
+          scale > MIN_LIGHTBOX_SCALE
+            ? "cursor-grab active:cursor-grabbing"
+            : edit
+              ? "cursor-default"
+              : "cursor-zoom-in",
         )}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
@@ -412,12 +423,17 @@ function ImageLightboxViewport({ alt, imageUrl, markers = [] }: ImageLightboxVie
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={imageUrl}
+              ref={imageRef}
+              src={imageUrl || undefined}
               alt={alt}
-              className="block max-h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[calc(100vw-2rem)] object-contain select-none"
+              className={cn(
+                "block max-h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] object-contain select-none",
+                edit ? "max-w-full" : "max-w-[calc(100vw-2rem)]",
+              )}
               draggable={false}
             />
-            {markers.map((marker, index) => (
+            {edit ? <ImageLightboxEditLayer edit={edit} imageRef={imageRef} /> : null}
+            {(edit ? [] : markers).map((marker, index) => (
               <span
                 key={`${marker.left}-${marker.top}-${index}`}
                 className={cn(
@@ -503,8 +519,17 @@ export type ImageLightboxProps = {
   imageUrl: string;
   markers?: ImageLightboxMarker[];
   title?: string | null;
-  trigger: ReactNode;
+  /** Opens the viewer on click. Leave it out and pass `open` to control the viewer. */
+  trigger?: ReactNode;
   triggerClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Edit mode: markers can be drawn, moved, resized and removed. */
+  edit?: ImageLightboxEditOptions;
+  /** Shown beside the image, for example the strings tagged on it. */
+  sidePanel?: ReactNode;
+  /** Extra buttons in the header, before Close. */
+  headerActions?: ReactNode;
 };
 
 export function ImageLightbox({
@@ -514,29 +539,52 @@ export function ImageLightbox({
   title,
   trigger,
   triggerClassName,
+  open: controlledOpen,
+  onOpenChange,
+  edit,
+  sidePanel,
+  headerActions,
 }: ImageLightboxProps) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [viewportKey, setViewportKey] = useState(0);
+  const open = controlledOpen ?? uncontrolledOpen;
 
-  const handleOpenChange = useCallback((nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) {
-      setViewportKey((current) => current + 1);
-    }
-  }, []);
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean, details?: DialogPrimitive.Root.ChangeEventDetails) => {
+      // In edit mode Escape first cancels the box being drawn or lets go of the selection;
+      // the edit layer handles that, so the viewer stays open.
+      if (
+        !nextOpen &&
+        edit &&
+        details?.reason === "escape-key" &&
+        (edit.draft || edit.selectedMarkerId)
+      ) {
+        details.cancel();
+        return;
+      }
+      setUncontrolledOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+      if (!nextOpen) {
+        setViewportKey((current) => current + 1);
+      }
+    },
+    [edit, onOpenChange],
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        className={cn(
-          "block w-full cursor-zoom-in text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          triggerClassName,
-        )}
-        aria-label={intl.formatMessage(imageLightboxMessages.openPreview)}
-      >
-        {trigger}
-      </DialogTrigger>
+      {trigger ? (
+        <DialogTrigger
+          className={cn(
+            "block w-full cursor-zoom-in text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            triggerClassName,
+          )}
+          aria-label={intl.formatMessage(imageLightboxMessages.openPreview)}
+        >
+          {trigger}
+        </DialogTrigger>
+      ) : null}
       <DialogPortal>
         <DialogOverlay className="bg-black/85 dark:bg-black/90" />
         <DialogPrimitive.Popup
@@ -544,7 +592,10 @@ export function ImageLightbox({
           className="fixed inset-0 z-50 flex flex-col outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
         >
           <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
-            <p className="truncate text-sm font-medium">{title ?? alt}</p>
+            <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-sm font-medium">
+              {title ?? alt}
+            </DialogPrimitive.Title>
+            {headerActions}
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -570,12 +621,30 @@ export function ImageLightbox({
           </div>
 
           {open ? (
-            <ImageLightboxViewport
-              key={viewportKey}
-              alt={alt}
-              imageUrl={imageUrl}
-              markers={markers}
-            />
+            sidePanel ? (
+              <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                  <ImageLightboxViewport
+                    key={viewportKey}
+                    alt={alt}
+                    imageUrl={imageUrl}
+                    markers={markers}
+                    edit={edit}
+                  />
+                </div>
+                <aside className="flex max-h-[45dvh] min-h-0 w-full flex-col border-t border-white/10 bg-background text-foreground md:max-h-none md:w-96 md:border-t-0 md:border-s">
+                  {sidePanel}
+                </aside>
+              </div>
+            ) : (
+              <ImageLightboxViewport
+                key={viewportKey}
+                alt={alt}
+                imageUrl={imageUrl}
+                markers={markers}
+                edit={edit}
+              />
+            )
           ) : null}
         </DialogPrimitive.Popup>
       </DialogPortal>
