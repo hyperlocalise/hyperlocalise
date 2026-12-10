@@ -27,14 +27,17 @@ import { FormattedMessage, useIntl } from "react-intl";
 import {
   ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
+  CaretDoubleDownIcon,
   CaretDoubleLeftIcon,
   CaretDoubleRightIcon,
+  CaretDoubleUpIcon,
   DotsThreeIcon,
 } from "@phosphor-icons/react";
 import {
   Separator,
   TabsetCollapseButton,
   usePopoutWindows,
+  useParentTabset,
   useParentTabsetState,
   useWorkspaceRef,
   Workspace,
@@ -71,7 +74,10 @@ import {
   type ContentEditorDropPlace,
 } from "./content-editor-workspace-drop-place";
 import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
-import { getContentEditorView } from "./views/content-editor-view-registry";
+import {
+  getContentEditorView,
+  type ContentEditorViewDefinition,
+} from "./views/content-editor-view-registry";
 import { ContentEditorViewOutlet } from "./views/content-editor-view-outlet";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
@@ -139,7 +145,14 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
     "rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-md",
 };
 
-const ContentEditorWorkspaceTab = function ContentEditorWorkspaceTab({
+/** The slot of the tabset a component is rendered in, derived from the layout. */
+function useParentTabsetSlot() {
+  const tabset = useParentTabset();
+  const layout = useContentEditorWorkspace().layout;
+  return tabset ? layout.slotOf(tabset.id) : null;
+}
+
+const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   tab,
   tabProps,
 }: {
@@ -148,13 +161,16 @@ const ContentEditorWorkspaceTab = function ContentEditorWorkspaceTab({
 }) {
   const intl = useIntl();
   const tabset = useParentTabsetState();
+  const slot = useParentTabsetSlot();
   const view = getContentEditorView(tab.data.view);
   const Icon = view.icon;
   const label = intl.formatMessage(view.title);
   const placement = tabProps["data-tab-placement"];
   const isRail = placement === "left" || placement === "right";
-  // Rails, and sidebars collapsed to a strip, show their tabs as icons named by a tooltip.
-  if (!isRail && !tabset?.isCollapsed) {
+  const isSide = slot === "left" || slot === "right";
+  // Rails, and side panels collapsed to a strip, show icons named by a tooltip. Top and
+  // bottom panels collapse to a bar that keeps the tab names.
+  if (!isRail && !(tabset?.isCollapsed && isSide)) {
     return (
       <div {...tabProps}>
         <Icon className="size-4 shrink-0" aria-hidden />
@@ -162,39 +178,90 @@ const ContentEditorWorkspaceTab = function ContentEditorWorkspaceTab({
       </div>
     );
   }
+  const isOpen = Boolean(tabset && !tabset.isCollapsed && tabset.selectedTabId === tab.id);
+  const opensLeft = placement === "right" || (!isRail && slot === "right");
   return (
     <Tooltip>
       <TooltipTrigger render={<div {...tabProps} aria-label={label} />}>
         <Icon className="size-5 shrink-0" aria-hidden />
       </TooltipTrigger>
-      <TooltipContent side={placement === "left" ? "right" : "left"}>{label}</TooltipContent>
+      <TooltipContent side={opensLeft ? "left" : "right"}>
+        {intl.formatMessage(isOpen ? messages.railTabTuck : messages.railTabOpen, {
+          panel: label,
+        })}
+      </TooltipContent>
     </Tooltip>
   );
-};
+});
+
+const COLLAPSE_ICONS = {
+  left: CaretDoubleLeftIcon,
+  right: CaretDoubleRightIcon,
+  top: CaretDoubleUpIcon,
+  bottom: CaretDoubleDownIcon,
+} as const;
+
+const HEADER_BUTTON_CLASS_NAME =
+  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+
+/** A sidebar panel's header: its name (the rail shows only icons), « / » and ⋯. */
+const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorkspaceSidebarHeader({
+  view,
+}: {
+  view: ContentEditorViewDefinition;
+}) {
+  const intl = useIntl();
+  const tabset = useParentTabset();
+  const state = useParentTabsetState();
+  const slot = useParentTabsetSlot();
+  const CollapseIcon = slot && slot !== "center" ? COLLAPSE_ICONS[slot] : CaretDoubleRightIcon;
+  const canCollapse = Boolean(tabset && state?.isCollapsible && !state.isMaximized);
+  const label = intl.formatMessage(messages.collapsePanel);
+  return (
+    <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border ps-3 pe-1">
+      <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+        <FormattedMessage {...view.title} />
+      </h2>
+      {canCollapse ? (
+        <button
+          type="button"
+          aria-label={label}
+          title={label}
+          className={HEADER_BUTTON_CLASS_NAME}
+          onClick={() => tabset?.collapse()}
+        >
+          <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
+        </button>
+      ) : null}
+      <ContentEditorWorkspaceLayoutMenu />
+    </div>
+  );
+});
 
 /** A tool's name above its content, since a rail tab shows only its icon. */
-const ContentEditorWorkspaceTabContent = function ContentEditorWorkspaceTabContent({
+const ContentEditorWorkspaceTabContent = observer(function ContentEditorWorkspaceTabContent({
   tab,
 }: {
   tab: ContentEditorLayoutTab;
 }) {
   const view = getContentEditorView(tab.data.view);
+  const tabset = useParentTabset();
+  const layout = useContentEditorWorkspace().layout;
   if (view.kind === "surface") {
     return <ContentEditorViewOutlet id={tab.data.view} />;
   }
+  // Tabs in a strip already show their names; a rail shows only icons.
+  const placement = tabset ? layout.tabsetOf(tabset.id)?.tabPlacement : undefined;
+  const isRail = placement === "left" || placement === "right";
   return (
     <>
-      <div className="flex h-10 shrink-0 items-center border-b border-border px-3">
-        <h2 className="truncate text-sm font-medium text-foreground">
-          <FormattedMessage {...view.title} />
-        </h2>
-      </div>
+      {isRail ? <ContentEditorWorkspaceSidebarHeader view={view} /> : null}
       <div className="flex min-h-0 flex-1 flex-col">
         <ContentEditorViewOutlet id={tab.data.view} />
       </div>
     </>
   );
-};
+});
 
 const ContentEditorWorkspaceLayoutMenu = observer(function ContentEditorWorkspaceLayoutMenu() {
   const intl = useIntl();
@@ -202,11 +269,7 @@ const ContentEditorWorkspaceLayoutMenu = observer(function ContentEditorWorkspac
   const label = intl.formatMessage(messages.layoutMenu);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={label}
-        title={label}
-        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-      >
+      <DropdownMenuTrigger aria-label={label} title={label} className={HEADER_BUTTON_CLASS_NAME}>
         <DotsThreeIcon className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
@@ -228,27 +291,30 @@ function ContentEditorWorkspaceTabLabel({ tab }: { tab: ContentEditorLayoutTab }
   return <>{intl.formatMessage(getContentEditorView(tab.data.view).title)}</>;
 }
 
-function ContentEditorWorkspaceCollapseButton() {
-  const intl = useIntl();
-  return (
-    <TabsetCollapseButton
-      // `aria-expanded` carries the state, so the name stays the same.
-      aria-label={intl.formatMessage(messages.collapsePanel)}
-      className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-      title={({ isCollapsed }) =>
-        intl.formatMessage(isCollapsed ? messages.expandPanel : messages.collapsePanel)
-      }
-    >
-      {({ isCollapsed }) =>
-        isCollapsed ? (
-          <CaretDoubleLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
-        ) : (
-          <CaretDoubleRightIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
-        )
-      }
-    </TabsetCollapseButton>
-  );
-}
+/** Collapses a top or bottom panel to a bar of its tab names. */
+const ContentEditorWorkspaceCollapseButton = observer(
+  function ContentEditorWorkspaceCollapseButton() {
+    const intl = useIntl();
+    const slot = useParentTabsetSlot();
+    return (
+      <TabsetCollapseButton
+        // `aria-expanded` carries the state, so the name stays the same.
+        aria-label={intl.formatMessage(messages.collapsePanel)}
+        className={HEADER_BUTTON_CLASS_NAME}
+        title={({ isCollapsed }) =>
+          intl.formatMessage(isCollapsed ? messages.expandPanel : messages.collapsePanel)
+        }
+      >
+        {({ isCollapsed }) => {
+          // A bottom panel tucks down and opens up; a top panel the other way round.
+          const Icon =
+            (slot === "bottom") === isCollapsed ? CaretDoubleUpIcon : CaretDoubleDownIcon;
+          return <Icon className="size-3.5" aria-hidden />;
+        }}
+      </TabsetCollapseButton>
+    );
+  },
+);
 
 function ContentEditorWorkspaceEmptyTabset() {
   const intl = useIntl();
@@ -269,9 +335,10 @@ const renderTab = (tab: ContentEditorLayoutTab, props: TabRenderProps) => (
 const renderDragPreview = (tab: ContentEditorLayoutTab) => (
   <ContentEditorWorkspaceTabLabel tab={tab} />
 );
-// The sidebar holds the layout menu: the centre's strip is hidden while it has one surface.
+// Sidebars with a rail put these in the open panel's header instead; the centre's strip is
+// hidden while it has one surface.
 const renderTabsetToolbar = (tabset: ContentEditorLayoutTabset) =>
-  tabset.collapsible ? (
+  tabset.collapsible && tabset.tabPlacement !== "left" && tabset.tabPlacement !== "right" ? (
     <>
       <ContentEditorWorkspaceCollapseButton />
       <ContentEditorWorkspaceLayoutMenu />
@@ -480,6 +547,11 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
   // The workspace is uncontrolled: it reads the model once, when it mounts.
   const [defaultModel] = useState<ContentEditorLayoutModel>(() => layout.model!);
   const workspaceRef = useWorkspaceRef<TabData, TabsetData>();
+  // While the host is on screen, the files and Details toggles act on its sidebars.
+  useLayoutEffect(() => {
+    layout.setHostMounted(true);
+    return () => layout.setHostMounted(false);
+  }, [layout]);
   const popouts = usePopoutWindows<TabData, TabsetData>({
     workspaceRef,
     onOpen: syncPopoutRootAttributes,

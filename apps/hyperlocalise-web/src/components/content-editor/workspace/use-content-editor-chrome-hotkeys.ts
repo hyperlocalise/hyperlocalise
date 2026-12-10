@@ -16,14 +16,8 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 
-import {
-  findContentEditorWorkspaceElement,
-  focusContentEditorLayoutTab,
-  isRightToLeft,
-} from "./content-editor-workspace-dom";
+import { focusContentEditorLayoutTab } from "./content-editor-workspace-dom";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
-import type { ContentEditorLayoutSlot } from "./views/content-editor-workspace-layout-model";
-import { isDockingLayoutShown } from "./views/content-editor-workspace-view-model";
 
 const STRING_SEARCH_SELECTOR = "[data-content-editor-string-search='true']";
 const COMMENT_INPUT_SELECTOR = "[data-cat-comment-input='true']";
@@ -89,43 +83,27 @@ export function useContentEditorChromeHotkeys({
 }) {
   const ui = workspace.ui;
   const layout = workspace.layout;
-  // Read while rendering, so an observer caller re-binds when the docking host comes or goes.
-  const isDocked = isDockingLayoutShown(workspace);
-  const toggleSlot = (slot: ContentEditorLayoutSlot) =>
-    layout.toggleSlot(slot, { isRtl: isRightToLeft(findContentEditorWorkspaceElement()) });
+  // Layout shortcuts work while the docking host is on screen. The files and Details
+  // toggles follow it too: the UI store routes them to the docked sidebars.
+  const isDocked = layout.hostMounted;
 
-  // With docking, the left and right areas of the layout; otherwise (or when the layout
-  // has no such area) the files and Details panels, as before.
   useHotkeys(
     getCatShortcutHotkey("toggleFilesPanel"),
-    () => {
-      if (isDocked && toggleSlot("left")) {
-        return;
-      }
-      if (hasFilesPanel) {
-        ui.toggleFilesPanel();
-      }
-    },
-    { enabled: hasFilesPanel || isDocked, enableOnFormTags: false, preventDefault: true },
-    [hasFilesPanel, isDocked, layout, ui],
+    () => ui.toggleFilesPanel(),
+    { enabled: hasFilesPanel, enableOnFormTags: false, preventDefault: true },
+    [hasFilesPanel, ui],
   );
 
   useHotkeys(
     getCatShortcutHotkey("toggleDetailsPanel"),
-    () => {
-      if (isDocked) {
-        toggleSlot("right");
-        return;
-      }
-      ui.toggleDetailsPanel();
-    },
+    () => ui.toggleDetailsPanel(),
     { enableOnFormTags: false, preventDefault: true },
-    [isDocked, layout, ui],
+    [ui],
   );
 
   useHotkeys(
     getCatShortcutHotkey("toggleBottomPanel"),
-    () => toggleSlot("bottom"),
+    () => layout.toggleSlot("bottom"),
     { enabled: isDocked, enableOnFormTags: false, preventDefault: true },
     [isDocked, layout],
   );

@@ -12,18 +12,34 @@
  */
 import { computedStruct, makeAutoObservable, observableRef } from "mobx";
 
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
 import {
+  readCatDetailsPanelCollapsed,
+  readCatFilesPanelCollapsed,
+} from "../content-editor-workspace-panel-state";
+import type {
+  ContentEditorViewId,
+  ContentEditorViewSlot,
+} from "../views/content-editor-view-registry";
+import {
+  collapseContentEditorLayoutView,
   contentEditorLayoutStorageKey,
   createDefaultContentEditorLayout,
   normalizeContentEditorLayout,
+  openContentEditorLayoutView,
   selectVisibleLayoutViews,
   toggleContentEditorLayoutCenterMaximized,
-  toggleContentEditorLayoutSlot,
+  type ContentEditorLayoutCollapsedSidebars,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
-  type ContentEditorLayoutSlot,
+  type ContentEditorLayoutTabset,
 } from "../views/content-editor-workspace-layout-model";
+import {
+  findLayoutTabset,
+  isLayoutSlotCollapsed,
+  selectLayoutSlotOf,
+  setLayoutSlotCollapsed,
+  type ContentEditorLayoutEdgeSlot,
+} from "../views/content-editor-workspace-layout-slots";
 
 /** Why the model changed, as the workspace host reports it. */
 export type ContentEditorLayoutChange = {
@@ -34,6 +50,11 @@ export type ContentEditorLayoutChange = {
 export type ContentEditorLayoutStoreDeps = {
   /** Reads the raw saved layout for a family; anything it returns is normalized. */
   readSavedLayout: (family: ContentEditorLayoutFamily) => unknown;
+  /**
+   * Which sidebars a family's first layout starts collapsed, from the files and Details
+   * panels' collapsed state in the layout before the dockable workspace.
+   */
+  readInitialCollapsedSidebars?: () => ContentEditorLayoutCollapsedSidebars;
 };
 
 /** Changes that only move focus or sizes; they don't go on the undo stack. */
@@ -51,6 +72,15 @@ export function readSavedContentEditorLayout(family: ContentEditorLayoutFamily):
     return null;
   }
 }
+
+export function readInitialContentEditorCollapsedSidebars(): ContentEditorLayoutCollapsedSidebars {
+  return { left: readCatFilesPanelCollapsed(), right: readCatDetailsPanelCollapsed() };
+}
+
+const DEFAULT_DEPS: ContentEditorLayoutStoreDeps = {
+  readSavedLayout: readSavedContentEditorLayout,
+  readInitialCollapsedSidebars: readInitialContentEditorCollapsedSidebars,
+};
 
 /**
  * Mirrors the dockable workspace's `WorkspaceModel` for the open file family.
@@ -71,13 +101,16 @@ export class ContentEditorLayoutStore {
   popoutModels: ReadonlyMap<string, ContentEditorLayoutModel> = new Map();
   /** Bumped on every reported change, for persistence to save after. */
   revision = 0;
+  /**
+   * The workspace host is on screen, so the panels live in `model`: the files and Details
+   * toggles act on its sidebars instead of today's fixed panes.
+   */
+  hostMounted = false;
   private undoStack: ContentEditorLayoutModel[] = [];
   private applyingUndo = false;
   private readonly deps: ContentEditorLayoutStoreDeps;
 
-  constructor(
-    deps: ContentEditorLayoutStoreDeps = { readSavedLayout: readSavedContentEditorLayout },
-  ) {
+  constructor(deps: ContentEditorLayoutStoreDeps = DEFAULT_DEPS) {
     this.deps = deps;
     makeAutoObservable<this, "undoStack" | "applyingUndo" | "deps">(
       this,
@@ -114,6 +147,30 @@ export class ContentEditorLayoutStore {
     return this.visibleViews.includes(id);
   }
 
+  /** The slot a tabset is in, derived from the layout; null when it isn't in the layout. */
+  slotOf(tabsetId: string): ContentEditorViewSlot | null {
+    return this.model ? selectLayoutSlotOf(this.model, tabsetId) : null;
+  }
+
+  /** A tabset in the layout, or floating, by id. */
+  tabsetOf(tabsetId: string): ContentEditorLayoutTabset | null {
+    if (!this.model) {
+      return null;
+    }
+    return (
+      findLayoutTabset(this.model.root, tabsetId) ??
+      ((this.model.floating ?? []) as ContentEditorLayoutTabset[]).find(
+        (tabset) => tabset.id === tabsetId,
+      ) ??
+      null
+    );
+  }
+
+  /** No tabset in the slot is open (or the slot has none). */
+  isSlotCollapsed(slot: ContentEditorLayoutEdgeSlot) {
+    return this.model ? isLayoutSlotCollapsed(this.model, slot) : true;
+  }
+
   get canUndo() {
     return this.undoStack.length > 0;
   }
@@ -124,7 +181,11 @@ export class ContentEditorLayoutStore {
       return;
     }
     this.family = family;
-    this.model = normalizeContentEditorLayout(this.deps.readSavedLayout(family), family);
+    const saved = this.deps.readSavedLayout(family);
+    this.model =
+      saved === null || saved === undefined
+        ? createDefaultContentEditorLayout(family, this.deps.readInitialCollapsedSidebars?.())
+        : normalizeContentEditorLayout(saved, family);
     this.pendingModel = null;
     this.undoStack = [];
     this.applyingUndo = false;
@@ -167,37 +228,73 @@ export class ContentEditorLayoutStore {
     this.pendingModel = model;
   }
 
+  setHostMounted(mounted: boolean) {
+    this.hostMounted = mounted;
+  }
+
+  /** The layout the next change builds on: a request the host hasn't applied yet, or the model. */
+  private get baseModel() {
+    return this.pendingModel ?? this.model;
+  }
+
+  private requestChange(change: (model: ContentEditorLayoutModel) => ContentEditorLayoutModel) {
+    const base = this.baseModel;
+    if (!base) {
+      return;
+    }
+    const next = change(base);
+    if (next !== base) {
+      this.requestModel(next);
+    }
+  }
+
+  /** Tucks every sidebar in a slot into its rail, or opens them. */
+  setSlotCollapsed(slot: ContentEditorLayoutEdgeSlot, collapsed: boolean) {
+    this.requestChange((model) => setLayoutSlotCollapsed(model, slot, collapsed));
+  }
+
+  toggleSlot(slot: ContentEditorLayoutEdgeSlot) {
+    const base = this.baseModel;
+    if (base) {
+      this.setSlotCollapsed(slot, !isLayoutSlotCollapsed(base, slot));
+    }
+  }
+
+  /**
+   * Shows a view: selects its tab and opens its tabset. A view the layout doesn't have goes
+   * to its registry `defaultSlot`, joining that slot's rail when it's collapsed.
+   */
+  openView(id: ContentEditorViewId) {
+    this.requestChange((model) => openContentEditorLayoutView(model, id));
+  }
+
+  /** Tucks the tabset showing a view into its rail. */
+  collapseView(id: ContentEditorViewId) {
+    this.requestChange((model) => collapseContentEditorLayoutView(model, id));
+  }
+
+  /** Opens a view, or tucks it away when it's already on screen. */
+  toggleView(id: ContentEditorViewId) {
+    const base = this.baseModel;
+    if (!base) {
+      return;
+    }
+    if (selectVisibleLayoutViews(base).includes(id)) {
+      this.collapseView(id);
+    } else {
+      this.openView(id);
+    }
+  }
+
   resetLayout() {
     if (this.family) {
       this.requestModel(createDefaultContentEditorLayout(this.family));
     }
   }
 
-  /** The model to change next: a change already asked for, or else the current one. */
-  private get latestModel() {
-    return this.pendingModel ?? this.model;
-  }
-
-  /**
-   * Collapses the panels in a slot, or opens them. Returns false when the slot has none,
-   * so a shortcut can fall back to what it did before docking.
-   */
-  toggleSlot(slot: ContentEditorLayoutSlot, options: { isRtl?: boolean } = {}) {
-    const model = this.latestModel;
-    const next = model ? toggleContentEditorLayoutSlot(model, slot, options) : null;
-    if (!next) {
-      return false;
-    }
-    this.requestModel(next);
-    return true;
-  }
-
   /** Maximizes the centre over the other panels, or restores them. */
   toggleCenterMaximized() {
-    const model = this.latestModel;
-    if (model) {
-      this.requestModel(toggleContentEditorLayoutCenterMaximized(model));
-    }
+    this.requestChange(toggleContentEditorLayoutCenterMaximized);
   }
 
   undo() {

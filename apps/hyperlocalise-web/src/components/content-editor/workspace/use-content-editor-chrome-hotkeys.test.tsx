@@ -34,6 +34,7 @@ function setup({ docked }: { docked: boolean }) {
   workspace.ui.setViewMode("side-by-side");
   workspace.ui.setDockingWorkspaceEnabled(docked);
   workspace.layout.openFamily("strings");
+  workspace.layout.setHostMounted(docked);
   render(<Hotkeys workspace={workspace} />);
   return workspace;
 }
@@ -62,21 +63,10 @@ describe("useContentEditorChromeHotkeys with the dockable workspace", () => {
     expect(workspace.layout.pendingModel?.maximizedTabsetId).toBeUndefined();
   });
 
-  it("toggles the right area instead of the old Details panel", () => {
+  it("toggles the bottom area, which the default layout doesn't have", () => {
     const workspace = setup({ docked: true });
-    const detailsCollapsed = workspace.ui.detailsPanelCollapsed;
 
-    press({ key: "b", code: "KeyB", ctrlKey: true, altKey: true });
-    expect(workspace.ui.detailsPanelCollapsed).toBe(detailsCollapsed);
-    expect(workspace.layout.pendingModel).not.toBeNull();
-  });
-
-  it("falls back to the files panel when the layout has no left area", () => {
-    const workspace = setup({ docked: true });
-    const filesCollapsed = workspace.ui.filesPanelCollapsed;
-
-    press({ key: "b", code: "KeyB", ctrlKey: true });
-    expect(workspace.ui.filesPanelCollapsed).toBe(!filesCollapsed);
+    press({ key: "j", code: "KeyJ", ctrlKey: true });
     expect(workspace.layout.pendingModel).toBeNull();
   });
 

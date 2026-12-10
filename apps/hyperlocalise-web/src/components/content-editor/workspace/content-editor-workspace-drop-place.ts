@@ -18,11 +18,11 @@ import {
   getContentEditorView,
   type ContentEditorViewId,
 } from "./views/content-editor-view-registry";
-import {
-  contentEditorLayoutSlotOf,
-  type ContentEditorLayoutModel,
-  type ContentEditorLayoutTabset,
+import type {
+  ContentEditorLayoutModel,
+  ContentEditorLayoutTabset,
 } from "./views/content-editor-workspace-layout-model";
+import { selectLayoutSlotOf } from "./views/content-editor-workspace-layout-slots";
 
 /*
  * Where a dragged (or keyboard-moved) panel will land, in the words the editor shows:
@@ -117,9 +117,11 @@ export function contentEditorDropPlaceFromModel(
   const isTabJoin = "index" in target || target.region === "center";
   const isRail = tabset.tabPlacement === "left" || tabset.tabPlacement === "right";
   if (isTabJoin && isRail && ("index" in target || tabset.collapsed)) {
-    const slot = contentEditorLayoutSlotOf(model, tabset.id, { isRtl });
+    // Slots are sides in the model: "left" is before the centre, so on the right in RTL.
+    const slot = selectLayoutSlotOf(model, tabset.id);
     if (slot === "left" || slot === "right") {
-      return { kind: "rail", side: slot };
+      const isStart = slot === "left";
+      return { kind: "rail", side: isStart !== isRtl ? "left" : "right" };
     }
   }
   const panel = shownPanelOf(tabset);

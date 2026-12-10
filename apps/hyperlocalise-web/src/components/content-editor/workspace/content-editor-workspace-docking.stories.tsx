@@ -197,7 +197,8 @@ async function dropOnTarget(root: HTMLElement, drag: Drag, target: string, capti
 
 async function resetLayout(root: HTMLElement) {
   const canvas = within(root);
-  await userEvent.click(canvas.getByRole("button", { name: "Layout options" }));
+  // Each sidebar has the menu; any of them resets the whole layout.
+  await userEvent.click(canvas.getAllByRole("button", { name: "Layout options" })[0]!);
   await userEvent.click(
     await within(document.body).findByRole("menuitem", { name: "Reset layout" }),
   );
@@ -205,6 +206,26 @@ async function resetLayout(root: HTMLElement) {
     async () =>
       await expect(tabsetOf(canvas.getByRole("tab", { name: QA })).dataset.tabsetId).toBe("right"),
   );
+}
+
+/** The sidebar whose rail of icons lines one side edge of the editor. */
+function railAt(workspace: HTMLElement, edge: "left" | "right", layout: Rect) {
+  const rails = Array.from(workspace.querySelectorAll<HTMLElement>("[data-tabset-id]")).filter(
+    (tabset) => {
+      // A rail is a column of icons beside the tabset's content.
+      const placement = tabset.getAttribute("data-tab-placement");
+      const icons = tabset.querySelector("[data-tab-list]");
+      if ((placement !== "left" && placement !== "right") || !icons) return false;
+      const rect = rectOf(icons);
+      return edge === "left"
+        ? Math.abs(rect.left - layout.left) <= TOLERANCE_PX
+        : Math.abs(rect.right - layout.right) <= TOLERANCE_PX;
+    },
+  );
+  if (rails.length !== 1) {
+    throw new Error(`Expected one rail on the ${edge} edge, found ${rails.length}`);
+  }
+  return rails[0]!;
 }
 
 async function expectNear(actual: number, expected: number, what: string) {
@@ -243,11 +264,7 @@ async function dropBesideGrid(
  * Drags QA to an edge of the editor. Where the sidebar's rail lines that edge, there's no
  * edge target: dropping on the rail's icons adds the panel to the rail, as the caption says.
  */
-async function dropAtEdge(
-  root: HTMLElement,
-  edge: "top" | "bottom" | "left" | "right",
-  railEdge: "left" | "right",
-) {
+async function dropAtEdge(root: HTMLElement, edge: "top" | "bottom" | "left" | "right") {
   const canvas = within(root);
   const workspace = workspaceOf(root);
   await resetLayout(root);
@@ -261,37 +278,29 @@ async function dropAtEdge(
     ]),
   );
 
-  if (edge === railEdge) {
+  if (edge === "left" || edge === "right") {
     await waitFor(
       async () =>
         await expect(root.querySelector("[data-compass-target='edge-top']")).not.toBeNull(),
     );
     await expect(root.querySelector(`[data-compass-target="edge-${edge}"]`)).toBeNull();
-    // The rail's icons line that edge of the editor.
-    const railIcons = tabsetElement(workspace, "right").querySelector("[data-tab-list]");
-    if (!railIcons) throw new Error("The sidebar has no rail");
-    const rail = rectOf(railIcons);
-    if (edge === "left") await expectNear(rail.left, layout.left, "rail on the left edge");
-    else await expectNear(rail.right, layout.right, "rail on the right edge");
-    const { x, y } = middle(rail);
+    // The rail whose icons line that edge of the editor.
+    const railTabset = railAt(workspace, edge, layout);
+    const { x, y } = middle(rectOf(railTabset.querySelector("[data-tab-list]")!));
     dragOver(drag, x, y);
     await waitFor(async () => await expect(captionText(root)).toContain(`Into the ${edge} rail`));
     drop(drag, x, y);
     await waitFor(async () => await expect(compass(root)).toBeNull());
-    await expect(tabsetOf(canvas.getByRole("tab", { name: QA })).dataset.tabsetId).toBe("right");
+    await expect(tabsetOf(canvas.getByRole("tab", { name: QA }))).toBe(railTabset);
     return;
   }
 
   await dropOnTarget(root, drag, `edge-${edge}`, `Along the ${edge} of the editor`);
   await waitFor(async () => {
     const qa = rectOf(tabsetOf(canvas.getByRole("tab", { name: QA })));
-    if (edge === "left") await expectNear(qa.left, layout.left, "left edge");
-    if (edge === "right") await expectNear(qa.right, layout.right, "right edge");
     if (edge === "top") await expectNear(qa.top, layout.top, "top edge");
-    if (edge === "bottom") await expectNear(qa.bottom, layout.bottom, "bottom edge");
-    if (edge === "left" || edge === "right")
-      await expectNear(qa.height, layout.height, "full height");
-    else await expectNear(qa.width, layout.width, "full width");
+    else await expectNear(qa.bottom, layout.bottom, "bottom edge");
+    await expectNear(qa.width, layout.width, "full width");
   });
 }
 
@@ -337,10 +346,9 @@ async function playDrops(root: HTMLElement, direction: Direction) {
       ),
   );
 
-  // The four edges. The sidebar's rail is on its outer edge: the right in LTR, the left in RTL.
-  const railEdge = direction === "ltr" ? "right" : "left";
+  // The four edges. Each sidebar's rail is on its outer edge, so the side edges join a rail.
   for (const edge of ["left", "right", "top", "bottom"] as const) {
-    await dropAtEdge(root, edge, railEdge);
+    await dropAtEdge(root, edge);
   }
 }
 

@@ -14,6 +14,7 @@ import { autorun } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
+import { ContentEditorLayoutStore } from "./content-editor-layout-store";
 import { ContentEditorQueueStore } from "./content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./content-editor-segment-store";
@@ -582,6 +583,44 @@ describe("ContentEditorWorkspaceUiStore", () => {
       expect(setItem).toHaveBeenCalledWith(CAT_DETAILS_PANEL_COLLAPSED_STORAGE_KEY, "true");
 
       expect(new ContentEditorWorkspaceUiStore("comfortable").filesPanelCollapsed).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("toggles the docked sidebars instead while the workspace host is on screen", () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("localStorage", { getItem: vi.fn(() => null), setItem });
+
+    try {
+      const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+      const ui = new ContentEditorWorkspaceUiStore("side-by-side", { layout });
+      layout.openFamily("strings");
+      layout.setHostMounted(true);
+      const applyPending = () =>
+        layout.handleModelChanged(layout.pendingModel!, {
+          reason: "setModel",
+          isUserInteraction: false,
+        });
+
+      expect(ui.filesPanelCollapsed).toBe(false);
+      expect(ui.detailsPanelCollapsed).toBe(false);
+
+      ui.toggleFilesPanel();
+      ui.toggleDetailsPanel();
+      applyPending();
+      expect(ui.filesPanelCollapsed).toBe(true);
+      expect(ui.detailsPanelCollapsed).toBe(true);
+      expect(layout.visibleViews).toEqual(["grid"]);
+      // The docked layout keeps its own state; today's panes keep theirs.
+      expect(setItem).not.toHaveBeenCalled();
+
+      ui.revealQaDetails();
+      applyPending();
+      expect(layout.visibleViews).toEqual(["grid", "qa"]);
+
+      layout.setHostMounted(false);
+      expect(ui.filesPanelCollapsed).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }

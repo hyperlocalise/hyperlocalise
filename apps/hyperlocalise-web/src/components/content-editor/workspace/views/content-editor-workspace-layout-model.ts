@@ -24,6 +24,17 @@ import {
   getContentEditorView,
   type ContentEditorViewId,
 } from "./content-editor-view-registry";
+import {
+  CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
+  findLayoutTabset,
+  findLayoutViewTabset,
+  insertLayoutTabsetAtEdge,
+  replaceLayoutTabsets,
+  selectLayoutSlotTabsets,
+  type ContentEditorLayoutEdgeSlot,
+} from "./content-editor-workspace-layout-slots";
+
+export { CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID };
 
 /*
  * The dockable workspace's layout: a `WorkspaceModel` whose tabs are registered views.
@@ -47,13 +58,16 @@ export type ContentEditorLayoutTabset = TabsetNode<
   ContentEditorLayoutTabData,
   ContentEditorLayoutTabsetData
 >;
-type ContentEditorLayoutNode = WorkspaceNode<
+export type ContentEditorLayoutNode = WorkspaceNode<
   ContentEditorLayoutTabData,
   ContentEditorLayoutTabsetData
 >;
 
-export const CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID = "center";
+export const CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID = "left";
 export const CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID = "right";
+
+/** Which sidebars start tucked into their rails. */
+export type ContentEditorLayoutCollapsedSidebars = { left?: boolean; right?: boolean };
 
 const LAYOUT_STORAGE_KEY_PREFIX = "content-editor-layout:v1:";
 
@@ -83,6 +97,11 @@ export const CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS = [
   "limit",
 ] as const satisfies readonly ContentEditorViewId[];
 
+/** The left sidebar's tabs: the file tree, as today's files panel. */
+export const CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS = [
+  "files",
+] as const satisfies readonly ContentEditorViewId[];
+
 /** The surfaces each family's centre starts with, the first one selected. */
 const CENTER_SURFACES: Record<ContentEditorLayoutFamily, readonly ContentEditorViewId[]> = {
   strings: ["grid"],
@@ -103,7 +122,9 @@ export function isContentEditorViewId(value: unknown): value is ContentEditorVie
   return typeof value === "string" && KNOWN_VIEW_IDS.has(value);
 }
 
-function createViewTab(view: ContentEditorViewId): ContentEditorLayoutTab {
+export function createContentEditorLayoutViewTab(
+  view: ContentEditorViewId,
+): ContentEditorLayoutTab {
   const isSurface = getContentEditorView(view).kind === "surface";
   return {
     id: view,
@@ -116,18 +137,49 @@ function createViewTab(view: ContentEditorViewId): ContentEditorLayoutTab {
   };
 }
 
-function createRightSidebar(): ContentEditorLayoutTabset {
+/**
+ * Flags a sidebar always has, even in a saved layout: it collapses into a rail of icons on
+ * its outer edge, and the left one stays as a drop target when its last panel moves away.
+ */
+const SIDEBAR_FLAGS = {
+  [CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID]: {
+    collapsible: true,
+    tabPlacement: "left",
+    keepWhenEmpty: true,
+  },
+  [CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID]: { collapsible: true, tabPlacement: "right" },
+} as const satisfies Record<string, Partial<ContentEditorLayoutTabset>>;
+
+function isSidebarId(id: string): id is keyof typeof SIDEBAR_FLAGS {
+  return Object.hasOwn(SIDEBAR_FLAGS, id);
+}
+
+function createLeftSidebar(collapsed = false): ContentEditorLayoutTabset {
+  return {
+    type: "tabset",
+    id: CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID,
+    size: "16rem",
+    minWidth: "12rem",
+    maxWidth: "32rem",
+    ...SIDEBAR_FLAGS.left,
+    collapsed,
+    selectedId: CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS[0],
+    tabs: CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS.map(createContentEditorLayoutViewTab),
+  };
+}
+
+function createRightSidebar(collapsed = false): ContentEditorLayoutTabset {
   return {
     type: "tabset",
     id: CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID,
     size: "22rem",
     minWidth: "18rem",
     maxWidth: "40rem",
-    collapsible: true,
     // A rail of icons on the outer edge, as the Details panel has today.
-    tabPlacement: "right",
+    ...SIDEBAR_FLAGS.right,
+    collapsed,
     selectedId: CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS[0],
-    tabs: CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.map(createViewTab),
+    tabs: CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.map(createContentEditorLayoutViewTab),
   };
 }
 
@@ -139,16 +191,18 @@ function createCenterTabset(views: readonly ContentEditorViewId[]): ContentEdito
     minWidth: "24rem",
     disableDrag: true,
     selectedId: views[0],
-    tabs: views.map(createViewTab),
+    tabs: views.map(createContentEditorLayoutViewTab),
   };
 }
 
 /**
- * Today's side-by-side arrangement: the family's surfaces in the centre, and the Details
- * tools as tabs in a right sidebar that collapses to its header.
+ * Today's side-by-side arrangement: the files panel in a left sidebar, the family's
+ * surfaces in the centre, and the Details tools in a right sidebar. Both sidebars tuck
+ * into a rail of icons.
  */
 export function createDefaultContentEditorLayout(
   family: ContentEditorLayoutFamily,
+  collapsed: ContentEditorLayoutCollapsedSidebars = {},
 ): ContentEditorLayoutModel {
   return {
     version: 1,
@@ -156,7 +210,11 @@ export function createDefaultContentEditorLayout(
       type: "split",
       id: "root",
       orientation: "horizontal",
-      children: [createCenterTabset(CENTER_SURFACES[family]), createRightSidebar()],
+      children: [
+        createLeftSidebar(collapsed.left),
+        createCenterTabset(CENTER_SURFACES[family]),
+        createRightSidebar(collapsed.right),
+      ],
     },
   };
 }
@@ -168,30 +226,7 @@ function mapSavedTab(tab: TabNode<unknown>): ContentEditorLayoutTab | null {
   if (!isContentEditorViewId(view) || tab.id !== view) {
     return null;
   }
-  return createViewTab(view);
-}
-
-function findTabset(node: ContentEditorLayoutNode, id: string): ContentEditorLayoutTabset | null {
-  if (node.type === "tabset") {
-    return node.id === id ? node : null;
-  }
-  for (const child of node.children) {
-    const found = findTabset(child, id);
-    if (found) {
-      return found;
-    }
-  }
-  return null;
-}
-
-function replaceTabset(
-  node: ContentEditorLayoutNode,
-  tabset: ContentEditorLayoutTabset,
-): ContentEditorLayoutNode {
-  if (node.type === "tabset") {
-    return node.id === tabset.id ? tabset : node;
-  }
-  return { ...node, children: node.children.map((child) => replaceTabset(child, tabset)) };
+  return createContentEditorLayoutViewTab(view);
 }
 
 function collectTabIds(model: ContentEditorLayoutModel): Set<string> {
@@ -232,7 +267,7 @@ export function normalizeContentEditorLayout(
     return createDefaultContentEditorLayout(family);
   }
 
-  const center = findTabset(normalized.root, CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID);
+  const center = findLayoutTabset(normalized.root, CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID);
   if (!center) {
     return createDefaultContentEditorLayout(family);
   }
@@ -250,11 +285,16 @@ export function normalizeContentEditorLayout(
     if (surfaces.length === 0) {
       return createDefaultContentEditorLayout(family);
     }
-    restoredCenter.tabs = surfaces.map(createViewTab);
+    restoredCenter.tabs = surfaces.map(createContentEditorLayoutViewTab);
     restoredCenter.selectedId = surfaces[0];
   }
 
-  const restored = { ...normalized, root: replaceTabset(normalized.root, restoredCenter) };
+  const restored = replaceLayoutTabsets(normalized, (tabset) => {
+    if (tabset.id === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID) {
+      return restoredCenter;
+    }
+    return isSidebarId(tabset.id) ? { ...tabset, ...SIDEBAR_FLAGS[tabset.id] } : tabset;
+  });
   return restoreMissingTools(restored, family);
 }
 
@@ -276,28 +316,131 @@ function findFirstToolTabset(node: ContentEditorLayoutNode): ContentEditorLayout
  * no tool is ever out of reach. They join the right sidebar, or else the first tool tabset.
  */
 function restoreMissingTools(
-  model: ContentEditorLayoutModel,
+  saved: ContentEditorLayoutModel,
   family: ContentEditorLayoutFamily,
 ): ContentEditorLayoutModel {
-  const present = collectTabIds(model);
+  const present = collectTabIds(saved);
+  let model = saved;
+  // Layouts saved before the files panel joined the workspace get a left sidebar for it.
+  const missingLeft = CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS.filter((view) => !present.has(view));
+  if (missingLeft.length > 0) {
+    model = findLayoutTabset(model.root, CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID)
+      ? missingLeft.reduce((next, view) => placeLayoutView(next, view, { open: false }), model)
+      : insertLayoutTabsetAtEdge(model, createLeftSidebar(), "left");
+  }
   const missing = CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.filter((view) => !present.has(view));
   if (missing.length === 0) {
     return model;
   }
   const target =
-    findTabset(model.root, CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID) ??
+    findLayoutTabset(model.root, CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID) ??
     findFirstToolTabset(model.root);
   if (!target) {
     return createDefaultContentEditorLayout(family);
   }
+  return replaceLayoutTabsets(model, (tabset) =>
+    tabset.id === target.id
+      ? {
+          ...tabset,
+          tabs: [...tabset.tabs, ...missing.map(createContentEditorLayoutViewTab)],
+          selectedId: tabset.selectedId ?? missing[0],
+        }
+      : tabset,
+  );
+}
+
+/** Selects a tab in a tabset and, when `open`, expands the tabset. */
+function showTabIn(
+  model: ContentEditorLayoutModel,
+  tabsetId: string,
+  view: ContentEditorViewId,
+  open: boolean,
+): ContentEditorLayoutModel {
+  return replaceLayoutTabsets(model, (tabset) =>
+    tabset.id === tabsetId && open ? { ...tabset, selectedId: view, collapsed: false } : tabset,
+  );
+}
+
+/**
+ * Adds a view that isn't in the layout to its registry `defaultSlot`: into that slot's
+ * sidebar (joining the rail when it's collapsed), or else a new sidebar at that edge.
+ */
+function placeLayoutView(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+  { open }: { open: boolean },
+): ContentEditorLayoutModel {
+  const slot = getContentEditorView(view).defaultSlot;
+  const tab = createContentEditorLayoutViewTab(view);
+  const candidates = selectLayoutSlotTabsets(model, slot);
+  const target = candidates.find((tabset) => tabset.collapsible) ?? candidates[0];
+  if (target) {
+    return replaceLayoutTabsets(model, (tabset) =>
+      tabset.id === target.id
+        ? {
+            ...tabset,
+            tabs: [...tabset.tabs, tab],
+            selectedId: open || !tabset.selectedId ? view : tabset.selectedId,
+            collapsed: open ? false : tabset.collapsed,
+          }
+        : tabset,
+    );
+  }
+  if (slot === "center") {
+    // The centre always exists after normalizing; nothing to place into otherwise.
+    return model;
+  }
+  return insertLayoutTabsetAtEdge(model, createEdgeTabset(model, slot, tab, open), slot);
+}
+
+function createEdgeTabset(
+  model: ContentEditorLayoutModel,
+  slot: ContentEditorLayoutEdgeSlot,
+  tab: ContentEditorLayoutTab,
+  open: boolean,
+): ContentEditorLayoutTabset {
+  const isSide = slot === "left" || slot === "right";
+  const id = findLayoutTabset(model.root, slot) ? `${slot}-${tab.id}` : slot;
   return {
-    ...model,
-    root: replaceTabset(model.root, {
-      ...target,
-      tabs: [...target.tabs, ...missing.map(createViewTab)],
-      selectedId: target.selectedId ?? missing[0],
-    }),
+    type: "tabset",
+    id,
+    size: isSide ? "20rem" : "14rem",
+    collapsible: true,
+    collapsed: !open,
+    tabPlacement: isSide ? slot : "top",
+    ...(slot === "left" ? { keepWhenEmpty: true } : {}),
+    selectedId: tab.id,
+    tabs: [tab],
   };
+}
+
+/**
+ * Shows a view: selects its tab and expands its tabset, or, when the layout doesn't have
+ * it, puts it in its default slot.
+ */
+export function openContentEditorLayoutView(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+): ContentEditorLayoutModel {
+  const tabset = findLayoutViewTabset(model, view);
+  if (tabset) {
+    return showTabIn(model, tabset.id, view, true);
+  }
+  return placeLayoutView(model, view, { open: true });
+}
+
+/** Tucks the tabset showing a view into its rail, when it can collapse. */
+export function collapseContentEditorLayoutView(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+): ContentEditorLayoutModel {
+  const tabset = findLayoutViewTabset(model, view);
+  if (!tabset?.collapsible || tabset.collapsed) {
+    return model;
+  }
+  return replaceLayoutTabsets(model, (candidate) =>
+    candidate.id === tabset.id ? { ...candidate, collapsed: true } : candidate,
+  );
 }
 
 function selectedView(tabset: ContentEditorLayoutTabset): ContentEditorViewId | null {
@@ -321,7 +464,7 @@ export function selectVisibleLayoutViews(model: ContentEditorLayoutModel): Conte
     }
   };
   const maximized = model.maximizedTabsetId
-    ? findTabset(model.root, model.maximizedTabsetId)
+    ? findLayoutTabset(model.root, model.maximizedTabsetId)
     : null;
   if (maximized) {
     add(maximized);
@@ -339,107 +482,6 @@ export function selectVisibleLayoutViews(model: ContentEditorLayoutModel): Conte
     add(tabset);
   }
   return views;
-}
-
-/**
- * Where a tabset sits around the centre, as the person sees it. The first split it shares
- * with the centre decides: a horizontal split makes it a left or right area, a vertical one
- * a top or bottom area. In a right-to-left layout, "left" is after the centre.
- */
-export type ContentEditorLayoutSlot = "left" | "right" | "top" | "bottom";
-
-type LayoutPathStep = { node: ContentEditorLayoutNode; index: number };
-
-function pathTo(node: ContentEditorLayoutNode, id: string): LayoutPathStep[] | null {
-  if (node.type === "tabset") {
-    return node.id === id ? [] : null;
-  }
-  for (const [index, child] of node.children.entries()) {
-    const rest = pathTo(child, id);
-    if (rest) {
-      return [{ node, index }, ...rest];
-    }
-  }
-  return null;
-}
-
-/** The slot a docked tabset is in, or null for the centre and tabsets outside the layout. */
-export function contentEditorLayoutSlotOf(
-  model: ContentEditorLayoutModel,
-  tabsetId: string,
-  { isRtl = false }: { isRtl?: boolean } = {},
-): ContentEditorLayoutSlot | null {
-  if (tabsetId === CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID) {
-    return null;
-  }
-  const toCenter = pathTo(model.root, CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID);
-  const toTabset = pathTo(model.root, tabsetId);
-  if (!toCenter || !toTabset) {
-    return null;
-  }
-  for (const [depth, step] of toTabset.entries()) {
-    const centerStep = toCenter[depth];
-    if (!centerStep || centerStep.node !== step.node || step.node.type !== "split") {
-      return null;
-    }
-    if (centerStep.index === step.index) {
-      continue;
-    }
-    const isBefore = step.index < centerStep.index;
-    if (step.node.orientation === "vertical") {
-      return isBefore ? "top" : "bottom";
-    }
-    return isBefore !== isRtl ? "left" : "right";
-  }
-  return null;
-}
-
-function collectTabsets(node: ContentEditorLayoutNode, found: ContentEditorLayoutTabset[] = []) {
-  if (node.type === "tabset") {
-    found.push(node);
-  } else {
-    for (const child of node.children) collectTabsets(child, found);
-  }
-  return found;
-}
-
-function updateTabsets(
-  node: ContentEditorLayoutNode,
-  update: (tabset: ContentEditorLayoutTabset) => ContentEditorLayoutTabset,
-): ContentEditorLayoutNode {
-  if (node.type === "tabset") {
-    return update(node);
-  }
-  return { ...node, children: node.children.map((child) => updateTabsets(child, update)) };
-}
-
-/**
- * Collapses every panel in a slot, or opens them all when they're all collapsed already.
- * Returns null when the slot has no panel that can collapse, so there's nothing to toggle.
- */
-export function toggleContentEditorLayoutSlot(
-  model: ContentEditorLayoutModel,
-  slot: ContentEditorLayoutSlot,
-  options: { isRtl?: boolean } = {},
-): ContentEditorLayoutModel | null {
-  const ids = new Set(
-    collectTabsets(model.root)
-      .filter((tabset) => tabset.collapsible)
-      .filter((tabset) => contentEditorLayoutSlotOf(model, tabset.id, options) === slot)
-      .map((tabset) => tabset.id),
-  );
-  if (ids.size === 0) {
-    return null;
-  }
-  const anyOpen = collectTabsets(model.root).some(
-    (tabset) => ids.has(tabset.id) && !tabset.collapsed,
-  );
-  return {
-    ...model,
-    root: updateTabsets(model.root, (tabset) =>
-      ids.has(tabset.id) ? { ...tabset, collapsed: anyOpen } : tabset,
-    ),
-  };
 }
 
 /** Maximizes the centre over the other panels, or restores them. */

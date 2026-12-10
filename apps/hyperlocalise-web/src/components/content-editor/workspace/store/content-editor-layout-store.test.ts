@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ContentEditorLayoutPersistenceController } from "../controllers/content-editor-layout-persistence-controller";
 import {
   createDefaultContentEditorLayout,
+  selectVisibleLayoutViews,
   type ContentEditorLayoutModel,
 } from "../views/content-editor-workspace-layout-model";
 import { ContentEditorLayoutStore } from "./content-editor-layout-store";
@@ -37,7 +38,7 @@ describe("ContentEditorLayoutStore", () => {
     const layout = new ContentEditorLayoutStore({ readSavedLayout });
 
     layout.openFamily("strings");
-    expect(layout.visibleViews).toEqual(["grid"]);
+    expect(layout.visibleViews).toEqual(["files", "grid"]);
     expect(layout.isVisible("tm")).toBe(false);
 
     layout.openFamily("visual");
@@ -90,15 +91,15 @@ describe("ContentEditorLayoutStore", () => {
     });
 
     layout.handlePopoutModelChanged("a", popout("tm"));
-    expect(layout.visibleViews).toEqual(["grid", "tm"]);
+    expect(layout.visibleViews).toEqual(["files", "grid", "tm"]);
     // Background tabs in a popout don't count, as in the main window.
     expect(layout.isVisible("comments")).toBe(false);
 
     layout.handlePopoutModelChanged("a", popout("comments"));
-    expect(layout.visibleViews).toEqual(["grid", "comments"]);
+    expect(layout.visibleViews).toEqual(["files", "grid", "comments"]);
 
     layout.handlePopoutModelChanged("a", popout("comments", true));
-    expect(layout.visibleViews).toEqual(["grid"]);
+    expect(layout.visibleViews).toEqual(["files", "grid"]);
 
     layout.handlePopoutClosed("a");
     expect(layout.popoutModels.size).toBe(0);
@@ -150,16 +151,44 @@ describe("ContentEditorLayoutPersistenceController", () => {
     expect(storage.setItem).toHaveBeenCalledTimes(2);
   });
 
-  it("toggles an area and the maximized centre through the host", () => {
+  it("starts a family without a saved layout from the old panels' collapsed state", () => {
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => null,
+      readInitialCollapsedSidebars: () => ({ left: true, right: false }),
+    });
+    layout.openFamily("strings");
+    expect(layout.visibleViews).toEqual(["grid", "tm"]);
+    expect(layout.isSlotCollapsed("left")).toBe(true);
+    expect(layout.slotOf("right")).toBe("right");
+  });
+
+  it("asks the host to open views and toggle slots, building on pending changes", () => {
     const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
     layout.openFamily("strings");
 
-    expect(layout.toggleSlot("left")).toBe(false);
-    expect(layout.pendingModel).toBeNull();
+    layout.toggleSlot("right");
+    expect(layout.pendingModel && selectVisibleLayoutViews(layout.pendingModel)).toEqual([
+      "files",
+      "grid",
+    ]);
+    layout.openView("comments");
+    expect(layout.pendingModel && selectVisibleLayoutViews(layout.pendingModel)).toEqual([
+      "files",
+      "grid",
+      "comments",
+    ]);
 
-    expect(layout.toggleSlot("right")).toBe(true);
-    layout.handleModelChanged(layout.pendingModel!, userChange("set-model"));
-    expect(layout.isVisible("tm")).toBe(false);
+    layout.handleModelChanged(layout.pendingModel!, userChange("move"));
+    layout.toggleView("files");
+    expect(layout.pendingModel && selectVisibleLayoutViews(layout.pendingModel)).toEqual([
+      "grid",
+      "comments",
+    ]);
+  });
+
+  it("maximizes the centre and restores it through the host", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
 
     layout.toggleCenterMaximized();
     expect(layout.pendingModel?.maximizedTabsetId).toBe("center");
@@ -167,8 +196,11 @@ describe("ContentEditorLayoutPersistenceController", () => {
     layout.toggleCenterMaximized();
     expect(layout.pendingModel?.maximizedTabsetId).toBeUndefined();
 
+    layout.toggleCenterMaximized();
+    layout.handleModelChanged(layout.pendingModel!, userChange("set-model"));
+    expect(layout.visibleViews).toEqual(["grid"]);
     // Layout shortcuts go on the undo stack like any other change.
     layout.undo();
-    expect(layout.pendingModel).toEqual(createDefaultContentEditorLayout("strings"));
+    expect(layout.pendingModel?.maximizedTabsetId).toBeUndefined();
   });
 });

@@ -15,6 +15,8 @@ import { makeAutoObservable } from "mobx";
 import type { SegmentActivityFilter } from "@/components/content-editor/activity-log/content-editor-segment-activity-model";
 
 import { ContentEditorDetailsSectionsStore } from "./content-editor-details-sections-store";
+import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
+import type { ContentEditorViewId } from "../views/content-editor-view-registry";
 import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import {
@@ -64,6 +66,18 @@ export type ContentEditorChromeDialog = "export" | "import" | "activity" | "shor
 /** Tabs on the Details panel's icon rail. */
 export type ContentEditorDetailsTab = "details" | "qa" | "comments" | "unicode" | "activity";
 
+/** The docked view that stands in for a Details tab; tabs without one open the sidebar. */
+const DETAILS_TAB_VIEWS: Partial<Record<ContentEditorDetailsTab, ContentEditorViewId>> = {
+  details: "tm",
+  qa: "qa",
+  comments: "comments",
+};
+
+export type ContentEditorWorkspaceUiStoreDeps = {
+  /** The dockable layout; while its host is on screen, the panels live in its model. */
+  layout?: ContentEditorLayoutStore;
+};
+
 export class ContentEditorWorkspaceUiStore {
   viewMode: ContentEditorWorkspaceViewMode;
   /** True while the translation/editor pane is waiting for a new file snapshot. */
@@ -82,10 +96,11 @@ export class ContentEditorWorkspaceUiStore {
   explainingGuidelineCheckId: string | null = null;
   /** True when the workspace was given a multilingual table configuration. */
   multilingualViewAvailable = false;
-  /** Left file tree pane is collapsed to zero width. */
-  filesPanelCollapsed = readCatFilesPanelCollapsed();
-  /** Right segment details pane is collapsed to its icon rail. */
-  detailsPanelCollapsed = readCatDetailsPanelCollapsed();
+  /** Today's left file tree pane is collapsed to zero width. */
+  private fixedFilesPanelCollapsed = readCatFilesPanelCollapsed();
+  /** Today's right segment details pane is collapsed to its icon rail. */
+  private fixedDetailsPanelCollapsed = readCatDetailsPanelCollapsed();
+  private readonly layout: ContentEditorLayoutStore | null;
   /** Tab the Details panel shows when it is open. */
   detailsTab: ContentEditorDetailsTab = "details";
   /** Kinds of entry the Activity tab shows; kept while moving between strings. */
@@ -152,10 +167,31 @@ export class ContentEditorWorkspaceUiStore {
    */
   #currentFileFamily: string | null = null;
 
-  constructor(initialViewMode?: ContentEditorWorkspaceViewMode) {
+  constructor(
+    initialViewMode?: ContentEditorWorkspaceViewMode,
+    deps: ContentEditorWorkspaceUiStoreDeps = {},
+  ) {
     this.viewMode = initialViewMode ?? readCatWorkspaceViewMode();
     this.#persistViewMode = initialViewMode === undefined;
-    makeAutoObservable(this, {}, { autoBind: true });
+    this.layout = deps.layout ?? null;
+    makeAutoObservable<this, "layout">(this, { layout: false }, { autoBind: true });
+  }
+
+  /** The docked layout while its host is on screen; the panels are its sidebars then. */
+  private get dockedLayout(): ContentEditorLayoutStore | null {
+    return this.layout?.hostMounted ? this.layout : null;
+  }
+
+  /** The files panel is hidden: today's pane is collapsed, or no docked tabset shows it. */
+  get filesPanelCollapsed(): boolean {
+    const docked = this.dockedLayout;
+    return docked ? !docked.isVisible("files") : this.fixedFilesPanelCollapsed;
+  }
+
+  /** The Details panel is tucked into its rail: today's pane, or the right sidebars when docked. */
+  get detailsPanelCollapsed(): boolean {
+    const docked = this.dockedLayout;
+    return docked ? docked.isSlotCollapsed("right") : this.fixedDetailsPanelCollapsed;
   }
 
   get pageLimit() {
@@ -319,7 +355,17 @@ export class ContentEditorWorkspaceUiStore {
       return;
     }
 
-    this.filesPanelCollapsed = collapsed;
+    const docked = this.dockedLayout;
+    if (docked) {
+      if (collapsed) {
+        docked.collapseView("files");
+      } else {
+        docked.openView("files");
+      }
+      return;
+    }
+
+    this.fixedFilesPanelCollapsed = collapsed;
     if (options?.persist ?? true) {
       writeCatFilesPanelCollapsed(collapsed);
     }
@@ -334,7 +380,13 @@ export class ContentEditorWorkspaceUiStore {
       return;
     }
 
-    this.detailsPanelCollapsed = collapsed;
+    const docked = this.dockedLayout;
+    if (docked) {
+      docked.setSlotCollapsed("right", collapsed);
+      return;
+    }
+
+    this.fixedDetailsPanelCollapsed = collapsed;
     if (options?.persist ?? true) {
       writeCatDetailsPanelCollapsed(collapsed);
     }
@@ -347,6 +399,12 @@ export class ContentEditorWorkspaceUiStore {
   /** Opens the Details panel on `tab`. */
   openDetailsTab(tab: ContentEditorDetailsTab) {
     this.detailsTab = tab;
+    const view = DETAILS_TAB_VIEWS[tab];
+    const docked = this.dockedLayout;
+    if (docked && view) {
+      docked.openView(view);
+      return;
+    }
     this.setDetailsPanelCollapsed(false);
   }
 
