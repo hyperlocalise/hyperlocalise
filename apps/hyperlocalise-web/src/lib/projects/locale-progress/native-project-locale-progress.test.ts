@@ -118,8 +118,8 @@ describe("listNativeProjectLocaleProgress", () => {
     expect(rows).toEqual([
       {
         locale: "fr-FR",
-        translationProgress: 67,
-        approvalProgress: 33,
+        translationProgress: 66.67,
+        approvalProgress: 33.33,
         words: { total: 3, translated: 2, approved: 1 },
         phrases: { total: 2, translated: 1, approved: 1 },
         lastActivityAt: later.toISOString(),
@@ -134,8 +134,8 @@ describe("listNativeProjectLocaleProgress", () => {
       },
       {
         locale: "es-ES",
-        translationProgress: 67,
-        approvalProgress: 67,
+        translationProgress: 66.67,
+        approvalProgress: 66.67,
         words: { total: 3, translated: 2, approved: 2 },
         phrases: { total: 2, translated: 1, approved: 1 },
         lastActivityAt: later.toISOString(),
