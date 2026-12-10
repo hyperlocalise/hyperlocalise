@@ -87,6 +87,7 @@ export function ProjectFileImportSettingsDialog({
   const kind = sourcePathImportKind(sourcePath);
   const [draft, setDraft] = useState<RepositorySourceFileImportSettings | null>(null);
   const excludedId = useId();
+  const metaNamesId = useId();
   const keyPathsId = useId();
   const excludePathsId = useId();
   const contextId = useId();
@@ -178,6 +179,10 @@ export function ProjectFileImportSettingsDialog({
     () => settings.html.excludedElements.join("\n"),
     [settings.html.excludedElements],
   );
+  const htmlMetaNamesText = useMemo(
+    () => settings.html.metaNames.join("\n"),
+    [settings.html.metaNames],
+  );
   const keyPathsText = useMemo(() => settings.json.keyPaths.join("\n"), [settings.json.keyPaths]);
   const excludePathsText = useMemo(
     () => settings.json.excludeKeyPaths.join("\n"),
@@ -238,6 +243,23 @@ export function ProjectFileImportSettingsDialog({
                 />
                 <p className="text-sm text-muted-foreground">
                   <FormattedMessage {...messages.htmlExcludedHint} />
+                </p>
+                <Label htmlFor={metaNamesId}>
+                  <FormattedMessage {...messages.htmlMetaNamesLabel} />
+                </Label>
+                <Textarea
+                  id={metaNamesId}
+                  value={htmlMetaNamesText}
+                  onChange={(event) =>
+                    update({ html: { ...settings.html, metaNames: lines(event.target.value) } })
+                  }
+                  placeholder={intl.formatMessage(messages.htmlMetaNamesPlaceholder)}
+                  className="max-h-36 font-mono text-sm"
+                  spellCheck={false}
+                  rows={2}
+                />
+                <p className="text-sm text-muted-foreground">
+                  <FormattedMessage {...messages.htmlMetaNamesHint} />
                 </p>
                 <label className="flex items-start gap-2 text-sm">
                   <Checkbox

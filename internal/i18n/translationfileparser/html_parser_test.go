@@ -105,6 +105,7 @@ func TestHTMLParserParseExtractsHeadTitleAndMetaDescription(t *testing.T) {
 	want := map[string]string{
 		"html.head.title":            "Page Title",
 		"html.head.meta.description": "A description & more",
+		"html.head.meta.og:title":    "Open Graph title",
 		"html.body.p":                "Body text",
 	}
 	if len(got) != len(want) {
@@ -1175,5 +1176,184 @@ func TestHTMLParserSentenceKeysMatchSharedGolden(t *testing.T) {
 	normalized := strings.ReplaceAll(string(identity), "&#34;", "&quot;")
 	if len(diags.SourceFallbackKeys) != 0 || normalized != string(content) {
 		t.Fatalf("round trip changed the file (fallbacks %v):\n%s", diags.SourceFallbackKeys, identity)
+	}
+}
+
+func TestHTMLParserExtractsEmailSubjectAndSocialMeta(t *testing.T) {
+	content := []byte(`<html><head>
+<meta name="email subject" content="Your weekly &amp; summary">
+<meta name="Subject" content="Plain subject">
+<meta property="og:description" content="Shared description">
+<meta name="twitter:title" content="Tweet title">
+<meta name="viewport" content="width=device-width">
+<meta name="x-custom" content="Custom copy">
+</head><body><p>Hi</p></body></html>`)
+
+	got, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	want := map[string]string{
+		"html.head.meta.email-subject":  "Your weekly & summary",
+		"html.head.meta.subject":        "Plain subject",
+		"html.head.meta.og:description": "Shared description",
+		"html.head.meta.twitter:title":  "Tweet title",
+		"html.body.p":                   "Hi",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+
+	entries, err := parseHTMLIngestEntries(content, HTMLImportOptions{MetaNames: []string{"X-Custom"}})
+	if err != nil {
+		t.Fatalf("ingest: %v", err)
+	}
+	if entries["html.head.meta.x-custom"].Text != "Custom copy" {
+		t.Fatalf("import setting meta name not extracted: %v", entries)
+	}
+
+	out, diags := MarshalHTML(content, map[string]string{
+		"html.head.meta.email-subject": `Votre "résumé"`,
+		"html.head.meta.x-custom":      "Texte",
+	})
+	if !strings.Contains(string(out), `<meta name="email subject" content="Votre &#34;résumé&#34;">`) {
+		t.Fatalf("email subject not written back into its attribute: %s", out)
+	}
+	if !strings.Contains(string(out), `<meta name="x-custom" content="Texte">`) {
+		t.Fatalf("custom meta not written back: %s", out)
+	}
+	if !strings.Contains(string(out), `<meta name="viewport" content="width=device-width">`) {
+		t.Fatalf("viewport meta changed: %s", out)
+	}
+	for _, key := range diags.SourceFallbackKeys {
+		if key == "html.head.meta.email-subject" || key == "html.head.meta.x-custom" {
+			t.Fatalf("unexpected fallback for %s", key)
+		}
+	}
+}
+
+func TestHTMLParserKeepsLayoutWhitespaceOutOfSegments(t *testing.T) {
+	content := []byte("<table><tr><td>\n    Dear trader,\n  </td></tr><tr><td>\n  <b>Bold</b> lead\n</td></tr></table>")
+
+	got, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if got["html.table.tr.td"] != "Dear trader," {
+		t.Fatalf("segment kept layout whitespace: %q", got["html.table.tr.td"])
+	}
+	if strings.HasPrefix(got["html.table.tr.td.2"], "\n") || strings.HasSuffix(got["html.table.tr.td.2"], "\n") {
+		t.Fatalf("segment kept layout whitespace: %q", got["html.table.tr.td.2"])
+	}
+
+	// Translations stored before segments were trimmed carry the layout whitespace too.
+	out, diags := MarshalHTML(content, map[string]string{
+		"html.table.tr.td": "\n    Cher trader,\n  ",
+	})
+	if len(diags.SourceFallbackKeys) != 1 {
+		t.Fatalf("fallbacks: %v", diags.SourceFallbackKeys)
+	}
+	want := "<table><tr><td>\n    Cher trader,\n  </td></tr>"
+	if !strings.HasPrefix(string(out), want) {
+		t.Fatalf("layout not kept:\n%q\nwant prefix %q", out, want)
+	}
+}
+
+func TestHTMLMarshalReadsHashedKeysOfTrimmedSegments(t *testing.T) {
+	content := []byte("<p>\n  Hello world\n</p>")
+	legacy := LegacyHTMLKeyToPathKey(content)
+	var hashed string
+	for key := range legacy {
+		hashed = key
+	}
+	if hashed == "" {
+		t.Fatal("no legacy key")
+	}
+	out, diags := MarshalHTML(content, map[string]string{hashed: "Bonjour"})
+	if len(diags.SourceFallbackKeys) != 0 || string(out) != "<p>\n  Bonjour\n</p>" {
+		t.Fatalf("hashed value not applied (fallbacks %v): %q", diags.SourceFallbackKeys, out)
+	}
+}
+
+// tests/html/email-layout.json is shared with the web extractor
+// (apps/hyperlocalise-web/src/lib/projects/files/html-ingest-entries.test.ts): a
+// table-layout email with wrapped text, preheader padding, Outlook conditional
+// comments, a bare '<' in text and <noscript>.
+func TestHTMLParserEmailLayoutMatchesSharedGolden(t *testing.T) {
+	content := readFixture(t, "tests/html/email-layout.html")
+	got, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	var want map[string]string
+	if err := json.Unmarshal(readFixture(t, "tests/html/email-layout.json"), &want); err != nil {
+		t.Fatalf("golden: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("keys drifted from tests/html/email-layout.json\ngot:  %q\nwant: %q", got, want)
+	}
+	identity, diags := MarshalHTML(content, got)
+	if len(diags.SourceFallbackKeys) != 0 || string(identity) != string(content) {
+		t.Fatalf("round trip changed the file (fallbacks %v)", diags.SourceFallbackKeys)
+	}
+}
+
+func TestHTMLParserTranslatesAttributesAndOutlookBlocks(t *testing.T) {
+	content := []byte(`<p>Tap <img src="b.png" alt="bell"> to <a href="/x" title="Open alerts">turn on</a> alerts.</p>
+<form><input type=submit value=Send><input type="text" placeholder="Your email" value="keep"></form>
+<td><!--[if mso]><v:roundrect href="https://x"><center>Open Acme</center></v:roundrect><![endif]--><a href="https://x" aria-label="Open Acme">Open Acme</a></td>`)
+	got, err := HTMLParser{}.Parse(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"html.p.img.alt":              "bell",
+		"html.p.a.title":              "Open alerts",
+		"html.form.input.value":       "Send",
+		"html.form.input.placeholder": "Your email",
+		"html.td.a.aria-label":        "Open Acme",
+	}
+	for key, value := range want {
+		if got[key] != value {
+			t.Fatalf("%s = %q, want %q (all %q)", key, got[key], value, got)
+		}
+	}
+	if _, ok := got["html.form.input.value.2"]; ok {
+		t.Fatalf("a text input's value is data, not copy: %q", got)
+	}
+	if !strings.HasPrefix(got["html.p"], "Tap \x1eHLHTPH_") || !strings.Contains(got["html.td.if"], "Open Acme") {
+		t.Fatalf("sentence or Outlook block missing: %q", got)
+	}
+	if got["html.td"] == "" {
+		t.Fatalf("the link beside the Outlook block lost its key: %q", got)
+	}
+
+	identity, diags := MarshalHTML(content, got)
+	if string(identity) != string(content) || len(diags.SourceFallbackKeys) != 0 {
+		t.Fatalf("round trip changed the page:\n%s\nfallbacks %v", identity, diags.SourceFallbackKeys)
+	}
+
+	values := map[string]string{}
+	for key, value := range got {
+		values[key] = value
+	}
+	values["html.p.img.alt"] = `cloche "rouge"`
+	values["html.p.a.title"] = "Ouvrir les alertes"
+	values["html.form.input.value"] = "Envoyer"
+	values["html.td.if"] = strings.Replace(got["html.td.if"], "Open Acme", "Ouvrir Acme", 1)
+	out, diags := MarshalHTML(content, values)
+	for _, fragment := range []string{
+		`alt="cloche &#34;rouge&#34;"`,
+		`title="Ouvrir les alertes"`,
+		`value="Envoyer"`,
+		`<!--[if mso]><v:roundrect href="https://x"><center>Ouvrir Acme</center></v:roundrect><![endif]-->`,
+		`aria-label="Open Acme"`,
+	} {
+		if !strings.Contains(string(out), fragment) {
+			t.Fatalf("missing %q in\n%s", fragment, out)
+		}
+	}
+	if len(diags.SourceFallbackKeys) != 0 {
+		t.Fatalf("fallbacks %v", diags.SourceFallbackKeys)
 	}
 }

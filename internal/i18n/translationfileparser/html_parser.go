@@ -3,9 +3,10 @@ package translationfileparser
 // HTML file parser: extracts translatable text from open/close tag content.
 // Each block-level sentence is one segment keyed by its block path (html.p,
 // html.body.p.2). Inline tags inside it (<b>, <a>, <span>, …) become
-// placeholders that marshal restores. The head <title> and
-// <meta name="description"> content are segments too (html.head.title,
-// html.head.meta.description).
+// placeholders that marshal restores. The head <title> and the content of
+// translatable <meta> tags are segments too (html.head.title,
+// html.head.meta.description, html.head.meta.email-subject). Whitespace around a
+// sentence stays in the page, so a segment is its text alone.
 //
 // Marshal also reads the earlier layouts: html.<hash> keys (CLI 1.13.3) and
 // split path keys where each inline tag started a segment (CLI 1.13.4–1.15.x).
@@ -46,6 +47,43 @@ type htmlPart struct {
 	voidTagSuffix string
 	// BOLT OPTIMIZATION: precompute raw HTML syntax count to avoid redundant scans.
 	sourceSyntaxCount int
+	// legacySource is the segment with its surrounding whitespace, as CLI 1.13.3
+	// hashed it. Empty when it equals source.
+	legacySource string
+	// original is the segment as the page has it, before whitespace inside it was
+	// collapsed. Empty when it equals source. Render writes it when the
+	// translation is the source itself or falls back.
+	original string
+	// attrs are translatable attributes (title, alt, aria-label, …) of the tags in
+	// this part: in its literal, or in the tag behind one of its placeholders.
+	attrs []htmlAttrSlot
+}
+
+// htmlAttrSlot is a translatable attribute value inside a tag.
+type htmlAttrSlot struct {
+	key    string
+	source string // the decoded value
+	// token is the placeholder whose tag holds the attribute; empty when the
+	// attribute is in the part's literal.
+	token      string
+	start, end int // the value's span in that tag or literal, quotes excluded
+	quoted     bool
+}
+
+// pageSource is the segment as the page has it.
+func (p htmlPart) pageSource() string {
+	if p.original != "" {
+		return p.original
+	}
+	return p.source
+}
+
+// hashSource is the text CLI 1.13.3 hashed into html.<hash> keys.
+func (p htmlPart) hashSource() string {
+	if p.legacySource != "" {
+		return p.legacySource
+	}
+	return p.source
 }
 
 type htmlDocument struct {
@@ -92,7 +130,10 @@ var htmlSkipElements = map[string]bool{
 // tag tokens reach protectHTMLInlineSyntax; those tokens are syntactically
 // complete (begin with '<', end with '>') even though z.Raw() returns the
 // original unmodified bytes.
-var htmlTagPattern = regexp.MustCompile(`<(?:[^>"']*(?:"[^"]*"|'[^']*'))*[^>]*>`)
+//
+// A tag starts with a letter, '/', '!' or '?' after '<', as the tokenizer reads
+// it: in "a < b and c > d" or "fees <0.02%" the '<' is text, not a tag.
+var htmlTagPattern = regexp.MustCompile(`<[A-Za-z/!?](?:[^>"']*(?:"[^"]*"|'[^']*'))*[^>]*>`)
 
 // IntroducesRawHTMLSyntax reports whether translated contains more raw
 // tag-shaped syntax starts than the precomputed sourceCount. It catches
@@ -224,9 +265,19 @@ type htmlParseOptions struct {
 	// placeholders. Off, every inline tag starts a new segment (legacy split keys).
 	foldInline bool
 	// sentences is native HTML: fold inline tags, treat x-* custom elements as
-	// blocks, and extract <title> and <meta name="description"> from head.
+	// blocks, and extract <title> and translatable <meta> tags from head.
 	sentences bool
 	skip      map[string]bool
+	// metaNames are the <meta name|property> values whose content is a segment,
+	// as htmlMetaKeyName normalizes them. Nil means htmlHeadMetaNames.
+	metaNames map[string]bool
+}
+
+// trimsSurroundingSpace reports whether whitespace around a segment stays in the
+// page. Native HTML layouts trim it; the fold-inline layout keeps it, because
+// Liquid keys and CLI 1.13.3 html.<hash> keys hash the untrimmed text.
+func (o htmlParseOptions) trimsSurroundingSpace() bool {
+	return o.sentences || !o.foldInline
 }
 
 // parseHTMLDocument reads native HTML: one segment per block-level sentence,
@@ -253,6 +304,7 @@ func parseHTMLIngestEntries(content []byte, opts HTMLImportOptions) (map[string]
 		foldInline: true,
 		sentences:  true,
 		skip:       htmlSkipElementSet(opts.ExcludedElements),
+		metaNames:  htmlMetaNameSet(opts.MetaNames),
 	})
 	if err != nil {
 		return nil, err
@@ -260,14 +312,102 @@ func parseHTMLIngestEntries(content []byte, opts HTMLImportOptions) (map[string]
 	return applyContentSubfiltersByKey(IngestEntriesFromStringMap(values), false, opts.ICUSubfilter), nil
 }
 
-// htmlHeadMetaNames lists <meta name="..."> values whose content is translated.
-var htmlHeadMetaNames = map[string]bool{"description": true}
+// htmlHeadMetaNames lists the <meta name="..."> (or property="...") values whose
+// content is translated by default, as htmlMetaKeyName normalizes them. Email
+// builders put the subject line in <meta name="email subject">.
+var htmlHeadMetaNames = map[string]bool{
+	"description":         true,
+	"email-subject":       true,
+	"subject":             true,
+	"og:title":            true,
+	"og:description":      true,
+	"twitter:title":       true,
+	"twitter:description": true,
+}
+
+// htmlMetaKeyName is the key segment for a <meta> name: lowercase, with runs of
+// whitespace as one hyphen, so name="Email Subject" reads html.head.meta.email-subject.
+func htmlMetaKeyName(name string) string {
+	return strings.Join(strings.Fields(strings.ToLower(name)), "-")
+}
+
+// htmlMetaNameSet is htmlHeadMetaNames plus extra names from import settings.
+func htmlMetaNameSet(extra []string) map[string]bool {
+	if len(extra) == 0 {
+		return nil
+	}
+	names := make(map[string]bool, len(htmlHeadMetaNames)+len(extra))
+	for name := range htmlHeadMetaNames {
+		names[name] = true
+	}
+	for _, raw := range extra {
+		if name := htmlMetaKeyName(raw); name != "" {
+			names[name] = true
+		}
+	}
+	return names
+}
+
+var htmlMetaValueKey = regexp.MustCompile(`^html\.head\.meta\.(.+?)(?:\.\d+)?$`)
+
+// htmlMetaNamesForValues adds the meta names that values hold translations for,
+// so marshal writes a meta an import setting made translatable.
+func htmlMetaNamesForValues(values map[string]string) map[string]bool {
+	var extra []string
+	for key := range values {
+		if match := htmlMetaValueKey.FindStringSubmatch(key); match != nil && !htmlHeadMetaNames[match[1]] {
+			extra = append(extra, match[1])
+		}
+	}
+	return htmlMetaNameSet(extra)
+}
+
+// htmlLayoutRun is whitespace (as unicode.IsSpace reads it) and the invisible
+// entities email preheaders pad with (&nbsp;&zwnj;…). Around a segment it is
+// layout, not text. Keep in step with html-ingest-entries.ts.
+const htmlLayoutRun = `(?:[\t\n\v\f\r\x{85}\p{Z}]|&(?i:nbsp|zwnj|zwj|ensp|emsp|thinsp|shy|#0*160|#x0*a0|#0*173|#x0*ad|#0*847|#x0*34f|#0*8203|#x0*200b|#0*8204|#x0*200c|#0*8205|#x0*200d|#0*65279|#x0*feff);)+`
+
+var (
+	htmlLeadingLayout  = regexp.MustCompile(`^` + htmlLayoutRun)
+	htmlTrailingLayout = regexp.MustCompile(htmlLayoutRun + `$`)
+	// htmlInnerSpace is the whitespace HTML renders as one space.
+	htmlInnerSpace = regexp.MustCompile(`[\t\n\f\r ]+`)
+)
+
+// splitSurroundingSpace splits s into its leading layout, the text between,
+// and its trailing layout.
+func splitSurroundingSpace(s string) (lead, core, trail string) {
+	if loc := htmlLeadingLayout.FindStringIndex(s); loc != nil {
+		lead, s = s[:loc[1]], s[loc[1]:]
+	}
+	if loc := htmlTrailingLayout.FindStringIndex(s); loc != nil {
+		s, trail = s[:loc[0]], s[loc[0]:]
+	}
+	return lead, s, trail
+}
+
+// trimHTMLLayout drops the layout around s.
+func trimHTMLLayout(s string) string {
+	_, core, _ := splitSurroundingSpace(s)
+	return core
+}
+
+// collapseHTMLSpace writes each run of whitespace inside a segment as one
+// space, so line breaks and indentation of the page's source are not in strings.
+func collapseHTMLSpace(s string) string {
+	return htmlInnerSpace.ReplaceAllString(s, " ")
+}
 
 func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDocument, map[string]string, error) {
 	skip := opts.skip
 	if skip == nil {
 		skip = htmlSkipElements
 	}
+	metaNames := opts.metaNames
+	if metaNames == nil {
+		metaNames = htmlHeadMetaNames
+	}
+	trimSpace := opts.trimsSurroundingSpace()
 	foldInline := opts.foldInline
 	// BOLT OPTIMIZATION: Heuristic capacity hints to minimize re-allocations.
 	doc := htmlDocument{
@@ -277,7 +417,7 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 	entries := make(map[string]string, len(content)/256)
 	occurrences := make(map[string]int, len(content)/256)
 
-	z := html.NewTokenizer(bytes.NewReader(content))
+	var z *html.Tokenizer
 
 	skipDepth := 0
 	skipRoot := ""
@@ -287,6 +427,44 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 
 	appendLiteral := func(s string) {
 		doc.parts = append(doc.parts, htmlPart{literal: s})
+	}
+
+	// tagAttrSlots reads the translatable attributes of tag, found at offset base
+	// of the string a slot points into, and keys them under the current block.
+	tagAttrSlots := func(tag string, base int, token string) []htmlAttrSlot {
+		if !opts.sentences {
+			return nil
+		}
+		name, attrs := htmlTagAttrs(tag)
+		var slots []htmlAttrSlot
+		for _, attr := range attrs {
+			if !htmlAttrTranslatable(name, attr.name, tag, attrs) {
+				continue
+			}
+			decoded := html.UnescapeString(tag[attr.start:attr.end])
+			if !isTranslatableChunk(decoded) {
+				continue
+			}
+			key := htmlSlotKey(htmlPathFromStack(stack, name, attr.name), occurrences)
+			entries[key] = decoded
+			slots = append(slots, htmlAttrSlot{
+				key: key, source: decoded, token: token,
+				start: base + attr.start, end: base + attr.end, quoted: attr.quoted,
+			})
+		}
+		return slots
+	}
+
+	// appendMarkup appends markup that holds no segment, with the translatable
+	// attributes of its tags.
+	appendMarkup := func(s string) {
+		var slots []htmlAttrSlot
+		if opts.sentences && strings.IndexByte(s, '<') >= 0 {
+			for _, loc := range htmlTagPattern.FindAllStringIndex(s, -1) {
+				slots = append(slots, tagAttrSlots(s[loc[0]:loc[1]], loc[0], "")...)
+			}
+		}
+		doc.parts = append(doc.parts, htmlPart{literal: s, attrs: slots})
 	}
 
 	pushTag := func(tag string) {
@@ -314,13 +492,39 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 	}
 
 	appendText := func(key, placeholdered string, placeholders map[string]string) {
-		entries[key] = placeholdered
-		doc.parts = append(doc.parts, htmlPart{
+		var attrs []htmlAttrSlot
+		if opts.sentences && len(placeholders) > 0 {
+			for _, token := range htmlPlaceholderToken.FindAllString(placeholdered, -1) {
+				attrs = append(attrs, tagAttrSlots(placeholders[token], 0, token)...)
+			}
+		}
+		lead, core, trail := "", placeholdered, ""
+		source := placeholdered
+		if trimSpace {
+			lead, core, trail = splitSurroundingSpace(placeholdered)
+			source = collapseHTMLSpace(core)
+		}
+		if lead != "" {
+			appendLiteral(lead)
+		}
+		part := htmlPart{
 			key:               key,
-			source:            placeholdered,
+			source:            source,
 			placeholders:      placeholders,
-			sourceSyntaxCount: rawHTMLSyntaxStartCount(placeholdered),
-		})
+			sourceSyntaxCount: rawHTMLSyntaxStartCount(source),
+			attrs:             attrs,
+		}
+		if source != placeholdered {
+			part.legacySource = placeholdered
+		}
+		if source != core {
+			part.original = core
+		}
+		entries[key] = source
+		doc.parts = append(doc.parts, part)
+		if trail != "" {
+			appendLiteral(trail)
+		}
 	}
 
 	flushBuffer := func() {
@@ -336,7 +540,7 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 		}
 		placeholdered, placeholders, plainText, _ := protectHTMLInlineSyntax(raw)
 		if !isHTMLTranslatableText(plainText) {
-			appendLiteral(raw)
+			appendMarkup(raw)
 			return
 		}
 		appendText(htmlSlotKey(htmlPathFromStack(stack), occurrences), placeholdered, placeholders)
@@ -365,21 +569,27 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 		}
 	}
 
-	// handleHeadMeta extracts <meta name="description" content="...">. It
-	// reports false when the tag is left as a literal.
+	// handleHeadMeta extracts the content of a translatable <meta name="..."> or
+	// <meta property="...">. It reports false when the tag is left as a literal.
 	handleHeadMeta := func(raw string, hasAttr bool) bool {
 		if !hasAttr || skip["meta"] {
 			return false
 		}
-		name := ""
+		name, property := "", ""
 		for more := true; more; {
 			var k, v []byte
 			k, v, more = z.TagAttr()
-			if string(k) == "name" {
-				name = strings.ToLower(strings.TrimSpace(string(v)))
+			switch string(k) {
+			case "name":
+				name = htmlMetaKeyName(string(v))
+			case "property":
+				property = htmlMetaKeyName(string(v))
 			}
 		}
-		if !htmlHeadMetaNames[name] {
+		if !metaNames[name] {
+			name = property
+		}
+		if name == "" || !metaNames[name] {
 			return false
 		}
 		prefix, rawVal, suffix, found := splitVoidAttrTag(raw, "content")
@@ -391,123 +601,293 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 		return true
 	}
 
-	for {
-		tt := z.Next()
-		if tt == html.ErrorToken {
-			if err := z.Err(); err != nil && err != io.EOF {
-				return doc, entries, err
+	var walk func(content []byte) error
+	walk = func(content []byte) error {
+		z = html.NewTokenizer(bytes.NewReader(content))
+		for {
+			tt := z.Next()
+			if tt == html.ErrorToken {
+				if err := z.Err(); err != nil && err != io.EOF {
+					return err
+				}
+				flushBuffer()
+				return nil
 			}
-			flushBuffer()
-			break
-		}
 
-		// BOLT OPTIMIZATION: Use z.Raw() directly for TextToken to avoid allocations.
-		// For tag tokens, we must copy z.Raw() before calling z.TagName() because
-		// TagName may modify the tokenizer's internal buffer.
-		rawBytes := z.Raw()
+			// BOLT OPTIMIZATION: Use z.Raw() directly for TextToken to avoid allocations.
+			// For tag tokens, we must copy z.Raw() before calling z.TagName() because
+			// TagName may modify the tokenizer's internal buffer.
+			rawBytes := z.Raw()
 
-		if skipDepth > 0 {
-			raw := string(rawBytes)
+			if skipDepth > 0 {
+				raw := string(rawBytes)
+				switch tt {
+				case html.TextToken:
+					// The tokenizer reads <title> as RCDATA, so its text is one token.
+					if inHeadTitle && !isAllHTMLWhitespace(raw) && isHTMLTranslatableText(raw) {
+						appendText(htmlSlotKey("head.title", occurrences), raw, nil)
+						continue
+					}
+				case html.EndTagToken:
+					tn, _ := z.TagName()
+					tag := string(tn)
+					if tag == "title" {
+						inHeadTitle = false
+					}
+					if skip[tag] {
+						skipDepth--
+					}
+				case html.StartTagToken, html.SelfClosingTagToken:
+					tn, hasAttr := z.TagName()
+					tag := string(tn)
+					if inHead() && tag == "title" && tt == html.StartTagToken && !skip["title"] {
+						inHeadTitle = true
+					} else if inHead() && tag == "meta" && handleHeadMeta(raw, hasAttr) {
+						continue
+					}
+					if tt == html.StartTagToken && skip[tag] && !htmlVoidElements[tag] {
+						skipDepth++
+					}
+				}
+				appendLiteral(raw)
+				continue
+			}
+
 			switch tt {
 			case html.TextToken:
-				// The tokenizer reads <title> as RCDATA, so its text is one token.
-				if inHeadTitle && !isAllHTMLWhitespace(raw) && isHTMLTranslatableText(raw) {
-					appendText(htmlSlotKey("head.title", occurrences), raw, nil)
+				buffer.Write(rawBytes)
+
+			case html.DoctypeToken, html.CommentToken:
+				flushBuffer()
+				raw := string(rawBytes)
+				if loc := htmlConditionalComment.FindStringSubmatchIndex(raw); tt == html.CommentToken && opts.sentences && loc != nil {
+					// Outlook reads <!--[if mso]>…<![endif]--> as markup: VML buttons
+					// carry their own copy. It is read under html.<block>.if, so the
+					// blocks beside it keep their keys.
+					appendLiteral(raw[:loc[2]])
+					outerZ, outerStack := z, stack
+					outerSkipDepth, outerSkipRoot := skipDepth, skipRoot
+					stack = append(append(make([]string, 0, len(stack)+1), stack...), "if")
+					skipDepth, skipRoot = 0, ""
+					if err := walk([]byte(raw[loc[2]:loc[3]])); err != nil {
+						return err
+					}
+					z, stack = outerZ, outerStack
+					skipDepth, skipRoot = outerSkipDepth, outerSkipRoot
+					appendLiteral(raw[loc[3]:])
 					continue
 				}
-			case html.EndTagToken:
+				appendLiteral(raw)
+
+			case html.StartTagToken:
+				raw := string(rawBytes)
 				tn, _ := z.TagName()
 				tag := string(tn)
-				if tag == "title" {
-					inHeadTitle = false
-				}
-				if skip[tag] {
-					skipDepth--
-				}
-			case html.StartTagToken, html.SelfClosingTagToken:
-				tn, hasAttr := z.TagName()
-				tag := string(tn)
-				if inHead() && tag == "title" && tt == html.StartTagToken && !skip["title"] {
-					inHeadTitle = true
-				} else if inHead() && tag == "meta" && handleHeadMeta(raw, hasAttr) {
-					continue
-				}
-				if tt == html.StartTagToken && skip[tag] && !htmlVoidElements[tag] {
+				if skip[tag] && !htmlVoidElements[tag] {
+					flushBuffer()
 					skipDepth++
-				}
-			}
-			appendLiteral(raw)
-			continue
-		}
-
-		switch tt {
-		case html.TextToken:
-			buffer.Write(rawBytes)
-
-		case html.DoctypeToken, html.CommentToken:
-			flushBuffer()
-			appendLiteral(string(rawBytes))
-
-		case html.StartTagToken:
-			raw := string(rawBytes)
-			tn, _ := z.TagName()
-			tag := string(tn)
-			if skip[tag] && !htmlVoidElements[tag] {
-				flushBuffer()
-				skipDepth++
-				skipRoot = tag
-				appendLiteral(raw)
-			} else if skip[tag] {
-				// An excluded void element (<meta>, <img>) has no close tag to wait for.
-				flushBuffer()
-				appendLiteral(raw)
-			} else if foldInline && isFoldBoundary(tag) {
-				flushBuffer()
-				appendLiteral(raw)
-				pushTag(tag)
-			} else if attrName, isVoid := htmlVoidTranslatableAttrs[tag]; isVoid {
-				handleVoidTranslatable(raw, tag, attrName)
-			} else if foldInline {
-				buffer.WriteString(raw)
-			} else {
-				flushBuffer()
-				appendLiteral(raw)
-				if htmlPushesPathWithSkip(tag, skip) {
+					skipRoot = tag
+					appendLiteral(raw)
+				} else if skip[tag] {
+					// An excluded void element (<meta>, <img>) has no close tag to wait for.
+					flushBuffer()
+					appendLiteral(raw)
+				} else if foldInline && isFoldBoundary(tag) {
+					flushBuffer()
+					appendMarkup(raw)
 					pushTag(tag)
+				} else if attrName, isVoid := htmlVoidTranslatableAttrs[tag]; isVoid && !opts.sentences {
+					handleVoidTranslatable(raw, tag, attrName)
+				} else if foldInline {
+					buffer.WriteString(raw)
+				} else {
+					flushBuffer()
+					appendLiteral(raw)
+					if htmlPushesPathWithSkip(tag, skip) {
+						pushTag(tag)
+					}
 				}
-			}
 
-		case html.EndTagToken:
-			raw := string(rawBytes)
-			tn, _ := z.TagName()
-			tag := string(tn)
-			if foldInline && !isFoldBoundary(tag) {
-				buffer.WriteString(raw)
-			} else {
-				flushBuffer()
-				popTag(tag)
-				appendLiteral(raw)
-			}
+			case html.EndTagToken:
+				raw := string(rawBytes)
+				tn, _ := z.TagName()
+				tag := string(tn)
+				if foldInline && !isFoldBoundary(tag) {
+					buffer.WriteString(raw)
+				} else {
+					flushBuffer()
+					popTag(tag)
+					appendLiteral(raw)
+				}
 
-		case html.SelfClosingTagToken:
-			raw := string(rawBytes)
-			tn, _ := z.TagName()
-			tag := string(tn)
-			if foldInline && isFoldBoundary(tag) {
-				flushBuffer()
-				appendLiteral(raw)
-			} else if attrName, isVoid := htmlVoidTranslatableAttrs[tag]; isVoid {
-				handleVoidTranslatable(raw, tag, attrName)
-			} else if foldInline {
-				buffer.WriteString(raw)
-			} else {
-				flushBuffer()
-				appendLiteral(raw)
+			case html.SelfClosingTagToken:
+				raw := string(rawBytes)
+				tn, _ := z.TagName()
+				tag := string(tn)
+				if foldInline && isFoldBoundary(tag) {
+					flushBuffer()
+					appendMarkup(raw)
+				} else if attrName, isVoid := htmlVoidTranslatableAttrs[tag]; isVoid && !opts.sentences {
+					handleVoidTranslatable(raw, tag, attrName)
+				} else if foldInline {
+					buffer.WriteString(raw)
+				} else {
+					flushBuffer()
+					appendLiteral(raw)
+				}
 			}
 		}
 	}
-
+	if err := walk(content); err != nil {
+		return doc, entries, err
+	}
 	return doc, entries, nil
+}
+
+// htmlConditionalComment is an Outlook conditional comment whose content is
+// markup; group 1 is that content.
+var htmlConditionalComment = regexp.MustCompile(`(?is)^<!--\[if [^\]]*\]>(.*)<!\[endif\]\s*-->$`)
+
+// htmlTagAttr is an attribute of a start tag: its name and value span.
+type htmlTagAttr struct {
+	name       string
+	start, end int
+	quoted     bool
+}
+
+func isHTMLSpaceByte(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'
+}
+
+// htmlTagAttrs reads the name and the valued attributes of a start tag. It
+// returns no name for end tags, comments and anything else.
+func htmlTagAttrs(tag string) (string, []htmlTagAttr) {
+	if len(tag) < 3 || tag[0] != '<' || !isASCIILetter(tag[1]) {
+		return "", nil
+	}
+	i := 1
+	for i < len(tag) && !isHTMLSpaceByte(tag[i]) && tag[i] != '/' && tag[i] != '>' {
+		i++
+	}
+	name := strings.ToLower(tag[1:i])
+	var attrs []htmlTagAttr
+	for i < len(tag) {
+		for i < len(tag) && (isHTMLSpaceByte(tag[i]) || tag[i] == '/') {
+			i++
+		}
+		if i >= len(tag) || tag[i] == '>' {
+			break
+		}
+		nameStart := i
+		for i < len(tag) && !isHTMLSpaceByte(tag[i]) && tag[i] != '=' && tag[i] != '>' && tag[i] != '/' {
+			i++
+		}
+		attrName := strings.ToLower(tag[nameStart:i])
+		for i < len(tag) && isHTMLSpaceByte(tag[i]) {
+			i++
+		}
+		if i >= len(tag) || tag[i] != '=' {
+			if i == nameStart {
+				i++
+			}
+			continue
+		}
+		i++
+		for i < len(tag) && isHTMLSpaceByte(tag[i]) {
+			i++
+		}
+		if i < len(tag) && (tag[i] == '"' || tag[i] == '\'') {
+			end := strings.IndexByte(tag[i+1:], tag[i])
+			if end < 0 {
+				break
+			}
+			attrs = append(attrs, htmlTagAttr{name: attrName, start: i + 1, end: i + 1 + end, quoted: true})
+			i += end + 2
+			continue
+		}
+		valueStart := i
+		for i < len(tag) && !isHTMLSpaceByte(tag[i]) && tag[i] != '>' {
+			i++
+		}
+		attrs = append(attrs, htmlTagAttr{name: attrName, start: valueStart, end: i})
+	}
+	return name, attrs
+}
+
+func isASCIILetter(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+// htmlAttrTranslatable reports whether attr of tag holds copy, as translation tools read
+// HTML: title and aria-label anywhere, alt, placeholder, and the
+// label of a button input.
+func htmlAttrTranslatable(tagName, attr, tag string, attrs []htmlTagAttr) bool {
+	switch attr {
+	case "title", "aria-label", "alt", "placeholder":
+		return tagName != "meta"
+	case "value":
+		if tagName != "input" {
+			return false
+		}
+		for _, other := range attrs {
+			if other.name == "type" {
+				switch strings.ToLower(strings.TrimSpace(tag[other.start:other.end])) {
+				case "button", "submit", "reset":
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// applyHTMLAttrs writes the translations of slots into s.
+func applyHTMLAttrs(s string, slots []htmlAttrSlot, values map[string]string, diags *HTMLRenderDiagnostics) string {
+	var b strings.Builder
+	pos := 0
+	for _, slot := range slots {
+		translated, ok := values[slot.key]
+		if !ok {
+			diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, slot.key)
+		}
+		if !ok || translated == slot.source {
+			continue
+		}
+		b.WriteString(s[pos:slot.start])
+		if slot.quoted {
+			b.WriteString(html.EscapeString(translated))
+		} else {
+			b.WriteString(`"` + html.EscapeString(translated) + `"`)
+		}
+		pos = slot.end
+	}
+	if pos == 0 {
+		return s
+	}
+	b.WriteString(s[pos:])
+	return b.String()
+}
+
+// translatedPlaceholders is placeholders with the attribute translations of
+// part written into their tags.
+func (p htmlPart) translatedPlaceholders(values map[string]string, diags *HTMLRenderDiagnostics) map[string]string {
+	if len(p.attrs) == 0 {
+		return p.placeholders
+	}
+	out := make(map[string]string, len(p.placeholders))
+	for token, literal := range p.placeholders {
+		out[token] = literal
+	}
+	for i := 0; i < len(p.attrs); {
+		j := i
+		for j < len(p.attrs) && p.attrs[j].token == p.attrs[i].token {
+			j++
+		}
+		token := p.attrs[i].token
+		out[token] = applyHTMLAttrs(p.placeholders[token], p.attrs[i:j], values, diags)
+		i = j
+	}
+	return out
 }
 
 // protectHTMLInlineSyntax replaces every HTML tag in segment with a sentinel
@@ -679,7 +1059,9 @@ func htmlPlaceholdersMatch(placeholders map[string]string, value string) bool {
 // MarshalHTML reconstructs template with translated values applied.
 // Keys missing from values fall back to source text and are recorded in diagnostics.
 func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
-	doc, _, _ := parseHTMLDocumentWithOptions(template, htmlLayoutForValues(template, values))
+	layout := htmlLayoutForValues(template, values)
+	layout.metaNames = htmlMetaNamesForValues(values)
+	doc, _, _ := parseHTMLDocumentWithOptions(template, layout)
 	return doc.render(values)
 }
 
@@ -697,6 +1079,7 @@ func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderD
 // segments. Affected segments beyond the end of targetParts fall back to source text.
 func MarshalHTMLWithTargetFallback(sourceTemplate, targetTemplate []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
 	layout := htmlLayoutForValues(sourceTemplate, values)
+	layout.metaNames = htmlMetaNamesForValues(values)
 	sourceDoc, _, _ := parseHTMLDocumentWithOptions(sourceTemplate, layout)
 	targetDoc, _, _ := parseHTMLDocumentWithOptions(targetTemplate, layout)
 
@@ -746,7 +1129,7 @@ func expandLegacyHTMLValues(doc htmlDocument, values map[string]string) map[stri
 		if part.key == "" || strings.HasPrefix(part.key, "html.head.") {
 			continue
 		}
-		legacy := htmlSegmentKey(part.source, occurrences)
+		legacy := htmlSegmentKey(part.hashSource(), occurrences)
 		if _, ok := merged[part.key]; ok {
 			continue
 		}
@@ -778,7 +1161,7 @@ func LegacyHTMLKeyToPathKey(content []byte) map[string]string {
 		if part.key == "" {
 			continue
 		}
-		out[htmlSegmentKey(part.source, occurrences)] = part.key
+		out[htmlSegmentKey(part.hashSource(), occurrences)] = part.key
 	}
 	return out
 }
@@ -800,16 +1183,28 @@ func (d htmlDocument) render(values map[string]string) ([]byte, HTMLRenderDiagno
 			continue
 		}
 		if part.key == "" {
-			b.WriteString(part.literal)
+			if len(part.attrs) > 0 {
+				b.WriteString(applyHTMLAttrs(part.literal, part.attrs, values, &diags))
+			} else {
+				b.WriteString(part.literal)
+			}
 			continue
 		}
+		placeholders := part.translatedPlaceholders(values, &diags)
 		translated, ok := values[part.key]
 		if !ok {
 			diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, part.key)
-			b.WriteString(expandHTMLPlaceholders(part.source, part.placeholders))
+			b.WriteString(expandHTMLPlaceholders(part.pageSource(), placeholders))
 			continue
 		}
-		rendered := preserveChunkBoundaryWhitespace(part.source, translated)
+		if translated == part.source {
+			// The source itself, as the page wrote it.
+			b.WriteString(expandHTMLPlaceholders(part.pageSource(), placeholders))
+			continue
+		}
+		// Native segments carry no surrounding layout; translations stored before
+		// they were trimmed may, and the page already writes it around them.
+		rendered := preserveChunkBoundaryWhitespace(part.source, trimHTMLLayout(translated))
 		// Ensure every placeholder survived translation. A dropped placeholder
 		// means source markup was lost; fall back rather than emit incomplete HTML.
 		// We also check for newly introduced raw HTML syntax to prevent XSS.
@@ -822,13 +1217,13 @@ func (d htmlDocument) render(values map[string]string) ([]byte, HTMLRenderDiagno
 		}
 		if !allPresent || IntroducesRawHTMLSyntax(part.sourceSyntaxCount, rendered) {
 			diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, part.key)
-			b.WriteString(expandHTMLPlaceholders(part.source, part.placeholders))
+			b.WriteString(expandHTMLPlaceholders(part.pageSource(), placeholders))
 			continue
 		}
-		rendered = expandHTMLPlaceholders(rendered, part.placeholders)
+		rendered = expandHTMLPlaceholders(rendered, placeholders)
 		if strings.ContainsRune(rendered, '\x1e') || strings.ContainsRune(rendered, '\x1f') {
 			diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, part.key)
-			b.WriteString(expandHTMLPlaceholders(part.source, part.placeholders))
+			b.WriteString(expandHTMLPlaceholders(part.pageSource(), placeholders))
 			continue
 		}
 		b.WriteString(rendered)

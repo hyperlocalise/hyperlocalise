@@ -65694,5 +65694,17 @@
   "zzKnktXE9T": {
     "defaultMessage": "{place}. {position} of {count}.",
     "description": "Content editor: screen reader announcement while choosing where to move a panel with the keyboard. {place} is where it would go, such as Below Grid; {position} and {count} are numbers"
+  },
+  "tyH9nn99kc": {
+    "defaultMessage": "Also translate these meta tags",
+    "description": "Label for extra HTML meta tag names whose content is translated"
+  },
+  "SV+PAl5HC/": {
+    "defaultMessage": "One meta name or property per line. The description, email subject, subject, and Open Graph and Twitter titles and descriptions are always translated.",
+    "description": "Hint for extra HTML meta tag names whose content is translated"
+  },
+  "X8+ugFMs80": {
+    "defaultMessage": "preheader\nog:site_name",
+    "description": "Placeholder for extra HTML meta tag names"
   }
 }

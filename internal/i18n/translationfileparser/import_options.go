@@ -21,6 +21,9 @@ type HTMLImportOptions struct {
 	ExcludedElements []string `json:"excludedElements,omitempty"`
 	// When true, entries that look like ICU MessageFormat are marked format=icu.
 	ICUSubfilter bool `json:"icuSubfilter,omitempty"`
+	// Extra <meta name|property> values whose content is translated, in addition
+	// to description, email subject, subject and the og:/twitter: title and description.
+	MetaNames []string `json:"metaNames,omitempty"`
 }
 
 // JSONImportOptions filters JSON and JSONC catalogs.
@@ -56,7 +59,8 @@ type ExcelColumnScheme struct {
 }
 
 func (o HTMLImportOptions) active() bool {
-	return len(normalizeNameList(o.ExcludedElements)) > 0 || o.ICUSubfilter
+	return len(normalizeNameList(o.ExcludedElements)) > 0 || o.ICUSubfilter ||
+		len(normalizeNameList(o.MetaNames)) > 0
 }
 
 func (o JSONImportOptions) active() bool {

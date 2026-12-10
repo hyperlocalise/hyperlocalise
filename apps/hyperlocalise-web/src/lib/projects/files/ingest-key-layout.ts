@@ -40,6 +40,7 @@ export async function applyIngestKeyLayout(
   if (options?.sourcePath && sourceText) {
     payload = applyHtmlIngestEntryKeys(options.sourcePath, sourceText, payload, {
       excludedElements: settings.html.excludedElements,
+      metaNames: settings.html.metaNames,
       icuSubfilter: settings.html.icuSubfilter,
     });
     if (importSettingsAreActive(settings)) {

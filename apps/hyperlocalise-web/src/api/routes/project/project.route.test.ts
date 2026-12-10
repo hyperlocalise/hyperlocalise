@@ -995,7 +995,7 @@ describe("project file import settings", () => {
         json: {
           sourcePath: "locales/en.json",
           importSettings: {
-            html: { excludedElements: ["nav"], icuSubfilter: true },
+            html: { excludedElements: ["nav"], metaNames: [], icuSubfilter: true },
             json: {
               keyPaths: ["*.text"],
               excludeKeyPaths: ["debug.**"],

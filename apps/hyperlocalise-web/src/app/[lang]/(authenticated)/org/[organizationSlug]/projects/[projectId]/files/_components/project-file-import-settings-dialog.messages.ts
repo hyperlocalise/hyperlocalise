@@ -45,6 +45,22 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     id: "vxWXD/yiTP",
     description: "Placeholder for HTML excluded tag names",
   },
+  htmlMetaNamesLabel: {
+    defaultMessage: "Also translate these meta tags",
+    id: "tyH9nn99kc",
+    description: "Label for extra HTML meta tag names whose content is translated",
+  },
+  htmlMetaNamesHint: {
+    defaultMessage:
+      "One meta name or property per line. The description, email subject, subject, and Open Graph and Twitter titles and descriptions are always translated.",
+    id: "SV+PAl5HC/",
+    description: "Hint for extra HTML meta tag names whose content is translated",
+  },
+  htmlMetaNamesPlaceholder: {
+    defaultMessage: "preheader\nog:site_name",
+    id: "X8+ugFMs80",
+    description: "Placeholder for extra HTML meta tag names",
+  },
   icuSubfilterLabel: {
     defaultMessage: "ICU sub-filter",
     id: "JpP4nc8IcB",
