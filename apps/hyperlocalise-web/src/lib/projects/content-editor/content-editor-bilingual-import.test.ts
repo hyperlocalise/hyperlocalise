@@ -88,7 +88,15 @@ describe("postCatBilingualImport", () => {
         file,
         fallbackMessage: "import failed",
       }),
-    ).resolves.toEqual({ matched: 2, imported: 1, unchanged: 0, skipped: 1, files: 1 });
+    ).resolves.toEqual({
+      matched: 2,
+      imported: 1,
+      unchanged: 0,
+      skipped: 1,
+      files: 1,
+      tagMismatch: 0,
+      tagMismatchKeys: [],
+    });
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -121,10 +129,48 @@ describe("postCatBilingualImport", () => {
         fallbackMessage: "import failed",
         status: "needs_review",
       }),
-    ).resolves.toEqual({ matched: 9, imported: 1, unchanged: 8, skipped: 0, files: 1 });
+    ).resolves.toEqual({
+      matched: 9,
+      imported: 1,
+      unchanged: 8,
+      skipped: 0,
+      files: 1,
+      tagMismatch: 0,
+      tagMismatchKeys: [],
+    });
 
     const form = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
     expect(form.get("status")).toBe("needs_review");
+  });
+
+  it("returns the rows skipped for mismatched inline tags", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          import: {
+            matched: 2,
+            imported: 1,
+            unchanged: 0,
+            skipped: 1,
+            files: 1,
+            tagMismatch: 1,
+            tagMismatchKeys: ["html.p.2"],
+          },
+        }),
+      ),
+    );
+
+    await expect(
+      postCatBilingualImport({
+        organizationSlug: "acme",
+        projectId: "project_1",
+        sourcePath: "terms.html",
+        locale: "fr",
+        file: new File(["<xliff/>"], "terms-fr.xliff", { type: "application/xliff+xml" }),
+        fallbackMessage: "import failed",
+      }),
+    ).resolves.toMatchObject({ tagMismatch: 1, tagMismatchKeys: ["html.p.2"] });
   });
 
   it("sends the open version branch when one is selected", async () => {

@@ -84,6 +84,34 @@ func stripInternalSegmentPlaceholders(value string) string {
 	return internalSegmentPlaceholderPattern.ReplaceAllString(value, "")
 }
 
+// InlineTagsMatch reports whether target carries exactly the internal inline
+// tag markers of source, each as often. File renderers fall back to the source
+// text when they do not, so an import should not save such a translation.
+func InlineTagsMatch(source, target string) bool {
+	hasSource := strings.Contains(source, "\x1eHL")
+	hasTarget := strings.Contains(target, "\x1eHL")
+	if !hasSource && !hasTarget {
+		return true
+	}
+	expected := map[string]int{}
+	for _, marker := range internalSegmentPlaceholderPattern.FindAllString(source, -1) {
+		expected[marker]++
+	}
+	actual := map[string]int{}
+	for _, marker := range internalSegmentPlaceholderPattern.FindAllString(target, -1) {
+		actual[marker]++
+	}
+	if len(expected) != len(actual) {
+		return false
+	}
+	for marker, count := range expected {
+		if actual[marker] != count {
+			return false
+		}
+	}
+	return true
+}
+
 // placeholderName returns a marker's name: the marker without its delimiters.
 func placeholderName(marker string) string {
 	return marker[1 : len(marker)-1]

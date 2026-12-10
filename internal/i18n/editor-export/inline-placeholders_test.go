@@ -200,3 +200,12 @@ func TestDecodeInlineTagsIgnoresBadJSON(t *testing.T) {
 	require.Nil(t, decodeInlineTags("not json"))
 	require.Nil(t, decodeInlineTags(""))
 }
+
+func TestInlineTagsMatch(t *testing.T) {
+	require.True(t, InlineTagsMatch("plain", "simple"))
+	require.True(t, InlineTagsMatch("a"+testLinkOpen+"b"+testLinkClose, testLinkClose+"x"+testLinkOpen))
+	require.False(t, InlineTagsMatch("a"+testLinkOpen+"b"+testLinkClose, "a"+testLinkOpen+"b"))
+	require.False(t, InlineTagsMatch("a"+testLinkOpen+"b"+testLinkClose, "a"+testLinkOpen+testLinkOpen+"b"+testLinkClose))
+	require.False(t, InlineTagsMatch("plain", "with "+testBoldOpen))
+	require.False(t, InlineTagsMatch("a"+testLinkOpen, "a{HLHTPH_0A1B2C3D4E5F_0}"))
+}

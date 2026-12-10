@@ -65774,5 +65774,13 @@
   "nxH8YzSjk2": {
     "defaultMessage": "Change starting layout",
     "description": "Layout menu item that reopens the card for picking a starting layout of the content editor"
+  },
+  "WAYvuKBmeh": {
+    "defaultMessage": "{count, plural, one {Skipped # row whose inline tags don’t match the source, so the file would show the source text: {keys}.} other {Skipped # rows whose inline tags don’t match the source, so the file would show the source text: {keys}.}}",
+    "description": "Follow-on toast text after bilingual import. {count} is rows whose formatting tags (such as links or bold) were removed, added or changed by the translator; {keys} lists some of their string keys"
+  },
+  "PkqTnzW2PP": {
+    "defaultMessage": "{count, plural, one {and # more} other {and # more}}",
+    "description": "Bilingual import toast: appended to the list of string keys with mismatched tags when there are more than shown. {count} is how many are not listed"
   }
 }

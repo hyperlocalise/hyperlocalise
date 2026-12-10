@@ -118,14 +118,15 @@ export function ContentEditorImportDialog({
               }
               void onImport(selectedFile, status)
                 .then((result) => {
+                  const summary: string[] = [];
                   if (result.imported <= 0 && result.unchanged <= 0) {
-                    toast.success(intl.formatMessage(messages.noneImported));
+                    summary.push(intl.formatMessage(messages.noneImported));
                   } else {
-                    const summary = [
+                    summary.push(
                       intl.formatMessage(messages.importSuccess, {
                         imported: result.imported,
                       }),
-                    ];
+                    );
                     if (result.unchanged > 0) {
                       summary.push(
                         intl.formatMessage(messages.importUnchanged, {
@@ -133,11 +134,28 @@ export function ContentEditorImportDialog({
                         }),
                       );
                     }
-                    if (result.skipped > 0) {
-                      summary.push(
-                        intl.formatMessage(messages.importSkipped, { skipped: result.skipped }),
-                      );
-                    }
+                  }
+                  const unmatchedOrEmpty = result.skipped - result.tagMismatch;
+                  if (unmatchedOrEmpty > 0 && (result.imported > 0 || result.unchanged > 0)) {
+                    summary.push(
+                      intl.formatMessage(messages.importSkipped, { skipped: unmatchedOrEmpty }),
+                    );
+                  }
+                  if (result.tagMismatch > 0) {
+                    // A row whose tags changed would download as the source text: say which.
+                    const listed = result.tagMismatchKeys.join(", ");
+                    const more = result.tagMismatch - result.tagMismatchKeys.length;
+                    summary.push(
+                      intl.formatMessage(messages.importTagMismatch, {
+                        count: result.tagMismatch,
+                        keys:
+                          more > 0
+                            ? `${listed} ${intl.formatMessage(messages.importTagMismatchMore, { count: more })}`
+                            : listed,
+                      }),
+                    );
+                    toast.warning(summary.join(" "));
+                  } else {
                     toast.success(summary.join(" "));
                   }
                   onOpenChange(false);
