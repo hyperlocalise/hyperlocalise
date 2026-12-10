@@ -67,6 +67,7 @@ import { useContentEditorWorkspace } from "@/components/content-editor/workspace
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import type { ContentEditorDetailsTab } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
 import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
+import { CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT } from "@/components/content-editor/workspace/views/content-editor-view-layouts";
 import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { useContentEditorTmSearch } from "@/components/content-editor/intelligence/content-editor-tm-search-context";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -229,6 +230,7 @@ export const ContentEditorSideBySideIntelligencePanel = observer(
 
     const intelligencePanel = (
       <ContentEditorIntelligencePanel
+        sections={CONTENT_EDITOR_SIDE_BY_SIDE_LAYOUT.panes.intelligence}
         intelligence={intelligence}
         segmentId={segment.id}
         segmentKey={segment.key}

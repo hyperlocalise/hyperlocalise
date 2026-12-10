@@ -12,21 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 
-import {
-  ContentEditorFilesSidebar,
-  ContentEditorPageBody,
-} from "@/components/content-editor/files/content-editor-files-sidebar";
-import {
-  hasHiddenContentEditorFiles,
-  resolveVisibleContentEditorFiles,
-} from "@/components/content-editor/files/content-editor-visible-files";
+import { ContentEditorPageBody } from "@/components/content-editor/files/content-editor-files-sidebar";
 import { ContentEditorShortcutHintsProvider } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useContentEditorChromeHotkeys } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
+import { CONTENT_EDITOR_FILES_LAYOUT } from "@/components/content-editor/workspace/views/content-editor-view-layouts";
+import { ContentEditorLayoutPane } from "@/components/content-editor/workspace/views/content-editor-view-outlet";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorPageHeader } from "./content-editor-page-header";
@@ -57,6 +52,11 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
   const page = workspace.page;
   const ui = workspace.ui;
   useContentEditorChromeHotkeys({ ui, hasFilesPanel: page.showFileSidebar });
+  // The files view reads the page's actions from the store; it mounts in this same pass.
+  useState(() => workspace.viewInputs.setPageActions(actions));
+  useLayoutEffect(() => {
+    workspace.viewInputs.setPageActions(actions);
+  }, [workspace, actions]);
 
   return (
     <ContentEditorShortcutHintsProvider>
@@ -78,34 +78,7 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
           onSidebarCollapsedChange={(collapsed) => ui.setFilesPanelCollapsed(collapsed)}
           sidebar={
             page.showFileSidebar ? (
-              <ContentEditorPanelErrorBoundary scope="files" resetKeys={[page.files]}>
-                <ContentEditorFilesSidebar
-                  files={resolveVisibleContentEditorFiles(
-                    page.files,
-                    ui.hiddenFilesHidden,
-                    page.allFiles ? null : page.selectedSourcePath,
-                  )}
-                  selectedSourcePath={page.selectedSourcePath}
-                  collapsedFoldersScope={
-                    page.organizationSlug && page.projectId
-                      ? `${page.organizationSlug}:${page.projectId}`
-                      : undefined
-                  }
-                  onSelectFile={actions.onSelectFile}
-                  allFilesSelected={page.allFiles}
-                  onSelectAllFiles={page.canUseAllFiles ? actions.onSelectAllFiles : undefined}
-                  repositoryFullNames={page.repositoryFullNames}
-                  selectedRepositoryFullName={page.selectedRepositoryFullName}
-                  onRepositoryChange={actions.onRepositoryChange}
-                  fileProgress={page.fileProgress}
-                  hiddenFilesHidden={ui.hiddenFilesHidden}
-                  onHiddenFilesHiddenChange={
-                    hasHiddenContentEditorFiles(page.files)
-                      ? (hidden) => ui.setHiddenFilesHidden(hidden)
-                      : undefined
-                  }
-                />
-              </ContentEditorPanelErrorBoundary>
+              <ContentEditorLayoutPane views={CONTENT_EDITOR_FILES_LAYOUT.panes.files} />
             ) : undefined
           }
         >

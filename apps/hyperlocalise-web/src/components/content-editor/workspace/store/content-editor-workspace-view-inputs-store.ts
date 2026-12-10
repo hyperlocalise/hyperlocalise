@@ -1,0 +1,90 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { makeAutoObservable, observable, observableRef } from "mobx";
+
+import type { ContentEditorPageActions } from "@/components/content-editor/page/content-editor-page-shell";
+import type { ContentEditorWorkspaceViewProps } from "@/components/content-editor/shared/dependencies";
+
+/** What a workspace view needs from the page: data, flags and callbacks. */
+export type ContentEditorWorkspaceViewInputs = Omit<ContentEditorWorkspaceViewProps, "className">;
+
+/** The tab the narrow (single-column) workspace shows. */
+export type ContentEditorCompactPanel = "edit" | "queue" | "ai";
+
+/**
+ * Holds what the page hands the workspace, so every view reads it from the store
+ * instead of from props passed down by the layout that mounts it.
+ */
+export class ContentEditorWorkspaceViewInputsStore {
+  /** Empty until the workspace view syncs its first inputs. */
+  inputs: ContentEditorWorkspaceViewInputs | null = null;
+  pageActions: ContentEditorPageActions | null = null;
+  /** True when the workspace is too narrow for side-by-side panes. */
+  isCompact = false;
+  compactPanel: ContentEditorCompactPanel = "edit";
+  isIssuePanelOpen = false;
+  readonly uploadingVisualContextSegmentIds = observable.set<string>();
+
+  constructor() {
+    makeAutoObservable(
+      this,
+      { inputs: observableRef, pageActions: observableRef },
+      { autoBind: true },
+    );
+  }
+
+  get isReady() {
+    return this.inputs !== null;
+  }
+
+  /** Replaces the inputs when any of them changed, so views re-render only then. */
+  sync(next: ContentEditorWorkspaceViewInputs) {
+    const current = this.inputs;
+    if (current && shallowEqual(current, next)) {
+      return;
+    }
+    this.inputs = next;
+  }
+
+  setPageActions(actions: ContentEditorPageActions) {
+    this.pageActions = actions;
+  }
+
+  setCompact(isCompact: boolean) {
+    this.isCompact = isCompact;
+  }
+
+  showCompactPanel(panel: ContentEditorCompactPanel) {
+    this.compactPanel = panel;
+  }
+
+  setIssuePanelOpen(open: boolean) {
+    this.isIssuePanelOpen = open;
+  }
+
+  beginVisualContextUpload(segmentId: string) {
+    this.uploadingVisualContextSegmentIds.add(segmentId);
+  }
+
+  endVisualContextUpload(segmentId: string) {
+    this.uploadingVisualContextSegmentIds.delete(segmentId);
+  }
+}
+
+function shallowEqual(a: object, b: object) {
+  const aEntries = Object.entries(a);
+  if (aEntries.length !== Object.keys(b).length) {
+    return false;
+  }
+  return aEntries.every(([key, value]) => Object.is(value, (b as Record<string, unknown>)[key]));
+}

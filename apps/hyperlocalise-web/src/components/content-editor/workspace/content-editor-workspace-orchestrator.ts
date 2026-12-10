@@ -55,6 +55,7 @@ import {
 } from "./store/content-editor-segment-target-sync";
 import { composeLazySegmentView, composeSegmentView } from "./store/content-editor-segment-view";
 import { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
+import { ContentEditorWorkspaceViewInputsStore } from "./store/content-editor-workspace-view-inputs-store";
 
 import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
@@ -114,6 +115,8 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly intelligenceState = new ContentEditorIntelligenceStore();
   readonly bulk = new ContentEditorBulkActionStore();
   readonly page = new ContentEditorPageStore();
+  /** What the page hands the workspace views; see {@link ContentEditorWorkspaceViewInputsStore}. */
+  readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
   readonly targets = new ContentEditorSegmentTargetSync({
     queue: this.queue,
     segments: this.segments,

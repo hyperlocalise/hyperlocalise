@@ -3115,6 +3115,10 @@
     "defaultMessage": "Unable to list the Bitbucket repositories. Check the connection in Integrations.",
     "description": "Shown in the project Sync panel when the Bitbucket repositories can't be read"
   },
+  "0z1+HeNyrg": {
+    "defaultMessage": "Not available for this file",
+    "description": "Shown in a content editor panel that does not apply to the open file"
+  },
   "0zGjUuW2Xm": {
     "defaultMessage": "Export your translation memory as TMX and your glossary from Transifex. Download your latest translations too, so nothing has to be retranslated.",
     "description": "Transifex alternative page: migration step 1 body"
@@ -3471,6 +3475,10 @@
     "defaultMessage": "Landing pages, emails, and banners go live in all six markets together.",
     "description": "marketing-localisation use case page: scenario › events › #4 › body"
   },
+  "1PZ8kKYw1E": {
+    "defaultMessage": "Files",
+    "description": "Name of the content editor panel that lists the project's files"
+  },
   "1PcszZ/Z93": {
     "defaultMessage": "Target ({locale})",
     "description": "Section heading for the target translation with locale code"
@@ -3778,6 +3786,10 @@
   "1fSQakBNGg": {
     "defaultMessage": "Next slide",
     "description": "Accessible label for the carousel next-slide control"
+  },
+  "1fXpahfpRB": {
+    "defaultMessage": "Key details",
+    "description": "Name of the content editor panel with the string key's tags and design link"
   },
   "1fbz+5ygrq": {
     "defaultMessage": "Open file",
@@ -8206,6 +8218,10 @@
   "5zK6mzfMaW": {
     "defaultMessage": "Launch workflow",
     "description": "Label in the AI controls illustration"
+  },
+  "5zpq/glDm+": {
+    "defaultMessage": "Source text",
+    "description": "Name of the content editor panel that edits the string's source text"
   },
   "6+1V85HtXZ": {
     "defaultMessage": "Medium",
@@ -16947,6 +16963,10 @@
     "defaultMessage": "Cancel",
     "description": "Cancel button for low-quality TM match confirmation"
   },
+  "EehMaiBVy4": {
+    "defaultMessage": "Character limit",
+    "description": "Name of the content editor panel with the string's character limit"
+  },
   "EengjCh/Fw": {
     "defaultMessage": "This file type is not accepted",
     "description": "Refusal when a dropped file is not an accepted type"
@@ -17050,6 +17070,10 @@
   "Ekttc96ASG": {
     "defaultMessage": "Google Drive · syncing",
     "description": "localisation-quality-monitoring use case page: guide › steps › #1 › visual › items › #4 › meta"
+  },
+  "EkyrL1NGP7": {
+    "defaultMessage": "TM",
+    "description": "Name of the content editor panel with translation memory matches"
   },
   "ElILpHhT9z": {
     "defaultMessage": "Turn translation blockers into Linear issues",
@@ -19043,6 +19067,10 @@
     "defaultMessage": "Tuesday 11:00",
     "description": "github-release-localisation use case page: scenario › events › #1 › time"
   },
+  "GiIA1QJeQR": {
+    "defaultMessage": "{panel} doesn't apply to this kind of file. Open another file to use it.",
+    "description": "Explains why a content editor panel is empty. {panel} is the panel's name, such as Character limit"
+  },
   "GiM7BsX8W8": {
     "defaultMessage": "Built for localisation, growth and marketing teams",
     "description": "Marketing homepage useCasesTitle"
@@ -20710,6 +20738,10 @@
   "IRQWT9S62n": {
     "defaultMessage": "The workspace's saved GitLab token can't be read. Save the connection again in Integrations.",
     "description": "Error shown when the workspace's stored GitLab token can't be decrypted"
+  },
+  "IRVh+Nb0Do": {
+    "defaultMessage": "Grid",
+    "description": "Name of the content editor panel that shows source and translation side by side"
   },
   "IRcbylygLF": {
     "defaultMessage": "Reviewed",
@@ -24866,6 +24898,10 @@
   "MaPXv2K8dr": {
     "defaultMessage": "Finished",
     "description": "Run card badge when the run finished"
+  },
+  "Mags6I1jjM": {
+    "defaultMessage": "All languages",
+    "description": "Name of the content editor panel that shows every language of a string at once"
   },
   "MasHu7akaE": {
     "defaultMessage": "Pages sampled",
@@ -32995,6 +33031,10 @@
     "defaultMessage": "Close this tab and choose Connect in the Hyperlocalise plugin in Figma to try again.",
     "description": "Description when the Figma plugin sign-in failed"
   },
+  "UgDNG98r4F": {
+    "defaultMessage": "Code context",
+    "description": "Name of the content editor panel with what a repository lookup found about the string"
+  },
   "UgGsS3G7nT": {
     "defaultMessage": "Files change in Google Drive",
     "description": "Trigger option: runs start when files in the automation's Google Drive folders are added or edited"
@@ -33034,6 +33074,10 @@
   "Uhw89WBq/5": {
     "defaultMessage": "Rollout",
     "description": "market-experimentation use case page: guide › steps › #4 › visual › title"
+  },
+  "UiJmJvJUYs": {
+    "defaultMessage": "Context",
+    "description": "Name of the content editor panel with the file context written for the project"
   },
   "UiXOndyUc4": {
     "defaultMessage": "Slack",
@@ -43191,6 +43235,10 @@
     "defaultMessage": "Role",
     "description": "Column header for membership role"
   },
+  "eUiqN+vJuY": {
+    "defaultMessage": "Strings",
+    "description": "Name of the content editor panel that lists the strings in the open file"
+  },
   "eV19UWSNwx": {
     "defaultMessage": "all project languages",
     "description": "Languages part of the What sentence: every target language of the project"
@@ -49439,6 +49487,10 @@
     "defaultMessage": "Track every locale live",
     "description": "localisation-operations use case page: guide › steps › #3 › title"
   },
+  "kewKYLTi70": {
+    "defaultMessage": "Focus",
+    "description": "Name of the content editor panel that edits one string at a time"
+  },
   "kezpjBwZx/": {
     "defaultMessage": "Push to Mailchimp",
     "description": "Title of the Content editor dialog for choosing Mailchimp items to push"
@@ -51278,6 +51330,10 @@
   "mNhu5W2AEy": {
     "defaultMessage": "@hyperlocalise review",
     "description": "Automations mock UI tool label for the mention review command"
+  },
+  "mO9785Ohc4": {
+    "defaultMessage": "File preview",
+    "description": "Name of the content editor panel that previews the translated file"
   },
   "mOHGr3Qx1/": {
     "defaultMessage": "Activity",
@@ -60870,6 +60926,10 @@
   "vfXyrNNj+X": {
     "defaultMessage": "Copy name",
     "description": "Tooltip for copying an environment variable name"
+  },
+  "vfjgphTqXI": {
+    "defaultMessage": "Screenshots",
+    "description": "Name of the content editor panel with screenshots of where the string appears"
   },
   "vfy5VcVVbE": {
     "defaultMessage": "Push and pull sync",
