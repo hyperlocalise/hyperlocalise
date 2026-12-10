@@ -125,14 +125,9 @@ func (s *Service) flushOutputForTarget(targetPath string, output stagedOutput, k
 		}
 	}
 	if strings.EqualFold(filepath.Ext(targetPath), ".xlsx") {
-		target, targetErr := s.readProjectFile(targetPath)
-		if targetErr == nil {
-			values, err = translationfileparser.ParseXLSXLocale(target, output.sourceLocale, output.targetLocale)
-			if err != nil {
-				return nil, fmt.Errorf("flush outputs: parse Excel target %q: %w", targetPath, err)
-			}
-		} else if !os.IsNotExist(targetErr) {
-			return nil, fmt.Errorf("flush outputs: read Excel target %q: %w", targetPath, targetErr)
+		values, err = s.loadExistingXLSXTarget(targetPath, output.sourceLocale, output.targetLocale, output.importSettings)
+		if err != nil {
+			return nil, err
 		}
 	}
 	stagedEntries := output.entries
@@ -180,6 +175,38 @@ func catalogKeySet(entries map[string]string) map[string]struct{} {
 		keep[key] = struct{}{}
 	}
 	return keep
+}
+
+// loadExistingXLSXTarget reads the targetLocale translations an Excel target already holds,
+// keyed as the source is read: through the mapping's import settings when it has them. A
+// missing target holds none.
+func (s *Service) loadExistingXLSXTarget(path, sourceLocale, targetLocale, importSettings string) (map[string]string, error) {
+	target, err := s.readProjectFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return map[string]string{}, nil
+		}
+		return nil, fmt.Errorf("flush outputs: read Excel target %q: %w", path, err)
+	}
+	importOptions, err := s.loadImportOptions(importSettings)
+	if err != nil {
+		return nil, fmt.Errorf("flush outputs: %w", err)
+	}
+	values, err := translationfileparser.ParseXLSXLocaleWithOptions(target, sourceLocale, targetLocale, importOptions.Excel)
+	if err != nil {
+		return nil, fmt.Errorf("flush outputs: parse Excel target %q: %w", path, err)
+	}
+	return values, nil
+}
+
+// loadExistingOutputTarget is loadExistingTargetWithWarnings, reading an Excel target as
+// loadExistingXLSXTarget does.
+func (s *Service) loadExistingOutputTarget(path, sourceLocale, targetLocale, importSettings string) (map[string]string, error) {
+	if strings.EqualFold(filepath.Ext(path), ".xlsx") {
+		return s.loadExistingXLSXTarget(path, sourceLocale, targetLocale, importSettings)
+	}
+	entries, _, err := s.loadExistingTargetWithWarnings(path, targetLocale)
+	return entries, err
 }
 
 func (s *Service) loadExistingTarget(path string) (map[string]string, error) {

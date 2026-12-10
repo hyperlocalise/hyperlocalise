@@ -130,9 +130,10 @@ func ReadXLSXEntriesWithOptions(
 		return nil, err
 	}
 
+	seenKeys := map[string]struct{}{}
 	var entries []XLSXEntry
 	for _, sheet := range sheets {
-		sheetEntries, err := sheet.entriesForLocale(workbook, sourceLocale, locale, opts)
+		sheetEntries, _, err := sheet.entriesForLocale(workbook, sourceLocale, locale, opts, seenKeys)
 		if err != nil {
 			return nil, err
 		}
@@ -141,50 +142,91 @@ func ReadXLSXEntriesWithOptions(
 	return entries, nil
 }
 
+// xlsxReadColumns are the zero-based columns a sheet's strings and their metadata are read
+// from, -1 when absent, and the first row that holds strings.
+type xlsxReadColumns struct {
+	source, key, comment, maxLength int
+	firstRow                        int
+	// mapped is set when import settings lay the sheet out: every row is then keyed by its
+	// key cell, or by sheet and row, and only the source column is read.
+	mapped bool
+}
+
+// readColumns resolves where a sheet is read from. Without an active column scheme the
+// first-row headers decide. With one, mapped columns win; first-row headers fill the rest
+// only when the first row is a header. A sheet without a header row whose source column is
+// not mapped is an error, because nothing names the language of its columns.
+func (s xlsxSheet) readColumns(sourceLocale string, opts ExcelImportOptions) (xlsxReadColumns, error) {
+	if !opts.active() {
+		return xlsxReadColumns{
+			source:    s.columns.localeColumn(sourceLocale),
+			key:       s.columns.key,
+			comment:   s.columns.comment,
+			maxLength: s.columns.maxLength,
+			firstRow:  1,
+		}, nil
+	}
+	columns := xlsxReadColumns{source: -1, key: -1, comment: -1, maxLength: -1, firstRow: opts.firstDataRow(), mapped: true}
+	if opts.headerRow() {
+		columns.source = s.columns.localeColumn(sourceLocale)
+		columns.key, columns.comment, columns.maxLength = s.columns.key, s.columns.comment, s.columns.maxLength
+	}
+	for _, mapped := range []struct {
+		column int
+		into   *int
+	}{
+		{opts.Columns.source(), &columns.source},
+		{opts.Columns.identifier(), &columns.key},
+		{opts.Columns.context(), &columns.comment},
+		{opts.Columns.maxLength(), &columns.maxLength},
+	} {
+		if mapped.column >= 0 {
+			*mapped.into = mapped.column
+		}
+	}
+	if columns.source < 0 && !opts.headerRow() && len(s.rows) > 0 {
+		return xlsxReadColumns{}, fmt.Errorf("xlsx: sheet %q has no header row: map its source column in the import settings", s.name)
+	}
+	return columns, nil
+}
+
+// roleColumns are the source, key, comment, and length-limit columns, which never receive a
+// translation.
+func (c xlsxReadColumns) roleColumns() []int {
+	var columns []int
+	for _, column := range []int{c.source, c.key, c.comment, c.maxLength} {
+		if column >= 0 {
+			columns = append(columns, column)
+		}
+	}
+	return columns
+}
+
 func (s xlsxSheet) entriesForLocale(
 	workbook *excelize.File,
 	sourceLocale, locale string,
 	opts ExcelImportOptions,
-) ([]XLSXEntry, error) {
-	sourceColumn := s.columns.localeColumn(sourceLocale)
-	keyColumn := s.columns.key
-	commentColumn := s.columns.comment
-	maxLengthColumn := s.columns.maxLength
-	firstRow := 1
-	useGeneratedKeys := false
-
-	if opts.Columns.active() {
-		if opts.Columns.source() >= 0 {
-			sourceColumn = opts.Columns.source()
-		}
-		if opts.Columns.identifier() >= 0 {
-			keyColumn = opts.Columns.identifier()
-		}
-		if opts.Columns.context() >= 0 {
-			commentColumn = opts.Columns.context()
-		}
-		if opts.Columns.maxLength() >= 0 {
-			maxLengthColumn = opts.Columns.maxLength()
-		}
-		firstRow = opts.firstDataRow()
-		useGeneratedKeys = true
+	seenKeys map[string]struct{},
+) ([]XLSXEntry, xlsxReadColumns, error) {
+	columns, err := s.readColumns(sourceLocale, opts)
+	if err != nil {
+		return nil, columns, err
+	}
+	if columns.source < 0 {
+		entries, err := s.cellEntries(workbook)
+		return entries, columns, err
 	}
 
-	if sourceColumn < 0 {
-		return s.cellEntries(workbook)
-	}
-
-	column := sourceColumn
-	if !opts.Columns.active() && xlsxHeaderSlug(locale) != xlsxHeaderSlug(sourceLocale) {
-		column = s.columns.localeColumn(locale, sourceColumn)
+	column := columns.source
+	if !columns.mapped && xlsxHeaderSlug(locale) != xlsxHeaderSlug(sourceLocale) {
+		column = s.columns.localeColumn(locale, columns.source)
 	}
 	if column < 0 {
-		return nil, nil
+		return nil, columns, nil
 	}
 
-	seenKeys := map[string]struct{}{}
 	var entries []XLSXEntry
-	for rowIndex := firstRow; rowIndex < len(s.rows); rowIndex++ {
+	for rowIndex := columns.firstRow; rowIndex < len(s.rows); rowIndex++ {
 		cell, ok := xlsxCellName(column, rowIndex)
 		if !ok {
 			continue
@@ -192,14 +234,16 @@ func (s xlsxSheet) entriesForLocale(
 		text := xlsxRowValue(s.rows[rowIndex], column)
 		translatable, err := xlsxIsTranslatableCell(workbook, s.name, cell, text)
 		if err != nil {
-			return nil, err
+			return nil, columns, err
 		}
 		if !translatable {
 			continue
 		}
 		key := s.rowKeys[rowIndex]
-		if useGeneratedKeys || key == "" {
-			key = strings.TrimSpace(s.metaValue(rowIndex, keyColumn))
+		if columns.mapped || key == "" {
+			// Keys are unique across the workbook, so a key repeated on another sheet is
+			// keyed by its sheet and row.
+			key = strings.TrimSpace(s.metaValue(rowIndex, columns.key, columns.firstRow))
 			if _, duplicate := seenKeys[key]; key == "" || duplicate {
 				key = uniqueXLSXRowKey(seenKeys, s.name, rowIndex)
 			}
@@ -210,11 +254,72 @@ func (s xlsxSheet) entriesForLocale(
 			Text:      text,
 			Sheet:     s.name,
 			Cell:      cell,
-			Comment:   strings.TrimSpace(s.metaValue(rowIndex, commentColumn)),
-			MaxLength: parseXLSXMaxLength(s.metaValue(rowIndex, maxLengthColumn)),
+			Comment:   strings.TrimSpace(s.metaValue(rowIndex, columns.comment, columns.firstRow)),
+			MaxLength: parseXLSXMaxLength(s.metaValue(rowIndex, columns.maxLength, columns.firstRow)),
 		})
 	}
-	return entries, nil
+	return entries, columns, nil
+}
+
+// xlsxEntryRow is the zero-based row of an entry's cell.
+func xlsxEntryRow(entry XLSXEntry) (int, bool) {
+	_, row, err := excelize.CellNameToCoordinates(entry.Cell)
+	if err != nil {
+		return 0, false
+	}
+	return row - 1, true
+}
+
+// ParseXLSXLocaleWithOptions returns the targetLocale translations a workbook read through
+// opts holds, keyed as ReadXLSXEntriesWithOptions keys its source rows and read from the
+// column MarshalXLSXWithOptions writes targetLocale to. Without an active column scheme it
+// is ParseXLSXLocale.
+func ParseXLSXLocaleWithOptions(content []byte, sourceLocale, targetLocale string, opts ExcelImportOptions) (map[string]string, error) {
+	if !opts.active() {
+		return ParseXLSXLocale(content, sourceLocale, targetLocale)
+	}
+	if strings.TrimSpace(sourceLocale) == "" {
+		sourceLocale = targetLocale
+	}
+	workbook, err := openXLSX(content)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = workbook.Close() }()
+	sheets, err := loadXLSXSheets(workbook)
+	if err != nil {
+		return nil, err
+	}
+
+	seenKeys := map[string]struct{}{}
+	out := map[string]string{}
+	for _, sheet := range sheets {
+		entries, columns, err := sheet.entriesForLocale(workbook, sourceLocale, sourceLocale, opts, seenKeys)
+		if err != nil {
+			return nil, err
+		}
+		if columns.source < 0 {
+			// Cell layout: a translated copy holds its translations in place.
+			for _, entry := range entries {
+				out[entry.Key] = entry.Text
+			}
+			continue
+		}
+		targetColumn, err := sheet.mappedTargetColumn(columns, targetLocale, opts)
+		if err != nil || targetColumn < 0 {
+			continue
+		}
+		for _, entry := range entries {
+			rowIndex, ok := xlsxEntryRow(entry)
+			if !ok {
+				continue
+			}
+			if value := xlsxRowValue(xlsxRowAt(sheet.rows, rowIndex), targetColumn); strings.TrimSpace(value) != "" {
+				out[entry.Key] = value
+			}
+		}
+	}
+	return out, nil
 }
 
 // MarshalXLSX writes values into a copy of template. Multilingual sheets
@@ -248,9 +353,13 @@ func MarshalXLSXWithOptions(
 		return nil, err
 	}
 
+	if opts.active() && strings.TrimSpace(sourceLocale) == "" {
+		sourceLocale = targetLocale
+	}
+	seenKeys := map[string]struct{}{}
 	for _, sheet := range sheets {
-		if opts.Columns.active() {
-			if err := sheet.marshalMappedRows(workbook, values, sourceLocale, targetLocale, opts); err != nil {
+		if opts.active() {
+			if err := sheet.marshalMappedRows(workbook, values, sourceLocale, targetLocale, opts, seenKeys); err != nil {
 				return nil, err
 			}
 			continue
@@ -262,11 +371,7 @@ func MarshalXLSXWithOptions(
 			}
 			continue
 		}
-		targetColumn := opts.Columns.target(targetLocale)
-		if targetColumn == sourceColumn || containsInt(sheet.columns.roleColumns(), targetColumn) {
-			return nil, fmt.Errorf("xlsx: sheet %q maps %q to a source or role column", sheet.name, targetLocale)
-		}
-		if err := sheet.marshalRows(workbook, values, sourceColumn, targetColumn, targetLocale); err != nil {
+		if err := sheet.marshalRows(workbook, values, sourceColumn, targetLocale); err != nil {
 			return nil, err
 		}
 	}
@@ -328,7 +433,7 @@ func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
 			if rowIndex == 0 {
 				continue
 			}
-			key := strings.TrimSpace(sheet.metaValue(rowIndex, sheet.columns.key))
+			key := strings.TrimSpace(sheet.metaValue(rowIndex, sheet.columns.key, 1))
 			if _, duplicate := seenKeys[key]; key == "" || duplicate {
 				key = uniqueXLSXRowKey(seenKeys, name, rowIndex)
 			}
@@ -383,13 +488,14 @@ func loadXLSXMergedAnchors(workbook *excelize.File, sheet string, rows [][]strin
 // metaValue is a row's key, comment, or length-limit cell. A cell inside a merged range
 // reads the range's value, so a description merged over several rows applies to each.
 // Text to translate is never read this way: only the merged range's top-left cell holds it.
-func (s xlsxSheet) metaValue(rowIndex, columnIndex int) string {
+// A merged range that starts above firstRow, in a header, is not read into data rows.
+func (s xlsxSheet) metaValue(rowIndex, columnIndex, firstRow int) string {
 	value := xlsxRowValue(xlsxRowAt(s.rows, rowIndex), columnIndex)
 	if value != "" || columnIndex < 0 {
 		return value
 	}
 	anchor, ok := s.merged[xlsxCoord{row: rowIndex, column: columnIndex}]
-	if !ok {
+	if !ok || anchor.row < firstRow {
 		return value
 	}
 	return xlsxRowValue(xlsxRowAt(s.rows, anchor.row), anchor.column)
@@ -453,46 +559,29 @@ func (s xlsxSheet) marshalMappedRows(
 	values map[string]string,
 	sourceLocale, targetLocale string,
 	opts ExcelImportOptions,
+	seenKeys map[string]struct{},
 ) error {
-	if strings.TrimSpace(sourceLocale) == "" {
-		sourceLocale = targetLocale
-	}
-	entries, err := s.entriesForLocale(workbook, sourceLocale, sourceLocale, opts)
+	entries, columns, err := s.entriesForLocale(workbook, sourceLocale, sourceLocale, opts, seenKeys)
 	if err != nil {
 		return err
 	}
 	if len(entries) == 0 {
 		return nil
 	}
-	sourceColumn := opts.Columns.source()
-	if sourceColumn < 0 {
-		sourceColumn = s.columns.localeColumn(sourceLocale)
-	}
-	if sourceColumn < 0 {
-		// The reader fell back to the cell layout, keyed by cell address.
+	if columns.source < 0 {
+		// A header sheet with no source column is read in the cell layout, keyed by address.
 		return s.marshalCells(workbook, values)
 	}
-
-	excluded := append([]int{sourceColumn}, opts.Columns.roleColumns()...)
-	if opts.headerRow() {
-		excluded = append(excluded, s.columns.roleColumns()...)
+	targetColumn, err := s.mappedTargetColumn(columns, targetLocale, opts)
+	if err != nil {
+		return err
 	}
-	targetColumn := opts.Columns.target(targetLocale)
-	if targetColumn < 0 && opts.headerRow() {
-		targetColumn = s.columns.localeColumn(targetLocale, excluded...)
-	}
-	appended := false
-	if targetColumn < 0 {
-		if !opts.headerRow() {
-			return fmt.Errorf("xlsx: sheet %q has no column for %q: map one in the import settings", s.name, targetLocale)
-		}
-		targetColumn, appended = s.maxCols, true
-		if err := s.appendTargetColumn(workbook, sourceColumn, targetColumn, targetLocale); err != nil {
+	appended := targetColumn < 0
+	if appended {
+		targetColumn = s.maxCols
+		if err := s.appendTargetColumn(workbook, columns.source, targetColumn, targetLocale); err != nil {
 			return err
 		}
-	}
-	if containsInt(excluded, targetColumn) {
-		return fmt.Errorf("xlsx: sheet %q maps %q to a source or role column", s.name, targetLocale)
 	}
 
 	for _, entry := range entries {
@@ -500,15 +589,34 @@ func (s xlsxSheet) marshalMappedRows(
 		if value == "" {
 			continue
 		}
-		_, row, err := excelize.CellNameToCoordinates(entry.Cell)
-		if err != nil {
+		rowIndex, ok := xlsxEntryRow(entry)
+		if !ok {
 			continue
 		}
-		if err := s.writeTargetCell(workbook, sourceColumn, targetColumn, row-1, value, appended); err != nil {
+		if err := s.writeTargetCell(workbook, columns.source, targetColumn, rowIndex, value, appended); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// mappedTargetColumn is the column targetLocale is written to on a sheet read through an
+// Excel column scheme: its mapped column, else the first-row header naming it. It is -1 when
+// a header sheet has neither, and a column is then appended. A sheet without a header row
+// and no mapped column, or a mapping onto the source, key, comment, or length-limit column,
+// is an error.
+func (s xlsxSheet) mappedTargetColumn(columns xlsxReadColumns, targetLocale string, opts ExcelImportOptions) (int, error) {
+	excluded := columns.roleColumns()
+	if target := opts.Columns.target(targetLocale); target >= 0 {
+		if containsInt(excluded, target) {
+			return -1, fmt.Errorf("xlsx: sheet %q maps %q to a source or role column", s.name, targetLocale)
+		}
+		return target, nil
+	}
+	if opts.headerRow() {
+		return s.columns.localeColumn(targetLocale, excluded...), nil
+	}
+	return -1, fmt.Errorf("xlsx: sheet %q has no column for %q: map one in the import settings", s.name, targetLocale)
 }
 
 // appendTargetColumn adds a header for targetLocale in a new column styled like the source.
@@ -548,10 +656,8 @@ func (s xlsxSheet) writeTargetCell(workbook *excelize.File, sourceColumn, target
 	return nil
 }
 
-func (s xlsxSheet) marshalRows(workbook *excelize.File, values map[string]string, sourceColumn, targetColumn int, targetLocale string) error {
-	if targetColumn < 0 {
-		targetColumn = s.columns.localeColumn(targetLocale, sourceColumn)
-	}
+func (s xlsxSheet) marshalRows(workbook *excelize.File, values map[string]string, sourceColumn int, targetLocale string) error {
+	targetColumn := s.columns.localeColumn(targetLocale, sourceColumn)
 	appended := targetColumn < 0
 	if appended {
 		targetColumn = s.maxCols

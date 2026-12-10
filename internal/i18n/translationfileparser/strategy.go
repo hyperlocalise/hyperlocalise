@@ -194,18 +194,25 @@ func activeImportOptionsForPath(path string, opts ImportOptions) (ImportOptions,
 	case ".html", ".htm":
 		return ImportOptions{HTML: opts.HTML}, opts.HTML.active()
 	case ".xlsx":
-		return ImportOptions{Excel: opts.Excel}, opts.Excel.Columns.active()
+		return ImportOptions{Excel: opts.Excel}, opts.Excel.active()
 	default:
 		return ImportOptions{}, false
 	}
 }
 
-// importedEntryContext is an entry's context with its character limit, the translator note
-// for a string read through import filters.
+// importedEntryContext is an entry's context with its character limit and the format an
+// import subfilter marked it with, the translator note for a string read through import
+// filters.
 func importedEntryContext(entry IngestEntry) string {
 	parts := []string{strings.TrimSpace(entry.Context)}
 	if entry.MaxLength > 0 {
 		parts = append(parts, fmt.Sprintf("Maximum length: %d characters.", entry.MaxLength))
+	}
+	switch entry.Format {
+	case "icu":
+		parts = append(parts, "This string is ICU MessageFormat: keep its arguments and its plural and select keywords unchanged, and translate only the message text.")
+	case "html":
+		parts = append(parts, "This string contains HTML: keep its tags and attributes unchanged, and translate only the text.")
 	}
 	return joinParserContext(parts...)
 }

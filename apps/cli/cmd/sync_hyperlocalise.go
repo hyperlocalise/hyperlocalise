@@ -52,6 +52,9 @@ type hyperlocaliseFilePlan struct {
 	SourceLocale  string            `json:"sourceLocale"`
 	TargetLocales []string          `json:"targetLocales"`
 	TargetPaths   map[string]string `json:"targetPaths"`
+	// ImportSettings is the mapping's import settings file, which keys the strings the
+	// platform returns for this file.
+	ImportSettings string `json:"importSettings,omitempty"`
 }
 
 type hyperlocalisePushReport struct {
@@ -354,12 +357,13 @@ func (rt *hyperlocaliseSyncRuntime) reconstructPullFile(plan hyperlocaliseFilePl
 	}
 
 	return runsvc.ExportPrefilledTarget(runsvc.ExportInput{
-		TargetPath:   resolvedTargetPath,
-		SourcePath:   sourcePath,
-		SourceLocale: plan.SourceLocale,
-		TargetLocale: locale,
-		Prefilled:    prefilled,
-		ProjectRoot:  rt.configRoot,
+		TargetPath:     resolvedTargetPath,
+		SourcePath:     sourcePath,
+		SourceLocale:   plan.SourceLocale,
+		TargetLocale:   locale,
+		Prefilled:      prefilled,
+		ProjectRoot:    rt.configRoot,
+		ImportSettings: plan.ImportSettings,
 	})
 }
 
@@ -447,14 +451,15 @@ func planHyperlocaliseFilesWithOptions(cfg *config.I18NConfig, localeFilter []st
 					targetPaths[locale] = targetPath
 				}
 				plans = append(plans, hyperlocaliseFilePlan{
-					Bucket:        bucketName,
-					SourcePath:    sourcePath,
-					CloudPath:     cloudPath,
-					SourceHash:    sourceHash,
-					FileFormat:    fileFormat,
-					SourceLocale:  cfg.Locales.Source,
-					TargetLocales: append([]string(nil), targetLocales...),
-					TargetPaths:   targetPaths,
+					Bucket:         bucketName,
+					SourcePath:     sourcePath,
+					CloudPath:      cloudPath,
+					SourceHash:     sourceHash,
+					FileFormat:     fileFormat,
+					SourceLocale:   cfg.Locales.Source,
+					TargetLocales:  append([]string(nil), targetLocales...),
+					TargetPaths:    targetPaths,
+					ImportSettings: strings.TrimSpace(mapping.ImportSettings),
 				})
 			}
 		}
