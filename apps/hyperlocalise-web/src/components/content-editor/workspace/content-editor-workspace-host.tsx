@@ -62,6 +62,7 @@ import { cn } from "@/lib/primitives/cn";
 import { ContentEditorWorkspaceCompass } from "./content-editor-workspace-compass";
 import { contentEditorWorkspaceCompassMessages as compassMessages } from "./content-editor-workspace-compass.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import { useContentEditorDragThreshold } from "./use-content-editor-drag-threshold";
 import { CONTENT_EDITOR_WORKSPACE_ID, isRightToLeft } from "./content-editor-workspace-dom";
 import {
   contentEditorDropPlaceFromModel,
@@ -92,7 +93,11 @@ import { selectFileFamily } from "./views/content-editor-workspace-view-model";
 type TabData = ContentEditorLayoutTabData;
 type TabsetData = ContentEditorLayoutTabsetData;
 
-/** Main and popout workspaces share a drag group, so tabs can move between windows. */
+/**
+ * Main and popout workspaces share a drag group, so tabs can move between windows. A drag
+ * group makes mouse drags the browser's drag and drop, so the main workspace only joins it
+ * while a popout is open; otherwise its drags keep the 6px threshold.
+ */
 const DRAG_GROUP = "content-editor-workspace";
 const WORKSPACE_ID = CONTENT_EDITOR_WORKSPACE_ID;
 
@@ -111,8 +116,9 @@ const RAIL_TAB_CLASS_NAME =
 
 const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   // The header comes before the panels for top and left tabs, and after them otherwise.
+  // Fill the panel, so tall content (the grid) scrolls inside its view, not the whole panel.
   tabset:
-    "flex flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
+    "flex size-full min-h-0 min-w-0 flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
   tabPanels: "min-h-0 min-w-0 flex-1",
   // A centre with one surface needs no tab strip: it looks the way the editor does today.
   header: (tabset) =>
@@ -347,6 +353,7 @@ function ContentEditorDockedWorkspace({
 }: WorkspaceProps<TabData, TabsetData>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
+  useContentEditorDragThreshold(containerRef);
   return (
     <div ref={containerRef} className="relative flex h-full min-h-0 min-w-0 flex-1">
       <Workspace<TabData, TabsetData>
@@ -362,7 +369,6 @@ function ContentEditorDockedWorkspace({
 /** Props every workspace (main and popouts) shares. */
 const SHARED_WORKSPACE_PROPS = {
   classNames: CLASS_NAMES,
-  dragGroup: DRAG_GROUP,
   lazyTabContent: true,
   // Hidden tabs keep their state but stop their effects, so they don't fetch.
   hiddenTabBehavior: "activity",
@@ -436,6 +442,7 @@ function ContentEditorPopoutWorkspace({
     <PopoutDocumentContext value={popout.window.document}>
       <ContentEditorDockedWorkspace
         {...SHARED_WORKSPACE_PROPS}
+        dragGroup={DRAG_GROUP}
         defaultModel={initialModel}
         workspaceRef={workspaceRef}
         onModelChanged={handleModelChanged}
@@ -503,6 +510,7 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
     <ContentEditorWorkspacePopoutsContext value={popouts}>
       <ContentEditorDockedWorkspace
         {...SHARED_WORKSPACE_PROPS}
+        dragGroup={popouts.popouts.length > 0 ? DRAG_GROUP : undefined}
         id={WORKSPACE_ID}
         role="region"
         aria-label={intl.formatMessage(messages.workspaceLabel)}

@@ -26,8 +26,8 @@ import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-cont
  * four at the editor's edges), left to right and right to left, and moving one with the
  * keyboard. The vitest addon runs these play functions in Chromium through Playwright.
  *
- * Mouse drags between windows are native drags (`dragGroup`), so these dispatch the same
- * pointerdown, dragstart, dragover and drop events a browser sends.
+ * With no popout open, mouse drags are pointer drags, so these dispatch the pointerdown,
+ * pointermove and pointerup events a browser sends (as the mouse, pointer 1).
  */
 
 type Direction = "ltr" | "rtl";
@@ -39,7 +39,7 @@ type Rect = {
   width: number;
   height: number;
 };
-type Drag = { tab: HTMLElement; dataTransfer: DataTransfer };
+type Drag = { tab: HTMLElement };
 
 const QA = "QA checks";
 const COMMENTS = "Comments";
@@ -120,50 +120,60 @@ function captionText(root: HTMLElement) {
   return root.querySelector("[data-compass-caption]")?.textContent ?? "";
 }
 
-function dragEvent(type: string, dataTransfer: DataTransfer, x: number, y: number) {
-  return new DragEvent(type, {
+function pointerEvent(type: string, x: number, y: number, buttons: number) {
+  return new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
     composed: true,
-    dataTransfer,
+    pointerId: 1,
+    pointerType: "mouse",
+    isPrimary: true,
+    button: 0,
+    buttons,
     clientX: x,
     clientY: y,
   });
 }
 
-function startDrag(tab: HTMLElement): Drag {
+function elementAt(x: number, y: number) {
+  const element = document.elementFromPoint(x, y);
+  if (!element) throw new Error(`Nothing at ${x},${y}`);
+  return element;
+}
+
+function isDragging(root: HTMLElement) {
+  return !!root.querySelector("[data-tab-dragging]");
+}
+
+/** Presses a tab and moves the pointer the 6px it takes to start dragging it. */
+async function startDrag(root: HTMLElement, tab: HTMLElement): Promise<Drag> {
   const { x, y } = middle(rectOf(tab));
-  tab.dispatchEvent(
-    new PointerEvent("pointerdown", {
+  tab.dispatchEvent(pointerEvent("pointerdown", x, y, 1));
+  // A move shorter than 6px is still a click.
+  elementAt(x, y).dispatchEvent(pointerEvent("pointermove", x + 5, y, 1));
+  await expect(isDragging(root)).toBe(false);
+  elementAt(x, y).dispatchEvent(pointerEvent("pointermove", x + 6, y, 1));
+  await waitFor(async () => await expect(isDragging(root)).toBe(true));
+  return { tab };
+}
+
+function dragOver(_drag: Drag, x: number, y: number) {
+  elementAt(x, y).dispatchEvent(pointerEvent("pointermove", x, y, 1));
+}
+
+function drop(_drag: Drag, x: number, y: number) {
+  elementAt(x, y).dispatchEvent(pointerEvent("pointerup", x, y, 0));
+}
+
+function cancelWithEscape() {
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "Escape",
+      code: "Escape",
       bubbles: true,
       cancelable: true,
-      composed: true,
-      pointerId: 1,
-      pointerType: "mouse",
-      isPrimary: true,
-      button: 0,
-      buttons: 1,
-      clientX: x,
-      clientY: y,
     }),
   );
-  const dataTransfer = new DataTransfer();
-  tab.dispatchEvent(dragEvent("dragstart", dataTransfer, x, y + 8));
-  return { tab, dataTransfer };
-}
-
-function dragOver(drag: Drag, x: number, y: number) {
-  const target = document.elementFromPoint(x, y);
-  if (!target) throw new Error(`Nothing at ${x},${y}`);
-  target.dispatchEvent(dragEvent("dragenter", drag.dataTransfer, x, y));
-  target.dispatchEvent(dragEvent("dragover", drag.dataTransfer, x, y));
-}
-
-function drop(drag: Drag, x: number, y: number) {
-  const target = document.elementFromPoint(x, y);
-  if (!target) throw new Error(`Nothing at ${x},${y}`);
-  target.dispatchEvent(dragEvent("drop", drag.dataTransfer, x, y));
-  drag.tab.dispatchEvent(dragEvent("dragend", drag.dataTransfer, x, y));
 }
 
 /** Hovers a compass target, checks the caption and the highlight, then drops on it. */
@@ -188,7 +198,9 @@ async function dropOnTarget(root: HTMLElement, drag: Drag, target: string, capti
 async function resetLayout(root: HTMLElement) {
   const canvas = within(root);
   await userEvent.click(canvas.getByRole("button", { name: "Layout options" }));
-  await userEvent.click(within(document.body).getByRole("menuitem", { name: "Reset layout" }));
+  await userEvent.click(
+    await within(document.body).findByRole("menuitem", { name: "Reset layout" }),
+  );
   await waitFor(
     async () =>
       await expect(tabsetOf(canvas.getByRole("tab", { name: QA })).dataset.tabsetId).toBe("right"),
@@ -211,7 +223,7 @@ async function dropBesideGrid(
   const canvas = within(root);
   const workspace = workspaceOf(root);
   await resetLayout(root);
-  const drag = startDrag(canvas.getByRole("tab", { name: QA }));
+  const drag = await startDrag(root, canvas.getByRole("tab", { name: QA }));
   const { x, y } = middle(rectOf(panelsOf(tabsetElement(workspace, "center"))));
   dragOver(drag, x, y);
   await dropOnTarget(root, drag, region, caption);
@@ -229,7 +241,7 @@ async function dropBesideGrid(
 
 /**
  * Drags QA to an edge of the editor. Where the sidebar's rail lines that edge, there's no
- * edge target: the drop joins the rail, as the caption says.
+ * edge target: dropping on the rail's icons adds the panel to the rail, as the caption says.
  */
 async function dropAtEdge(
   root: HTMLElement,
@@ -239,7 +251,7 @@ async function dropAtEdge(
   const canvas = within(root);
   const workspace = workspaceOf(root);
   await resetLayout(root);
-  const drag = startDrag(canvas.getByRole("tab", { name: QA }));
+  const drag = await startDrag(root, canvas.getByRole("tab", { name: QA }));
   const layout = rectOf(workspace.querySelector("[data-workspace-layout]") ?? workspace);
   dragOver(
     drag,
@@ -255,8 +267,13 @@ async function dropAtEdge(
         await expect(root.querySelector("[data-compass-target='edge-top']")).not.toBeNull(),
     );
     await expect(root.querySelector(`[data-compass-target="edge-${edge}"]`)).toBeNull();
-    const x = edge === "left" ? layout.left + 4 : layout.right - 4;
-    const y = layout.top + layout.height / 2;
+    // The rail's icons line that edge of the editor.
+    const railIcons = tabsetElement(workspace, "right").querySelector("[data-tab-list]");
+    if (!railIcons) throw new Error("The sidebar has no rail");
+    const rail = rectOf(railIcons);
+    if (edge === "left") await expectNear(rail.left, layout.left, "rail on the left edge");
+    else await expectNear(rail.right, layout.right, "rail on the right edge");
+    const { x, y } = middle(rail);
     dragOver(drag, x, y);
     await waitFor(async () => await expect(captionText(root)).toContain(`Into the ${edge} rail`));
     drop(drag, x, y);
@@ -286,8 +303,8 @@ async function playDrops(root: HTMLElement, direction: Direction) {
   const workspace = workspaceOf(root);
   await expect(getComputedStyle(workspace).direction).toBe(direction);
 
-  // The first drag explains itself; Esc (which ends a native drag) leaves the layout as it was.
-  const first = startDrag(canvas.getByRole("tab", { name: QA }));
+  // The first drag explains itself; Esc cancels it and leaves the layout as it was.
+  const first = await startDrag(root, canvas.getByRole("tab", { name: QA }));
   const grid = middle(rectOf(panelsOf(tabsetElement(workspace, "center"))));
   dragOver(first, grid.x, grid.y);
   await waitFor(
@@ -296,7 +313,8 @@ async function playDrops(root: HTMLElement, direction: Direction) {
         "Drop on a target to place the panel. Esc cancels.",
       ),
   );
-  first.tab.dispatchEvent(dragEvent("dragend", first.dataTransfer, grid.x, grid.y));
+  cancelWithEscape();
+  drop(first, grid.x, grid.y);
   await waitFor(async () => await expect(compass(root)).toBeNull());
   await expect(tabsetOf(canvas.getByRole("tab", { name: QA })).dataset.tabsetId).toBe("right");
 
@@ -308,7 +326,7 @@ async function playDrops(root: HTMLElement, direction: Direction) {
   await dropBesideGrid(root, "right", "Next to Grid, on the right");
 
   const qaTabset = tabsetOf(canvas.getByRole("tab", { name: QA }));
-  const drag = startDrag(canvas.getByRole("tab", { name: COMMENTS }));
+  const drag = await startDrag(root, canvas.getByRole("tab", { name: COMMENTS }));
   const qaMiddle = middle(rectOf(panelsOf(qaTabset)));
   dragOver(drag, qaMiddle.x, qaMiddle.y);
   await dropOnTarget(root, drag, "center", `Add as a tab in ${QA}`);
@@ -370,7 +388,7 @@ async function playKeyboardMove(root: HTMLElement) {
 export const DropTargetsLeftToRight: Story = {
   decorators: [
     (Story) => (
-      <div dir="ltr" className="h-svh bg-background text-foreground">
+      <div dir="ltr" className="flex h-svh flex-col bg-background text-foreground">
         <Story />
       </div>
     ),
@@ -381,7 +399,7 @@ export const DropTargetsLeftToRight: Story = {
 export const DropTargetsRightToLeft: Story = {
   decorators: [
     (Story) => (
-      <div dir="rtl" className="h-svh bg-background text-foreground">
+      <div dir="rtl" className="flex h-svh flex-col bg-background text-foreground">
         <Story />
       </div>
     ),
@@ -392,7 +410,7 @@ export const DropTargetsRightToLeft: Story = {
 export const KeyboardMove: Story = {
   decorators: [
     (Story) => (
-      <div className="h-svh bg-background text-foreground">
+      <div className="flex h-svh flex-col bg-background text-foreground">
         <Story />
       </div>
     ),
