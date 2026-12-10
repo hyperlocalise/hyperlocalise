@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -528,7 +529,7 @@ func TestJoinSRXStagedEntriesMergesExistingWhenSpanCountsMatch(t *testing.T) {
 	staged := map[string]string{"hello#srx.0": "Bonjour."}
 	existing := map[string]string{"hello": "Salut. Monde."}
 
-	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, existing)
+	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, existing, nil)
 	if got["hello"] != "Bonjour. Monde." {
 		t.Fatalf("joined = %#v", got)
 	}
@@ -543,7 +544,7 @@ func TestJoinSRXStagedEntriesPreservesExistingWhenCountsDiverge(t *testing.T) {
 	staged := map[string]string{"hello#srx.0": "Bonjour."}
 	existing := map[string]string{"hello": "Salut tout le monde"}
 
-	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, existing)
+	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, existing, nil)
 	if got["hello"] != "Salut tout le monde" {
 		t.Fatalf("joined = %#v, want prior existing value preserved", got)
 	}
@@ -557,7 +558,7 @@ func TestJoinSRXStagedEntriesOmitsKeyWhenIncompleteAndNoExisting(t *testing.T) {
 	source := map[string]string{"hello": "Hello. World."}
 	staged := map[string]string{"hello#srx.0": "Bonjour."}
 
-	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, nil)
+	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, nil, nil)
 	if _, ok := got["hello"]; ok {
 		t.Fatalf("joined = %#v, want incomplete key omitted", got)
 	}
@@ -574,7 +575,7 @@ func TestJoinSRXStagedEntriesRestoresLeadingWhitespace(t *testing.T) {
 		"hello#srx.1": "Monde.",
 	}
 
-	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, nil)
+	got := joinSRXStagedEntries(doc, "en.json", "json", "en", "fr", source, staged, nil, nil)
 	if got["hello"] != "Bonjour. Monde." {
 		t.Fatalf("joined = %q", got["hello"])
 	}
@@ -703,6 +704,7 @@ func TestApplySRXToEntriesCopiesContextToSpans(t *testing.T) {
 		"en",
 		map[string]string{"hello": "Hello. World."},
 		map[string]string{"hello": "Greeting"},
+		nil,
 	)
 	if err != nil {
 		t.Fatalf("apply srx: %v", err)
@@ -753,3 +755,271 @@ func TestRunDoesNotSplitWhenTranslationUsesICUOnlyFile(t *testing.T) {
 		t.Fatalf("sources = %#v", sources)
 	}
 }
+
+const (
+	srxMarkdownSourcePath = "/tmp/docs/a.md"
+	srxMarkdownTargetPath = "/tmp/docs/fr/a.md"
+)
+
+// planSRXMarkdown plans default-SRX tasks for one Markdown source document.
+func planSRXMarkdown(t *testing.T, sourcePath, source string) (*Service, []Task) {
+	t.Helper()
+	svc := newTestService()
+	cfg := withMappingSRX(testConfig(sourcePath, srxMarkdownTargetPath), "default")
+	svc.readFile = func(path string) ([]byte, error) {
+		if path == sourcePath {
+			return []byte(source), nil
+		}
+		return nil, os.ErrNotExist
+	}
+	tasks, _, err := svc.planTasks(&cfg, "", "", nil, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("plan tasks: %v", err)
+	}
+	if len(tasks) == 0 {
+		t.Fatalf("expected tasks")
+	}
+	return svc, tasks
+}
+
+// joinViaFlush joins staged span values through the flush path, which loads the source
+// document and its placeholder markup itself.
+func joinViaFlush(t *testing.T, svc *Service, sourcePath string, staged, existing map[string]string) map[string]string {
+	t.Helper()
+	joined, err := svc.joinStagedSRXOutput(stagedOutput{
+		entries:      staged,
+		sourcePath:   sourcePath,
+		sourceLocale: "en",
+		targetLocale: "fr",
+		srxSpec:      "default",
+	}, existing)
+	if err != nil {
+		t.Fatalf("join: %v", err)
+	}
+	return joined
+}
+
+func sourceFileEntries(t *testing.T, svc *Service, sourcePath string) map[string]string {
+	t.Helper()
+	entries, _, err := svc.loadSourceEntriesForJoin(sourcePath, "en")
+	if err != nil {
+		t.Fatalf("load source entries: %v", err)
+	}
+	return entries
+}
+
+func taskByText(t *testing.T, tasks []Task, marker string) Task {
+	t.Helper()
+	for _, task := range tasks {
+		if strings.Contains(task.SourceText, marker) {
+			return task
+		}
+	}
+	t.Fatalf("no task contains %q", marker)
+	return Task{}
+}
+
+func TestSRXMarkdownLinksStayInOneSpanAndRoundTrip(t *testing.T) {
+	cases := []struct {
+		name       string
+		sourcePath string
+		source     string
+		// together lists texts that must share one span.
+		together [][]string
+		// spanCount is the number of tasks expected for the paragraph holding together[0][0].
+		spanCount int
+	}{
+		{
+			name:      "inline link",
+			source:    "[Read this. Then continue](https://x). Next sentence.\n",
+			together:  [][]string{{"Read this.", "Then continue"}},
+			spanCount: 2,
+		},
+		{
+			name:      "image",
+			source:    "Intro. ![Alt one. Alt two](img.png). Done.\n",
+			together:  [][]string{{"Alt one.", "Alt two"}},
+			spanCount: 3,
+		},
+		{
+			name:      "reference link",
+			source:    "Intro. [Read this. Then go][ref]. Done.\n\n[ref]: https://x\n",
+			together:  [][]string{{"Read this.", "Then go"}},
+			spanCount: 3,
+		},
+		{
+			name:      "image nested in link",
+			source:    "Intro. [![Alt. More](img.png)](https://x). Done.\n",
+			together:  [][]string{{"Alt.", "More"}},
+			spanCount: 3,
+		},
+		{
+			name:      "two links in one paragraph",
+			source:    "See [A. B](https://a) now. Then [C. D](https://c). Done.\n",
+			together:  [][]string{{"A.", "B"}, {"C.", "D"}},
+			spanCount: 3,
+		},
+		{
+			name:       "mdx",
+			sourcePath: "/tmp/docs/a.mdx",
+			source:     "# Title\n\nIntro. [Read this. Then continue](https://x). Done.\n",
+			together:   [][]string{{"Read this.", "Then continue"}},
+			spanCount:  3,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sourcePath := tc.sourcePath
+			if sourcePath == "" {
+				sourcePath = srxMarkdownSourcePath
+			}
+			svc, tasks := planSRXMarkdown(t, sourcePath, tc.source)
+
+			for _, group := range tc.together {
+				task := taskByText(t, tasks, group[0])
+				for _, text := range group[1:] {
+					if !strings.Contains(task.SourceText, text) {
+						t.Fatalf("%q and %q were split: span %q", group[0], text, task.SourceText)
+					}
+				}
+			}
+			paragraphKey := srx.FileKey(taskByText(t, tasks, tc.together[0][0]).EntryKey)
+			count := 0
+			for _, task := range tasks {
+				if srx.FileKey(task.EntryKey) == paragraphKey {
+					count++
+				}
+			}
+			if count != tc.spanCount {
+				t.Fatalf("paragraph spans = %d, want %d", count, tc.spanCount)
+			}
+
+			staged := map[string]string{}
+			for _, task := range tasks {
+				if len(task.markdownLiterals) == 0 {
+					t.Fatalf("task %q has no markdown literals", task.EntryKey)
+				}
+				accepted, err := acceptTranslatedOutput(task, task.SourceText)
+				if err != nil {
+					t.Fatalf("identity translation of %q rejected: %v", task.EntryKey, err)
+				}
+				if _, ok := acceptPrefilledEntry(task, task.SourceText); !ok {
+					t.Fatalf("identity prefill of %q rejected", task.EntryKey)
+				}
+				staged[task.EntryKey] = accepted
+			}
+			want := sourceFileEntries(t, svc, sourcePath)
+			if got := joinViaFlush(t, svc, sourcePath, staged, nil); !reflect.DeepEqual(got, want) {
+				t.Fatalf("flush join mismatch\nwant %#v\ngot  %#v", want, got)
+			}
+		})
+	}
+}
+
+func TestSRXMarkdownWholeParagraphLinkStaysUnsplit(t *testing.T) {
+	source := "[Read this. Then continue. And more.](https://x)\n"
+	svc, tasks := planSRXMarkdown(t, srxMarkdownSourcePath, source)
+	if len(tasks) != 1 {
+		keys := make([]string, 0, len(tasks))
+		for _, task := range tasks {
+			keys = append(keys, task.EntryKey)
+		}
+		t.Fatalf("tasks = %v, want one unsplit entry", keys)
+	}
+	task := tasks[0]
+	if _, _, isSpan := srx.SplitSpanKey(task.EntryKey); isSpan {
+		t.Fatalf("whole-paragraph link got a span key %q", task.EntryKey)
+	}
+	if _, err := acceptTranslatedOutput(task, task.SourceText); err != nil {
+		t.Fatalf("identity translation rejected: %v", err)
+	}
+	want := sourceFileEntries(t, svc, srxMarkdownSourcePath)
+	if got := joinViaFlush(t, svc, srxMarkdownSourcePath, map[string]string{task.EntryKey: task.SourceText}, nil); !reflect.DeepEqual(got, want) {
+		t.Fatalf("flush join mismatch\nwant %#v\ngot  %#v", want, got)
+	}
+}
+
+func TestSRXMarkdownWithoutBreakInsideLinkSegmentsAsBefore(t *testing.T) {
+	source := "One [link](https://x). Two `code`. Three.\n"
+	_, tasks := planSRXMarkdown(t, srxMarkdownSourcePath, source)
+	doc, err := srx.LoadTemplate("default")
+	if err != nil {
+		t.Fatalf("template: %v", err)
+	}
+	fileKey := srx.FileKey(tasks[0].EntryKey)
+	var paragraph []string
+	for index := 0; ; index++ {
+		task, ok := findTask(tasks, srx.SpanKey(fileKey, index))
+		if !ok {
+			break
+		}
+		paragraph = append(paragraph, task.SourceText)
+	}
+	want := spanTextsOf(doc.Segment(strings.Join(paragraph, ""), "en"))
+	if !reflect.DeepEqual(paragraph, want) || len(paragraph) != 3 {
+		t.Fatalf("spans = %#v, want plain SRX spans %#v", paragraph, want)
+	}
+}
+
+func TestSRXMarkdownTranslatedPrefillWithIntactLinkIsAccepted(t *testing.T) {
+	_, tasks := planSRXMarkdown(t, srxMarkdownSourcePath, "[Read this. Then continue](https://x). Next sentence.\n")
+	task := taskByText(t, tasks, "Then continue")
+	translated := strings.Replace(task.SourceText, "Read this. Then continue", "Lisez ceci. Puis continuez", 1)
+	if translated == task.SourceText {
+		t.Fatalf("test setup: link text not found in %q", task.SourceText)
+	}
+	if _, ok := acceptPrefilledEntry(task, translated); !ok {
+		t.Fatalf("translated prefill %q rejected", translated)
+	}
+	broken := markdownPlaceholderTokenPattern.ReplaceAllStringFunc(translated, func(token string) string {
+		if strings.HasPrefix(translated, token) {
+			return ""
+		}
+		return token
+	})
+	if _, ok := acceptPrefilledEntry(task, broken); ok {
+		t.Fatalf("prefill missing the link opener was accepted: %q", broken)
+	}
+}
+
+func TestSRXMarkdownJoinBackfillsMissingSpanFromExistingTarget(t *testing.T) {
+	source := "[Read this. Then continue](https://x). Next sentence.\n"
+	svc, tasks := planSRXMarkdown(t, srxMarkdownSourcePath, source)
+	linkTask := taskByText(t, tasks, "Then continue")
+	nextTask := taskByText(t, tasks, "Next sentence")
+	fileKey := srx.FileKey(linkTask.EntryKey)
+	if srx.FileKey(nextTask.EntryKey) != fileKey || linkTask.EntryKey == nextTask.EntryKey {
+		t.Fatalf("test setup: expected two spans of one entry, got %q and %q", linkTask.EntryKey, nextTask.EntryKey)
+	}
+
+	// The existing target keeps the link (same placeholder tokens) with French text that
+	// also has a sentence break inside it. Only the second span is retranslated.
+	existingLink := strings.Replace(linkTask.SourceText, "Read this. Then continue", "Lisez ceci. Puis continuez", 1)
+	existing := map[string]string{fileKey: existingLink + " Phrase ancienne."}
+	staged := map[string]string{nextTask.EntryKey: " Phrase suivante."}
+
+	got := joinViaFlush(t, svc, srxMarkdownSourcePath, staged, existing)
+	want := existingLink + " Phrase suivante."
+	if got[fileKey] != want {
+		t.Fatalf("joined = %q, want %q", got[fileKey], want)
+	}
+}
+
+func findTask(tasks []Task, key string) (Task, bool) {
+	for _, task := range tasks {
+		if task.EntryKey == key {
+			return task, true
+		}
+	}
+	return Task{}, false
+}
+
+func spanTextsOf(spans []srx.Span) []string {
+	out := make([]string, len(spans))
+	for i, span := range spans {
+		out[i] = span.Text
+	}
+	return out
+}
+
+var markdownPlaceholderTokenPattern = regexp.MustCompile("\x1eHLMDPH_[A-Z0-9_]+_\\d+\x1f")

@@ -595,6 +595,35 @@ func normalizeLanguage(language string) string {
 	return trimmed
 }
 
+// MergeAcrossRegions joins neighbouring spans of text whose shared boundary falls strictly
+// inside one of regions ([start, end) byte ranges), so a no-break region always stays in
+// a single span. spans must come from Segment(text, ...).
+func MergeAcrossRegions(text string, spans []Span, regions [][2]int) []Span {
+	if len(spans) <= 1 || len(regions) == 0 {
+		return spans
+	}
+	insideRegion := func(pos int) bool {
+		for _, region := range regions {
+			if region[0] < pos && pos < region[1] {
+				return true
+			}
+		}
+		return false
+	}
+	merged := make([]Span, 0, len(spans))
+	current := spans[0]
+	for _, next := range spans[1:] {
+		if insideRegion(next.Start) {
+			current.End = next.End
+			current.Text = text[current.Start:current.End]
+			continue
+		}
+		merged = append(merged, current)
+		current = next
+	}
+	return append(merged, current)
+}
+
 // Join concatenates translations in span order and restores source leading whitespace
 // when a translation trims it. Missing translations stay empty — callers must not rely
 // on source-text fallback here, or target files can receive mixed-language output.

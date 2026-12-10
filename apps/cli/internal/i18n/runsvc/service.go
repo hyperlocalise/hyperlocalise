@@ -655,7 +655,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 						}
 						var srxWarnings []string
 						var applyErr error
-						sourceEntries, sourceContextByKey, srxWarnings, applyErr = applySRXToEntries(doc, sourcePath, parserMode, cfg.Locales.Source, sourceEntries, sourceContextByKey)
+						sourceEntries, sourceContextByKey, srxWarnings, applyErr = applySRXToEntries(doc, sourcePath, parserMode, cfg.Locales.Source, sourceEntries, sourceContextByKey, snapshot.markdownLiterals)
 						if applyErr != nil {
 							return nil, nil, fmt.Errorf("planning tasks: %w", applyErr)
 						}
