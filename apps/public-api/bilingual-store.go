@@ -44,8 +44,11 @@ func bilingualBranchName(value string) string {
 type bilingualImportCounts struct {
 	Matched  int `json:"matched"`
 	Imported int `json:"imported"`
-	Skipped  int `json:"skipped"`
-	Files    int `json:"files"`
+	// Unchanged counts rows whose text already matches the current translation. They are left
+	// as they are, whatever their status, as the web app's Content Editor import does.
+	Unchanged int `json:"unchanged"`
+	Skipped   int `json:"skipped"`
+	Files     int `json:"files"`
 	// TagMismatch counts rows skipped because their inline tags differ from the source text's:
 	// the downloaded file would show the source instead. They are counted in Skipped too.
 	TagMismatch int `json:"tagMismatch"`
@@ -166,9 +169,9 @@ type bilingualKey struct {
 	sourceText string
 }
 
-// importBilingualRows saves the file's target texts as approved, imported translations, as the
-// web app's Content Editor import does. Locked segments and texts over the string's max length
-// are skipped.
+// importBilingualRows saves the file's changed target texts as approved, imported translations,
+// as the web app's Content Editor import does. A row whose text matches the current translation
+// keeps its status and origin. Locked segments and texts over the string's max length are skipped.
 func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal, projectID string, input bilingualImportInput) (bilingualImportCounts, error) {
 	if len(input.Rows) > editor_export.MaxRows {
 		return bilingualImportCounts{}, errTooManyBilingualRows
@@ -236,12 +239,14 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 				}
 				continue
 			}
-			counts.Imported++
-			importedByPath[key.path]++
 			snapshot, existed := before[key.id]
-			if existed && snapshot.text == text && snapshot.status == "approved" {
+			if existed && snapshot.text == text {
+				// An untouched row is not a person's approval (HL-1065).
+				counts.Unchanged++
 				continue
 			}
+			counts.Imported++
+			importedByPath[key.path]++
 			write.keyIDs = append(write.keyIDs, key.id)
 			write.texts = append(write.texts, text)
 			// A corrected bilingual file is a person's edit: changed machine text is post-edited.

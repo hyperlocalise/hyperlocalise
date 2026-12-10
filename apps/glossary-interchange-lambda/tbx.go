@@ -288,9 +288,18 @@ func applyTBXTermStatus(term *interchangeTerm, value string) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "preferred", "preferredterm-admn-sts":
 		term.Status = "preferred"
-	case "admitted", "approved":
+	case "admitted":
 		if term.Status != "preferred" {
 			term.Status = "admitted"
+		}
+	case "approved":
+		// Phrase "Approved" means a reviewed term: admitted, and approved for review.
+		// An explicit reviewStatus or exported label, read later, still wins.
+		if term.Status != "preferred" {
+			term.Status = "admitted"
+		}
+		if term.ReviewStatus == "" {
+			term.ReviewStatus = "approved"
 		}
 	case "new", "draft":
 		if term.Status == "" || term.Status == "draft" {

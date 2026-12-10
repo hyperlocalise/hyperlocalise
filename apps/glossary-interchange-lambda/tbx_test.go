@@ -48,6 +48,15 @@ func TestDecodeTBX_PhraseTBX2ImportsTermsAndForbiddenFlags(t *testing.T) {
 	if paiement.Forbidden {
 		t.Fatalf("Paiement forbidden = true, want false")
 	}
+	// Phrase "Approved" is a reviewed term (HL-1066).
+	for _, approved := range []interchangeTerm{checkout, paiement} {
+		if approved.ReviewStatus != "approved" {
+			t.Fatalf("%s reviewStatus = %q, want approved", approved.Term, approved.ReviewStatus)
+		}
+	}
+	if cart := findInterchangeTerm(t, concepts, "en-US", "Cart"); cart.ReviewStatus != "" {
+		t.Fatalf("Cart (New) reviewStatus = %q, want empty", cart.ReviewStatus)
+	}
 
 	forbidden := findInterchangeTerm(t, concepts, "de-DE", "Kasse alt")
 	if !forbidden.Forbidden {
@@ -91,6 +100,7 @@ func TestDecodeTBX_RoundTripsSharedExportStatusFlags(t *testing.T) {
 	want := []glossaryexport.Term{
 		{ID: "11111111-1111-4111-8111-111111111111", Locale: "en", Term: "Basket", Status: "preferred", Forbidden: true, ReviewStatus: "approved"},
 		{ID: "22222222-2222-4222-8222-222222222222", Locale: "en", Term: "Cart", Status: "admitted", ReviewStatus: "approved"},
+		{ID: "66666666-6666-4666-8666-666666666666", Locale: "en", Term: "Bag", Status: "admitted", ReviewStatus: "proposed"},
 		{ID: "33333333-3333-4333-8333-333333333333", Locale: "en", Term: "Trolley", Status: "draft", ReviewStatus: "proposed"},
 		{ID: "44444444-4444-4444-8444-444444444444", Locale: "en", Term: "Sack", Status: "not_recommended", Forbidden: true, ReviewStatus: "rejected"},
 		{ID: "55555555-5555-4555-8555-555555555555", Locale: "en", Term: "Hamper", Status: "obsolete", ReviewStatus: "superseded"},
