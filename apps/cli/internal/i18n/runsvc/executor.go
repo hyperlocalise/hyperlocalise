@@ -83,8 +83,10 @@ type stagedOutput struct {
 	targetLocale string
 	srxSpec      string
 	parserMode   string
-	binary       []byte
-	binaryOutput bool
+	// importSettings is the mapping's import filter file the source was read through.
+	importSettings string
+	binary         []byte
+	binaryOutput   bool
 	// replaceCatalog writes the staged key set as the whole catalog, dropping
 	// destination-only keys instead of merging them.
 	replaceCatalog bool
@@ -154,14 +156,15 @@ func newExecutorState(tasks []Task, projectRoot string, initialStaged map[string
 		maps.Copy(entries, output.entries)
 		binary := append([]byte(nil), output.binary...)
 		staged[targetPath] = stagedOutput{
-			entries:      entries,
-			sourcePath:   output.sourcePath,
-			sourceLocale: output.sourceLocale,
-			targetLocale: output.targetLocale,
-			srxSpec:      output.srxSpec,
-			parserMode:   output.parserMode,
-			binary:       binary,
-			binaryOutput: output.binaryOutput,
+			entries:        entries,
+			sourcePath:     output.sourcePath,
+			sourceLocale:   output.sourceLocale,
+			targetLocale:   output.targetLocale,
+			srxSpec:        output.srxSpec,
+			parserMode:     output.parserMode,
+			importSettings: output.importSettings,
+			binary:         binary,
+			binaryOutput:   output.binaryOutput,
 		}
 	}
 
@@ -971,12 +974,13 @@ func stageTaskOutput(staged map[string]stagedOutput, task Task, value string, st
 	bucket, ok := staged[key]
 	if !ok {
 		bucket = stagedOutput{
-			entries:      map[string]string{},
-			sourcePath:   sourcePath,
-			sourceLocale: sourceLocale,
-			targetLocale: targetLocale,
-			srxSpec:      task.SRXSpec,
-			parserMode:   task.ParserMode,
+			entries:        map[string]string{},
+			sourcePath:     sourcePath,
+			sourceLocale:   sourceLocale,
+			targetLocale:   targetLocale,
+			srxSpec:        task.SRXSpec,
+			parserMode:     task.ParserMode,
+			importSettings: task.ImportSettings,
 		}
 		staged[key] = bucket
 	} else if bucket.sourcePath != sourcePath {
@@ -996,6 +1000,9 @@ func stageTaskOutput(staged map[string]stagedOutput, task Task, value string, st
 	}
 	if bucket.parserMode == "" {
 		bucket.parserMode = task.ParserMode
+	}
+	if bucket.importSettings == "" {
+		bucket.importSettings = task.ImportSettings
 	}
 
 	if existing, exists := bucket.entries[entryKey]; exists && existing != value {

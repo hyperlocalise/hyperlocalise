@@ -200,7 +200,11 @@ func (api *editorCatAPI) buildEditorCatOfficeTranslationDownload(
 		}
 		return out, "application/vnd.openxmlformats-officedocument.presentationml.presentation", officeDownloadFilename(sourcePath, ".pptx"), nil, nil
 	case ".xlsx", ".xls":
-		out, err = translationfileparser.MarshalXLSX(template, values, "", targetLocale)
+		excelOptions, err := api.loadEditorCatExcelImportOptions(ctx, actor.organizationID, project.ID, sourceFileID)
+		if err != nil {
+			return nil, "", "", nil, err
+		}
+		out, err = translationfileparser.MarshalXLSXWithOptions(template, values, project.SourceLocale, targetLocale, excelOptions)
 		if err != nil {
 			return nil, "", "", nil, editorCatFailure(500, "xlsx_export_failed", "Could not write translations into the Excel workbook.")
 		}
@@ -313,4 +317,26 @@ func (api *editorCatAPI) sourceFileIDFromQuery(ctx context.Context, actor editor
 		return "", nil
 	}
 	return id, err
+}
+
+// loadEditorCatExcelImportOptions reads a source file's Excel import settings, which key its
+// rows and map each locale to its column. Settings that do not decode are ignored, as
+// ingest ignores them.
+func (api *editorCatAPI) loadEditorCatExcelImportOptions(ctx context.Context, organizationID, projectID, sourceFileID string) (translationfileparser.ExcelImportOptions, error) {
+	var raw []byte
+	err := api.pool.QueryRow(ctx, `
+        select f.import_settings
+        from repository_source_files f
+        where f.organization_id=$1 and f.project_id=$2 and f.id=$3`, organizationID, projectID, sourceFileID).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return translationfileparser.ExcelImportOptions{}, nil
+	}
+	if err != nil {
+		return translationfileparser.ExcelImportOptions{}, err
+	}
+	opts, err := translationfileparser.ParseImportOptionsJSON(raw)
+	if err != nil {
+		return translationfileparser.ExcelImportOptions{}, nil
+	}
+	return opts.Excel, nil
 }

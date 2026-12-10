@@ -132,4 +132,24 @@ hyperlocalise run
 - `hl entries strings.xlsx --import-settings settings.json` maps Excel columns
   by 0-based index (`excel.columns.identifier`, `source`, `context`,
   `maxLength`) and can treat row 0 as a header with
-  `excel.firstLineContainsHeader`.
+  `excel.firstLineContainsHeader`. `excel.columns.targets` maps each target
+  locale to the column its translations are written to, for example
+  `{"fr": 10}`. A locale without one uses the first-row header that names it.
+
+- A mapping with `import_settings` reads and writes the workbook through them in
+  `run`. On a sheet without a header row, every target locale needs a column in
+  `excel.columns.targets`, or the run fails. The source, context, key and length
+  limit columns are never written, and rows without a translation keep their
+  existing target cell.
+
+- A key, comment or length limit merged over several rows applies to every row
+  the merge covers.
+
+```json title="settings.json"
+{
+  "excel": {
+    "firstLineContainsHeader": false,
+    "columns": { "source": 0, "context": 19, "targets": { "fr": 10, "de": 11 } }
+  }
+}
+```

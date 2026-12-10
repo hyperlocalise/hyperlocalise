@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"encoding/json"
 	"regexp"
+	"sort"
 	"strings"
 	"unicode"
 )
@@ -56,6 +57,9 @@ type ExcelColumnScheme struct {
 	Source     *int `json:"source,omitempty"`
 	Context    *int `json:"context,omitempty"`
 	MaxLength  *int `json:"maxLength,omitempty"`
+	// Targets maps a locale to the column its translations are written to, for example
+	// {"fr": 10}. A locale without one is matched to a first-row header.
+	Targets map[string]int `json:"targets,omitempty"`
 }
 
 func (o HTMLImportOptions) active() bool {
@@ -90,6 +94,43 @@ func (c ExcelColumnScheme) context() int {
 
 func (c ExcelColumnScheme) maxLength() int {
 	return optionalColumnIndex(c.MaxLength)
+}
+
+// target returns the column mapped to locale, or -1. A mapping for the same tag wins over
+// one for its language, as header matching ranks them.
+func (c ExcelColumnScheme) target(locale string) int {
+	want := xlsxCanonicalLocale(xlsxHeaderSlug(locale))
+	if want == "" || len(c.Targets) == 0 {
+		return -1
+	}
+	mapped := make([]string, 0, len(c.Targets))
+	for tag := range c.Targets {
+		mapped = append(mapped, tag)
+	}
+	sort.Strings(mapped)
+	best, bestScore := -1, 0
+	for _, tag := range mapped {
+		column := c.Targets[tag]
+		if column < 0 {
+			continue
+		}
+		score := xlsxLocaleMatchScore(xlsxCanonicalLocale(xlsxHeaderSlug(tag)), want)
+		if score > bestScore {
+			best, bestScore = column, score
+		}
+	}
+	return best
+}
+
+// roleColumns are the mapped columns that never receive a translation.
+func (c ExcelColumnScheme) roleColumns() []int {
+	var columns []int
+	for _, column := range []int{c.identifier(), c.source(), c.context(), c.maxLength()} {
+		if column >= 0 {
+			columns = append(columns, column)
+		}
+	}
+	return columns
 }
 
 func optionalColumnIndex(value *int) int {

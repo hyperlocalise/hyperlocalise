@@ -163,7 +163,7 @@ func (s *Service) flushOutputForTarget(targetPath string, output stagedOutput, k
 		}
 	}
 
-	content, render, err := s.marshalTargetFileWithFallbacks(targetPath, output.sourcePath, output.sourceLocale, output.targetLocale, values, stagedEntries, keep)
+	content, render, err := s.marshalTargetFileWithFallbacks(targetPath, output.sourcePath, output.sourceLocale, output.targetLocale, output.importSettings, values, stagedEntries, keep)
 	if err != nil {
 		return nil, err
 	}

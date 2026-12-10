@@ -13,7 +13,7 @@ import (
 )
 
 func (s *Service) marshalTargetFile(path, sourcePath, sourceLocale, targetLocale string, values map[string]string, stagedEntries map[string]string, pruneKeys map[string]struct{}) ([]byte, []string, error) {
-	content, render, err := s.marshalTargetFileWithFallbacks(path, sourcePath, sourceLocale, targetLocale, values, stagedEntries, pruneKeys)
+	content, render, err := s.marshalTargetFileWithFallbacks(path, sourcePath, sourceLocale, targetLocale, "", values, stagedEntries, pruneKeys)
 	return content, render.warnings, err
 }
 
@@ -28,7 +28,9 @@ func warningsOnly(content []byte, warnings []string, err error) ([]byte, targetR
 	return content, targetRender{warnings: warnings}, err
 }
 
-func (s *Service) marshalTargetFileWithFallbacks(path, sourcePath, sourceLocale, targetLocale string, values map[string]string, stagedEntries map[string]string, pruneKeys map[string]struct{}) ([]byte, targetRender, error) {
+// importSettings is the mapping's import filter file, which says how a workbook's rows are
+// keyed and which column receives targetLocale.
+func (s *Service) marshalTargetFileWithFallbacks(path, sourcePath, sourceLocale, targetLocale, importSettings string, values map[string]string, stagedEntries map[string]string, pruneKeys map[string]struct{}) ([]byte, targetRender, error) {
 	ext := strings.ToLower(filepath.Ext(path))
 	if isJSTSLocaleModuleExt(ext) {
 		return s.marshalTemplateBasedTargetWithFallbacks(ext, path, sourcePath, sourceLocale, targetLocale, values, stagedEntries)
@@ -46,7 +48,7 @@ func (s *Service) marshalTargetFileWithFallbacks(path, sourcePath, sourceLocale,
 		content, err := s.marshalDotLottieTarget(path, sourcePath, values)
 		return content, targetRender{}, err
 	case ".xlsx":
-		content, err := s.marshalXLSXTarget(path, sourcePath, sourceLocale, targetLocale, values)
+		content, err := s.marshalXLSXTarget(path, sourcePath, sourceLocale, targetLocale, importSettings, values)
 		return content, targetRender{}, err
 	case ".docx":
 		content, err := s.marshalOfficeTarget(path, sourcePath, values, translationfileparser.MarshalDOCX)
@@ -332,12 +334,16 @@ func (s *Service) marshalDotLottieTarget(path, sourcePath string, values map[str
 // Excel targets are always written into a copy of the source workbook so new
 // rows, sheets, and formatting carry over. When the target path is the source
 // path, that copy already holds the other locales' columns.
-func (s *Service) marshalXLSXTarget(path, sourcePath, sourceLocale, targetLocale string, values map[string]string) ([]byte, error) {
+func (s *Service) marshalXLSXTarget(path, sourcePath, sourceLocale, targetLocale, importSettings string, values map[string]string) ([]byte, error) {
 	sourceTemplate, err := s.readProjectFile(sourcePath)
 	if err != nil {
 		return nil, fmt.Errorf("flush outputs: read template source %q: %w", sourcePath, err)
 	}
-	content, err := translationfileparser.MarshalXLSX(sourceTemplate, values, sourceLocale, targetLocale)
+	importOptions, err := s.loadImportOptions(importSettings)
+	if err != nil {
+		return nil, fmt.Errorf("flush outputs: %w", err)
+	}
+	content, err := translationfileparser.MarshalXLSXWithOptions(sourceTemplate, values, sourceLocale, targetLocale, importOptions.Excel)
 	if err != nil {
 		return nil, fmt.Errorf("flush outputs: marshal %q: %w", path, err)
 	}

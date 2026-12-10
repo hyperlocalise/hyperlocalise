@@ -157,16 +157,17 @@ func (s *Strategy) ParseSource(path string, content []byte, sourceLocale string)
 	return s.parseWithContext(path, content)
 }
 
-// ParseSourceWithImportOptions is ParseSource for a file with import filters. A JSON or
-// JSONC file with active JSON filters is read as ingest reads it: only the included
-// strings, each with its sibling context and character limit as translator context.
-// Every other file, or one without active JSON filters, is read by ParseSource.
+// ParseSourceWithImportOptions is ParseSource for a file with import filters. A file whose
+// own filters are active (JSON or JSONC with JSON filters, HTML with HTML filters, or a
+// workbook with an Excel column scheme) is read as ingest reads it, so a run translates the
+// strings ingest stored under the same keys, each with its context and character limit as
+// translator context. Every other file is read by ParseSource.
 func (s *Strategy) ParseSourceWithImportOptions(path string, content []byte, sourceLocale string, opts ImportOptions) (map[string]string, map[string]string, error) {
-	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(path)))
-	if (ext != ".json" && ext != ".jsonc") || !opts.JSON.active() {
+	fileOpts, ok := activeImportOptionsForPath(path, opts)
+	if !ok {
 		return s.ParseSource(path, content, sourceLocale)
 	}
-	entries, err := s.ParseIngestEntriesWithOptions(path, content, sourceLocale, sourceLocale, ImportOptions{JSON: opts.JSON})
+	entries, err := s.ParseIngestEntriesWithOptions(path, content, sourceLocale, sourceLocale, fileOpts)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -182,6 +183,21 @@ func (s *Strategy) ParseSourceWithImportOptions(path string, content []byte, sou
 		}
 	}
 	return values, entryContext, nil
+}
+
+// activeImportOptionsForPath returns only the part of opts that applies to path's format,
+// and whether that part is active.
+func activeImportOptionsForPath(path string, opts ImportOptions) (ImportOptions, bool) {
+	switch strings.ToLower(filepath.Ext(strings.TrimSpace(path))) {
+	case ".json", ".jsonc":
+		return ImportOptions{JSON: opts.JSON}, opts.JSON.active()
+	case ".html", ".htm":
+		return ImportOptions{HTML: opts.HTML}, opts.HTML.active()
+	case ".xlsx":
+		return ImportOptions{Excel: opts.Excel}, opts.Excel.Columns.active()
+	default:
+		return ImportOptions{}, false
+	}
 }
 
 // importedEntryContext is an entry's context with its character limit, the translator note
