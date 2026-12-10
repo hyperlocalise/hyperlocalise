@@ -166,12 +166,6 @@ export const listMemoryImportAttemptsQuerySchema = z.object({
   cursor: z.string().trim().min(1).max(2048).optional(),
 });
 
-export const exportMemoryEntriesQuerySchema = z.object({
-  format: z.enum(["csv", "tmx"]).optional().default("tmx"),
-  sourceLocale: z.string().trim().min(1).max(50).optional(),
-  targetLocale: z.string().trim().min(1).max(50).optional(),
-});
-
 export const attachMemoryProjectBodySchema = z.object({
   projectId: projectIdSchema,
   priority: z.number().int().min(0).max(10_000).optional().default(0),
@@ -429,7 +423,6 @@ export type MemoryEntryReviewSummaryResponse = z.infer<
 export type MemoryEntryBulkReviewResponse = z.infer<typeof memoryEntryBulkReviewResponseSchema>;
 export type MemoryEntryBulkDeleteResponse = z.infer<typeof memoryEntryBulkDeleteResponseSchema>;
 export type ListMemoryImportAttemptsQuery = z.infer<typeof listMemoryImportAttemptsQuerySchema>;
-export type ExportMemoryEntriesQuery = z.infer<typeof exportMemoryEntriesQuerySchema>;
 export type MemoryImportReport = z.infer<typeof memoryImportReportSchema>;
 export type MemoryImportAttemptRecord = z.infer<typeof memoryImportAttemptRecordSchema>;
 export type MemoryImportAttemptsResponse = z.infer<typeof memoryImportAttemptsResponseSchema>;
