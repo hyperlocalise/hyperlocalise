@@ -14,6 +14,7 @@ import (
 const (
 	mtProviderGoogle = "google"
 	mtProviderDeepL  = "deepl"
+	mtProviderLara   = "lara"
 )
 
 type mtEngineConstructor func(mt.Config) (mt.Engine, error)
@@ -64,6 +65,10 @@ func defaultMTProviderRegistrations() map[string]mtProviderRegistration {
 		mtProviderDeepL: {
 			constructor:   func(cfg mt.Config) (mt.Engine, error) { return mt.NewDeepLClient(cfg) },
 			resolveConfig: resolveDeepLConfig,
+		},
+		mtProviderLara: {
+			constructor:   func(cfg mt.Config) (mt.Engine, error) { return mt.NewLaraClient(cfg) },
+			resolveConfig: resolveLaraConfig,
 		},
 	}
 }
@@ -142,6 +147,22 @@ func resolveDeepLConfig(lookupEnv func(string) (string, bool), profileName strin
 		return mt.Config{}, &MTEngineConfigError{Profile: profileName, Field: "base_url", Message: "must be the DeepL Free or Pro base URL"}
 	}
 	return mt.Config{APIKey: apiKey, BaseURL: baseURL}, nil
+}
+
+func resolveLaraConfig(lookupEnv func(string) (string, bool), profileName string, profile config.MTProfile) (mt.Config, error) {
+	accessKeyID, err := resolveEnvValue(lookupEnv, profileName, "access_key_id_env", profile.AccessKeyIDEnv)
+	if err != nil {
+		return mt.Config{}, err
+	}
+	accessKeySecret, err := resolveEnvValue(lookupEnv, profileName, "access_key_secret_env", profile.AccessKeySecretEnv)
+	if err != nil {
+		return mt.Config{}, err
+	}
+	return mt.Config{
+		AccessKeyID:     accessKeyID,
+		AccessKeySecret: accessKeySecret,
+		BaseURL:         strings.TrimSpace(profile.BaseURL),
+	}, nil
 }
 
 func normalizeDeepLBaseURL(baseURL string) string {

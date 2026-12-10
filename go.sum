@@ -749,6 +749,8 @@ github.com/tommy-muehle/go-mnd/v2 v2.5.1 h1:NowYhSdyE/1zwK9QCLeRb6USWdoif80Ie+v+
 github.com/tommy-muehle/go-mnd/v2 v2.5.1/go.mod h1:WsUAkMJMYww6l/ufffCD3m+P7LEvr8TnZn9lwVDlgzw=
 github.com/trailofbits/go-mutexasserts v0.0.0-20250514102930-c1f3d2e37561 h1:qqa3P9AtNn6RMe90l/lxd3eJWnIRxjI4eb5Rx8xqCLA=
 github.com/trailofbits/go-mutexasserts v0.0.0-20250514102930-c1f3d2e37561/go.mod h1:GA3+Mq3kt3tYAfM0WZCu7ofy+GW9PuGysHfhr+6JX7s=
+github.com/translated/lara-go v1.12.2 h1:BZ4axdO3eVfcPXePjHJvHuXuYA7/s4yvwsGd833KMUE=
+github.com/translated/lara-go v1.12.2/go.mod h1:iWoVwvAmy8aPs1GXs4CbHv4rwTyNpJ1JjChdAX1cqag=
 github.com/turbopuffer/turbopuffer-go/v2 v2.10.0 h1:hRS8xmbCSnrLut74kzsN+2f8IhqNdMs6JHeqqJxdOUs=
 github.com/turbopuffer/turbopuffer-go/v2 v2.10.0/go.mod h1:XUitfqm7jz3TbR8O5/rI7WcdHOFwiiBQmRQgAULGoFo=
 github.com/ultraware/funlen v0.2.0 h1:gCHmCn+d2/1SemTdYMiKLAHFYxTYz7z9VIDRaTGyLkI=

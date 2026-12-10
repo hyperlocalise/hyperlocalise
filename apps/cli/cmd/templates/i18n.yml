@@ -56,7 +56,8 @@ llm:
 
 # Machine translation (MT) is available as an alternative or complement to LLM
 # translation. Uncomment and adapt the two sections below to route some or all
-# groups through Google Cloud Translation or DeepL instead of an LLM profile.
+# groups through Google Cloud Translation, DeepL or Lara Translate instead of an
+# LLM profile.
 # mt:
 #   profiles:
 #     google_default:
@@ -69,6 +70,10 @@ llm:
 #       api_key_env: DEEPL_API_KEY
 #       # Must be exactly https://api.deepl.com (Pro) or https://api-free.deepl.com (Free).
 #       base_url: https://api-free.deepl.com
+#     lara_default:
+#       provider: lara
+#       access_key_id_env: LARA_ACCESS_KEY_ID
+#       access_key_secret_env: LARA_ACCESS_KEY_SECRET
 #
 # translation:
 #   default:

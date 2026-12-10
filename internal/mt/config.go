@@ -15,9 +15,11 @@ type Config struct {
 	SubscriptionKey string
 
 	// AccessKeyID and SecretAccessKey authenticate Amazon.
+	// AccessKeyID and AccessKeySecret authenticate Lara.
 	AccessKeyID     string
 	SecretAccessKey string
 	SessionToken    string
+	AccessKeySecret string
 
 	// Region is required by Microsoft and Amazon.
 	Region string
