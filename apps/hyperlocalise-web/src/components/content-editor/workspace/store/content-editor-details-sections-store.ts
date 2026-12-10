@@ -27,6 +27,17 @@ export type ContentEditorDetailsSectionId =
   | "limit"
   | "agent";
 
+/** The order the Details panel stacks its sections in. */
+export const CONTENT_EDITOR_DETAILS_SECTION_ORDER = [
+  "tm",
+  "context",
+  "agent",
+  "key",
+  "visual",
+  "source",
+  "limit",
+] as const satisfies readonly ContentEditorDetailsSectionId[];
+
 export const CAT_DETAILS_COLLAPSED_SECTIONS_STORAGE_KEY =
   "content-editor-details-collapsed-sections:v1";
 

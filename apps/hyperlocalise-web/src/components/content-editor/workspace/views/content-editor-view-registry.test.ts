@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { CONTENT_EDITOR_DETAILS_SECTION_ORDER } from "@/components/content-editor/intelligence/content-editor-details-section-views";
+import { CONTENT_EDITOR_DETAILS_SECTION_ORDER } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 
 import {
   CONTENT_EDITOR_COMFORTABLE_LAYOUT,

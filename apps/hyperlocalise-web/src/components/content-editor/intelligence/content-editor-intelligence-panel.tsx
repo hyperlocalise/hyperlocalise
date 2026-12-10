@@ -31,12 +31,14 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
-import type { ContentEditorDetailsSectionId } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+import {
+  CONTENT_EDITOR_DETAILS_SECTION_ORDER,
+  type ContentEditorDetailsSectionId,
+} from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
 import {
-  CONTENT_EDITOR_DETAILS_SECTION_ORDER,
   ContentEditorDetailsAgentSection,
   ContentEditorDetailsContextSection,
   ContentEditorDetailsKeySection,

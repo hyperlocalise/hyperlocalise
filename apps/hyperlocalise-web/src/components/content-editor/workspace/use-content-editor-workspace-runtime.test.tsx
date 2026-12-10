@@ -38,6 +38,11 @@ function createDeferred<T>() {
   return { promise, reject, resolve };
 }
 
+/** Puts the Details stack on screen, the way the narrow workspace's AI tab does. */
+function showDetailsStack(store: ReturnType<typeof createCatWorkspace>) {
+  store.viewInputs.showCompactPanel("ai");
+}
+
 function renderController(
   initialState = createContentEditorWorkspaceState({
     selectedSegmentId: "seg-02",
@@ -77,6 +82,9 @@ function renderController(
   overrides: Record<string, unknown> = {},
 ) {
   const store = createCatWorkspace(initialState);
+  // Only the strings list is on screen until a test shows the Details stack.
+  store.viewInputs.setCompact(true);
+  store.viewInputs.showCompactPanel("queue");
   const { services: servicesOverride, review, editing, navigation, ...rest } = overrides;
 
   return {
@@ -265,7 +273,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() =>
@@ -292,7 +300,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     expect(store.isLoadingConcordance).toBe(true);
@@ -342,7 +350,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     expect(store.isLoadingConcordance).toBe(true);
@@ -393,7 +401,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
     await act(async () => {
       const reviewPromise = result.current.dependencies.review.onReviewWithAi("seg-02");
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
       resolveConcordance?.({
         glossaryTerms: [],
         translationMemoryMatches: [
@@ -439,7 +447,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     expect(store.isLoadingConcordance).toBe(true);
@@ -541,7 +549,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
       formatChecks: [],
     });
 
-    const { result } = renderController(undefined, {
+    const { result, store } = renderController(undefined, {
       services: {
         lookupSegmentConcordance,
         generateAiRecommendation,
@@ -549,7 +557,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() => expect(lookupSegmentConcordance).toHaveBeenCalledTimes(1));
@@ -587,7 +595,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
       formatChecks: [],
     });
 
-    const { result } = renderController(undefined, {
+    const { result, store } = renderController(undefined, {
       services: {
         lookupSegmentConcordance,
         generateAiRecommendation,
@@ -595,7 +603,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() => expect(lookupSegmentConcordance).toHaveBeenCalledTimes(1));
@@ -617,7 +625,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() =>
@@ -992,7 +1000,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
   it("does not request an AI recommendation when context is loaded via panel visibility", async () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue("Cached context from the repository.");
     const generateAiRecommendation = vi.fn();
-    const { result } = renderController(undefined, {
+    const { result, store } = renderController(undefined, {
       services: {
         lookupSegmentContext,
         generateAiRecommendation,
@@ -1000,7 +1008,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() => expect(lookupSegmentContext).toHaveBeenCalledTimes(1));
@@ -1087,7 +1095,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() =>
@@ -1103,7 +1111,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
 
   it("disables fresh context lookup while still loading cached context", async () => {
     const lookupSegmentContext = vi.fn().mockResolvedValue("Cached context from the repository.");
-    const { result } = renderController(undefined, {
+    const { result, store } = renderController(undefined, {
       services: {
         lookupSegmentContext,
       },
@@ -1113,7 +1121,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     expect(result.current.canLookupContext).toBe(false);
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() => expect(lookupSegmentContext).toHaveBeenCalledTimes(1));
@@ -1129,7 +1137,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     const { result, rerender, store } = renderController(undefined, { services });
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() => expect(lookupSegmentContext).toHaveBeenCalledTimes(1));
@@ -1138,7 +1146,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
     rerender();
 
     act(() => {
-      result.current.handleIntelligencePanelVisible("seg-02");
+      showDetailsStack(store);
     });
 
     await waitFor(() =>
@@ -1161,6 +1169,10 @@ describe("useContentEditorWorkspaceRuntime", () => {
       .mockResolvedValue("Cached context from the repository.");
     const services = { lookupSegmentContext };
     const { result, rerender, store } = renderController(undefined, { services });
+    // A new repository's context is fetched again only while a view shows it.
+    act(() => {
+      showDetailsStack(store);
+    });
 
     await act(async () => {
       await result.current.dependencies.review.onAskQuestion("seg-02");

@@ -135,8 +135,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     views.sync(inputs);
   });
 
-  const { multilingual, selectedSegment, onIntelligencePanelVisible, onLoadSegmentConcordance } =
-    inputs;
+  const { multilingual, selectedSegment } = inputs;
   const viewMode = store.ui.viewMode;
   const density = store.ui.density;
   const oneLine = store.ui.oneLine ? "true" : undefined;
@@ -174,41 +173,6 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
 
   const isSideBySideDesktop = viewMode === "side-by-side" && !isCompact;
   const isFileView = viewMode === "file";
-  const selectedSegmentIdForIntelligence = store.intelligenceSegmentId;
-  const isIntelligencePanelVisible = Boolean(
-    selectedSegmentIdForIntelligence &&
-    (!isCompact || activePanel === "ai") &&
-    !isSideBySideDesktop &&
-    viewMode !== "multilingual",
-  );
-  const shouldLoadGlossaryConcordance = Boolean(
-    selectedSegmentIdForIntelligence && viewMode !== "multilingual",
-  );
-
-  useEffect(() => {
-    if (!selectedSegmentIdForIntelligence) {
-      return;
-    }
-
-    if (!isIntelligencePanelVisible && !isSideBySideDesktop) {
-      return;
-    }
-
-    onIntelligencePanelVisible?.(selectedSegmentIdForIntelligence);
-  }, [
-    isIntelligencePanelVisible,
-    isSideBySideDesktop,
-    onIntelligencePanelVisible,
-    selectedSegmentIdForIntelligence,
-  ]);
-
-  useEffect(() => {
-    if (!shouldLoadGlossaryConcordance) {
-      return;
-    }
-
-    onLoadSegmentConcordance?.(selectedSegmentIdForIntelligence);
-  }, [onLoadSegmentConcordance, selectedSegmentIdForIntelligence, shouldLoadGlossaryConcordance]);
 
   const showTranslationViewSkeleton = store.ui.translationViewLoading;
   const workspaceClassName = cn(
