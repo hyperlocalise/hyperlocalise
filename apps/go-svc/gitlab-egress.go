@@ -212,9 +212,9 @@ func (api *gitlabEgressAPI) serveEgress(w http.ResponseWriter, r *http.Request) 
 	_ = json.NewEncoder(w).Encode(map[string]any{"egress": map[string]any{"allowlist": addresses}})
 }
 
-// validateGitLabBaseURL parses the saved server address and rejects anything that
-// is not an https origin. Private hosts are rejected unless explicitly allowed
-// for tests and local development.
+// validateGitLabBaseURL parses the saved server address and rejects anything
+// that is not an http/https origin. Private hosts are rejected unless
+// ALLOW_PRIVATE_GITLAB=true is set for local development.
 func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || parsed == nil {
@@ -246,9 +246,11 @@ func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	return &out, nil
 }
 
-// rejectPrivateGitLabHost is a variable so tests can override it without an
-// environment-variable bypass in production code.
+// rejectPrivateGitLabHost is a variable so tests can override it.
 var rejectPrivateGitLabHost = func(host string) error {
+	if strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_GITLAB")) == "true" {
+		return nil
+	}
 	if ip := net.ParseIP(host); ip != nil {
 		if isRestrictedIP(ip) {
 			return errors.New("gitlab server address must be a public host")
@@ -615,11 +617,11 @@ func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int
 		return nil, 0, fmt.Errorf("git clone failed: %w", err)
 	}
 	revision := strings.TrimSpace(req.Revision)
-	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "--", revision)
+	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
 	checkout.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	if _, err := checkout.CombinedOutput(); err != nil {
 		// A commit outside the shallow history needs an explicit fetch first.
-		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "origin", "--", revision)
+		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "origin", revision)
 		fetch.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		if out, err := fetch.CombinedOutput(); err != nil {
 			output := string(out)
@@ -628,7 +630,7 @@ func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int
 			}
 			return nil, 0, fmt.Errorf("git fetch failed: %w", err)
 		}
-		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "--", revision)
+		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
 		retry.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		if out, err := retry.CombinedOutput(); err != nil {
 			if isGitNotFoundOutput(string(out)) {

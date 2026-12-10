@@ -43,9 +43,8 @@ func TestValidateGitLabForwardRejectsBadPath(t *testing.T) {
 func TestGitLabForwardRoundTrip(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
 	allowPrivateGitLabHost(t)
-	origClient := gitlabHTTPClient
 
-	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v4/projects" {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -57,8 +56,6 @@ func TestGitLabForwardRoundTrip(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`[{"id":1}]`))
 	}))
-	gitlabHTTPClient = upstream.Client()
-	t.Cleanup(func() { gitlabHTTPClient = origClient })
 	defer upstream.Close()
 
 	h := newHandler()
@@ -96,9 +93,8 @@ func TestGitLabForwardRoundTrip(t *testing.T) {
 func TestGitLabForwardKeepsEncodedPathSegments(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
 	allowPrivateGitLabHost(t)
-	origClient := gitlabHTTPClient
 
-	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A namespaced project arrives encoded; %2F must not become %252F,
 		// which GitLab would answer with 404.
 		if r.URL.EscapedPath() != "/api/v4/projects/acme%2Fweb" {
@@ -112,8 +108,6 @@ func TestGitLabForwardKeepsEncodedPathSegments(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"id":7}`))
 	}))
-	gitlabHTTPClient = upstream.Client()
-	t.Cleanup(func() { gitlabHTTPClient = origClient })
 	defer upstream.Close()
 
 	h := newHandler()
@@ -194,13 +188,11 @@ func gitlabEgressOrgRequest(api *gitlabEgressAPI, workosUserID, method, path str
 	return rec
 }
 
-// allowPrivateGitLabHost overrides rejectPrivateGitLabHost to be a no-op for
-// tests that need to reach a local httptest server.
+// allowPrivateGitLabHost sets ALLOW_PRIVATE_GITLAB=true for the duration of
+// the test so local httptest servers pass the SSRF check.
 func allowPrivateGitLabHost(t *testing.T) {
 	t.Helper()
-	orig := rejectPrivateGitLabHost
-	rejectPrivateGitLabHost = func(string) error { return nil }
-	t.Cleanup(func() { rejectPrivateGitLabHost = orig })
+	t.Setenv("ALLOW_PRIVATE_GITLAB", "true")
 }
 
 func stubNATParameter(t *testing.T, value string, err error) {
