@@ -38,14 +38,14 @@ packageExtensions:
       fzstd: "0.1.1"
 overrides:
   # GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w (stay on the 11.x major).
-  "minimatch@^11.0.0": "11.0.10"
+  "minimatch@^11.0.0": "11.0.11"
   # Pin each undici major independently (transitive deps use 6/7/8).
   "undici@^6.0.0": "6.29.2"
   "undici@^7.0.0": "7.30.5"
   "undici@^8.0.0": "8.14.1"
   devalue: "6.0.4"
   qs: "6.17.1"
-  "@anthropic-ai/sdk": "1.17.0"
+  "@anthropic-ai/sdk": "1.18.0"
   postcss: "8.5.34"
   postcss-selector-parser: "7.2.1"
   esbuild: "0.28.2"
@@ -59,7 +59,7 @@ overrides:
   "cross-spawn@^7.0.0": "7.1.2"
   fast-uri: "3.1.9"
   # Memory exhaustion DoS via unbounded automatic pong responses (ws >= 8.0.0, < 8.23.0).
-  "ws@^8.0.0": "8.23.0"
+  "ws@^8.0.0": "8.23.1"
   # mammoth is built for the 0.8 line; 0.9 rejects parseFromString without a mimeType.
   "@xmldom/xmldom": "0.9.12"
   browserslist: "4.29.6"
@@ -75,7 +75,7 @@ overrides:
   "nanoid@^3.0.0": "6.0.2"
   "nanoid@^5.0.0": "6.0.2"
   "brace-expansion@^2.0.0": "2.1.8"
-  "brace-expansion@^5.0.0": "5.1.2"
+  "brace-expansion@^5.0.0": "5.1.4"
   mermaid: "12.4.1"
   valibot: "1.6.0"
   # eslint-plugin-formatjs imports Binary_Property/*/regex.js; @unicode 2.0.5+ ships .mjs only.
@@ -86,7 +86,7 @@ overrides:
   # @tiptap/pm 3.31.2 pulls prosemirror-view 1.42.3 while nested PM packages
   # still resolve 1.42.2; dual copies make DecorationSet unassignable to
   # Plugin props.decorations (DecorationSource).
-  prosemirror-view: "1.44.1"
+  prosemirror-view: "1.44.2"
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
 peerDependencyRules:
