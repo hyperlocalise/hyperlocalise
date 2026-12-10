@@ -24,10 +24,9 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 
 /**
- * Fixed egress addresses a company allow-lists for TCP 443 on its own GitLab
- * server. Shown while connecting so WEEX-style IP-allow-listed servers can be
- * reached. Served through go-svc: the same NAT allowlist GitLab traffic leaves
- * from.
+ * Fixed egress addresses a company allow-lists on its own GitLab server, for the
+ * port the server listens on. Shown while connecting so servers behind an IP
+ * allowlist can be reached. Served by go-svc: all GitLab traffic leaves from them.
  */
 export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
@@ -66,7 +65,7 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
       <p className="text-xs text-muted-foreground">
         <FormattedMessage {...messages.egressHint} />
       </p>
-      {egressQuery.isFetching ? (
+      {egressQuery.isPending ? (
         <p className="text-xs text-muted-foreground" role="status">
           <FormattedMessage {...messages.egressLoading} />
         </p>

@@ -89,6 +89,20 @@ func writeGitLabEgressError(w http.ResponseWriter, status int, code, message str
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": code, "message": message})
 }
 
+// writeGitLabTimeout answers with a dedicated code so the web app reports a
+// slow GitLab server as a timeout rather than a general failure.
+func writeGitLabTimeout(w http.ResponseWriter) {
+	writeGitLabEgressError(w, http.StatusGatewayTimeout, "gitlab_timeout", "GitLab did not answer in time")
+}
+
+func gitlabUpstreamTimedOut(ctx context.Context, err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return true
+	}
+	var netErr net.Error
+	return errors.As(err, &netErr) && netErr.Timeout()
+}
+
 // Fixed egress addresses served to the Integrations UI. go-svc tasks run in the
 // same private subnets as public-api, so the public-api NAT addresses are this
 // service's egress addresses too.
@@ -365,8 +379,10 @@ func validateGitLabForward(req gitlabForwardRequest) (*url.URL, error) {
 	if err != nil {
 		return nil, errors.New("invalid gitlab request path")
 	}
-	if strings.Contains(decoded, "..") {
-		return nil, errors.New("invalid gitlab request path")
+	for _, segment := range strings.Split(decoded, "/") {
+		if segment == "." || segment == ".." {
+			return nil, errors.New("invalid gitlab request path")
+		}
 	}
 	switch req.Method {
 	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete:
@@ -510,12 +526,20 @@ func (h *handler) gitlabForward(w http.ResponseWriter, r *http.Request) {
 	resp, err := gitlabHTTPClient.Do(upstreamReq)
 	if err != nil {
 		slog.Warn("gitlab forward failed before an answer", "errorName", errorName(err))
+		if gitlabUpstreamTimedOut(ctx, err) {
+			writeGitLabTimeout(w)
+			return
+		}
 		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_forward_failed", "GitLab request failed")
 		return
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, gitlabForwardMaxOutputBytes+1))
 	if err != nil {
+		if gitlabUpstreamTimedOut(ctx, err) {
+			writeGitLabTimeout(w)
+			return
+		}
 		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_forward_failed", "GitLab response could not be read")
 		return
 	}
@@ -596,9 +620,11 @@ func validateGitLabArchive(req gitlabArchiveRequest) (base *url.URL, depth int, 
 	return base, depth, nil
 }
 
-func gitlabCloneURL(base *url.URL, repositoryFullName, accessToken string) string {
+// gitlabCloneURL has no credentials: it is stored as the archive's origin
+// remote, and the token travels in an Authorization header instead.
+func gitlabCloneURL(base *url.URL, repositoryFullName string) string {
 	clone := *base
-	clone.User = url.UserPassword("oauth2", accessToken)
+	clone.User = nil
 	clone.Path = base.Path + "/" + strings.Trim(strings.TrimSpace(repositoryFullName), "/") + ".git"
 	clone.RawPath = ""
 	clone.RawQuery = ""
@@ -634,6 +660,10 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 			writeGitLabEgressError(w, http.StatusNotFound, "gitlab_not_found", "GitLab repository or revision was not found")
 			return
 		}
+		if gitlabUpstreamTimedOut(ctx, err) {
+			writeGitLabTimeout(w)
+			return
+		}
 		slog.Warn("gitlab archive failed", "error", err.Error())
 		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_archive_failed", "GitLab repository could not be archived")
 		return
@@ -657,19 +687,88 @@ func gitlabCloneDepthArg(depth int) string {
 	return "--depth=" + strconv.Itoa(gitlabCloneDepthMax)
 }
 
-// gitlabGitEnv keeps git from prompting, using stored credentials, or following
-// redirects: a public host redirecting to a private address would bypass
-// rejectPrivateGitLabHost.
-func gitlabGitEnv() []string {
-	return append(os.Environ(),
+// gitlabGitEnv keeps git from prompting, using stored credentials, using a
+// proxy, or following redirects: a public host redirecting to a private address
+// would bypass rejectPrivateGitLabHost. Network commands also get the token as
+// a header and pin the host to the address that was checked.
+func gitlabGitEnv(network gitlabGitNetwork) []string {
+	env := make([]string, 0, len(os.Environ())+12)
+	for _, kv := range os.Environ() {
+		key, _, _ := strings.Cut(kv, "=")
+		switch strings.ToLower(key) {
+		case "http_proxy", "https_proxy", "all_proxy":
+			continue
+		}
+		env = append(env, kv)
+	}
+	configs := [][2]string{
+		{"credential.helper", ""},
+		{"http.followRedirects", "false"},
+	}
+	if network.resolve != "" {
+		configs = append(configs, [2]string{"http.curloptResolve", network.resolve})
+	}
+	if network.authorization != "" {
+		configs = append(configs, [2]string{"http.extraHeader", "Authorization: " + network.authorization})
+	}
+	env = append(env,
 		"GIT_TERMINAL_PROMPT=0",
 		"GIT_ALLOW_PROTOCOL=http:https",
-		"GIT_CONFIG_COUNT=2",
-		"GIT_CONFIG_KEY_0=credential.helper",
-		"GIT_CONFIG_VALUE_0=",
-		"GIT_CONFIG_KEY_1=http.followRedirects",
-		"GIT_CONFIG_VALUE_1=false",
+		"GIT_CONFIG_COUNT="+strconv.Itoa(len(configs)),
 	)
+	for i, kv := range configs {
+		env = append(env,
+			fmt.Sprintf("GIT_CONFIG_KEY_%d=%s", i, kv[0]),
+			fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", i, kv[1]),
+		)
+	}
+	return env
+}
+
+type gitlabGitNetwork struct {
+	resolve       string
+	authorization string
+}
+
+func gitlabBasicAuthorization(accessToken string) string {
+	return "Basic " + base64.StdEncoding.EncodeToString([]byte("oauth2:"+accessToken))
+}
+
+// gitlabResolvePin resolves the server once and returns a curl resolve entry
+// (host:port:address), so git connects to the address that passed the
+// private-host check instead of resolving the name again.
+func gitlabResolvePin(ctx context.Context, base *url.URL) (string, error) {
+	host := base.Hostname()
+	if net.ParseIP(host) != nil {
+		return "", nil
+	}
+	port := base.Port()
+	if port == "" {
+		port = "443"
+		if base.Scheme == "http" {
+			port = "80"
+		}
+	}
+	lookupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	addrs, err := net.DefaultResolver.LookupIP(lookupCtx, "ip", host)
+	if err != nil || len(addrs) == 0 {
+		return "", errors.New("gitlab server address could not be resolved")
+	}
+	var pinned net.IP
+	for _, addr := range addrs {
+		if !allowPrivateGitLab() && isRestrictedIP(addr) {
+			return "", errors.New("gitlab server address must be a public host")
+		}
+		if pinned == nil || (pinned.To4() == nil && addr.To4() != nil) {
+			pinned = addr
+		}
+	}
+	address := pinned.String()
+	if pinned.To4() == nil {
+		address = "[" + address + "]"
+	}
+	return host + ":" + port + ":" + address, nil
 }
 
 type gitlabArchiveNotFoundError struct{ msg string }
@@ -677,7 +776,13 @@ type gitlabArchiveNotFoundError struct{ msg string }
 func (e *gitlabArchiveNotFoundError) Error() string { return e.msg }
 
 func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveRequest, depth int) ([]byte, int, error) {
-	cloneURL := gitlabCloneURL(base, req.RepositoryFullName, req.AccessToken)
+	pin, err := gitlabResolvePin(ctx, base)
+	if err != nil {
+		return nil, 0, err
+	}
+	remote := gitlabGitEnv(gitlabGitNetwork{resolve: pin, authorization: gitlabBasicAuthorization(req.AccessToken)})
+	local := gitlabGitEnv(gitlabGitNetwork{})
+	cloneURL := gitlabCloneURL(base, req.RepositoryFullName)
 	workdir, err := os.MkdirTemp("", "gitlab-archive-")
 	if err != nil {
 		return nil, 0, err
@@ -686,7 +791,7 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 	checkoutDir := filepath.Join(workdir, "repo")
 
 	clone := exec.CommandContext(ctx, "git", "clone", gitlabCloneDepthArg(depth), "--no-checkout", "--", cloneURL, checkoutDir)
-	clone.Env = gitlabGitEnv()
+	clone.Env = remote
 	if out, err := clone.CombinedOutput(); err != nil {
 		output := string(out)
 		if isGitNotFoundOutput(output) {
@@ -695,12 +800,14 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 		return nil, 0, fmt.Errorf("git clone failed: %w", err)
 	}
 	revision := strings.TrimSpace(req.Revision)
-	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
-	checkout.Env = gitlabGitEnv()
+	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "-q", revision)
+	checkout.Env = local
 	if _, err := checkout.CombinedOutput(); err != nil {
-		// A commit outside the shallow history needs an explicit fetch first.
+		// A shallow clone holds only the default branch. Another branch, a tag,
+		// or a commit outside that history is fetched on its own; git records it
+		// only in FETCH_HEAD because no remote-tracking ref matches.
 		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", gitlabCloneDepthArg(depth), "--", "origin", revision)
-		fetch.Env = gitlabGitEnv()
+		fetch.Env = remote
 		if out, err := fetch.CombinedOutput(); err != nil {
 			output := string(out)
 			if isGitNotFoundOutput(output) {
@@ -708,8 +815,16 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 			}
 			return nil, 0, fmt.Errorf("git fetch failed: %w", err)
 		}
-		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
-		retry.Env = gitlabGitEnv()
+		fetchHead, err := os.ReadFile(filepath.Join(checkoutDir, ".git", "FETCH_HEAD"))
+		if err != nil {
+			return nil, 0, fmt.Errorf("git fetch left no FETCH_HEAD: %w", err)
+		}
+		args := []string{"-C", checkoutDir, "checkout", "-q", "--detach", "FETCH_HEAD"}
+		if gitlabFetchedBranch(string(fetchHead)) {
+			args = []string{"-C", checkoutDir, "checkout", "-q", "-B", revision, "FETCH_HEAD"}
+		}
+		retry := exec.CommandContext(ctx, "git", args...)
+		retry.Env = local
 		if out, err := retry.CombinedOutput(); err != nil {
 			if isGitNotFoundOutput(string(out)) {
 				return nil, 0, &gitlabArchiveNotFoundError{msg: "repository or revision not found"}
@@ -717,8 +832,14 @@ func cloneGitLabArchive(ctx context.Context, base *url.URL, req gitlabArchiveReq
 			return nil, 0, fmt.Errorf("git checkout failed: %w", err)
 		}
 	}
-	_ = os.RemoveAll(filepath.Join(checkoutDir, ".git"))
 	return buildGitLabArchive(checkoutDir)
+}
+
+// gitlabFetchedBranch reports whether FETCH_HEAD names a branch, so the
+// checkout can keep the branch name instead of a detached HEAD.
+func gitlabFetchedBranch(fetchHead string) bool {
+	firstLine, _, _ := strings.Cut(fetchHead, "\n")
+	return strings.Contains(firstLine, "\tbranch '")
 }
 
 func isGitNotFoundOutput(output string) bool {
@@ -763,9 +884,13 @@ func buildGitLabArchive(root string) ([]byte, int, error) {
 		if totalBytes > gitlabArchiveMaxBytes {
 			return fmt.Errorf("gitlab repository is too large")
 		}
+		mode := int64(0o644)
+		if info.Mode().Perm()&0o111 != 0 {
+			mode = 0o755
+		}
 		header := &tar.Header{
 			Name:    filepath.ToSlash(rel),
-			Mode:    0o600,
+			Mode:    mode,
 			Size:    int64(len(data)),
 			ModTime: info.ModTime(),
 		}

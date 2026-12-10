@@ -13,6 +13,7 @@
 import { createLogger } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import { forwardGitLabRequestViaGoSvc } from "./gitlab-egress";
 
@@ -134,6 +135,14 @@ export type GitLabRequest = GitLabAccess & {
  * by `GET /outbound-ip`. The call fails closed instead of falling back to direct Vercel
  * egress, otherwise the allow-list guarantee would silently break.
  */
+/** go-svc answers `gitlab_timeout` when its own deadline for the GitLab server fires. */
+function isGitLabTimeout(error: unknown): boolean {
+  if (error instanceof GoSvcClientError) {
+    return error.code === "gitlab_timeout";
+  }
+  return error instanceof Error && error.name === "TimeoutError";
+}
+
 async function gitlabRequest(
   input: GitLabRequest & { accept: string },
 ): Promise<Result<GitLabResponse, GitLabApiError>> {
@@ -151,7 +160,7 @@ async function gitlabRequest(
     });
   } catch (error) {
     logger.warn(describeRequestFailure(error), "gitlab egress forward failed");
-    return err(requestFailed(0, error instanceof Error && error.name === "TimeoutError"));
+    return err(requestFailed(0, isGitLabTimeout(error)));
   }
   if (forwarded.status === 504) {
     return err(requestFailed(0, true));

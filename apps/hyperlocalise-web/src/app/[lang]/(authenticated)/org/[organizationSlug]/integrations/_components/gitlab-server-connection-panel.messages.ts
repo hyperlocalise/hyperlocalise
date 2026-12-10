@@ -329,8 +329,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
   },
   egressHint: {
     defaultMessage:
-      "Allow-list these addresses for TCP port 443 on your GitLab server so sync can reach it.",
-    id: "VC19ePzsQj",
+      "Allow-list these addresses on your GitLab server, for the port it listens on, so sync can reach it.",
+    id: "H+89AoJU00",
     description:
       "Hint above the fixed outgoing addresses shown when connecting a company's own GitLab server",
   },

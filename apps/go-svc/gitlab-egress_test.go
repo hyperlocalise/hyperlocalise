@@ -1,15 +1,25 @@
 package main
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
+	"net/http/cgi"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -345,12 +355,107 @@ func TestGitLabHTTPClientRefusesPrivateConnection(t *testing.T) {
 }
 
 func TestGitLabGitEnvBlocksRedirectsAndCredentialHelpers(t *testing.T) {
-	env := gitlabGitEnv()
+	t.Setenv("HTTPS_PROXY", "http://proxy.internal:3128")
+	env := gitlabGitEnv(gitlabGitNetwork{})
 	require.Contains(t, env, "GIT_TERMINAL_PROMPT=0")
 	require.Contains(t, env, "GIT_ALLOW_PROTOCOL=http:https")
+	require.Contains(t, env, "GIT_CONFIG_COUNT=2")
 	require.Contains(t, env, "GIT_CONFIG_KEY_0=credential.helper")
 	require.Contains(t, env, "GIT_CONFIG_KEY_1=http.followRedirects")
 	require.Contains(t, env, "GIT_CONFIG_VALUE_1=false")
+	for _, kv := range env {
+		require.False(t, strings.HasPrefix(kv, "HTTPS_PROXY="), "proxy env must be dropped")
+	}
+}
+
+func TestGitLabGitEnvPinsAddressAndSendsToken(t *testing.T) {
+	env := gitlabGitEnv(gitlabGitNetwork{
+		resolve:       "git.acme.example:443:203.0.113.10",
+		authorization: gitlabBasicAuthorization("secret"),
+	})
+	require.Contains(t, env, "GIT_CONFIG_COUNT=4")
+	require.Contains(t, env, "GIT_CONFIG_KEY_2=http.curloptResolve")
+	require.Contains(t, env, "GIT_CONFIG_VALUE_2=git.acme.example:443:203.0.113.10")
+	require.Contains(t, env, "GIT_CONFIG_KEY_3=http.extraHeader")
+	require.Contains(t, env, "GIT_CONFIG_VALUE_3=Authorization: Basic "+base64.StdEncoding.EncodeToString([]byte("oauth2:secret")))
+}
+
+func TestGitLabResolvePin(t *testing.T) {
+	t.Setenv("ALLOW_PRIVATE_GITLAB", "")
+	literal, err := url.Parse("https://203.0.113.10")
+	require.NoError(t, err)
+	pin, err := gitlabResolvePin(context.Background(), literal)
+	require.NoError(t, err)
+	require.Empty(t, pin, "an IP literal needs no pin")
+
+	local, err := url.Parse("http://localhost:8080")
+	require.NoError(t, err)
+	_, err = gitlabResolvePin(context.Background(), local)
+	require.Error(t, err, "a name resolving to loopback must be refused")
+
+	allowPrivateGitLabHost(t)
+	pin, err = gitlabResolvePin(context.Background(), local)
+	require.NoError(t, err)
+	require.Contains(t, []string{"localhost:8080:127.0.0.1", "localhost:8080:[::1]"}, pin)
+}
+
+func TestGitLabFetchedBranch(t *testing.T) {
+	require.True(t, gitlabFetchedBranch("abc123\t\tbranch 'release/1.2' of https://git.acme.example/acme/web\n"))
+	require.False(t, gitlabFetchedBranch("abc123\t\ttag 'v1.2' of https://git.acme.example/acme/web\n"))
+	require.False(t, gitlabFetchedBranch("abc123\t\thttps://git.acme.example/acme/web\n"))
+}
+
+func TestBuildGitLabArchiveKeepsGitDirAndExecutableBits(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, ".git"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, ".git", "HEAD"), []byte("ref: refs/heads/main\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "build.sh"), []byte("#!/bin/sh\n"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "messages.json"), []byte("{}"), 0o600))
+
+	archive, count, err := buildGitLabArchive(root)
+	require.NoError(t, err)
+	require.Equal(t, 3, count)
+
+	gz, err := gzip.NewReader(bytes.NewReader(archive))
+	require.NoError(t, err)
+	modes := map[string]int64{}
+	tr := tar.NewReader(gz)
+	for {
+		header, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		require.NoError(t, err)
+		modes[header.Name] = header.Mode
+	}
+	require.Equal(t, map[string]int64{".git/HEAD": 0o644, "build.sh": 0o755, "messages.json": 0o644}, modes)
+}
+
+func TestGitLabForwardPathAllowsDotsInsideSegments(t *testing.T) {
+	allowPrivateGitLabHost(t)
+	valid := gitlabForwardRequest{
+		BaseURL:     "https://gitlab.example.com",
+		Path:        "/api/v4/projects/1/repository/files/locales%2Fen..json/raw",
+		Method:      http.MethodGet,
+		AccessToken: "token",
+	}
+	_, err := validateGitLabForward(valid)
+	require.NoError(t, err)
+
+	for _, path := range []string{"/api/v4/projects/../users", "/api/v4/projects/a%2F..%2Fusers", "/api/v4/./projects"} {
+		bad := valid
+		bad.Path = path
+		_, err := validateGitLabForward(bad)
+		require.Error(t, err, path)
+	}
+}
+
+func TestGitLabUpstreamTimedOut(t *testing.T) {
+	require.True(t, gitlabUpstreamTimedOut(context.Background(), fmt.Errorf("wrapped: %w", context.DeadlineExceeded)))
+	expired, cancel := context.WithTimeout(context.Background(), -time.Second)
+	defer cancel()
+	require.True(t, gitlabUpstreamTimedOut(expired, errors.New("request failed")))
+	require.False(t, gitlabUpstreamTimedOut(context.Background(), errors.New("connection refused")))
 }
 
 func TestValidateGitLabBaseURLKeepsSubpathPrefix(t *testing.T) {
@@ -417,7 +522,7 @@ func TestGitLabCloneURLKeepsSubpathPrefix(t *testing.T) {
 		AccessToken:        "token",
 	})
 	require.NoError(t, err)
-	require.Equal(t, "https://oauth2:secret@git.acme.example/gitlab/acme/web.git", gitlabCloneURL(base, "acme/web", "secret"))
+	require.Equal(t, "https://git.acme.example/gitlab/acme/web.git", gitlabCloneURL(base, "acme/web"))
 
 	root, _, err := validateGitLabArchive(gitlabArchiveRequest{
 		BaseURL:            "https://gitlab.com",
@@ -426,7 +531,7 @@ func TestGitLabCloneURLKeepsSubpathPrefix(t *testing.T) {
 		AccessToken:        "token",
 	})
 	require.NoError(t, err)
-	require.Equal(t, "https://oauth2:secret@gitlab.com/acme/web.git", gitlabCloneURL(root, "acme/web", "secret"))
+	require.Equal(t, "https://gitlab.com/acme/web.git", gitlabCloneURL(root, "acme/web"))
 }
 
 func TestGitLabCloneDepthArgUsesFixedValues(t *testing.T) {
@@ -434,4 +539,74 @@ func TestGitLabCloneDepthArgUsesFixedValues(t *testing.T) {
 	require.Equal(t, "--depth=1", gitlabCloneDepthArg(1))
 	require.Equal(t, "--depth=50", gitlabCloneDepthArg(2))
 	require.Equal(t, "--depth=50", gitlabCloneDepthArg(gitlabCloneDepthMax))
+}
+
+func TestCloneGitLabArchiveChecksOutBranchesAndKeepsHistory(t *testing.T) {
+	gitPath, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git is not installed")
+	}
+	allowPrivateGitLabHost(t)
+	root := t.TempDir()
+	work := filepath.Join(root, "work")
+	require.NoError(t, os.MkdirAll(work, 0o755))
+	run := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command(gitPath, args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=test", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=test", "GIT_COMMITTER_EMAIL=test@example.com",
+		)
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+	run(work, "init", "-q", "-b", "main")
+	require.NoError(t, os.WriteFile(filepath.Join(work, "main.txt"), []byte("main"), 0o644))
+	run(work, "add", ".")
+	run(work, "commit", "-q", "-m", "main")
+	run(work, "checkout", "-q", "-b", "release/1.2")
+	require.NoError(t, os.WriteFile(filepath.Join(work, "release.txt"), []byte("release"), 0o644))
+	run(work, "add", ".")
+	run(work, "commit", "-q", "-m", "release")
+	run(work, "checkout", "-q", "main")
+	run(root, "clone", "-q", "--bare", work, filepath.Join(root, "acme", "web.git"))
+
+	server := httptest.NewServer(&cgi.Handler{
+		Path: gitPath,
+		Args: []string{"http-backend"},
+		Env:  []string{"GIT_PROJECT_ROOT=" + root, "GIT_HTTP_EXPORT_ALL=1"},
+	})
+	defer server.Close()
+	base, err := url.Parse(server.URL)
+	require.NoError(t, err)
+
+	for _, tc := range []struct{ revision, file, head string }{
+		{"main", "main.txt", "ref: refs/heads/main"},
+		{"release/1.2", "release.txt", "ref: refs/heads/release/1.2"},
+	} {
+		archive, _, err := cloneGitLabArchive(context.Background(), base, gitlabArchiveRequest{
+			RepositoryFullName: "acme/web",
+			Revision:           tc.revision,
+			AccessToken:        "token",
+		}, 1)
+		require.NoError(t, err, tc.revision)
+		files := map[string]string{}
+		gz, err := gzip.NewReader(bytes.NewReader(archive))
+		require.NoError(t, err)
+		tr := tar.NewReader(gz)
+		for {
+			header, err := tr.Next()
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			require.NoError(t, err)
+			data, err := io.ReadAll(tr)
+			require.NoError(t, err)
+			files[header.Name] = string(data)
+		}
+		require.Contains(t, files, tc.file, tc.revision)
+		require.Equal(t, tc.head, strings.TrimSpace(files[".git/HEAD"]), tc.revision)
+		require.NotContains(t, files[".git/config"], "token", "the token must not be stored in the archive")
+	}
 }

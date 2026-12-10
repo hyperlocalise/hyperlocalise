@@ -12,6 +12,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { isErr, isOk, ok } from "@/lib/primitives/result/results";
 
 import {
@@ -355,6 +356,34 @@ describe("gitlab client", () => {
       const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
 
       expect(isErr(result) && result.error).toMatchObject({ status: 0, timedOut: true });
+    });
+
+    it("marks go-svc's own GitLab deadline as a timeout", async () => {
+      forwardMock.mockRejectedValue(
+        new GoSvcClientError({
+          code: "gitlab_timeout",
+          message: "GitLab did not answer in time",
+          status: 504,
+        }),
+      );
+
+      const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
+
+      expect(isErr(result) && result.error).toMatchObject({ status: 0, timedOut: true });
+    });
+
+    it("does not mark other go-svc failures as a timeout", async () => {
+      forwardMock.mockRejectedValue(
+        new GoSvcClientError({
+          code: "gitlab_forward_failed",
+          message: "GitLab request failed",
+          status: 502,
+        }),
+      );
+
+      const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
+
+      expect(isErr(result) && result.error).not.toMatchObject({ timedOut: true });
     });
 
     it("passes the abort signal through to the forwarder", async () => {

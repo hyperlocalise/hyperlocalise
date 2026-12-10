@@ -24,6 +24,7 @@ import { GITLAB_API_ORIGIN } from "./constants";
 import { extractTarGzFiles, fetchGitLabArchiveViaGoSvc } from "./gitlab-egress";
 
 const logger = createLogger("gitlab-repository-sandbox");
+const SANDBOX_WRITE_BATCH_SIZE = 100;
 
 function gitlabRepositorySandboxRevisionKind(
   context: RepositoryAgentGitLabContext,
@@ -78,8 +79,8 @@ export async function disposeGitlabRepositorySandbox(sandboxId: string): Promise
  * The only clone path: go-svc clones from its VPC NAT addresses and returns a
  * working-tree archive, so the Sandbox never touches GitLab directly. The
  * Sandbox is created empty (Vercel's managed `source: {type:"git"}` would
- * bypass go-svc and must not be used) and populated from the archive. Git
- * history is not preserved; repository agents get files only.
+ * bypass go-svc and must not be used) and populated from the archive. The
+ * archive includes the shallow `.git` directory, so git history tools keep working.
  */
 async function createGitlabSandboxFromGoSvcArchive(input: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -104,10 +105,11 @@ async function createGitlabSandboxFromGoSvcArchive(input: {
     });
     const files = extractTarGzFiles(archive.archive);
     const sandbox = await Sandbox.get({ name: workspace.id });
-    for (let i = 0; i < files.length; i += 100) {
-      const batch = files.slice(i, i + 100).map((file) => ({
+    for (let i = 0; i < files.length; i += SANDBOX_WRITE_BATCH_SIZE) {
+      const batch = files.slice(i, i + SANDBOX_WRITE_BATCH_SIZE).map((file) => ({
         path: file.path,
         content: file.content,
+        mode: file.mode,
       }));
       await sandbox.writeFiles(batch);
     }

@@ -77,7 +77,10 @@ describe("createGitlabRepositorySandbox", () => {
       archive: Buffer.from("fake-tar-gz"),
       fileCount: 1,
     });
-    extractTarGzFilesMock.mockReturnValue([{ path: "README.md", content: Buffer.from("# web") }]);
+    extractTarGzFilesMock.mockReturnValue([
+      { path: "README.md", content: Buffer.from("# web"), mode: 0o644 },
+      { path: "scripts/sync.sh", content: Buffer.from("#!/bin/sh"), mode: 0o755 },
+    ]);
     sandboxGetMock.mockResolvedValue({ writeFiles: sandboxWriteFilesMock });
     createVercelSandboxWorkspaceMock.mockResolvedValue({ id: "sbx_gitlab" });
   });
@@ -116,7 +119,8 @@ describe("createGitlabRepositorySandbox", () => {
       }),
     );
     expect(sandboxWriteFilesMock).toHaveBeenCalledWith([
-      { path: "README.md", content: Buffer.from("# web") },
+      { path: "README.md", content: Buffer.from("# web"), mode: 0o644 },
+      { path: "scripts/sync.sh", content: Buffer.from("#!/bin/sh"), mode: 0o755 },
     ]);
   });
 

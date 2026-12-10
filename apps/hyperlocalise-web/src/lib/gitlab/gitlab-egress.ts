@@ -24,7 +24,11 @@ export const GITLAB_EGRESS_MAX_FILES = 5000;
 export const GITLAB_EGRESS_MAX_BYTES = 50 << 20;
 export const GITLAB_EGRESS_MAX_PATH_LENGTH = 1024;
 
-export type GitLabArchiveFile = { path: string; content: Buffer };
+const TAR_BLOCK_SIZE = 512;
+const EXECUTABLE_FILE_MODE = 0o755;
+const REGULAR_FILE_MODE = 0o644;
+
+export type GitLabArchiveFile = { path: string; content: Buffer; mode: number };
 
 export async function forwardGitLabRequestViaGoSvc(
   input: GitLabForwardInput,
@@ -38,46 +42,85 @@ export async function fetchGitLabArchiveViaGoSvc(
   return createGoSvcServerClient().gitlab.archive(input);
 }
 
-/** Parse a `.tar` buffer, accepting regular files only. Directories are skipped. */
+/**
+ * Parse a `.tar` buffer, accepting regular files only. Directories are skipped. PAX `path`
+ * records and GNU long names apply to the entry that follows them: Go writes them for
+ * non-ASCII names and names longer than the 100-byte header field.
+ */
 export function extractTarFiles(tar: Buffer): GitLabArchiveFile[] {
   const files: GitLabArchiveFile[] = [];
   let offset = 0;
   let totalBytes = 0;
-  while (offset + 512 <= tar.length) {
-    const header = tar.subarray(offset, offset + 512);
+  let longName: string | null = null;
+  while (offset + TAR_BLOCK_SIZE <= tar.length) {
+    const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE);
     const name = readTarString(header.subarray(0, 100));
     if (!name) break;
     const size = parseTarOctal(header.subarray(124, 136));
     const typeflag = String.fromCharCode(header[156] ?? 0);
-    const prefix = readTarString(header.subarray(345, 500));
-    const fullName = prefix ? `${prefix}/${name}` : name;
-    offset += 512;
-    if (typeflag === "5" || fullName.endsWith("/")) {
-      continue;
-    }
+    offset += TAR_BLOCK_SIZE;
     if (!Number.isSafeInteger(size) || size < 0 || offset + size > tar.length) {
       throw new Error("invalid tar entry size");
     }
+    const body = tar.subarray(offset, offset + size);
+    offset += Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
+
+    if (typeflag === "x") {
+      longName = readPaxPath(body) ?? longName;
+      continue;
+    }
+    if (typeflag === "L") {
+      longName = readTarString(body);
+      continue;
+    }
+    const prefix = readTarString(header.subarray(345, 500));
+    const fullName = longName ?? (prefix ? `${prefix}/${name}` : name);
+    longName = null;
+    if (typeflag === "5" || fullName.endsWith("/")) {
+      continue;
+    }
     if (typeflag !== "0" && typeflag !== "\0") {
-      // Skip hardlinks, symlinks, and other non-regular entries. go-svc's
-      // archive builder already excludes them, but be lenient rather than
-      // aborting the whole extraction if one slips through.
-      offset += Math.ceil(size / 512) * 512;
+      // Skip hardlinks, symlinks, global PAX headers and other non-regular entries.
       continue;
     }
     validateArchivePath(fullName);
-    const content = Buffer.from(tar.subarray(offset, offset + size));
+    const content = Buffer.from(body);
     totalBytes += content.length;
     if (totalBytes > GITLAB_EGRESS_MAX_BYTES) {
       throw new Error("gitlab repository is too large");
     }
-    files.push({ path: fullName, content });
+    const mode = parseTarOctal(header.subarray(100, 108));
+    files.push({
+      path: fullName,
+      content,
+      mode: Number.isSafeInteger(mode) && mode & 0o111 ? EXECUTABLE_FILE_MODE : REGULAR_FILE_MODE,
+    });
     if (files.length > GITLAB_EGRESS_MAX_FILES) {
       throw new Error("gitlab repository has too many files");
     }
-    offset += Math.ceil(size / 512) * 512;
   }
   return files;
+}
+
+/** Reads the `path` record from a PAX extended header (`"<len> path=<value>\n"` records). */
+function readPaxPath(body: Buffer): string | null {
+  let path: string | null = null;
+  let position = 0;
+  while (position < body.length) {
+    const space = body.indexOf(0x20, position);
+    if (space === -1) break;
+    const length = Number.parseInt(body.subarray(position, space).toString("ascii"), 10);
+    if (!Number.isSafeInteger(length) || length <= 0 || position + length > body.length) {
+      throw new Error("invalid tar pax header");
+    }
+    const record = body.subarray(space + 1, position + length - 1).toString("utf8");
+    const equals = record.indexOf("=");
+    if (equals !== -1 && record.slice(0, equals) === "path") {
+      path = record.slice(equals + 1);
+    }
+    position += length;
+  }
+  return path;
 }
 
 export function extractTarGzFiles(archive: Buffer): GitLabArchiveFile[] {
