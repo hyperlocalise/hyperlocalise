@@ -9,6 +9,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/entrysplit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 )
 
 const (
@@ -25,6 +26,8 @@ type translationFileExtractRequest struct {
 	// and wins over SRX. A path is never read.
 	SRX    string `json:"srx"`
 	SRXXML string `json:"srxXml"`
+	// ImportSettings are the file's import filters, the shape `hl entries --import-settings` reads.
+	ImportSettings json.RawMessage `json:"importSettings,omitempty"`
 }
 
 type translationFileExtractResponse struct {
@@ -57,10 +60,17 @@ func (h *handler) extractTranslationFile(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	importOptions, err := translationfileparser.ParseImportOptionsJSON(req.ImportSettings)
+	if err != nil {
+		writeBadRequest(w, r, "invalid import settings")
+		return
+	}
+
 	entries, err := entrysplit.ExtractEntries(strings.TrimSpace(req.SourcePath), source, entrysplit.ExtractOptions{
-		SourceLocale: strings.TrimSpace(req.SourceLocale),
-		Locale:       strings.TrimSpace(req.Locale),
-		SRXDocument:  doc,
+		SourceLocale:  strings.TrimSpace(req.SourceLocale),
+		Locale:        strings.TrimSpace(req.Locale),
+		SRXDocument:   doc,
+		ImportOptions: importOptions,
 	})
 	if err != nil {
 		// The parser's message can quote the file, so it stays out of the response and the log.

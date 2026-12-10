@@ -65,14 +65,19 @@ configured target path and updates the lockfile.
 
 - Numbers, booleans, and other non-string leaves are rejected. Keep application settings separate from locale messages.
 
-- Output preserves the JSON data structure, but indentation and object ordering may change.
+- Output preserves the JSON data structure and the key order of the target file, or of the source when the target is new. Indentation may change.
 
 - Strict FormatJS catalogs are detected automatically: `defaultMessage` is translated and `description` supplies context. See [FormatJS](/cli/reference/formats/formatjs).
 
 - `hl entries messages.json --import-settings settings.json` can keep only
   `json.keyPaths`, drop `json.excludeKeyPaths`, copy sibling
   `json.contextFields` or `json.characterLimitFields`, and mark HTML or ICU
-  string values with `json.htmlSubfilter` or `json.icuSubfilter`.
+  string values with `json.htmlSubfilter` or `json.icuSubfilter`. Filters that
+  match nothing keep the unfiltered reading.
+
+- Set the same file as a file mapping's `import_settings` and `hl run` translates
+  only the included strings, with their context and limits, and leaves every
+  other value as it is. See [i18n.yml](/cli/configuration/i18n-config).
 
 ## Next steps
 

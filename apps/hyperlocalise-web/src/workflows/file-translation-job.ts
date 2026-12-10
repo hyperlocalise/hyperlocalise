@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { PretranslationOverride } from "@/lib/projects/pretranslation-policy";
+import type { JsonCliImportSettings } from "@/lib/projects/files/json-import-settings-cli";
 import { getWorkflowMetadata } from "workflow";
 
 import {
@@ -484,6 +485,8 @@ async function runTranslationStep(
     jobId?: string;
     /** The model the job names; the workspace default when null. */
     model?: TranslationModelChoice | null;
+    /** A JSON source's Import filters; `hl run` translates only the strings they include. */
+    jsonImportSettings?: JsonCliImportSettings | null;
   },
 ) {
   "use step";
@@ -510,6 +513,11 @@ async function runTranslationStep(
   const { randomUUID } = await import("node:crypto");
   const invocationId = randomUUID();
   const reportPath = `/tmp/report-${invocationId}.json`;
+  // Written on every run, so a recreated sandbox has it too.
+  const importSettingsPath = await writeJsonImportSettingsToSandbox(
+    sandboxId,
+    options?.jsonImportSettings,
+  );
   const config = buildMultiLocaleTempConfig(
     inputFile,
     outputPattern,
@@ -518,6 +526,7 @@ async function runTranslationStep(
     instructions,
     context,
     byok,
+    importSettingsPath,
   );
   await writeTempConfig(sandboxId, config, sandboxI18nConfigPath);
 
@@ -609,16 +618,64 @@ async function runTranslationStep(
 }
 runTranslationStep.maxRetries = 0;
 
+/** Writes a JSON source's Import filters into the sandbox; returns their path, or null. */
+async function writeJsonImportSettingsToSandbox(
+  sandboxId: string,
+  settings: JsonCliImportSettings | null | undefined,
+): Promise<string | null> {
+  if (!settings) {
+    return null;
+  }
+  const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
+  const { JSON_IMPORT_SETTINGS_SANDBOX_FILENAME } =
+    await import("@/lib/projects/files/json-import-settings-cli");
+  await writeFileToSandbox(
+    sandboxId,
+    JSON_IMPORT_SETTINGS_SANDBOX_FILENAME,
+    Buffer.from(JSON.stringify(settings), "utf8"),
+  );
+  return JSON_IMPORT_SETTINGS_SANDBOX_FILENAME;
+}
+
+/**
+ * A JSON source's saved Import filters, read by `hl entries` and `hl run` themselves, or null
+ * when the file has none or the sandbox CLI cannot apply them to `hl run` yet.
+ */
+async function readJsonImportSettingsStep(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  branchName?: string | null;
+}): Promise<JsonCliImportSettings | null> {
+  "use step";
+  const { sandboxCliRunsJsonImportSettings } =
+    await import("@/lib/translation/sandbox-cli-version");
+  const { isJsonTranslationSourcePath, jsonCliImportSettings } =
+    await import("@/lib/projects/files/json-import-settings-cli");
+  if (!sandboxCliRunsJsonImportSettings() || !isJsonTranslationSourcePath(input.sourcePath)) {
+    return null;
+  }
+  const { getRepositorySourceFileImportSettings } =
+    await import("@/lib/projects/files/source-file-import-settings");
+  const saved = await getRepositorySourceFileImportSettings(input);
+  return jsonCliImportSettings(input.sourcePath, saved?.importSettings);
+}
+
 async function extractEntriesStep(
   sandboxId: string,
   path: string,
   options?: { sourcePath?: string; sourceLocale?: string; locale?: string },
+  jsonImportSettings?: JsonCliImportSettings | null,
 ) {
   "use step";
   // Use extractSandboxEntries so UTF-8 entries are read via binary file IO,
   // not sandbox stdout string capture (which can turn multi-byte chars into �).
   const { extractSandboxEntries, readTranslatedFile } = await import("@/lib/translation/sandbox");
-  const result = await extractSandboxEntries(sandboxId, path, options);
+  const importSettingsPath = await writeJsonImportSettingsToSandbox(sandboxId, jsonImportSettings);
+  const result = await extractSandboxEntries(sandboxId, path, {
+    ...options,
+    ...(importSettingsPath ? { importSettingsPath } : {}),
+  });
   if (!result.ok) {
     throw new Error(
       `failed to extract entries: exitCode=${result.exitCode} kind=${classifyCliFailureKind(result.output)}`,
@@ -1243,12 +1300,25 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             content: sourceContent,
           })
         : null;
+    // A JSON file with Import filters is read and translated through them by the CLI, so only
+    // the included strings are translated and every other value stays as in the source.
+    const jsonImportSettings =
+      repositorySourcePath &&
+      (parsedInput.fileFormat === "json" || parsedInput.fileFormat === "jsonc")
+        ? await readJsonImportSettingsStep({
+            organizationId,
+            projectId: claim.job.projectId,
+            sourcePath: repositorySourcePath,
+            branchName: parsedInput.branch,
+          })
+        : null;
     const sourceEntries = xlsxMapping
       ? xlsxMapping.sourceEntries
       : await extractEntriesStep(
           sandboxId,
           inputFilename,
           sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
+          jsonImportSettings,
         );
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
     // translates a JSON copy and the PDF is rendered from its output. Mapped
@@ -1572,6 +1642,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             organizationId,
             jobId: claim.job.id,
             model: readTranslationModelChoice(parsedInput.metadata),
+            jsonImportSettings,
           },
         );
 
@@ -2004,7 +2075,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         storedFileId: parsedInput.sourceFileId,
         fileFormat: parsedInput.fileFormat,
         acceptedCount: projectAcceptedCount,
-        usedImportSettings: Boolean(xlsxMapping),
+        usedImportSettings: Boolean(xlsxMapping || jsonImportSettings),
       });
       await failTranslationJobStep({
         jobId: claim.job.id,

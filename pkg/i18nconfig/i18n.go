@@ -125,6 +125,10 @@ type BucketFileMapping struct {
 	// SRX is an optional sentence-segmentation spec for `run`.
 	// Use a built-in template name (default, html, markdown) or a project-relative SRX 2.0 file.
 	SRX string `json:"srx,omitempty"`
+	// ImportSettings is an optional project-relative JSON file of import filters, in the
+	// shape `hl entries --import-settings` reads. `run` translates only the strings a
+	// .json or .jsonc source's JSON filters include and leaves every other value as it is.
+	ImportSettings string `json:"import_settings,omitempty"`
 }
 
 // GroupConfig selects locales and buckets.
@@ -660,6 +664,9 @@ func (c I18NConfig) validateProjectPaths(configDir string) error {
 			if err := validateSRXPath(root, file.SRX); err != nil {
 				return fmt.Errorf("buckets.%s.files[%d].srx: %w", bucketName, i, err)
 			}
+			if err := validateProjectFilePath(root, file.ImportSettings); err != nil {
+				return fmt.Errorf("buckets.%s.files[%d].import_settings: %w", bucketName, i, err)
+			}
 		}
 	}
 
@@ -822,6 +829,11 @@ func validateBucket(name string, bucket BucketConfig) error {
 		if err := validateSRXSpec(name, i, file.SRX); err != nil {
 			return err
 		}
+		if settings := strings.TrimSpace(file.ImportSettings); settings != "" {
+			if err := validateRelativeConfigPath(settings); err != nil {
+				return fmt.Errorf("buckets.%s.files[%d].import_settings: %w", name, i, err)
+			}
+		}
 	}
 
 	return nil
@@ -839,8 +851,16 @@ func validateSRXSpec(bucketName string, index int, spec string) error {
 }
 
 func validateSRXPath(root, spec string) error {
-	trimmed := strings.TrimSpace(spec)
-	if trimmed == "" || isNamedSRXTemplate(trimmed) {
+	if isNamedSRXTemplate(spec) {
+		return nil
+	}
+	return validateProjectFilePath(root, spec)
+}
+
+// validateProjectFilePath checks that a non-empty path names an existing file inside the project.
+func validateProjectFilePath(root, path string) error {
+	trimmed := strings.TrimSpace(path)
+	if trimmed == "" {
 		return nil
 	}
 	if err := validateProjectPath(root, trimmed); err != nil {

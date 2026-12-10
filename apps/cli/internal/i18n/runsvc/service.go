@@ -219,7 +219,9 @@ type Task struct {
 	PromptVersion   string `json:"-"`
 	OutputFormat    string `json:"-"`
 	SRXSpec         string `json:"-"`
-	SRXFingerprint  string `json:"-"`
+	// ImportSettings is the mapping's import filter file; the source was read through it.
+	ImportSettings string `json:"-"`
+	SRXFingerprint string `json:"-"`
 
 	sourceTextHash           string
 	sourceContextFingerprint string
@@ -372,6 +374,8 @@ type Service struct {
 
 	srxOverride string
 	srxDocs     map[string]*compiledSRX
+
+	importOptions map[string]translationfileparser.ImportOptions
 }
 
 type compiledSRX struct {
@@ -616,7 +620,12 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 						}
 						continue
 					}
-					snapshot, err := s.loadSourceEntriesCached(parser, sourceCache, sourcePath, cfg.Locales.Source)
+					importSettings := strings.TrimSpace(file.ImportSettings)
+					importOptions, err := s.loadImportOptions(importSettings)
+					if err != nil {
+						return nil, nil, fmt.Errorf("planning tasks: %w", err)
+					}
+					snapshot, err := s.loadSourceEntriesCached(parser, sourceCache, sourcePath, cfg.Locales.Source, importSettings, importOptions)
 					if err != nil {
 						return nil, nil, err
 					}
@@ -684,6 +693,7 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 								sourceContextFingerprint: snapshot.sourceContextFingerprints[key],
 								SRXSpec:                  srxSpec,
 								SRXFingerprint:           srxFingerprint,
+								ImportSettings:           importSettings,
 							}
 
 							switch selection.Type {
@@ -846,7 +856,30 @@ func resolvePromptVersion(profile config.LLMProfile) string {
 	}, "\n"))
 }
 
-func (s *Service) loadSourceEntries(parser *translationfileparser.Strategy, sourcePath, sourceLocale string) (map[string]string, map[string]string, string, error) {
+// loadImportOptions reads a mapping's import filter file once per run. An empty path has no filters.
+func (s *Service) loadImportOptions(path string) (translationfileparser.ImportOptions, error) {
+	if path == "" {
+		return translationfileparser.ImportOptions{}, nil
+	}
+	if cached, ok := s.importOptions[path]; ok {
+		return cached, nil
+	}
+	content, err := s.readProjectFile(s.resolveProjectPattern(path))
+	if err != nil {
+		return translationfileparser.ImportOptions{}, fmt.Errorf("read import settings %q: %w", path, err)
+	}
+	opts, err := translationfileparser.ParseImportOptionsJSON(content)
+	if err != nil {
+		return translationfileparser.ImportOptions{}, fmt.Errorf("decode import settings %q: %w", path, err)
+	}
+	if s.importOptions == nil {
+		s.importOptions = map[string]translationfileparser.ImportOptions{}
+	}
+	s.importOptions[path] = opts
+	return opts, nil
+}
+
+func (s *Service) loadSourceEntries(parser *translationfileparser.Strategy, sourcePath, sourceLocale string, importOptions translationfileparser.ImportOptions) (map[string]string, map[string]string, string, error) {
 	content, err := s.readProjectFile(sourcePath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -855,7 +888,7 @@ func (s *Service) loadSourceEntries(parser *translationfileparser.Strategy, sour
 		return nil, nil, "", fmt.Errorf("planning tasks: read source file %q: %w", sourcePath, err)
 	}
 
-	entries, entryContext, err := parser.ParseSource(sourcePath, content, sourceLocale)
+	entries, entryContext, err := parser.ParseSourceWithImportOptions(sourcePath, content, sourceLocale, importOptions)
 	if err != nil {
 		return nil, nil, "", fmt.Errorf("planning tasks: parse source file %q: %w", sourcePath, err)
 	}
@@ -863,12 +896,14 @@ func (s *Service) loadSourceEntries(parser *translationfileparser.Strategy, sour
 	return entries, entryContext, parserModeForSource(sourcePath, content), nil
 }
 
-func (s *Service) loadSourceEntriesCached(parser *translationfileparser.Strategy, sourceCache map[string]plannedSourceSnapshot, sourcePath, sourceLocale string) (plannedSourceSnapshot, error) {
-	if cached, ok := sourceCache[sourcePath]; ok {
+func (s *Service) loadSourceEntriesCached(parser *translationfileparser.Strategy, sourceCache map[string]plannedSourceSnapshot, sourcePath, sourceLocale, importSettings string, importOptions translationfileparser.ImportOptions) (plannedSourceSnapshot, error) {
+	// The same source read through other import filters has other entries.
+	cacheKey := sourcePath + "\x00" + importSettings
+	if cached, ok := sourceCache[cacheKey]; ok {
 		return cached, nil
 	}
 
-	entries, entryContext, parserMode, err := s.loadSourceEntries(parser, sourcePath, sourceLocale)
+	entries, entryContext, parserMode, err := s.loadSourceEntries(parser, sourcePath, sourceLocale, importOptions)
 	if err != nil {
 		return plannedSourceSnapshot{}, err
 	}
@@ -892,7 +927,7 @@ func (s *Service) loadSourceEntriesCached(parser *translationfileparser.Strategy
 		sourceTextHashes:          sourceTextHashes,
 		sourceContextFingerprints: sourceContextFingerprints,
 	}
-	sourceCache[sourcePath] = snapshot
+	sourceCache[cacheKey] = snapshot
 	return snapshot, nil
 }
 

@@ -19,6 +19,7 @@ import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-relea
 
 import { parseHlEntriesJson } from "./hl-entries";
 import { applyIngestKeyLayout } from "./ingest-key-layout";
+import { jsonCliImportSettings } from "./json-import-settings-cli";
 import type { RepositorySourceFileImportSettings } from "./source-file-import-settings-schema";
 
 const EXTRACT_TIMEOUT_MS = 30_000;
@@ -56,7 +57,12 @@ export async function readIngestSourceTexts(input: {
     createGoSvcServerClient().translationFile.extract(
       {
         source: new Uint8Array(input.content),
-        request: { ...input.request, sourcePath: input.sourcePath },
+        request: {
+          ...input.request,
+          sourcePath: input.sourcePath,
+          // A JSON file's Import filters are applied by the parser, as ingest's `hl entries` does.
+          ...importSettingsForExtract(input.sourcePath, input.importSettings),
+        },
       },
       { signal: AbortSignal.timeout(EXTRACT_TIMEOUT_MS) },
     ),
@@ -77,6 +83,14 @@ export async function readIngestSourceTexts(input: {
     return err({ code: "read_failed" });
   }
   return ok(Object.fromEntries(entries.value.map((entry) => [entry.key, entry.text])));
+}
+
+function importSettingsForExtract(
+  sourcePath: string,
+  importSettings: RepositorySourceFileImportSettings | null | undefined,
+): { importSettings: NonNullable<ReturnType<typeof jsonCliImportSettings>> } | null {
+  const settings = jsonCliImportSettings(sourcePath, importSettings);
+  return settings ? { importSettings: settings } : null;
 }
 
 /**

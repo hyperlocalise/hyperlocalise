@@ -483,6 +483,34 @@ describe("sandbox command runner", () => {
     );
   });
 
+  it("passes the file's import filters to hl entries", async () => {
+    const wait = vi.fn().mockResolvedValue({ exitCode: 0, output: sandboxMocks.output });
+    const readFileToBuffer = vi.fn().mockResolvedValue(Buffer.from('{"a.content":"Hi"}'));
+    sandboxMocks.output.mockResolvedValue("");
+    sandboxMocks.runCommand
+      .mockResolvedValueOnce({ cmdId: "cmd_entries", wait })
+      .mockResolvedValueOnce({ cmdId: "cmd_cleanup", wait });
+    sandboxMocks.get
+      .mockResolvedValueOnce({ runCommand: sandboxMocks.runCommand })
+      .mockResolvedValueOnce({ readFileToBuffer })
+      .mockResolvedValueOnce({ runCommand: sandboxMocks.runCommand });
+
+    await extractSandboxEntries("sandbox_123", "records.json", {
+      importSettingsPath: ".hl-import-settings.json",
+    });
+
+    expect(sandboxMocks.runCommand).toHaveBeenCalledWith(
+      expect.objectContaining({
+        args: [
+          "-lc",
+          expect.stringMatching(
+            /^hl entries 'records\.json' --import-settings '\.hl-import-settings\.json' > '\/tmp\/hl-entries-[0-9a-f-]+\.json'$/,
+          ),
+        ],
+      }),
+    );
+  });
+
   it("returns exitCode and output when hl entries fails", async () => {
     const wait = vi.fn().mockResolvedValue({
       exitCode: 1,
@@ -641,6 +669,29 @@ describe("sandbox translation temporary config", () => {
     expect(config).toContain('from: "work_b_labels.json"');
     expect(config).toContain('to: "work_b_labels-{{target}}.json"');
     expect(config).toContain('- "fr-FR"');
+    expect(config).not.toContain("import_settings");
+  });
+
+  it("names a file mapping's import filters", async () => {
+    const { buildMultiLocaleTempConfig } = await import("@/lib/translation/sandbox");
+    const config = buildMultiLocaleTempConfig(
+      "records.json",
+      "records-{{target}}.json",
+      "en-US",
+      ["fr-FR"],
+      null,
+      null,
+      null,
+      ".hl-import-settings.json",
+    );
+
+    expect(config).toContain(
+      [
+        '      - from: "records.json"',
+        '        to: "records-{{target}}.json"',
+        '        import_settings: ".hl-import-settings.json"',
+      ].join("\n"),
+    );
   });
 
   it("writes the organization BYOK profile when a credential is provided", () => {

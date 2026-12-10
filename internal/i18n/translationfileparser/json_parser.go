@@ -38,8 +38,18 @@ func (p JSONParser) ParseWithContext(content []byte) (map[string]string, map[str
 }
 
 // ParseIngestEntries flattens JSON and applies optional key-path, sibling-field,
-// and HTML/ICU sub-filters.
+// and HTML/ICU sub-filters. Filters that read nothing (a mistyped include, an
+// over-broad exclude) keep the unfiltered reading, so ingest never sees the file
+// as empty and drops every string.
 func (p JSONParser) ParseIngestEntries(content []byte, opts JSONImportOptions) (map[string]IngestEntry, error) {
+	entries, err := p.parseIngestEntries(content, opts)
+	if err != nil || len(entries) > 0 || !opts.active() {
+		return entries, err
+	}
+	return p.parseIngestEntries(content, JSONImportOptions{})
+}
+
+func (p JSONParser) parseIngestEntries(content []byte, opts JSONImportOptions) (map[string]IngestEntry, error) {
 	var payload map[string]any
 	if err := json.Unmarshal(content, &payload); err != nil {
 		return nil, fmt.Errorf("json decode: %w", err)

@@ -95,17 +95,23 @@ export function normalizeImportSettings(
   return parsed.success ? parsed.data : defaultRepositorySourceFileImportSettings();
 }
 
+export function jsonImportSettingsAreActive(settings: JsonImportSettings): boolean {
+  return (
+    settings.keyPaths.length > 0 ||
+    settings.excludeKeyPaths.length > 0 ||
+    settings.contextFields.length > 0 ||
+    settings.characterLimitFields.length > 0 ||
+    settings.htmlSubfilter ||
+    settings.icuSubfilter
+  );
+}
+
 export function importSettingsAreActive(settings: RepositorySourceFileImportSettings): boolean {
   return (
     settings.html.excludedElements.length > 0 ||
     settings.html.metaNames.length > 0 ||
     settings.html.icuSubfilter ||
-    settings.json.keyPaths.length > 0 ||
-    settings.json.excludeKeyPaths.length > 0 ||
-    settings.json.contextFields.length > 0 ||
-    settings.json.characterLimitFields.length > 0 ||
-    settings.json.htmlSubfilter ||
-    settings.json.icuSubfilter ||
+    jsonImportSettingsAreActive(settings.json) ||
     settings.excel.firstLineContainsHeader != null ||
     settings.excel.columns.identifier != null ||
     settings.excel.columns.source != null ||

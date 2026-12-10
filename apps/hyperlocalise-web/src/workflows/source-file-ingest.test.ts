@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   loadSourceFileImportSettingsStep: vi.fn(),
   loadSourceFileSegmentationStep: vi.fn(),
   writeSourceFileSegmentationSrxStep: vi.fn(),
+  writeJsonImportSettingsStep: vi.fn(),
   parseHlEntriesStep: vi.fn(),
   reconcileSourceFileTranslationKeysStep: vi.fn(),
   markSourceFileIngestStateStep: vi.fn(),
@@ -77,6 +78,7 @@ beforeEach(() => {
   });
   mocks.loadSourceFileSegmentationStep.mockResolvedValue({ enabled: false, template: "default" });
   mocks.writeSourceFileSegmentationSrxStep.mockResolvedValue({});
+  mocks.writeJsonImportSettingsStep.mockResolvedValue(null);
   mocks.extractSourceIngestEntriesStep.mockResolvedValue({});
   mocks.parseHlEntriesStep.mockResolvedValue([]);
   mocks.reconcileSourceFileTranslationKeysStep.mockResolvedValue({ status: "ingested" });
@@ -122,6 +124,33 @@ describe("sourceFileIngestWorkflow reconciliation", () => {
     mocks.dispatchSourceUploadAutomationsStep.mockRejectedValue(new Error("Dispatch failed"));
     await expect(sourceFileIngestWorkflow(event)).rejects.toThrow("Dispatch failed");
     expect(mocks.markSourceFileIngestStateStep).not.toHaveBeenCalled();
+  });
+});
+
+describe("sourceFileIngestWorkflow JSON Import filters", () => {
+  it("has hl entries read a JSON file through its Import filters", async () => {
+    mocks.writeSourceFileSegmentationSrxStep.mockResolvedValue({ srxFlag: "default" });
+    mocks.writeJsonImportSettingsStep.mockResolvedValue(".hl-import-settings.json");
+
+    await sourceFileIngestWorkflow(event);
+
+    expect(mocks.writeJsonImportSettingsStep).toHaveBeenCalledWith(
+      "sandbox",
+      event.sourcePath,
+      expect.objectContaining({ json: expect.any(Object) }),
+    );
+    expect(mocks.extractSourceIngestEntriesStep).toHaveBeenCalledWith("sandbox", "en.json", {
+      srx: "default",
+      importSettingsPath: ".hl-import-settings.json",
+    });
+  });
+
+  it("extracts without import settings when the file has no JSON filters", async () => {
+    await sourceFileIngestWorkflow(event);
+
+    expect(mocks.extractSourceIngestEntriesStep).toHaveBeenCalledWith("sandbox", "en.json", {
+      srx: undefined,
+    });
   });
 });
 

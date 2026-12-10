@@ -82,7 +82,8 @@ func marshalJSONTarget(path string, template []byte, values map[string]string, p
 
 	// Note: JSONC comments/trailing commas are not preserved on write-back.
 	// We always emit canonical JSON syntax (while allowing .jsonc extension).
-	content, err := translationfileparser.MarshalJSONIndent(payload)
+	// Keys keep the template's order; a Go map alone would write them sorted.
+	content, err := translationfileparser.MarshalJSONIndentInTemplateOrder(payload, template)
 	if err != nil {
 		return nil, fmt.Errorf("flush outputs: marshal %q: %w", path, err)
 	}

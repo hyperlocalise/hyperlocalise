@@ -157,6 +157,43 @@ func (s *Strategy) ParseSource(path string, content []byte, sourceLocale string)
 	return s.parseWithContext(path, content)
 }
 
+// ParseSourceWithImportOptions is ParseSource for a file with import filters. A JSON or
+// JSONC file with active JSON filters is read as ingest reads it: only the included
+// strings, each with its sibling context and character limit as translator context.
+// Every other file, or one without active JSON filters, is read by ParseSource.
+func (s *Strategy) ParseSourceWithImportOptions(path string, content []byte, sourceLocale string, opts ImportOptions) (map[string]string, map[string]string, error) {
+	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(path)))
+	if (ext != ".json" && ext != ".jsonc") || !opts.JSON.active() {
+		return s.ParseSource(path, content, sourceLocale)
+	}
+	entries, err := s.ParseIngestEntriesWithOptions(path, content, sourceLocale, sourceLocale, ImportOptions{JSON: opts.JSON})
+	if err != nil {
+		return nil, nil, err
+	}
+	values := make(map[string]string, len(entries))
+	var entryContext map[string]string
+	for key, entry := range entries {
+		values[key] = entry.Text
+		if context := importedEntryContext(entry); context != "" {
+			if entryContext == nil {
+				entryContext = map[string]string{}
+			}
+			entryContext[key] = context
+		}
+	}
+	return values, entryContext, nil
+}
+
+// importedEntryContext is an entry's context with its character limit, the translator note
+// for a string read through import filters.
+func importedEntryContext(entry IngestEntry) string {
+	parts := []string{strings.TrimSpace(entry.Context)}
+	if entry.MaxLength > 0 {
+		parts = append(parts, fmt.Sprintf("Maximum length: %d characters.", entry.MaxLength))
+	}
+	return joinParserContext(parts...)
+}
+
 // ParseWithLocale parses content for a specific target locale when the format
 // stores multiple locales in one file (for example Apple .xcstrings catalogs or
 // multi-column CSV files). For other formats, locale is ignored and Parse is used.
