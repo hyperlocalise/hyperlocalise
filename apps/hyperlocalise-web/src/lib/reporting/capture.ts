@@ -11,12 +11,18 @@
  * Version 2.0 or later.
  */
 import { createHash } from "node:crypto";
-import { and, asc, eq, desc, gt, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, eq, desc, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { listAttachedProjectMemoryIds } from "@/lib/memory/ensure-default-native-project-memory";
 import { countSourceCharacters, countSourceWords, matchBucket } from "./word-analysis";
 import { OPEN_TASK_STATUSES, type CompletionSource } from "./report-units";
-import { MemoryMatchIndex, MemorySourceScan, sourceSimilarity } from "./memory-match-index";
+import { sourceSimilarity } from "./memory-match-index";
+import {
+  findBestMemoryMatches,
+  MemoryScoreCache,
+  memoryScopeKey,
+  type MemoryScope,
+} from "./memory-matches";
 import { paidPercent, unitCost } from "./money";
 import { memoryUnavailable } from "./memory-unavailable";
 import { markSummaryDays, summaryDay, type SummaryMark } from "./summary";
@@ -27,19 +33,6 @@ export { getReportingStart, reportingStart } from "./reporting-start";
 export { sourceSimilarity };
 
 const REPORTING_BATCH_SIZE = 500;
-/**
- * Memory entries loaded and indexed at a time. A larger memory is scored one slice after another,
- * keeping each string's best score. The index takes about 0.5 MB per 1,000 sentence-length
- * entries (English or Japanese), about 2.5 MB for paragraphs, and 5 to 10 MB for long document
- * sections or text with very many distinct character pairs. Several jobs can share one function
- * instance, so this keeps a few concurrent jobs inside a 2 GB function for most memories.
- */
-const MEMORY_SLICE_ENTRIES = 300_000;
-/**
- * Below this many strings a plain scan of the entries per string is cheaper than building the
- * index: building costs about as much as two or three scans over the same entries.
- */
-const MEMORY_INDEX_MIN_QUERIES = 4;
 /**
  * Version 3: 100 only for an exact copy of the source text (as translation reuse requires),
  * otherwise at most 99; candidates come from the in-memory bigram index on normalized text.
@@ -126,86 +119,42 @@ async function rateLine(
   return rate && !rate.retired ? rate : null;
 }
 
-type LoadedMemory = {
-  key: string;
-  sources: string[];
-  scan?: MemorySourceScan;
-  index?: MemoryMatchIndex;
-};
+export { MemoryScoreCache };
 
 /**
- * Keeps what a run has already worked out, so groups of saves that share a memory load it once:
- * the last memory loaded (one at a time, and only one that fits in a single slice, to bound memory
- * use) and every score computed, so a memory scored in slices is not reloaded for each group.
- */
-export class MemoryScoreCache {
-  loaded: LoadedMemory | null = null;
-  readonly scores = new Map<string, number>();
-}
-
-/**
- * Scores each source text against the locale pair's approved memory entries, 0 to 100. Entries are
- * loaded and scored in memory, a slice at a time for a memory larger than one slice. A handful of
- * strings are scanned against the entries instead of indexing them, with the same scores.
+ * Scores each source text against the locale pair's approved memory entries, 0 to 100
+ * (`findBestMemoryMatches`). Scores already in the cache are not worked out again.
  */
 export async function scoreAgainstMemory(
-  input: {
-    memoryIds: string[];
-    sourceLocale: string;
-    targetLocale: string;
-    sourceTexts: string[];
-  },
+  input: MemoryScope & { sourceTexts: string[] },
   options: { sliceEntries?: number; cache?: MemoryScoreCache } = {},
 ): Promise<Map<string, number>> {
   const allTexts = [...new Set(input.sourceTexts)];
   const scores = new Map(allTexts.map((text) => [text, 0]));
   if (!input.memoryIds.length || allTexts.length === 0) return scores;
-  const sliceEntries = options.sliceEntries ?? MEMORY_SLICE_ENTRIES;
-  const key = [[...input.memoryIds].sort().join(","), input.sourceLocale, input.targetLocale].join(
-    "|",
-  );
+  const key = memoryScopeKey(input);
   const known = options.cache?.scores;
   const texts = known ? allTexts.filter((text) => !known.has(`${key}\u0000${text}`)) : allTexts;
-  const remember = () => {
-    for (const text of allTexts) {
-      const cacheKey = `${key}\u0000${text}`;
-      if (known?.has(cacheKey)) scores.set(text, known.get(cacheKey)!);
-      else known?.set(cacheKey, scores.get(text)!);
-    }
-    return scores;
-  };
-  if (texts.length === 0) return remember();
-  const score = (memory: LoadedMemory) => {
-    const scorer =
-      texts.length < MEMORY_INDEX_MIN_QUERIES
-        ? (memory.scan ??= new MemorySourceScan(memory.sources))
-        : (memory.index ??= new MemoryMatchIndex(memory.sources));
-    for (const text of texts) {
-      scores.set(text, Math.max(scores.get(text)!, scorer.bestScore(text)));
-    }
-  };
-  if (options.cache?.loaded?.key === key) {
-    score(options.cache.loaded);
-    return remember();
+  if (texts.length > 0) {
+    const matches = await findBestMemoryMatches(input, texts, options);
+    for (const [text, match] of matches) scores.set(text, match.score);
   }
-  let after: string | undefined;
-  for (;;) {
-    const rows = await db
-      .select({ id: schema.memoryEntries.id, source: schema.memoryEntries.sourceText })
-      .from(schema.memoryEntries)
-      .where(
-        and(approvedMemoryEntries(input), after ? gt(schema.memoryEntries.id, after) : undefined),
-      )
-      .orderBy(asc(schema.memoryEntries.id))
-      .limit(sliceEntries);
-    const memory: LoadedMemory = { key, sources: rows.map((row) => row.source) };
-    score(memory);
-    if (rows.length < sliceEntries) {
-      if (after === undefined && options.cache) options.cache.loaded = memory;
-      return remember();
-    }
-    after = rows[rows.length - 1].id;
+  for (const text of allTexts) {
+    const cacheKey = `${key}\u0000${text}`;
+    if (known?.has(cacheKey)) scores.set(text, known.get(cacheKey)!);
+    else known?.set(cacheKey, scores.get(text)!);
   }
+  return scores;
+}
+
+/** Puts scores already worked out for a scope into the cache, so a capture does not redo them. */
+export function rememberMemoryScores(
+  cache: MemoryScoreCache,
+  scope: MemoryScope,
+  scores: ReadonlyMap<string, number>,
+) {
+  const key = memoryScopeKey(scope);
+  for (const [text, score] of scores) cache.scores.set(`${key}\u0000${text}`, score);
 }
 
 /**
@@ -218,19 +167,6 @@ export async function prepareMemoryScores(
 ) {
   const memoryIds = await listAttachedProjectMemoryIds(input.projectId);
   await scoreAgainstMemory({ ...input, memoryIds }, { cache });
-}
-
-function approvedMemoryEntries(input: {
-  memoryIds: string[];
-  sourceLocale: string;
-  targetLocale: string;
-}) {
-  return and(
-    inArray(schema.memoryEntries.memoryId, input.memoryIds),
-    eq(schema.memoryEntries.sourceLocale, input.sourceLocale),
-    eq(schema.memoryEntries.targetLocale, input.targetLocale),
-    eq(schema.memoryEntries.reviewStatus, "approved"),
-  );
 }
 
 type AnalysisInput = {
@@ -249,9 +185,12 @@ type AnalysisInput = {
 /** Options for a caller that must know when a write fails: `strict` throws instead of logging. */
 type StrictWriteOptions = { strict?: boolean };
 
-export async function captureAnalysis(input: AnalysisInput) {
+export async function captureAnalysis(
+  input: AnalysisInput,
+  options: { memoryCache?: MemoryScoreCache } = {},
+) {
   try {
-    await writeReportingAnalysis(input);
+    await writeReportingAnalysis(input, options);
   } catch (error) {
     console.warn("reporting_analysis_failed", { jobId: input.jobId, error });
   }

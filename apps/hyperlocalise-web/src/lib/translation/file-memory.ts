@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
 import { db, schema } from "@/lib/database/client";
@@ -30,11 +30,8 @@ import {
 } from "@/lib/providers/contracts/translation-memory-match";
 import { listHiddenProjectTranslationKeysForSourcePath } from "@/lib/projects/translations/project-translation-service";
 import { isSameAsSourceMemoryPrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
-import {
-  type MemoryMatch,
-  MemoryMatchIndex,
-  MemorySourceScan,
-} from "@/lib/reporting/memory-match-index";
+import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
+import { findBestMemoryMatches } from "@/lib/reporting/memory-matches";
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
@@ -75,10 +72,6 @@ export const FILE_TRANSLATION_MEMORY_MAX_NORMALIZED_BYTES = 2000;
  */
 const MEMORY_LOOKUP_MAX_NORMALIZED_BYTES = 2712;
 const MEMORY_LOOKUP_BATCH_SIZE = 500;
-/** Memory entries scored per slice in the fuzzy pass, as Reports slices them. */
-const FUZZY_MEMORY_SLICE_ENTRIES = 300_000;
-/** Below this many strings a scan of the slice is cheaper than indexing it. */
-const FUZZY_MEMORY_INDEX_MIN_QUERIES = 4;
 
 function chunkItems<T>(items: readonly T[], size: number): T[][] {
   const chunks: T[][] = [];
@@ -220,7 +213,7 @@ export class FileTranslationMemoryStore {
     }
     const best =
       input.fuzzyMatches ??
-      (await this.bestFuzzyMatches(lookup, [...new Set(remaining.map((unit) => unit.sourceText))]));
+      (await findBestMemoryMatches(lookup, [...new Set(remaining.map((unit) => unit.sourceText))]));
     const wanted = new Set<string>();
     for (const match of best.values()) {
       if (match.score >= threshold && match.normalizedText) wanted.add(match.normalizedText);
@@ -304,7 +297,7 @@ export class FileTranslationMemoryStore {
     if (memoryIds.length === 0) {
       return matches;
     }
-    const best = await this.bestFuzzyMatches(
+    const best = await findBestMemoryMatches(
       { memoryIds, sourceLocale: input.sourceLocale, targetLocale: input.targetLocale },
       sourceTexts,
     );
@@ -315,7 +308,7 @@ export class FileTranslationMemoryStore {
   }
 
   /** The project's attached memories it may search, in attachment order: the first match wins. */
-  private async searchableMemoryIds(projectId: string): Promise<string[]> {
+  async searchableMemoryIds(projectId: string): Promise<string[]> {
     const attachedMemoryIds = await listAttachedProjectMemoryIds(projectId);
     if (attachedMemoryIds.length === 0) {
       return [];
@@ -374,49 +367,6 @@ export class FileTranslationMemoryStore {
       rows.push(...batch);
     }
     return rows;
-  }
-
-  /**
-   * The closest approved entry source for each text, scored as Reports scores match bands. The
-   * locale pair's sources are read a slice at a time, so a large memory is never held whole.
-   */
-  private async bestFuzzyMatches(
-    input: { memoryIds: string[]; sourceLocale: string; targetLocale: string },
-    sourceTexts: string[],
-  ): Promise<Map<string, MemoryMatch>> {
-    const best = new Map<string, MemoryMatch>(
-      sourceTexts.map((text) => [text, { score: 0, normalizedText: null }]),
-    );
-    let after: string | undefined;
-    for (;;) {
-      const slice = await db
-        .select({ id: schema.memoryEntries.id, source: schema.memoryEntries.sourceText })
-        .from(schema.memoryEntries)
-        .where(
-          and(
-            inArray(schema.memoryEntries.memoryId, input.memoryIds),
-            eq(schema.memoryEntries.sourceLocale, input.sourceLocale),
-            eq(schema.memoryEntries.targetLocale, input.targetLocale),
-            eq(schema.memoryEntries.reviewStatus, "approved"),
-            after ? gt(schema.memoryEntries.id, after) : undefined,
-          ),
-        )
-        .orderBy(asc(schema.memoryEntries.id))
-        .limit(FUZZY_MEMORY_SLICE_ENTRIES);
-      if (slice.length > 0) {
-        const sources = slice.map((row) => row.source);
-        const scorer =
-          sourceTexts.length < FUZZY_MEMORY_INDEX_MIN_QUERIES
-            ? new MemorySourceScan(sources)
-            : new MemoryMatchIndex(sources);
-        for (const text of sourceTexts) {
-          const match = scorer.bestMatch(text);
-          if (match.score > best.get(text)!.score) best.set(text, match);
-        }
-      }
-      if (slice.length < FUZZY_MEMORY_SLICE_ENTRIES) return best;
-      after = slice[slice.length - 1]!.id;
-    }
   }
 
   async persistEntries(input: {
@@ -549,6 +499,10 @@ export async function findFileTranslationMemoryFuzzyMatches(
   input: Parameters<FileTranslationMemoryStore["findFuzzyMatches"]>[0],
 ) {
   return defaultFileMemoryStore.findFuzzyMatches(input);
+}
+
+export async function listSearchableFileTranslationMemoryIds(projectId: string) {
+  return defaultFileMemoryStore.searchableMemoryIds(projectId);
 }
 
 export async function persistFileTranslationMemoryEntries(

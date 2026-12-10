@@ -504,19 +504,25 @@ export async function storeOutputFileStep(input: {
   }
 }
 
-export async function reuseFileTranslationMemoryEntriesStep(input: {
+/**
+ * Records one language's match analysis for Reports and fills its strings from the memory, in
+ * one step so a large memory is matched once per language.
+ */
+export async function prepareFileLocaleMemoryStep(input: {
+  organizationId: string;
   projectId: string;
+  jobId: string;
   sourceLocale: string;
   targetLocale: string;
   sourceEntries: Record<string, string>;
+  reuseMemory: boolean;
   memoryThreshold?: number;
 }): Promise<{ prefilled: Record<string, string>; scoresByKey: Record<string, number> }> {
   "use step";
-  const { reuseFileTranslationMemoryEntries } = await import("@/lib/translation/file-memory");
+  const { prepareFileLocaleMemory } = await import("@/lib/translation/file-locale-memory");
   // Step results are stored with the run; the match details the workflow never reads would only
   // bloat them, as a large file holds a match per string.
-  const { prefilled, scoresByKey } = await reuseFileTranslationMemoryEntries(input);
-  return { prefilled, scoresByKey };
+  return prepareFileLocaleMemory(input);
 }
 
 /** The project's pre-translation settings with the job's overrides. */
@@ -978,26 +984,6 @@ export async function localizeVideoVariantForJobStep(input: {
     locale: input.targetLocale,
     filename,
   };
-}
-
-export async function captureFileAnalysisStep(input: {
-  organizationId: string;
-  projectId: string;
-  jobId: string;
-  sourceLocale: string;
-  targetLocale: string;
-  sourceEntries: Record<string, string>;
-}) {
-  "use step";
-  try {
-    const { captureAnalysis } = await import("@/lib/reporting/capture");
-    await captureAnalysis(input);
-  } catch (error) {
-    console.warn("[file-translation-workflow] analysis capture failed", {
-      jobId: input.jobId,
-      error,
-    });
-  }
 }
 
 export async function captureFileCompletionsStep(input: {
