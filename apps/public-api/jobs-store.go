@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/reporting"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
@@ -73,6 +74,9 @@ type job struct {
 	Assignment *jobAssignmentRule `json:"assignment"`
 	// Claimed is true once someone owns the task.
 	Claimed bool `json:"claimed"`
+	// Delivery is on_time, late, overdue or pending against dueAt; null without a due date,
+	// or for a failed or cancelled job. See reporting.DeliveryStatus.
+	Delivery *string `json:"delivery"`
 }
 
 // jobAssignee is a person (by email) or a team a task was given to, as the create body names them.
@@ -182,6 +186,7 @@ func scanJob(row rowScanner) (job, error) {
 		item.OutputFiles = jobOutputFiles(item.Type, outcomeKind, outcomePayload)
 		item.SourceFile = jobSourceFileOf(sourceFileID, sourcePath, sourceBranch)
 		item.TargetLocales = jobTargetLocales(targetLocales)
+		item.Delivery = reporting.DeliveryStatus(item.Status, item.DueAt, item.CompletedAt, &item.UpdatedAt, time.Now())
 	}
 	return item, err
 }

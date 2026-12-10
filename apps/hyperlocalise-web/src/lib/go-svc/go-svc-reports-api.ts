@@ -509,7 +509,17 @@ export type ReportCsvSection =
   | "budgets"
   | "contributors";
 
-export type ReportKind = "activity" | "words" | "time" | "ai" | "costs" | "contributors";
+/** The kinds the internal report route serves the MCP `get_report` tool. */
+export type ReportKind =
+  | "activity"
+  | "words"
+  | "time"
+  | "ai"
+  | "costs"
+  | "contributors"
+  | "volume"
+  | "delivery"
+  | "mt-usage";
 
 /** What the MCP `get_report` tool sends to the internal route, as a trusted server caller. */
 export type InternalReportBody = {

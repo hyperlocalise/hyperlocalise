@@ -2819,10 +2819,15 @@ paths:
           automated run time. `ai-usage`: AI calls, tokens and billing's charge. `costs`: what was
           spent, by project. `budgets`: project budgets, spend and what is still to come.
           `contributors`: each person's finished work by match and post-edit band, time logged and
-          pay.
+          pay. Raw rows for your own calculations, by bar and any breakdowns (`groupBy`):
+          `volume`: words, characters, strings and weighted words finished (or arrived), split by
+          the person who finished them; `delivery`: tasks with a due date, each on time, late,
+          overdue or pending, with counts and the on-time rate; `mt-usage`: machine-translated
+          characters and words, all translated characters, and finished words by machine and
+          human, by MT engine and profile.
         schema:
           type: string
-          enum: [activity, words, word-series, time, ai-usage, costs, budgets, contributors]
+          enum: [activity, words, word-series, time, ai-usage, costs, budgets, contributors, volume, delivery, mt-usage]
       - $ref: "#/components/parameters/ReportFrom"
       - $ref: "#/components/parameters/ReportTo"
       - $ref: "#/components/parameters/ReportProjectId"
@@ -2830,6 +2835,11 @@ paths:
       - $ref: "#/components/parameters/ReportTargetLocale"
       - $ref: "#/components/parameters/ReportStep"
       - $ref: "#/components/parameters/ReportUnit"
+      - $ref: "#/components/parameters/ReportWeekStart"
+      - $ref: "#/components/parameters/ReportInterval"
+      - $ref: "#/components/parameters/ReportGroupBy"
+      - $ref: "#/components/parameters/ReportSourceLocale"
+      - $ref: "#/components/parameters/ReportClientField"
       - $ref: "#/components/parameters/ReportFormat"
     get:
       operationId: getReport
@@ -2839,8 +2849,11 @@ paths:
         Requires `reports:read`. Takes the same query as the Reports page's tab: the common
         parameters below, plus each report's own (for example `groupBy`, `mode`, `split` and `per`
         for `words`; `groupBy`, `thenBy` and `rankBy` for `ai-usage`; `page` where the page pages).
-        Each parameter may be given once. Answers JSON, or the page's CSV with `format=csv` or
-        `Accept: text/csv` (every report but `word-series`).
+        The raw reports also take `mode` (`finished` or `arrived`), `step` and `stepWeights`
+        (`post_edit:1,translate:0.5`) for `volume`; `dateBy` (`due` or `completed`) and `table`
+        (`jobs` or `groups`, for the CSV) for `delivery`; `step` for `mt-usage`. They answer at
+        most 50,000 rows (`422 report_too_large` past that). Each parameter may be given once.
+        Answers JSON, or CSV with `format=csv` or `Accept: text/csv`.
       responses:
         "200":
           description: The report, or its CSV download.
@@ -3626,13 +3639,51 @@ components:
       name: format
       in: query
       schema: { type: string, enum: [json, csv], default: json }
+    ReportWeekStart:
+      name: weekStart
+      in: query
+      description: >-
+        The day weeks start on, wherever a report counts by week (`activity`, `words`,
+        `word-series`, `ai-usage` and the raw reports). For weeks ending Thursday, `friday`.
+      schema: { type: string, enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday], default: monday }
+    ReportInterval:
+      name: interval
+      in: query
+      description: Raw reports only. How long each row covers; `period` is one row per breakdown for the whole period.
+      schema: { type: string, enum: [day, week, month, period], default: day }
+    ReportGroupBy:
+      name: groupBy
+      in: query
+      description: >-
+        For `words` and `ai-usage`, one grouping as the page has. For the raw reports, a
+        comma-separated list of breakdowns, each once; empty for rows by date alone. `volume`
+        (default: all but `client`): project, client, projectOwner, task, jobStatus, taskStep,
+        step, sourceLocale, targetLocale, source, band, person, vendor. `delivery` (default:
+        targetLocale): project, client, projectOwner, taskStep, sourceLocale, targetLocale,
+        person, vendor. `mt-usage` (default: project, sourceLocale, targetLocale, engine,
+        profile): project, client, task, taskStep, sourceLocale, targetLocale, engine, profile.
+        `taskStep` names MT post-editing as `post_edit`.
+      schema: { type: string, maxLength: 300 }
+    ReportSourceLocale:
+      name: sourceLocale
+      in: query
+      description: Raw reports only. Source locale filter.
+      schema: { type: string, minLength: 2, maxLength: 35 }
+    ReportClientField:
+      name: clientField
+      in: query
+      description: >-
+        Raw reports only. The key of the project custom field that names each project's client;
+        needed for a `client` breakdown. An unknown key is `400 invalid_client_field`.
+      schema: { type: string, pattern: "^[a-z0-9_]{1,100}$" }
   schemas:
     ReportResponse:
       type: object
       description: >-
         `kind` names the report; the report itself is under the Reports page's own key for it
         (`activity`, `wordCounts`, `wordSeries`, `time`, `aiUsage`, `costs`, `budgets`,
-        `contributors` or `taskReport`), with that tab's fields.
+        `contributors` or `taskReport`), with that tab's fields; a raw report under `volume`,
+        `delivery` or `mtUsage`, with `rows` (or `groups` and `jobs` for delivery) and `totals`.
       required: [kind, summary, stillUpdating]
       properties:
         kind: { type: string }
@@ -4200,7 +4251,7 @@ components:
           description: Tell whoever made the task when nobody has it this many hours after it opened.
     Job:
       type: object
-      required: [id, projectId, kind, type, status, createdAt, updatedAt, completedAt, lastError, title, description, dueAt, ownerEmail, assignees, assignment, claimed, outputFiles, sourceFile, sourceLocale, targetLocales, step, after]
+      required: [id, projectId, kind, type, status, createdAt, updatedAt, completedAt, lastError, title, description, dueAt, ownerEmail, assignees, assignment, claimed, outputFiles, sourceFile, sourceLocale, targetLocales, step, after, delivery]
       properties:
         id: { type: string }
         projectId: { type: [string, "null"] }
@@ -4260,6 +4311,13 @@ components:
           description: >-
             The job this task comes after. While that job is unfinished the task's status is
             `queued`.
+        delivery:
+          type: [string, "null"]
+          enum: [on_time, late, overdue, pending, null]
+          description: >-
+            Delivery against `dueAt`: finished by it (`on_time`), after it (`late`), still open past
+            it (`overdue`) or before it (`pending`). `null` without a due date, and for a failed or
+            cancelled job. The `delivery` report counts it per task, language and step.
     JobResponse:
       type: object
       required: [job]
@@ -4540,7 +4598,9 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     ReportTooLarge:
-      description: The report is too large to send; choose fewer days or a narrower filter.
+      description: >-
+        The report is too large to send (`report_too_large`); choose fewer days, a narrower filter,
+        or for a raw report a longer `interval` or fewer breakdowns.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

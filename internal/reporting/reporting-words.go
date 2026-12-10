@@ -47,7 +47,7 @@ const reportingTaskJoin = "left join jobs j on j.id = s.job_id"
 
 type reportingWordFilters struct {
 	from, to, projectID, jobID, targetLocale string
-	unit, step, mode                         string
+	unit, step, mode, weekStart              string
 }
 
 func (q *reportingQuery) wordFilters() reportingWordFilters {
@@ -57,11 +57,12 @@ func (q *reportingQuery) wordFilters() reportingWordFilters {
 	filters.unit = q.unit()
 	filters.step = q.step("translation")
 	filters.mode = q.choice("mode", "arrived", reportingWordModes...)
+	filters.weekStart = q.weekStart()
 	return filters
 }
 
 type reportingWordCountRow struct {
-	// The Monday of the week, as a date, when grouped by week; null otherwise.
+	// The first day of the week (Monday unless weekStart says), when grouped by week; null otherwise.
 	Week *string `json:"week"`
 	// Null when grouped by language or by task step.
 	ProjectID   *string `json:"projectId"`
@@ -149,7 +150,7 @@ func queryReportingWordCounts(ctx context.Context, db DB, in reportingWordCountI
 		byProject := in.groupBy == "project" || weekly
 		week, project, taskStep, from := "null::date", "null::text", "null::text", totalsTable
 		if weekly {
-			week = "date_trunc('week', s.day)::date"
+			week = reportingWeekSQL("s.day", in.period.WeekStart)
 		}
 		if byProject {
 			project = "s.project_id"
@@ -543,7 +544,7 @@ func (api *API) Words(r *http.Request, actor Actor) (any, int, error) {
 		}
 		counts, err = queryReportingWordCounts(ctx, db, reportingWordCountInput{
 			scope:   view.scope(filters.projectID, filters.jobID, filters.targetLocale),
-			period:  view.period(filters.from, filters.to),
+			period:  view.period(filters.from, filters.to).withWeekStart(filters.weekStart),
 			filters: filters, groupBy: groupBy, page: page, all: format == "csv",
 		})
 		return err
@@ -564,6 +565,7 @@ func (api *API) WordSeries(r *http.Request, actor Actor) (any, int, error) {
 	filters := q.wordFilters()
 	split := q.choice("split", "project", reportingWordCountSplits...)
 	per := q.choice("per", "", reportingWordCountIntervals...)
+	format := q.format()
 	if err := q.err(); err != nil {
 		return nil, 0, err
 	}
@@ -574,7 +576,7 @@ func (api *API) WordSeries(r *http.Request, actor Actor) (any, int, error) {
 		if err != nil {
 			return err
 		}
-		period := view.period(filters.from, filters.to)
+		period := view.period(filters.from, filters.to).withWeekStart(filters.weekStart)
 		if per == "" {
 			per = period.Interval
 		}
@@ -584,7 +586,32 @@ func (api *API) WordSeries(r *http.Request, actor Actor) (any, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
+	if format == "csv" {
+		return reportingWordSeriesCSV(series), http.StatusOK, nil
+	}
 	return map[string]any{"wordSeries": series}, http.StatusOK, nil
+}
+
+// reportingWordSeriesCSV is one row per bar and series, in long form for a spreadsheet's pivot:
+// the bar's first day, the series' key and name ("Other" for the rest), and its units.
+func reportingWordSeriesCSV(series reportingWordSeries) reportingCSV {
+	return reportingCSV{filename: "word-series.csv", write: func(w *reportingCSVWriter) error {
+		if err := w.row("start", "per", "split", "key", "name", "units"); err != nil {
+			return err
+		}
+		for _, point := range series.Points {
+			for i, group := range series.Groups {
+				key, name := reportingOptional(group.Key), reportingOptional(group.Name)
+				if group.Other {
+					key, name = "", "Other"
+				}
+				if err := w.row(point.Start, series.Per, series.Split, key, name, reportingNumber(point.Units[i])); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}}
 }
 
 // reportingWordCountsCSV names each row by its grouping, with only the bands that have units.

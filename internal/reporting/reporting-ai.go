@@ -497,13 +497,12 @@ func queryReportingAiTable(ctx context.Context, db DB, q reportingAiQuery) (rows
 }
 
 // reportingAiChartStarts is the first day of each point of the period's chart: each day, or
-// each week from its Monday.
+// each week from its first day (Monday unless the period says).
 func reportingAiChartStarts(period reportingPeriod) []string {
 	weekly := period.Interval == "week"
 	day := period.From
 	if weekly {
-		weekday := (int(reportingDayTime(period.From).Weekday()) + 6) % 7
-		day = reportingAddDays(period.From, -weekday)
+		day = reportingWeekOf(period.From, period.WeekStart)
 	}
 	var starts []string
 	for ; day <= period.To; day = reportingAddDays(day, map[bool]int{true: 7, false: 1}[weekly]) {
@@ -522,7 +521,7 @@ func queryReportingAiSeries(ctx context.Context, db DB, q reportingAiQuery) (rep
 	day := "(f.created_at at time zone 'UTC')::date"
 	bucket := day
 	if q.period.Interval == "week" {
-		bucket = "date_trunc('week', " + day + ")::date"
+		bucket = reportingWeekSQL(day, q.period.WeekStart)
 	}
 	type seriesRow struct {
 		start     string
@@ -660,6 +659,7 @@ type reportingAiRouteQuery struct {
 	filters             map[string]string
 	page                int
 	format              string
+	weekStart           string
 }
 
 func parseReportingAiQuery(r *http.Request) (reportingAiRouteQuery, error) {
@@ -687,6 +687,7 @@ func parseReportingAiQuery(r *http.Request) (reportingAiRouteQuery, error) {
 	}
 	query.page = q.page()
 	query.format = q.format()
+	query.weekStart = q.weekStart()
 	// Group by two different details.
 	if query.thenBy != "" && query.thenBy == query.groupBy {
 		q.fail()
@@ -710,7 +711,7 @@ func (api *API) AIUsage(r *http.Request, actor Actor) (any, int, error) {
 			return err
 		}
 		usage, err = queryReportingAiUsage(ctx, db, reportingAiQuery{
-			scope: view.scope(query.projectID, "", ""), period: view.period(query.from, query.to),
+			scope: view.scope(query.projectID, "", ""), period: view.period(query.from, query.to).withWeekStart(query.weekStart),
 			includeUnattributed: view.financial, filters: query.filters, groupBy: query.groupBy, thenBy: query.thenBy,
 			rankBy: query.rankBy, page: query.page, all: query.format == "csv",
 		})

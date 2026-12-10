@@ -18,6 +18,8 @@ type reportingPeriod struct {
 	PreviousFrom string `json:"previousFrom"`
 	PreviousTo   string `json:"previousTo"`
 	Interval     string `json:"interval"`
+	// The day weeks start on when not Monday (see withWeekStart); "" for Monday.
+	WeekStart string `json:"weekStart,omitempty"`
 	// The previous period starts on or after the day Reports started, so it can be compared.
 	HasEarlierData bool `json:"hasEarlierData"`
 	// The UTC day Reports started for the workspace, "" when it has recorded nothing yet.

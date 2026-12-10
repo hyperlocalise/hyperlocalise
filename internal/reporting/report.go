@@ -14,10 +14,10 @@ import (
 )
 
 // Kinds the public API and MCP get_report tool can ask for.
-var Kinds = []string{"activity", "words", "word-series", "time", "ai", "costs", "budgets", "contributors", "task-report"}
+var Kinds = []string{"activity", "words", "word-series", "time", "ai", "costs", "budgets", "contributors", "task-report", "volume", "delivery", "mt-usage"}
 
 // CSVKinds are the kinds that answer with the page's own CSV when asked.
-var CSVKinds = []string{"activity", "words", "time", "ai", "costs", "budgets", "contributors", "task-report"}
+var CSVKinds = []string{"activity", "words", "word-series", "time", "ai", "costs", "budgets", "contributors", "task-report", "volume", "delivery", "mt-usage"}
 
 // Result is a report as JSON or a download.
 type Result struct {
@@ -75,7 +75,7 @@ func (api *API) Report(ctx context.Context, actor Actor, kind, format string, qu
 	handlers := map[string]func(*http.Request, Actor) (any, int, error){
 		"activity": api.Activity, "words": api.Words, "word-series": api.WordSeries, "time": api.Time,
 		"ai": api.AIUsage, "costs": api.Costs, "budgets": api.Budgets, "contributors": api.Contributors,
-		"task-report": api.TaskReport,
+		"task-report": api.TaskReport, "volume": api.Volume, "delivery": api.Delivery, "mt-usage": api.MTUsage,
 	}
 	if format == "csv" {
 		if !slices.Contains(CSVKinds, kind) {
@@ -155,6 +155,14 @@ func (api *API) Report(ctx context.Context, actor Actor, kind, format string, qu
 		err = reportingMerge(answer, read, api.Contributors, "contributors")
 	case "task-report":
 		err = reportingMerge(answer, read, api.TaskReport, "taskReport")
+	case "volume":
+		err = reportingMerge(answer, read, api.Volume, "volume")
+	case "delivery":
+		// Delivery reads tasks, not the daily summary.
+		answer["stillUpdating"] = false
+		err = reportingMerge(answer, read, api.Delivery, "delivery")
+	case "mt-usage":
+		err = reportingMerge(answer, read, api.MTUsage, "mtUsage")
 	default:
 		err = reportingMerge(answer, read, api.Costs, "costs")
 	}

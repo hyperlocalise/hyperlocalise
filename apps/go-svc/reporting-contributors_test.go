@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -174,8 +175,8 @@ func TestReportingContributorsIsAnInternalReportKind(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"Grace Hopper"`)
 
 	rec = reportingRequest(t, api, f.scope.WorkOSUserID, http.MethodPost, "/internal/reports/word-series", payload+`, "format": "csv"}`)
-	require.Equal(t, http.StatusBadRequest, rec.Code)
-	require.Contains(t, rec.Body.String(), "report_csv_unavailable")
+	require.Equal(t, http.StatusOK, rec.Code, "every report has a CSV download")
+	require.True(t, strings.HasPrefix(rec.Body.String(), `"start","per","split","key","name","units"`), rec.Body.String())
 
 	rec = reportingRequest(t, api, f.scope.WorkOSUserID, http.MethodPost, "/internal/reports/task-report", payload+`}`)
 	require.Equal(t, http.StatusBadRequest, rec.Code, "a task report names its task")

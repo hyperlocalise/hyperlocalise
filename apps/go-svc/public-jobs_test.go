@@ -361,7 +361,7 @@ func TestPublicJobsRead(t *testing.T) {
             "lastError":"`+longError+`",
             "title":null,"description":null,"dueAt":null,"ownerEmail":null,
             "outputFiles":[{"fileId":"file_output_fr","locale":"fr-FR","filename":"source.fr-FR.xliff"}],
-            "sourceFile":null,"sourceLocale":null,"targetLocales":null,"step":null,"after":null}}`, rec.Body.String())
+            "sourceFile":null,"sourceLocale":null,"targetLocales":null,"step":null,"after":null,"delivery":null}}`, rec.Body.String())
 	})
 
 	t.Run("returns a file task's source file and languages", func(t *testing.T) {
@@ -442,6 +442,7 @@ func TestPublicJobsRead(t *testing.T) {
 		require.Equal(t, "Landing page", job["description"])
 		require.Equal(t, "2026-11-15T17:00:00.000Z", job["dueAt"])
 		require.Equal(t, email, job["ownerEmail"])
+		require.Equal(t, "overdue", job["delivery"], "an open job past its due date")
 	})
 
 	t.Run("returns null metadata for unfinished and string jobs", func(t *testing.T) {
