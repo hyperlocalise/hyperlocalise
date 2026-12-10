@@ -19,11 +19,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { createApiClient } from "@/lib/api-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
-
-const api = createApiClient();
 
 /**
  * Fixed egress addresses a company allow-lists for TCP 443 on its own GitLab
@@ -33,20 +31,15 @@ const api = createApiClient();
  */
 export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const [copied, setCopied] = useState<string | null>(null);
   const egressQuery = useQuery({
     queryKey: ["gitlab", organizationSlug, "egress"],
     staleTime: 5 * 60 * 1000,
     retry: false,
     queryFn: async ({ signal }) => {
-      const response = await api.api.orgs[":organizationSlug"].gitlab.egress.$get(
-        { param: { organizationSlug } },
-        { init: { signal } },
-      );
-      if (!response.ok) {
-        throw new Error("gitlab_egress_unavailable");
-      }
-      return (await response.json()) as { egress: { allowlist: string[] } };
+      const { allowlist } = await goSvcClient.gitlab.egressOrg(organizationSlug, { signal });
+      return { egress: { allowlist } };
     },
   });
   const allowlist = egressQuery.data?.egress.allowlist ?? [];

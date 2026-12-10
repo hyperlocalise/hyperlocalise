@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   connectionDelete: vi.fn(),
   checkGet: vi.fn(),
   defaultPost: vi.fn(),
-  egressGet: vi.fn(),
+  egressOrg: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -37,13 +37,23 @@ vi.mock("sonner", () => ({
   },
 }));
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      gitlab: {
+        egressOrg: (...args: unknown[]) => mocks.egressOrg(...args),
+      },
+    },
+    loading: false,
+  }),
+}));
+
 vi.mock("@/lib/api-client", () => ({
   createApiClient: () => ({
     api: {
       orgs: {
         ":organizationSlug": {
           gitlab: {
-            egress: { $get: mocks.egressGet },
             connections: {
               $get: mocks.connectionsGet,
               $post: mocks.connectionsPost,
@@ -118,9 +128,9 @@ describe("GitLabServerConnectionPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listing([]);
-    mocks.egressGet.mockImplementation(async () =>
-      Response.json({ egress: { allowlist: ["203.0.113.10", "203.0.113.11"] } }),
-    );
+    mocks.egressOrg.mockImplementation(async () => ({
+      allowlist: ["203.0.113.10", "203.0.113.11"],
+    }));
     mocks.checkGet.mockImplementation(async () =>
       Response.json({ working: true, abilities: null, readsProjects: true }),
     );
@@ -187,12 +197,12 @@ describe("GitLabServerConnectionPanel", () => {
     expect(await screen.findByText("Fixed outgoing addresses")).toBeTruthy();
     expect(await screen.findByText("203.0.113.10")).toBeTruthy();
     expect(await screen.findByText("203.0.113.11")).toBeTruthy();
-    expect(mocks.egressGet).toHaveBeenCalled();
+    expect(mocks.egressOrg).toHaveBeenCalledWith("acme", expect.anything());
   });
 
   it("says when the fixed outgoing addresses can't be loaded", async () => {
     const user = userEvent.setup();
-    mocks.egressGet.mockImplementation(async () => new Response("oops", { status: 503 }));
+    mocks.egressOrg.mockRejectedValue(new Error("network down"));
     renderPanel();
     await openRow();
     await openAddForm();

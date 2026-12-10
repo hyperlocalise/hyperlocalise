@@ -8,6 +8,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/stretchr/testify/require"
 )
 
 func TestValidateGitLabForwardRejectsPrivateHosts(t *testing.T) {
@@ -172,53 +175,64 @@ func TestGitLabForwardRequiresServiceToken(t *testing.T) {
 	}
 }
 
-func TestGitLabEgressAllowlistFromEnv(t *testing.T) {
-	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
-	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10, 203.0.113.11, not-an-ip")
-
-	h := newHandler()
-	req := httptest.NewRequest(http.MethodGet, "/internal/gitlab/egress", nil)
-	req.Header.Set("X-Go-Svc-Research-Token", serverCallToken())
+func gitlabEgressOrgRequest(api *gitlabEgressAPI, workosUserID, method, path string, cookie bool) *httptest.ResponseRecorder {
+	mux := http.NewServeMux()
+	api.register(mux, stubSessionVerifier{claims: AuthClaims{UserID: workosUserID}})
+	req := httptest.NewRequest(method, path, nil)
+	if cookie {
+		req.AddCookie(&http.Cookie{Name: workOSSessionCookieName, Value: "session"})
+	}
 	rec := httptest.NewRecorder()
-	h.gitlabEgress(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
-	}
-	var out struct {
-		Allowlist []string `json:"allowlist"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if len(out.Allowlist) != 2 || out.Allowlist[0] != "203.0.113.10" || out.Allowlist[1] != "203.0.113.11" {
-		t.Fatalf("unexpected allowlist %v", out.Allowlist)
-	}
+	mux.ServeHTTP(rec, req)
+	return rec
 }
 
-func TestGitLabEgressRequiresServiceToken(t *testing.T) {
-	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
+func TestGitLabOrgEgressRequiresDatabase(t *testing.T) {
+	rec := gitlabEgressOrgRequest(&gitlabEgressAPI{}, "user_live", http.MethodGet, "/v1/orgs/acme/gitlab/egress", true)
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Contains(t, rec.Body.String(), `"gitlab_egress_unavailable"`)
+}
+
+func TestGitLabOrgEgressRequiresSession(t *testing.T) {
 	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10")
-	h := newHandler()
-	req := httptest.NewRequest(http.MethodGet, "/internal/gitlab/egress", nil)
-	rec := httptest.NewRecorder()
-	h.gitlabEgress(rec, req)
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401, got %d", rec.Code)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &gitlabEgressAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	rec := gitlabEgressOrgRequest(api, scope.WorkOSUserID, http.MethodGet, scope.OrgPath("/gitlab/egress"), false)
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
+}
+
+func TestGitLabOrgEgressReturnsAllowlist(t *testing.T) {
+	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10, 203.0.113.11")
+	for _, role := range []string{"admin", "localization_manager", "developer"} {
+		t.Run(role, func(t *testing.T) {
+			scope := testenv.Seed(t, testenv.Options{Role: role})
+			api := &gitlabEgressAPI{pool: scope.Pool, membership: scope.Membership(role)}
+			rec := gitlabEgressOrgRequest(api, scope.WorkOSUserID, http.MethodGet, scope.OrgPath("/gitlab/egress"), true)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.JSONEq(t, `{"egress":{"allowlist":["203.0.113.10","203.0.113.11"]}}`, rec.Body.String())
+		})
 	}
 }
 
-func TestGitLabEgressRejectsEmptyAllowlist(t *testing.T) {
-	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
-	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "not-an-ip")
-	h := newHandler()
-	req := httptest.NewRequest(http.MethodGet, "/internal/gitlab/egress", nil)
-	req.Header.Set("X-Go-Svc-Research-Token", serverCallToken())
-	rec := httptest.NewRecorder()
-	h.gitlabEgress(rec, req)
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("expected 503, got %d: %s", rec.Code, rec.Body.String())
+func TestGitLabOrgEgressForbiddenRoles(t *testing.T) {
+	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10")
+	for _, role := range []string{"reviewer", "translator", "member"} {
+		t.Run(role, func(t *testing.T) {
+			scope := testenv.Seed(t, testenv.Options{Role: role})
+			api := &gitlabEgressAPI{pool: scope.Pool, membership: scope.Membership(role)}
+			rec := gitlabEgressOrgRequest(api, scope.WorkOSUserID, http.MethodGet, scope.OrgPath("/gitlab/egress"), true)
+			require.Equal(t, http.StatusForbidden, rec.Code)
+		})
 	}
+}
+
+func TestGitLabOrgEgressOrganizationIsolation(t *testing.T) {
+	t.Setenv("GITLAB_EGRESS_ALLOWLIST", "203.0.113.10")
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	other := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &gitlabEgressAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	rec := gitlabEgressOrgRequest(api, scope.WorkOSUserID, http.MethodGet, other.OrgPath("/gitlab/egress"), true)
+	require.Equal(t, http.StatusForbidden, rec.Code)
 }
 
 func TestSplitGitLabEgressAddresses(t *testing.T) {

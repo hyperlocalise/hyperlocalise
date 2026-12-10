@@ -103,6 +103,7 @@ type handler struct {
 	guidelineRetrieve     *guidelineRetrieveAPI
 	pipes                 *pipesAPI
 	workspaceIntegrations *workspaceIntegrationsAPI
+	gitlabEgress          *gitlabEgressAPI
 	valkey                valkeyHealthClient
 	overviewCache         dictionaryWordsCache
 	researchCache         domainResearchCache
@@ -210,6 +211,9 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.pipes != nil {
 		h.pipes.register(mux, verifier)
+	}
+	if h.gitlabEgress != nil {
+		h.gitlabEgress.register(mux, verifier)
 	}
 	if h.workspaceIntegrations != nil {
 		h.workspaceIntegrations.register(mux, verifier)
@@ -341,9 +345,6 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	})
 	mux.HandleFunc("POST /internal/gitlab/archive", func(w http.ResponseWriter, r *http.Request) {
 		h.gitlabArchive(w, r)
-	})
-	mux.HandleFunc("GET /internal/gitlab/egress", func(w http.ResponseWriter, r *http.Request) {
-		h.gitlabEgress(w, r)
 	})
 	mux.Handle("POST /v1/editor-export/filtered/serialize", editorExport)
 	mux.HandleFunc("POST /internal/editor-export/filtered/parse", func(w http.ResponseWriter, r *http.Request) {

@@ -55,12 +55,14 @@ describe("go-svc gitlab api", () => {
   });
 
   it("returns the egress allowlist", async () => {
-    const json = vi.fn().mockResolvedValue({ allowlist: ["203.0.113.10", "203.0.113.11"] });
+    const json = vi
+      .fn()
+      .mockResolvedValue({ egress: { allowlist: ["203.0.113.10", "203.0.113.11"] } });
     const api = new GoSvcGitlabApi({ json } as unknown as GoSvcRequest);
-    const out = await api.egress();
+    const out = await api.egressOrg("acme");
     expect(out.allowlist).toEqual(["203.0.113.10", "203.0.113.11"]);
     expect(json).toHaveBeenCalledWith(
-      "/internal/gitlab/egress",
+      "/v1/orgs/acme/gitlab/egress",
       expect.objectContaining({ method: "GET" }),
     );
   });

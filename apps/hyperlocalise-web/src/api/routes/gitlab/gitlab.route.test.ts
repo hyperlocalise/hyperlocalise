@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   listAccessibleGitLabProjects: vi.fn(),
   withPublicHttpFetch: vi.fn(),
   assertProviderUrlResolvable: vi.fn(async () => undefined),
-  goSvcEgress: vi.fn(),
   enqueueIntegrationConnectedActivity: vi.fn(async () => undefined),
   enqueueIntegrationCredentialRotatedActivity: vi.fn(async () => undefined),
   enqueueIntegrationDisconnectedActivity: vi.fn(async () => undefined),
@@ -59,10 +58,6 @@ vi.mock("@/lib/gitlab/repository-context", () => ({
   listAccessibleGitLabProjects: (...args: unknown[]) => mocks.listAccessibleGitLabProjects(...args),
 }));
 
-vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
-  createGoSvcServerClient: () => ({ gitlab: { egress: mocks.goSvcEgress } }),
-}));
-
 import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -86,7 +81,6 @@ describe("gitlabRoutes", () => {
 
   beforeEach(() => {
     mocks.listAccessibleGitLabProjects.mockReset();
-    mocks.goSvcEgress.mockReset();
     mocks.listAccessibleGitLabProjects.mockResolvedValue({
       projects: [
         {
@@ -177,56 +171,6 @@ describe("gitlabRoutes", () => {
     await expect(response.json()).resolves.toMatchObject({
       error: "gitlab_pipes_unavailable",
     });
-  });
-
-  it("returns the fixed egress addresses", async () => {
-    mocks.goSvcEgress.mockResolvedValue({ allowlist: ["203.0.113.10", "203.0.113.11"] });
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-
-    const response = await client.api.orgs[":organizationSlug"].gitlab.egress.$get(
-      {
-        param: { organizationSlug: identity.organization.slug ?? "" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      egress: { allowlist: ["203.0.113.10", "203.0.113.11"] },
-    });
-  });
-
-  it("says the egress addresses are unavailable when go-svc fails", async () => {
-    mocks.goSvcEgress.mockRejectedValue(new Error("network down"));
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-
-    const response = await client.api.orgs[":organizationSlug"].gitlab.egress.$get(
-      {
-        param: { organizationSlug: identity.organization.slug ?? "" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "gitlab_egress_unavailable",
-    });
-  });
-
-  it("hides the egress addresses from people who can't read integrations", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("member");
-    const headers = await fixture.authHeadersFor(identity);
-
-    const response = await client.api.orgs[":organizationSlug"].gitlab.egress.$get(
-      {
-        param: { organizationSlug: identity.organization.slug ?? "" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(403);
   });
 
   describe("connections", () => {

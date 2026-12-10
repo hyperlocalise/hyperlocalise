@@ -40,7 +40,6 @@ import {
   enqueueIntegrationDisconnectedActivity,
 } from "@/lib/activity-log/integration-events";
 import { sessionActivityActor } from "@/lib/activity-log/file-segment-events";
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { isErr } from "@/lib/primitives/result/results";
 
 import { gitlabConnectionParamsSchema, saveGitLabConnectionBodySchema } from "./gitlab.schema";
@@ -120,37 +119,6 @@ export function createGitlabRoutes() {
         });
 
         return c.json({ gitlabConnections }, 200);
-      })
-      // Fixed egress addresses customers allow-list for self-hosted servers.
-      // Served through go-svc so the UI shows the same NAT allowlist that
-      // GitLab traffic leaves from.
-      .get("/egress", async (c) => {
-        if (!isIntegrationsReadAllowed(c.var.auth.membership.role)) {
-          return forbiddenResponse(c);
-        }
-
-        let allowlist: string[];
-        try {
-          const egress = await createGoSvcServerClient().gitlab.egress({
-            signal: c.req.raw.signal,
-          });
-          allowlist = egress.allowlist;
-        } catch {
-          return serviceUnavailableResponse(
-            c,
-            "gitlab_egress_unavailable",
-            "Fixed egress addresses are temporarily unavailable.",
-          );
-        }
-        if (allowlist.length === 0) {
-          return serviceUnavailableResponse(
-            c,
-            "gitlab_egress_unavailable",
-            "Fixed egress addresses are temporarily unavailable.",
-          );
-        }
-
-        return c.json({ egress: { allowlist } }, 200);
       })
       .post("/connections", validateSaveConnectionBody, async (c) => {
         if (!canWriteGitLabConnection(c.var.auth.membership.role)) {

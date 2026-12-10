@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { GoSvcRequest } from "./go-svc-request";
+import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type GitLabForwardInput = {
   baseUrl: string;
@@ -64,6 +64,10 @@ export type GitLabEgressOutput = {
   allowlist: string[];
 };
 
+type GitLabOrgEgressResponse = {
+  egress?: { allowlist?: unknown };
+};
+
 function decodeBase64(value: string): Buffer {
   return Buffer.from(value, "base64");
 }
@@ -111,13 +115,16 @@ export class GoSvcGitlabApi {
     };
   }
 
-  async egress(input: GitLabEgressInput = {}): Promise<GitLabEgressOutput> {
-    const body = await this.request.json<{ allowlist?: unknown }>("/internal/gitlab/egress", {
-      method: "GET",
-      signal: input.signal,
-    });
-    const allowlist = Array.isArray(body.allowlist)
-      ? body.allowlist.filter((address): address is string => typeof address === "string")
+  async egressOrg(
+    organizationSlug: string,
+    input: GitLabEgressInput = {},
+  ): Promise<GitLabEgressOutput> {
+    const body = await this.request.json<GitLabOrgEgressResponse>(
+      orgPath(organizationSlug, "gitlab", "egress"),
+      { method: "GET", signal: input.signal },
+    );
+    const allowlist = Array.isArray(body.egress?.allowlist)
+      ? body.egress.allowlist.filter((address): address is string => typeof address === "string")
       : [];
     return { allowlist };
   }

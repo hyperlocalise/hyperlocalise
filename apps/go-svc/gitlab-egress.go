@@ -25,6 +25,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
+	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 )
 
 const (
@@ -153,16 +155,46 @@ func resolveGitLabEgressAllowlist(ctx context.Context) ([]string, error) {
 	return addresses, nil
 }
 
-func (h *handler) gitlabEgress(w http.ResponseWriter, r *http.Request) {
-	if !gitlabEgressEnabled() || !requireServerCallToken(w, r) {
-		if gitlabEgressEnabled() {
-			return
-		}
-		writeUnauthorized(w, "service authentication unavailable")
+// gitlabEgressAPI serves the fixed egress allowlist to browsers over a
+// session-authenticated org route, so the Integrations UI calls go-svc
+// directly instead of proxying through the web app.
+type gitlabEgressAPI struct {
+	pool       dictionaryPool
+	membership organizationMembershipLookup
+}
+
+func (api *gitlabEgressAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
+	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/gitlab/egress", http.HandlerFunc(api.serveEgress))
+}
+
+func (api *gitlabEgressAPI) serveEgress(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if api.pool == nil {
+		writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_egress_unavailable", "Fixed egress addresses are temporarily unavailable")
+		return
+	}
+	claims, ok := r.Context().Value(authContextKey{}).(AuthClaims)
+	if !ok {
+		writeGitLabEgressError(w, http.StatusUnauthorized, "unauthorized", "Authentication required")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
+	actor, err := resolveOrganizationActor(ctx, api.pool, api.membership, claims, r.PathValue("organizationSlug"))
+	if err != nil {
+		var access *publicauth.AccessError
+		if errors.As(err, &access) {
+			writeGitLabEgressError(w, access.Status, access.Code, access.Message)
+		} else {
+			slog.Warn("gitlab egress actor lookup failed", "error", err.Error())
+			writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_egress_unavailable", "Fixed egress addresses are temporarily unavailable")
+		}
+		return
+	}
+	if !authz.HasCapability(actor.role, "integrations:read") && !authz.HasCapability(actor.role, "integrations:write") {
+		writeGitLabEgressError(w, http.StatusForbidden, "forbidden", "Insufficient permissions")
+		return
+	}
 	addresses, err := resolveGitLabEgressAllowlist(ctx)
 	if err != nil {
 		slog.Warn("gitlab egress allowlist unavailable", "error", err.Error())
@@ -171,7 +203,7 @@ func (h *handler) gitlabEgress(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(map[string][]string{"allowlist": addresses})
+	_ = json.NewEncoder(w).Encode(map[string]any{"egress": map[string]any{"allowlist": addresses}})
 }
 
 // validateGitLabBaseURL parses the saved server address and rejects anything that
