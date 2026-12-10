@@ -17,6 +17,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -41,6 +42,7 @@ import {
   Workspace,
   type BeforeModelChangeArgs,
   type DisableDropArgs,
+  type KeyboardMoveAnnouncementArgs,
   type PopoutWindow,
   type PopoutWindows,
   type PopoutWorkspaceProps,
@@ -57,7 +59,17 @@ import { cn } from "@/lib/primitives/cn";
 import { ContentEditorLayoutPanelMenu } from "./content-editor-layout-panel-menu";
 import { ContentEditorLayoutToasts } from "./content-editor-layout-toasts";
 import { contentEditorLayoutMessages as layoutMessages } from "./content-editor-layout.messages";
+import { ContentEditorWorkspaceCompass } from "./content-editor-workspace-compass";
+import { contentEditorWorkspaceCompassMessages as compassMessages } from "./content-editor-workspace-compass.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import { useContentEditorDragThreshold } from "./use-content-editor-drag-threshold";
+import { CONTENT_EDITOR_WORKSPACE_ID, isRightToLeft } from "./content-editor-workspace-dom";
+import {
+  contentEditorDropPlaceFromModel,
+  formatContentEditorDropPlace,
+  panelName,
+  type ContentEditorDropPlace,
+} from "./content-editor-workspace-drop-place";
 import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
 import { isContentEditorLayoutChangeBlockedByLock } from "./store/content-editor-layout-store";
 import {
@@ -68,6 +80,7 @@ import { ContentEditorViewOutlet } from "./views/content-editor-view-outlet";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   contentEditorLayoutFamilyForFileFamily,
+  isContentEditorViewId,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTab,
   type ContentEditorLayoutTabData,
@@ -84,9 +97,13 @@ import { selectFileFamily } from "./views/content-editor-workspace-view-model";
 type TabData = ContentEditorLayoutTabData;
 type TabsetData = ContentEditorLayoutTabsetData;
 
-/** Main and popout workspaces share a drag group, so tabs can move between windows. */
+/**
+ * Main and popout workspaces share a drag group, so tabs can move between windows. A drag
+ * group makes mouse drags the browser's drag and drop, so the main workspace only joins it
+ * while a popout is open; otherwise its drags keep the 6px threshold.
+ */
 const DRAG_GROUP = "content-editor-workspace";
-const WORKSPACE_ID = "content-editor-workspace";
+const WORKSPACE_ID = CONTENT_EDITOR_WORKSPACE_ID;
 
 /** The open popout windows, for the controls that pop a view out (HL-1047). */
 export const ContentEditorWorkspacePopoutsContext = createContext<PopoutWindows<
@@ -103,8 +120,9 @@ const RAIL_TAB_CLASS_NAME =
 
 const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   // The header comes before the panels for top and left tabs, and after them otherwise.
+  // Fill the panel, so tall content (the grid) scrolls inside its view, not the whole panel.
   tabset:
-    "flex flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
+    "flex size-full min-h-0 min-w-0 flex-col bg-background data-[tab-placement=left]:flex-row data-[tab-placement=right]:flex-row",
   tabPanels: "min-h-0 min-w-0 flex-1",
   // A centre with one surface needs no tab strip: it looks the way the editor does today.
   header: (tabset) =>
@@ -118,7 +136,9 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   toolbar:
     "ms-auto flex items-center gap-0.5 px-1 in-data-[tab-placement=left]:ms-0 in-data-[tab-placement=left]:flex-col in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:ms-0 in-data-[tab-placement=right]:flex-col in-data-[tab-placement=right]:px-0",
   tabContent: "flex h-full min-h-0 min-w-0 flex-col overflow-hidden",
-  dropIndicator: "rounded-md bg-primary/15 ring-2 ring-primary/50 ring-inset",
+  // The landing preview: a translucent primary fill where the panel will go.
+  dropIndicator:
+    "rounded-md bg-primary/20 ring-2 ring-primary/60 ring-inset transition-[inset,width,height] duration-75",
   dragPreview:
     "rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-md",
 };
@@ -351,10 +371,85 @@ export function disableContentEditorLayoutDrop({ target }: DisableDropArgs<TabDa
   return "index" in target || target.region === "center";
 }
 
+/**
+ * Announces keyboard moves (Ctrl+M, the arrow keys, Enter) in the same words as the drag
+ * caption, and shows that caption while a place is chosen.
+ */
+function useKeyboardMoveAnnouncement(containerRef: { current: HTMLElement | null }) {
+  const intl = useIntl();
+  const [keyboardPlace, setKeyboardPlace] = useState<ContentEditorDropPlace | null>(null);
+  const getKeyboardMoveAnnouncement = useCallback(
+    (args: KeyboardMoveAnnouncementArgs<TabData, TabsetData>) => {
+      const view = args.tab.data?.view ?? args.tab.id;
+      if (!isContentEditorViewId(view)) {
+        return args.defaultAnnouncement;
+      }
+      const panel = panelName(intl, view);
+      switch (args.type) {
+        case "start":
+          setKeyboardPlace(null);
+          return intl.formatMessage(
+            args.targetCount === 0
+              ? compassMessages.keyboardMoveUnavailable
+              : compassMessages.keyboardMoveStart,
+            { panel },
+          );
+        case "target":
+        case "drop": {
+          const place = args.target
+            ? contentEditorDropPlaceFromModel(args.model, args.target, {
+                isRtl: isRightToLeft(containerRef.current),
+              })
+            : null;
+          setKeyboardPlace(args.type === "target" ? place : null);
+          if (!place) {
+            return args.defaultAnnouncement;
+          }
+          const placeText = formatContentEditorDropPlace(intl, place);
+          return args.type === "target"
+            ? intl.formatMessage(compassMessages.keyboardMoveTarget, {
+                place: placeText,
+                position: args.targetIndex + 1,
+                count: args.targetCount,
+              })
+            : intl.formatMessage(compassMessages.keyboardMoveDrop, { panel, place: placeText });
+        }
+        case "cancel":
+          setKeyboardPlace(null);
+          return intl.formatMessage(compassMessages.keyboardMoveCancel, { panel });
+      }
+    },
+    [containerRef, intl],
+  );
+  return { keyboardPlace, getKeyboardMoveAnnouncement };
+}
+
+/**
+ * A workspace with its docking compass. The wrapper positions the compass over the
+ * workspace, in whichever window's document it renders.
+ */
+function ContentEditorDockedWorkspace({
+  className,
+  ...props
+}: WorkspaceProps<TabData, TabsetData>) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
+  useContentEditorDragThreshold(containerRef);
+  return (
+    <div ref={containerRef} className="relative flex h-full min-h-0 min-w-0 flex-1">
+      <Workspace<TabData, TabsetData>
+        {...props}
+        className={cn("h-full min-h-0 min-w-0 flex-1", className)}
+        getKeyboardMoveAnnouncement={getKeyboardMoveAnnouncement}
+      />
+      <ContentEditorWorkspaceCompass containerRef={containerRef} keyboardPlace={keyboardPlace} />
+    </div>
+  );
+}
+
 /** Props every workspace (main and popouts) shares. */
 const SHARED_WORKSPACE_PROPS = {
   classNames: CLASS_NAMES,
-  dragGroup: DRAG_GROUP,
   lazyTabContent: true,
   // Hidden tabs keep their state but stop their effects, so they don't fetch.
   hiddenTabBehavior: "activity",
@@ -445,13 +540,14 @@ function ContentEditorPopoutWorkspace({
 
   return (
     <PopoutDocumentContext value={popout.window.document}>
-      <Workspace<TabData, TabsetData>
+      <ContentEditorDockedWorkspace
         {...SHARED_WORKSPACE_PROPS}
+        dragGroup={DRAG_GROUP}
         defaultModel={initialModel}
         workspaceRef={workspaceRef}
         onBeforeModelChange={lockGuard}
         onModelChanged={handleModelChanged}
-        className="h-full min-h-0 min-w-0 bg-background"
+        className="bg-background"
       />
     </PopoutDocumentContext>
   );
@@ -519,8 +615,9 @@ function ContentEditorWorkspaceHostForFamily({ className }: { className?: string
 
   return (
     <ContentEditorWorkspacePopoutsContext value={popouts}>
-      <Workspace<TabData, TabsetData>
+      <ContentEditorDockedWorkspace
         {...SHARED_WORKSPACE_PROPS}
+        dragGroup={popouts.popouts.length > 0 ? DRAG_GROUP : undefined}
         id={WORKSPACE_ID}
         role="region"
         aria-label={intl.formatMessage(messages.workspaceLabel)}

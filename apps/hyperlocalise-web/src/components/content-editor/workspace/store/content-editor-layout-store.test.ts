@@ -338,4 +338,22 @@ describe("ContentEditorLayoutPersistenceController", () => {
       "comments",
     ]);
   });
+
+  it("maximizes the centre and restores it through the host", () => {
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => null });
+    layout.openFamily("strings");
+
+    layout.toggleCenterMaximized();
+    expect(layout.pendingModel?.maximizedTabsetId).toBe("center");
+    // A second press before the host applies the first undoes it.
+    layout.toggleCenterMaximized();
+    expect(layout.pendingModel?.maximizedTabsetId).toBeUndefined();
+
+    layout.toggleCenterMaximized();
+    layout.handleModelChanged(layout.pendingModel!, userChange("set-model"));
+    expect(layout.visibleViews).toEqual(["grid"]);
+    // Layout shortcuts go on the undo stack like any other change.
+    layout.undo();
+    expect(layout.pendingModel?.maximizedTabsetId).toBeUndefined();
+  });
 });

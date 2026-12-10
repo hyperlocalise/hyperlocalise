@@ -26,6 +26,7 @@ import {
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   selectVisibleLayoutViews,
+  toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTabset,
 } from "./content-editor-workspace-layout-model";
@@ -286,5 +287,13 @@ describe("content editor layout model", () => {
     expect(selectVisibleLayoutViews(collapsed)).toEqual(["grid", "tm"]);
     // The centre can't collapse.
     expect(collapseContentEditorLayoutView(model, "grid")).toBe(model);
+  });
+
+  it("maximizes the centre and restores it", () => {
+    const model = createDefaultContentEditorLayout("strings");
+    const maximized = toggleContentEditorLayoutCenterMaximized(model);
+    expect(maximized.maximizedTabsetId).toBe(CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID);
+    expect(selectVisibleLayoutViews(maximized)).toEqual(["grid"]);
+    expect(toggleContentEditorLayoutCenterMaximized(maximized)).toEqual(model);
   });
 });

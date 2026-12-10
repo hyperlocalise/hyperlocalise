@@ -57,11 +57,13 @@ paths:
     get:
       operationId: getOutboundIP
       security: []
-      summary: Show the task's public egress address
+      summary: Show the fixed egress addresses
       description: >-
         Calls https://checkip.amazonaws.com from this process and reads the
         published NAT allowlist. outboundIp is the address that server saw.
-        allowlist contains both NAT addresses to give a customer.
+        allowlist contains the NAT addresses backing fixed egress from the
+        VPC: allow-list every address for outbound access to restricted
+        customer servers.
       responses:
         "200":
           description: Both the observed address and the allowlist were read.

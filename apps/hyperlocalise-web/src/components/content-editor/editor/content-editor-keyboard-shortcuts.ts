@@ -41,7 +41,12 @@ type ContentEditorShortcutDefinition = {
   alternateKeys?: readonly ShortcutKeyToken[];
   /** Covered by another row in the shortcuts dialog. */
   hiddenFromDialog?: boolean;
+  /** Only works in the dockable workspace, so the dialog lists it only there. */
+  dockingOnly?: boolean;
 };
+
+/** Ctrl/⌘+Alt+1 to 9: the panels on screen, in layout order. */
+const FOCUS_PANEL_HOTKEYS = Array.from({ length: 9 }, (_, index) => `mod+alt+${index + 1}`);
 
 export const CONTENT_EDITOR_SHORTCUTS = {
   approve: {
@@ -155,6 +160,35 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.toggleDetailsPanel,
     group: "workspace",
   },
+  focusPanel: {
+    hotkey: FOCUS_PANEL_HOTKEYS.join(", "),
+    keys: ["mod", "alt", "1"],
+    dialogKeys: ["mod", "alt", "1–9"],
+    label: messages.focusPanel,
+    group: "workspace",
+    dockingOnly: true,
+  },
+  toggleBottomPanel: {
+    hotkey: "mod+j",
+    keys: ["mod", "J"],
+    label: messages.toggleBottomPanel,
+    group: "workspace",
+    dockingOnly: true,
+  },
+  maximizeCenter: {
+    hotkey: "mod+alt+enter",
+    keys: ["mod", "alt", "enter"],
+    label: messages.maximizeCenter,
+    group: "workspace",
+    dockingOnly: true,
+  },
+  resetLayout: {
+    hotkey: "mod+alt+0",
+    keys: ["mod", "alt", "0"],
+    label: messages.resetLayout,
+    group: "workspace",
+    dockingOnly: true,
+  },
   openShortcuts: {
     hotkey: "mod+slash",
     keys: ["mod", "/"],
@@ -248,10 +282,15 @@ export type ContentEditorShortcutDialogRow = {
 export function getCatShortcutDialogRows(
   isMac: boolean,
   group: ContentEditorShortcutGroup,
+  { isDocked = false }: { isDocked?: boolean } = {},
 ): ContentEditorShortcutDialogRow[] {
   return (Object.keys(CONTENT_EDITOR_SHORTCUTS) as ContentEditorShortcutId[]).flatMap((id) => {
     const definition: ContentEditorShortcutDefinition = CONTENT_EDITOR_SHORTCUTS[id];
-    if (definition.group !== group || definition.hiddenFromDialog) {
+    if (
+      definition.group !== group ||
+      definition.hiddenFromDialog ||
+      (definition.dockingOnly && !isDocked)
+    ) {
       return [];
     }
 

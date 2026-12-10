@@ -87,4 +87,18 @@ describe("cat keyboard shortcuts", () => {
     );
     expect(openShortcuts?.alternateKeys).toEqual(["?"]);
   });
+
+  it("lists layout shortcuts only for the dockable workspace", () => {
+    const ids = (isDocked: boolean) =>
+      getCatShortcutDialogRows(false, "workspace", { isDocked }).map((row) => row.id);
+    expect(ids(false)).not.toContain("resetLayout");
+    expect(ids(true)).toEqual(
+      expect.arrayContaining(["focusPanel", "toggleBottomPanel", "maximizeCenter", "resetLayout"]),
+    );
+    expect(
+      getCatShortcutDialogRows(false, "workspace", { isDocked: true }).find(
+        (row) => row.id === "focusPanel",
+      )?.keys,
+    ).toEqual(["Ctrl", "Alt", "1–9"]);
+  });
 });

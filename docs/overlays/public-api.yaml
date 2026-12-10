@@ -5,8 +5,8 @@ info:
 actions:
   - target: $.paths['/health']
     remove: true
-  - target: $.paths['/outbound-ip']
-    remove: true
+  # `/outbound-ip` stays public: it is the allow-list contract for GitLab
+  # fixed egress through go-svc.
   # Mintlify's OpenAPI parser rejects the production HEAD 404 description
   # (`Hash, locale, or path is unknown`) until that YAML is quoted.
   - target: $['paths']['/ota/{hash}/content/{locale}/{exportPath}']['head']

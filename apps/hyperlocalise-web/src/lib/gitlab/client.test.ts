@@ -10,11 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { isErr, isOk, ok } from "@/lib/primitives/result/results";
-
-import { withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
 import {
   getGitLabCurrentUsername,
@@ -26,46 +25,52 @@ import {
   listGitLabMembershipProjects,
 } from "./client";
 
-vi.mock("./constants", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./constants")>()),
-  GITLAB_SERVER_REQUEST_TIMEOUT_MS: 20,
-}));
-vi.mock("@/lib/security/public-http-fetch", () => ({
-  withPublicHttpFetch: vi.fn(),
+const { forwardMock } = vi.hoisted(() => ({
+  forwardMock: vi.fn(),
 }));
 
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ gitlab: { forward: forwardMock } }),
+}));
+
+function forwardOk(body: unknown, status = 200) {
+  forwardMock.mockResolvedValueOnce({
+    status,
+    body: Buffer.from(typeof body === "string" ? body : JSON.stringify(body)),
+    contentType: "application/json",
+  });
+}
+
 describe("gitlab client", () => {
+  beforeEach(() => {
+    forwardMock.mockReset();
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
   it("lists membership projects and skips archived rows", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify([
-          {
-            id: 11,
-            name: "web",
-            path_with_namespace: "acme/web",
-            http_url_to_repo: "https://gitlab.com/acme/web.git",
-            default_branch: "main",
-            archived: false,
-            permissions: { project_access: null, group_access: { access_level: 30 } },
-          },
-          {
-            id: 12,
-            name: "old",
-            path_with_namespace: "acme/old",
-            http_url_to_repo: "https://gitlab.com/acme/old.git",
-            default_branch: "main",
-            archived: true,
-          },
-        ]),
-        { status: 200 },
-      ),
-    );
-    vi.stubGlobal("fetch", fetchMock);
+    forwardOk([
+      {
+        id: 11,
+        name: "web",
+        path_with_namespace: "acme/web",
+        http_url_to_repo: "https://gitlab.com/acme/web.git",
+        default_branch: "main",
+        archived: false,
+        permissions: { project_access: null, group_access: { access_level: 30 } },
+      },
+      {
+        id: 12,
+        name: "old",
+        path_with_namespace: "acme/old",
+        http_url_to_repo: "https://gitlab.com/acme/old.git",
+        default_branch: "main",
+        archived: true,
+      },
+    ]);
 
     const result = await listGitLabMembershipProjects({ accessToken: "token", baseUrl: null });
 
@@ -84,32 +89,42 @@ describe("gitlab client", () => {
         accessLevel: 30,
       },
     ]);
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(URL),
+    expect(forwardMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: "Bearer token" }),
+        baseUrl: "https://gitlab.com",
+        path: "/api/v4/projects",
+        method: "GET",
+        accessToken: "token",
       }),
     );
     // The full shape, so each project's role is known; only readable projects are asked for.
-    const url = String(fetchMock.mock.calls[0]?.[0]);
-    expect(url).toContain("min_access_level=20");
-    expect(url).not.toContain("simple=true");
+    const query = String(forwardMock.mock.calls[0]?.[0]?.query ?? "");
+    expect(query).toContain("min_access_level=20");
+    expect(query).not.toContain("simple=true");
   });
 
   it("describes the token: its scopes and expiry, or nothing for a kind GitLab can't describe", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValueOnce(
-          Response.json({ scopes: ["read_api", "read_repository"], expires_at: "2027-01-31" }),
-        )
-        .mockResolvedValueOnce(Response.json({ scopes: ["api"], expires_at: null }))
-        .mockResolvedValueOnce(Response.json({ scopes: ["granular"], expires_at: "2027-03-01" }))
-        .mockResolvedValueOnce(new Response("{}", { status: 404 }))
-        .mockResolvedValueOnce(new Response("{}", { status: 400 }))
-        .mockResolvedValueOnce(new Response("{}", { status: 500 })),
-    );
+    forwardMock
+      .mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from(
+          JSON.stringify({ scopes: ["read_api", "read_repository"], expires_at: "2027-01-31" }),
+        ),
+        contentType: "application/json",
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from(JSON.stringify({ scopes: ["api"], expires_at: null })),
+        contentType: "application/json",
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from(JSON.stringify({ scopes: ["granular"], expires_at: "2027-03-01" })),
+        contentType: "application/json",
+      })
+      .mockResolvedValueOnce({ status: 404, body: Buffer.from("{}"), contentType: null })
+      .mockResolvedValueOnce({ status: 400, body: Buffer.from("{}"), contentType: null })
+      .mockResolvedValueOnce({ status: 500, body: Buffer.from("{}"), contentType: null });
     const access = { accessToken: "token", baseUrl: null };
 
     const readOnly = await getGitLabTokenAbilities(access);
@@ -136,13 +151,15 @@ describe("gitlab client", () => {
   });
 
   it("settles whether the token can read a project's files by reading its tree", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(Response.json([{ name: "README.md" }]))
-      .mockResolvedValueOnce(new Response("{}", { status: 403 }))
-      .mockResolvedValueOnce(new Response("{}", { status: 404 }))
-      .mockResolvedValueOnce(new Response("{}", { status: 502 }));
-    vi.stubGlobal("fetch", fetchMock);
+    forwardMock
+      .mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from(JSON.stringify([{ name: "README.md" }])),
+        contentType: "application/json",
+      })
+      .mockResolvedValueOnce({ status: 403, body: Buffer.from("{}"), contentType: null })
+      .mockResolvedValueOnce({ status: 404, body: Buffer.from("{}"), contentType: null })
+      .mockResolvedValueOnce({ status: 502, body: Buffer.from(""), contentType: null });
     const access = { accessToken: "token", baseUrl: null, projectId: 42 };
 
     expect(await canReadGitLabRepository(access)).toEqual(ok(true));
@@ -150,39 +167,41 @@ describe("gitlab client", () => {
     expect(await canReadGitLabRepository(access)).toEqual(ok(false));
     const down = await canReadGitLabRepository(access);
     expect(isErr(down) && down.error.code).toBe("gitlab_request_failed");
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/v4/projects/42/repository/tree");
+    const forwarded = forwardMock.mock.calls[0]?.[0] as { path?: string } | undefined;
+    expect(forwarded?.path).toContain("/api/v4/projects/42/repository/tree");
   });
 
   it("says whether the token reads at least one project with the Reporter role or above", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(Response.json([{ id: 1 }]))
-      .mockResolvedValueOnce(Response.json([]));
-    vi.stubGlobal("fetch", fetchMock);
+    forwardMock
+      .mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from(JSON.stringify([{ id: 1 }])),
+        contentType: "application/json",
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        body: Buffer.from(JSON.stringify([])),
+        contentType: "application/json",
+      });
     const access = { accessToken: "token", baseUrl: null };
 
     const some = await checkGitLabProjectAccess(access);
     expect(isOk(some) && some.value).toEqual({ readsProjects: true });
     const none = await checkGitLabProjectAccess(access);
     expect(isOk(none) && none.value).toEqual({ readsProjects: false });
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("min_access_level=20");
+    const query = String(forwardMock.mock.calls[0]?.[0]?.query ?? "");
+    expect(query).toContain("min_access_level=20");
   });
 
   it("loads a project by path_with_namespace", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          id: 99,
-          name: "web",
-          path_with_namespace: "acme/platform/web",
-          http_url_to_repo: "https://gitlab.com/acme/platform/web.git",
-          default_branch: "develop",
-          archived: false,
-        }),
-        { status: 200 },
-      ),
-    );
-    vi.stubGlobal("fetch", fetchMock);
+    forwardOk({
+      id: 99,
+      name: "web",
+      path_with_namespace: "acme/platform/web",
+      http_url_to_repo: "https://gitlab.com/acme/platform/web.git",
+      default_branch: "develop",
+      archived: false,
+    });
 
     const result = await getGitLabProject({
       accessToken: "token",
@@ -195,13 +214,17 @@ describe("gitlab client", () => {
       throw new Error("expected ok");
     }
     expect(result.value.pathWithNamespace).toBe("acme/platform/web");
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
-      "/api/v4/projects/acme%2Fplatform%2Fweb",
+    expect(forwardMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/api/v4/projects/acme%2Fplatform%2Fweb" }),
     );
   });
 
   it("maps 401 responses to gitlab_unauthorized", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 401 })));
+    forwardMock.mockResolvedValueOnce({
+      status: 401,
+      body: Buffer.from(""),
+      contentType: null,
+    });
 
     const result = await getGitLabMergeRequest({
       accessToken: "token",
@@ -218,20 +241,12 @@ describe("gitlab client", () => {
   });
 
   it("maps merge request source branch and commit sha", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            iid: 42,
-            source_branch: "fix-copy",
-            sha: "abc123",
-            diff_refs: { head_sha: "def456" },
-          }),
-          { status: 200 },
-        ),
-      ),
-    );
+    forwardOk({
+      iid: 42,
+      source_branch: "fix-copy",
+      sha: "abc123",
+      diff_refs: { head_sha: "def456" },
+    });
 
     const result = await getGitLabMergeRequest({
       accessToken: "token",
@@ -254,35 +269,29 @@ describe("gitlab client", () => {
   describe("on a workspace's own server", () => {
     const baseUrl = "https://git.acme.example/gitlab";
 
-    function mockServerResponse(status: number, body: unknown) {
-      vi.mocked(withPublicHttpFetch).mockImplementation(async (_url, _init, handler) =>
-        handler(new Response(JSON.stringify(body), { status })),
-      );
-    }
-
-    afterEach(() => {
-      vi.mocked(withPublicHttpFetch).mockReset();
-    });
-
-    it("keeps the server's path and sends requests through the guarded fetch, redirects refused", async () => {
+    it("forwards the request with the token, path and query, never fetching directly", async () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
-      mockServerResponse(200, { username: "translations-bot" });
+      forwardOk({ username: "translations-bot" });
 
       const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
 
       expect(isOk(result) && result.value).toBe("translations-bot");
       expect(fetchMock).not.toHaveBeenCalled();
-      const [url, init] = vi.mocked(withPublicHttpFetch).mock.calls[0]!;
-      expect(url).toBe("https://git.acme.example/gitlab/api/v4/user");
-      expect(init).toMatchObject({
-        redirect: "error",
-        headers: { Authorization: "Bearer token" },
+      expect(forwardMock).toHaveBeenCalledWith({
+        baseUrl,
+        path: "/api/v4/user",
+        method: "GET",
+        query: "",
+        bodyJson: "",
+        accept: "application/json",
+        accessToken: "token",
+        signal: undefined,
       });
     });
 
     it("builds the clone address from the server, ignoring what the server reports", async () => {
-      mockServerResponse(200, {
+      forwardOk({
         id: 11,
         name: "web",
         path_with_namespace: "acme/web",
@@ -301,8 +310,8 @@ describe("gitlab client", () => {
       );
     });
 
-    it("reports a failed connection as a request failure", async () => {
-      vi.mocked(withPublicHttpFetch).mockRejectedValue(new Error("redirect refused"));
+    it("reports a forwarder failure as a request failure", async () => {
+      forwardMock.mockRejectedValue(new Error("go-svc down"));
 
       const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
 
@@ -313,9 +322,11 @@ describe("gitlab client", () => {
     });
 
     it("doesn't blame the token when something other than GitLab refuses", async () => {
-      vi.mocked(withPublicHttpFetch).mockImplementation(async (_url, _init, handler) =>
-        handler(new Response("<html>Blocked</html>", { status: 403 })),
-      );
+      forwardMock.mockResolvedValueOnce({
+        status: 403,
+        body: Buffer.from("<html>Blocked</html>"),
+        contentType: "text/html",
+      });
 
       const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
 
@@ -326,34 +337,72 @@ describe("gitlab client", () => {
     });
 
     it("blames the token when GitLab itself refuses", async () => {
-      mockServerResponse(401, { message: "401 Unauthorized" });
+      forwardMock.mockResolvedValueOnce({
+        status: 401,
+        body: Buffer.from(JSON.stringify({ message: "401 Unauthorized" })),
+        contentType: "application/json",
+      });
 
       const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
 
       expect(isErr(result) && result.error.code).toBe("gitlab_unauthorized");
     });
 
-    it("stops waiting when cancelled, even if the address lookup never finishes", async () => {
-      vi.mocked(withPublicHttpFetch).mockReturnValue(new Promise(() => {}));
-      const controller = new AbortController();
+    it("marks a timed-out forwarder failure", async () => {
+      forwardMock.mockRejectedValue(
+        Object.assign(new Error("timed out"), { name: "TimeoutError" }),
+      );
 
-      const pending = getGitLabCurrentUsername({
+      const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
+
+      expect(isErr(result) && result.error).toMatchObject({ status: 0, timedOut: true });
+    });
+
+    it("marks go-svc's own GitLab deadline as a timeout", async () => {
+      forwardMock.mockRejectedValue(
+        new GoSvcClientError({
+          code: "gitlab_timeout",
+          message: "GitLab did not answer in time",
+          status: 504,
+        }),
+      );
+
+      const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
+
+      expect(isErr(result) && result.error).toMatchObject({ status: 0, timedOut: true });
+    });
+
+    it("does not mark other go-svc failures as a timeout", async () => {
+      forwardMock.mockRejectedValue(
+        new GoSvcClientError({
+          code: "gitlab_forward_failed",
+          message: "GitLab request failed",
+          status: 502,
+        }),
+      );
+
+      const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
+
+      expect(isErr(result) && result.error).not.toMatchObject({ timedOut: true });
+    });
+
+    it("passes the abort signal through to the forwarder", async () => {
+      const controller = new AbortController();
+      forwardOk({ username: "translations-bot" });
+
+      await getGitLabCurrentUsername({
         accessToken: "token",
         baseUrl,
         signal: controller.signal,
       });
-      controller.abort();
-      const result = await pending;
 
-      expect(isErr(result) && result.error).toMatchObject({ status: 0 });
+      expect(forwardMock).toHaveBeenCalledWith(
+        expect.objectContaining({ signal: controller.signal }),
+      );
     });
 
-    it("treats a local server as a normal request in a development build only", async () => {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValue(new Response(JSON.stringify({ username: "local-bot" })));
-      vi.stubGlobal("fetch", fetchMock);
-      vi.stubEnv("NODE_ENV", "development");
+    it("forwards local development servers through go-svc as well", async () => {
+      forwardOk({ username: "local-bot" });
 
       const result = await getGitLabCurrentUsername({
         accessToken: "token",
@@ -361,28 +410,9 @@ describe("gitlab client", () => {
       });
 
       expect(isOk(result) && result.value).toBe("local-bot");
-      expect(withPublicHttpFetch).not.toHaveBeenCalled();
-      expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ redirect: "error" });
-    });
-
-    it("gives up at the timeout and marks the request as timed out", async () => {
-      vi.mocked(withPublicHttpFetch).mockReturnValue(new Promise(() => {}));
-
-      const result = await getGitLabCurrentUsername({ accessToken: "token", baseUrl });
-
-      expect(isErr(result) && result.error).toMatchObject({ status: 0, timedOut: true });
-    });
-
-    it("sends a local address through the guarded path outside development", async () => {
-      vi.mocked(withPublicHttpFetch).mockRejectedValue(new Error("blocked host"));
-
-      const result = await getGitLabCurrentUsername({
-        accessToken: "token",
-        baseUrl: "http://localhost:8929",
-      });
-
-      expect(isErr(result)).toBe(true);
-      expect(withPublicHttpFetch).toHaveBeenCalled();
+      expect(forwardMock).toHaveBeenCalledWith(
+        expect.objectContaining({ baseUrl: "http://localhost:8929" }),
+      );
     });
   });
 });

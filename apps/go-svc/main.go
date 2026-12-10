@@ -178,6 +178,7 @@ func main() {
 	}
 	h.reports = newReportingAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher}
+	h.gitlabEgress = &gitlabEgressAPI{}
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
 		h.workspace.flags = workosWorkspaceFlags{client: workosClient}
@@ -233,6 +234,7 @@ func main() {
 		h.publicTranslations.auth.pool = traced
 		h.workspace.pool = traced
 		h.pipes.pool = traced
+		h.gitlabEgress.pool = traced
 		h.workspaceIntegrations.pool = traced
 		store := experiment.NewPGStoreFromPool(traced)
 		h.ofrep = experiment.NewOFREPHandler(store)
@@ -350,6 +352,7 @@ func main() {
 	h.publicTranslations.auth.membership = membershipLookup
 	h.workspace.membership = membershipLookup
 	h.pipes.membership = membershipLookup
+	h.gitlabEgress.membership = membershipLookup
 	h.workspaceIntegrations.membership = membershipLookup
 
 	mux := http.NewServeMux()

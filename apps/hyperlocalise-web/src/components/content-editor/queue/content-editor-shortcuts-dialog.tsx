@@ -64,6 +64,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
   const isMac = useIsMac();
   const store = useOptionalCatWorkspace();
   const hintSwitchId = useId();
+  const isDocked = store?.layout.hostMounted ?? false;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -85,7 +86,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
                   {intl.formatMessage(GROUP_LABELS[group])}
                 </h3>
                 <dl className="divide-y divide-border">
-                  {getCatShortcutDialogRows(isMac, group).map(
+                  {getCatShortcutDialogRows(isMac, group, { isDocked }).map(
                     ({ id, label, keys, alternateKeys }) => (
                       <div key={id} className="flex items-center justify-between gap-4 py-2">
                         <dt className="text-sm text-foreground">{intl.formatMessage(label)}</dt>

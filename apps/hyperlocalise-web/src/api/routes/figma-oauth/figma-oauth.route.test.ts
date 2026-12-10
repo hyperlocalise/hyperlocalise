@@ -93,7 +93,7 @@ async function createConnectedWorkspace() {
     displayName: "Figma OAuth",
     apiKeyId: apiKey.id,
   });
-  void projectBody;
+  projectBody;
 
   return { auth, created, identity };
 }

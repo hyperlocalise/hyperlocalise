@@ -52,6 +52,7 @@ import {
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   selectVisibleLayoutViews,
+  toggleContentEditorLayoutCenterMaximized,
   type ContentEditorLayoutCollapsedSidebars,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
@@ -571,6 +572,11 @@ export class ContentEditorLayoutStore {
   /** The lock blocked a drag or close; the host shows a toast with Unlock. */
   notifyChangeBlockedByLock() {
     this.blockedChangeCount += 1;
+  }
+
+  /** Maximizes the centre over the other panels, or restores them. */
+  toggleCenterMaximized() {
+    this.requestChange(toggleContentEditorLayoutCenterMaximized, null, { undoable: false });
   }
 
   undo() {
