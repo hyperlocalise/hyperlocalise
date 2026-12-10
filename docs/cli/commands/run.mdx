@@ -18,7 +18,7 @@ Review the planned files and locales before generation, then review the target d
 ## Usage
 
 ```bash
-hyperlocalise run [--config <path>] [--group <name>] [--bucket <name>] [--file <path>] [--locale <locale>] [--dry-run] [--keep-completed-on-failure] [--workers <count>] [--output <report.json>] [--srx <default|html|markdown|path>] [--experimental-context-memory] [--context-memory-scope <file|bucket|group>] [--context-memory-max-chars <count>]
+hyperlocalise run [--config <path>] [--group <name>] [--bucket <name>] [--file <path>] [--locale <locale>] [--dry-run] [--keep-completed-on-failure] [--workers <count>] [--output <report.json>] [--output-entries <entries.json>] [--srx <default|html|markdown|path>] [--experimental-context-memory] [--context-memory-scope <file|bucket|group>] [--context-memory-max-chars <count>]
 ```
 
 ## Behavior
@@ -27,7 +27,10 @@ hyperlocalise run [--config <path>] [--group <name>] [--bucket <name>] [--file <
 2. plan tasks from groups and buckets,
 3. skip tasks already in `.hyperlocalise.lock.json`,
 4. execute remaining tasks,
-5. persist successful tasks to lock state.
+5. write target files,
+6. persist to lock state the strings whose translation is in the written file.
+
+A translation that equals its source, such as a brand name, counts as translated.
 
 A key whose source text is empty or whitespace is skipped. It is not sent to a provider.
 
@@ -104,6 +107,7 @@ For HTML (`.html`, `.htm`), `run` translates visible text nodes and keeps tags a
 - Keys are dotted tag paths (`html.body.h1`, `html.p`, `html.p.strong`, `html.p.strong.2`)
 - Inline tags (`<strong>`, `<em>`, `<a>`, and others) start a new path segment; the markup stays in the file
 - Punctuation-only text and entity-only cells such as `&nbsp;` are skipped
+- Text with no letters, such as `2026`, `$9.99`, or `© 2026`, is written as its own translation and not sent to a provider
 - `<script>`, `<style>`, `<pre>`, and `<head>` content is never translated and is preserved verbatim, including `<title>`
 - `<img alt="...">` — the `alt` attribute value is extracted as `html.*.img.alt`; the rest of the tag is preserved verbatim
 - HTML entities (`&amp;`, `&lt;`, etc.) are preserved as-is through the translation round-trip
@@ -219,6 +223,7 @@ For generic XML (`.xml`, `.resx`, `.resw`), `run` translates text-only leaf elem
 - `--workers`: number of parallel translation workers (defaults to CPU cores)
 - `--progress`: progress rendering mode (`auto|on|off`, default: `auto`)
 - `--output`: write machine-readable JSON run report to the given path
+- `--output-entries`: write each string's result as JSON to the given path. See [Per-string results](#per-string-results)
 - `--srx`: override `buckets.*.files[].srx` for this invocation. Accepts a built-in template (`default`, `html`, `markdown`) or a project-relative SRX 2.0 file. Mapping `srx` stays off unless you set this flag or the file mapping.
 - `--experimental-context-memory`: enable two-stage context memory generation before translating each scope
 - `--context-memory-scope`: context sharing scope (`file|bucket|group`, default `file`)
@@ -319,6 +324,59 @@ Per-locale token usage is printed as: `locale_usage locale=<locale> prompt_token
 When you pass `--output`, the JSON report includes run metadata (`generatedAt`, `configPath`), aggregate token usage, per-locale usage, and per-entry batch usage.
 
 MT usage is JSON-only (not printed to stdout) and appears under `sourceChars`/`translatedChars`/`requestCount`/`durationMs` at the run level, `localeMTUsage` (per target locale), and `mtUsageByProfile` (per MT profile). See "Machine translation (MT) execution" above.
+
+## Per-string results
+
+Pass `--output-entries` to get one JSON document that says what happened to every planned string. Use it instead of reading the lockfile or parsing target files.
+
+```bash
+hyperlocalise run --output-entries entries.json
+```
+
+```json
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "source": "en/welcome.html",
+      "target": "fr/welcome.html",
+      "locale": "fr",
+      "entries": [
+        { "key": "html.body.p", "status": "translated", "value": "Téléchargez l'\u001eHLHTPH_…\u001fapplication\u001eHLHTPH_…\u001f." },
+        { "key": "html.body.td", "status": "copied", "value": "2026" },
+        { "key": "html.body.img.alt", "status": "translated", "value": "App Store" },
+        { "key": "html.body.h1", "status": "failed", "error": { "code": "validation_failed", "message": "…" } }
+      ]
+    }
+  ]
+}
+```
+
+- Keys match the keys `hyperlocalise entries` prints for the source file. Values use the same inline-tag placeholders.
+- HTML entries are in document order. Other formats keep plan order.
+- The file is written even when the run fails, and it is replaced in one step.
+- Within `schemaVersion` 1, fields are only added. A change that breaks readers raises the version.
+
+Each entry has one `status`:
+
+| Status | Meaning | `value` |
+| --- | --- | --- |
+| `translated` | Translated in this run and written | Yes |
+| `reused` | A prefilled translation was written | Yes |
+| `copied` | Nothing to translate, or copied from another locale | Yes |
+| `failed` | No translation was written. `error` says why | No |
+| `pending` | Left for a later run by `--max-translations`, or planned by `--dry-run` | No |
+| `skipped` | Completed by an earlier run, according to the lockfile | No |
+
+`error.code` is one of:
+
+- `validation_failed`: the translation still failed checks after retries
+- `translation_failed`: the provider call failed
+- `render_fallback`: the file was written with the source text because the translation could not be rendered
+- `write_failed`: the target file could not be written
+- `not_written`: the target file was not written with this string, for example after a sibling key failed
+
+`unusedPrefills` lists prefilled keys that no string of the run took, per locale. `rejectedPrefills` lists prefilled keys whose value could not be written as it is, for example because it lost an inline tag. Those strings are translated instead. Together they mean a stored translation is never dropped silently.
 
 ## Failure output
 

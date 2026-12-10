@@ -2,6 +2,7 @@ package segmentvalidate
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -153,9 +154,27 @@ func validateForKind(kind FormatKind, source, translated string) error {
 	return err
 }
 
+// internalPlaceholderToken matches a whole internal placeholder of any parser
+// (\x1eHLMDPH_…\x1f, HLHTPH, HLLQPH, HLADPH, HLUEPH…).
+var internalPlaceholderToken = regexp.MustCompile("\x1eHL[A-Z]{2}PH_[A-Za-z0-9_]*_[0-9]+\x1f")
+
+// strayPlaceholderMarkers counts placeholder marker bytes outside whole placeholders.
+func strayPlaceholderMarkers(s string) int {
+	if !strings.ContainsAny(s, "\x1e\x1f") {
+		return 0
+	}
+	stripped := internalPlaceholderToken.ReplaceAllString(s, "")
+	return strings.Count(stripped, "\x1e") + strings.Count(stripped, "\x1f")
+}
+
 func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, translated string) (bool, error) {
 	var err error
 	var hasICUTokens bool
+	// A marker byte outside a whole placeholder cannot be written to the file, so every
+	// renderer replaces the segment with its source.
+	if strayPlaceholderMarkers(translated) > strayPlaceholderMarkers(source) {
+		return false, fmt.Errorf("broken placeholder: a placeholder marker character is left outside a placeholder token")
+	}
 	switch kind {
 	case FormatMarkdown:
 		if err = translationfileparser.ValidateMarkdownTranslatedBlockStructure(source, translated); err != nil {
@@ -173,6 +192,9 @@ func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, tr
 		}
 		hasICUTokens, err = validateICUInvariantWithTokens(format, source, protected)
 	case FormatHTML:
+		if err = translationfileparser.ValidateHTMLInternalPlaceholders(source, translated); err != nil {
+			return false, err
+		}
 		if htmltagparity.Mismatch(source, translated) {
 			return false, fmt.Errorf("html tag structure differs from source | %s", formatInvariantDebugContext(source, translated))
 		}

@@ -2789,3 +2789,229 @@ func TestRunLegacyLLMOnlyConfigUnchanged(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteRunEntriesArtifact(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "out", "entries.json")
+	entries := &runsvc.EntriesResult{
+		SchemaVersion: runsvc.EntriesResultSchemaVersion,
+		Files: []runsvc.EntriesResultFile{{
+			Source: "en/page.html",
+			Target: "fr/page.html",
+			Locale: "fr",
+			Entries: []runsvc.EntryResult{
+				{Key: "html.p", Status: runsvc.EntryStatusTranslated, Value: "<b>Bonjour</b> & co"},
+				{Key: "html.p.2", Status: runsvc.EntryStatusFailed, Error: &runsvc.EntryResultError{Code: runsvc.EntryErrorValidationFailed}},
+			},
+		}},
+	}
+	if err := writeRunEntriesArtifact(path, entries); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if !strings.Contains(string(raw), `"value": "<b>Bonjour</b> & co"`) {
+		t.Fatalf("values must not be HTML-escaped: %s", raw)
+	}
+	var got runsvc.EntriesResult
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got.SchemaVersion != runsvc.EntriesResultSchemaVersion || len(got.Files) != 1 || len(got.Files[0].Entries) != 2 || got.Files[0].Entries[1].Error.Code != runsvc.EntryErrorValidationFailed {
+		t.Fatalf("decoded = %+v", got)
+	}
+
+	// A run that produced no result still leaves a valid, empty document.
+	if err := writeRunEntriesArtifact(path, nil); err != nil {
+		t.Fatalf("write empty: %v", err)
+	}
+	raw, err = os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read empty: %v", err)
+	}
+	if !strings.Contains(string(raw), `"files": []`) {
+		t.Fatalf("empty document = %s", raw)
+	}
+}
+
+func TestRunOutputEntriesWrittenWhenRunFails(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	sourcePath := filepath.Join(dir, "content", "en", "page.html")
+	targetPath := filepath.Join(dir, "dist", "fr", "page.html")
+	if err := os.MkdirAll(filepath.Dir(sourcePath), 0o755); err != nil {
+		t.Fatalf("create source dir: %v", err)
+	}
+	page := `<html><body><p>Get the <b>app</b>.</p><p>2026</p><img src="a.png" alt="App Store"></body></html>`
+	if err := os.WriteFile(sourcePath, []byte(page), 0o600); err != nil {
+		t.Fatalf("write source: %v", err)
+	}
+	// The model answers every request the same way, dropping the <b> placeholder.
+	server := newFakeOllamaChatServer(t, "BONJOUR")
+	t.Setenv("OLLAMA_BASE_URL", server.URL)
+	t.Setenv("OLLAMA_API_KEY", "sentinel-ollama-key")
+	configPath := filepath.Join(dir, "i18n.jsonc")
+	content := `{
+	  "locales": {"source":"en","targets":["fr"]},
+	  "buckets": {"web":{"files":[{"from":"` + filepath.ToSlash(sourcePath) + `","to":"` + filepath.ToSlash(targetPath) + `"}]}},
+	  "groups": {"default":{"targets":["fr"],"buckets":["web"]}},
+	  "llm": {"profiles":{"default":{"provider":"ollama","model":"test-model"}}}
+	}`
+	if err := os.WriteFile(configPath, []byte(content), 0o600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+
+	entriesPath := filepath.Join(dir, "out", "entries.json")
+	cmd := newRootCmd("")
+	out := bytes.NewBuffer(nil)
+	cmd.SetOut(out)
+	cmd.SetErr(out)
+	cmd.SetArgs([]string{"run", "--config", configPath, "--progress", "off", "--output-entries", entriesPath})
+	if err := cmd.Execute(); err == nil {
+		t.Fatalf("expected the run to fail, output=%s", out.String())
+	}
+
+	raw, err := os.ReadFile(entriesPath)
+	if err != nil {
+		t.Fatalf("entries file not written on a failed run: %v", err)
+	}
+	var result runsvc.EntriesResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if result.SchemaVersion != runsvc.EntriesResultSchemaVersion || len(result.Files) != 1 {
+		t.Fatalf("result = %s", raw)
+	}
+	file := result.Files[0]
+	if file.Locale != "fr" || file.Source != "content/en/page.html" || file.Target != "dist/fr/page.html" {
+		t.Fatalf("file = %+v", file)
+	}
+	got := map[string]runsvc.EntryResult{}
+	for _, entry := range file.Entries {
+		got[entry.Key] = entry
+	}
+	if sentence := got["html.body.p"]; sentence.Status != runsvc.EntryStatusFailed || sentence.Error == nil || sentence.Error.Code != runsvc.EntryErrorValidationFailed {
+		t.Fatalf("sentence = %+v (%s)", sentence, raw)
+	}
+	if year := got["html.body.p.2"]; year.Status != runsvc.EntryStatusCopied || year.Value != "2026" {
+		t.Fatalf("2026 = %+v (%s)", year, raw)
+	}
+	if alt := got["html.body.img.alt"]; alt.Status != runsvc.EntryStatusTranslated || alt.Value != "BONJOUR" {
+		t.Fatalf("alt = %+v (%s)", alt, raw)
+	}
+}
+
+// The --output-entries document is a contract with other programs. This golden file fixes every
+// field name, its order and how values are escaped; a change here needs a schema decision.
+func TestRunEntriesArtifactGolden(t *testing.T) {
+	entries := &runsvc.EntriesResult{
+		SchemaVersion: runsvc.EntriesResultSchemaVersion,
+		Files: []runsvc.EntriesResultFile{{
+			Source: "content/en/page.html",
+			Target: "dist/fr/page.html",
+			Locale: "fr",
+			Entries: []runsvc.EntryResult{
+				{Key: "html.body.p", Status: runsvc.EntryStatusTranslated, Value: "Obtenez l'\x1eHLHTPH_0420179F52CD_0\x1fapp\x1eHLHTPH_8D478171BE62_1\x1f & <co>"},
+				{Key: "html.body.p.2", Status: runsvc.EntryStatusReused, Value: "Télécharger"},
+				{Key: "html.body.p.3", Status: runsvc.EntryStatusCopied, Value: "2026"},
+				{Key: "html.body.p.4", Status: runsvc.EntryStatusFailed, Error: &runsvc.EntryResultError{Code: runsvc.EntryErrorRenderFallback, Message: "the file was written with the source text"}},
+				{Key: "html.body.p.5", Status: runsvc.EntryStatusPending},
+				{Key: "html.body.p.6", Status: runsvc.EntryStatusSkipped},
+			},
+		}},
+		UnusedPrefills:   []runsvc.UnusedPrefills{{Keys: []string{"html.old"}}, {Locale: "fr", Keys: []string{"html.p.3"}}},
+		RejectedPrefills: []runsvc.UnusedPrefills{{Locale: "fr", Keys: []string{"html.body.p"}}},
+	}
+	path := filepath.Join(t.TempDir(), "entries.json")
+	if err := writeRunEntriesArtifact(path, entries); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "source": "content/en/page.html",
+      "target": "dist/fr/page.html",
+      "locale": "fr",
+      "entries": [
+        {
+          "key": "html.body.p",
+          "status": "translated",
+          "value": "Obtenez l'\u001eHLHTPH_0420179F52CD_0\u001fapp\u001eHLHTPH_8D478171BE62_1\u001f & <co>"
+        },
+        {
+          "key": "html.body.p.2",
+          "status": "reused",
+          "value": "Télécharger"
+        },
+        {
+          "key": "html.body.p.3",
+          "status": "copied",
+          "value": "2026"
+        },
+        {
+          "key": "html.body.p.4",
+          "status": "failed",
+          "error": {
+            "code": "render_fallback",
+            "message": "the file was written with the source text"
+          }
+        },
+        {
+          "key": "html.body.p.5",
+          "status": "pending"
+        },
+        {
+          "key": "html.body.p.6",
+          "status": "skipped"
+        }
+      ]
+    }
+  ],
+  "unusedPrefills": [
+    {
+      "keys": [
+        "html.old"
+      ]
+    },
+    {
+      "locale": "fr",
+      "keys": [
+        "html.p.3"
+      ]
+    }
+  ],
+  "rejectedPrefills": [
+    {
+      "locale": "fr",
+      "keys": [
+        "html.body.p"
+      ]
+    }
+  ]
+}
+`
+	if string(got) != want {
+		t.Fatalf("entries document changed:\n%s", got)
+	}
+}
+
+// Statuses and error codes are part of the contract too.
+func TestRunEntriesContractValues(t *testing.T) {
+	statuses := []string{runsvc.EntryStatusTranslated, runsvc.EntryStatusReused, runsvc.EntryStatusCopied, runsvc.EntryStatusFailed, runsvc.EntryStatusPending, runsvc.EntryStatusSkipped}
+	if got := strings.Join(statuses, ","); got != "translated,reused,copied,failed,pending,skipped" {
+		t.Fatalf("statuses = %s", got)
+	}
+	codes := []string{runsvc.EntryErrorValidationFailed, runsvc.EntryErrorTranslationFailed, runsvc.EntryErrorRenderFallback, runsvc.EntryErrorWriteFailed, runsvc.EntryErrorNotWritten}
+	if got := strings.Join(codes, ","); got != "validation_failed,translation_failed,render_fallback,write_failed,not_written" {
+		t.Fatalf("codes = %s", got)
+	}
+	if runsvc.EntriesResultSchemaVersion != 1 {
+		t.Fatalf("schema version = %d", runsvc.EntriesResultSchemaVersion)
+	}
+}

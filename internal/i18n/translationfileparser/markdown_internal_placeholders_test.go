@@ -73,3 +73,57 @@ func TestRecoverMarkdownInternalPlaceholdersIntercomHeadingID(t *testing.T) {
 		t.Fatalf("expected recovered heading id token, got %q", recovered)
 	}
 }
+
+func TestValidateMarkdownRenderable(t *testing.T) {
+	t.Parallel()
+	page := []byte("See [first](/a) and [second](/b), then ![logo](/l.png).\n")
+	sources, err := MarkdownParser{}.Parse(page)
+	if err != nil || len(sources) != 1 {
+		t.Fatalf("parse: %v %v", sources, err)
+	}
+	var source string
+	for _, s := range sources {
+		source = s
+	}
+	literals := MarkdownPlaceholderLiterals(page, false)
+	tokens := markdownPlaceholderPattern.FindAllString(source, -1)
+	if len(tokens) != 6 {
+		t.Fatalf("tokens = %q", tokens)
+	}
+	open1, close1, open2, close2, open3, close3 := tokens[0], tokens[1], tokens[2], tokens[3], tokens[4], tokens[5]
+	cases := []struct {
+		name       string
+		translated string
+		ok         bool
+	}{
+		{"source", source, true},
+		{"translated", "Voir " + open1 + "premier" + close1 + " et " + open2 + "second" + close2 + ", puis " + open3 + "logo" + close3 + ".", true},
+		{"whole links swapped", "Voir " + open2 + "second" + close2 + " et " + open1 + "premier" + close1 + ", puis " + open3 + "logo" + close3 + ".", true},
+		{"closer before opener", "Voir " + close1 + "premier" + open1 + " et " + open2 + "second" + close2 + open3 + close3, false},
+		{"closers swapped", "Voir " + open1 + "premier" + close2 + " et " + open2 + "second" + close1 + open3 + close3, false},
+		{"crossed", open1 + open2 + close1 + close2 + open3 + close3, false},
+		{"orphan closer text", "](" + source, false},
+		{"raw html", source + " <i>x</i>", false},
+		{"marker byte", source + "\x1f", false},
+	}
+	for _, c := range cases {
+		err := ValidateMarkdownRenderable(source, c.translated, literals)
+		if (err == nil) != c.ok {
+			t.Errorf("%s: err=%v, want ok=%v", c.name, err, c.ok)
+		}
+		_, diags := MarshalMarkdownWithDiagnostics(page, map[string]string{keyOf(sources): c.translated}, false)
+		if fellBack := len(diags.SourceFallbackKeys) > 0; fellBack == c.ok {
+			t.Errorf("%s: renderer fell back=%v, validator ok=%v", c.name, fellBack, c.ok)
+		}
+	}
+	if err := ValidateMarkdownRenderable(source, close1+open1, nil); err != nil {
+		t.Errorf("without literals the check must not guess: %v", err)
+	}
+}
+
+func keyOf(entries map[string]string) string {
+	for key := range entries {
+		return key
+	}
+	return ""
+}

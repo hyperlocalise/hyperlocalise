@@ -28,6 +28,7 @@ func (s *Service) run(ctx context.Context, in Input) (report Report, err error) 
 	}
 	summaryReportMode := reportJSONDetail == ReportJSONDetailSummary
 
+	s.results = newRunResults(in)
 	emitter := newEventEmitter(in.OnEvent)
 	defer emitter.close()
 	defer func() {
@@ -73,6 +74,11 @@ func (s *Service) run(ctx context.Context, in Input) (report Report, err error) 
 	}
 	copyTasks, translatePlanned := splitCopyTasks(planned)
 	endRunSpan(planSpan, nil, "")
+	if in.CollectEntries {
+		defer func() {
+			report.Entries = s.entriesResult(planned, report.Failures)
+		}()
+	}
 
 	_, lockSpan := startRunSpan(ctx, "run.lock")
 	state, err := s.loadLock(in.LockPath)
@@ -89,15 +95,31 @@ func (s *Service) run(ctx context.Context, in Input) (report Report, err error) 
 		return Report{}, err
 	}
 	report.PlannedTotal = len(planned)
-	executable, reusedByPrefill, prefillWarnings, prefillErr := applyPrefilledEntries(executable, checkpointStaged, in.PrefilledEntries, in.PrefilledByLocale, in.PrefilledTargetPath)
+	if checkpointStaged == nil {
+		checkpointStaged = map[string]stagedOutput{}
+	}
+	s.markResumedTasks(translatePlanned, checkpointStaged)
+	beforePrefill := executable
+	executable, reusedByPrefill, prefillWarnings, prefillErr := applyPrefilledEntriesWith(executable, checkpointStaged, in.PrefilledEntries, in.PrefilledByLocale, in.PrefilledTargetPath, s.lookupPrefill)
 	if prefillErr != nil {
 		endRunSpan(lockSpan, prefillErr, "apply_prefilled_entries")
 		return Report{}, prefillErr
 	}
+	s.markRemovedTasks(s.results.reused, beforePrefill, executable)
 	report.Warnings = append(report.Warnings, prefillWarnings...)
 	if reusedByPrefill > 0 {
 		report.SkippedByLock += reusedByPrefill
 		report.ExecutableTotal = len(executable)
+	}
+	executable, copiedAsSource, copyErr := s.copyHTMLSegmentsWithNothingToTranslate(executable, checkpointStaged)
+	if copyErr != nil {
+		endRunSpan(lockSpan, copyErr, "copy_untranslatable")
+		return Report{}, fmt.Errorf("stage strings with nothing to translate: %w", copyErr)
+	}
+	if copiedAsSource > 0 {
+		report.SkippedByLock += copiedAsSource
+		report.ExecutableTotal = len(executable)
+		report.Warnings = append(report.Warnings, fmt.Sprintf("copied_nothing_to_translate count=%d", copiedAsSource))
 	}
 
 	if in.MaxTranslations < 0 {
@@ -105,7 +127,11 @@ func (s *Service) run(ctx context.Context, in Input) (report Report, err error) 
 		endRunSpan(lockSpan, err, "max_translations")
 		return Report{}, err
 	}
+	beforeLimit := executable
 	executable, deferredByLimit := applyMaxTranslationsLimit(executable, in.MaxTranslations)
+	s.markRemovedTasks(s.results.deferred, beforeLimit, executable)
+	markTasks(s.results.executed, s.projectRoot, executable)
+	markTasks(s.results.copied, s.projectRoot, copyTasks)
 	report.DeferredByLimit = deferredByLimit
 	report.Executable = append(append([]Task(nil), executable...), copyTasks...)
 	report.ExecutableTotal = len(executable) + len(copyTasks)
@@ -285,6 +311,12 @@ func (s *Service) run(ctx context.Context, in Input) (report Report, err error) 
 		// when a sibling key fails. Prefill-only runs never enter that path.
 		report.PersistedToLock += s.persistStagedLockEntries(state, translatePlanned, staged)
 	}
+	if s.reconcileRunResults(planned, state, &report) {
+		if err := s.saveLock(in.LockPath, *state); err != nil {
+			emitter.emit(completedEvent(report))
+			return report, fmt.Errorf("persist lock state: %w", err)
+		}
+	}
 	s.reconcileLockEntries(in, planned, state)
 	if err := s.clearRunCheckpoints(in.LockPath, state); err != nil {
 		emitter.emit(completedEvent(report))
@@ -296,12 +328,35 @@ func (s *Service) run(ctx context.Context, in Input) (report Report, err error) 
 	return report, nil
 }
 
+// prefillLookup finds a task's prefilled value. scope is the task's locale for locale-keyed maps
+// and empty for the flat map.
+//
+// settle is called once the value is checked: applied is false when the value was rejected and
+// the task is translated instead.
+type prefillLookup func(task Task, scope string, entries map[string]string) (value string, ok bool, settle func(applied bool))
+
+func directPrefillLookup(task Task, _ string, entries map[string]string) (string, bool, func(bool)) {
+	value, ok := entries[task.EntryKey]
+	return value, ok, func(bool) {}
+}
+
 func applyPrefilledEntries(
 	tasks []Task,
 	staged map[string]stagedOutput,
 	flatEntries map[string]string,
 	byLocale map[string]map[string]string,
 	targetPath string,
+) (filtered []Task, reused int, warnings []string, err error) {
+	return applyPrefilledEntriesWith(tasks, staged, flatEntries, byLocale, targetPath, directPrefillLookup)
+}
+
+func applyPrefilledEntriesWith(
+	tasks []Task,
+	staged map[string]stagedOutput,
+	flatEntries map[string]string,
+	byLocale map[string]map[string]string,
+	targetPath string,
+	lookup prefillLookup,
 ) (filtered []Task, reused int, warnings []string, err error) {
 	hasFlat := len(flatEntries) > 0
 	hasByLocale := len(byLocale) > 0
@@ -317,7 +372,7 @@ func applyPrefilledEntries(
 			return nil, 0, nil, fmt.Errorf("prefilled entries: --prefilled-target-path is required for flat entry maps")
 		}
 		var rejected int
-		filtered, reused, rejected, err = applyFlatPrefilledEntries(tasks, staged, flatEntries, trimmedTargetPath)
+		filtered, reused, rejected, err = applyFlatPrefilledEntries(tasks, staged, flatEntries, trimmedTargetPath, lookup)
 		if err != nil {
 			return nil, 0, nil, err
 		}
@@ -332,10 +387,10 @@ func applyPrefilledEntries(
 	if strings.TrimSpace(targetPath) != "" {
 		return nil, 0, nil, fmt.Errorf("prefilled entries: --prefilled-target-path must not be set for locale-keyed entry maps")
 	}
-	return applyLocaleKeyedPrefilledEntries(tasks, staged, byLocale)
+	return applyLocaleKeyedPrefilledEntries(tasks, staged, byLocale, lookup)
 }
 
-func applyFlatPrefilledEntries(tasks []Task, staged map[string]stagedOutput, entries map[string]string, targetPath string) (filtered []Task, reused, rejected int, err error) {
+func applyFlatPrefilledEntries(tasks []Task, staged map[string]stagedOutput, entries map[string]string, targetPath string, lookup prefillLookup) (filtered []Task, reused, rejected int, err error) {
 	trimmedTargetPath := filepath.Clean(strings.TrimSpace(targetPath))
 	filtered = make([]Task, 0, len(tasks))
 	for _, task := range tasks {
@@ -343,12 +398,13 @@ func applyFlatPrefilledEntries(tasks []Task, staged map[string]stagedOutput, ent
 			filtered = append(filtered, task)
 			continue
 		}
-		value, ok := entries[task.EntryKey]
+		value, ok, settle := lookup(task, "", entries)
 		if !ok || strings.TrimSpace(value) == "" {
 			filtered = append(filtered, task)
 			continue
 		}
 		accepted, valid := acceptPrefilledEntry(task, value)
+		settle(valid)
 		if !valid {
 			// Translated like any other task, within this session's limit.
 			filtered = append(filtered, task)
@@ -363,7 +419,7 @@ func applyFlatPrefilledEntries(tasks []Task, staged map[string]stagedOutput, ent
 	return filtered, reused, rejected, nil
 }
 
-func applyLocaleKeyedPrefilledEntries(tasks []Task, staged map[string]stagedOutput, byLocale map[string]map[string]string) (filtered []Task, reused int, warnings []string, err error) {
+func applyLocaleKeyedPrefilledEntries(tasks []Task, staged map[string]stagedOutput, byLocale map[string]map[string]string, lookup prefillLookup) (filtered []Task, reused int, warnings []string, err error) {
 	var rejected int
 	localeKeys := make([]string, 0, len(byLocale))
 	for locale := range byLocale {
@@ -380,12 +436,13 @@ func applyLocaleKeyedPrefilledEntries(tasks []Task, staged map[string]stagedOutp
 			continue
 		}
 		matchedLocales[task.TargetLocale] = struct{}{}
-		value, hasValue := entries[task.EntryKey]
+		value, hasValue, settle := lookup(task, task.TargetLocale, entries)
 		if !hasValue || strings.TrimSpace(value) == "" {
 			filtered = append(filtered, task)
 			continue
 		}
 		accepted, valid := acceptPrefilledEntry(task, value)
+		settle(valid)
 		if !valid {
 			// Translated like any other task, within this session's limit.
 			filtered = append(filtered, task)

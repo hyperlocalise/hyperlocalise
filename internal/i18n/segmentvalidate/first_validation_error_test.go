@@ -141,3 +141,51 @@ func TestFirstValidationErrorKeepsQtParityWhenSourceUsesQt(t *testing.T) {
 		t.Fatal("FirstValidationError accepted a dropped Qt placeholder")
 	}
 }
+
+// HTML segments carry inline tags as placeholder tokens. A translation that
+// drops one would render as source, so it must fail like any other invariant.
+func TestFirstValidationErrorRejectsDroppedHTMLPlaceholder(t *testing.T) {
+	t.Parallel()
+	open, closing := "\x1eHLHTPH_0420179F52CD_0\x1f", "\x1eHLHTPH_8D478171BE62_1\x1f"
+	source := "Get the " + open + "app" + closing + " today."
+	if err := FirstValidationError("page.html", source, "Téléchargez l'application."); err == nil {
+		t.Fatal("want an error for a dropped placeholder")
+	}
+	if err := FirstValidationError("page.html", source, "Téléchargez l'"+open+"application"+closing+"."); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := FirstValidationError("page.html", "App Store", "App Store"); err != nil {
+		t.Fatalf("identical alt text: unexpected error: %v", err)
+	}
+}
+
+// A placeholder marker byte outside a whole placeholder cannot be written, so every format
+// rejects it. A marker the source itself carries is left alone.
+func TestFirstValidationErrorRejectsStrayPlaceholderMarkers(t *testing.T) {
+	cases := []struct {
+		path, source string
+	}{
+		{"/docs/guide.md", "Run \x1eHLMDPH_ABCDEF012345_0\x1f first."},
+		{"/docs/guide.mdx", "Run \x1eHLMDPH_ABCDEF012345_0\x1f first."},
+		{"/theme/page.liquid", "Hello \x1eHLLQPH_ABCDEF012345_0\x1f."},
+		{"/docs/guide.adoc", "Read \x1eHLADPH_ABCDEF012345_0\x1f now."},
+		{"/site/page.html", "Get the \x1eHLHTPH_ABCDEF012345_0\x1fapp\x1eHLHTPH_ABCDEF012346_1\x1f."},
+		{"/app/en.json", "Hello"},
+	}
+	for _, c := range cases {
+		if err := FirstValidationError(c.path, c.source, "FR "+c.source); err != nil {
+			t.Errorf("%s: valid translation rejected: %v", c.path, err)
+		}
+		for _, bad := range []string{"FR " + c.source + "\x1f", "\x1eFR " + c.source, strings.Replace("FR "+c.source, "\x1f", "", 1) + "\x1f"} {
+			if bad == "FR "+c.source {
+				continue
+			}
+			if err := FirstValidationError(c.path, c.source, bad); err == nil {
+				t.Errorf("%s: accepted %q", c.path, bad)
+			}
+		}
+	}
+	if err := FirstValidationError("/app/en.json", "a\x1fb", "x\x1fy"); err != nil {
+		t.Errorf("marker carried over from the source rejected: %v", err)
+	}
+}

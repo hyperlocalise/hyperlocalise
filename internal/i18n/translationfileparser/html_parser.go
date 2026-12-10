@@ -15,6 +15,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"regexp"
 	"strconv"
@@ -847,6 +848,10 @@ func applyHTMLAttrs(s string, slots []htmlAttrSlot, values map[string]string, di
 	pos := 0
 	for _, slot := range slots {
 		translated, ok := values[slot.key]
+		// An attribute has no placeholders: a sentinel byte in its value would be written as is.
+		if ok && !htmlPlaceholdersRenderable(nil, translated) {
+			ok = false
+		}
 		if !ok {
 			diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, slot.key)
 		}
@@ -1041,6 +1046,15 @@ func htmlValuesFit(doc htmlDocument, values map[string]string) int {
 			fit++
 		}
 	}
+	// The split layout keys attributes as parts of their own; the sentence layout keeps them on
+	// their sentence. Count them in both, or a map of attribute values reads as split layout.
+	for _, part := range doc.parts {
+		for _, slot := range part.attrs {
+			if _, ok := values[slot.key]; ok {
+				fit++
+			}
+		}
+	}
 	return fit
 }
 
@@ -1054,6 +1068,48 @@ func htmlPlaceholdersMatch(placeholders map[string]string, value string) bool {
 		seen[token] = true
 	}
 	return len(seen) == len(placeholders)
+}
+
+// htmlPlaceholdersRenderable reports whether translated keeps every one of
+// placeholders and carries no other placeholder or stray sentinel byte. The
+// renderer writes the source for a translation that fails this, so segment
+// validation rejects the same translations through
+// ValidateHTMLInternalPlaceholders: a segment that passes always renders.
+func htmlPlaceholdersRenderable(placeholders map[string]string, translated string) bool {
+	if !strings.ContainsAny(translated, "\x1e\x1f") {
+		return len(placeholders) == 0
+	}
+	for ph := range placeholders {
+		if !strings.Contains(translated, ph) {
+			return false
+		}
+	}
+	rest := htmlPlaceholderToken.ReplaceAllStringFunc(translated, func(token string) string {
+		if _, ok := placeholders[token]; ok {
+			return ""
+		}
+		return token
+	})
+	return !strings.ContainsAny(rest, "\x1e\x1f")
+}
+
+// ValidateHTMLInternalPlaceholders reports an error when translated drops one
+// of source's inline-tag placeholders or adds one it does not have. The HTML
+// renderer writes the source in place of such a translation.
+func ValidateHTMLInternalPlaceholders(source, translated string) error {
+	tokens := htmlPlaceholderToken.FindAllString(source, -1)
+	placeholders := make(map[string]string, len(tokens))
+	for _, token := range tokens {
+		placeholders[token] = ""
+	}
+	if htmlPlaceholdersRenderable(placeholders, translated) {
+		return nil
+	}
+	return fmt.Errorf(
+		"html inline tag placeholder mismatch: keep every placeholder token exactly as in the source and add none (source tokens %q, candidate tokens %q)",
+		tokens,
+		htmlPlaceholderToken.FindAllString(translated, -1),
+	)
 }
 
 // MarshalHTML reconstructs template with translated values applied.
@@ -1175,7 +1231,7 @@ func (d htmlDocument) render(values map[string]string) ([]byte, HTMLRenderDiagno
 	for _, part := range d.parts {
 		if part.isVoidAttr {
 			translated, ok := values[part.key]
-			if !ok {
+			if !ok || !htmlPlaceholdersRenderable(nil, translated) {
 				diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, part.key)
 				translated = part.source
 			}
@@ -1208,14 +1264,7 @@ func (d htmlDocument) render(values map[string]string) ([]byte, HTMLRenderDiagno
 		// Ensure every placeholder survived translation. A dropped placeholder
 		// means source markup was lost; fall back rather than emit incomplete HTML.
 		// We also check for newly introduced raw HTML syntax to prevent XSS.
-		allPresent := true
-		for ph := range part.placeholders {
-			if !strings.Contains(rendered, ph) {
-				allPresent = false
-				break
-			}
-		}
-		if !allPresent || IntroducesRawHTMLSyntax(part.sourceSyntaxCount, rendered) {
+		if !htmlPlaceholdersRenderable(part.placeholders, rendered) || IntroducesRawHTMLSyntax(part.sourceSyntaxCount, rendered) {
 			diags.SourceFallbackKeys = append(diags.SourceFallbackKeys, part.key)
 			b.WriteString(expandHTMLPlaceholders(part.pageSource(), placeholders))
 			continue

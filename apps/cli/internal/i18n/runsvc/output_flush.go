@@ -163,14 +163,15 @@ func (s *Service) flushOutputForTarget(targetPath string, output stagedOutput, k
 		}
 	}
 
-	content, warnings, err := s.marshalTargetFile(targetPath, output.sourcePath, output.sourceLocale, output.targetLocale, values, stagedEntries, keep)
+	content, render, err := s.marshalTargetFileWithFallbacks(targetPath, output.sourcePath, output.sourceLocale, output.targetLocale, values, stagedEntries, keep)
 	if err != nil {
 		return nil, err
 	}
 	if err := s.writeProjectFile(targetPath, content); err != nil {
 		return nil, fmt.Errorf("flush outputs: write %q: %w", targetPath, err)
 	}
-	return append(loadWarnings, warnings...), nil
+	s.results.recordFlush(targetPath, output.targetLocale, output.entries, render.fallbackKeys)
+	return append(loadWarnings, render.warnings...), nil
 }
 
 func catalogKeySet(entries map[string]string) map[string]struct{} {

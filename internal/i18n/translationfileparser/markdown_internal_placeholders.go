@@ -51,3 +51,42 @@ func ValidateMarkdownInternalPlaceholders(source, translated string) error {
 	_, err := RecoverMarkdownInternalPlaceholders(source, translated)
 	return err
 }
+
+// MarkdownPlaceholderLiterals maps every internal placeholder token of a Markdown or MDX
+// document to the markup it stands for. A token names its position and literal, so one map
+// serves every segment of the document.
+func MarkdownPlaceholderLiterals(content []byte, mdx bool) map[string]string {
+	doc, _ := parseMarkdownDocument(stripBOM(content), mdx)
+	literals := map[string]string{}
+	for _, part := range doc.parts {
+		for token, literal := range part.placeholders {
+			literals[token] = literal
+		}
+	}
+	return literals
+}
+
+// ValidateMarkdownRenderable reports a translation the Markdown renderer would replace with its
+// source: it runs the renderer's own checks for the segment (placeholders, link and image
+// pairing, orphan link closers, raw HTML, marker bytes). literals maps tokens to markup, from
+// MarkdownPlaceholderLiterals; without them the check cannot see the markup and passes.
+func ValidateMarkdownRenderable(source, translated string, literals map[string]string) error {
+	if len(literals) == 0 {
+		return nil
+	}
+	part := markdownPart{key: "segment", source: source, placeholders: map[string]string{}, sourceSyntaxCount: RawHTMLSyntaxStartCount(source)}
+	for _, token := range markdownPlaceholderPattern.FindAllString(source, -1) {
+		literal, ok := literals[token]
+		if !ok {
+			// A token the document does not know: the renderer cannot be reproduced.
+			return nil
+		}
+		part.placeholders[token] = literal
+	}
+	var diags MarkdownRenderDiagnostics
+	renderMarkdownPartWithDiagnostics(part, translated, &diags, false)
+	if len(diags.SourceFallbackKeys) > 0 {
+		return fmt.Errorf("markdown structure: keep every placeholder, and each link's opening and closing placeholders together and in order, with no stray link syntax")
+	}
+	return nil
+}

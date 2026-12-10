@@ -926,10 +926,12 @@ func recordTaskFailure(report *executionReport, reportMu *sync.Mutex, total int,
 	report.Failed++
 	report.Failures = append(report.Failures, Failure{
 		TargetPath:      task.TargetPath,
+		TargetLocale:    task.TargetLocale,
 		EntryKey:        task.EntryKey,
 		Reason:          err.Error(),
 		TranslationType: task.TranslationType,
 		Code:            mtFailureCode(err),
+		resultCode:      failureResultCode(task, err),
 	})
 	succeeded := report.Succeeded
 	failed := report.Failed
