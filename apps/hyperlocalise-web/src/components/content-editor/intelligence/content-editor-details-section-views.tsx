@@ -115,16 +115,6 @@ export type ContentEditorDetailsSectionProps = {
 };
 
 /** The order the Details stack shows its sections in. */
-export const CONTENT_EDITOR_DETAILS_SECTION_ORDER = [
-  "tm",
-  "context",
-  "agent",
-  "key",
-  "visual",
-  "source",
-  "limit",
-] as const satisfies readonly ContentEditorDetailsSectionId[];
-
 function sectionKey(props: ContentEditorDetailsSectionProps) {
   return props.segmentId ?? props.segmentKey ?? "__default__";
 }

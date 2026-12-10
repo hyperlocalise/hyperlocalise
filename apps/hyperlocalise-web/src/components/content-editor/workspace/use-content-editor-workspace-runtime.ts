@@ -198,16 +198,6 @@ export function useContentEditorWorkspaceRuntime({
     return () => store.dispose();
   }, [intelligenceController, navigationController, reviewController, store]);
 
-  const handleIntelligencePanelVisible = useCallback(
-    (segmentId: string) => intelligenceController.panelVisible(segmentId),
-    [intelligenceController],
-  );
-
-  const handleLoadSegmentConcordance = useCallback(
-    (segmentId: string) => intelligenceController.ensureConcordance(segmentId),
-    [intelligenceController],
-  );
-
   const dependencies = useMemo<ContentEditorWorkspaceDependencies>(() => {
     const sendTextToGroupVariant = (segmentId: string, text: string) => {
       const locale = store.getSegmentView(segmentId)?.targetLocale;
@@ -403,8 +393,6 @@ export function useContentEditorWorkspaceRuntime({
     canLookupContext,
     canLoadVisualContext,
     canUseAiRecommendation,
-    handleIntelligencePanelVisible,
-    handleLoadSegmentConcordance,
     handleReloadConcordance: (segmentId: string) =>
       intelligenceController.reloadConcordance(segmentId),
   };
