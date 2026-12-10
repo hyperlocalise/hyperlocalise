@@ -65,7 +65,7 @@ Verwenden Sie eine GitHub-Umgebung wie `localisation` für Produktionszugangsdat
 Erstellen Sie `i18n.yml` im Stammverzeichnis des Repositorys:
 
 ```yaml
-version: hyperlocalise@1.16.0
+version: hyperlocalise@1.17.0
 
 locales:
   source: en-US

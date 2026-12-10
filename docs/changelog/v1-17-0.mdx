@@ -1,0 +1,61 @@
+---
+title: "v1.17.0"
+description: "Hyperlocalise CLI v1.17.0: hl run --output-entries, import settings in hl run for JSON, HTML and Excel, HTML meta tags, attributes and Outlook blocks, file format round-trip fixes, and inline tags kept through bilingual exports."
+---
+
+`hl run --output-entries` writes a JSON report of what happened to every planned string, and a run whose renderer falls back to source text now fails instead of passing silently. `hl run` applies a file's import settings for JSON, HTML and Excel, keeps JSON key order, and writes Excel translations into mapped target columns. HTML now translates social and email-subject `<meta>` tags, `title`, `aria-label` and `alt` attributes, and Outlook conditional blocks. A review of every file format fixes round-trip bugs in Android, Apple `.strings`, Java `.properties`, TOML, ARB and xcstrings files, and the HTML, Qt and Lottie writers are 2–3× faster.
+
+[View the GitHub release](https://github.com/hyperlocalise/hyperlocalise/releases/tag/v1.17.0) · [Full changelog](https://github.com/hyperlocalise/hyperlocalise/compare/v1.16.0...v1.17.0)
+
+## Breaking changes
+
+- OpenAI-compatible providers [require HTTPS](https://github.com/hyperlocalise/hyperlocalise/pull/3731) when a request carries an API key. Plain HTTP still works for loopback hosts (`localhost`, `127.0.0.1`, `::1`), so local Ollama and LM Studio are unaffected. A plain-HTTP base URL on another machine, such as `http://192.168.1.10:11434/v1`, now fails with "authenticated requests require HTTPS": put the server behind HTTPS or run it locally.
+- `hl run` [exits non-zero on a render fallback](https://github.com/hyperlocalise/hyperlocalise/pull/3758). A translation that passed validation but was written to the file as source text used to pass silently and stay completed in the lockfile. It is now removed from the lockfile, counted as failed and reported with code `render_fallback`. This covers HTML, Markdown, Liquid and AsciiDoc.
+- HTML keys change for files with [inline images, translatable attributes or Outlook blocks](https://github.com/hyperlocalise/hyperlocalise/pull/3753). An inline `<img>` now stays inside its sentence instead of splitting it in two, and attributes and `<!--[if mso]>` content get keys of their own. `hl run` translates the new keys again.
+
+## Features
+
+- Add [`hl run --output-entries <path>`](https://github.com/hyperlocalise/hyperlocalise/pull/3758). A versioned JSON document (`schemaVersion: 1`) gives each planned string a status (`translated`, `reused`, `copied`, `failed`, `pending`, `skipped`), the value written, and an error code (`validation_failed`, `translation_failed`, `render_fallback`, `write_failed`, `not_written`), and lists unused and rejected prefills. It is written even when the run fails. See [`run`](/cli/commands/run).
+- Add a per-file [`import_settings`](https://github.com/hyperlocalise/hyperlocalise/pull/3756) option in `i18n.yml`, pointing at the same file `hl entries --import-settings` reads. For JSON, `hl run` translates only the included strings, gives each its sibling context and character limit, and leaves every other value as it is. `--prune` is refused for a mapping that uses `import_settings`. See [`i18n.yml`](/cli/configuration/i18n-config).
+- `hl run` reads [HTML and Excel through their import settings](https://github.com/hyperlocalise/hyperlocalise/pull/3765) too, not only JSON. Excel settings gain `excel.columns.targets`, which maps a locale to the column its translations go to, for example `{"fr": 10}`; an exact tag wins over its language (`fr-CA` over `fr`). The writer never touches the source, key, context or length-limit columns, leaves existing target cells alone when there is no translation, and fails a headerless sheet with no column for the target locale instead of writing over the source.
+- HTML translates [more of the page](https://github.com/hyperlocalise/hyperlocalise/pull/3753):
+  - `<meta>` content for `email subject`, `subject`, `og:title`, `og:description`, `twitter:title` and `twitter:description`, by `name` or `property`, keyed like `html.head.meta.email-subject`. Import settings can add more meta names per file.
+  - `title` and `aria-label` on any element, `alt`, `placeholder`, and `value` on button-type inputs, keyed like `html.p.a.title`.
+  - Content of `<!--[if mso]>…<![endif]-->` Outlook blocks, keyed under `html.<block>.if` so neighbouring keys don't shift.
+- HTML strings with [no letters](https://github.com/hyperlocalise/hyperlocalise/pull/3758) (`2026`, `$9.99`, `© 2026`) are written as their own translation and never sent to the model.
+- Prefills stored under [older HTML key layouts](https://github.com/hyperlocalise/hyperlocalise/pull/3758), split keys from 1.13.4–1.15.x or 1.13.3 hashed keys, are converted onto sentence keys.
+- Bilingual exports [keep inline tags](https://github.com/hyperlocalise/hyperlocalise/pull/3752). XLIFF writes them as `<ph>` (or `<x/>` when the tag is unknown), TMX as `<ph type="x-HL…">`, and CSV/XLSX show the real tags with an `inline_tags` column, so imported corrections no longer fall back to source text. XLIFF import also skips `<alt-trans>`, `<seg-source>` and XLIFF 2 match blocks, which used to overwrite the unit's own text, and unwraps `<mrk mtype="seg">`.
+
+## Fixes
+
+- JSON targets [keep the template's key order](https://github.com/hyperlocalise/hyperlocalise/pull/3756) instead of sorting keys alphabetically. Keys the template lacks follow, sorted. A JSON filter that matches nothing keeps the unfiltered reading, so a mistyped include can't empty a file.
+- [File format round trips](https://github.com/hyperlocalise/hyperlocalise/pull/3763):
+  - Android `strings.xml`: a `<string-array>`, `<integer>`, `<bool>`, `<color>` or `<dimen>` no longer fails the whole file. Array items read as `name[0]`, `name[1]`. Quotes and a leading `@` or `?` are escaped, so `aapt` builds and quotes survive at runtime.
+  - JSON, JSONC, ARB, xcstrings, Lottie, Fluent and Apple `.strings` files that start with a UTF-8 byte order mark now read.
+  - Apple `.strings` in UTF-16, as Xcode and `genstrings` write them, read and are written back in UTF-16.
+  - JSON arrays holding numbers, booleans or `null` no longer reject the whole file.
+  - Java `.properties`: unchanged values and line continuations are left alone, ISO-8859-1 files read, and non-ASCII translations are `\uXXXX`-escaped where the file needs it.
+  - TOML: control characters are written as valid `\uXXXX` escapes, multi-line `"""` strings keep their line breaks, and unchanged values aren't rewritten.
+  - ARB: `<`, `>` and `&` are no longer written as `<`.
+  - xcstrings: writes keep Xcode's layout and key order instead of reformatting the catalog.
+- [Validation matches the renderer](https://github.com/hyperlocalise/hyperlocalise/pull/3758) for every template format. HTML translations must keep every inline-tag placeholder and add none, a stray placeholder marker byte is rejected in any format, and Markdown and MDX translations are checked with the renderer's own link, image and raw HTML checks.
+- HTML [layout whitespace](https://github.com/hyperlocalise/hyperlocalise/pull/3753): line breaks and indentation around a string, and preheader padding such as `&nbsp;` and `&zwnj;`, stay in the page. Untranslated strings are written back exactly as they were.
+- A `<` that doesn't start a tag, as in `fees <0.02%`, is [read as text](https://github.com/hyperlocalise/hyperlocalise/pull/3753) instead of hiding the following words in a placeholder.
+- Excel: a key, comment or length limit [merged over several rows](https://github.com/hyperlocalise/hyperlocalise/pull/3765) applies to every row it covers.
+- `hl check --fix --ai` [runs the AI pass once](https://github.com/hyperlocalise/hyperlocalise/pull/3733). The verify run after fixes repeated it, sending every key to the decision model twice. It now carries the first run's AI findings over.
+
+## Performance
+
+- [Faster writers](https://github.com/hyperlocalise/hyperlocalise/pull/3763): HTML marshal 7.4 ms → 3.2 ms and 12.6 MB → 5.0 MB on a 54 KB page, HTML parse 2.5 ms → 1.5 ms, Qt Linguist marshal 4.8 ms → 2.8 ms, and Lottie marshal 2.1 ms → 0.6 ms. The Qt writer now replaces only the translations that change, so `<location .../>` is no longer rewritten as `<location ...></location>`.
+
+## Tests
+
+- A cross-format round-trip harness holds 33 formats to one contract (identity, escaping, idempotent second write, partial translation, byte order mark), with a regression test for each bug above and 20 new fuzz targets.
+- Property and fuzz tests check that whatever validation accepts, the renderer writes; a golden test fixes the `--output-entries` JSON contract.
+- Shared HTML goldens for email layouts, attributes, Outlook blocks and meta names.
+- Inline-tag round trips for XLIFF, TMX, CSV and XLSX exports.
+- New benchmarks for Word, PowerPoint, Excel, SVG, Lottie, plain text and RESX. Three test files missing from `BUILD.bazel` now run under Bazel.
+
+## Maintenance
+
+- Bump OpenAI Go from v3.111.0 to v4.4.0 ([#3731](https://github.com/hyperlocalise/hyperlocalise/pull/3731)).
