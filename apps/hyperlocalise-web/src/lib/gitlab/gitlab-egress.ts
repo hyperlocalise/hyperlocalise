@@ -55,11 +55,15 @@ export function extractTarFiles(tar: Buffer): GitLabArchiveFile[] {
     if (typeflag === "5" || fullName.endsWith("/")) {
       continue;
     }
-    if (typeflag !== "0" && typeflag !== "\0") {
-      throw new Error("unsupported tar entry");
-    }
     if (!Number.isSafeInteger(size) || size < 0 || offset + size > tar.length) {
       throw new Error("invalid tar entry size");
+    }
+    if (typeflag !== "0" && typeflag !== "\0") {
+      // Skip hardlinks, symlinks, and other non-regular entries. go-svc's
+      // archive builder already excludes them, but be lenient rather than
+      // aborting the whole extraction if one slips through.
+      offset += Math.ceil(size / 512) * 512;
+      continue;
     }
     validateArchivePath(fullName);
     const content = Buffer.from(tar.subarray(offset, offset + size));

@@ -131,9 +131,8 @@ export type GitLabRequest = GitLabAccess & {
 /**
  * One GitLab request with the token, answering the body as bytes. Every GitLab call goes
  * through here, forwarded through go-svc so it leaves from the VPC NAT addresses published
- * by `GET /outbound-ip` — including local development servers, which the local go-svc
- * forwards when `ALLOW_PRIVATE_GITLAB=true`. The call fails closed instead of falling
- * back to direct Vercel egress, otherwise the allow-list guarantee would silently break.
+ * by `GET /outbound-ip`. The call fails closed instead of falling back to direct Vercel
+ * egress, otherwise the allow-list guarantee would silently break.
  */
 async function gitlabRequest(
   input: GitLabRequest & { accept: string },
@@ -153,6 +152,9 @@ async function gitlabRequest(
   } catch (error) {
     logger.warn(describeRequestFailure(error), "gitlab egress forward failed");
     return err(requestFailed(0, error instanceof Error && error.name === "TimeoutError"));
+  }
+  if (forwarded.status === 504) {
+    return err(requestFailed(0, true));
   }
   const response: GitLabResponse = {
     ok: forwarded.status >= 200 && forwarded.status < 300,

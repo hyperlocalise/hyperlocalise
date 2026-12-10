@@ -76,11 +76,10 @@ export async function disposeGitlabRepositorySandbox(sandboxId: string): Promise
 
 /**
  * The only clone path: go-svc clones from its VPC NAT addresses and returns a
- * working-tree archive, so the Sandbox never touches GitLab directly — this
- * holds for local development servers too, which the local go-svc forwards
- * when `ALLOW_PRIVATE_GITLAB=true`. The Sandbox is created empty (Vercel's
- * managed `source: {type:"git"}` would bypass go-svc) and populated from the
- * archive. Git history is not preserved; repository agents get files only.
+ * working-tree archive, so the Sandbox never touches GitLab directly. The
+ * Sandbox is created empty (Vercel's managed `source: {type:"git"}` would
+ * bypass go-svc and must not be used) and populated from the archive. Git
+ * history is not preserved; repository agents get files only.
  */
 async function createGitlabSandboxFromGoSvcArchive(input: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

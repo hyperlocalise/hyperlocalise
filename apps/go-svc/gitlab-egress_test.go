@@ -16,7 +16,6 @@ import (
 )
 
 func TestValidateGitLabForwardRejectsPrivateHosts(t *testing.T) {
-	t.Setenv("ALLOW_PRIVATE_GITLAB", "")
 	_, err := validateGitLabForward(gitlabForwardRequest{
 		BaseURL:     "https://127.0.0.1",
 		Path:        "/api/v4/projects",
@@ -29,7 +28,7 @@ func TestValidateGitLabForwardRejectsPrivateHosts(t *testing.T) {
 }
 
 func TestValidateGitLabForwardRejectsBadPath(t *testing.T) {
-	t.Setenv("ALLOW_PRIVATE_GITLAB", "true")
+	allowPrivateGitLabHost(t)
 	_, err := validateGitLabForward(gitlabForwardRequest{
 		BaseURL:     "https://gitlab.example.com",
 		Path:        "/api/v3/projects",
@@ -43,9 +42,10 @@ func TestValidateGitLabForwardRejectsBadPath(t *testing.T) {
 
 func TestGitLabForwardRoundTrip(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
-	t.Setenv("ALLOW_PRIVATE_GITLAB", "true")
+	allowPrivateGitLabHost(t)
+	origClient := gitlabHTTPClient
 
-	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v4/projects" {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -57,6 +57,8 @@ func TestGitLabForwardRoundTrip(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`[{"id":1}]`))
 	}))
+	gitlabHTTPClient = upstream.Client()
+	t.Cleanup(func() { gitlabHTTPClient = origClient })
 	defer upstream.Close()
 
 	h := newHandler()
@@ -93,9 +95,10 @@ func TestGitLabForwardRoundTrip(t *testing.T) {
 
 func TestGitLabForwardKeepsEncodedPathSegments(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "this-is-a-test-cookie-password-at-least-32-characters")
-	t.Setenv("ALLOW_PRIVATE_GITLAB", "true")
+	allowPrivateGitLabHost(t)
+	origClient := gitlabHTTPClient
 
-	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A namespaced project arrives encoded; %2F must not become %252F,
 		// which GitLab would answer with 404.
 		if r.URL.EscapedPath() != "/api/v4/projects/acme%2Fweb" {
@@ -109,6 +112,8 @@ func TestGitLabForwardKeepsEncodedPathSegments(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"id":7}`))
 	}))
+	gitlabHTTPClient = upstream.Client()
+	t.Cleanup(func() { gitlabHTTPClient = origClient })
 	defer upstream.Close()
 
 	h := newHandler()
@@ -189,14 +194,27 @@ func gitlabEgressOrgRequest(api *gitlabEgressAPI, workosUserID, method, path str
 	return rec
 }
 
+// allowPrivateGitLabHost overrides rejectPrivateGitLabHost to be a no-op for
+// tests that need to reach a local httptest server.
+func allowPrivateGitLabHost(t *testing.T) {
+	t.Helper()
+	orig := rejectPrivateGitLabHost
+	rejectPrivateGitLabHost = func(string) error { return nil }
+	t.Cleanup(func() { rejectPrivateGitLabHost = orig })
+}
+
 func stubNATParameter(t *testing.T, value string, err error) {
 	t.Helper()
 	gitlabEgressMu.Lock()
 	gitlabEgressCached = nil
-	gitlabEgressMu.Unlock()
 	original := readNATParameterValue
 	readNATParameterValue = func(context.Context, string) (string, error) { return value, err }
-	t.Cleanup(func() { readNATParameterValue = original })
+	gitlabEgressMu.Unlock()
+	t.Cleanup(func() {
+		gitlabEgressMu.Lock()
+		readNATParameterValue = original
+		gitlabEgressMu.Unlock()
+	})
 }
 
 func TestGitLabOrgEgressRequiresDatabase(t *testing.T) {
@@ -263,7 +281,7 @@ func TestSplitGitLabEgressAddresses(t *testing.T) {
 }
 
 func TestValidateGitLabArchive(t *testing.T) {
-	t.Setenv("ALLOW_PRIVATE_GITLAB", "true")
+	allowPrivateGitLabHost(t)
 	depth, err := validateGitLabArchive(gitlabArchiveRequest{
 		BaseURL:            "https://gitlab.example.com",
 		RepositoryFullName: "group/sub/repo",

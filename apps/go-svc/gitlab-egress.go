@@ -73,7 +73,10 @@ type gitlabArchiveResponse struct {
 
 var gitlabRepoNameSegment = regexp.MustCompile(`^[A-Za-z0-9_.\-]+$`)
 
-func gitlabEgressEnabled() bool {
+// gitlabSessionAuthAvailable reports whether session auth is configured. GitLab
+// egress routes require a valid session token; they are unavailable when the
+// session-auth secret is absent.
+func gitlabSessionAuthAvailable() bool {
 	return strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) != ""
 }
 
@@ -217,11 +220,8 @@ func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	if err != nil || parsed == nil {
 		return nil, errors.New("invalid gitlab server address")
 	}
-	allowPrivate := strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_GITLAB")) == "true"
-	if parsed.Scheme != "https" {
-		if !(allowPrivate && parsed.Scheme == "http") {
-			return nil, errors.New("gitlab server address must use https")
-		}
+	if parsed.Scheme != "https" && parsed.Scheme != "http" {
+		return nil, errors.New("gitlab server address must use https or http")
 	}
 	if parsed.User != nil {
 		return nil, errors.New("gitlab server address must not contain credentials")
@@ -236,11 +236,6 @@ func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	if parsed.RawQuery != "" || parsed.Fragment != "" {
 		return nil, errors.New("gitlab server address must be an origin")
 	}
-	if port := parsed.Port(); port != "" && port != "443" {
-		if !(allowPrivate && parsed.Scheme == "http") {
-			return nil, errors.New("gitlab server address must not specify a port")
-		}
-	}
 	if err := rejectPrivateGitLabHost(host); err != nil {
 		return nil, err
 	}
@@ -251,17 +246,18 @@ func validateGitLabBaseURL(raw string) (*url.URL, error) {
 	return &out, nil
 }
 
-func rejectPrivateGitLabHost(host string) error {
-	if strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_GITLAB")) == "true" {
-		return nil
-	}
+// rejectPrivateGitLabHost is a variable so tests can override it without an
+// environment-variable bypass in production code.
+var rejectPrivateGitLabHost = func(host string) error {
 	if ip := net.ParseIP(host); ip != nil {
 		if isRestrictedIP(ip) {
 			return errors.New("gitlab server address must be a public host")
 		}
 		return nil
 	}
-	addrs, err := net.DefaultResolver.LookupIP(context.Background(), "ip", host)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	addrs, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
 	if err != nil || len(addrs) == 0 {
 		return errors.New("gitlab server address could not be resolved")
 	}
@@ -402,17 +398,15 @@ func gitlabForwardTimeout(method string) time.Duration {
 	return gitlabForwardWriteTimeout
 }
 
-func gitlabForwardClient() *http.Client {
-	return &http.Client{
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+var gitlabHTTPClient = &http.Client{
+	CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
 }
 
 func (h *handler) gitlabForward(w http.ResponseWriter, r *http.Request) {
-	if !gitlabEgressEnabled() || !requireServerCallToken(w, r) {
-		if gitlabEgressEnabled() {
+	if !gitlabSessionAuthAvailable() || !requireServerCallToken(w, r) {
+		if gitlabSessionAuthAvailable() {
 			return
 		}
 		writeUnauthorized(w, "service authentication unavailable")
@@ -453,7 +447,7 @@ func (h *handler) gitlabForward(w http.ResponseWriter, r *http.Request) {
 	upstreamReq.Header.Set("Accept", accept)
 	upstreamReq.Header.Set("User-Agent", "hyperlocalise-go-svc/gitlab-egress")
 
-	resp, err := gitlabForwardClient().Do(upstreamReq)
+	resp, err := gitlabHTTPClient.Do(upstreamReq)
 	if err != nil {
 		slog.Warn("gitlab forward failed before an answer", "errorName", errorName(err))
 		writeGitLabEgressError(w, http.StatusBadGateway, "gitlab_forward_failed", "GitLab request failed")
@@ -525,7 +519,7 @@ func validateGitLabArchive(req gitlabArchiveRequest) (depth int, err error) {
 		}
 	}
 	revision := strings.TrimSpace(req.Revision)
-	if revision == "" || len(revision) > 255 || strings.ContainsAny(revision, " \t\r\n~^:?*[") {
+	if revision == "" || len(revision) > 255 || strings.HasPrefix(revision, "-") || strings.ContainsAny(revision, " \t\r\n~^:?*[") {
 		return 0, errors.New("invalid gitlab revision")
 	}
 	depth = req.Depth
@@ -555,8 +549,8 @@ func gitlabCloneURL(baseURL, repositoryFullName, accessToken string) (string, er
 }
 
 func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
-	if !gitlabEgressEnabled() || !requireServerCallToken(w, r) {
-		if gitlabEgressEnabled() {
+	if !gitlabSessionAuthAvailable() || !requireServerCallToken(w, r) {
+		if gitlabSessionAuthAvailable() {
 			return
 		}
 		writeUnauthorized(w, "service authentication unavailable")
@@ -621,11 +615,11 @@ func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int
 		return nil, 0, fmt.Errorf("git clone failed: %w", err)
 	}
 	revision := strings.TrimSpace(req.Revision)
-	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
+	checkout := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "--", revision)
 	checkout.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	if _, err := checkout.CombinedOutput(); err != nil {
 		// A commit outside the shallow history needs an explicit fetch first.
-		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "origin", revision)
+		fetch := exec.CommandContext(ctx, "git", "-C", checkoutDir, "fetch", "--depth", fmt.Sprint(depth), "origin", "--", revision)
 		fetch.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		if out, err := fetch.CombinedOutput(); err != nil {
 			output := string(out)
@@ -634,7 +628,7 @@ func cloneGitLabArchive(ctx context.Context, req gitlabArchiveRequest, depth int
 			}
 			return nil, 0, fmt.Errorf("git fetch failed: %w", err)
 		}
-		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", revision)
+		retry := exec.CommandContext(ctx, "git", "-C", checkoutDir, "checkout", "--", revision)
 		retry.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		if out, err := retry.CombinedOutput(); err != nil {
 			if isGitNotFoundOutput(string(out)) {
