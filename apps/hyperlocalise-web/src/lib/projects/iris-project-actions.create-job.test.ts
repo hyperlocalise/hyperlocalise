@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
@@ -219,6 +219,74 @@ describe("runIrisProjectAction create_job", () => {
       afterJobId: translation!.id,
     });
     expect(review!.dueAt?.toISOString()).toBe(dueAt);
+  });
+
+  it("keeps a pre-translation override on file and key translation jobs, not their review", async () => {
+    const seeded = await seedProjectWithStrings();
+    const pretranslation = { memoryThreshold: 85, aiFill: false, confirmExactMatches: true };
+
+    const file = await createJob(seeded, { kind: "translation", pretranslation });
+    expect(file.status).toBe(201);
+    const [fileJob] = await jobRows(createdIds(file));
+    expect(fileJob!.inputPayload).toMatchObject({ pretranslation });
+
+    const keys = await createJob(seeded, {
+      kind: "translation",
+      scope: "untranslated",
+      reviewStep: true,
+      pretranslation,
+    });
+    expect(keys.status).toBe(201);
+    const [keyJob, review] = await jobRows(createdIds(keys));
+    expect(keyJob!.inputPayload).toMatchObject({ pretranslation });
+    expect(review!.inputPayload).not.toHaveProperty("pretranslation");
+  });
+
+  it("refuses an invalid pre-translation override, or one on a proofread job", async () => {
+    const seeded = await seedProjectWithStrings();
+
+    for (const pretranslation of [{ memoryThreshold: 40 }, { autoApprove: true }, "high"]) {
+      const result = await createJob(seeded, { kind: "translation", pretranslation });
+      expect(result.status).toBe(400);
+      expect(result.body.error).toBe("invalid_pretranslation");
+    }
+    const proofread = await createJob(seeded, {
+      kind: "proofread",
+      pretranslation: { aiFill: false },
+    });
+    expect(proofread.status).toBe(400);
+    expect(deps.jobQueue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("lets only admins and localization managers confirm or lock exact matches", async () => {
+    const seeded = await seedProjectWithStrings();
+    const team = await ensureDefaultWorkspaceTeam(seeded.organization.id);
+    await db
+      .update(schema.organizationMemberships)
+      .set({ role: "developer" })
+      .where(
+        and(
+          eq(schema.organizationMemberships.organizationId, seeded.organization.id),
+          eq(schema.organizationMemberships.userId, seeded.user.id),
+        ),
+      );
+    await db
+      .insert(schema.teamMemberships)
+      .values({ teamId: team.id, userId: seeded.user.id, role: "member" })
+      .onConflictDoNothing();
+
+    for (const pretranslation of [{ confirmExactMatches: true }, { lockExactMatches: true }]) {
+      const result = await createJob(seeded, { kind: "translation", pretranslation });
+      expect(result.status).toBe(403);
+      expect(result.body.error).toBe("pretranslation_approval_forbidden");
+    }
+    expect(deps.jobQueue.enqueue).not.toHaveBeenCalled();
+
+    const allowed = await createJob(seeded, {
+      kind: "translation",
+      pretranslation: { memoryThreshold: 90, confirmExactMatches: false },
+    });
+    expect(allowed.status).toBe(201);
   });
 
   it("refuses an unknown scope or due date", async () => {
