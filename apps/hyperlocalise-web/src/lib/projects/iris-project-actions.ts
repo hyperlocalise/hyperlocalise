@@ -12,6 +12,7 @@
  */
 import { and, eq, notExists, or, type SQL } from "drizzle-orm";
 
+import { isPretranslationApprovalOverrideAllowed } from "@/api/auth/capability-guards";
 import { hasCapability } from "@/api/auth/policy";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -75,6 +76,10 @@ import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { enqueueFileTranslationJob } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { markTaskDone } from "@/lib/projects/jobs/mark-task-done";
 import { updateNativeJob } from "@/lib/projects/jobs/update-native-job";
+import {
+  overrideApprovesExactMatches,
+  pretranslationOverrideSchema,
+} from "@/lib/projects/pretranslation-policy";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { isErr, type Result } from "@/lib/primitives/result/results";
@@ -321,7 +326,7 @@ export async function runIrisProjectAction(
     case "use_translation_as_source":
       return useTranslation(organizationId, userId, project, payload);
     case "create_job":
-      return createJob(organizationId, userId, project, payload, deps);
+      return createJob(organizationId, userId, project, role, payload, deps);
     case "job_action":
       return jobAction(organizationId, userId, projectId, role, payload, deps);
     case "qa_start":
@@ -715,6 +720,7 @@ async function createJob(
   organizationId: string,
   userId: string,
   project: NativeProjectRow,
+  role: OrganizationMembershipRole,
   payload: Record<string, unknown>,
   deps: IrisProjectActionDeps,
 ): Promise<ActionResult> {
@@ -732,6 +738,31 @@ async function createJob(
   if (dueAt === null) return fail(400, "invalid_request_body", "Invalid due date");
   const kind = payload.kind === "proofread" ? "proofread" : "translation";
   const reviewStep = payload.reviewStep === true && kind === "translation";
+  // This job's changes to the project's pre-translation settings, as the jobs route takes them.
+  const parsedPretranslation = pretranslationOverrideSchema
+    .optional()
+    .safeParse(payload.pretranslation ?? undefined);
+  if (!parsedPretranslation.success) {
+    return fail(
+      400,
+      "invalid_pretranslation",
+      "pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill and strictTerminology",
+    );
+  }
+  const pretranslation = parsedPretranslation.data;
+  if (pretranslation && kind === "proofread") {
+    return fail(400, "invalid_pretranslation", "A proofread job has no pre-translation");
+  }
+  if (
+    overrideApprovesExactMatches(pretranslation) &&
+    !isPretranslationApprovalOverrideAllowed(role)
+  ) {
+    return fail(
+      403,
+      "pretranslation_approval_forbidden",
+      "Only admins and localization managers can confirm or lock exact memory matches",
+    );
+  }
   const reviewerUserId = asString(payload.reviewerUserId).trim() || undefined;
   const title = asString(payload.title);
   const description = typeof payload.description === "string" ? payload.description : undefined;
@@ -792,6 +823,7 @@ async function createJob(
         needing,
         // AI translation leaves not-yet-approved text alone unless asked to replace it.
         ...(kind === "translation" && needing === "approval" ? { overwriteUnapproved: true } : {}),
+        ...(pretranslation ? { pretranslation } : {}),
       },
       dueAt,
       jobQueue: deps.jobQueue,
@@ -852,6 +884,7 @@ async function createJob(
       branchName,
       dueAt,
       ...(payload.ignoreTranslationMemory === true ? { ignoreTranslationMemory: true } : {}),
+      ...(pretranslation ? { pretranslation } : {}),
     });
     if (!created.ok) return fail(400, created.code, created.message);
     jobs.push({ id: created.jobId, title });
